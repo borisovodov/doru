@@ -34,7 +34,7 @@ export const NOTE_TARGET_TYPES = [
   'title',
 ] as const;
 
-/** Targets a source citation may point at. A task and a citation are not assertions about themselves. */
+/** Targets a source citation may point at. A source, task and a citation are not assertions about themselves. */
 export const CITATION_TARGET_TYPES = [
   'person',
   'family',
@@ -44,7 +44,6 @@ export const CITATION_TARGET_TYPES = [
   'fact',
   'name',
   'name_part',
-  'source',
   'media',
   'place',
   'place_name',

@@ -47,8 +47,7 @@ Removing a person from a family or deleting a family is one click.
 
 ## Sources and notes
 
-- **Sources**: attach sources to a person (with a title and author) or reuse
-  an existing source. Each attachment is a citation and can be removed.
+- **Source Citations**: attach a source to a person (with a title and author) or reuse an existing source. Each attachment is a citation with its own page, quality and text; edit or remove it from the list.
 - **Notes**: free-form research notes attached to a person. Every note belongs
   to one record: add, edit or delete it in that record's Notes section. A
   shared note from an imported GEDCOM file is copied to each record that

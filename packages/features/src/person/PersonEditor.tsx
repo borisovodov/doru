@@ -449,11 +449,11 @@ export function PersonEditor({
             sources={sources}
             citations={citations}
             refresh={refreshCitations}
-            onAddSource={async (source, _targetType, targetId) => {
-              await api.addSource(source, 'person', targetId);
+            onAddSource={async (source, _targetType, targetId, citation) => {
+              await api.addSource(source, 'person', targetId, citation);
             }}
-            onAttachSource={async (sourceId, _targetType, targetId) => {
-              await api.attachSource(sourceId, 'person', targetId);
+            onAttachSource={async (sourceId, _targetType, targetId, citation) => {
+              await api.attachSource(sourceId, 'person', targetId, citation);
             }}
             onDetachCitation={api.detachCitation}
             onUpdateCitation={api.updateCitation}

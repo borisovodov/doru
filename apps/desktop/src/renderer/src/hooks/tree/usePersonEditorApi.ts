@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { SubmitterLink, TargetRef, TaskRecord, TaskTargetLink } from '@doru/core';
+import type { CitationDetails, SubmitterLink, TargetRef, TaskRecord, TaskTargetLink } from '@doru/core';
 import type { MediaTargetApi, PersonEditorApi } from '@doru/features';
 import type { RefreshTree } from './types';
 
@@ -130,18 +130,18 @@ export function usePersonEditorApi(
       getSources: () => (projectPath ? window.doru.getSources(projectPath) : Promise.resolve([])),
       getCitations: (targetType, targetId) =>
         projectPath ? window.doru.getCitations(projectPath, targetType, targetId) : Promise.resolve([]),
-      addSource: async (source, targetType, targetId) => {
+      addSource: async (source, targetType, targetId, citation?: CitationDetails) => {
         if (!projectPath) {
           return;
         }
-        await window.doru.addSource(projectPath, source, targetType, targetId);
+        await window.doru.addSource(projectPath, source, targetType, targetId, citation);
         await refreshTree().catch(() => undefined);
       },
-      attachSource: async (sourceId, targetType, targetId) => {
+      attachSource: async (sourceId, targetType, targetId, citation?: CitationDetails) => {
         if (!projectPath) {
           return;
         }
-        await window.doru.attachSource(projectPath, sourceId, targetType, targetId);
+        await window.doru.attachSource(projectPath, sourceId, targetType, targetId, citation);
         await refreshTree().catch(() => undefined);
       },
       attachSourceToTargets: async (sourceId: string, targets: TargetRef[]) => {

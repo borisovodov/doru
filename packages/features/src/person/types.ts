@@ -3,6 +3,7 @@ import type { AttachmentApi, ContributorApi } from '../attachments/useAttachment
 import type {
   AddressRecord,
   AssociationRecord,
+  CitationDetails,
   CitationRecord,
   ContactRecord,
   FactRecord,
@@ -50,8 +51,8 @@ export interface AttachmentsApi extends AttachmentApi, MediaTargetApi {
   deleteNote(note: NoteRecord): Promise<void>;
   updateCitation(before: CitationRecord, after: CitationRecord): Promise<void>;
   getSources(): Promise<SourceRecord[]>;
-  addSource(source: SourceRecord, targetType?: string, targetId?: string): Promise<void>;
-  attachSource(sourceId: string, targetType: string, targetId: string): Promise<void>;
+  addSource(source: SourceRecord, targetType?: string, targetId?: string, citation?: CitationDetails): Promise<void>;
+  attachSource(sourceId: string, targetType: string, targetId: string, citation?: CitationDetails): Promise<void>;
   attachSourceToTargets?(sourceId: string, targets: TargetRef[]): Promise<void>;
   detachCitation(citationId: string): Promise<void>;
   addContact(contact: ContactRecord): Promise<void>;

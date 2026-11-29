@@ -1,5 +1,5 @@
 ---
-source-hash: fc4f60af6671
+source-hash: 7687863e47b7
 ---
 
 # Práce se stromem
@@ -49,8 +49,7 @@ rodiny nebo smazání rodiny je jeden klik.
 
 ## Prameny a poznámky
 
-- **Prameny**: připojte k osobě prameny (s názvem a autorem) nebo znovu
-  použijte existující pramen. Každá příloha je citace a lze ji odebrat.
+- **Citace zdrojů**: připojte k osobě zdroj (s názvem a autorem) nebo znovu použijte existující zdroj. Každé připojení je citace s vlastní stránkou, kvalitou a textem; upravte ji nebo odeberte ze seznamu.
 - **Poznámky**: volné výzkumné poznámky připojené k osobě. Každá poznámka patří jednomu záznamu: přidejte, upravte nebo smažte ji v sekci Poznámky daného záznamu. Sdílená poznámka z importovaného souboru GEDCOM se zkopíruje ke každému záznamu, který na ni odkazuje.
 
 ## Adresy

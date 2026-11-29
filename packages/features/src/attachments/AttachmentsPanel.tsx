@@ -12,6 +12,7 @@ import {
 import { MediaSection } from '../media/MediaSection';
 import type { AttachmentsApi } from '../person/types';
 import { useAttachments, type ContributorApi } from './useAttachments';
+import { nls } from '../nls';
 
 export type AttachmentSection = 'notes' | 'sources' | 'media' | 'contacts' | 'contributors' | 'tasks';
 
@@ -73,10 +74,27 @@ export function AttachmentsPanel({
   const include = new Set(availableSections);
   const canAddContributor = isAttachmentTargetAllowed('submitterLink', targetType);
   const canAddTask = isAttachmentTargetAllowed('taskLink', targetType);
+  // A citation editor always carries its own notes. Panels nested inside a
+  // target editor (media, title, name part, association…) inherit this
+  // default, so the Notes section never disappears just because the host
+  // forgot to pass its own renderer.
+  const renderCitation =
+    renderCitationAttachments ??
+    ((citation: CitationRecord) => (
+      <AttachmentsPanel
+        targetType="citation"
+        targetId={citation.id}
+        api={api}
+        sources={sources}
+        onOpenSource={onOpenSource}
+        sections={['notes']}
+      />
+    ));
   return (
     <>
       {include.has('notes') && (
         <NotesSection
+          title={targetType === 'citation' ? nls.t('features.tree.citation.notes') : undefined}
           notes={notes}
           onAdd={async (text) => {
             await api.addNote({
@@ -109,7 +127,7 @@ export function AttachmentsPanel({
           onDetachCitation={api.detachCitation}
           onUpdateCitation={api.updateCitation}
           onOpenSource={onOpenSource ?? (() => undefined)}
-          renderCitationAttachments={renderCitationAttachments}
+          renderCitationAttachments={renderCitation}
         />
       )}
       {include.has('media') && (

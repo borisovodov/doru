@@ -2,6 +2,7 @@ export type {
   AddressRecord,
   AssociationRecord,
   AttachmentsSnapshot,
+  CitationDetails,
   CitationRecord,
   ContactRecord,
   DateComponent,

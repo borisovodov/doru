@@ -158,8 +158,13 @@ const api = {
   deleteTaskLink: (projectPath: string, link: unknown): Promise<unknown> =>
     ipcRenderer.invoke('tree:deleteTaskLink', { projectPath, link }),
   getSources: (projectPath: string): Promise<unknown> => ipcRenderer.invoke('tree:sources', { projectPath }),
-  addSource: (projectPath: string, source: unknown, targetType?: string, targetId?: string): Promise<unknown> =>
-    ipcRenderer.invoke('tree:addSource', { projectPath, source, targetType, targetId }),
+  addSource: (
+    projectPath: string,
+    source: unknown,
+    targetType?: string,
+    targetId?: string,
+    citation?: unknown,
+  ): Promise<unknown> => ipcRenderer.invoke('tree:addSource', { projectPath, source, targetType, targetId, citation }),
   updateSource: (projectPath: string, before: unknown, after: unknown): Promise<unknown> =>
     ipcRenderer.invoke('tree:updateSource', { projectPath, before, after }),
   deleteSource: (projectPath: string, source: unknown): Promise<unknown> =>
@@ -233,8 +238,14 @@ const api = {
   listAddresses: (projectPath: string): Promise<unknown> => ipcRenderer.invoke('tree:addresses', { projectPath }),
   getAddress: (projectPath: string, id: string): Promise<unknown> =>
     ipcRenderer.invoke('tree:address', { projectPath, id }),
-  attachSource: (projectPath: string, sourceId: string, targetType: string, targetId: string): Promise<unknown> =>
-    ipcRenderer.invoke('tree:attachSource', { projectPath, sourceId, targetType, targetId }),
+  attachSource: (
+    projectPath: string,
+    sourceId: string,
+    targetType: string,
+    targetId: string,
+    citation?: unknown,
+  ): Promise<unknown> =>
+    ipcRenderer.invoke('tree:attachSource', { projectPath, sourceId, targetType, targetId, citation }),
   attachSourceToTargets: (projectPath: string, sourceId: string, targets: unknown): Promise<unknown> =>
     ipcRenderer.invoke('tree:attachSourceToTargets', { projectPath, sourceId, targets }),
   detachCitation: (projectPath: string, citationId: string): Promise<unknown> =>

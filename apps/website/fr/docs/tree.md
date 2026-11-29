@@ -1,5 +1,5 @@
 ---
-source-hash: fc4f60af6671
+source-hash: 7687863e47b7
 ---
 
 # Travailler avec l'arbre
@@ -53,9 +53,7 @@ famille se fait en un clic.
 
 ## Sources et notes
 
-- **Sources** : attachez des sources à une personne (avec un titre et un auteur) ou
-  réutilisez une source existante. Chaque attachement est une citation et peut
-  être supprimé.
+- **Citations de sources** : attachez une source à une personne (avec un titre et un auteur) ou réutilisez une source existante. Chaque attachement est une citation avec sa propre page, sa qualité et son texte ; modifiez-la ou supprimez-la de la liste.
 - **Notes** : notes de recherche libres attachées à une personne. Chaque note appartient à un seul enregistrement : ajoutez-la, modifiez-la ou supprimez-la dans la section Notes de cet enregistrement. Une note partagée d'un fichier GEDCOM importé est copiée pour chaque enregistrement qui la référence.
 
 ## Adresses

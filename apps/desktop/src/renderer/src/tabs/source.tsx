@@ -28,16 +28,10 @@ export const sourceTab: TabDescriptor = {
         sources={context.tree.sources}
         api={{ ...context.tree.sourceApi, openTask: context.tabs.open.task }}
         onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('source', realId))}
-        persons={context.tree.persons}
-        families={context.tree.families}
-        facts={context.tree.facts}
         citations={context.tree.citations}
-        notes={context.tree.notes}
         media={context.tree.media}
         mediaApi={context.tree.mediaApi}
-        onOpenPerson={context.openPersonAndFocus}
         onOpenMedia={context.tabs.open.media}
-        onOpenSource={context.tabs.open.source}
         onClose={() => context.tabs.closeTab(id)}
       />
     );

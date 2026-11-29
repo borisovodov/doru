@@ -1,6 +1,7 @@
 import type {
   AddressRecord,
   AssociationRecord,
+  CitationDetails,
   CitationRecord,
   ContactRecord,
   FactRecord,
@@ -776,7 +777,7 @@ export class TreeService {
 
   // --- sources and citations ------------------------------------------------
 
-  addSource(source: SourceRecord, targetType?: string, targetId?: string): UndoRedoState {
+  addSource(source: SourceRecord, targetType?: string, targetId?: string, details?: CitationDetails): UndoRedoState {
     if (targetType !== undefined && targetId !== undefined) {
       assertTargetAllowed('citation', targetType);
     }
@@ -788,6 +789,9 @@ export class TreeService {
             sourceId: source.id,
             targetType,
             targetId,
+            page: details?.page,
+            text: details?.text,
+            quality: details?.quality,
             createdAt: now,
             updatedAt: now,
           }
@@ -822,7 +826,7 @@ export class TreeService {
     });
   }
 
-  attachSource(sourceId: string, targetType: string, targetId: string): UndoRedoState {
+  attachSource(sourceId: string, targetType: string, targetId: string, details?: CitationDetails): UndoRedoState {
     assertTargetAllowed('citation', targetType);
     return this.applyAfterCommit(() => {
       if (this.repo.listCitationRecordsFor(targetType, targetId).some((citation) => citation.sourceId === sourceId)) {
@@ -834,6 +838,9 @@ export class TreeService {
         sourceId,
         targetType,
         targetId,
+        page: details?.page,
+        text: details?.text,
+        quality: details?.quality,
         createdAt: now,
         updatedAt: now,
       };

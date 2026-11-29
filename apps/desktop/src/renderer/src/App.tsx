@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Save } from 'lucide-react';
 import { AppMenu, AutoSaveTabProvider, IconButton, flushAllAutoSaves } from '@doru/ui';
-import { TargetDirectoryProvider } from '@doru/ui/domain/targets';
+import { TargetDirectoryProvider, TargetNavigationProvider } from '@doru/ui/domain/targets';
 import { ChatPanel, ChatSetupPlaceholder, EmptyEditorPage, WelcomePage } from '@doru/features';
 import { Workbench, nls, type ActivityViewId } from '@doru/workbench';
 import { setSystemLocale } from '@doru/platform';
@@ -18,6 +18,7 @@ import { useTheme } from './hooks/useTheme';
 import { useTreeData } from './hooks/useTreeData';
 import type { NavigationLocation, ReachableLocation } from './navigation/state';
 import { renderTab } from './tabs/registry';
+import { createTargetOpener } from './tabs/openTarget';
 import { SETTINGS_TAB_ID, TREE_TAB_ID, type TabRenderContext } from './tabs/types';
 
 export function App() {
@@ -83,6 +84,7 @@ export function App() {
     [treeFocusPersonId, tree.persons, suggestedTreeFocus],
   );
   const openTabIds = useMemo(() => new Set(tabs.openTabs.map((tab) => tab.id)), [tabs.openTabs]);
+  const openTarget = useMemo(() => createTargetOpener(tabs.open, tree), [tabs.open, tree]);
   const isNavigationReachable = useCallback<ReachableLocation>(
     (entry) => {
       if (!openTabIds.has(entry.tabId)) {
@@ -302,7 +304,11 @@ export function App() {
         {tabs.openTabs.map((tab) => (
           <div key={tab.id} className={tab.id === tabs.activeTabId ? 'editor-pane active' : 'editor-pane'}>
             <AutoSaveTabProvider tabId={tab.id}>
-              <TargetDirectoryProvider data={tree}>{renderTab(tab.id, tabContext)}</TargetDirectoryProvider>
+              <TargetDirectoryProvider data={tree}>
+                <TargetNavigationProvider openTarget={openTarget}>
+                  {renderTab(tab.id, tabContext)}
+                </TargetNavigationProvider>
+              </TargetDirectoryProvider>
             </AutoSaveTabProvider>
           </div>
         ))}

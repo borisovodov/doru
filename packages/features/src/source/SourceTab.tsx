@@ -1,28 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  CitationRecord,
-  FactRecord,
-  FamilyRecord,
-  NoteRecord,
-  PersonRecord,
-  RepositoryRecord,
-  SourceRecord,
-  TargetRef,
-  TitleRecord,
-} from '@doru/core';
+import type { CitationRecord, RepositoryRecord, SourceRecord, TargetRef, TitleRecord } from '@doru/core';
 import { CITATION_TARGET_TYPES } from '@doru/core/model';
-import { CitationAttachments, useAttachments } from '../attachments';
+import { useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { Button, DangerZone, InlineError, SectionCard, useAutoSaveOnBlur } from '@doru/ui';
 import { MediaSection } from '../media/MediaSection';
-import { EntityTab, SourceCitationsList } from '../sidebar';
+import { EntityTab } from '../sidebar';
 import type { MediaTargetApi, SourceEditorApi } from '../person/types';
 import { SourceEditor } from './SourceEditor';
 import type { MediaWithPath } from '@doru/ui/domain';
 import {
   NotesSection,
-  SourcesSection,
   TargetPicker,
   TasksSection,
   emptySourceDraft,
@@ -43,16 +32,10 @@ export function SourceTab({
   entityId,
   sources,
   api,
-  persons,
-  families,
-  facts,
   citations,
-  notes,
   media,
   mediaApi,
-  onOpenPerson,
   onOpenMedia,
-  onOpenSource,
   onClose,
   onCreated,
 }: {
@@ -62,13 +45,7 @@ export function SourceTab({
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  facts: FactRecord[];
   citations: CitationRecord[];
-  notes: NoteRecord[];
-  onOpenPerson: (personId: string) => void;
-  onOpenSource: (sourceId: string) => void;
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -83,17 +60,10 @@ export function SourceTab({
       record={record}
       isNew={isNew}
       api={api}
-      persons={persons}
-      families={families}
-      facts={facts}
-      sources={sources}
       citations={citations}
-      notes={notes}
       media={media}
       mediaApi={mediaApi}
-      onOpenPerson={onOpenPerson}
       onOpenMedia={onOpenMedia}
-      onOpenSource={onOpenSource}
       onClose={onClose}
       onCreated={onCreated}
     />
@@ -104,34 +74,20 @@ function SourceTabBody({
   record,
   isNew,
   api,
-  persons,
-  families,
-  facts,
-  sources,
   media,
   mediaApi,
   onOpenMedia,
   citations,
-  notes,
-  onOpenPerson,
-  onOpenSource,
   onClose,
   onCreated,
 }: {
   record: SourceRecord | undefined;
   isNew: boolean;
   api: SourceEditorApi;
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  facts: FactRecord[];
-  sources: SourceRecord[];
   citations: CitationRecord[];
-  notes: NoteRecord[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
-  onOpenPerson: (personId: string) => void;
-  onOpenSource: (sourceId: string) => void;
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -144,7 +100,6 @@ function SourceTabBody({
   const [titles, setTitles] = useState<TitleRecord[]>([]);
   const [linkError, setLinkError] = useState(false);
   const [linkPending, setLinkPending] = useState(false);
-  const [citationError, setCitationError] = useState(false);
   const recordRef = useRef(record);
   const draftRef = useRef(draft);
   const baselineRef = useRef(record);
@@ -185,11 +140,7 @@ function SourceTabBody({
   }, [citations, targetId]);
   const relatedTargets =
     committedTargets !== null && committedTargets.citations === citations ? committedTargets.targets : citationTargets;
-  const {
-    notes: sourceNotes,
-    citations: sourceCitations,
-    refresh: refreshAttachments,
-  } = useAttachments('source', targetId, api);
+  const { notes: sourceNotes, refresh: refreshAttachments } = useAttachments('source', targetId, api);
 
   // Reset the draft only when it still equals the previous stored source —
   // i.e. the user has no unsaved edits. Unrelated tree reloads must not
@@ -388,11 +339,10 @@ function SourceTabBody({
   };
 
   return (
-    <EntityTab>
+    <EntityTab label={nls.t('features.tree.sources.title')} onBlur={autoSave.onBlur}>
       <SourceEditor
         draft={draft}
         isNew={isNew}
-        onBlur={autoSave.onBlur}
         notice={
           <>
             <AutoSaveError failed={autoSave.failed} retryDisabled={autoSave.pendingDelete} onRetry={autoSave.retry} />
@@ -414,37 +364,8 @@ function SourceTabBody({
       />
       {currentSource !== undefined && (
         <>
-          {citationError ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
-          <SourceCitationsList
-            source={currentSource}
-            persons={persons}
-            families={families}
-            facts={facts}
-            citations={citations}
-            notes={notes}
-            onOpenPerson={onOpenPerson}
-            onDetachCitation={(citationId) => {
-              setCitationError(false);
-              void api.detachCitation(citationId).catch(() => setCitationError(true));
-            }}
-          />
           {targetId !== undefined && (
             <>
-              <SourcesSection
-                targetType="source"
-                targetId={targetId}
-                sources={sources}
-                citations={sourceCitations}
-                refresh={refreshAttachments}
-                onAddSource={api.addSource}
-                onAttachSource={api.attachSource}
-                onDetachCitation={api.detachCitation}
-                onUpdateCitation={api.updateCitation}
-                onOpenSource={onOpenSource}
-                renderCitationAttachments={(citation) => (
-                  <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={onOpenSource} />
-                )}
-              />
               <NotesSection
                 notes={sourceNotes}
                 onAdd={async (text) => {

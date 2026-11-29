@@ -3,7 +3,7 @@ import { EmptyText } from '@doru/ui';
 import { Fragment, useMemo, useState } from 'react';
 import { Checkbox, Field, FieldGrid, Input, ReorderButtons, Select, SectionCard, Subcard } from '@doru/ui';
 import { MapPin, Paperclip, Plus, Trash2, Unlink, X } from 'lucide-react';
-import type { FocusEventHandler, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { PlaceRecord } from '@doru/core';
 import { nls } from '../nls';
 import { placeName } from '@doru/core/model';
@@ -11,7 +11,7 @@ import '../sidebar/sidebar.css';
 import './PlaceEditor.css';
 import { DateEditor, emptyDate, moveItem } from '@doru/ui/domain';
 import { Button, useAutoFocusSelect } from '@doru/ui';
-import { EditorPage, EntityViewCard } from '@doru/ui';
+import { EntityViewCard } from '@doru/ui';
 import {
   HIERARCHY_TYPES,
   PLACE_NAME_KINDS,
@@ -37,7 +37,6 @@ export function PlaceEditor({
   notice,
   renderAttachments,
   renderNameAttachments,
-  onBlur,
   onRowRemoved,
 }: {
   draft: PlaceDraft;
@@ -48,8 +47,6 @@ export function PlaceEditor({
   notice?: ReactNode;
   renderAttachments?: ((linkId: string) => ReactNode) | undefined;
   renderNameAttachments?: ((nameId: string) => ReactNode) | undefined;
-  /** Autosave trigger from the tab; fires when a field loses focus. */
-  onBlur?: FocusEventHandler<HTMLElement> | undefined;
   /** Requests a save after a focused row-remove button disappears. */
   onRowRemoved?: (() => void) | undefined;
 }) {
@@ -117,7 +114,7 @@ export function PlaceEditor({
   const subtitle = [draft.latitude.trim(), draft.longitude.trim()].filter((part) => part !== '').join(', ');
 
   return (
-    <EditorPage label={nls.t('workbench.activityBar.places')} onBlur={onBlur}>
+    <>
       <EntityViewCard
         media={<MapPin size={20} aria-hidden="true" />}
         title={displayTitle}
@@ -351,6 +348,6 @@ export function PlaceEditor({
           {nls.t('features.tree.place.hierarchy.add')}
         </Button>
       </SectionCard>
-    </EditorPage>
+    </>
   );
 }

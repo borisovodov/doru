@@ -2,7 +2,7 @@
 
 A Dóru project is a single `.doru` file: a SQLite database branded with
 `application_id = 0x444F5255` ("DORU") and versioned with `user_version`.
-This document is the field-level reference for **schema version 31**. The
+This document is the field-level reference for **schema version 32**. The
 source of truth is [`packages/core/src/db/schema.ts`](../packages/core/src/db/schema.ts);
 the domain shapes that the repositories map onto the rows live in
 [`packages/core/src/model/types.ts`](../packages/core/src/model/types.ts).
@@ -568,11 +568,11 @@ erDiagram
         TEXT abbreviation
         TEXT author
         TEXT publication
-        TEXT publication_place_text
+        TEXT publication_place
+        TEXT publication_date_id FK "nullable, RESTRICT"
         TEXT agency
         TEXT title_id FK "nullable, SET NULL"
         TEXT text "GEDCOM TEXT; one text only"
-        TEXT publication_date_id FK "nullable, RESTRICT"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
     }
@@ -887,7 +887,7 @@ is no global runtime target list.
 | Table | Policy set | Allowed targets |
 |---|---|---|
 | `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, task, title |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, title |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, title |
 | `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, task, title |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository, submitter |
 | `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, repository, address, address_line, association, title |
@@ -909,9 +909,11 @@ no GEDCOM embedding slot and is dropped on export.
 
 A `citation` never targets a task: a source is evidence for a genealogical
 assertion, while a task is a work item that asserts nothing. A citation also
-never targets another citation or a media link. The task tab therefore has no
-sources section, and `TreeService` rejects a citation whose target type is
-`task`, `citation`, or `media_link`.
+never targets another source, citation, or media link: a source is a record,
+not an assertion, and citing it from another source would only duplicate the
+original citation. The task tab therefore has no sources section, and
+`TreeService` rejects a citation whose target type is `source`, `task`,
+`citation`, or `media_link`.
 
 A citation is itself a target only for notes. Media and tasks attach to its
 source: the citation editor shows the Notes section, while the source card owns

@@ -357,10 +357,9 @@ function FamilyTabBody({
   const deletion = useEntityDelete(autoSave, remove, onClose);
 
   return (
-    <EntityTab>
+    <EntityTab label={nls.t('features.tree.families.title')} onBlur={autoSave.onBlur}>
       <FamilyEditor
         draft={draft}
-        onBlur={autoSave.onBlur}
         notice={
           <>
             <AutoSaveError failed={autoSave.failed} retryDisabled={autoSave.pendingDelete} onRetry={autoSave.retry} />

@@ -1,4 +1,3 @@
-import { BookOpenText } from 'lucide-react';
 import { Button } from '../../atoms/button/Button';
 import { nls } from '../../nls';
 import styles from './SourceLink.module.css';
@@ -13,8 +12,8 @@ export function SourceLink({ title, onClick }: SourceLinkProps) {
   return (
     <Button
       variant="link"
+      size="sm"
       className={styles['link']}
-      icon={<BookOpenText size={13} aria-hidden="true" />}
       title={nls.t('features.tree.citation.openSource')}
       onClick={onClick}
     >

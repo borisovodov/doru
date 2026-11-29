@@ -41,6 +41,20 @@
   white-space: nowrap;
 }
 
+.chipOpen {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chipOpen:hover {
+  text-decoration: underline;
+}
+
 .input {
   flex: 1;
   min-width: 140px;

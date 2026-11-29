@@ -29,3 +29,26 @@ export default meta;
 type DemoCase = Demo;
 
 export const Default: DemoCase = {};
+
+export const MultilineWithDetails: DemoCase = {
+  args: {
+    children: (
+      <>
+        <AttachmentRow
+          kind="NOTE"
+          wrap
+          value="A longer note that wraps onto a second line instead of being truncated with an ellipsis."
+          actions={
+            <>
+              <IconButton label="Edit" size="sm" icon={<Pencil size={13} />} />
+              <IconButton label="Delete" size="sm" icon={<Trash2 size={13} />} />
+            </>
+          }
+        >
+          <p style={{ margin: 0, color: 'var(--doru-fg-muted)' }}>Expanded details under the row.</p>
+        </AttachmentRow>
+        <AttachmentRow kind="SOSA" value="12345" />
+      </>
+    ),
+  },
+};

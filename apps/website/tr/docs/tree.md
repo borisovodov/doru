@@ -1,5 +1,5 @@
 ---
-source-hash: fc4f60af6671
+source-hash: 7687863e47b7
 ---
 
 # Ağaçla çalışma
@@ -34,7 +34,7 @@ Tam kişi düzenleyicisinde ebeveyn, partner veya çocuk ekleyin. Mevcut bir ki�
 
 ## Kaynaklar ve notlar
 
-- **Kaynaklar**: bir kişiye kaynak ekleyin (başlık ve yazarla) veya mevcut bir kaynağı yeniden kullanın. Her ekleme bir atıftır ve kaldırılabilir.
+- **Kaynak atıfları**: bir kişiye kaynak ekleyin (başlık ve yazarla) veya mevcut bir kaynağı yeniden kullanın. Her ekleme kendi sayfası, kalitesi ve metni olan bir atıftır; listeden düzenleyin veya kaldırın.
 - **Notlar**: bir kişiye eklenen serbest biçimli araştırma notları. Her not tek bir kayda aittir: o kaydın Notlar bölümünde ekleyin, düzenleyin veya silin. İçe aktarılan bir GEDCOM dosyasındaki paylaşılan not, ona başvuran her kayda kopyalanır.
 
 ## Adresler

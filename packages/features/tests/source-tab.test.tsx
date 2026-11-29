@@ -40,16 +40,10 @@ function renderTab(overrides: { entityId?: string; onCreated?: (realId: string) 
       entityId={overrides.entityId ?? 'new:1'}
       sources={[]}
       api={api}
-      persons={[]}
-      families={[]}
-      facts={[]}
       citations={[]}
-      notes={[]}
       media={[]}
       mediaApi={mediaApi}
-      onOpenPerson={vi.fn()}
       onOpenMedia={vi.fn()}
-      onOpenSource={vi.fn()}
       onClose={vi.fn()}
       onCreated={overrides.onCreated ?? vi.fn()}
     />,
@@ -71,16 +65,10 @@ describe('SourceTab', () => {
         entityId="S1"
         sources={[{ id: 'S1', title: 'Book' }]}
         api={api}
-        persons={[]}
-        families={[]}
-        facts={[]}
         citations={[]}
-        notes={[]}
         media={[]}
         mediaApi={mediaApi}
-        onOpenPerson={vi.fn()}
         onOpenMedia={vi.fn()}
-        onOpenSource={vi.fn()}
         onClose={vi.fn()}
         onCreated={vi.fn()}
       />,
@@ -129,16 +117,10 @@ describe('SourceTab', () => {
         entityId="new:1"
         sources={[]}
         api={api}
-        persons={[]}
-        families={[]}
-        facts={[]}
         citations={[]}
-        notes={[]}
         media={[]}
         mediaApi={mediaApi}
-        onOpenPerson={vi.fn()}
         onOpenMedia={vi.fn()}
-        onOpenSource={vi.fn()}
         onClose={vi.fn()}
         onCreated={vi.fn()}
       />,
@@ -180,16 +162,10 @@ describe('SourceTab', () => {
           entityId="S1"
           sources={[record]}
           api={api}
-          persons={[]}
-          families={[]}
-          facts={[]}
           citations={[]}
-          notes={[]}
           media={[]}
           mediaApi={mediaApi}
-          onOpenPerson={vi.fn()}
           onOpenMedia={vi.fn()}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />,
@@ -208,16 +184,10 @@ describe('SourceTab', () => {
         entityId="S1"
         sources={[{ ...source, author: 'Bob' }]}
         api={api}
-        persons={[]}
-        families={[]}
-        facts={[]}
         citations={[]}
-        notes={[]}
         media={[]}
         mediaApi={mediaApi}
-        onOpenPerson={vi.fn()}
         onOpenMedia={vi.fn()}
-        onOpenSource={vi.fn()}
         onClose={vi.fn()}
         onCreated={vi.fn()}
       />,
@@ -256,16 +226,10 @@ describe('SourceTab', () => {
         entityId="S1"
         sources={[record]}
         api={api}
-        persons={[]}
-        families={[]}
-        facts={[]}
         citations={[]}
-        notes={[]}
         media={[]}
         mediaApi={mediaApi}
-        onOpenPerson={vi.fn()}
         onOpenMedia={vi.fn()}
-        onOpenSource={vi.fn()}
         onClose={vi.fn()}
         onCreated={vi.fn()}
       />
@@ -309,16 +273,10 @@ describe('SourceTab', () => {
         entityId="S1"
         sources={[record]}
         api={api}
-        persons={[]}
-        families={[]}
-        facts={[]}
         citations={[]}
-        notes={[]}
         media={[]}
         mediaApi={mediaApi}
-        onOpenPerson={vi.fn()}
         onOpenMedia={vi.fn()}
-        onOpenSource={vi.fn()}
         onClose={vi.fn()}
         onCreated={vi.fn()}
       />
@@ -366,16 +324,10 @@ describe('SourceTab', () => {
         entityId="S1"
         sources={[{ id: 'S1', title: 'Old', author }]}
         api={api}
-        persons={[]}
-        families={[]}
-        facts={[]}
         citations={[]}
-        notes={[]}
         media={[]}
         mediaApi={mediaApi}
-        onOpenPerson={vi.fn()}
         onOpenMedia={vi.fn()}
-        onOpenSource={vi.fn()}
         onClose={vi.fn()}
         onCreated={vi.fn()}
       />
@@ -417,16 +369,10 @@ describe('SourceTab', () => {
           entityId="S1"
           sources={[{ id: 'S1', title: 'Book' }]}
           api={api}
-          persons={[]}
-          families={[]}
-          facts={[]}
           citations={[]}
-          notes={[]}
           media={[]}
           mediaApi={mediaApi}
-          onOpenPerson={vi.fn()}
           onOpenMedia={vi.fn()}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -467,16 +413,10 @@ describe('SourceTab', () => {
           entityId="S1"
           sources={[{ id: 'S1', title: 'Book' }]}
           api={api}
-          persons={[]}
-          families={[]}
-          facts={[]}
           citations={[{ id: 'C1', sourceId: 'S1', targetType: 'place', targetId: 'PL1' }]}
-          notes={[]}
           media={[]}
           mediaApi={mediaApi}
-          onOpenPerson={vi.fn()}
           onOpenMedia={vi.fn()}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -514,25 +454,18 @@ describe('SourceTab', () => {
         entityId="S1"
         sources={[{ id: 'S1', title: 'Book' }]}
         api={api}
-        persons={[{ id: 'P1', names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }], sex: 'M', facts: [] }]}
-        families={[]}
-        facts={[]}
         citations={[citation]}
-        notes={[]}
         media={[]}
         mediaApi={mediaApi}
-        onOpenPerson={vi.fn()}
         onOpenMedia={vi.fn()}
-        onOpenSource={vi.fn()}
         onClose={vi.fn()}
         onCreated={vi.fn()}
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.sources.detach') }));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.remove') }));
     await waitFor(() => expect(detachCitation).toHaveBeenCalledWith('C1'));
     expect(await screen.findByText(nls.t('features.tree.autosaveFailed'))).toBeInTheDocument();
-    expect(screen.getByText('Ivan Petrov')).toBeInTheDocument();
   });
 
   it('shows a missing-source message for an unknown id', () => {

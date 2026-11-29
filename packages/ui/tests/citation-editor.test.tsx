@@ -20,7 +20,7 @@ describe('CitationEditor', () => {
     renderUi(<CitationEditor citation={citation} onSave={vi.fn(async () => undefined)} onCancel={vi.fn()} />);
 
     expect(screen.getByLabelText(nls.t('features.tree.citation.page')).tagName).toBe('INPUT');
-    expect(screen.getByLabelText(nls.t('features.tree.citation.texts')).tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText(nls.t('features.tree.citation.text')).tagName).toBe('TEXTAREA');
     const quality = screen.getByLabelText<HTMLSelectElement>(nls.t('features.tree.citation.quality'));
     expect(quality.tagName).toBe('SELECT');
     expect([...quality.options].map((option) => option.value)).toEqual(['', '0', '1', '2', '3', '4']);

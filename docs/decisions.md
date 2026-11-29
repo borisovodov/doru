@@ -150,7 +150,7 @@ those sets; there is no global runtime target list and no second UI list.
 | Family | Allowed targets |
 |---|---|
 | Note | Every target type except `media_link`. A note record is never a target. |
-| Citation | Every target type except `task`, `citation`, and `media_link`. |
+| Citation | Every target type except `source`, `task`, `citation`, and `media_link`. |
 | Media link | Every target type except `citation`, `media`, and `media_link`; a task is a valid media target. |
 | Contact | `person`, `fact`, `repository`, `submitter`. |
 | Task link | Every target type except `citation`, `task`, `submitter`, and `media_link`; `source` is valid. |

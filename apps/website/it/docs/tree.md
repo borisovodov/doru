@@ -1,5 +1,5 @@
 ---
-source-hash: fc4f60af6671
+source-hash: 7687863e47b7
 ---
 
 # Lavorare con l'albero
@@ -52,8 +52,7 @@ famiglia è un clic.
 
 ## Fonti e note
 
-- **Fonti**: collega fonti a una persona (con titolo e autore) o riutilizza una
-  fonte esistente. Ogni collegamento è una citazione e può essere rimosso.
+- **Citazioni delle fonti**: collega una fonte a una persona (con titolo e autore) o riutilizza una fonte esistente. Ogni collegamento è una citazione con pagina, qualità e testo propri; modificala o rimuovila dall’elenco.
 - **Note**: note di ricerca libere collegate a una persona. Ogni nota appartiene a un solo record: aggiungila, modificala o eliminala nella sezione Note di quel record. Una nota condivisa da un file GEDCOM importato viene copiata per ogni record che la referenzia.
 
 ## Indirizzi

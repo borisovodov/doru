@@ -171,18 +171,25 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('refuses to cite a task', () => {
+  it('refuses to cite a task or another source', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addTask({ id: 'T1', text: 'Find the record', targets: [] });
+      fixture.repo.insertSource(source());
 
-      expect(() => service.addSource(source(), 'task', 'T1')).toThrow('A citation cannot target a task.');
+      expect(() => service.addSource(source({ id: 'S2' }), 'task', 'T1')).toThrow('A citation cannot target a task.');
       expect(fixture.repo.listCitationsFor('task', 'T1')).toEqual([]);
+      expect(() => service.addSource(source({ id: 'S2' }), 'source', 'S1')).toThrow(
+        'A citation cannot target a source.',
+      );
+      expect(fixture.repo.listCitationsFor('source', 'S1')).toEqual([]);
 
-      service.addSource(source());
+      service.addSource(source({ id: 'S2' }));
       expect(() => service.attachSource('S1', 'task', 'T1')).toThrow('A citation cannot target a task.');
+      expect(() => service.attachSource('S1', 'source', 'S2')).toThrow('A citation cannot target a source.');
       expect(fixture.repo.listCitationsFor('task', 'T1')).toEqual([]);
+      expect(fixture.repo.listCitationsFor('source', 'S2')).toEqual([]);
 
       service.attachSource('S1', 'person', 'P1');
       const [citation] = fixture.repo.listCitationRecordsFor('person', 'P1');
@@ -391,10 +398,15 @@ describe('TreeService attachments', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      service.addSource(source(), 'person', 'P1');
+      service.addSource(source(), 'person', 'P1', { page: 'p. 12', quality: '3', text: 'entry 14' });
       expect(fixture.repo.listSources().map((entry) => entry.id)).toEqual(['S1']);
       expect(fixture.repo.listCitationsFor('person', 'P1').map((entry) => entry.source.id)).toEqual(['S1']);
-      expect(fixture.repo.listAllCitations().map((entry) => entry.id)).toHaveLength(1);
+      expect(fixture.repo.listCitationsFor('person', 'P1').map((entry) => entry.id)).toHaveLength(1);
+      expect(fixture.repo.listCitationRecordsFor('person', 'P1')[0]).toMatchObject({
+        page: 'p. 12',
+        quality: '3',
+        text: 'entry 14',
+      });
 
       service.addSource(source({ id: 'S2' }));
       expect(fixture.repo.listSources()).toHaveLength(2);
@@ -424,9 +436,10 @@ describe('TreeService attachments', () => {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
       fixture.repo.insertSource(source());
-      service.attachSource('S1', 'person', 'P1');
+      service.attachSource('S1', 'person', 'P1', { page: 'f. 3', quality: '2' });
       expect(fixture.repo.listCitationsFor('person', 'P1').map((entry) => entry.source.id)).toEqual(['S1']);
       expect(fixture.repo.listCitationRecordsFor('person', 'P1').map((entry) => entry.id)).toHaveLength(1);
+      expect(fixture.repo.listCitationRecordsFor('person', 'P1')[0]).toMatchObject({ page: 'f. 3', quality: '2' });
 
       const [created] = fixture.repo.listCitationRecordsFor('person', 'P1');
       const after = { ...created!, targetId: 'P2' };

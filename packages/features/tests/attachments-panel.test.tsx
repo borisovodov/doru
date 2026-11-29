@@ -36,7 +36,7 @@ describe('AttachmentsPanel target policy', () => {
     renderUi(panel('task'));
 
     expect(sectionVisible(nls.t('features.tree.notes.title'))).toBe(true);
-    expect(sectionVisible(nls.t('features.tree.sources.title'))).toBe(false);
+    expect(sectionVisible(nls.t('features.tree.sources.citationsTitle'))).toBe(false);
     expect(sectionVisible(nls.t('features.tree.contacts.title'))).toBe(false);
     expect(sectionVisible(nls.t('features.tree.contributors.title'))).toBe(false);
     expect(sectionVisible(nls.t('features.tasks.title'))).toBe(false);
@@ -45,7 +45,7 @@ describe('AttachmentsPanel target policy', () => {
   it('shows no attachment sections on a media link', () => {
     renderUi(panel('media_link'));
 
-    expect(sectionVisible(nls.t('features.tree.sources.title'))).toBe(false);
+    expect(sectionVisible(nls.t('features.tree.sources.citationsTitle'))).toBe(false);
     expect(sectionVisible(nls.t('features.tree.notes.title'))).toBe(false);
     expect(sectionVisible(nls.t('features.tree.contacts.title'))).toBe(false);
     expect(sectionVisible(nls.t('features.tree.contributors.title'))).toBe(false);
@@ -64,7 +64,7 @@ describe('AttachmentsPanel target policy', () => {
     );
 
     expect(sectionVisible(nls.t('features.tree.notes.title'))).toBe(true);
-    expect(sectionVisible(nls.t('features.tree.sources.title'))).toBe(false);
+    expect(sectionVisible(nls.t('features.tree.sources.citationsTitle'))).toBe(false);
     expect(sectionVisible(nls.t('features.tasks.title'))).toBe(false);
   });
 
@@ -79,6 +79,13 @@ describe('AttachmentsPanel target policy', () => {
     renderUi(panel('source'));
 
     expect(sectionVisible(nls.t('features.tasks.title'))).toBe(true);
+  });
+
+  it('labels the notes of a citation as citation notes', () => {
+    renderUi(panel('citation'));
+
+    expect(sectionVisible(nls.t('features.tree.citation.notes'))).toBe(true);
+    expect(sectionVisible(nls.t('features.tree.notes.title'))).toBe(false);
   });
 
   it('shows contributors on persons and families only', () => {
@@ -120,17 +127,78 @@ describe('AttachmentsPanel contacts', () => {
     expect(screen.queryByRole('combobox', { name: nls.t('features.tasks.target') })).not.toBeInTheDocument();
   });
 
+  it('keeps the citation form collapsed until Add citation is pressed', () => {
+    renderUi(panel('person'));
+
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    expect(within(sources).queryByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeNull();
+    expect(within(sources).queryByLabelText(nls.t('features.tree.citation.page'))).toBeNull();
+
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    expect(within(sources).getByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeInTheDocument();
+    expect(within(sources).getByLabelText(nls.t('features.tree.citation.page'))).toBeInTheDocument();
+
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.fact.cancel') }));
+    expect(within(sources).queryByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeNull();
+    expect(
+      within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }),
+    ).toBeInTheDocument();
+  });
+
   it('adds new sources only to the current target', async () => {
     const addSource = vi.fn(async () => undefined);
     renderUi(<AttachmentsPanel targetType="person" targetId="P1" api={apiStub({ addSource })} sources={[]} />);
 
-    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.title') });
-    fireEvent.change(within(sources).getByPlaceholderText(nls.t('features.tree.sources.titleField')), {
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.sources.newTitleField')), {
       target: { value: 'Book' },
     });
-    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.add') }));
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.citation.page')), {
+      target: { value: 'p. 12' },
+    });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
     await waitFor(() =>
-      expect(addSource).toHaveBeenCalledWith(expect.objectContaining({ title: 'Book' }), 'person', 'P1'),
+      expect(addSource).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Book' }),
+        'person',
+        'P1',
+        expect.objectContaining({ page: 'p. 12' }),
+      ),
+    );
+    expect(within(sources).queryByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeNull();
+  });
+
+  it('attaches an existing source with citation fields', async () => {
+    const attachSource = vi.fn(async () => undefined);
+    renderUi(
+      <AttachmentsPanel
+        targetType="person"
+        targetId="P1"
+        api={apiStub({ attachSource })}
+        sources={[{ id: 'S1', title: 'Book' }]}
+      />,
+    );
+
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.sources.sourceField')), {
+      target: { value: 'S1' },
+    });
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.citation.quality')), {
+      target: { value: '3' },
+    });
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.citation.text')), {
+      target: { value: 'entry 14' },
+    });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    await waitFor(() =>
+      expect(attachSource).toHaveBeenCalledWith(
+        'S1',
+        'person',
+        'P1',
+        expect.objectContaining({ text: 'entry 14', quality: '3' }),
+      ),
     );
   });
 

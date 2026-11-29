@@ -4,7 +4,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import type { TargetRef } from '@doru/core/model';
 import { Field } from '../src/atoms/field/Field';
 import { nls } from '../src/nls';
-import { TargetDirectoryProvider, TargetPicker } from '../src/domain/targets';
+import { TargetDirectoryProvider, TargetNavigationProvider, TargetPicker } from '../src/domain/targets';
 import type { TargetData } from '../src/domain/task/taskTargets';
 import { renderUi } from '../../../test/ui/harness';
 
@@ -64,6 +64,35 @@ describe('TargetPicker', () => {
     fireEvent.click(screen.getByRole('option', { name: /Anna Petrova/ }));
     expect(screen.getByText('Moscow')).toBeInTheDocument();
     expect(screen.getByText('Anna Petrova')).toBeInTheDocument();
+  });
+
+  it('opens a selected target through the navigation provider', () => {
+    const openTarget = vi.fn();
+    renderUi(
+      <TargetDirectoryProvider data={data}>
+        <TargetNavigationProvider openTarget={openTarget}>
+          <TargetPicker
+            allowedTypes={['person']}
+            value={[{ targetType: 'person', targetId: 'P1' }]}
+            onChange={() => undefined}
+          />
+        </TargetNavigationProvider>
+      </TargetDirectoryProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.open', 'Ivan Petrov') }));
+    expect(openTarget).toHaveBeenCalledWith({ targetType: 'person', targetId: 'P1' });
+  });
+
+  it('keeps chip labels inert without a navigation provider', () => {
+    renderUi(
+      <TargetDirectoryProvider data={data}>
+        <TargetPicker allowedTypes={['person']} value={[{ targetType: 'person', targetId: 'P1' }]} onChange={vi.fn()} />
+      </TargetDirectoryProvider>,
+    );
+
+    expect(screen.queryByRole('button', { name: nls.t('features.targets.open', 'Ivan Petrov') })).toBeNull();
+    expect(screen.getByText('Ivan Petrov')).toBeInTheDocument();
   });
 
   it('links the field label to the picker input', () => {

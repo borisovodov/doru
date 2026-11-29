@@ -5,4 +5,4 @@ export { SidebarSources } from './SidebarSources';
 export { SidebarSearch } from './SidebarSearch';
 export { AddressList, RepositoryList, SubmitterList, TitleList } from './RegistryLists';
 export { FamilyInfoList } from './FamilyView';
-export { SourceCitationsList, EntityTab } from './SourceView';
+export { EntityTab } from './EntityTab';
