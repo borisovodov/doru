@@ -6,6 +6,8 @@
   min-width: 0;
   align-items: center;
   gap: var(--doru-space-4);
+  padding-block: var(--doru-space-2);
+  margin-block: calc(-1 * var(--doru-space-2));
   cursor: pointer;
   border-radius: var(--doru-radius-sm);
 }

@@ -19,7 +19,7 @@ export interface AttachmentRowProps {
   className?: string;
   /** Use a div when the row is nested inside another list item. */
   as?: 'li' | 'div';
-  /** Keep the value on one line and truncate it with an ellipsis. Use only for plain text. */
+  /** Keep the value on one line and truncate it with an ellipsis. Use only for plain text: a link or button inside a truncated value loses its underline/focus ring. */
   truncate?: boolean;
   /** Content rendered under the row, inside the same bordered item. */
   children?: ReactNode;

@@ -90,8 +90,10 @@ Notes, tasks and source citations in entity tabs use the shared
 on the left and the row actions pinned to the right. Rows are not cards: a
 bordered box per item is reserved for draggable or otherwise standalone
 records. Values wrap by default so links keep their underline; pass `truncate`
-only for plain text that must stay on one line, and render an expanded editor
-as `AttachmentRow` children so the hairline stays under the whole item.
+only for plain text that must stay on one line. Never use `truncate` for values
+that contain links or buttons: their underline or focus ring would be clipped.
+Render an expanded editor as `AttachmentRow` children so the hairline stays
+under the whole item.
 
 ## Gallery
 
