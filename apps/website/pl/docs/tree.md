@@ -1,5 +1,5 @@
 ---
-source-hash: fc4f60af6671
+source-hash: 7687863e47b7
 ---
 
 # Praca z drzewem
@@ -51,8 +51,7 @@ osoby z rodziny albo usunięcie rodziny to jedno kliknięcie.
 
 ## Źródła i notatki
 
-- **Źródła**: dołączaj źródła do osoby (z tytułem i autorem) lub używaj
-  ponownie istniejącego źródła. Każde dołączenie to cytat i można je usunąć.
+- **Cytowania źródeł**: dołącz źródło do osoby (z tytułem i autorem) lub użyj ponownie istniejącego źródła. Każde dołączenie to cytowanie z własną stroną, jakością i tekstem; edytuj je lub usuń z listy.
 - **Notatki**: swobodne notatki badawcze dołączone do osoby. Każda notatka należy do jednego rekordu: dodaj ją, edytuj lub usuń w sekcji Notatki tego rekordu. Współdzielona notatka z zaimportowanego pliku GEDCOM jest kopiowana do każdego rekordu, który ją odwołuje.
 
 ## Adresy

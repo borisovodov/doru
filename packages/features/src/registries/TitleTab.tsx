@@ -15,6 +15,7 @@ import type { TitleEditorApi } from '../person/types';
 import { nls } from '../nls';
 import { Button, DangerZone, InlineError, useAutoSaveOnBlur } from '@doru/ui';
 import { EntityViewCard } from '@doru/ui';
+import { SourceLink } from '@doru/ui/domain';
 
 export function TitleTab({
   entityId,
@@ -284,11 +285,7 @@ function TitleTabBody({
               {citingSources.map((source) => (
                 <AttachmentRow
                   key={source.id}
-                  value={
-                    <Button variant="link" onClick={() => onOpenSource(source.id)}>
-                      {source.title || '—'}
-                    </Button>
-                  }
+                  value={<SourceLink title={source.title || '—'} onClick={() => onOpenSource(source.id)} />}
                 />
               ))}
             </RowList>

@@ -3,7 +3,7 @@ import { EmptyText } from '@doru/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Checkbox, Field, FieldGrid, InlineForm, Input, ReorderButtons, Select, SectionCard, Subcard } from '@doru/ui';
 import { Paperclip, Plus, Trash2, Unlink, Users, X } from 'lucide-react';
-import type { FocusEventHandler, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type {
   AddressRecord,
   AssociationRecord,
@@ -22,7 +22,7 @@ import './FamilyEditor.css';
 import { AssociationsSection, ContributorsSection, DateEditor, FactsSection, displayName } from '@doru/ui/domain';
 import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { CitationAttachments } from '../attachments/TargetAttachments';
-import { Button, EditorPage, EntityViewCard } from '@doru/ui';
+import { Button, EntityViewCard } from '@doru/ui';
 import type { FamilyEditorApi } from '../person/types';
 import {
   CHILD_STATUS_TYPES,
@@ -55,7 +55,6 @@ export function FamilyEditor({
   renderStatusAttachments,
   notice,
   onOpenSource,
-  onBlur,
   onRowsChanged,
 }: {
   draft: FamilyDraft;
@@ -71,8 +70,6 @@ export function FamilyEditor({
   /** Inline notice rendered under the header (autosave failure). */
   notice?: ReactNode;
   onOpenSource: (sourceId: string) => void;
-  /** Autosave trigger from the tab; fires when a field loses focus. */
-  onBlur?: FocusEventHandler<HTMLElement> | undefined;
   /** Requests a save after a focused row-remove button disappears. */
   onRowsChanged?: (() => void) | undefined;
 }) {
@@ -164,7 +161,7 @@ export function FamilyEditor({
   const label = partnerNames.length > 0 ? partnerNames.join(' & ') : '—';
 
   return (
-    <EditorPage label={nls.t('features.tree.families.title')} onBlur={onBlur}>
+    <>
       <EntityViewCard
         media={<Users size={20} aria-hidden="true" />}
         title={label}
@@ -575,6 +572,6 @@ export function FamilyEditor({
           await refreshContributors();
         }}
       />
-    </EditorPage>
+    </>
   );
 }

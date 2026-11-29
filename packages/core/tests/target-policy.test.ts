@@ -68,6 +68,7 @@ describe('attachment target policy', () => {
     ['citation', 'submitter', true],
     ['citation', 'citation', false],
     ['citation', 'media_link', false],
+    ['citation', 'source', false],
     ['citation', 'task', false],
     ['citation', 'note', false],
     ['mediaLink', 'task', true],

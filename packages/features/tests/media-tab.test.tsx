@@ -136,7 +136,29 @@ describe('MediaTab', () => {
     );
 
     expect(screen.getByRole('region', { name: nls.t('features.tasks.title') })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: nls.t('features.tree.sources.title') })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') })).toBeInTheDocument();
+  });
+
+  it('shows the citation notes when a citation is expanded on the media card', async () => {
+    const citation = { id: 'C1', sourceId: 'S1', targetType: 'media', targetId: 'M1' };
+    const attachmentsApi = attachmentsStub({
+      getCitations: async (targetType) => (targetType === 'media' ? [citation] : []),
+    });
+    renderUi(
+      <MediaTab
+        entityId="M1"
+        media={[record]}
+        api={stubApi<MediaAdminApi>({ getMediaFor: async () => [], getAllMedia: async () => [] })}
+        attachmentsApi={attachmentsApi}
+        sources={[{ id: 'S1', title: 'Book' }]}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    fireEvent.click(await within(sources).findByRole('button', { name: nls.t('features.tree.citation.edit') }));
+    expect(await within(sources).findByText(nls.t('features.tree.citation.notes'))).toBeInTheDocument();
+    expect(within(sources).getByText(nls.t('features.tree.notes.empty'))).toBeInTheDocument();
   });
 
   it('saves the card title on the registered close flush', async () => {

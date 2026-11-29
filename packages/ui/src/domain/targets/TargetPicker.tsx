@@ -10,6 +10,7 @@ import {
   type TargetOption,
 } from '../task/taskTargets';
 import { useTargetDirectory } from './TargetDirectory';
+import { useTargetOpener } from './TargetNavigation';
 import styles from './TargetPicker.module.css';
 
 /**
@@ -42,6 +43,7 @@ export function TargetPicker({
   'aria-invalid'?: boolean | undefined;
 }) {
   const directory = useTargetDirectory();
+  const openTarget = useTargetOpener();
   const data = explicitData ?? directory;
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -110,7 +112,18 @@ export function TargetPicker({
         {value.map((target) => (
           <span key={targetKey(target)} className={styles['chip']}>
             <span className={styles['chipType']}>{typeLabel(target.targetType)}</span>
-            <span className={styles['chipLabel']}>{labelFor(target)}</span>
+            {openTarget === undefined ? (
+              <span className={styles['chipLabel']}>{labelFor(target)}</span>
+            ) : (
+              <button
+                type="button"
+                className={`${styles['chipLabel']} ${styles['chipOpen']}`}
+                aria-label={nls.t('features.targets.open', labelFor(target))}
+                onClick={() => openTarget(target)}
+              >
+                {labelFor(target)}
+              </button>
+            )}
             <IconButton
               size="sm"
               label={nls.t('features.targets.remove')}

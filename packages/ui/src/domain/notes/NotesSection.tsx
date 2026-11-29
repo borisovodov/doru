@@ -2,6 +2,7 @@ import { Button } from '../../atoms/button/Button';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Textarea } from '../../atoms/form/Textarea';
+import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -14,11 +15,14 @@ import styles from './NotesSection.module.css';
  * record: editing changes its text, deleting removes it from that record.
  */
 export function NotesSection({
+  title,
   notes,
   onAdd,
   onUpdate,
   onDelete,
 }: {
+  /** Section title; defaults to the generic Notes label. */
+  title?: string | undefined;
   notes: NoteRecord[];
   onAdd: (text: string) => Promise<void>;
   onUpdate: (before: NoteRecord, after: NoteRecord) => Promise<void>;
@@ -52,45 +56,52 @@ export function NotesSection({
   };
 
   return (
-    <SectionCard title={nls.t('features.tree.notes.title')}>
+    <SectionCard title={title ?? nls.t('features.tree.notes.title')}>
       {notes.length === 0 ? (
         <EmptyText>{nls.t('features.tree.notes.empty')}</EmptyText>
       ) : (
-        <ul className={styles['notesList']}>
+        <RowList>
           {notes.map((note) => (
-            <li key={note.id}>
-              {editingId === note.id ? (
-                <div className={styles['notesEdit']}>
-                  <Textarea value={editText} onChange={(event) => setEditText(event.target.value)} autoFocus />
-                  <div className={styles['notesEditActions']}>
-                    <Button variant="primary" size="sm" onClick={() => void saveEdit(note)}>
-                      {nls.t('features.tree.save')}
-                    </Button>
-                    <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
-                      {nls.t('features.tree.fact.cancel')}
-                    </Button>
+            <AttachmentRow
+              key={note.id}
+              value={
+                editingId === note.id ? (
+                  <div className={styles['notesEdit']}>
+                    <Textarea value={editText} onChange={(event) => setEditText(event.target.value)} autoFocus />
+                    <div className={styles['notesEditActions']}>
+                      <Button variant="primary" size="sm" onClick={() => void saveEdit(note)}>
+                        {nls.t('features.tree.save')}
+                      </Button>
+                      <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
+                        {nls.t('features.tree.fact.cancel')}
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <div className={styles['notesRow']}>
+                ) : (
                   <span className={styles['notesText']}>{note.text}</span>
-                  <IconButton
-                    size="sm"
-                    label={nls.t('features.tree.notes.edit')}
-                    icon={<Pencil size={13} aria-hidden="true" />}
-                    onClick={() => startEdit(note)}
-                  />
-                  <IconButton
-                    size="sm"
-                    label={nls.t('features.tree.notes.remove')}
-                    icon={<Trash2 size={13} aria-hidden="true" />}
-                    onClick={() => void onDelete(note)}
-                  />
-                </div>
-              )}
-            </li>
+                )
+              }
+              actions={
+                editingId === note.id ? undefined : (
+                  <>
+                    <IconButton
+                      size="sm"
+                      label={nls.t('features.tree.notes.edit')}
+                      icon={<Pencil size={13} aria-hidden="true" />}
+                      onClick={() => startEdit(note)}
+                    />
+                    <IconButton
+                      size="sm"
+                      label={nls.t('features.tree.notes.remove')}
+                      icon={<Trash2 size={13} aria-hidden="true" />}
+                      onClick={() => void onDelete(note)}
+                    />
+                  </>
+                )
+              }
+            />
           ))}
-        </ul>
+        </RowList>
       )}
       <div className={styles['notesAdd']}>
         <Textarea

@@ -14,7 +14,7 @@ import type {
   TitleRecord,
   TaskRecord,
 } from '@doru/core';
-import { mediaDisplayName, placeName, TASK_LINK_TARGET_TYPES } from '@doru/core/model';
+import { mediaDisplayName, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/core/model';
 import { displayName, factOwnerName, familyLabel, formatAddress, formatDate } from '../format/format';
 
 /**
@@ -196,6 +196,97 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
 /** A human-readable label for a target id, falling back to the raw pair. */
 export function taskTargetLabel(type: string, id: string, data: TaskTargetData): string {
   return createTaskTargetLabeler(data)(type, id);
+}
+
+/**
+ * The closest record with its own tab for a target. Sub-record targets open
+ * their owner (a fact opens its person or family, a place name opens its
+ * place, and so on); targets without a tab resolve to undefined.
+ */
+export function resolveTargetRecord(target: TargetRef, data: TargetData): TargetRef | undefined {
+  const ref = (targetType: string, targetId: string): TargetRef => ({ targetType, targetId });
+  switch (target.targetType) {
+    case 'person':
+    case 'family':
+    case 'source':
+    case 'media':
+    case 'place':
+    case 'repository':
+    case 'submitter':
+    case 'address':
+    case 'task':
+    case 'title':
+      return target;
+    case 'fact': {
+      const fact = data.facts.find((entry) => entry.id === target.targetId);
+      if (fact?.personId !== undefined) {
+        return ref('person', fact.personId);
+      }
+      return fact?.familyId !== undefined ? ref('family', fact.familyId) : undefined;
+    }
+    case 'name': {
+      const person = data.persons.find((entry) => hasName(entry.names, target.targetId));
+      return person === undefined ? undefined : ref('person', person.id);
+    }
+    case 'name_part': {
+      const person = data.persons.find((entry) => entry.names.some((name) => hasNamePart(name, target.targetId)));
+      return person === undefined ? undefined : ref('person', person.id);
+    }
+    case 'family_partner': {
+      const family = data.families.find((entry) =>
+        (entry.partnerLinks ?? []).some((link) => link.id === target.targetId),
+      );
+      return family === undefined ? undefined : ref('family', family.id);
+    }
+    case 'family_child': {
+      const family = data.families.find((entry) =>
+        (entry.childLinks ?? []).some((link) => link.id === target.targetId),
+      );
+      return family === undefined ? undefined : ref('family', family.id);
+    }
+    case 'family_marriage_status': {
+      const family = data.families.find((entry) =>
+        (entry.marriageStatuses ?? []).some((status) => status.id === target.targetId),
+      );
+      return family === undefined ? undefined : ref('family', family.id);
+    }
+    case 'place_name': {
+      const place = data.places.find((entry) => entry.names.some((name) => name.id === target.targetId));
+      return place === undefined ? undefined : ref('place', place.id);
+    }
+    case 'place_hierarchy': {
+      const place = data.places.find((entry) => (entry.hierarchy ?? []).some((link) => link.id === target.targetId));
+      return place === undefined ? undefined : ref('place', place.id);
+    }
+    case 'address_line': {
+      const address = data.addresses.find((entry) => entry.lines.some((line) => line.id === target.targetId));
+      return address === undefined ? undefined : ref('address', address.id);
+    }
+    case 'association': {
+      const association = data.associations.find((entry) => entry.id === target.targetId);
+      if (association?.personId !== undefined) {
+        return ref('person', association.personId);
+      }
+      return association?.familyId !== undefined ? ref('family', association.familyId) : undefined;
+    }
+    case 'citation': {
+      const citation = data.citations.find((entry) => entry.id === target.targetId);
+      return citation === undefined ? undefined : ref('source', citation.sourceId);
+    }
+    default:
+      return undefined;
+  }
+}
+
+function hasName(names: PersonName[], nameId: string): boolean {
+  return names.some((name) => name.id === nameId || (name.variants !== undefined && hasName(name.variants, nameId)));
+}
+
+function hasNamePart(name: PersonName, partId: string): boolean {
+  return (
+    (name.parts ?? []).some((part) => part.id === partId) ||
+    (name.variants ?? []).some((variant) => hasNamePart(variant, partId))
+  );
 }
 
 /**

@@ -106,6 +106,7 @@ function AssociationRow({
       <li>
         <AttachmentRow
           as="div"
+          truncate
           value={
             <>
               <strong>{other ? displayName(other) : association.otherPersonId}</strong>

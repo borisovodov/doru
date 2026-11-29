@@ -613,6 +613,12 @@ export interface CitationRecord extends RecordTimestamps {
 }
 
 /**
+ * The citation fields a caller can supply while creating a citation. The
+ * source and target are implied by the creation call.
+ */
+export type CitationDetails = Pick<CitationRecord, 'page' | 'text' | 'quality'>;
+
+/**
  * A note: a leaf annotation owned by exactly one target. The text is the
  * whole note content; MIME type, languages, translations and a GEDCOM xref
  * are deliberately not stored. Shared GEDCOM notes are copied per target on

@@ -31,7 +31,6 @@ describe('SourceEditor', () => {
     const onCancel = vi.fn();
     renderEditor({ onSave, onCancel });
 
-    expect(screen.getByLabelText(nls.t('features.tree.sources.title'))).toBeInTheDocument();
     expect(screen.getByLabelText(nls.t('features.tree.sources.titleField'))).toBeInTheDocument();
     for (const label of [nls.t('features.tree.source.publication')]) {
       expect(screen.getByLabelText(label).tagName).toBe('TEXTAREA');
@@ -62,7 +61,7 @@ describe('SourceEditor', () => {
   it('edits the source text and repository copies', () => {
     const { onChange } = renderEditor();
 
-    fireEvent.change(screen.getByRole('textbox', { name: nls.t('features.tree.source.texts') }), {
+    fireEvent.change(screen.getByRole('textbox', { name: nls.t('features.tree.source.text') }), {
       target: { value: 'entry 14' },
     });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ text: 'entry 14' }));

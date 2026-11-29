@@ -9,6 +9,7 @@ import { InlineError } from '../../atoms/feedback/InlineError';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Textarea } from '../../atoms/form/Textarea';
 import { AttachExisting } from '../../patterns/attach-existing/AttachExisting';
+import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { cx } from '../../lib/cx';
 import { nls } from '../../nls';
@@ -151,40 +152,53 @@ export function TasksSection({
     <SectionCard title={nls.t('features.tasks.title')}>
       {sorted.length === 0 && <EmptyText>{nls.t('features.tasks.empty')}</EmptyText>}
       {actionError ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
-      <ul className={styles['list']}>
+      <RowList>
         {sorted.map((task) => (
-          <li key={task.id} className={styles['item']}>
-            <div className={styles['row']}>
-              <button
-                type="button"
-                className={styles['open']}
-                aria-label={nls.t('features.tasks.open')}
-                disabled={api.openTask === undefined}
-                onClick={() => api.openTask?.(task.id)}
-              >
-                <span className={cx(styles['text'], task.status === 'closed' && styles['closed'])}>{task.text}</span>
+          <AttachmentRow
+            key={task.id}
+            value={
+              <div className={styles['taskBody']}>
+                {api.openTask === undefined ? (
+                  <span className={cx(styles['taskText'], task.status === 'closed' && styles['closed'])}>
+                    {task.text}
+                  </span>
+                ) : (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className={cx(styles['openLink'], task.status === 'closed' && styles['closedLink'])}
+                    aria-label={nls.t('features.tasks.open')}
+                    onClick={() => api.openTask?.(task.id)}
+                  >
+                    {task.text}
+                  </Button>
+                )}
                 <span className={styles['meta']}>
                   <Chip variant="neutral">{statusLabel(task.status)}</Chip>
                   <Chip variant="neutral">{priorityLabel(task.priority)}</Chip>
                   {task.remindAt !== undefined && <Chip variant="neutral">{formatTimestamp(task.remindAt)}</Chip>}
                 </span>
-              </button>
-              <IconButton
-                size="sm"
-                label={nls.t('features.tasks.remove')}
-                icon={<Unlink size={13} aria-hidden="true" />}
-                onClick={() => void remove(task)}
-              />
-              <IconButton
-                size="sm"
-                label={nls.t('features.tasks.delete')}
-                icon={<Trash2 size={13} aria-hidden="true" />}
-                onClick={() => void deleteTask(task)}
-              />
-            </div>
-          </li>
+              </div>
+            }
+            actions={
+              <>
+                <IconButton
+                  size="sm"
+                  label={nls.t('features.tasks.remove')}
+                  icon={<Unlink size={13} aria-hidden="true" />}
+                  onClick={() => void remove(task)}
+                />
+                <IconButton
+                  size="sm"
+                  label={nls.t('features.tasks.delete')}
+                  icon={<Trash2 size={13} aria-hidden="true" />}
+                  onClick={() => void deleteTask(task)}
+                />
+              </>
+            }
+          />
         ))}
-      </ul>
+      </RowList>
       {canAdd && (
         <div className={styles['add']}>
           <Textarea

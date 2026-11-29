@@ -420,15 +420,15 @@ describe('redo guards for nested attachment targets', () => {
     }
   });
 
-  it('allows source redo when a cited source vanished before undo', () => {
+  it('allows source redo when a cited target vanished before undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
+      service.addPerson(person('P1'));
       service.addSource({ id: 'S1', title: 'Book' });
-      service.addSource({ id: 'S2', title: 'Other' });
-      service.attachSource('S1', 'source', 'S2');
+      service.attachSource('S1', 'person', 'P1');
       service.deleteSource(repo.getSource('S1')!);
-      repo.deleteSource('S2');
+      repo.deletePerson('P1');
       service.undo();
       expect(repo.getSource('S1')).toBeDefined();
       expect(repo.listAllCitations()).toEqual([]);

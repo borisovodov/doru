@@ -1,5 +1,5 @@
 import { IconButton, InlineError, useAutoFocusSelect } from '@doru/ui';
-import { useState, type FocusEventHandler, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Input } from '@doru/ui';
 import { Select, Textarea } from '@doru/ui';
 import { SectionCard, Subcard } from '@doru/ui';
@@ -11,7 +11,7 @@ import '../sidebar/sidebar.css';
 import './SourceEditor.css';
 import { DateEditor } from '@doru/ui/domain';
 import { Button } from '@doru/ui';
-import { EditorPage, EntityViewCard } from '@doru/ui';
+import { EntityViewCard } from '@doru/ui';
 import { type CallNumberDraft, type SourceDraft, type SourceRepositoryDraft } from '@doru/ui/domain';
 
 /**
@@ -29,7 +29,6 @@ export function SourceEditor({
   onSave,
   onCancel,
   notice,
-  onBlur,
 }: {
   draft: SourceDraft;
   /** A draft that has not been saved yet; affects the header placeholder. */
@@ -42,8 +41,6 @@ export function SourceEditor({
   onCancel?: (() => void) | undefined;
   /** Inline notice rendered under the header (autosave failure). */
   notice?: ReactNode;
-  /** Autosave trigger from the tab; fires when a field loses focus. */
-  onBlur?: FocusEventHandler<HTMLElement> | undefined;
 }) {
   const titleRef = useAutoFocusSelect<HTMLInputElement>(isNew);
   const set = (patch: Partial<SourceDraft>) => onChange({ ...draft, ...patch });
@@ -89,7 +86,7 @@ export function SourceEditor({
     draft.title.trim() !== '' ? draft.title.trim() : isNew ? nls.t('features.tree.source.newSource') : '—';
 
   return (
-    <EditorPage label={nls.t('features.tree.sources.title')} onBlur={onBlur}>
+    <>
       <EntityViewCard
         media={<BookOpenText size={20} aria-hidden="true" />}
         title={displayTitle}
@@ -159,12 +156,11 @@ export function SourceEditor({
         </Field>
       </SectionCard>
 
-      <SectionCard title={nls.t('features.tree.source.texts')}>
+      <SectionCard title={nls.t('features.tree.source.text')}>
         <Textarea
-          aria-label={nls.t('features.tree.source.texts')}
+          aria-label={nls.t('features.tree.source.text')}
           rows={3}
           value={draft.text}
-          placeholder={nls.t('features.tree.source.texts')}
           onChange={(event) => set({ text: event.target.value })}
         />
       </SectionCard>
@@ -225,7 +221,7 @@ export function SourceEditor({
           <NewRepositoryInput onAddRepository={onAddRepository} />
         </div>
       </SectionCard>
-    </EditorPage>
+    </>
   );
 }
 

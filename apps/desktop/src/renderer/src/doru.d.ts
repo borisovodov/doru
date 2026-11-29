@@ -1,6 +1,7 @@
 import type {
   AddressRecord,
   AssociationRecord,
+  CitationDetails,
   CitationRecord,
   ContactRecord,
   FactRecord,
@@ -144,6 +145,7 @@ declare global {
         source: SourceRecord,
         targetType?: string,
         targetId?: string,
+        citation?: CitationDetails,
       ): Promise<UndoRedoState>;
       updateSource(projectPath: string, before: SourceRecord, after: SourceRecord): Promise<UndoRedoState>;
       deleteSource(projectPath: string, source: SourceRecord): Promise<UndoRedoState>;
@@ -187,7 +189,13 @@ declare global {
       updatePlace(projectPath: string, before: PlaceRecord, after: PlaceRecord): Promise<UndoRedoState>;
       deletePlace(projectPath: string, place: PlaceRecord): Promise<UndoRedoState>;
       getFactsForPlace(projectPath: string, placeId: string): Promise<FactRecord[]>;
-      attachSource(projectPath: string, sourceId: string, targetType: string, targetId: string): Promise<UndoRedoState>;
+      attachSource(
+        projectPath: string,
+        sourceId: string,
+        targetType: string,
+        targetId: string,
+        citation?: CitationDetails,
+      ): Promise<UndoRedoState>;
       attachSourceToTargets(projectPath: string, sourceId: string, targets: TargetRef[]): Promise<UndoRedoState>;
       detachCitation(projectPath: string, citationId: string): Promise<UndoRedoState>;
       getCitations(projectPath: string, targetType: string, targetId: string): Promise<CitationRecord[]>;

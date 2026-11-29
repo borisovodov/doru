@@ -1,5 +1,5 @@
 ---
-source-hash: fc4f60af6671
+source-hash: 7687863e47b7
 ---
 
 # Trabalhando com a árvore
@@ -51,8 +51,7 @@ clique.
 
 ## Fontes e notas
 
-- **Fontes**: anexe fontes a uma pessoa (com título e autor) ou reutilize uma
-  fonte existente. Cada anexo é uma citação e pode ser removido.
+- **Citações de fontes**: anexe uma fonte a uma pessoa (com título e autor) ou reutilize uma fonte existente. Cada anexo é uma citação com página, qualidade e texto próprios; edite-a ou remova-a da lista.
 - **Notas**: notas de pesquisa livres anexadas a uma pessoa. Cada nota pertence a um único registro: adicione, edite ou exclua-a na seção Notas desse registro. Uma nota compartilhada de um arquivo GEDCOM importado é copiada para cada registro que a referencia.
 
 ## Endereços

@@ -56,7 +56,7 @@ describe('TaskTab', () => {
     const task: TaskRecord = { id: 'T1', text: 'Find the record', targets: [] };
     renderUi(taskElement(task.id, [task], apiStub()));
 
-    expect(screen.queryByText(nls.t('features.tree.sources.title'))).not.toBeInTheDocument();
+    expect(screen.queryByText(nls.t('features.tree.sources.citationsTitle'))).not.toBeInTheDocument();
     expect(screen.queryByText(nls.t('features.tree.contacts.title'))).not.toBeInTheDocument();
     expect(screen.queryByText(nls.t('features.tree.contributors.title'))).not.toBeInTheDocument();
     expect(screen.queryByText(nls.t('features.tasks.title'))).not.toBeInTheDocument();

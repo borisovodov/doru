@@ -51,10 +51,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 31, above every version written by an earlier build (the old model
+ * version 32, above every version written by an earlier build (the old model
  * reached 18), so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 31;
+export const SCHEMA_VERSION = 32;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -285,11 +285,11 @@ CREATE TABLE IF NOT EXISTS source (
   abbreviation TEXT,
   author TEXT,
   publication TEXT,
-  publication_place_text TEXT,
+  publication_place TEXT,
+  publication_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   agency TEXT,
   title_id TEXT REFERENCES title(id) ON DELETE SET NULL,
   text TEXT,                -- GEDCOM TEXT; one text only
-  publication_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   created_at INTEGER,
   updated_at INTEGER
 );

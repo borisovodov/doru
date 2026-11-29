@@ -20,7 +20,7 @@ import { cx } from '../../lib/cx';
 import { SideBarEmpty } from '../../patterns/side-bar-empty/SideBarEmpty';
 import { SideBarList } from '../../patterns/side-bar-list/SideBarList';
 import { nls } from '../../nls';
-import { createTaskTargetLabeler, type TaskTargetData } from './taskTargets';
+import { createTaskTargetLabeler, resolveTargetRecord, type TaskTargetData } from './taskTargets';
 import styles from './TasksView.module.css';
 
 /**
@@ -99,74 +99,46 @@ export function TasksView({
   const sorted = [...tasks].sort((a, b) => Number(isClosed(a)) - Number(isClosed(b)));
 
   const target = (targetType: string, id: string): { label: string; open: (() => void) | undefined } => {
-    let open: (() => void) | undefined;
-    switch (targetType) {
-      case 'person':
-        open = () => onOpenPerson(id);
-        break;
-      case 'family':
-        open = () => onOpenFamily(id);
-        break;
-      case 'family_partner':
-      case 'family_child': {
-        const family = families.find((entry) =>
-          [...(entry.partnerLinks ?? []), ...(entry.childLinks ?? [])].some((link) => link.id === id),
-        );
-        open = family !== undefined ? () => onOpenFamily(family.id) : undefined;
-        break;
-      }
-      case 'fact': {
-        const fact = facts.find((entry) => entry.id === id);
-        if (fact?.personId !== undefined) {
-          open = () => onOpenPerson(fact.personId as string);
-        } else if (fact?.familyId !== undefined) {
-          open = () => onOpenFamily(fact.familyId as string);
-        }
-        break;
-      }
-      case 'name': {
-        const person = persons.find((entry) => hasName(entry, id));
-        open = person !== undefined ? () => onOpenPerson(person.id) : undefined;
-        break;
-      }
-      case 'source':
-        open = () => onOpenSource(id);
-        break;
-      case 'citation': {
-        const citation = citations.find((entry) => entry.id === id);
-        open = citation !== undefined ? () => onOpenSource(citation.sourceId) : undefined;
-        break;
-      }
-      case 'media':
-        open = () => onOpenMedia(id);
-        break;
-      case 'place':
-        open = () => onOpenPlace(id);
-        break;
-      case 'repository':
-        open = () => onOpenRepository(id);
-        break;
-      case 'submitter':
-        open = () => onOpenSubmitter(id);
-        break;
-      case 'address':
-        open = () => onOpenAddress(id);
-        break;
-      case 'association': {
-        const association = associations.find((entry) => entry.id === id);
-        const personId = association?.personId;
-        open = personId !== undefined ? () => onOpenPerson(personId) : undefined;
-        break;
-      }
-      case 'task':
-        open = () => onOpenTask(id);
-        break;
-      case 'title':
-        open = () => onOpenTitle(id);
-        break;
-      default:
-        open = undefined;
+    const resolved = resolveTargetRecord({ targetType, targetId: id }, targetData);
+    if (resolved === undefined) {
+      return { label: targetLabel(targetType, id), open: undefined };
     }
+    const open = (): void => {
+      switch (resolved.targetType) {
+        case 'person':
+          onOpenPerson(resolved.targetId);
+          break;
+        case 'family':
+          onOpenFamily(resolved.targetId);
+          break;
+        case 'source':
+          onOpenSource(resolved.targetId);
+          break;
+        case 'media':
+          onOpenMedia(resolved.targetId);
+          break;
+        case 'place':
+          onOpenPlace(resolved.targetId);
+          break;
+        case 'repository':
+          onOpenRepository(resolved.targetId);
+          break;
+        case 'submitter':
+          onOpenSubmitter(resolved.targetId);
+          break;
+        case 'address':
+          onOpenAddress(resolved.targetId);
+          break;
+        case 'task':
+          onOpenTask(resolved.targetId);
+          break;
+        case 'title':
+          onOpenTitle(resolved.targetId);
+          break;
+        default:
+          break;
+      }
+    };
     return { label: targetLabel(targetType, id), open };
   };
 
@@ -231,10 +203,4 @@ function priorityLabel(priority: string | undefined): string {
     return nls.t('features.tasks.priorityHigh');
   }
   return nls.t('features.tasks.priorityMedium');
-}
-
-function hasName(person: PersonRecord, nameId: string): boolean {
-  const visit = (name: PersonRecord['names'][number]): boolean =>
-    name.id === nameId || (name.variants ?? []).some((variant) => visit(variant));
-  return person.names.some((name) => visit(name));
 }

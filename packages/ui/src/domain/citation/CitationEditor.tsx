@@ -3,15 +3,10 @@ import { useState, type ReactNode } from 'react';
 import type { CitationRecord } from '@doru/core';
 import { nls } from '../../nls';
 import { citationDraftToRecord, citationToDraft, type CitationDraft } from './citationDraft';
-import { CITATION_QUALITY_OPTIONS } from './quality';
-import { Field } from '../../atoms/field/Field';
-import { FieldGrid } from '../../atoms/field-grid/FieldGrid';
-import { Input } from '../../atoms/form/Input';
-import { Select } from '../../atoms/form/Select';
-import { Textarea } from '../../atoms/form/Textarea';
+import { CitationFields } from './CitationFields';
 import './CitationEditor.css';
 
-/** The full citation form, shown inline under a cited source in the person's sources section. */
+/** The full citation form, shown inline under a cited source in the sources section. */
 export function CitationEditor({
   citation,
   attachments,
@@ -40,28 +35,7 @@ export function CitationEditor({
 
   return (
     <div className="citation-editor">
-      <FieldGrid columns={2}>
-        <Field label={nls.t('features.tree.citation.page')}>
-          <Input value={draft.page} onChange={(event) => set({ page: event.target.value })} />
-        </Field>
-        <Field label={nls.t('features.tree.citation.quality')}>
-          <Select value={draft.quality} onChange={(event) => set({ quality: event.target.value })}>
-            <option value="">{nls.t('features.tree.citation.quality.unset')}</option>
-            {CITATION_QUALITY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {nls.t(option.labelKey)}
-              </option>
-            ))}
-            {draft.quality !== '' && !CITATION_QUALITY_OPTIONS.some((option) => option.value === draft.quality) && (
-              <option value={draft.quality}>{draft.quality}</option>
-            )}
-          </Select>
-        </Field>
-      </FieldGrid>
-
-      <Field label={nls.t('features.tree.citation.texts')}>
-        <Textarea rows={3} value={draft.text} onChange={(event) => set({ text: event.target.value })} />
-      </Field>
+      <CitationFields value={draft} onChange={set} />
 
       {attachments}
 

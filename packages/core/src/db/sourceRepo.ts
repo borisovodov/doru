@@ -9,7 +9,7 @@ interface SourceRow {
   abbreviation: string | null;
   author: string | null;
   publication: string | null;
-  publication_place_text: string | null;
+  publication_place: string | null;
   agency: string | null;
   title_id: string | null;
   text: string | null;
@@ -47,7 +47,7 @@ export class SourceRepo {
       this.db
         .prepare(
           `INSERT INTO source (id, title, abbreviation, author, publication,
-             publication_place_text, agency, title_id, text,
+             publication_place, agency, title_id, text,
              created_at, updated_at, publication_date_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
@@ -68,7 +68,7 @@ export class SourceRepo {
       this.db
         .prepare(
           `UPDATE source SET title = ?, abbreviation = ?, author = ?, publication = ?,
-             publication_place_text = ?, agency = ?, title_id = ?, text = ?,
+             publication_place = ?, agency = ?, title_id = ?, text = ?,
              created_at = ?, updated_at = ?, publication_date_id = ?
            WHERE id = ?`,
         )
@@ -269,7 +269,7 @@ export class SourceRepo {
       author: row.author ?? undefined,
       publication: row.publication ?? undefined,
       publicationDate: row.publication_date_id !== null ? this.dates.get(row.publication_date_id) : undefined,
-      publicationPlace: row.publication_place_text ?? undefined,
+      publicationPlace: row.publication_place ?? undefined,
       agency: row.agency ?? undefined,
       titleId: row.title_id ?? undefined,
       text: row.text ?? undefined,
@@ -311,7 +311,7 @@ export class SourceRepo {
 }
 
 const sourceSelect = `SELECT id, title, abbreviation, author, publication,
-  publication_place_text, agency, title_id, text,
+  publication_place, agency, title_id, text,
   created_at, updated_at, publication_date_id
   FROM source`;
 

@@ -1,5 +1,5 @@
 ---
-source-hash: fc4f60af6671
+source-hash: 7687863e47b7
 ---
 
 # A családfa használata
@@ -34,7 +34,7 @@ A teljes személyszerkesztőben adjon hozzá szülőket, partnert vagy gyermekek
 
 ## Források és jegyzetek
 
-- **Források**: csatoljon forrásokat egy személyhez (címmel és szerzővel), vagy használjon újra egy meglévő forrást. Minden csatolás egy hivatkozás, és eltávolítható.
+- **Forráshivatkozások**: csatoljon forrást egy személyhez (címmel és szerzővel), vagy használjon újra egy meglévő forrást. Minden csatolás saját oldallal, minőséggel és szöveggel rendelkező hivatkozás; szerkessze vagy távolítsa el a listából.
 - **Jegyzetek**: egy személyhez csatolt szabad formájú kutatási jegyzetek. Minden jegyzet egyetlen rekordhoz tartozik: a rekord Jegyzetek szakaszában adhatja hozzá, szerkesztheti vagy törölheti. Az importált GEDCOM-fájl megosztott jegyzetét minden hivatkozó rekordhoz átmásoljuk.
 
 ## Címek

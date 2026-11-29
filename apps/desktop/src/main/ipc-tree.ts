@@ -2,6 +2,7 @@ import { ipcMain } from 'electron';
 import type {
   AddressRecord,
   AssociationRecord,
+  CitationDetails,
   CitationRecord,
   ContactRecord,
   FactRecord,
@@ -250,9 +251,18 @@ export function registerTreeIpc(): void {
 
   ipcMain.handle(
     'tree:addSource',
-    async (_event, options: { projectPath: string; source: SourceRecord; targetType?: string; targetId?: string }) => {
+    async (
+      _event,
+      options: {
+        projectPath: string;
+        source: SourceRecord;
+        targetType?: string;
+        targetId?: string;
+        citation?: CitationDetails;
+      },
+    ) => {
       const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.addSource(options.source, options.targetType, options.targetId);
+      return runtime.service.addSource(options.source, options.targetType, options.targetId, options.citation);
     },
   );
 
@@ -471,9 +481,18 @@ export function registerTreeIpc(): void {
 
   ipcMain.handle(
     'tree:attachSource',
-    async (_event, options: { projectPath: string; sourceId: string; targetType: string; targetId: string }) => {
+    async (
+      _event,
+      options: {
+        projectPath: string;
+        sourceId: string;
+        targetType: string;
+        targetId: string;
+        citation?: CitationDetails;
+      },
+    ) => {
       const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.attachSource(options.sourceId, options.targetType, options.targetId);
+      return runtime.service.attachSource(options.sourceId, options.targetType, options.targetId, options.citation);
     },
   );
 

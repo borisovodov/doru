@@ -280,10 +280,9 @@ function PlaceTabBody({
       : [];
 
   return (
-    <EntityTab>
+    <EntityTab label={nls.t('workbench.activityBar.places')} onBlur={autoSave.onBlur}>
       <PlaceEditor
         draft={draft}
-        onBlur={autoSave.onBlur}
         notice={
           <>
             <AutoSaveError failed={autoSave.failed} retryDisabled={autoSave.pendingDelete} onRetry={autoSave.retry} />

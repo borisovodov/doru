@@ -1,5 +1,5 @@
 ---
-source-hash: fc4f60af6671
+source-hash: 7687863e47b7
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -52,9 +52,7 @@ oder eine Familie zu löschen ist ein Klick.
 
 ## Quellen und Notizen
 
-- **Quellen**: Hängen Sie Quellen an eine Person an (mit Titel und Autor) oder
-  verwenden Sie eine vorhandene Quelle. Jede Verknüpfung ist ein Zitat
-  und kann entfernt werden.
+- **Quellenangaben**: Hängen Sie eine Quelle an eine Person an (mit Titel und Autor) oder verwenden Sie eine vorhandene Quelle. Jede Verknüpfung ist ein Zitat mit eigener Seite, Qualität und eigenem Text; bearbeiten oder entfernen Sie es in der Liste.
 - **Notizen**: Freie Forschungsnotizen, die an eine Person angehängt werden. Jede Notiz gehört zu genau einem Datensatz: Fügen Sie sie im Abschnitt Notizen dieses Datensatzes hinzu, bearbeiten oder löschen Sie sie dort. Eine geteilte Notiz aus einer importierten GEDCOM-Datei wird für jeden Datensatz kopiert, der darauf verweist.
 
 ## Adressen

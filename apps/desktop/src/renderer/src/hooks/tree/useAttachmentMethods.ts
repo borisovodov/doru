@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type {
+  CitationDetails,
   CitationRecord,
   ContactRecord,
   NoteRecord,
@@ -71,14 +72,14 @@ export function useAttachmentMethods(
           ? window.doru.getCitations(projectPath, targetType, targetId)
           : Promise.resolve([] as CitationRecord[]),
       getSources: () => (projectPath ? window.doru.getSources(projectPath) : Promise.resolve([] as SourceRecord[])),
-      addSource: async (source: SourceRecord, targetType?: string, targetId?: string) => {
+      addSource: async (source: SourceRecord, targetType?: string, targetId?: string, citation?: CitationDetails) => {
         if (!projectPath) return;
-        await window.doru.addSource(projectPath, source, targetType, targetId);
+        await window.doru.addSource(projectPath, source, targetType, targetId, citation);
         await refreshTree();
       },
-      attachSource: async (sourceId: string, targetType: string, targetId: string) => {
+      attachSource: async (sourceId: string, targetType: string, targetId: string, citation?: CitationDetails) => {
         if (!projectPath) return;
-        await window.doru.attachSource(projectPath, sourceId, targetType, targetId);
+        await window.doru.attachSource(projectPath, sourceId, targetType, targetId, citation);
         await refreshTree();
       },
       attachSourceToTargets: async (sourceId: string, targets: TargetRef[]) => {

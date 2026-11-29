@@ -69,8 +69,6 @@ describe('FamilyEditor', () => {
   it('reports family details through onChange', async () => {
     const { onChange } = await renderEditor();
 
-    expect(screen.getByLabelText(nls.t('features.tree.families.title'))).toBeInTheDocument();
-
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.family.unionKind')), {
       target: { value: 'civil' },
     });
