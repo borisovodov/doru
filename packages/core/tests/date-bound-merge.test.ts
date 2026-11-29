@@ -39,6 +39,15 @@ describe('mergeDateBounds / splitDateBounds', () => {
     });
   });
 
+  it('keeps both bounds when the start is already a period', () => {
+    const both = { kind: 'period' as const, component: { year: 1900 }, end: { year: 1910 } };
+    expect(mergeDateBounds(both, undefined, 'period')).toEqual(both);
+    expect(mergeDateBounds({ kind: 'period' as const, end: { year: 1910 } }, undefined, 'period')).toEqual({
+      kind: 'period',
+      end: { year: 1910 },
+    });
+  });
+
   it('keeps the primary qualifier and retains the secondary phrase', () => {
     const before = { kind: 'before' as const, component: { year: 1900 } };
     expect(mergeDateBounds(before, { kind: 'unknown', phrase: 'before the war' }, 'range')).toEqual({

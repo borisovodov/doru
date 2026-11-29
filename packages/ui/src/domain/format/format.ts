@@ -130,7 +130,7 @@ export function formatDate(date: DateValue): string {
     parts.push(`${kindMark(date.kind)}${year}${date.component?.epoch === 'BCE' ? ' BC' : ''}`);
   }
   if ((date.kind === 'range' || date.kind === 'period') && date.end?.year !== undefined) {
-    parts.push(`— ${date.end.year}`);
+    parts.push(`— ${date.end.year}${date.end.epoch === 'BCE' ? ' BC' : ''}`);
   }
   if (date.phrase) {
     parts.push(date.phrase);

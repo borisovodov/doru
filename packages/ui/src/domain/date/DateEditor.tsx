@@ -13,7 +13,7 @@ const CALENDARS = ['', 'julian', 'french_republican', 'hebrew'] as const;
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const;
 
 const MONTH_LABELS = MONTH_CODES.map((_, index) =>
-  new Intl.DateTimeFormat(undefined, { month: 'short' }).format(new Date(2000, index, 1)),
+  new Intl.DateTimeFormat(undefined, { month: 'short', calendar: 'gregory' }).format(new Date(2000, index, 1)),
 );
 
 function calendarLabel(calendar: string): string {
@@ -58,6 +58,10 @@ export function DateEditor({
   const set = (patch: Partial<DateDraft>) => onChange({ ...value, ...patch });
   const monthIsNumeric = value.calendar === '' || value.calendar === 'julian';
   const endMonthIsNumeric = value.endCalendar === '' || value.endCalendar === 'julian';
+  const customMonth =
+    value.month !== '' && !(MONTH_CODES as readonly string[]).includes(value.month) ? value.month : undefined;
+  const customEndMonth =
+    value.endMonth !== '' && !(MONTH_CODES as readonly string[]).includes(value.endMonth) ? value.endMonth : undefined;
   const hasEnd = value.kind === 'range' || value.kind === 'period';
   // Keep imported extension calendars selectable even after the user picks a
   // known one, so a custom value never becomes unreachable while editing.
@@ -106,6 +110,7 @@ export function DateEditor({
             onChange={(event) => set({ month: event.target.value })}
           >
             <option value="">{nls.t('features.tree.date.monthNone')}</option>
+            {customMonth !== undefined && <option value={customMonth}>{customMonth}</option>}
             {MONTH_CODES.map((code, index) => (
               <option key={code} value={code}>
                 {MONTH_LABELS[index]}
@@ -172,6 +177,7 @@ export function DateEditor({
               onChange={(event) => set({ endMonth: event.target.value })}
             >
               <option value="">{nls.t('features.tree.date.monthNone')}</option>
+              {customEndMonth !== undefined && <option value={customEndMonth}>{customEndMonth}</option>}
               {MONTH_CODES.map((code, index) => (
                 <option key={code} value={code}>
                   {MONTH_LABELS[index]}

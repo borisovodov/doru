@@ -255,6 +255,12 @@ describe('formatDate', () => {
   it('appends the period end year', () => {
     expect(formatDate({ kind: 'period', component: { year: 1920 }, end: { year: 1930 } })).toBe('1920 — 1930');
   });
+
+  it('keeps the era of a period end', () => {
+    expect(formatDate({ kind: 'period', component: { year: 50, epoch: 'BCE' }, end: { year: 44, epoch: 'BCE' } })).toBe(
+      '50 BC — 44 BC',
+    );
+  });
 });
 
 describe('kindMark', () => {

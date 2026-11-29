@@ -136,6 +136,9 @@ export function mergeDateBounds(
   }
   if (end === undefined) {
     if (kind === 'period') {
+      if (start.end !== undefined) {
+        return { ...start, kind: 'period' };
+      }
       const component = start.component ?? start.end;
       return {
         kind: 'period',

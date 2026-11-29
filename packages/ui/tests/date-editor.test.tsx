@@ -42,6 +42,14 @@ describe('DateEditor', () => {
     expect(screen.queryByLabelText(nls.t('features.tree.date.endCalendar'))).not.toBeInTheDocument();
   });
 
+  it('keeps an imported extension month visible in the Gregorian month selector', () => {
+    const onChange = vi.fn();
+    renderUi(<DateEditor label="Birth" value={{ ...emptyDate(), month: '_SPR' }} onChange={onChange} />);
+
+    expect(screen.getByRole('option', { name: '_SPR' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: monthLabel })).toHaveValue('_SPR');
+  });
+
   it('keeps the original custom calendar selectable', () => {
     const onChange = vi.fn();
     const { rerender } = renderUi(
