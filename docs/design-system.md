@@ -95,6 +95,39 @@ that contain links or buttons: their underline or focus ring would be clipped.
 Render an expanded editor as `AttachmentRow` children so the hairline stays
 under the whole item.
 
+## Date and place entry
+
+`DateEditor` is the only date form in the app: the person's birth and death
+dates, event dates, name periods, place-name and hierarchy periods, source
+publication dates, media dates and family dates all render the same component
+with a different `label`. There are no compact, inline or hidden-place
+variants.
+
+- The natural-input field is always available, including for empty optional
+  dates. Its placeholder shows the accepted style; the date type select next
+  to it is always visible.
+- Input is parsed on `Enter` or blur by `parseDateInput` in `@doru/core`.
+  Keywords move into the type select (`ок. 1850` → year 1850 with type About),
+  and the text is normalized. Unrecognized input becomes a phrase-only date
+  with a "saved as written" hint.
+- A range or period adds a second field in the same row. The type select
+  between the fields names the relationship.
+- Calendar, era, free-text phrase and the end bound's calendar hide behind
+  the "More" toggle. The block opens automatically when an imported date
+  already carries those values.
+- The calendar trigger is auxiliary: it appears only for exact, range and
+  period Gregorian CE dates. Qualified dates and BCE keep the text field
+  because a picked day would imply false precision. The popover uses month
+  and year selects so historical dates do not require repeated navigation.
+- Locale grammars live in `packages/ui/src/domain/date/locales/`; the core
+  parser receives the keywords and month spellings as data and stays free of
+  `Intl` and DOM access.
+
+`PlaceField` is separate from the date: a free-text input, plus a select of
+known places where the caller has the place list. Picking a place fills the
+text and sets the link id; editing the text away from the linked place
+detaches it. `DateDraft` never carries a place.
+
 ## Gallery
 
 ```bash

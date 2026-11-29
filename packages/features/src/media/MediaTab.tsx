@@ -384,7 +384,7 @@ function MediaTabBody({
         <Field label={nls.t('features.tree.media.titleField')}>
           <Input value={title} onChange={(event) => setTitle(event.target.value)} />
         </Field>
-        <DateEditor label={nls.t('features.tree.media.date')} value={date} onChange={setDate} hidePlace />
+        <DateEditor label={nls.t('features.tree.media.date')} value={date} onChange={setDate} />
       </SectionCard>
 
       <AttachmentsPanel

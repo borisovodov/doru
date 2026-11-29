@@ -22,11 +22,57 @@ const meta = {
 export default meta;
 type DemoCase = Demo;
 
-export const Default: DemoCase = {};
+export const Empty: DemoCase = {};
 
-export const Range: DemoCase = {
+export const Exact: DemoCase = {
+  args: {
+    value: { ...emptyDate(), year: '1900', month: 'MAY', day: '12' },
+  },
+};
+
+export const About: DemoCase = {
+  args: {
+    label: 'Death date',
+    value: { ...emptyDate(), year: '1850', kind: 'about' },
+  },
+};
+
+export const Between: DemoCase = {
   args: {
     label: 'Marriage date',
-    value: { ...emptyDate(), year: '1890', month: 'MAY', day: '12', kind: 'range', endYear: '1891' },
+    value: { ...emptyDate(), year: '1900', endYear: '1910', kind: 'range' },
+  },
+};
+
+export const Period: DemoCase = {
+  args: {
+    label: 'Occupation',
+    value: { ...emptyDate(), year: '1900', endYear: '1910', kind: 'period' },
+  },
+};
+
+export const PhraseOnly: DemoCase = {
+  args: {
+    value: { ...emptyDate(), kind: 'unknown', phrase: 'after the fire' },
+  },
+};
+
+export const Advanced: DemoCase = {
+  args: {
+    label: 'Birth date',
+    value: {
+      ...emptyDate(),
+      year: '44',
+      calendar: 'julian',
+      epoch: 'BCE',
+      phrase: 'early spring',
+    },
+  },
+};
+
+export const WithCalendar: DemoCase = {
+  args: {
+    label: 'Death date',
+    value: { ...emptyDate(), year: '1850', month: 'MAR', day: '4' },
   },
 };

@@ -25,7 +25,6 @@ export interface DateDraft {
   /** The date as written, when the structured fields cannot express it. */
   phrase: string;
   kind: DateKind;
-  place: string;
   /** The main component's calendar; '' = Gregorian. */
   calendar: string;
   /** The main component's era; 'BCE' or ''. */
@@ -116,9 +115,13 @@ export interface PersonDraft {
   /** True after the address select was changed or cleared explicitly. */
   addressTouched?: boolean | undefined;
   birth: DateDraft;
+  /** The birth place text; separate from the date, linked through BIRT.place. */
+  birthPlace: string;
   /** True after the birth date/place was changed. */
   birthTouched?: boolean | undefined;
   death: DateDraft;
+  /** The death place text; separate from the date, linked through DEAT.place. */
+  deathPlace: string;
   /** True after the death date/place was changed. */
   deathTouched?: boolean | undefined;
   isNew: boolean;
@@ -134,7 +137,6 @@ export function emptyDate(): DateDraft {
     endDay: '',
     phrase: '',
     kind: 'exact',
-    place: '',
     calendar: '',
     epoch: '',
     endCalendar: '',
@@ -152,7 +154,6 @@ export function dateDraftBlank(date: DateDraft): boolean {
     date.endMonth === '' &&
     date.endDay === '' &&
     date.phrase.trim() === '' &&
-    date.place.trim() === '' &&
     date.calendar === '' &&
     date.epoch === '' &&
     date.endCalendar === '' &&
@@ -351,14 +352,16 @@ export function newPersonDraft(defaultName = ''): PersonDraft {
     deathStatusTouched: false,
     addressTouched: false,
     birth: emptyDate(),
+    birthPlace: '',
     birthTouched: false,
     death: emptyDate(),
+    deathPlace: '',
     deathTouched: false,
     isNew: true,
   };
 }
 
-export function toDateDraft(date: DateValue | undefined, place = ''): DateDraft {
+export function toDateDraft(date: DateValue | undefined): DateDraft {
   return {
     year: date?.component?.year !== undefined ? String(date.component.year) : '',
     month: date?.component?.month ?? '',
@@ -368,7 +371,6 @@ export function toDateDraft(date: DateValue | undefined, place = ''): DateDraft 
     endDay: date?.end?.day !== undefined ? String(date.end.day) : '',
     phrase: date?.phrase ?? '',
     kind: date?.kind ?? 'exact',
-    place,
     calendar: date?.component?.calendar ?? '',
     epoch: date?.component?.epoch ?? '',
     endCalendar: date?.end?.calendar ?? '',
@@ -447,9 +449,11 @@ export function personToDraft(person: PersonRecord): PersonDraft {
     deathStatusTouched: false,
     ...(person.addressId !== undefined ? { addressId: person.addressId } : {}),
     addressTouched: false,
-    birth: toDateDraft(birth?.date, birth?.place),
+    birth: toDateDraft(birth?.date),
+    birthPlace: birth?.place ?? '',
     birthTouched: false,
-    death: toDateDraft(death?.date, death?.place),
+    death: toDateDraft(death?.date),
+    deathPlace: death?.place ?? '',
     deathTouched: false,
     isNew: false,
   };
@@ -467,8 +471,12 @@ export function personDraftMatches(draft: PersonDraft, person: PersonRecord): bo
           const otherName = other.names[index];
           return otherName !== undefined && nameDraftMatches(name, otherName);
         }))) &&
-    (draft.birthTouched !== true || dateDraftMatches(draft.birth, factOf(person, 'BIRT'))) &&
-    (draft.deathTouched !== true || dateDraftMatches(draft.death, factOf(person, 'DEAT')))
+    (draft.birthTouched !== true ||
+      (dateDraftMatches(draft.birth, factOf(person, 'BIRT')) &&
+        draft.birthPlace.trim() === (factOf(person, 'BIRT')?.place ?? '').trim())) &&
+    (draft.deathTouched !== true ||
+      (dateDraftMatches(draft.death, factOf(person, 'DEAT')) &&
+        draft.deathPlace.trim() === (factOf(person, 'DEAT')?.place ?? '').trim()))
   );
 }
 
@@ -639,7 +647,7 @@ export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): Pers
         facts.splice(index, 1);
       }
     }
-    const birth = factFromDraft(draft, existing, 'BIRT', draft.birth);
+    const birth = factFromDraft(draft, existing, 'BIRT', draft.birth, draft.birthPlace);
     if (birth) {
       facts.push(birth);
     }
@@ -650,7 +658,7 @@ export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): Pers
         facts.splice(index, 1);
       }
     }
-    const death = factFromDraft(draft, existing, 'DEAT', draft.death);
+    const death = factFromDraft(draft, existing, 'DEAT', draft.death, draft.deathPlace);
     if (death) {
       facts.push(death);
     }
@@ -741,18 +749,19 @@ function factFromDraft(
   existing: PersonRecord | undefined,
   tag: string,
   value: DateDraft,
+  placeText: string,
 ): FactRecord | undefined {
   const stored = existing ? factOf(existing, tag) : undefined;
   if (stored === undefined) {
     // No stored fact: build a fresh one from the draft alone.
     const date = fromDateDraft(value);
-    const place = value.place.trim() || undefined;
+    const place = placeText.trim() || undefined;
     if (!date && !place) {
       return undefined;
     }
     return { id: crypto.randomUUID(), personId: draft.id, tag, date, place };
   }
-  if (dateDraftMatches(value, stored)) {
+  if (dateDraftMatches(value, stored) && placeText.trim() === (stored.place ?? '').trim()) {
     // The visible fields are unchanged: keep the stored fact verbatim —
     // rebuilding it would drop what the draft cannot express (time,
     // calendar, epoch, placeId, addressId, sortDate, cause, ages,
@@ -763,7 +772,7 @@ function factFromDraft(
   // text; everything else on the fact must survive the save. A changed
   // place text invalidates the placeId link.
   const next: FactRecord = { ...stored, personId: draft.id, tag };
-  const place = value.place.trim() || undefined;
+  const place = placeText.trim() || undefined;
   if ((stored.place ?? '') !== (place ?? '')) {
     delete next.placeId;
   }
@@ -786,7 +795,7 @@ export function rebaseDate(next: DateValue | undefined, stored: DateValue | unde
   };
 }
 
-/** True when two drafts carry the same visible date/place fields. */
+/** True when two drafts carry the same visible date fields. */
 export function dateDraftsEqual(a: DateDraft, b: DateDraft): boolean {
   return (
     a.year === b.year &&
@@ -797,7 +806,6 @@ export function dateDraftsEqual(a: DateDraft, b: DateDraft): boolean {
     a.endDay === b.endDay &&
     a.phrase === b.phrase &&
     a.kind === b.kind &&
-    a.place === b.place &&
     a.calendar === b.calendar &&
     a.epoch === b.epoch &&
     a.endCalendar === b.endCalendar &&
@@ -806,7 +814,7 @@ export function dateDraftsEqual(a: DateDraft, b: DateDraft): boolean {
 }
 
 function dateDraftMatches(draft: DateDraft, fact: FactRecord | undefined): boolean {
-  return dateDraftsEqual(draft, toDateDraft(fact?.date, fact?.place ?? ''));
+  return dateDraftsEqual(draft, toDateDraft(fact?.date));
 }
 
 function componentOf(

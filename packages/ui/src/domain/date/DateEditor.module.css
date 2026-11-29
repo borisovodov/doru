@@ -19,18 +19,59 @@
   min-width: 0;
 }
 
-.row input:not([type='checkbox']),
-.row select {
-  width: auto;
+.textInput {
+  flex: 1 1 140px;
   min-width: 0;
 }
 
-.rangeLabel {
+.kindSelect {
+  flex: none;
+}
+
+.moreButton {
+  flex: none;
+}
+
+.advanced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--doru-space-3);
+  padding: var(--doru-space-3) var(--doru-space-4);
+  border: 1px solid var(--doru-border);
+  border-radius: var(--doru-radius-sm);
+}
+
+.advancedRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--doru-space-3);
+  min-width: 0;
+}
+
+.advancedLabel {
   color: var(--doru-fg-muted);
   font-size: var(--doru-font-size-sm);
   white-space: nowrap;
 }
 
-.textInput {
-  width: 100%;
+.phraseInput {
+  flex: 1;
+  min-width: 0;
+}
+
+.dot {
+  width: var(--doru-space-2);
+  height: var(--doru-space-2);
+  border-radius: 50%;
+  background: var(--doru-accent);
+}
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--doru-space-2);
+  color: var(--doru-fg-muted);
+  font-size: var(--doru-font-size-sm);
 }

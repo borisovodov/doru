@@ -6,6 +6,7 @@ import {
   dateDraftBlank,
   draftInitials,
   draftSpan,
+  draftToRecord,
   emptyDate,
   emptyNameDraft,
   fromDateDraft,
@@ -13,11 +14,12 @@ import {
   nameDraftEmpty,
   newPersonDraft,
   partOf,
+  personToDraft,
   removeNamePart,
   setPartValue,
   toDateDraft,
 } from '../src/domain/person/draft';
-import type { NamePart } from '@doru/core';
+import type { NamePart, PersonRecord } from '@doru/core';
 
 const part = (kind: NamePart['kind'], value: string, id = `${kind}-${value}`): NamePart => ({
   id,
@@ -37,7 +39,9 @@ const draft = (overrides: Partial<PersonDraft> = {}): PersonDraft => ({
   names: [nameDraft()],
   sex: 'U',
   birth: emptyDate(),
+  birthPlace: '',
   death: emptyDate(),
+  deathPlace: '',
   isNew: false,
   ...overrides,
 });
@@ -55,7 +59,6 @@ describe('emptyDate', () => {
       endDay: '',
       phrase: '',
       kind: 'exact',
-      place: '',
       calendar: '',
       epoch: '',
       endCalendar: '',
@@ -279,7 +282,6 @@ describe('date refinements', () => {
 describe('toDateDraft', () => {
   it('turns undefined into an empty draft', () => {
     expect(toDateDraft(undefined)).toEqual(emptyDate());
-    expect(toDateDraft(undefined, 'Moscow')).toEqual({ ...emptyDate(), place: 'Moscow' });
   });
 
   it('copies every date field', () => {
@@ -301,6 +303,38 @@ describe('toDateDraft', () => {
       phrase: 'winter',
       kind: 'range',
     });
+  });
+});
+
+describe('person date and place independence', () => {
+  const source: PersonRecord = {
+    id: 'P1',
+    sex: 'U',
+    names: [],
+    facts: [
+      {
+        id: 'E1',
+        personId: 'P1',
+        tag: 'BIRT',
+        date: { kind: 'exact', component: { year: 1900 } },
+        place: 'Moscow',
+      },
+    ],
+  };
+
+  it('keeps the birth place out of the date draft', () => {
+    const person = personToDraft(source);
+    expect(person.birth).toEqual({ ...emptyDate(), year: '1900' });
+    expect(person.birthPlace).toBe('Moscow');
+  });
+
+  it('writes a changed place without touching the date', () => {
+    const person = personToDraft(source);
+    const record = draftToRecord({ ...person, birthPlace: 'Kazan', birthTouched: true }, source);
+    const birth = record.facts.find((fact) => fact.tag === 'BIRT');
+    expect(birth?.date).toEqual({ kind: 'exact', component: { year: 1900 } });
+    expect(birth?.place).toBe('Kazan');
+    expect(birth?.placeId).toBeUndefined();
   });
 });
 

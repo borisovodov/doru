@@ -26,6 +26,7 @@ import { AliasesSection } from '@doru/ui/domain';
 import { ContactsSection } from '@doru/ui/domain';
 import { ContributorsSection, ResearchInterestsSection } from '@doru/ui/domain';
 import { DateEditor } from '@doru/ui/domain';
+import { PlaceField } from '@doru/ui/domain';
 import { FactsSection } from '@doru/ui/domain';
 import { FamilySection } from '@doru/ui/domain';
 import { NotesSection } from '@doru/ui/domain';
@@ -343,10 +344,20 @@ export function PersonEditor({
           value={draft.birth}
           onChange={(birth) => set({ birth, birthTouched: true })}
         />
+        <PlaceField
+          label={nls.t('features.tree.field.birthPlace')}
+          value={draft.birthPlace}
+          onChange={(next) => set({ birthPlace: next.value, birthTouched: true })}
+        />
         <DateEditor
           label={nls.t('features.tree.field.deathDate')}
           value={draft.death}
           onChange={(death) => set({ death, deathTouched: true })}
+        />
+        <PlaceField
+          label={nls.t('features.tree.field.deathPlace')}
+          value={draft.deathPlace}
+          onChange={(next) => set({ deathPlace: next.value, deathTouched: true })}
         />
       </SectionCard>
 

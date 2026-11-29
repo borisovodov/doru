@@ -17,6 +17,7 @@
     "./domain/format": "./src/domain/format/index.ts",
     "./domain/notes": "./src/domain/notes/index.ts",
     "./domain/person": "./src/domain/person/index.ts",
+    "./domain/place": "./src/domain/place/index.ts",
     "./domain/registries": "./src/domain/registries/index.ts",
     "./domain/source": "./src/domain/source/index.ts",
     "./domain/sources": "./src/domain/sources/index.ts",

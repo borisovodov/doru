@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FamilyRecord, PersonRecord } from '@doru/core';
+import { nls } from '../src/nls';
 import {
   displayName,
   factOwnerName,
@@ -234,8 +235,21 @@ describe('formatDate', () => {
     expect(formatDate({ kind: 'about', component: { year: 1923 } })).toBe('~1923');
   });
 
-  it('marks BCE years', () => {
-    expect(formatDate({ kind: 'exact', component: { year: 44, epoch: 'BCE' } })).toBe('44 BC');
+  it('marks BCE years with the localized era marker', () => {
+    expect(formatDate({ kind: 'exact', component: { year: 44, epoch: 'BCE' } })).toBe('44 BCE');
+  });
+
+  it('localizes the BCE marker to the UI locale', () => {
+    const previous = nls.locale;
+    nls.setLocale('ru');
+    try {
+      expect(formatDate({ kind: 'exact', component: { year: 44, epoch: 'BCE' } })).toBe('44 до н. э.');
+      expect(
+        formatDate({ kind: 'range', component: { year: 44, epoch: 'BCE' }, end: { year: 30, epoch: 'BCE' } }),
+      ).toBe('44 до н. э. — 30 до н. э.');
+    } finally {
+      nls.setLocale(previous);
+    }
   });
 
   it('appends the range end year', () => {

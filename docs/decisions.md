@@ -272,6 +272,35 @@ then releases the old ids; aggregate updates reserve every old date id for
 the whole operation so a copy into another slot gets a fresh id. Tests assert
 that no date rows are left orphaned.
 
+## Date entry uses one form
+
+Every date in the app is edited by the same `DateEditor`: the natural-input
+field is always available, the date type select is always visible, and the
+rare options — calendar, BCE era, free-text phrase, the end bound's calendar —
+live behind one collapsible "More" block. There are no compact, inline or
+hidden-place variants, and the calendar popover is an auxiliary action inside
+the form, not a second form.
+
+Keywords are parsed on `Enter` or blur and moved into the type select, so text
+and `kind` never become two competing sources of truth. Input the parser does
+not understand is kept verbatim as a phrase-only date rather than guessed.
+The parser's grammar is data supplied per UI locale; the core stays free of
+`Intl`. The calendar popover is offered only where a picked day does not
+contradict the date: exact, range and period Gregorian CE dates. Qualified
+dates, BCE and non-Gregorian calendars keep text entry, because picking a day
+there would imply false precision.
+
+A place is a separate field, never part of `DateDraft`: the person's birth and
+death places live on `PersonDraft`, a fact's place on `FactDraft`, and the
+`PlaceField` component edits text and its optional place link together. This
+keeps place linking independent from date parsing and lets quick-add forms
+offer a place without a date.
+
+`sortDate` is not edited in the UI. The draft still carries it through saves,
+and GEDCOM `SDATE` import/export is unchanged, so existing values survive an
+edit of other fact fields; only the editor is gone. Removing the field from
+the model is a separate decision.
+
 ## Time of day is not stored
 
 The `date` table stores no time of day. GEDCOM `TIME` is still parsed by

@@ -13,11 +13,26 @@ import {
   weekdayNames,
 } from '../../lib/datetime';
 import { IconButton } from '../icon-button/IconButton';
+import { Select } from '../form/Select';
 import styles from './Calendar.module.css';
+
+const YEAR_GROUPS = buildYearGroups();
+
+function buildYearGroups(): Array<{ label: string; years: number[] }> {
+  const groups: Array<{ label: string; years: number[] }> = [];
+  for (let start = 1; start <= 9999; start += 100) {
+    const end = Math.min(start + 99, 9999);
+    const years = Array.from({ length: end - start + 1 }, (_, index) => start + index);
+    groups.push({ label: `${start}–${end}`, years });
+  }
+  return groups;
+}
 
 export interface CalendarProps {
   /** The selected day; the visible month follows it on first render. */
   value?: Date | undefined;
+  /** The month to show when no day is selected (year-only and empty dates). */
+  initialMonth?: { year: number; month: number } | undefined;
   /**
    * A BCP 47 locale used for the month and weekday names. The first day of
    * the week follows the operating system's regional settings.
@@ -25,6 +40,8 @@ export interface CalendarProps {
   locale: string;
   previousMonthLabel: string;
   nextMonthLabel: string;
+  /** Replaces the month caption with month and year selects for quick jumps. */
+  monthYearSelects?: { monthLabel: string; yearLabel: string } | undefined;
   /** Called with the chosen day (local noon). */
   onSelect: (day: Date) => void;
   className?: string;
@@ -35,12 +52,24 @@ export interface CalendarProps {
  * Home/End by week, PageUp/PageDown by month, Enter/Space selects. Every day
  * button carries its full localized date as the accessible name.
  */
-export function Calendar({ value, locale, previousMonthLabel, nextMonthLabel, onSelect, className }: CalendarProps) {
+export function Calendar({
+  value,
+  initialMonth,
+  locale,
+  previousMonthLabel,
+  nextMonthLabel,
+  monthYearSelects,
+  onSelect,
+  className,
+}: CalendarProps) {
   const [visible, setVisible] = useState(() => {
-    const initial = value ?? new Date();
+    const initial =
+      value ?? (initialMonth !== undefined ? localDay(initialMonth.year, initialMonth.month, 1) : new Date());
     return { year: initial.getFullYear(), month: initial.getMonth() };
   });
-  const [focusedDay, setFocusedDay] = useState<Date>(() => value ?? new Date());
+  const [focusedDay, setFocusedDay] = useState<Date>(
+    () => value ?? (initialMonth !== undefined ? localDay(initialMonth.year, initialMonth.month, 1) : new Date()),
+  );
   const cellRefs = useRef(new Map<string, HTMLButtonElement>());
   const focusRequested = useRef(false);
   const initialFocusDone = useRef(false);
@@ -54,6 +83,13 @@ export function Calendar({ value, locale, previousMonthLabel, nextMonthLabel, on
         localDay(visible.year, visible.month, 1),
       ),
     [locale, visible],
+  );
+  const monthNames = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, index) =>
+        new Intl.DateTimeFormat(locale, { month: 'long' }).format(localDay(2020, index, 1)),
+      ),
+    [locale],
   );
   const fullDayLabel = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'full' }), [locale]);
   const [today] = useState(() => new Date());
@@ -83,14 +119,12 @@ export function Calendar({ value, locale, previousMonthLabel, nextMonthLabel, on
 
   const changeMonth = (amount: number) => {
     const next = addLocalMonths(localDay(visible.year, visible.month, 1), amount);
-    setVisible({ year: next.getFullYear(), month: next.getMonth() });
-    setFocusedDay(
-      localDay(
-        next.getFullYear(),
-        next.getMonth(),
-        Math.min(focusedDay.getDate(), daysInMonth(next.getFullYear(), next.getMonth())),
-      ),
-    );
+    showMonth(next.getFullYear(), next.getMonth(), focusedDay);
+  };
+
+  const showMonth = (year: number, month: number, anchor = value ?? focusedDay) => {
+    setVisible({ year, month });
+    setFocusedDay(localDay(year, month, Math.min(anchor.getDate(), daysInMonth(year, month))));
   };
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
@@ -140,9 +174,43 @@ export function Calendar({ value, locale, previousMonthLabel, nextMonthLabel, on
           icon={<ChevronLeft size={14} aria-hidden="true" />}
           onClick={() => changeMonth(-1)}
         />
-        <div className={styles['month']} aria-live="polite">
-          {monthLabel}
-        </div>
+        {monthYearSelects === undefined ? (
+          <div className={styles['month']} aria-live="polite">
+            {monthLabel}
+          </div>
+        ) : (
+          <div className={styles['selects']}>
+            <Select
+              controlSize="sm"
+              aria-label={monthYearSelects.monthLabel}
+              value={visible.month}
+              onChange={(event) => showMonth(visible.year, Number(event.target.value))}
+            >
+              {monthNames.map((name, index) => (
+                <option key={name} value={index}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              controlSize="sm"
+              className={styles['yearSelect']}
+              aria-label={monthYearSelects.yearLabel}
+              value={visible.year}
+              onChange={(event) => showMonth(Number(event.target.value), visible.month)}
+            >
+              {YEAR_GROUPS.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.years.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
+          </div>
+        )}
         <IconButton
           size="sm"
           label={nextMonthLabel}

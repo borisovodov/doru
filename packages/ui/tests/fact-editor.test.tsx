@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import type { FactRecord } from '@doru/core';
 import { emptyFactDraft, factDraftToRecord } from '@doru/ui/domain';
 import { FactEditor } from '@doru/ui/domain';
 import { nls } from '../src/nls';
@@ -114,5 +115,54 @@ describe('FactEditor', () => {
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.fact.delete') }));
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith(fact));
+  });
+
+  it('shows one date editor and no sort-date editor', () => {
+    const fact = {
+      ...makeFact(),
+      sortDate: { kind: 'exact' as const, component: { year: 1899 } },
+    };
+    renderUi(
+      <FactEditor
+        fact={fact}
+        persons={[]}
+        families={[]}
+        places={[]}
+        addresses={[]}
+        onSave={vi.fn(async () => {})}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    expect(screen.getAllByRole('combobox', { name: nls.t('features.tree.date.kind') })).toHaveLength(1);
+    expect(screen.getByRole('textbox', { name: nls.t('features.tree.events.dateField') })).toBeInTheDocument();
+  });
+
+  it('edits the place separately from the date', async () => {
+    const fact = { ...makeFact(), place: 'Tula', placeId: 'PL1' };
+    const onSave = vi.fn(async (_fact: FactRecord) => {});
+    const places = [{ id: 'PL1', names: [{ id: 'PN1', position: 0, value: 'Tula' }] }];
+    renderUi(
+      <FactEditor
+        fact={fact}
+        persons={[]}
+        families={[]}
+        places={places}
+        addresses={[]}
+        onSave={onSave}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole('textbox', { name: nls.t('features.tree.field.place') }), {
+      target: { value: 'Kazan' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({ place: 'Kazan', placeId: undefined });
+    expect(onSave.mock.calls[0]?.[0]?.date).toEqual(fact.date);
   });
 });

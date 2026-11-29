@@ -23,6 +23,21 @@
   text-overflow: ellipsis;
 }
 
+.selects {
+  display: flex;
+  flex: 1;
+  gap: var(--doru-space-2);
+  min-width: 0;
+}
+
+.selects select {
+  min-width: 0;
+}
+
+.yearSelect {
+  flex: 1;
+}
+
 .grid {
   width: 100%;
   border-collapse: collapse;

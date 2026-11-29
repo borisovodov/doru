@@ -35,8 +35,10 @@ const draft = (overrides: Partial<PersonDraft> = {}): PersonDraft => ({
   namesTouched: true,
   sex: 'U',
   birth: emptyDate(),
+  birthPlace: '',
   birthTouched: true,
   death: emptyDate(),
+  deathPlace: '',
   deathTouched: true,
   isNew: false,
   ...overrides,
@@ -199,8 +201,10 @@ describe('personToDraft', () => {
     expect(result).toMatchObject({
       id: 'P1',
       sex: 'M',
-      birth: { ...emptyDate(), year: '1923', place: 'Moscow' },
+      birth: { ...emptyDate(), year: '1923' },
+      birthPlace: 'Moscow',
       death: emptyDate(),
+      deathPlace: '',
       isNew: false,
     });
     expect(result.names).toHaveLength(2);
@@ -372,7 +376,8 @@ describe('draftToRecord', () => {
       draft({
         names: [nameDraft({ id: 'N1' })],
         sex: 'M',
-        birth: dateDraft({ year: '1923', place: 'Moscow' }),
+        birth: dateDraft({ year: '1923' }),
+        birthPlace: 'Moscow',
         death: dateDraft(),
       }),
       existing,
@@ -415,6 +420,7 @@ describe('draftToRecord', () => {
       draft({
         names: [nameDraft({ id: 'N1', parts: [part('given', 'Vanya'), part('surname', 'Petrov')] })],
         birth: personToDraft(existing).birth,
+        birthPlace: 'Moscow',
       }),
       existing,
     );
@@ -459,7 +465,7 @@ describe('draftToRecord', () => {
         },
       ],
     });
-    const record = draftToRecord(draft({ birth: dateDraft({ year: '1900', place: 'Kazan' }) }), existing);
+    const record = draftToRecord(draft({ birth: dateDraft({ year: '1900' }), birthPlace: 'Kazan' }), existing);
     const birth = record.facts.find((fact) => fact.tag === 'BIRT');
     expect(birth).toMatchObject({ id: 'E1', place: 'Kazan' });
     expect(birth?.placeId).toBeUndefined();
@@ -479,7 +485,7 @@ describe('draftToRecord', () => {
   });
 
   it('keeps a place-only fact without a date', () => {
-    const record = draftToRecord(draft({ birth: dateDraft({ place: 'Moscow' }) }));
+    const record = draftToRecord(draft({ birth: dateDraft(), birthPlace: 'Moscow' }));
     expect(record.facts[0]).toMatchObject({ tag: 'BIRT', place: 'Moscow', date: undefined });
   });
 

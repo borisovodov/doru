@@ -191,7 +191,6 @@ export function PlaceEditor({
                 label={nls.t('features.tree.names.date')}
                 value={name.date}
                 onChange={(date) => patchName(index, { date })}
-                hidePlace
               />
               <FieldGrid columns={3}>
                 <Field label={nls.t('features.tree.place.names.addition')}>
@@ -279,7 +278,6 @@ export function PlaceEditor({
               label={nls.t('features.tree.events.dateField')}
               value={postal.date}
               onChange={(date) => patchPostal(index, { date })}
-              hidePlace
             />
           </Subcard>
         ))}
@@ -323,7 +321,6 @@ export function PlaceEditor({
                 label={nls.t('features.tree.names.date')}
                 value={link.date}
                 onChange={(date) => patchHierarchy(index, { date })}
-                hidePlace
               />
               {renderAttachments !== undefined && saved && (
                 <IconButton
