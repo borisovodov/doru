@@ -156,7 +156,6 @@ export function TasksSection({
         {sorted.map((task) => (
           <AttachmentRow
             key={task.id}
-            wrap
             value={
               <div className={styles['taskBody']}>
                 {api.openTask === undefined ? (

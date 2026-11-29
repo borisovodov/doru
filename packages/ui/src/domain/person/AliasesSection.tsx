@@ -69,6 +69,7 @@ export function AliasesSection({
             return (
               <AttachmentRow
                 key={alias.id}
+                truncate
                 value={other ? displayName(other) : alias.aliasId}
                 actions={
                   <IconButton

@@ -36,7 +36,6 @@ export const MultilineWithDetails: DemoCase = {
       <>
         <AttachmentRow
           kind="NOTE"
-          wrap
           value="A longer note that wraps onto a second line instead of being truncated with an ellipsis."
           actions={
             <>
@@ -47,6 +46,11 @@ export const MultilineWithDetails: DemoCase = {
         >
           <p style={{ margin: 0, color: 'var(--doru-fg-muted)' }}>Expanded details under the row.</p>
         </AttachmentRow>
+        <AttachmentRow
+          kind="UID"
+          truncate
+          value="A very long plain-text value that stays on one line and ends with an ellipsis."
+        />
         <AttachmentRow kind="SOSA" value="12345" />
       </>
     ),

@@ -64,7 +64,6 @@ export function NotesSection({
           {notes.map((note) => (
             <AttachmentRow
               key={note.id}
-              wrap
               value={
                 editingId === note.id ? (
                   <div className={styles['notesEdit']}>

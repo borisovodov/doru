@@ -89,9 +89,9 @@ Notes, tasks and source citations in entity tabs use the shared
 `RowList`/`AttachmentRow` pattern: hairline separators between rows, the value
 on the left and the row actions pinned to the right. Rows are not cards: a
 bordered box per item is reserved for draggable or otherwise standalone
-records. Pass `wrap` for multi-line values (notes and tasks) and render an
-expanded editor as `AttachmentRow` children so the hairline stays under the
-whole item.
+records. Values wrap by default so links keep their underline; pass `truncate`
+only for plain text that must stay on one line, and render an expanded editor
+as `AttachmentRow` children so the hairline stays under the whole item.
 
 ## Gallery
 

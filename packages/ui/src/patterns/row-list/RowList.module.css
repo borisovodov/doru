@@ -36,19 +36,13 @@
   min-width: 0;
   font-size: var(--doru-font-size-sm);
   color: var(--doru-fg);
+  overflow-wrap: anywhere;
+}
+
+.truncate .value {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.wrap .line {
-  align-items: flex-start;
-}
-
-.wrap .value {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
 }
 
 .actions {

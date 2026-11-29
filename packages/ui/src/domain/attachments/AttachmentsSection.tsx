@@ -3,6 +3,7 @@ import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
 import { Select } from '../../atoms/form/Select';
+import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -74,59 +75,67 @@ export function ContactsSection({
   return (
     <SectionCard title={nls.t('features.tree.contacts.title')}>
       {contacts.length === 0 && <EmptyText>{nls.t('features.tree.contacts.empty')}</EmptyText>}
-      <ul className="attachment-list">
-        {contacts.map((contact) => (
-          <li key={contact.id}>
-            {editingId === contact.id ? (
-              <div className="attachment-edit">
-                <Select
-                  value={editKind}
-                  aria-label={nls.t('features.tree.contacts.editKind')}
-                  onChange={(event) => setEditKind(event.target.value)}
-                >
-                  {CONTACT_KINDS.map((entry) => (
-                    <option key={entry} value={entry}>
-                      {nls.t(`features.tree.contacts.kind.${entry}`)}
-                    </option>
-                  ))}
-                  {!(CONTACT_KINDS as readonly string[]).includes(contact.kind) && contact.kind !== 'url' && (
-                    <option value={contact.kind}>{contactKindLabel(contact.kind)}</option>
-                  )}
-                </Select>
-                <Input
-                  value={editValue}
-                  placeholder={nls.t('features.tree.contacts.value')}
-                  onChange={(event) => setEditValue(event.target.value)}
-                  autoFocus
-                />
-                <Button variant="primary" size="sm" onClick={() => void saveEdit(contact)}>
-                  {nls.t('features.tree.save')}
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
-                  {nls.t('features.tree.fact.cancel')}
-                </Button>
-              </div>
-            ) : (
-              <>
-                <span className="attachment-kind">{contactKindLabel(contact.kind)}</span>
-                <span className="attachment-value">{contact.value}</span>
-                <IconButton
-                  size="sm"
-                  label={nls.t('features.tree.contacts.edit')}
-                  icon={<Pencil size={13} aria-hidden="true" />}
-                  onClick={() => startEdit(contact)}
-                />
-                <IconButton
-                  size="sm"
-                  label={nls.t('features.tree.contacts.remove')}
-                  icon={<Trash2 size={13} aria-hidden="true" />}
-                  onClick={() => void onDelete(contact)}
-                />
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
+      <RowList>
+        {contacts.map((contact) =>
+          editingId === contact.id ? (
+            <AttachmentRow
+              key={contact.id}
+              value={
+                <div className="attachment-edit">
+                  <Select
+                    value={editKind}
+                    aria-label={nls.t('features.tree.contacts.editKind')}
+                    onChange={(event) => setEditKind(event.target.value)}
+                  >
+                    {CONTACT_KINDS.map((entry) => (
+                      <option key={entry} value={entry}>
+                        {nls.t(`features.tree.contacts.kind.${entry}`)}
+                      </option>
+                    ))}
+                    {!(CONTACT_KINDS as readonly string[]).includes(contact.kind) && contact.kind !== 'url' && (
+                      <option value={contact.kind}>{contactKindLabel(contact.kind)}</option>
+                    )}
+                  </Select>
+                  <Input
+                    value={editValue}
+                    placeholder={nls.t('features.tree.contacts.value')}
+                    onChange={(event) => setEditValue(event.target.value)}
+                    autoFocus
+                  />
+                  <Button variant="primary" size="sm" onClick={() => void saveEdit(contact)}>
+                    {nls.t('features.tree.save')}
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
+                    {nls.t('features.tree.fact.cancel')}
+                  </Button>
+                </div>
+              }
+            />
+          ) : (
+            <AttachmentRow
+              key={contact.id}
+              kind={contactKindLabel(contact.kind)}
+              value={contact.value}
+              actions={
+                <>
+                  <IconButton
+                    size="sm"
+                    label={nls.t('features.tree.contacts.edit')}
+                    icon={<Pencil size={13} aria-hidden="true" />}
+                    onClick={() => startEdit(contact)}
+                  />
+                  <IconButton
+                    size="sm"
+                    label={nls.t('features.tree.contacts.remove')}
+                    icon={<Trash2 size={13} aria-hidden="true" />}
+                    onClick={() => void onDelete(contact)}
+                  />
+                </>
+              }
+            />
+          ),
+        )}
+      </RowList>
       <div className="attachment-add">
         <Select
           value={kind}

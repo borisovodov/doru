@@ -19,8 +19,8 @@ export interface AttachmentRowProps {
   className?: string;
   /** Use a div when the row is nested inside another list item. */
   as?: 'li' | 'div';
-  /** Let long values wrap instead of truncating them to one line. */
-  wrap?: boolean;
+  /** Keep the value on one line and truncate it with an ellipsis. Use only for plain text. */
+  truncate?: boolean;
   /** Content rendered under the row, inside the same bordered item. */
   children?: ReactNode;
 }
@@ -32,12 +32,12 @@ export function AttachmentRow({
   actions,
   className,
   as = 'li',
-  wrap = false,
+  truncate = false,
   children,
 }: AttachmentRowProps) {
   const Tag = as;
   return (
-    <Tag className={cx(styles['row'], wrap && styles['wrap'], className)}>
+    <Tag className={cx(styles['row'], truncate && styles['truncate'], className)}>
       <div className={styles['line']}>
         {kind ? <span className={styles['kind']}>{kind}</span> : null}
         <div className={styles['value']}>{value}</div>

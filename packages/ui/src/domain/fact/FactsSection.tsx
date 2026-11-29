@@ -8,6 +8,7 @@ import { Button } from '../../atoms/button/Button';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
 import { Textarea } from '../../atoms/form/Textarea';
+import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { emptyDate, fromDateDraft, type DateDraft } from '../person/draft';
 import { EVENT_TYPES } from './factDraft';
@@ -92,35 +93,38 @@ export function FactsSection({
       {facts.length === 0 ? (
         <EmptyText>{nls.t('features.tree.events.empty')}</EmptyText>
       ) : (
-        <ul className="event-list">
+        <RowList>
           {facts.map((fact) => (
-            <li key={fact.id}>
-              <div
-                className={`event-row${expandedId === fact.id ? ' expanded' : ''}`}
-                onClick={() => setExpandedId(expandedId === fact.id ? null : fact.id)}
-              >
-                <span className="event-chevron" aria-hidden="true">
-                  {expandedId === fact.id ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                </span>
-                <span className="event-type">{fact.type ? `${fact.tag} · ${fact.type}` : fact.tag}</span>
-                <span className="event-date">
-                  {fact.date ? formatDate(fact.date) : ''}
-                  {fact.place ? ` — ${fact.place}` : ''}
-                </span>
-                {fact.value ? <span className="event-description">{fact.value}</span> : null}
-                {fact.negation === true && (
-                  <span className="event-negation">{nls.t('features.tree.fact.negation')}</span>
-                )}
+            <AttachmentRow
+              key={fact.id}
+              value={
+                <div
+                  className={`event-row${expandedId === fact.id ? ' expanded' : ''}`}
+                  onClick={() => setExpandedId(expandedId === fact.id ? null : fact.id)}
+                >
+                  <span className="event-chevron" aria-hidden="true">
+                    {expandedId === fact.id ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  </span>
+                  <span className="event-type">{fact.type ? `${fact.tag} · ${fact.type}` : fact.tag}</span>
+                  <span className="event-date">
+                    {fact.date ? formatDate(fact.date) : ''}
+                    {fact.place ? ` — ${fact.place}` : ''}
+                  </span>
+                  {fact.value ? <span className="event-description">{fact.value}</span> : null}
+                  {fact.negation === true && (
+                    <span className="event-negation">{nls.t('features.tree.fact.negation')}</span>
+                  )}
+                </div>
+              }
+              actions={
                 <IconButton
                   size="sm"
                   label={nls.t('features.tree.events.remove')}
                   icon={<Trash2 size={14} aria-hidden="true" />}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    void remove(fact);
-                  }}
+                  onClick={() => void remove(fact)}
                 />
-              </div>
+              }
+            >
               {expandedId === fact.id && (
                 <FactEditor
                   fact={fact}
@@ -136,9 +140,9 @@ export function FactsSection({
                   onDelete={(deleted) => remove(deleted)}
                 />
               )}
-            </li>
+            </AttachmentRow>
           ))}
-        </ul>
+        </RowList>
       )}
       <div className="events-add">
         <Input
