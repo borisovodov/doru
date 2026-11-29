@@ -140,7 +140,12 @@ describe('FactEditor', () => {
   });
 
   it('edits the place separately from the date', async () => {
-    const fact = { ...makeFact(), place: 'Tula', placeId: 'PL1' };
+    const fact = {
+      ...makeFact(),
+      date: { kind: 'exact' as const, component: { year: 1923 } },
+      place: 'Tula',
+      placeId: 'PL1',
+    };
     const onSave = vi.fn(async (_fact: FactRecord) => {});
     const places = [{ id: 'PL1', names: [{ id: 'PN1', position: 0, value: 'Tula' }] }];
     renderUi(

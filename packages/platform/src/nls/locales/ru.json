@@ -215,6 +215,7 @@
   "features.tree.date.previousMonth": "Предыдущий месяц",
   "features.tree.date.readAs": "Читается как {0}",
   "features.tree.date.savedAsWritten": "Сохранено как записано",
+  "features.tree.date.singleDate": "Введите одну дату",
   "features.tree.date.today": "Сегодня",
   "features.tree.date.year": "Год",
   "features.tree.deathStatus.alive": "Жив",

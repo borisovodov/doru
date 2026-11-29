@@ -215,6 +215,7 @@
   "features.tree.date.previousMonth": "Προηγούμενος μήνας",
   "features.tree.date.readAs": "Διαβάζεται ως {0}",
   "features.tree.date.savedAsWritten": "Αποθηκεύτηκε όπως γράφτηκε",
+  "features.tree.date.singleDate": "Εισαγάγετε μία ημερομηνία",
   "features.tree.date.today": "Σήμερα",
   "features.tree.date.year": "Έτος",
   "features.tree.deathStatus.alive": "Ζωντανός",

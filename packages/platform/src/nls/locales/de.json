@@ -215,6 +215,7 @@
   "features.tree.date.previousMonth": "Vorheriger Monat",
   "features.tree.date.readAs": "Gelesen als {0}",
   "features.tree.date.savedAsWritten": "Wie eingegeben gespeichert",
+  "features.tree.date.singleDate": "Geben Sie ein Datum ein",
   "features.tree.date.today": "Heute",
   "features.tree.date.year": "Jahr",
   "features.tree.deathStatus.alive": "Lebend",

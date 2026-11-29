@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDateInput, type DateInputGrammar } from '../src/date/parseDateInput';
+import { dateInputEra, parseDateInput, type DateInputGrammar } from '../src/date/parseDateInput';
 
 const EN_MONTHS = [
   'January',
@@ -158,6 +158,43 @@ describe('parseDateInput', () => {
       status: 'parsed',
       value: { kind: 'exact', component: { year: 44, epoch: 'BCE' } },
     });
+    expect(dateInputEra('44 bc', enGrammar)).toBe('BCE');
+    expect(dateInputEra('44 ad', enGrammar)).toBe('CE');
+    expect(dateInputEra('1900', enGrammar)).toBeUndefined();
+  });
+
+  it('applies the calendar leap-year rule', () => {
+    expect(parseDateInput('29 Feb 1900', enGrammar, 'julian')).toEqual({
+      status: 'parsed',
+      value: { kind: 'exact', component: { year: 1900, month: 'FEB', day: 29, calendar: 'julian' } },
+    });
+    expect(parseDateInput('29 Feb 1900', enGrammar)).toEqual({ status: 'phrase', phrase: '29 Feb 1900' });
+  });
+
+  it('rejects year zero and two year-like tokens in a named-month date', () => {
+    expect(parseDateInput('12 May 0000', enGrammar)).toEqual({ status: 'phrase', phrase: '12 May 0000' });
+    expect(parseDateInput('12 May 0001', enGrammar)).toEqual({
+      status: 'parsed',
+      value: { kind: 'exact', component: { year: 1, month: 'MAY', day: 12 } },
+    });
+    expect(parseDateInput('May 0001 0002', enGrammar)).toEqual({ status: 'phrase', phrase: 'May 0001 0002' });
+    expect(parseDateInput('May 0001 2', enGrammar)).toEqual({
+      status: 'parsed',
+      value: { kind: 'exact', component: { year: 1, month: 'MAY', day: 2 } },
+    });
+  });
+
+  it('finds the separator between two full ISO dates', () => {
+    const result = parseDateInput('1900-05-12 – 1910-06-14', enGrammar);
+    expect(result.status).toBe('ambiguous');
+    if (result.status === 'ambiguous') {
+      expect(result.value).toEqual({
+        kind: 'range',
+        component: { year: 1900, month: 'MAY', day: 12 },
+        end: { year: 1910, month: 'JUN', day: 14 },
+      });
+    }
+    expect(parseDateInput('1900-02-29', enGrammar)).toEqual({ status: 'phrase', phrase: '1900-02-29' });
   });
 
   it('accepts GEDCOM tokens and year-month values', () => {

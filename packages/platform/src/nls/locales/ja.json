@@ -215,6 +215,7 @@
   "features.tree.date.previousMonth": "前の月",
   "features.tree.date.readAs": "{0} として解釈",
   "features.tree.date.savedAsWritten": "入力どおりに保存",
+  "features.tree.date.singleDate": "日付を1つ入力してください",
   "features.tree.date.today": "今日",
   "features.tree.date.year": "年",
   "features.tree.deathStatus.alive": "存命",

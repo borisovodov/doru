@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { PlaceRecord } from '@doru/core';
 import { placeName } from '@doru/core/model';
 import { nls } from '../../nls';
@@ -26,6 +27,7 @@ export interface PlaceFieldProps {
  * sets the id. Editing the text away from the linked place detaches the id.
  */
 export function PlaceField({ label, value, placeId, places, disabled = false, onChange }: PlaceFieldProps) {
+  const inputId = useId();
   const selected = places?.find((place) => place.id === placeId);
   const selectedName = selected === undefined ? '' : placeName(selected);
   const changeText = (text: string) => {
@@ -37,11 +39,13 @@ export function PlaceField({ label, value, placeId, places, disabled = false, on
 
   return (
     <div className={styles['placeField']}>
-      <span className={styles['label']}>{label}</span>
+      <label className={styles['label']} htmlFor={inputId}>
+        {label}
+      </label>
       <div className={styles['row']}>
         <Input
+          id={inputId}
           controlSize="sm"
-          aria-label={label}
           placeholder={label}
           value={value}
           disabled={disabled}

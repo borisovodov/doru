@@ -215,6 +215,7 @@
   "features.tree.date.previousMonth": "Előző hónap",
   "features.tree.date.readAs": "Értelmezés: {0}",
   "features.tree.date.savedAsWritten": "Szó szerint mentve",
+  "features.tree.date.singleDate": "Adjon meg egy dátumot",
   "features.tree.date.today": "Ma",
   "features.tree.date.year": "Év",
   "features.tree.deathStatus.alive": "Élő",

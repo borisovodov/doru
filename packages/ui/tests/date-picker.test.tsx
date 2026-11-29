@@ -120,4 +120,24 @@ describe('DatePicker', () => {
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('keeps navigation inside years 1-9999', () => {
+    renderUi(
+      <DatePicker
+        visibleMonth={{ year: 9999, month: 11 }}
+        selected={new Date(9999, 11, 31)}
+        locale="en"
+        labels={labels}
+        onSelect={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: labels.chooseDate }));
+    fireEvent.click(screen.getByRole('button', { name: labels.nextMonth }));
+
+    expect(screen.getByRole('combobox', { name: labels.year })).toHaveValue('9999');
+    expect(screen.getByRole('combobox', { name: labels.month })).toHaveValue('11');
+    expect(screen.getByRole('button', { name: /January 1, 10000/ })).toBeDisabled();
+  });
 });

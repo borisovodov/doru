@@ -92,3 +92,12 @@
 .selected:hover {
   background: var(--doru-accent-hover);
 }
+
+.day:disabled {
+  color: var(--doru-fg-muted);
+  cursor: default;
+}
+
+.day:disabled:hover {
+  background: transparent;
+}

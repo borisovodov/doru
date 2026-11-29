@@ -215,6 +215,7 @@
   "features.tree.date.previousMonth": "上個月",
   "features.tree.date.readAs": "識別為 {0}",
   "features.tree.date.savedAsWritten": "按原文儲存",
+  "features.tree.date.singleDate": "請輸入一個日期",
   "features.tree.date.today": "今天",
   "features.tree.date.year": "年",
   "features.tree.deathStatus.alive": "在世",

@@ -215,6 +215,7 @@
   "features.tree.date.previousMonth": "Önceki ay",
   "features.tree.date.readAs": "{0} olarak okundu",
   "features.tree.date.savedAsWritten": "Yazıldığı gibi kaydedildi",
+  "features.tree.date.singleDate": "Tek bir tarih girin",
   "features.tree.date.today": "Bugün",
   "features.tree.date.year": "Yıl",
   "features.tree.deathStatus.alive": "Yaşıyor",

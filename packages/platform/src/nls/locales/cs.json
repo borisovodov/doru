@@ -215,6 +215,7 @@
   "features.tree.date.previousMonth": "Předchozí měsíc",
   "features.tree.date.readAs": "Čteno jako {0}",
   "features.tree.date.savedAsWritten": "Uloženo jak napsáno",
+  "features.tree.date.singleDate": "Zadejte jedno datum",
   "features.tree.date.today": "Dnes",
   "features.tree.date.year": "Rok",
   "features.tree.deathStatus.alive": "Živý",

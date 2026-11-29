@@ -319,27 +319,35 @@ function tidyRest(text: string): string {
   return text.replace(/^[.,;:\s]+/u, '').trim();
 }
 
-function stripEra(text: string, grammar: DateInputGrammar): { text: string; epoch: 'BCE' | '' } {
+function stripEra(
+  text: string,
+  grammar: DateInputGrammar,
+): { text: string; epoch: 'BCE' | ''; era: 'BCE' | 'CE' | undefined } {
   const noWordBoundaries = grammar.noWordBoundaries === true;
   const bce = sortedKeywords(grammar.bce);
   const ce = sortedKeywords(grammar.ce);
   for (const keyword of bce) {
     if (startsWithKeyword(text, keyword, noWordBoundaries)) {
-      return { text: tidyRest(text.slice(keyword.length)), epoch: 'BCE' };
+      return { text: tidyRest(text.slice(keyword.length)), epoch: 'BCE', era: 'BCE' };
     }
     if (endsWithKeyword(text, keyword, noWordBoundaries)) {
-      return { text: text.slice(0, text.length - keyword.length).trim(), epoch: 'BCE' };
+      return { text: text.slice(0, text.length - keyword.length).trim(), epoch: 'BCE', era: 'BCE' };
     }
   }
   for (const keyword of ce) {
     if (startsWithKeyword(text, keyword, noWordBoundaries)) {
-      return { text: tidyRest(text.slice(keyword.length)), epoch: '' };
+      return { text: tidyRest(text.slice(keyword.length)), epoch: '', era: 'CE' };
     }
     if (endsWithKeyword(text, keyword, noWordBoundaries)) {
-      return { text: text.slice(0, text.length - keyword.length).trim(), epoch: '' };
+      return { text: text.slice(0, text.length - keyword.length).trim(), epoch: '', era: 'CE' };
     }
   }
-  return { text, epoch: '' };
+  return { text, epoch: '', era: undefined };
+}
+
+/** The era marker the user typed explicitly, if any. */
+export function dateInputEra(text: string, grammar: DateInputGrammar): 'BCE' | 'CE' | undefined {
+  return stripEra(normalize(text), grammar).era;
 }
 
 function stripQualifier(text: string, keywords: string[], grammar: DateInputGrammar): string | undefined {
@@ -546,9 +554,13 @@ function validDay(
   if (year === undefined) {
     return day <= ([31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 31);
   }
-  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const leap = calendar === 'julian' ? year % 4 === 0 : year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 31;
   return day <= days;
+}
+
+function validYear(year: number | undefined): boolean {
+  return year === undefined || (Number.isInteger(year) && year >= 1 && year <= 9999);
 }
 
 /** The parsed year/month/day as a component, or undefined when invalid. */
@@ -558,7 +570,7 @@ function makeBound(
   day: number | undefined,
   calendar: string,
 ): DateComponent | undefined {
-  if (year !== undefined && (year < 1 || year > 9999 || !Number.isInteger(year))) {
+  if (!validYear(year)) {
     return undefined;
   }
   if (month !== undefined && (month < 1 || month > 12 || !Number.isInteger(month))) {
@@ -723,8 +735,19 @@ function parseMonthName(text: string, grammar: DateInputGrammar, calendar: strin
       : HEBREW_MONTHS.includes(month as (typeof HEBREW_MONTHS)[number])
         ? 'hebrew'
         : calendar;
-  const yearToken = numbers.find((entry) => entry.digits >= 4 || entry.value >= 100);
-  const dayToken = numbers.find((entry) => entry !== yearToken);
+  const yearTokens = numbers.filter((entry) => entry.digits >= 4 || entry.value >= 100);
+  if (yearTokens.length > 1) {
+    return undefined;
+  }
+  const yearToken = yearTokens[0];
+  if (yearToken !== undefined && !validYear(yearToken.value)) {
+    return undefined;
+  }
+  const dayTokens = numbers.filter((entry) => entry !== yearToken);
+  if (dayTokens.length > 1) {
+    return undefined;
+  }
+  const dayToken = dayTokens[0];
   if (dayToken !== undefined) {
     const gregorianIndex = GREGORIAN_MONTHS.indexOf(month as (typeof GREGORIAN_MONTHS)[number]);
     if (!validDay(yearToken?.value, gregorianIndex === -1 ? undefined : gregorianIndex + 1, dayToken.value, calendar)) {
@@ -743,18 +766,30 @@ function splitRange(
   grammar: DateInputGrammar,
   calendar: string,
 ): [DateComponent, DateComponent] | undefined {
+  // A single numeric date that failed validation must stay a phrase; do not
+  // reinterpret an invalid day (1900-02-29) as a range around its dashes.
+  if (/^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}$/.test(text)) {
+    return undefined;
+  }
   const separators = ['~', '〜', '～', '-'];
   for (const separator of separators) {
-    const index = text.indexOf(separator);
-    if (index <= 0 || index >= text.length - separator.length) {
-      continue;
-    }
-    const left = text.slice(0, index).trim();
-    const right = text.slice(index + separator.length).trim();
-    const component = parseBound(left, grammar, calendar);
-    const end = parseBound(right, grammar, calendar);
-    if (component !== undefined && end !== undefined) {
-      return [component, end];
+    let from = 0;
+    while (from < text.length) {
+      const index = text.indexOf(separator, from);
+      if (index === -1) {
+        break;
+      }
+      from = index + separator.length;
+      if (index <= 0 || index >= text.length - separator.length) {
+        continue;
+      }
+      const left = text.slice(0, index).trim();
+      const right = text.slice(index + separator.length).trim();
+      const component = parseBound(left, grammar, calendar);
+      const end = parseBound(right, grammar, calendar);
+      if (component !== undefined && end !== undefined) {
+        return [component, end];
+      }
     }
   }
   return undefined;

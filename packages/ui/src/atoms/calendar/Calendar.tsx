@@ -17,6 +17,12 @@ import { Select } from '../form/Select';
 import styles from './Calendar.module.css';
 
 const YEAR_GROUPS = buildYearGroups();
+const MIN_YEAR = 1;
+const MAX_YEAR = 9999;
+
+function inYearRange(year: number): boolean {
+  return year >= MIN_YEAR && year <= MAX_YEAR;
+}
 
 function buildYearGroups(): Array<{ label: string; years: number[] }> {
   const groups: Array<{ label: string; years: number[] }> = [];
@@ -112,6 +118,9 @@ export function Calendar({
   }, [focusedKey, visible]);
 
   const moveFocus = (day: Date) => {
+    if (!inYearRange(day.getFullYear())) {
+      return;
+    }
     focusRequested.current = true;
     setFocusedDay(day);
     setVisible({ year: day.getFullYear(), month: day.getMonth() });
@@ -119,6 +128,9 @@ export function Calendar({
 
   const changeMonth = (amount: number) => {
     const next = addLocalMonths(localDay(visible.year, visible.month, 1), amount);
+    if (!inYearRange(next.getFullYear())) {
+      return;
+    }
     showMonth(next.getFullYear(), next.getMonth(), focusedDay);
   };
 
@@ -236,6 +248,7 @@ export function Calendar({
                 const selected = value !== undefined && sameLocalDay(day, value);
                 const isToday = sameLocalDay(day, today);
                 const outside = day.getMonth() !== visible.month;
+                const outOfRange = !inYearRange(day.getFullYear());
                 return (
                   <td key={key}>
                     <button
@@ -254,10 +267,15 @@ export function Calendar({
                         isToday && styles['today'],
                       )}
                       tabIndex={key === focusedKey ? 0 : -1}
+                      disabled={outOfRange}
                       aria-label={fullDayLabel.format(day)}
                       aria-pressed={selected}
                       aria-current={isToday ? 'date' : undefined}
-                      onClick={() => onSelect(day)}
+                      onClick={() => {
+                        if (!outOfRange) {
+                          onSelect(day);
+                        }
+                      }}
                       onFocus={() => setFocusedDay(day)}
                     >
                       {day.getDate()}

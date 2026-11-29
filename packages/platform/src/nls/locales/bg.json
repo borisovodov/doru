@@ -215,6 +215,7 @@
   "features.tree.date.previousMonth": "Предходен месец",
   "features.tree.date.readAs": "Прочетено като {0}",
   "features.tree.date.savedAsWritten": "Запазено както е написано",
+  "features.tree.date.singleDate": "Въведете една дата",
   "features.tree.date.today": "Днес",
   "features.tree.date.year": "Година",
   "features.tree.deathStatus.alive": "Жив",

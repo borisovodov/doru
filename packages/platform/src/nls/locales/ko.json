@@ -215,6 +215,7 @@
   "features.tree.date.previousMonth": "이전 달",
   "features.tree.date.readAs": "{0}(으)로 해석됨",
   "features.tree.date.savedAsWritten": "입력한 대로 저장",
+  "features.tree.date.singleDate": "날짜를 하나만 입력하세요",
   "features.tree.date.today": "오늘",
   "features.tree.date.year": "연도",
   "features.tree.deathStatus.alive": "생존",
