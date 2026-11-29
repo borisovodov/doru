@@ -23,14 +23,10 @@ describe('emptySourceDraft', () => {
       abbreviation: '',
       author: '',
       publication: '',
-      medium: '',
-      url: '',
-      accessDate: '',
-      confidence: '',
       agency: '',
-      pubDate: emptyDate(),
+      publicationDate: emptyDate(),
+      publicationPlace: '',
       text: '',
-      dataEvents: [],
       repositories: [],
     });
   });
@@ -44,22 +40,11 @@ describe('sourceToDraft / sourceDraftToRecord', () => {
       abbreviation: 'MB23',
       author: 'State Archive',
       publication: 'Tula',
-      medium: 'book',
-      url: 'https://example.org',
-      accessDate: '2026-01-02',
-      confidence: 'high',
-      certainty: '3',
-      subsequentCitationFormat: 'MB23, l. 14',
-      bibliography: 'Metric book. Tula, 1923.',
-      dataNote: 'kept by the archive',
       agency: 'Archive',
-      pubDate: { quality: 'exact', component: { year: 1923 } },
-      pubPlace: 'Tula',
+      publicationDate: { quality: 'exact', component: { year: 1923 } },
+      publicationPlace: 'Tula',
       titleId: 'T1',
       text: 'entry 14',
-      dataEvents: [
-        { id: 'E1', tag: 'BIRT', value: 'Ivan', date: { quality: 'exact', component: { year: 1923 } }, placeId: 'PL1' },
-      ],
       repositories: [
         {
           id: 'R1',
@@ -78,16 +63,9 @@ describe('sourceToDraft / sourceDraftToRecord', () => {
       abbreviation: 'MB23',
       author: 'State Archive',
       publication: 'Tula',
-      medium: 'book',
-      url: 'https://example.org',
-      accessDate: '2026-01-02',
-      confidence: 'high',
-      certainty: '3',
-      subsequentCitationFormat: 'MB23, l. 14',
-      bibliography: 'Metric book. Tula, 1923.',
-      dataNote: 'kept by the archive',
       agency: 'Archive',
-      pubDate: { ...emptyDate(), year: '1923', place: 'Tula' },
+      publicationDate: { ...emptyDate(), year: '1923' },
+      publicationPlace: 'Tula',
       titleId: 'T1',
       text: 'entry 14',
     });
@@ -107,23 +85,23 @@ describe('sourceToDraft / sourceDraftToRecord', () => {
     expect(record.repositories).toEqual([]);
   });
 
-  it('keeps data events with only a value or a date', () => {
+  it('keeps repositories with only a call number value', () => {
     const draft = emptySourceDraft();
     const record = sourceDraftToRecord({
       ...draft,
-      dataEvents: [
-        { id: 'E1', tag: '', value: 'Ivan', date: emptyDate() },
-        { id: 'E2', tag: '', value: '', date: { ...emptyDate(), epoch: 'BCE' } },
-        { id: 'E3', tag: '', value: '', date: { ...emptyDate(), month: '5' } },
-        { id: 'E4', tag: '', value: '', date: { ...emptyDate(), timeHour: '9' } },
-        { id: 'E5', tag: '', value: '', date: emptyDate() },
+      repositories: [
+        {
+          id: 'R1',
+          repositoryId: 'REP1',
+          callNumbers: [
+            { id: 'C1', value: '  ', medium: '' },
+            { id: 'C2', value: ' 47-3-14 ', medium: 'paper' },
+          ],
+        },
       ],
     });
-    expect(record.dataEvents).toEqual([
-      { id: 'E1', tag: 'EVEN', value: 'Ivan' },
-      { id: 'E2', tag: 'EVEN', date: { quality: 'exact', component: { epoch: 'BCE' } } },
-      { id: 'E3', tag: 'EVEN', date: { quality: 'exact', component: { month: 5 } } },
-      { id: 'E4', tag: 'EVEN', date: { quality: 'exact', time: { hour: 9, minute: 0 } } },
+    expect(record.repositories).toEqual([
+      { id: 'R1', repositoryId: 'REP1', callNumbers: [{ id: 'C2', value: '47-3-14', medium: 'paper' }] },
     ]);
   });
 });
@@ -132,7 +110,7 @@ describe('sourceDraftMatches', () => {
   it('matches a draft built from the source', () => {
     const stored = source({
       text: 'entry',
-      dataEvents: [{ id: 'E1', tag: 'BIRT', date: { quality: 'exact', component: { year: 1923 } } }],
+      publicationDate: { quality: 'exact', component: { year: 1923 } },
     });
     expect(sourceDraftMatches(sourceToDraft(stored), stored)).toBe(true);
   });
@@ -141,22 +119,27 @@ describe('sourceDraftMatches', () => {
     const stored = source({ author: 'A', text: 'entry' });
     const base = sourceToDraft(stored);
     expect(sourceDraftMatches({ ...base, author: 'B' }, stored)).toBe(false);
-    expect(sourceDraftMatches({ ...base, certainty: '3' }, stored)).toBe(false);
-    expect(sourceDraftMatches({ ...base, subsequentCitationFormat: 'MB23' }, stored)).toBe(false);
-    expect(sourceDraftMatches({ ...base, bibliography: 'Book' }, stored)).toBe(false);
-    expect(sourceDraftMatches({ ...base, dataNote: 'Note' }, stored)).toBe(false);
+    expect(sourceDraftMatches({ ...base, publicationPlace: 'Tula' }, stored)).toBe(false);
     expect(sourceDraftMatches({ ...base, text: 'other' }, stored)).toBe(false);
-    expect(sourceDraftMatches({ ...base, pubDate: { ...emptyDate(), year: '1930' } }, stored)).toBe(false);
+    expect(sourceDraftMatches({ ...base, publicationDate: { ...emptyDate(), year: '1930' } }, stored)).toBe(false);
   });
 
   it('detects the date refinements: modifier, calendar, era and time', () => {
     const stored = source({
-      pubDate: { quality: 'about', modifier: 'ABT', component: { calendar: 'julian', year: 1923 } },
+      publicationDate: { quality: 'about', modifier: 'ABT', component: { calendar: 'julian', year: 1923 } },
     });
     const base = sourceToDraft(stored);
-    expect(sourceDraftMatches({ ...base, pubDate: { ...base.pubDate, modifier: 'EST' } }, stored)).toBe(false);
-    expect(sourceDraftMatches({ ...base, pubDate: { ...base.pubDate, calendar: 'gregorian' } }, stored)).toBe(false);
-    expect(sourceDraftMatches({ ...base, pubDate: { ...base.pubDate, epoch: 'BCE' } }, stored)).toBe(false);
-    expect(sourceDraftMatches({ ...base, pubDate: { ...base.pubDate, timeHour: '9' } }, stored)).toBe(false);
+    expect(sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, modifier: 'EST' } }, stored)).toBe(
+      false,
+    );
+    expect(
+      sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, calendar: 'gregorian' } }, stored),
+    ).toBe(false);
+    expect(sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, epoch: 'BCE' } }, stored)).toBe(
+      false,
+    );
+    expect(sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, timeHour: '9' } }, stored)).toBe(
+      false,
+    );
   });
 });

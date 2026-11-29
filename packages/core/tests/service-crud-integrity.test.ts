@@ -76,7 +76,6 @@ describe('TreeService CRUD integrity', () => {
       const source: SourceRecord = {
         id: 'S1',
         title: 'Register',
-        dataEvents: [{ id: 'SDE1', tag: 'EVEN', placeId: 'PL1' }],
       };
       const family: FamilyRecord = {
         id: 'F1',
@@ -131,7 +130,6 @@ describe('TreeService CRUD integrity', () => {
       expect(repo.getFamily('F1')).toBeDefined();
       expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBeUndefined();
       expect(repo.getSource('S1')).toBeDefined();
-      expect(repo.getSource('S1')?.dataEvents?.[0]?.placeId).toBeUndefined();
       expect(repo.getPlace('PL2')).toBeDefined();
       expect(repo.getPlace('PL2')?.hierarchy).toBeUndefined();
       expect(repo.listNotesFor('place', 'PL1')).toEqual([]);
@@ -152,7 +150,6 @@ describe('TreeService CRUD integrity', () => {
         'PL3',
       ]);
       expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBe('PL1');
-      expect(repo.getSource('S1')?.dataEvents?.[0]?.placeId).toBe('PL1');
       expect(repo.getPlace('PL2')?.hierarchy?.[0]?.parentId).toBe('PL1');
       expect(repo.listNotesFor('place', 'PL1').map((entry) => entry.id)).toEqual(['N1']);
       expect(repo.listNotesFor('place_name', 'PN1').map((entry) => entry.id)).toEqual(['N2']);
@@ -1207,29 +1204,6 @@ describe('TreeService CRUD integrity', () => {
       expect(refused.redoBlocked).toBe(true);
       expect(refused.canRedo).toBe(false);
       expect(repo.getNote('N1')?.text).toBe('changed elsewhere');
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('restores a source event without a place that vanished', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] });
-      service.addSource({
-        id: 'S1',
-        title: 'Book',
-        dataEvents: [{ id: 'SE1', tag: 'DATA', placeId: 'PL1' }],
-      });
-      service.deleteSource(repo.getSource('S1')!);
-      repo.deletePlace('PL1');
-
-      service.undo();
-      const restored = repo.getSource('S1')!;
-      expect(restored.title).toBe('Book');
-      expect(restored.dataEvents?.[0]?.id).toBe('SE1');
-      expect(restored.dataEvents?.[0]?.placeId).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

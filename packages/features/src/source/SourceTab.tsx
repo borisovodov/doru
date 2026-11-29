@@ -5,7 +5,6 @@ import type {
   FamilyRecord,
   NoteRecord,
   PersonRecord,
-  PlaceRecord,
   RepositoryRecord,
   SourceRecord,
   TargetRef,
@@ -47,7 +46,6 @@ export function SourceTab({
   persons,
   families,
   facts,
-  places,
   citations,
   notes,
   media,
@@ -67,7 +65,6 @@ export function SourceTab({
   persons: PersonRecord[];
   families: FamilyRecord[];
   facts: FactRecord[];
-  places: PlaceRecord[];
   citations: CitationRecord[];
   notes: NoteRecord[];
   onOpenPerson: (personId: string) => void;
@@ -89,7 +86,6 @@ export function SourceTab({
       persons={persons}
       families={families}
       facts={facts}
-      places={places}
       sources={sources}
       citations={citations}
       notes={notes}
@@ -111,7 +107,6 @@ function SourceTabBody({
   persons,
   families,
   facts,
-  places,
   sources,
   media,
   mediaApi,
@@ -129,7 +124,6 @@ function SourceTabBody({
   persons: PersonRecord[];
   families: FamilyRecord[];
   facts: FactRecord[];
-  places: PlaceRecord[];
   sources: SourceRecord[];
   citations: CitationRecord[];
   notes: NoteRecord[];
@@ -249,7 +243,7 @@ function SourceTabBody({
             (nextBaseline as unknown as Record<string, unknown>)[key] = refreshed[key];
           }
         }
-        for (const key of ['dataEvents', 'repositories'] as const) {
+        for (const key of ['repositories'] as const) {
           if (!changedInSubmission(key) && !editedSinceBaseline(key)) {
             (merged as unknown as Record<string, unknown>)[key] = refreshed[key];
             (nextBaseline as unknown as Record<string, unknown>)[key] = refreshed[key];
@@ -412,7 +406,6 @@ function SourceTabBody({
         }}
         repositories={repositories}
         titles={titles}
-        places={places}
         onAddRepository={async (repository) => {
           await api.addRepository(repository);
           setRepositories(await api.getRepositories());

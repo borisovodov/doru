@@ -98,6 +98,131 @@ describe('importGedcomDataset dropped counters', () => {
   });
 });
 
+describe('imported source and citation subset', () => {
+  it('keeps the standard fields and drops the vendor tail and source data events', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @N1@ SNOTE shared data note',
+        '0 @S1@ SOUR',
+        '1 TITL Parish register',
+        '1 AUTH Church',
+        '1 ABBR PR',
+        '1 PUBL Tver',
+        '2 PLAC Tver',
+        '2 DATE 1920',
+        '1 DATA',
+        '2 AGNC Archive',
+        '2 NOTE data note one',
+        '2 NOTE data note two',
+        '2 NOTE @N1@',
+        '2 EVEN CENS',
+        '3 DATE 1897',
+        '1 MEDI book',
+        '1 _URL https://example.org',
+        '1 _ACC 2025-01-01',
+        '1 _CONF high',
+        '1 QUAY 3',
+        '1 _SUBQ PR, p. 1',
+        '1 _BIBL Parish register. Tver.',
+        '1 TEXT transcript',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 SEX M',
+        '1 BIRT',
+        '2 DATE 12 MAR 1890',
+        '2 SOUR @S1@',
+        '3 PAGE p. 5',
+        '3 QUAY 2',
+        '3 EVEN BIRT',
+        '4 ROLE WITN',
+        '3 DATA',
+        '4 DATE 2020',
+        '4 TEXT citation extract',
+        '4 WWW https://example.org/c',
+        '3 _CONF high',
+        '3 NAME citation name',
+        '3 _QUAL',
+        '4 _SOUR P',
+        '4 _INFO I',
+        '4 _EVID E',
+        '3 _CREF C1',
+        '3 _ABBR PR',
+        '3 _FOOT footnote',
+        '3 _VERI Y',
+        '3 _QUAY 0x98',
+        '3 _RINI me',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+
+      const source = fixture.repo.listSources()[0]!;
+      expect(source).toMatchObject({
+        title: 'Parish register',
+        abbreviation: 'PR',
+        author: 'Church',
+        publication: 'Tver',
+        publicationPlace: 'Tver',
+        agency: 'Archive',
+        text: 'transcript',
+      });
+      expect(source.publicationDate).toMatchObject({ quality: 'exact', component: { year: 1920 } });
+      for (const field of [
+        'medium',
+        'url',
+        'accessDate',
+        'confidence',
+        'certainty',
+        'subsequentCitationFormat',
+        'bibliography',
+        'dataNote',
+        'dataEvents',
+      ]) {
+        expect(source).not.toHaveProperty(field);
+      }
+      expect(
+        fixture.repo
+          .listNotesFor('source', source.id)
+          .map((note) => note.text)
+          .sort(),
+      ).toEqual(['data note one', 'data note two', 'shared data note']);
+
+      const citation = fixture.repo.listAllCitations()[0]!;
+      expect(citation).toMatchObject({ page: 'p. 5', quality: '2', text: 'citation extract' });
+      for (const field of [
+        'description',
+        'confidence',
+        'event',
+        'role',
+        'phrase',
+        'www',
+        'name',
+        'qualityAssessment',
+        'reference',
+        'abbreviation',
+        'footnote',
+        'verified',
+        'assessment',
+        'foundBy',
+        'date',
+      ]) {
+        expect(citation).not.toHaveProperty(field);
+      }
+
+      expect(
+        fixture.store.db
+          .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'source_data_event'")
+          .get(),
+      ).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+});
+
 describe('importGedcomDataset validation', () => {
   it('rolls the whole import back when the file contains a parent cycle', () => {
     const fixture = makeRepo();

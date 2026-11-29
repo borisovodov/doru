@@ -581,31 +581,6 @@ describe('redo guards for nested attachment targets', () => {
     }
   });
 
-  it('allows place redo after a source event moved to another place before undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPlace({ id: 'P1P', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'A' }] });
-      service.addPlace({ id: 'P2P', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'B' }] });
-      service.addSource({
-        id: 'S1',
-        title: 'Book',
-        dataEvents: [{ id: 'E1', tag: 'DATA', placeId: 'P1P' }],
-      });
-      service.deletePlace(repo.getPlace('P1P')!);
-      repo.updateSource({
-        ...repo.getSource('S1')!,
-        dataEvents: [{ id: 'E1', tag: 'DATA', placeId: 'P2P' }],
-      });
-      service.undo();
-      expect(repo.getSource('S1')?.dataEvents?.[0]?.placeId).toBe('P2P');
-      expect(service.redo().redoBlocked).toBeUndefined();
-      expect(repo.getPlace('P1P')).toBeUndefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('blocks alias redo when an endpoint disappeared', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

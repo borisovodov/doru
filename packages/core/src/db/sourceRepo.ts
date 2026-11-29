@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { CitationRecord, SourceRecord } from '../model/types';
-import { dateOwnerKey, type DateRepo, type DateReservations, type DateSlotReservation } from './dateRepo';
+import type { DateRepo } from './dateRepo';
 import type { TransactionScope } from './transaction';
 
 interface SourceRow {
@@ -9,17 +9,9 @@ interface SourceRow {
   abbreviation: string | null;
   author: string | null;
   publication: string | null;
-  medium: string | null;
-  url: string | null;
-  access_date: string | null;
-  confidence: string | null;
-  pub_place_text: string | null;
+  publication_place_text: string | null;
   agency: string | null;
   title_id: string | null;
-  certainty: string | null;
-  subsequent_citation_format: string | null;
-  bibliography: string | null;
-  data_note: string | null;
   text: string | null;
   publication_date_id: string | null;
   created_at: number | null;
@@ -31,31 +23,16 @@ interface CitationRow {
   source_id: string;
   target_type: string;
   target_id: string;
-  description: string | null;
   page: string | null;
   text: string | null;
   quality: string | null;
-  confidence: string | null;
-  event: string | null;
-  role: string | null;
-  phrase: string | null;
-  www: string | null;
-  name: string | null;
-  quality_assessment: string | null;
-  reference: string | null;
-  abbreviation: string | null;
-  footnote: string | null;
-  verified: number;
-  assessment: string | null;
-  found_by: string | null;
   created_at: number | null;
   updated_at: number | null;
-  date_id: string | null;
 }
 
 /**
- * Sources (with their text, data events, repository links and call numbers)
- * and citations (with their single source-extract text and timestamps).
+ * Sources (with their text, repository links and call numbers) and citations
+ * (with their single source-extract text and timestamps).
  */
 export class SourceRepo {
   constructor(
@@ -66,14 +43,13 @@ export class SourceRepo {
 
   insertSource(source: SourceRecord): void {
     this.transactions.run(() => {
-      const publicationDateId = source.pubDate !== undefined ? this.dates.create(source.pubDate) : null;
+      const publicationDateId = source.publicationDate !== undefined ? this.dates.create(source.publicationDate) : null;
       this.db
         .prepare(
           `INSERT INTO source (id, title, abbreviation, author, publication,
-             medium, url, access_date, confidence, pub_place_text, agency, title_id,
-             certainty, subsequent_citation_format, bibliography, data_note, text,
+             publication_place_text, agency, title_id, text,
              created_at, updated_at, publication_date_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(...sourceParams(source), publicationDateId);
       this.replaceSourceDetails(source);
@@ -88,49 +64,27 @@ export class SourceRepo {
       if (current === undefined) {
         throw new Error(`source ${source.id} no longer exists`);
       }
-      const eventRows = this.db
-        .prepare('SELECT id, date_id FROM source_data_event WHERE source_id = ?')
-        .all(source.id) as unknown as Array<{ id: string; date_id: string | null }>;
-      const reservedDates = sourceDateReservations(source.id, current.publication_date_id, eventRows);
-      const prepared = this.dates.prepareSlots(
-        [current.publication_date_id],
-        [source.pubDate],
-        [sourcePublicationReservation(source.id, reservedDates)],
-      );
+      const prepared = this.dates.prepareSlots([current.publication_date_id], [source.publicationDate]);
       this.db
         .prepare(
           `UPDATE source SET title = ?, abbreviation = ?, author = ?, publication = ?,
-             medium = ?, url = ?, access_date = ?, confidence = ?, pub_place_text = ?,
-             agency = ?, title_id = ?, certainty = ?, subsequent_citation_format = ?, bibliography = ?,
-             data_note = ?, text = ?, created_at = ?, updated_at = ?, publication_date_id = ?
+             publication_place_text = ?, agency = ?, title_id = ?, text = ?,
+             created_at = ?, updated_at = ?, publication_date_id = ?
            WHERE id = ?`,
         )
         .run(...sourceParams(source).slice(1), prepared.ids[0] ?? null, source.id);
-      this.replaceSourceDetails(source, reservedDates);
+      this.replaceSourceDetails(source);
       this.dates.deleteMany(prepared.obsolete);
     });
   }
 
-  /** Reconnects a surviving source data event to its place. */
-  setDataEventPlaceId(eventId: string, placeId: string | undefined): void {
-    this.db
-      .prepare('UPDATE source_data_event SET place_id = ? WHERE id = ? AND place_id IS NULL')
-      .run(placeId ?? null, eventId);
-  }
-
   deleteSource(id: string): boolean {
-    // Citation and source-data-event rows cascade with the source; their
-    // dates are collected before the delete and removed afterwards.
+    // Citation rows cascade with the source; the publication date is collected
+    // before the delete and removed afterwards.
     return this.transactions.run(() => {
       const dates = this.db
-        .prepare(
-          `SELECT publication_date_id AS date_id FROM source WHERE id = ?
-           UNION ALL
-           SELECT date_id FROM source_data_event WHERE source_id = ?
-           UNION ALL
-           SELECT date_id FROM citation WHERE source_id = ?`,
-        )
-        .all(id, id, id) as unknown as Array<{ date_id: string | null }>;
+        .prepare('SELECT publication_date_id AS date_id FROM source WHERE id = ?')
+        .all(id) as unknown as Array<{ date_id: string | null }>;
       const changed = this.db.prepare('DELETE FROM source WHERE id = ?').run(id).changes > 0;
       if (changed) {
         this.dates.deleteMany(dates.map((row) => row.date_id));
@@ -218,51 +172,33 @@ export class SourceRepo {
 
   insertCitation(citation: CitationRecord): void {
     this.transactions.run(() => {
-      const dateId = citation.date !== undefined ? this.dates.create(citation.date) : null;
       this.db
         .prepare(
-          `INSERT INTO citation (id, source_id, target_type, target_id, description, page, text, quality,
-             confidence, event, role, phrase, www, name, quality_assessment, reference,
-             abbreviation, footnote, verified, assessment, found_by, created_at, updated_at, date_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO citation (id, source_id, target_type, target_id, page, text, quality, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(...citationParams(citation), dateId);
+        .run(...citationParams(citation));
     });
   }
 
   updateCitation(citation: CitationRecord): void {
     this.transactions.run(() => {
-      const current = this.db.prepare('SELECT date_id FROM citation WHERE id = ?').get(citation.id) as
-        | { date_id: string | null }
-        | undefined;
+      const current = this.db.prepare('SELECT 1 FROM citation WHERE id = ?').get(citation.id);
       if (current === undefined) {
         throw new Error(`citation ${citation.id} no longer exists`);
       }
-      const prepared = this.dates.prepareSlots([current.date_id], [citation.date]);
       this.db
         .prepare(
-          `UPDATE citation SET source_id = ?, target_type = ?, target_id = ?, description = ?, page = ?,
-             text = ?, quality = ?, confidence = ?, event = ?, role = ?, phrase = ?, www = ?,
-             name = ?, quality_assessment = ?, reference = ?, abbreviation = ?,
-             footnote = ?, verified = ?, assessment = ?, found_by = ?, created_at = ?, updated_at = ?, date_id = ?
+          `UPDATE citation SET source_id = ?, target_type = ?, target_id = ?, page = ?,
+             text = ?, quality = ?, created_at = ?, updated_at = ?
            WHERE id = ?`,
         )
-        .run(...citationParams(citation).slice(1), prepared.ids[0] ?? null, citation.id);
-      this.dates.deleteMany(prepared.obsolete);
+        .run(...citationParams(citation).slice(1), citation.id);
     });
   }
 
   deleteCitation(id: string): boolean {
-    return this.transactions.run(() => {
-      const current = this.db.prepare('SELECT date_id FROM citation WHERE id = ?').get(id) as
-        | { date_id: string | null }
-        | undefined;
-      const changed = this.db.prepare('DELETE FROM citation WHERE id = ?').run(id).changes > 0;
-      if (changed) {
-        this.dates.deleteMany([current?.date_id]);
-      }
-      return changed;
-    });
+    return this.transactions.run(() => this.db.prepare('DELETE FROM citation WHERE id = ?').run(id).changes > 0);
   }
 
   getCitation(id: string): CitationRecord | undefined {
@@ -298,43 +234,15 @@ export class SourceRepo {
     return rows.map((row) => this.hydrateCitation(row));
   }
 
-  /** Deletes every citation of the target and the dates they owned. */
+  /** Deletes every citation of the target. */
   deleteCitationsFor(targetType: string, targetId: string): void {
     this.transactions.run(() => {
-      const rows = this.db
-        .prepare('SELECT date_id FROM citation WHERE target_type = ? AND target_id = ?')
-        .all(targetType, targetId) as unknown as Array<{ date_id: string | null }>;
-      const changed = this.db
-        .prepare('DELETE FROM citation WHERE target_type = ? AND target_id = ?')
-        .run(targetType, targetId).changes;
-      if (changed > 0) {
-        this.dates.deleteMany(rows.map((row) => row.date_id));
-      }
+      this.db.prepare('DELETE FROM citation WHERE target_type = ? AND target_id = ?').run(targetType, targetId);
     });
   }
 
-  private replaceSourceDetails(source: SourceRecord, reservedDates?: DateReservations): void {
-    const eventRows = this.db
-      .prepare('SELECT id, date_id FROM source_data_event WHERE source_id = ?')
-      .all(source.id) as unknown as Array<{ id: string; date_id: string | null }>;
-    const eventReservations = reservedDates ?? sourceDataEventReservations(eventRows);
-    this.db.prepare('DELETE FROM source_data_event WHERE source_id = ?').run(source.id);
+  private replaceSourceDetails(source: SourceRecord): void {
     this.db.prepare('DELETE FROM source_repository WHERE source_id = ?').run(source.id);
-    this.dates.deleteMany(eventRows.map((row) => row.date_id));
-
-    const insertEvent = this.db.prepare(
-      'INSERT INTO source_data_event (id, source_id, tag, value, place_id, date_id) VALUES (?, ?, ?, ?, ?, ?)',
-    );
-    for (const event of source.dataEvents ?? []) {
-      const dateId =
-        event.date !== undefined
-          ? this.dates.create(event.date, {
-              ownerKey: dateOwnerKey('source_data_event', event.id),
-              reserved: eventReservations,
-            })
-          : null;
-      insertEvent.run(event.id, source.id, event.tag, event.value ?? null, event.placeId ?? null, dateId);
-    }
     const insertRepository = this.db.prepare(
       'INSERT INTO source_repository (id, source_id, repository_id) VALUES (?, ?, ?)',
     );
@@ -350,16 +258,6 @@ export class SourceRepo {
   }
 
   private hydrate(row: SourceRow): SourceRecord {
-    const events = this.db
-      .prepare('SELECT id, tag, value, place_id, date_id FROM source_data_event WHERE source_id = ? ORDER BY id')
-      .all(row.id) as unknown as {
-      id: string;
-      tag: string;
-      value: string | null;
-      place_id: string | null;
-      date_id: string | null;
-    }[];
-    const eventDates = this.dates.getMany(events.map((event) => event.date_id));
     const repositories = this.db
       .prepare('SELECT id, repository_id FROM source_repository WHERE source_id = ? ORDER BY id')
       .all(row.id) as unknown as { id: string; repository_id: string }[];
@@ -370,34 +268,14 @@ export class SourceRepo {
       abbreviation: row.abbreviation ?? undefined,
       author: row.author ?? undefined,
       publication: row.publication ?? undefined,
-      medium: row.medium ?? undefined,
-      url: row.url ?? undefined,
-      accessDate: row.access_date ?? undefined,
-      confidence: row.confidence ?? undefined,
-      pubDate: row.publication_date_id !== null ? this.dates.get(row.publication_date_id) : undefined,
-      pubPlace: row.pub_place_text ?? undefined,
+      publicationDate: row.publication_date_id !== null ? this.dates.get(row.publication_date_id) : undefined,
+      publicationPlace: row.publication_place_text ?? undefined,
       agency: row.agency ?? undefined,
       titleId: row.title_id ?? undefined,
-      certainty: row.certainty ?? undefined,
-      subsequentCitationFormat: row.subsequent_citation_format ?? undefined,
-      bibliography: row.bibliography ?? undefined,
-      dataNote: row.data_note ?? undefined,
       text: row.text ?? undefined,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     };
-    if (events.length > 0) {
-      source.dataEvents = events.map((event) => {
-        const date = event.date_id !== null ? eventDates.get(event.date_id) : undefined;
-        return {
-          id: event.id,
-          tag: event.tag,
-          ...(event.value !== null ? { value: event.value } : {}),
-          ...(date !== undefined ? { date } : {}),
-          ...(event.place_id !== null ? { placeId: event.place_id } : {}),
-        };
-      });
-    }
     if (repositories.length > 0) {
       source.repositories = repositories.map((repository) => {
         const callNumbers = this.db
@@ -423,24 +301,9 @@ export class SourceRepo {
       sourceId: row.source_id,
       targetType: row.target_type,
       targetId: row.target_id,
-      description: row.description ?? undefined,
       page: row.page ?? undefined,
       text: row.text ?? undefined,
       quality: row.quality ?? undefined,
-      confidence: row.confidence ?? undefined,
-      event: row.event ?? undefined,
-      role: row.role ?? undefined,
-      phrase: row.phrase ?? undefined,
-      date: row.date_id !== null ? this.dates.get(row.date_id) : undefined,
-      www: row.www ?? undefined,
-      name: row.name ?? undefined,
-      qualityAssessment: row.quality_assessment ?? undefined,
-      reference: row.reference ?? undefined,
-      abbreviation: row.abbreviation ?? undefined,
-      footnote: row.footnote ?? undefined,
-      verified: row.verified === 1 ? true : undefined,
-      assessment: row.assessment ?? undefined,
-      foundBy: row.found_by ?? undefined,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     };
@@ -448,41 +311,13 @@ export class SourceRepo {
 }
 
 const sourceSelect = `SELECT id, title, abbreviation, author, publication,
-  medium, url, access_date, confidence, pub_place_text, agency, title_id,
-  certainty, subsequent_citation_format, bibliography, data_note, text,
+  publication_place_text, agency, title_id, text,
   created_at, updated_at, publication_date_id
   FROM source`;
 
-const citationSelect = `SELECT id, source_id, target_type, target_id, description, page, text, quality,
-  confidence, event, role, phrase, www, name, quality_assessment, reference,
-  abbreviation, footnote, verified, assessment, found_by, created_at, updated_at, date_id
+const citationSelect = `SELECT id, source_id, target_type, target_id, page, text, quality,
+  created_at, updated_at
   FROM citation`;
-
-function sourceDataEventReservations(rows: Array<{ id: string; date_id: string | null }>): DateReservations {
-  const reserved = new Map<string, string>();
-  for (const row of rows) {
-    if (row.date_id !== null) {
-      reserved.set(row.date_id, dateOwnerKey('source_data_event', row.id));
-    }
-  }
-  return reserved;
-}
-
-function sourceDateReservations(
-  sourceId: string,
-  publicationDateId: string | null,
-  eventRows: Array<{ id: string; date_id: string | null }>,
-): DateReservations {
-  const reserved = new Map(sourceDataEventReservations(eventRows));
-  if (publicationDateId !== null) {
-    reserved.set(publicationDateId, dateOwnerKey('source', sourceId, 'publication'));
-  }
-  return reserved;
-}
-
-function sourcePublicationReservation(sourceId: string, reservedDates: DateReservations): DateSlotReservation {
-  return { ownerKey: dateOwnerKey('source', sourceId, 'publication'), reserved: reservedDates };
-}
 
 function sourceParams(source: SourceRecord): Array<string | number | null> {
   return [
@@ -491,17 +326,9 @@ function sourceParams(source: SourceRecord): Array<string | number | null> {
     source.abbreviation ?? null,
     source.author ?? null,
     source.publication ?? null,
-    source.medium ?? null,
-    source.url ?? null,
-    source.accessDate ?? null,
-    source.confidence ?? null,
-    source.pubPlace ?? null,
+    source.publicationPlace ?? null,
     source.agency ?? null,
     source.titleId ?? null,
-    source.certainty ?? null,
-    source.subsequentCitationFormat ?? null,
-    source.bibliography ?? null,
-    source.dataNote ?? null,
     source.text ?? null,
     source.createdAt ?? null,
     source.updatedAt ?? null,
@@ -514,23 +341,9 @@ function citationParams(citation: CitationRecord): Array<string | number | null>
     citation.sourceId,
     citation.targetType,
     citation.targetId,
-    citation.description ?? null,
     citation.page ?? null,
     citation.text ?? null,
     citation.quality ?? null,
-    citation.confidence ?? null,
-    citation.event ?? null,
-    citation.role ?? null,
-    citation.phrase ?? null,
-    citation.www ?? null,
-    citation.name ?? null,
-    citation.qualityAssessment ?? null,
-    citation.reference ?? null,
-    citation.abbreviation ?? null,
-    citation.footnote ?? null,
-    citation.verified ? 1 : 0,
-    citation.assessment ?? null,
-    citation.foundBy ?? null,
     citation.createdAt ?? null,
     citation.updatedAt ?? null,
   ];

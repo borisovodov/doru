@@ -149,24 +149,16 @@ describe('schema v3 extra structures', () => {
       repo.insertSource({
         id: 'S1',
         title: 'Register',
-        certainty: '3',
-        subsequentCitationFormat: 'Register, 1900',
-        bibliography: 'Register. 1900.',
-        dataNote: 'A note',
+        publicationPlace: 'Tula',
       });
       repo.insertCitation({
         id: 'C1',
         sourceId: 'S1',
         targetType: 'person',
         targetId: 'P1',
-        name: 'citation name',
-        qualityAssessment: 'high',
-        reference: 'CREF-1',
-        abbreviation: 'Reg.',
-        footnote: 'see register',
-        verified: true,
-        assessment: 'consistent',
-        foundBy: 'me',
+        page: 'p. 1',
+        quality: '3',
+        text: 'extract',
       });
 
       expect(repo.getPlace('PL1')).toMatchObject({
@@ -196,20 +188,12 @@ describe('schema v3 extra structures', () => {
         map: { latitude: 54.19, longitude: 37.61 },
       });
       expect(repo.getSource('S1')).toMatchObject({
-        certainty: '3',
-        subsequentCitationFormat: 'Register, 1900',
-        bibliography: 'Register. 1900.',
-        dataNote: 'A note',
+        publicationPlace: 'Tula',
       });
       expect(repo.getCitation('C1')).toMatchObject({
-        name: 'citation name',
-        qualityAssessment: 'high',
-        reference: 'CREF-1',
-        abbreviation: 'Reg.',
-        footnote: 'see register',
-        verified: true,
-        assessment: 'consistent',
-        foundBy: 'me',
+        page: 'p. 1',
+        quality: '3',
+        text: 'extract',
       });
     } finally {
       cleanupRepo(fixture);

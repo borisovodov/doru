@@ -26,8 +26,6 @@ function expectNoOrphanDates(fixture: RepoFixture): void {
          UNION ALL SELECT date_id FROM place_hierarchy WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM place_postal_code WHERE date_id IS NOT NULL
          UNION ALL SELECT publication_date_id FROM source WHERE publication_date_id IS NOT NULL
-         UNION ALL SELECT date_id FROM source_data_event WHERE date_id IS NOT NULL
-         UNION ALL SELECT date_id FROM citation WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM media WHERE date_id IS NOT NULL
          UNION ALL SELECT period_date_id FROM association WHERE period_date_id IS NOT NULL
        )`,
@@ -47,8 +45,6 @@ function expectNoOrphanDates(fixture: RepoFixture): void {
          UNION ALL SELECT date_id FROM place_hierarchy WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM place_postal_code WHERE date_id IS NOT NULL
          UNION ALL SELECT publication_date_id FROM source WHERE publication_date_id IS NOT NULL
-         UNION ALL SELECT date_id FROM source_data_event WHERE date_id IS NOT NULL
-         UNION ALL SELECT date_id FROM citation WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM media WHERE date_id IS NOT NULL
          UNION ALL SELECT period_date_id FROM association WHERE period_date_id IS NOT NULL
        ) GROUP BY date_id HAVING n > 1`,
@@ -182,17 +178,9 @@ describe('date ownership', () => {
       fixture.repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', date: exact(1909) });
       fixture.repo.insertSource({
         id: 'S1',
-        pubDate: exact(1910),
-        dataEvents: [{ id: 'E1', tag: 'EVEN', date: exact(1911) }],
+        publicationDate: exact(1910),
       });
-      fixture.repo.insertCitation({
-        id: 'C1',
-        sourceId: 'S1',
-        targetType: 'person',
-        targetId: 'P1',
-        date: exact(1912),
-      });
-      expect(dateCount(fixture)).toBe(8);
+      expect(dateCount(fixture)).toBe(6);
       expectNoOrphanDates(fixture);
 
       fixture.repo.deleteAssociation('AS1');
@@ -238,14 +226,7 @@ describe('date ownership', () => {
           { id: 'S2', status: 'divorced', date: exact(1907) },
         ],
       });
-      fixture.repo.insertSource({
-        id: 'SRC1',
-        dataEvents: [
-          { id: 'E1', tag: 'EVEN', date: exact(1908) },
-          { id: 'E2', tag: 'EVEN', date: exact(1909) },
-        ],
-      });
-      expect(dateCount(fixture)).toBe(10);
+      expect(dateCount(fixture)).toBe(8);
 
       fixture.repo.updatePerson({
         ...fixture.repo.getPerson('P1')!,
@@ -260,11 +241,7 @@ describe('date ownership', () => {
         ...fixture.repo.getFamily('FAM1')!,
         marriageStatuses: [{ id: 'S1', status: 'married', date: exact(1906) }],
       });
-      fixture.repo.updateSource({
-        ...fixture.repo.getSource('SRC1')!,
-        dataEvents: [{ id: 'E1', tag: 'EVEN', date: exact(1908) }],
-      });
-      expect(dateCount(fixture)).toBe(5);
+      expect(dateCount(fixture)).toBe(4);
       expectNoOrphanDates(fixture);
     } finally {
       cleanupRepo(fixture);
@@ -279,14 +256,7 @@ describe('date ownership', () => {
       fixture.repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', date: exact(1903) });
       fixture.repo.insertSource({
         id: 'S1',
-        dataEvents: [{ id: 'E1', tag: 'EVEN', date: exact(1904) }],
-      });
-      fixture.repo.insertCitation({
-        id: 'C1',
-        sourceId: 'S1',
-        targetType: 'person',
-        targetId: 'P1',
-        date: exact(1905),
+        publicationDate: exact(1904),
       });
       fixture.repo.insertAssociation({
         id: 'AS1',
@@ -294,18 +264,14 @@ describe('date ownership', () => {
         otherPersonId: 'P2',
         period: exact(1907),
       });
-      expect(dateCount(fixture)).toBe(4);
+      expect(dateCount(fixture)).toBe(3);
 
       const media = fixture.repo.getMedia('M1')!;
       delete media.date;
       fixture.repo.updateMedia(media);
-      fixture.repo.updateSource({
-        ...fixture.repo.getSource('S1')!,
-        dataEvents: [{ id: 'E1', tag: 'EVEN' }],
-      });
-      const citation = fixture.repo.getCitation('C1')!;
-      delete citation.date;
-      fixture.repo.updateCitation(citation);
+      const source = fixture.repo.getSource('S1')!;
+      delete source.publicationDate;
+      fixture.repo.updateSource(source);
       const association = fixture.repo.listAssociations().find((entry) => entry.id === 'AS1')!;
       delete association.period;
       fixture.repo.updateAssociation(association);
@@ -373,55 +339,6 @@ describe('date ownership', () => {
     }
   });
 
-  it('keeps a removed source event date id reserved when the publication copies it', () => {
-    const fixture = makeRepo();
-    try {
-      fixture.repo.insertSource({
-        id: 'S1',
-        dataEvents: [{ id: 'E1', tag: 'EVEN', date: exact(1900) }],
-      });
-      const eventDate = fixture.repo.getSource('S1')!.dataEvents![0]!.date!;
-
-      fixture.repo.updateSource({
-        ...fixture.repo.getSource('S1')!,
-        pubDate: eventDate,
-        dataEvents: [],
-      });
-
-      const source = fixture.repo.getSource('S1')!;
-      expect(source.pubDate?.id).not.toBe(eventDate.id);
-      expect(source.dataEvents ?? []).toEqual([]);
-      expectNoOrphanDates(fixture);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('keeps a source event date fresh when it copies a cleared publication date', () => {
-    const fixture = makeRepo();
-    try {
-      fixture.repo.insertSource({
-        id: 'S1',
-        pubDate: exact(1900),
-        dataEvents: [{ id: 'E1', tag: 'EVEN' }],
-      });
-      const source = fixture.repo.getSource('S1')!;
-      const publicationDate = source.pubDate!;
-      fixture.repo.updateSource({
-        ...source,
-        pubDate: undefined,
-        dataEvents: [{ id: 'E1', tag: 'EVEN', date: publicationDate }],
-      });
-
-      const updated = fixture.repo.getSource('S1')!;
-      expect(updated.pubDate).toBeUndefined();
-      expect(updated.dataEvents?.[0]?.date?.id).not.toBe(publicationDate.id);
-      expectNoOrphanDates(fixture);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('keeps a surviving family link date id when a copy is written first', () => {
     const fixture = makeRepo();
     try {
@@ -472,30 +389,6 @@ describe('date ownership', () => {
       expect(names.get('PN1')?.date?.id).toBe(originalDateId);
       expect(names.get('PN2')?.date?.id).toBeDefined();
       expect(names.get('PN2')?.date?.id).not.toBe(originalDateId);
-      expectNoOrphanDates(fixture);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('keeps a surviving source event date id when a copy is written first', () => {
-    const fixture = makeRepo();
-    try {
-      fixture.repo.insertSource({
-        id: 'S1',
-        dataEvents: [{ id: 'E1', tag: 'EVEN', date: exact(1903) }],
-      });
-      const source = fixture.repo.getSource('S1')!;
-      const original = source.dataEvents![0]!;
-      const originalDateId = original.date!.id;
-      const copy = { ...original, id: 'E2' };
-
-      fixture.repo.updateSource({ ...source, dataEvents: [copy, original] });
-
-      const events = new Map((fixture.repo.getSource('S1')!.dataEvents ?? []).map((event) => [event.id, event]));
-      expect(events.get('E1')?.date?.id).toBe(originalDateId);
-      expect(events.get('E2')?.date?.id).toBeDefined();
-      expect(events.get('E2')?.date?.id).not.toBe(originalDateId);
       expectNoOrphanDates(fixture);
     } finally {
       cleanupRepo(fixture);

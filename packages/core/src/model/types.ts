@@ -582,26 +582,13 @@ export interface SourceRecord extends RecordTimestamps {
   abbreviation?: string | undefined;
   author?: string | undefined;
   publication?: string | undefined;
-  medium?: string | undefined;
-  url?: string | undefined;
-  accessDate?: string | undefined;
-  confidence?: string | undefined;
-  pubDate?: DateValue | undefined;
-  pubPlace?: string | undefined;
+  publicationDate?: DateValue | undefined;
+  publicationPlace?: string | undefined;
   agency?: string | undefined;
-  /** Record-level reliability assessment (QUAY). */
-  certainty?: string | undefined;
-  /** The short subsequent-citation form (vendor `_SUBQ`). */
-  subsequentCitationFormat?: string | undefined;
-  /** The bibliography entry (vendor `_BIBL`). */
-  bibliography?: string | undefined;
-  /** Notes on the source's DATA block. */
-  dataNote?: string | undefined;
   /** The bibliographic work (7.0 TITL record) this source cites. */
   titleId?: string | undefined;
   /** The verbatim source text (GEDCOM `TEXT`); one text only. */
   text?: string | undefined;
-  dataEvents?: Array<{ id: string; tag: string; value?: string; date?: DateValue; placeId?: string }> | undefined;
   repositories?:
     | Array<{ id: string; repositoryId: string; callNumbers?: Array<{ id: string; value: string; medium?: string }> }>
     | undefined;
@@ -623,24 +610,6 @@ export interface CitationRecord extends RecordTimestamps {
   /** The source extract relevant to this citation (GEDCOM `DATA.TEXT`); one text only. */
   text?: string | undefined;
   quality?: string | undefined;
-  description?: string | undefined;
-  confidence?: string | undefined;
-  event?: string | undefined;
-  role?: string | undefined;
-  phrase?: string | undefined;
-  date?: DateValue | undefined;
-  www?: string | undefined;
-  /** The citation's own name (vendor NAME). */
-  name?: string | undefined;
-  /** The source-quality assessment (vendor `_QUAL`). */
-  qualityAssessment?: string | undefined;
-  /** A cross-reference to another citation (vendor `_CREF`). */
-  reference?: string | undefined;
-  abbreviation?: string | undefined;
-  footnote?: string | undefined;
-  verified?: boolean | undefined;
-  assessment?: string | undefined;
-  foundBy?: string | undefined;
 }
 
 /**

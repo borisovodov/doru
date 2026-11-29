@@ -31,7 +31,6 @@ export const sourceTab: TabDescriptor = {
         persons={context.tree.persons}
         families={context.tree.families}
         facts={context.tree.facts}
-        places={context.tree.places}
         citations={context.tree.citations}
         notes={context.tree.notes}
         media={context.tree.media}

@@ -130,13 +130,6 @@ describe('importGedcomDataset (phase 4)', () => {
       const source = repo.listSources()[0]!;
       expect(source.title).toBe('Parish register 1897');
       expect(source.text).toBe('transcript text');
-      // DATA.EVEN.DATE is a period in GEDCOM: a from-only period becomes a range.
-      expect(source.dataEvents).toEqual([
-        expect.objectContaining({
-          tag: 'CENS',
-          date: expect.objectContaining({ quality: 'range', component: expect.objectContaining({ year: 1897 }) }),
-        }),
-      ]);
       expect(source.repositories?.[0]?.callNumbers).toEqual([
         expect.objectContaining({ value: 'F-123', medium: 'BOOK' }),
       ]);
@@ -179,7 +172,9 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(citations).toHaveLength(1);
       expect(citations[0]?.source.title).toBe('Parish register 1897');
       const records = repo.listCitationRecordsFor('fact', birth.id);
-      expect(records[0]).toEqual(expect.objectContaining({ page: 'p. 12', quality: '2', event: 'BIRT', role: 'WITN' }));
+      expect(records[0]).toEqual(expect.objectContaining({ page: 'p. 12', quality: '2' }));
+      expect(records[0]).not.toHaveProperty('event');
+      expect(records[0]).not.toHaveProperty('role');
 
       // Notes: inline + shared.
       const notes = repo.listNotesFor('person', ivan.id).map((note) => note.text);

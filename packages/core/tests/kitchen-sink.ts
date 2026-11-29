@@ -186,24 +186,11 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     abbreviation: 'PR',
     author: 'Church',
     publication: 'Diocese',
-    medium: 'book',
-    url: 'https://archive.example/reg',
-    accessDate: '2025-01-01',
-    confidence: 'high',
-    pubDate: { quality: 'exact', component: { year: 1920 } },
-    pubPlace: 'Moscow',
+    publicationDate: { quality: 'exact', component: { year: 1920 } },
+    publicationPlace: 'Moscow',
     agency: 'state',
     titleId: 'TL1',
     text: 'A note about the source',
-    dataEvents: [
-      {
-        id: 'SE1',
-        tag: 'RECO',
-        value: 'recorded',
-        date: { quality: 'exact', component: { year: 1920 } },
-        placeId: 'PL1',
-      },
-    ],
     repositories: [{ id: 'SR1', repositoryId: 'RP1', callNumbers: [{ id: 'SC1', value: 'VII-12', medium: 'book' }] }],
   });
 
@@ -213,15 +200,8 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     sourceId: 'S1',
     targetType: 'person',
     targetId: 'P1',
-    description: 'entry 12',
     page: 'p. 5',
     quality: '3',
-    confidence: 'high',
-    event: 'BIRT',
-    role: 'witness',
-    phrase: 'as recorded',
-    date: { quality: 'exact', component: { year: 1923 } },
-    www: 'https://archive.example/page',
     text: 'citation text',
   });
 

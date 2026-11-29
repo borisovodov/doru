@@ -1001,38 +1001,12 @@ function buildCitation(
   return {
     tag: 'SOUR',
     source: xrefs.of(row.sourceId),
-    ...(row.description !== undefined ? { description: row.description } : {}),
     ...(row.page !== undefined ? { page: { tag: 'PAGE', payload: row.page } } : {}),
     ...(row.quality !== undefined ? { quality: row.quality as QualityEnum } : {}),
-    ...(row.confidence !== undefined ? { confidence: row.confidence } : {}),
-    ...(row.name !== undefined ? { name: row.name } : {}),
-    ...(row.qualityAssessment !== undefined
-      ? { qualityAssessment: { tag: '_QUAL' as const, source: row.qualityAssessment } }
-      : {}),
-    ...(row.reference !== undefined ? { reference: row.reference } : {}),
-    ...(row.abbreviation !== undefined ? { abbreviation: row.abbreviation } : {}),
-    ...(row.footnote !== undefined ? { footnote: row.footnote } : {}),
-    ...(row.verified === true ? { verified: true } : {}),
-    ...(row.assessment !== undefined ? { assessment: row.assessment } : {}),
-    ...(row.foundBy !== undefined ? { foundBy: row.foundBy } : {}),
-    ...(row.www !== undefined ? { www: row.www } : {}),
-    ...(row.event !== undefined || row.role !== undefined || row.phrase !== undefined
-      ? {
-          event: {
-            ...(row.event !== undefined ? { payload: row.event as import('@doru/gedcom').EventAttributeEnum } : {}),
-            ...(row.role !== undefined
-              ? { role: { payload: row.role.toUpperCase() as import('@doru/gedcom').RoleEnum } }
-              : {}),
-            ...(row.phrase !== undefined ? { phrase: row.phrase } : {}),
-          },
-        }
-      : {}),
-    ...(row.date !== undefined || row.text !== undefined || row.www !== undefined
+    ...(row.text !== undefined
       ? {
           data: {
-            ...(row.date !== undefined ? { date: buildDate(row.date) } : {}),
-            ...(row.text !== undefined ? { texts: [{ tag: 'TEXT' as const, payload: row.text }] } : {}),
-            ...(row.www !== undefined ? { www: row.www } : {}),
+            texts: [{ tag: 'TEXT' as const, payload: row.text }],
           },
         }
       : {}),
@@ -1126,18 +1100,6 @@ function withGedcomTodoStructures(
 function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): GedcomSourceRecord {
   const data = {
     ...(source.agency !== undefined ? { agency: source.agency } : {}),
-    ...(source.dataNote !== undefined ? { notes: [{ tag: 'NOTE' as const, payload: source.dataNote }] } : {}),
-    ...(source.dataEvents !== undefined && source.dataEvents.length > 0
-      ? {
-          events: source.dataEvents.map((event) => ({
-            tag: 'EVEN' as const,
-            payload: [event.tag as import('@doru/gedcom').EventAttributeEnum],
-            ...(event.value !== undefined ? { userDefined: [event.value] } : {}),
-            ...(event.date !== undefined ? { date: buildDatePeriod(event.date) } : {}),
-            ...(event.placeId !== undefined ? { place: buildPlace(repo, event.placeId, xrefs) } : {}),
-          })),
-        }
-      : {}),
   };
   return {
     tag: 'SOUR',
@@ -1146,20 +1108,11 @@ function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...(source.abbreviation !== undefined ? { abbreviation: source.abbreviation } : {}),
     ...(source.author !== undefined ? { author: source.author } : {}),
     ...(source.publication !== undefined ? { publication: source.publication } : {}),
-    ...(source.medium !== undefined ? { medium: source.medium } : {}),
-    ...(source.url !== undefined ? { url: source.url } : {}),
-    ...(source.accessDate !== undefined ? { accessDate: source.accessDate } : {}),
-    ...(source.confidence !== undefined ? { confidence: source.confidence } : {}),
-    ...(source.certainty !== undefined ? { certainty: source.certainty as import('@doru/gedcom').QualityEnum } : {}),
-    ...(source.subsequentCitationFormat !== undefined
-      ? { subsequentCitationFormat: source.subsequentCitationFormat }
-      : {}),
-    ...(source.bibliography !== undefined ? { bibliography: source.bibliography } : {}),
-    ...(source.pubDate !== undefined || source.pubPlace !== undefined
+    ...(source.publicationDate !== undefined || source.publicationPlace !== undefined
       ? {
           publicationDetails: {
-            ...(source.pubDate !== undefined ? { date: buildDateExactStructure(source.pubDate) } : {}),
-            ...(source.pubPlace !== undefined ? { place: source.pubPlace } : {}),
+            ...(source.publicationDate !== undefined ? { date: buildDateExactStructure(source.publicationDate) } : {}),
+            ...(source.publicationPlace !== undefined ? { place: source.publicationPlace } : {}),
           },
         }
       : {}),

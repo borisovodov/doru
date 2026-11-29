@@ -13,12 +13,12 @@ function parseDataset(text: string): GedcomDataset {
 }
 
 describe('P1 GEDCOM export gaps', () => {
-  it('round-trips family non-events, godparents, source certainty, place metadata and tasks', () => {
+  it('round-trips family non-events, godparents, place metadata and tasks', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
       repo.insertRepository({ id: 'R1', name: 'State Archive' });
-      repo.insertSource({ id: 'S1', title: 'Register', certainty: '2' });
+      repo.insertSource({ id: 'S1', title: 'Register' });
       repo.insertPlace({
         id: 'PL1',
         names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
@@ -93,7 +93,6 @@ describe('P1 GEDCOM export gaps', () => {
         expect(text).toContain('_FLGS');
         expect(text).toContain('__PREFERRED Preferred');
         expect(text).toContain('__PRIVATE Private');
-        expect(text).toContain('1 _QUAY 2');
         expect(text).toContain(`_TCDT ${new Date(2026, 10, 17).toISOString()}`);
         expect(text).toContain(`_TCDT ${new Date(2026, 10, 18).toISOString()}`);
         expect(text).toContain('_TSTS Waiting');
@@ -132,7 +131,7 @@ describe('P1 GEDCOM export gaps', () => {
             ]);
           }
 
-          expect(target.repo.listSources()[0]?.certainty).toBe('2');
+          expect(target.repo.listSources()[0]?.title).toBe('Register');
 
           const tasks = target.repo.listTasks();
           const freeTask = tasks.find((task) => task.text === 'Free task')!;

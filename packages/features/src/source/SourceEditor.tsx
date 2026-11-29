@@ -5,25 +5,19 @@ import { Select, Textarea } from '@doru/ui';
 import { SectionCard, Subcard } from '@doru/ui';
 import { Field, FieldGrid } from '@doru/ui';
 import { BookOpenText, Plus, Unlink, X } from 'lucide-react';
-import type { PlaceRecord, RepositoryRecord, TitleRecord } from '@doru/core';
-import { placeName } from '@doru/core/model';
+import type { RepositoryRecord, TitleRecord } from '@doru/core';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './SourceEditor.css';
-import { DateEditor, emptyDate } from '@doru/ui/domain';
+import { DateEditor } from '@doru/ui/domain';
 import { Button } from '@doru/ui';
 import { EditorPage, EntityViewCard } from '@doru/ui';
-import {
-  type CallNumberDraft,
-  type SourceDataEventDraft,
-  type SourceDraft,
-  type SourceRepositoryDraft,
-} from '@doru/ui/domain';
+import { type CallNumberDraft, type SourceDraft, type SourceRepositoryDraft } from '@doru/ui/domain';
 
 /**
- * The full source form: bibliographic details, publication, the source text,
- * recorded events and repository copies with call numbers. The
- * save/cancel/delete actions live on the card, like the person editor.
+ * The full source form: bibliographic details, publication, the source text
+ * and repository copies with call numbers. The save/cancel/delete actions
+ * live on the card, like the person editor.
  */
 export function SourceEditor({
   draft,
@@ -31,7 +25,6 @@ export function SourceEditor({
   onChange,
   repositories,
   titles,
-  places,
   onAddRepository,
   onSave,
   onCancel,
@@ -44,7 +37,6 @@ export function SourceEditor({
   onChange: (draft: SourceDraft) => void;
   repositories: RepositoryRecord[];
   titles: TitleRecord[];
-  places: PlaceRecord[];
   onAddRepository: (repository: RepositoryRecord) => Promise<void>;
   onSave: () => void;
   onCancel?: (() => void) | undefined;
@@ -55,12 +47,6 @@ export function SourceEditor({
 }) {
   const titleRef = useAutoFocusSelect<HTMLInputElement>(isNew);
   const set = (patch: Partial<SourceDraft>) => onChange({ ...draft, ...patch });
-
-  const patchEvent = (index: number, values: Partial<SourceDataEventDraft>) =>
-    set({ dataEvents: draft.dataEvents.map((event, i) => (i === index ? { ...event, ...values } : event)) });
-  const addEvent = () =>
-    set({ dataEvents: [...draft.dataEvents, { id: crypto.randomUUID(), tag: '', value: '', date: emptyDate() }] });
-  const removeEvent = (index: number) => set({ dataEvents: draft.dataEvents.filter((_, i) => i !== index) });
 
   const patchRepository = (index: number, values: Partial<SourceRepositoryDraft>) =>
     set({ repositories: draft.repositories.map((link, i) => (i === index ? { ...link, ...values } : link)) });
@@ -155,67 +141,21 @@ export function SourceEditor({
           <Field label={nls.t('features.tree.source.abbreviation')}>
             <Input value={draft.abbreviation} onChange={(event) => set({ abbreviation: event.target.value })} />
           </Field>
-          <Field label={nls.t('features.tree.source.medium')}>
-            <Input value={draft.medium} onChange={(event) => set({ medium: event.target.value })} />
-          </Field>
-          <Field label={nls.t('features.tree.source.url')}>
-            <Input value={draft.url} onChange={(event) => set({ url: event.target.value })} />
-          </Field>
-          <Field label={nls.t('features.tree.source.accessDate')}>
-            <Input value={draft.accessDate} onChange={(event) => set({ accessDate: event.target.value })} />
-          </Field>
-          <Field label={nls.t('features.tree.source.confidence')}>
-            <Input value={draft.confidence} onChange={(event) => set({ confidence: event.target.value })} />
-          </Field>
           <Field label={nls.t('features.tree.source.agency')}>
             <Input value={draft.agency} onChange={(event) => set({ agency: event.target.value })} />
-          </Field>
-          <Field label={nls.t('features.tree.source.certainty')}>
-            <Input value={draft.certainty} onChange={(event) => set({ certainty: event.target.value })} />
           </Field>
         </FieldGrid>
         <Field label={nls.t('features.tree.source.publication')}>
           <Textarea rows={2} value={draft.publication} onChange={(event) => set({ publication: event.target.value })} />
         </Field>
-        <Field label={nls.t('features.tree.source.bibliography')}>
-          <Textarea
-            rows={3}
-            value={draft.bibliography}
-            onChange={(event) => set({ bibliography: event.target.value })}
-          />
-        </Field>
-        <Field label={nls.t('features.tree.source.dataNote')}>
-          <Textarea rows={3} value={draft.dataNote} onChange={(event) => set({ dataNote: event.target.value })} />
-        </Field>
-        <Field label={nls.t('features.tree.source.subsequentCitationFormat')}>
-          <Textarea
-            rows={2}
-            value={draft.subsequentCitationFormat}
-            onChange={(event) => set({ subsequentCitationFormat: event.target.value })}
-          />
-        </Field>
         <DateEditor
-          label={nls.t('features.tree.source.pubDate')}
-          value={draft.pubDate}
-          onChange={(pubDate) => set({ pubDate })}
+          label={nls.t('features.tree.source.publicationDate')}
+          value={draft.publicationDate}
+          onChange={(publicationDate) => set({ publicationDate })}
+          hidePlace
         />
-        <Field label={nls.t('features.tree.fact.placeLink')}>
-          <Select
-            value={places.find((place) => placeName(place) === draft.pubDate.place.trim())?.id ?? ''}
-            onChange={(event) => {
-              const place = places.find((entry) => entry.id === event.target.value);
-              if (place) {
-                set({ pubDate: { ...draft.pubDate, place: placeName(place) } });
-              }
-            }}
-          >
-            <option value="">{nls.t('features.tree.fact.placeLink.none')}</option>
-            {places.map((place) => (
-              <option key={place.id} value={place.id}>
-                {placeName(place)}
-              </option>
-            ))}
-          </Select>
+        <Field label={nls.t('features.tree.source.publicationPlace')}>
+          <Input value={draft.publicationPlace} onChange={(event) => set({ publicationPlace: event.target.value })} />
         </Field>
       </SectionCard>
 
@@ -227,57 +167,6 @@ export function SourceEditor({
           placeholder={nls.t('features.tree.source.texts')}
           onChange={(event) => set({ text: event.target.value })}
         />
-      </SectionCard>
-
-      <SectionCard title={nls.t('features.tree.source.dataEvents')}>
-        {draft.dataEvents.map((event, index) => (
-          <Subcard key={event.id}>
-            <div className="source-sub-row">
-              <Input
-                placeholder={nls.t('features.tree.source.dataEvents.tag')}
-                value={event.tag}
-                onChange={(change) => patchEvent(index, { tag: change.target.value.toUpperCase() })}
-              />
-              <Input
-                placeholder={nls.t('features.tree.source.dataEvents.value')}
-                value={event.value}
-                onChange={(change) => patchEvent(index, { value: change.target.value })}
-              />
-              <IconButton
-                size="sm"
-                label={nls.t('features.tree.source.dataEvents.remove')}
-                icon={<X size={13} aria-hidden="true" />}
-                onClick={() => removeEvent(index)}
-              />
-            </div>
-            <DateEditor
-              label={nls.t('features.tree.events.dateField')}
-              value={event.date}
-              onChange={(date) => patchEvent(index, { date })}
-              hidePlace
-            />
-            <Field label={nls.t('features.tree.fact.placeLink')}>
-              <Select
-                value={event.placeId ?? ''}
-                onChange={(change) => {
-                  const place = places.find((entry) => entry.id === change.target.value);
-                  patchEvent(index, { placeId: place?.id });
-                }}
-              >
-                <option value="">{nls.t('features.tree.fact.placeLink.none')}</option>
-                {places.map((place) => (
-                  <option key={place.id} value={place.id}>
-                    {placeName(place)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </Subcard>
-        ))}
-        <Button variant="secondary" onClick={addEvent}>
-          <Plus size={13} aria-hidden="true" />
-          {nls.t('features.tree.source.dataEvents.add')}
-        </Button>
       </SectionCard>
 
       <SectionCard title={nls.t('features.tree.source.repositories')}>

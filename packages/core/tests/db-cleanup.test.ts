@@ -182,37 +182,40 @@ describe('db cleanup paths', () => {
     }
   });
 
-  it('deletes sources and citations together with their date rows', () => {
+  it('deletes sources and citations and the source publication date', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      repo.insertSource({ id: 'S1', title: 'Book', pubDate: { quality: 'exact', component: { year: 1920 } } });
+      repo.insertSource({
+        id: 'S1',
+        title: 'Book',
+        publicationDate: { quality: 'exact', component: { year: 1920 } },
+      });
       repo.insertCitation({
         id: 'C1',
         sourceId: 'S1',
         targetType: 'person',
         targetId: 'P1',
-        date: { quality: 'exact', component: { year: 2025 } },
       });
       repo.insertCitation({
         id: 'C2',
         sourceId: 'S1',
         targetType: 'person',
         targetId: 'P2',
-        date: { quality: 'exact', component: { year: 2026 } },
       });
 
-      // Cascade over a target deletes its citations with their dates.
+      // Cascade over a target deletes its citations.
       repo.deleteAttachmentsFor('person', 'P2');
       expect(repo.listCitationRecordsFor('person', 'P2')).toEqual([]);
 
-      // Deleting one citation cleans its date row.
+      // Deleting one citation removes the row.
       repo.deleteCitation('C1');
       expect(repo.listCitationRecordsFor('person', 'P1')).toEqual([]);
 
       // Deleting the source cleans the publication date row.
       repo.deleteSource('S1');
       expect(repo.listSources()).toEqual([]);
+      expect((fixture.store.db.prepare('SELECT COUNT(*) AS n FROM date').get() as { n: number }).n).toBe(0);
     } finally {
       cleanupRepo(fixture);
     }
@@ -268,19 +271,19 @@ describe('date cleanup on delete/update', () => {
     }
   });
 
-  it('replaces source event dates instead of leaking the old row', () => {
+  it('replaces the source publication date instead of leaking the old row', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
       repo.insertSource({
         id: 'S1',
         title: 'Book',
-        dataEvents: [{ id: 'E1', tag: 'CENS', date: { quality: 'exact', component: { year: 1900 } } }],
+        publicationDate: { quality: 'exact', component: { year: 1900 } },
       });
       repo.updateSource({
         id: 'S1',
         title: 'Book',
-        dataEvents: [{ id: 'E1', tag: 'CENS', date: { quality: 'exact', component: { year: 1901 } } }],
+        publicationDate: { quality: 'exact', component: { year: 1901 } },
       });
       const count = (fixture.store.db.prepare('SELECT COUNT(*) AS n FROM date').get() as { n: number }).n;
       expect(count).toBe(1);

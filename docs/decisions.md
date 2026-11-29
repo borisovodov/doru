@@ -398,12 +398,9 @@ entry, not architecture. Minimum machine: 8 GB of RAM.
 ## GEDCOM vendor spellings
 
 The standard writers keep unknown standard tags from being emitted where a
-version has no slot for them. Two deliberate vendor mappings are documented
+version has no slot for them. One deliberate vendor mapping is documented
 here:
 
-- Source-level certainty from Heredis is written as the extension-safe
-  `_QUAY` at the `SOUR` record level. The parser accepts both `QUAY` and
-  `_QUAY`, so older Heredis exports import under either spelling.
 - Citations attached to the `SEX` fact are written as `SOUR` children of
   `SEX`. GEDCOM 5.5.1 and 7.0 do not define that substructure, but the
   alternative record-level placement loses the link to the sex fact. When no

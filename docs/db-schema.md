@@ -2,7 +2,7 @@
 
 A Dóru project is a single `.doru` file: a SQLite database branded with
 `application_id = 0x444F5255` ("DORU") and versioned with `user_version`.
-This document is the field-level reference for **schema version 30**. The
+This document is the field-level reference for **schema version 31**. The
 source of truth is [`packages/core/src/db/schema.ts`](../packages/core/src/db/schema.ts);
 the domain shapes that the repositories map onto the rows live in
 [`packages/core/src/model/types.ts`](../packages/core/src/model/types.ts).
@@ -17,7 +17,7 @@ in its README; that guarantee does not extend to the tree database.
 
 ## At a glance
 
-- **39 tables**, **65 indexes**, and no date-delete triggers.
+- **38 tables**, **61 indexes**, and no date-delete triggers.
 - The core genealogy model is `person` → `person_name` / `fact`, with
   `family` joining people through `family_partner` and `family_child`.
 - Dates are normalized into one `date` value table; owner rows reference
@@ -459,8 +459,6 @@ The role of a date is the name of the column that references it:
 | `place_hierarchy` | `date_id` |
 | `place_postal_code` | `date_id` |
 | `source` | `publication_date_id` |
-| `source_data_event` | `date_id` |
-| `citation` | `date_id` |
 | `media` | `date_id` |
 | `association` | `period_date_id` |
 
@@ -479,12 +477,12 @@ the owner row and release them explicitly:
   date copied into another slot gets a fresh id even when its source row was
   deleted earlier in the same update.
 - Delete: collect the date ids of the owner and every cascaded child — for a
-  source, its data events and citations; for a place, its names, hierarchy
-  rows on either side, and postal codes — delete the owner row, then delete
-  all collected date rows.
+  source, its publication date; for a place, its names, hierarchy rows on
+  either side, and postal codes — delete the owner row, then delete all
+  collected date rows.
 
 A date row has exactly one owner by application convention. The schema cannot
-express "unique across twelve tables"; repositories never share a date, and
+express "unique across ten tables"; repositories never share a date, and
 a copy gets a fresh id. Tests check that no date is orphaned, and
 `ON DELETE RESTRICT` catches a leaked share during deletion. Any new
 date-owning table must add its `*_date_id` columns, indexes, and delete
@@ -558,11 +556,9 @@ that link rather than directly to either side.
 ```mermaid
 erDiagram
     source }o--o| title : "title_id"
-    source ||--o{ source_data_event : "data events"
     source ||--o{ source_repository : "archives"
     repository ||--o{ source_repository : "sources"
     source_repository ||--o{ call_number : "call numbers"
-    source_data_event }o--o| place : "place_id"
     repository }o--o| address : "address_id"
     repository |o--o{ title : "titles"
 
@@ -572,30 +568,13 @@ erDiagram
         TEXT abbreviation
         TEXT author
         TEXT publication
-        TEXT medium
-        TEXT url
-        TEXT access_date
-        TEXT confidence
-        TEXT pub_place_text
+        TEXT publication_place_text
         TEXT agency
         TEXT title_id FK "nullable, SET NULL"
-        TEXT certainty "record-level QUAY"
-        TEXT subsequent_citation_format "vendor _SUBQ"
-        TEXT bibliography "vendor _BIBL"
-        TEXT data_note
         TEXT text "GEDCOM TEXT; one text only"
         TEXT publication_date_id FK "nullable, RESTRICT"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
-    }
-
-    source_data_event {
-        TEXT id PK
-        TEXT source_id FK
-        TEXT tag "NOT NULL"
-        TEXT value
-        TEXT place_id FK "nullable, SET NULL"
-        TEXT date_id FK "nullable, RESTRICT"
     }
 
     source_repository {
@@ -633,26 +612,22 @@ erDiagram
         INTEGER updated_at "epoch milliseconds"
     }
 
-    place {
-        TEXT id PK
-    }
-
     address {
         TEXT id PK
     }
 ```
 
-`source.publication_date_id` and `source_data_event.date_id` point into the
-`date` table (`publication` and `date` roles respectively); the date value
-itself is not duplicated here.
+`source.publication_date_id` points into the `date` table (`publication`
+role); the date value itself is not duplicated here. `SOUR.DATA.NOTE` is
+imported as an ordinary source note, not as a separate column.
 
 ## Citations
 
 A citation is a source cited at a specific target. It always belongs to one
 source; the target is polymorphic. A citation stores one optional source-extract
 text inline (GEDCOM `DATA.TEXT`; additional texts, MIME and language are
-dropped), its own date row, and its own creation/edit instants. It has no owned
-child rows.
+dropped) and its own creation/edit instants. It has no owned child rows and no
+date of its own.
 
 ```mermaid
 erDiagram
@@ -663,26 +638,11 @@ erDiagram
         TEXT source_id FK
         TEXT target_type "NOT NULL, polymorphic target"
         TEXT target_id "NOT NULL, UUID"
-        TEXT description
         TEXT page
         TEXT text "GEDCOM DATA.TEXT; one text only"
         TEXT quality
-        TEXT confidence
-        TEXT event
-        TEXT role
-        TEXT phrase
-        TEXT www
-        TEXT name
-        TEXT quality_assessment
-        TEXT reference "vendor _CREF"
-        TEXT abbreviation
-        TEXT footnote
-        INTEGER verified "NOT NULL, default 0"
-        TEXT assessment
-        TEXT found_by
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
-        TEXT date_id FK "nullable, RESTRICT"
     }
 
     source {
@@ -988,7 +948,7 @@ Most child rows are removed with their parent:
   fact participants, aliases, associations.
 - `family` → partner/child links, marriage statuses, witnesses, facts,
   event-family links, associations.
-- `source` → data events, source repositories, citations (its text is a column).
+- `source` → source repositories and citations (its text is a column).
 - `citation` → no owned child rows; its text is a column.
 - `media` → media links.
 - `note` → none (a note is a leaf annotation).
@@ -1003,7 +963,6 @@ References that are cleared instead of deleting the child use `SET NULL`:
 - `person.address_id`, `repository.address_id`, `submitter.address_id`
 - `fact.place_id`, `fact.address_id`
 - `family_marriage_status.place_id`
-- `source_data_event.place_id`
 - `source.title_id`, `title.repository_id`
 
 `date` rows are referenced by owner rows through forward foreign keys and
@@ -1014,7 +973,7 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 69 regular indexes:
+The schema has 61 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `name_part`, `family_partner`, `family_child`, `fact_*`, `place_*`,
@@ -1039,7 +998,7 @@ edited inside a parent card or through an attachment section.
 |---|---|
 | `person:` | `person`, `person_name`, `name_part`, `fact` + fact children, `association`, `person_alias`, attachments |
 | `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `family_witness`, `fact` |
-| `source:` | `source`, `source_data_event`, `source_repository`, `call_number`, `citation` |
+| `source:` | `source`, `source_repository`, `call_number`, `citation` |
 | `place:` | `place`, `place_name`, `place_hierarchy`, `place_postal_code` |
 | `repository:` | `repository`, `address`, `source_repository`, `title` |
 | `submitter:` | `submitter`, `submitter_language`, `submitter_link` |

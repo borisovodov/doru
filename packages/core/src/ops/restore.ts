@@ -154,15 +154,6 @@ export function restoreSource(ctx: MutationContext, source: SourceRecord): void 
   if (clean.titleId !== undefined && ctx.repo.getTitle(clean.titleId) === undefined) {
     delete clean.titleId;
   }
-  if (clean.dataEvents !== undefined) {
-    clean.dataEvents = clean.dataEvents.map((event) => {
-      if (event.placeId === undefined || ctx.repo.getPlace(event.placeId) !== undefined) {
-        return event;
-      }
-      const { placeId: _placeId, ...rest } = event;
-      return rest;
-    });
-  }
   if (clean.repositories !== undefined) {
     const links = clean.repositories.filter((link) => ctx.repo.getRepository(link.repositoryId) !== undefined);
     if (links.length > 0) {
