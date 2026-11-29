@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CitationRecord, FamilyRecord, SourceRecord } from '@doru/core';
+import type { FamilyRecord, SourceRecord } from '@doru/core';
 import { emptyDate, fromDateDraft } from '../src/domain/person/draft';
-import { citationDraftToRecord, citationToDraft } from '../src/domain/citation/citationDraft';
 import { familyDraftToRecord, familyToDraft } from '../src/domain/family/familyDraft';
 import { sourceDraftToRecord, sourceToDraft } from '../src/domain/source/sourceDraft';
 
@@ -14,25 +13,14 @@ describe('DateValue ids outside facts', () => {
     ).toEqual({ ...date, quality: 'range', end: { year: 1910 }, modifier: 'CAL' });
   });
 
-  it('keeps citation, source and family date ids', () => {
-    const citation: CitationRecord = {
-      id: 'C1',
-      sourceId: 'S1',
-      targetType: 'person',
-      targetId: 'P1',
-      date: { id: 'CD1', quality: 'exact', component: { year: 1900 } },
-    };
-    expect(citationDraftToRecord(citationToDraft(citation), citation).date?.id).toBe('CD1');
-
+  it('keeps source and family date ids', () => {
     const source: SourceRecord = {
       id: 'S1',
       title: 'Book',
-      pubDate: { id: 'SD1', quality: 'exact', component: { year: 1900 } },
-      dataEvents: [{ id: 'E1', tag: 'BIRT', date: { id: 'SD2', quality: 'exact', component: { year: 1901 } } }],
+      publicationDate: { id: 'SD1', quality: 'exact', component: { year: 1900 } },
     };
     const sourceAfter = sourceDraftToRecord(sourceToDraft(source), source);
-    expect(sourceAfter.pubDate?.id).toBe('SD1');
-    expect(sourceAfter.dataEvents?.[0]?.date?.id).toBe('SD2');
+    expect(sourceAfter.publicationDate?.id).toBe('SD1');
 
     const family: FamilyRecord = {
       id: 'F1',

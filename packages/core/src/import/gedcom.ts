@@ -484,22 +484,6 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
       ctx.sourceIds.set(source.xref, id);
     }
     const text = (source.texts ?? []).find((entry) => entry.payload !== '')?.payload;
-    const dataEvents = (source.data?.events ?? []).flatMap((event) => {
-      const date = mapDatePeriod(event.date);
-      const placeId = event.place ? importPlace(event.place, ctx) : undefined;
-      const tags = event.payload.length > 0 ? event.payload : [''];
-      return tags.map((tag, index) => ({
-        id: crypto.randomUUID(),
-        tag,
-        ...(event.userDefined?.[index] !== undefined
-          ? { value: event.userDefined[index] }
-          : event.userDefined?.[0] !== undefined
-            ? { value: event.userDefined[0] }
-            : {}),
-        ...(date !== undefined ? { date } : {}),
-        ...(placeId !== undefined ? { placeId } : {}),
-      }));
-    });
     const repositories = (source.repositoryCitations ?? []).flatMap((citation) => {
       const repositoryId = ctx.repositoryIds.get(citation.repository);
       if (repositoryId === undefined) {
@@ -523,27 +507,17 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
       abbreviation: source.abbreviation,
       author: source.author,
       publication: source.publication,
-      medium: source.medium,
-      url: source.url,
-      accessDate: source.accessDate,
-      confidence: source.confidence,
-      pubDate: source.publicationDetails?.date ? mapDateExact(source.publicationDetails.date) : undefined,
-      pubPlace: source.publicationDetails?.place,
+      publicationDate: source.publicationDetails?.date ? mapDateExact(source.publicationDetails.date) : undefined,
+      publicationPlace: source.publicationDetails?.place,
       agency: source.data?.agency,
-      certainty: source.certainty,
-      subsequentCitationFormat: source.subsequentCitationFormat,
-      bibliography: source.bibliography,
-      dataNote:
-        source.data?.notes?.[0] !== undefined && 'payload' in source.data.notes[0]
-          ? source.data.notes[0].payload
-          : undefined,
       titleId: source.titlRef ? ctx.titleIds.get(source.titlRef) : undefined,
       text,
-      dataEvents,
       repositories,
       ...importedRecordTimes(source, ctx),
     });
-    importNotes(source.notes, 'source', id, ctx);
+    // SOUR.DATA.NOTE annotates the source content; Dóru keeps it as an ordinary
+    // source note, together with the record-level SOUR.NOTE structures.
+    importNotes([...(source.data?.notes ?? []), ...(source.notes ?? [])], 'source', id, ctx);
     importMediaLinks(source.media, 'source', id, ctx);
     importSubmitterLinks(source.submitters, 'source', id, ctx);
     imported += 1;
@@ -1835,33 +1809,9 @@ function importCitation(citation: SourceCitation, targetType: string, targetId: 
     sourceId,
     targetType,
     targetId,
-    description: citation.description,
     page: citation.page?.payload,
     text: (citation.data?.texts ?? []).find((text) => text.payload !== '')?.payload,
     quality: citation.quality,
-    confidence: citation.confidence,
-    event: citation.event?.payload,
-    role: citation.event?.role?.payload,
-    phrase: citation.event?.phrase,
-    date: mapDate(citation.data?.date),
-    www: citation.www ?? citation.data?.www,
-    name: citation.name,
-    qualityAssessment:
-      citation.qualityAssessment !== undefined
-        ? [
-            citation.qualityAssessment.source,
-            citation.qualityAssessment.information,
-            citation.qualityAssessment.evidence,
-          ]
-            .filter((part) => part !== undefined && part !== '')
-            .join(' / ') || undefined
-        : undefined,
-    reference: citation.reference,
-    abbreviation: citation.abbreviation,
-    footnote: citation.footnote,
-    verified: citation.verified,
-    assessment: citation.assessment,
-    foundBy: citation.foundBy,
     createdAt: ctx.importedAt,
     updatedAt: ctx.importedAt,
   };

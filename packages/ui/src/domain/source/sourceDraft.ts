@@ -1,15 +1,6 @@
 import type { SourceRecord } from '@doru/core';
 import { dateDraftsEqual, emptyDate, fromDateDraft, toDateDraft, type DateDraft } from '../person/draft';
 
-/** An editable event recorded in a source (source DATA block). */
-export interface SourceDataEventDraft {
-  id: string;
-  tag: string;
-  value: string;
-  date: DateDraft;
-  placeId?: string | undefined; // pass-through, no place entity picker yet
-}
-
 /** A call number of a source's repository copy. */
 export interface CallNumberDraft {
   id: string;
@@ -34,20 +25,11 @@ export interface SourceDraft {
   abbreviation: string;
   author: string;
   publication: string;
-  medium: string;
-  url: string;
-  accessDate: string;
-  confidence: string;
-  certainty: string;
-  subsequentCitationFormat: string;
-  bibliography: string;
-  dataNote: string;
   agency: string;
-  /** The publication date; the date draft's place field holds the publication place. */
-  pubDate: DateDraft;
+  publicationDate: DateDraft;
+  publicationPlace: string;
   titleId?: string | undefined;
   text: string;
-  dataEvents: SourceDataEventDraft[];
   repositories: SourceRepositoryDraft[];
 }
 
@@ -58,18 +40,10 @@ export function emptySourceDraft(): SourceDraft {
     abbreviation: '',
     author: '',
     publication: '',
-    medium: '',
-    url: '',
-    accessDate: '',
-    confidence: '',
-    certainty: '',
-    subsequentCitationFormat: '',
-    bibliography: '',
-    dataNote: '',
     agency: '',
-    pubDate: emptyDate(),
+    publicationDate: emptyDate(),
+    publicationPlace: '',
     text: '',
-    dataEvents: [],
     repositories: [],
   };
 }
@@ -81,25 +55,11 @@ export function sourceToDraft(source: SourceRecord): SourceDraft {
     abbreviation: source.abbreviation ?? '',
     author: source.author ?? '',
     publication: source.publication ?? '',
-    medium: source.medium ?? '',
-    url: source.url ?? '',
-    accessDate: source.accessDate ?? '',
-    confidence: source.confidence ?? '',
-    certainty: source.certainty ?? '',
-    subsequentCitationFormat: source.subsequentCitationFormat ?? '',
-    bibliography: source.bibliography ?? '',
-    dataNote: source.dataNote ?? '',
     agency: source.agency ?? '',
-    pubDate: toDateDraft(source.pubDate, source.pubPlace ?? ''),
+    publicationDate: toDateDraft(source.publicationDate),
+    publicationPlace: source.publicationPlace ?? '',
     titleId: source.titleId,
     text: source.text ?? '',
-    dataEvents: (source.dataEvents ?? []).map((event) => ({
-      id: event.id,
-      tag: event.tag,
-      value: event.value ?? '',
-      date: toDateDraft(event.date),
-      placeId: event.placeId,
-    })),
     repositories: (source.repositories ?? []).map((link) => ({
       id: link.id,
       repositoryId: link.repositoryId,
@@ -155,51 +115,26 @@ export function mergeSourceDraft(current: SourceDraft, base: SourceDraft, refres
       (merged as unknown as Record<string, unknown>)[key] = refreshed[key];
     }
   }
-  merged.dataEvents = mergeSourceRows(current.dataEvents, base.dataEvents, refreshed.dataEvents);
   merged.repositories = mergeSourceRows(current.repositories, base.repositories, refreshed.repositories);
   return merged;
 }
 
 /**
- * Builds the source record for a save. Empty sub-rows (a text without
- * content, a repository link without a picked repository, …) are dropped;
+ * Builds the source record for a save. Empty repository links are dropped;
  * ids are preserved so nothing is re-created on every save.
  */
 export function sourceDraftToRecord(draft: SourceDraft, existing?: SourceRecord): SourceRecord {
-  const existingEvents = new Map((existing?.dataEvents ?? []).map((event) => [event.id, event]));
   return {
     id: draft.id,
     title: draft.title.trim() || undefined,
     abbreviation: draft.abbreviation.trim() || undefined,
     author: draft.author.trim() || undefined,
     publication: draft.publication.trim() || undefined,
-    medium: draft.medium.trim() || undefined,
-    url: draft.url.trim() || undefined,
-    accessDate: draft.accessDate.trim() || undefined,
-    confidence: draft.confidence.trim() || undefined,
-    certainty: draft.certainty.trim() || undefined,
-    subsequentCitationFormat: draft.subsequentCitationFormat.trim() || undefined,
-    bibliography: draft.bibliography.trim() || undefined,
-    dataNote: draft.dataNote.trim() || undefined,
     agency: draft.agency.trim() || undefined,
-    pubDate: fromDateDraft(draft.pubDate, existing?.pubDate),
-    pubPlace: draft.pubDate.place.trim() || undefined,
+    publicationDate: fromDateDraft(draft.publicationDate, existing?.publicationDate),
+    publicationPlace: draft.publicationPlace.trim() || undefined,
     titleId: draft.titleId,
     text: draft.text.trim() || undefined,
-    dataEvents: draft.dataEvents
-      .map((event) => {
-        const date = fromDateDraft(event.date, existingEvents.get(event.id)?.date);
-        const value = event.value.trim();
-        return { event, date, value };
-      })
-      .filter(({ event, date, value }) => event.tag.trim() !== '' || value !== '' || date !== undefined)
-      .map(({ event, date, value }) => ({
-        id: event.id,
-        tag: event.tag.trim() || 'EVEN',
-        ...(value !== '' ? { value } : {}),
-        ...(date !== undefined ? { date } : {}),
-        ...(event.placeId !== undefined ? { placeId: event.placeId } : {}),
-      })),
     repositories: draft.repositories
       .filter((link) => link.repositoryId !== '')
       .map((link) => ({
@@ -223,12 +158,14 @@ export function sourceDraftEmpty(draft: SourceDraft): boolean {
     draft.abbreviation.trim() === '' &&
     draft.author.trim() === '' &&
     draft.publication.trim() === '' &&
-    draft.medium.trim() === '' &&
-    draft.url.trim() === '' &&
-    draft.accessDate.trim() === '' &&
-    draft.confidence.trim() === '' &&
     draft.agency.trim() === '';
-  return base && draft.text.trim() === '' && draft.dataEvents.length === 0 && draft.repositories.length === 0;
+  return (
+    base &&
+    dateDraftsEqual(draft.publicationDate, emptyDate()) &&
+    draft.publicationPlace.trim() === '' &&
+    draft.text.trim() === '' &&
+    draft.repositories.length === 0
+  );
 }
 
 /** True when the draft still equals the stored source (no external rewrite). */
@@ -240,30 +177,11 @@ export function sourceDraftMatches(draft: SourceDraft, source: SourceRecord): bo
     draft.abbreviation === other.abbreviation &&
     draft.author === other.author &&
     draft.publication === other.publication &&
-    draft.medium === other.medium &&
-    draft.url === other.url &&
-    draft.accessDate === other.accessDate &&
-    draft.confidence === other.confidence &&
-    draft.certainty === other.certainty &&
-    draft.subsequentCitationFormat === other.subsequentCitationFormat &&
-    draft.bibliography === other.bibliography &&
-    draft.dataNote === other.dataNote &&
     draft.agency === other.agency &&
     draft.titleId === other.titleId &&
-    dateDraftsEqual(draft.pubDate, other.pubDate) &&
+    dateDraftsEqual(draft.publicationDate, other.publicationDate) &&
+    draft.publicationPlace === other.publicationPlace &&
     draft.text === other.text &&
-    draft.dataEvents.length === other.dataEvents.length &&
-    draft.dataEvents.every((event, index) => {
-      const entry = other.dataEvents[index];
-      return (
-        entry !== undefined &&
-        event.id === entry.id &&
-        event.tag === entry.tag &&
-        event.value === entry.value &&
-        event.placeId === entry.placeId &&
-        dateDraftsEqual(event.date, entry.date)
-      );
-    }) &&
     draft.repositories.length === other.repositories.length &&
     draft.repositories.every((link, index) => {
       const entry = other.repositories[index];

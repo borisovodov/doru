@@ -109,8 +109,6 @@ export interface TreeRepository {
   listPlaces(): PlaceRecord[];
   insertSource(source: SourceRecord): void;
   updateSource(source: SourceRecord): void;
-  /** Reconnects a surviving source data event to its place. */
-  setSourceDataEventPlaceId(eventId: string, placeId: string | undefined): void;
   getSource(id: string): SourceRecord | undefined;
   deleteSource(id: string): boolean;
   listSources(): SourceRecord[];
@@ -656,10 +654,6 @@ export class SqliteTreeRepository implements TreeRepository {
 
   insertSource(source: SourceRecord): void {
     this.sources.insertSource(source);
-  }
-
-  setSourceDataEventPlaceId(eventId: string, placeId: string | undefined): void {
-    this.sources.setDataEventPlaceId(eventId, placeId);
   }
 
   updateSource(source: SourceRecord): void {

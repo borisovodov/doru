@@ -16,7 +16,6 @@ function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } 
       onChange={onChange}
       repositories={[]}
       titles={[]}
-      places={[]}
       onAddRepository={async () => {}}
       onSave={overrides.onSave ?? vi.fn()}
       onCancel={overrides.onCancel}
@@ -34,14 +33,10 @@ describe('SourceEditor', () => {
 
     expect(screen.getByLabelText(nls.t('features.tree.sources.title'))).toBeInTheDocument();
     expect(screen.getByLabelText(nls.t('features.tree.sources.titleField'))).toBeInTheDocument();
-    for (const label of [
-      nls.t('features.tree.source.publication'),
-      nls.t('features.tree.source.bibliography'),
-      nls.t('features.tree.source.dataNote'),
-      nls.t('features.tree.source.subsequentCitationFormat'),
-    ]) {
+    for (const label of [nls.t('features.tree.source.publication')]) {
       expect(screen.getByLabelText(label).tagName).toBe('TEXTAREA');
     }
+    expect(screen.getByLabelText(nls.t('features.tree.source.publicationPlace')).tagName).toBe('INPUT');
 
     fireEvent.click(screen.getAllByRole('button', { name: nls.t('features.tree.create') })[0]!);
     expect(onSave).toHaveBeenCalledTimes(1);
@@ -64,16 +59,13 @@ describe('SourceEditor', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ author: 'St Mary' }));
   });
 
-  it('edits the source text, data events and repository copies', () => {
+  it('edits the source text and repository copies', () => {
     const { onChange } = renderEditor();
 
     fireEvent.change(screen.getByRole('textbox', { name: nls.t('features.tree.source.texts') }), {
       target: { value: 'entry 14' },
     });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ text: 'entry 14' }));
-
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.source.dataEvents.add') }));
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ dataEvents: [expect.any(Object)] }));
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.source.repositories.add') }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ repositories: [expect.any(Object)] }));

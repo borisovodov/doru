@@ -747,9 +747,6 @@ export class TreeService {
       const families = this.repo
         .listFamilies()
         .filter((family) => (family.marriageStatuses ?? []).some((status) => status.placeId === current.id));
-      const sources = this.repo
-        .listSources()
-        .filter((source) => (source.dataEvents ?? []).some((event) => event.placeId === current.id));
       const childPlaces = this.repo
         .listPlaces()
         .filter((child) => (child.hierarchy ?? []).some((link) => link.parentId === current.id));
@@ -773,7 +770,7 @@ export class TreeService {
         });
       }
       const attachments = this.repo.listAttachmentsFor('place', current.id);
-      return deletePlaceOp(current, facts, attachments, { families, sources, childPlaces }, nested);
+      return deletePlaceOp(current, facts, attachments, { families, childPlaces }, nested);
     });
   }
 

@@ -128,13 +128,10 @@ describe('undo restore sanitizers', () => {
         id: 'S1',
         title: 'Book',
         titleId: 'missing',
-        dataEvents: [{ id: 'SE1', tag: 'DATA', placeId: 'missing' }],
         repositories: [{ id: 'SR1', repositoryId: 'missing' }],
       });
       const source = repo.getSource('S1')!;
       expect(source.titleId).toBeUndefined();
-      expect(source.dataEvents?.[0]?.id).toBe('SE1');
-      expect(source.dataEvents?.[0]?.placeId).toBeUndefined();
       expect(source.repositories).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
@@ -153,11 +150,9 @@ describe('undo restore sanitizers', () => {
         id: 'S1',
         title: 'Book',
         titleId: 'TI1',
-        dataEvents: [{ id: 'SE1', tag: 'DATA', placeId: 'PL1' }],
         repositories: [{ id: 'SR1', repositoryId: 'R1' }],
       });
       expect(repo.getSource('S1')?.titleId).toBe('TI1');
-      expect(repo.getSource('S1')?.dataEvents?.[0]?.placeId).toBe('PL1');
       expect(repo.getSource('S1')?.repositories?.[0]?.repositoryId).toBe('R1');
 
       restoreMedia(ctx, { id: 'M1', path: 'media/m1.jpg', title: 'Photo' });

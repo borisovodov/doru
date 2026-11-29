@@ -1,4 +1,4 @@
-import type { AttachmentsSnapshot, FactRecord, FamilyRecord, PlaceRecord, SourceRecord } from '../model/types';
+import type { AttachmentsSnapshot, FactRecord, FamilyRecord, PlaceRecord } from '../model/types';
 import { emptyAttachments } from '../model/types';
 import type { NestedAttachments, Op } from './op';
 import { attachmentsMatch, restorePlace, sameRecord } from './restore';
@@ -66,8 +66,6 @@ export function updatePlaceOp(
 export interface PlaceConsumers {
   /** Families whose marriage-status row points at the place (FK SET NULL). */
   families?: FamilyRecord[];
-  /** Sources whose data-event row points at the place (FK SET NULL). */
-  sources?: SourceRecord[];
   /** Places whose hierarchy row has the deleted place as its parent (FK CASCADE). */
   childPlaces?: PlaceRecord[];
 }
@@ -82,7 +80,6 @@ export function deletePlaceOp(
   let baselinePlace = place;
   let baselineFacts = facts;
   let baselineStatuses = new Set<string>();
-  let baselineEvents = new Set<string>();
   let appliedRemovals: Array<{ factId: string; primary: boolean; positions: number[] }> = [];
   let baselineHierarchyLinks = [
     ...(place.hierarchy ?? []),
@@ -196,17 +193,6 @@ export function deletePlaceOp(
       ) {
         return false;
       }
-      const capturedEvents = baselineEvents;
-      const currentEvents = new Set(
-        ctx.repo
-          .listSources()
-          .flatMap((source) =>
-            (source.dataEvents ?? []).filter((event) => event.placeId === place.id).map((event) => event.id),
-          ),
-      );
-      if (capturedEvents.size !== currentEvents.size || [...capturedEvents].some((id) => !currentEvents.has(id))) {
-        return false;
-      }
       if (
         JSON.stringify(baselineHierarchyLinks.map((link) => JSON.stringify(link)).sort()) !==
         JSON.stringify(liveHierarchyLinks.map((link) => JSON.stringify(link)).sort())
@@ -240,13 +226,6 @@ export function deletePlaceOp(
         for (const status of family.marriageStatuses ?? []) {
           if (status.placeId === place.id) {
             ctx.repo.setFamilyMarriageStatusPlaceId(status.id, place.id);
-          }
-        }
-      }
-      for (const source of consumers.sources ?? []) {
-        for (const event of source.dataEvents ?? []) {
-          if (event.placeId === place.id) {
-            ctx.repo.setSourceDataEventPlaceId(event.id, place.id);
           }
         }
       }
@@ -292,13 +271,6 @@ export function deletePlaceOp(
           .listFamilies()
           .flatMap((family) =>
             (family.marriageStatuses ?? []).filter((status) => status.placeId === place.id).map((status) => status.id),
-          ),
-      );
-      baselineEvents = new Set(
-        ctx.repo
-          .listSources()
-          .flatMap((source) =>
-            (source.dataEvents ?? []).filter((event) => event.placeId === place.id).map((event) => event.id),
           ),
       );
       const restoredPlace = ctx.repo.getPlace(place.id);

@@ -51,10 +51,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 30, above every version written by an earlier build (the old model
+ * version 31, above every version written by an earlier build (the old model
  * reached 18), so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 30;
+export const SCHEMA_VERSION = 31;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -285,30 +285,13 @@ CREATE TABLE IF NOT EXISTS source (
   abbreviation TEXT,
   author TEXT,
   publication TEXT,
-  medium TEXT,
-  url TEXT,
-  access_date TEXT,
-  confidence TEXT,
-  pub_place_text TEXT,
+  publication_place_text TEXT,
   agency TEXT,
   title_id TEXT REFERENCES title(id) ON DELETE SET NULL,
-  certainty TEXT,           -- record-level QUAY
-  subsequent_citation_format TEXT, -- _SUBQ
-  bibliography TEXT,        -- _BIBL
-  data_note TEXT,
   text TEXT,                -- GEDCOM TEXT; one text only
   publication_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   created_at INTEGER,
   updated_at INTEGER
-);
-
-CREATE TABLE IF NOT EXISTS source_data_event (
-  id TEXT PRIMARY KEY,
-  source_id TEXT NOT NULL REFERENCES source(id) ON DELETE CASCADE,
-  tag TEXT NOT NULL,
-  value TEXT,
-  place_id TEXT REFERENCES place(id) ON DELETE SET NULL,
-  date_id TEXT REFERENCES date(id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS source_repository (
@@ -334,24 +317,9 @@ CREATE TABLE IF NOT EXISTS citation (
   source_id TEXT NOT NULL REFERENCES source(id) ON DELETE CASCADE,
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
-  description TEXT,
   page TEXT,
   text TEXT,
   quality TEXT,
-  confidence TEXT,
-  event TEXT,
-  role TEXT,
-  phrase TEXT,
-  www TEXT,
-  name TEXT,
-  quality_assessment TEXT,
-  reference TEXT,
-  abbreviation TEXT,
-  footnote TEXT,
-  verified INTEGER NOT NULL DEFAULT 0,
-  assessment TEXT,
-  found_by TEXT,
-  date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   created_at INTEGER,
   updated_at INTEGER
 );
@@ -552,7 +520,6 @@ CREATE INDEX IF NOT EXISTS idx_fact_place_fact ON fact_place(fact_id);
 CREATE INDEX IF NOT EXISTS idx_fact_age_fact ON fact_age(fact_id);
 CREATE INDEX IF NOT EXISTS idx_fact_participant_fact ON fact_participant(fact_id, position);
 CREATE INDEX IF NOT EXISTS idx_note_target ON note(target_type, target_id);
-CREATE INDEX IF NOT EXISTS idx_source_data_event_source ON source_data_event(source_id);
 CREATE INDEX IF NOT EXISTS idx_source_repository_source ON source_repository(source_id);
 CREATE INDEX IF NOT EXISTS idx_source_repository_repo ON source_repository(repository_id);
 CREATE INDEX IF NOT EXISTS idx_call_number_link ON call_number(source_repository_id);
@@ -584,8 +551,6 @@ CREATE INDEX IF NOT EXISTS idx_place_name_date ON place_name(date_id);
 CREATE INDEX IF NOT EXISTS idx_place_hierarchy_date ON place_hierarchy(date_id);
 CREATE INDEX IF NOT EXISTS idx_place_postal_code_date ON place_postal_code(date_id);
 CREATE INDEX IF NOT EXISTS idx_source_publication_date ON source(publication_date_id);
-CREATE INDEX IF NOT EXISTS idx_source_data_event_date ON source_data_event(date_id);
-CREATE INDEX IF NOT EXISTS idx_citation_date ON citation(date_id);
 CREATE INDEX IF NOT EXISTS idx_media_date ON media(date_id);
 CREATE INDEX IF NOT EXISTS idx_task_remind_at ON task(remind_at);
 CREATE INDEX IF NOT EXISTS idx_association_period_date ON association(period_date_id);
@@ -600,7 +565,6 @@ CREATE INDEX IF NOT EXISTS idx_fact_participant_person ON fact_participant(perso
 CREATE INDEX IF NOT EXISTS idx_fact_place_place ON fact_place(place_id);
 CREATE INDEX IF NOT EXISTS idx_family_status_place ON family_marriage_status(place_id);
 CREATE INDEX IF NOT EXISTS idx_source_title ON source(title_id);
-CREATE INDEX IF NOT EXISTS idx_source_event_place ON source_data_event(place_id);
 CREATE INDEX IF NOT EXISTS idx_title_repository ON title(repository_id);
 
 -- Date rows have no delete triggers. Repositories delete the dates of a row
