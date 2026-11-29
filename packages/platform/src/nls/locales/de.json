@@ -544,6 +544,8 @@
   "features.tree.title.sourcesEmpty": "Keine Quelle zitiert dieses Werk.",
   "features.tree.title.work": "Werk",
   "features.tree.undoBlocked": "Rückgängig nicht möglich: Der Datensatz existiert nicht mehr.",
+  "gallery.demo.delete": "Löschen",
+  "gallery.demo.edit": "Bearbeiten",
   "gallery.demo.failed": "Demo fehlgeschlagen: {0}",
   "gallery.demo.unreadable": "Die Demo ist mit einem Fehler fehlgeschlagen, der nicht angezeigt werden kann.",
   "gedcom.dialog.export.error.message": "Das Projekt konnte nicht exportiert werden: {0}",

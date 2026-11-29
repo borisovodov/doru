@@ -544,6 +544,8 @@
   "features.tree.title.sourcesEmpty": "Bu eseri kaynak gösteren yok.",
   "features.tree.title.work": "Eser",
   "features.tree.undoBlocked": "Geri alınamıyor: kayıt artık mevcut değil.",
+  "gallery.demo.delete": "Sil",
+  "gallery.demo.edit": "Düzenle",
   "gallery.demo.failed": "Demo başarısız oldu: {0}",
   "gallery.demo.unreadable": "Demo, görüntülenemeyen bir hatayla başarısız oldu.",
   "gedcom.dialog.export.error.message": "Proje dışa aktarılamadı: {0}",

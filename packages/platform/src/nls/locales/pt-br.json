@@ -544,6 +544,8 @@
   "features.tree.title.sourcesEmpty": "Nenhuma fonte cita esta obra.",
   "features.tree.title.work": "Obra",
   "features.tree.undoBlocked": "Não é possível desfazer: o registro não existe mais.",
+  "gallery.demo.delete": "Excluir",
+  "gallery.demo.edit": "Editar",
   "gallery.demo.failed": "Falha na demonstração: {0}",
   "gallery.demo.unreadable": "A demonstração falhou com um erro que não pode ser exibido.",
   "gedcom.dialog.export.error.message": "Não foi possível exportar o projeto: {0}",

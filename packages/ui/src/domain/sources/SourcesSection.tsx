@@ -9,12 +9,12 @@ import { Select } from '../../atoms/form/Select';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SourceLink } from './SourceLink';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pencil, Plus, Unlink } from 'lucide-react';
 import type { CitationDetails, CitationRecord, SourceRecord } from '@doru/core';
 import { nls } from '../../nls';
 import { CitationEditor, CitationFields, type CitationFieldValues } from '../citation';
-import './SourcesSection.css';
+import styles from './SourcesSection.module.css';
 
 interface SourcesSectionProps {
   sectionTitle?: string | undefined;
@@ -70,6 +70,8 @@ export function SourcesSection({
   const [citation, setCitation] = useState<CitationFieldValues>(emptyCitationFields);
   const [sourceError, setSourceError] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const resetForm = () => {
@@ -86,6 +88,11 @@ export function SourcesSection({
   };
 
   const add = async () => {
+    if (submittingRef.current) {
+      return;
+    }
+    submittingRef.current = true;
+    setSubmitting(true);
     setSourceError(false);
     try {
       if (selectedSourceId === '') {
@@ -102,6 +109,9 @@ export function SourcesSection({
       await refresh();
     } catch {
       setSourceError(true);
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -169,7 +179,7 @@ export function SourcesSection({
         ))}
       </RowList>
       {adding ? (
-        <div className="sources-new">
+        <fieldset className={styles['sourcesNew']} disabled={submitting}>
           <Field label={nls.t('features.tree.sources.sourceField')}>
             <Select
               value={selectedSourceId}
@@ -209,7 +219,7 @@ export function SourcesSection({
             </FieldGrid>
           ) : null}
           <CitationFields value={citation} onChange={(patch) => setCitation({ ...citation, ...patch })} />
-          <div className="sources-new-actions">
+          <div className={styles['sourcesNewActions']}>
             <Button variant="primary" onClick={() => void add()}>
               {nls.t('features.tree.sources.addCitation')}
             </Button>
@@ -217,9 +227,9 @@ export function SourcesSection({
               {nls.t('features.tree.fact.cancel')}
             </Button>
           </div>
-        </div>
+        </fieldset>
       ) : (
-        <div className="sources-add-trigger">
+        <div className={styles['sourcesAddTrigger']}>
           <Button variant="secondary" onClick={() => setAdding(true)}>
             <Plus size={13} aria-hidden="true" />
             {nls.t('features.tree.sources.addCitation')}

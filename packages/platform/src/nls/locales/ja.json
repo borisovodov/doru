@@ -544,6 +544,8 @@
   "features.tree.title.sourcesEmpty": "この文献を引用する情報源はありません。",
   "features.tree.title.work": "文献",
   "features.tree.undoBlocked": "元に戻せません。レコードはもう存在しません。",
+  "gallery.demo.delete": "削除",
+  "gallery.demo.edit": "編集",
   "gallery.demo.failed": "デモに失敗しました: {0}",
   "gallery.demo.unreadable": "表示できないエラーでデモに失敗しました。",
   "gedcom.dialog.export.error.message": "プロジェクトをエクスポートできませんでした: {0}",

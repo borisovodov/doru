@@ -544,6 +544,8 @@
   "features.tree.title.sourcesEmpty": "Καμία πηγή δεν παραπέμπει σε αυτό το έργο.",
   "features.tree.title.work": "Έργο",
   "features.tree.undoBlocked": "Δεν είναι δυνατή η αναίρεση: η εγγραφή δεν υπάρχει πλέον.",
+  "gallery.demo.delete": "Διαγραφή",
+  "gallery.demo.edit": "Επεξεργασία",
   "gallery.demo.failed": "Η επίδειξη απέτυχε: {0}",
   "gallery.demo.unreadable": "Η επίδειξη απέτυχε με σφάλμα που δεν μπορεί να εμφανιστεί.",
   "gedcom.dialog.export.error.message": "Δεν ήταν δυνατή η εξαγωγή του έργου: {0}",

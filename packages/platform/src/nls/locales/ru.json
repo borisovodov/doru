@@ -544,6 +544,8 @@
   "features.tree.title.sourcesEmpty": "Ни один источник не ссылается на это произведение.",
   "features.tree.title.work": "Произведение",
   "features.tree.undoBlocked": "Отмена невозможна: запись больше не существует.",
+  "gallery.demo.delete": "Удалить",
+  "gallery.demo.edit": "Изменить",
   "gallery.demo.failed": "Демо не удалось: {0}",
   "gallery.demo.unreadable": "Демо завершилось с ошибкой, которую невозможно отобразить.",
   "gedcom.dialog.export.error.message": "Не удалось экспортировать проект: {0}",

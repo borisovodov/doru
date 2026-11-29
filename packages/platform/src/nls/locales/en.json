@@ -544,6 +544,8 @@
   "features.tree.title.sourcesEmpty": "No sources cite this work.",
   "features.tree.title.work": "Bibliographic work",
   "features.tree.undoBlocked": "Undo is unavailable because the record no longer exists.",
+  "gallery.demo.delete": "Delete",
+  "gallery.demo.edit": "Edit",
   "gallery.demo.failed": "Demo failed: {0}",
   "gallery.demo.unreadable": "The demo failed with an error that cannot be displayed.",
   "gedcom.dialog.export.error.message": "Could not export the project: {0}",

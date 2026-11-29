@@ -544,6 +544,8 @@
   "features.tree.title.sourcesEmpty": "Žádný zdroj necituje toto dílo.",
   "features.tree.title.work": "Dílo",
   "features.tree.undoBlocked": "Vrátit nelze: záznam již neexistuje.",
+  "gallery.demo.delete": "Smazat",
+  "gallery.demo.edit": "Upravit",
   "gallery.demo.failed": "Ukázka selhala: {0}",
   "gallery.demo.unreadable": "Ukázka selhala s chybou, kterou nelze zobrazit.",
   "gedcom.dialog.export.error.message": "Projekt se nepodařilo exportovat: {0}",

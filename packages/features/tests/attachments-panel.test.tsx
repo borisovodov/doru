@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MediaSection, type MediaWithPath } from '@doru/ui/domain';
 import type { MediaLinkRecord } from '@doru/core';
 import { AttachmentsPanel, type AttachmentsPanelApi } from '../src/attachments';
@@ -167,6 +167,36 @@ describe('AttachmentsPanel contacts', () => {
       ),
     );
     expect(within(sources).queryByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeNull();
+  });
+
+  it('locks the citation form while the source request is pending', async () => {
+    let resolveAdd!: () => void;
+    const addSource = vi.fn(
+      async () =>
+        new Promise<void>((resolve) => {
+          resolveAdd = resolve;
+        }),
+    );
+    renderUi(<AttachmentsPanel targetType="person" targetId="P1" api={apiStub({ addSource })} sources={[]} />);
+
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.sources.newTitleField')), {
+      target: { value: 'Book' },
+    });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+
+    expect(within(sources).getByRole('button', { name: nls.t('features.tree.fact.cancel') })).toBeDisabled();
+    expect(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') })).toBeDisabled();
+    expect(within(sources).getByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeDisabled();
+
+    await act(async () => {
+      resolveAdd();
+    });
+    await waitFor(() =>
+      expect(within(sources).queryByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeNull(),
+    );
+    expect(addSource).toHaveBeenCalledTimes(1);
   });
 
   it('attaches an existing source with citation fields', async () => {

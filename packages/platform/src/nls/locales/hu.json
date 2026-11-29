@@ -544,6 +544,8 @@
   "features.tree.title.sourcesEmpty": "Egy forrás sem hivatkozik erre a műre.",
   "features.tree.title.work": "Mű",
   "features.tree.undoBlocked": "Nem vonható vissza: a rekord már nem létezik.",
+  "gallery.demo.delete": "Törlés",
+  "gallery.demo.edit": "Szerkesztés",
   "gallery.demo.failed": "A bemutató sikertelen: {0}",
   "gallery.demo.unreadable": "A bemutató egy megjeleníthetetlen hibával sikertelen volt.",
   "gedcom.dialog.export.error.message": "A projekt exportálása nem sikerült: {0}",

@@ -1,0 +1,19 @@
+.sourcesNew {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--doru-space-4);
+  margin: 0;
+  padding: var(--doru-space-4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--doru-border);
+}
+
+.sourcesNewActions {
+  display: flex;
+  gap: var(--doru-space-3);
+}
+
+.sourcesAddTrigger {
+  display: flex;
+}

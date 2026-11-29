@@ -544,6 +544,8 @@
   "features.tree.title.sourcesEmpty": "Żadne źródło nie cytuje tego dzieła.",
   "features.tree.title.work": "Dzieło",
   "features.tree.undoBlocked": "Nie można cofnąć: rekord już nie istnieje.",
+  "gallery.demo.delete": "Usuń",
+  "gallery.demo.edit": "Edytuj",
   "gallery.demo.failed": "Pokaz nie powiódł się: {0}",
   "gallery.demo.unreadable": "Pokaz nie powiódł się z błędem, którego nie można wyświetlić.",
   "gedcom.dialog.export.error.message": "Nie udało się wyeksportować projektu: {0}",
