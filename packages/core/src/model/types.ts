@@ -173,15 +173,21 @@ export function mergeDateBounds(
   // A bound without a year cannot be spelled as a GEDCOM range/period
   // endpoint. Keep the exportable side instead of storing an invalid bound.
   if (endComponent.year === undefined) {
-    if (startComponent?.year === undefined) {
+    // A period start may already carry its own end bound (for example
+    // `FROM 1 JAN TO 1910`); keep it even when the secondary `_END` has no
+    // year.
+    if (start.end?.year !== undefined) {
+      return { ...start, kind };
+    }
+    const component = start.component?.year !== undefined ? start.component : undefined;
+    if (component === undefined) {
       const phrase = start.phrase ?? end.phrase;
       return phrase !== undefined ? { kind: 'unknown', phrase } : undefined;
     }
     return kind === 'period'
       ? {
           kind: 'period',
-          ...(start.component !== undefined ? { component: start.component } : {}),
-          ...(start.end !== undefined ? { end: start.end } : {}),
+          component,
           ...(start.phrase !== undefined ? { phrase: start.phrase } : {}),
         }
       : start;

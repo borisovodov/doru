@@ -265,6 +265,10 @@ describe('formatDate', () => {
   it('marks an open-ended period', () => {
     expect(formatDate({ kind: 'period', component: { year: 1900 } })).toBe('1900 —');
   });
+
+  it('distinguishes a yearless period end from an open period', () => {
+    expect(formatDate({ kind: 'period', component: { year: 1900 }, end: { month: 'JAN' } })).toBe('1900 — ?');
+  });
 });
 
 describe('kindMark', () => {

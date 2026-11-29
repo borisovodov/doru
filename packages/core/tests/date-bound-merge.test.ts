@@ -58,6 +58,13 @@ describe('mergeDateBounds / splitDateBounds', () => {
         'period',
       ),
     ).toEqual({ kind: 'period', end: { year: 1910 } });
+    expect(
+      mergeDateBounds(
+        { kind: 'period' as const, component: { month: 'JAN', day: 1 }, end: { year: 1910 } },
+        { kind: 'exact', component: { month: 'FEB', day: 2 } },
+        'period',
+      ),
+    ).toEqual({ kind: 'period', component: { month: 'JAN', day: 1 }, end: { year: 1910 } });
   });
 
   it('keeps the primary qualifier and retains the secondary phrase', () => {

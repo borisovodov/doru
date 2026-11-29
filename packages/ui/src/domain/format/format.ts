@@ -129,10 +129,14 @@ export function formatDate(date: DateValue): string {
   if (year !== undefined) {
     parts.push(`${kindMark(date.kind)}${year}${date.component?.epoch === 'BCE' ? ' BC' : ''}`);
   }
-  if ((date.kind === 'range' || date.kind === 'period') && date.end?.year !== undefined) {
-    parts.push(`— ${date.end.year}${date.end.epoch === 'BCE' ? ' BC' : ''}`);
-  } else if (date.kind === 'period' && year !== undefined) {
-    parts.push('—');
+  if (date.kind === 'range' || date.kind === 'period') {
+    if (date.end?.year !== undefined) {
+      parts.push(`— ${date.end.year}${date.end.epoch === 'BCE' ? ' BC' : ''}`);
+    } else if (date.end !== undefined) {
+      parts.push('— ?');
+    } else if (date.kind === 'period' && year !== undefined) {
+      parts.push('—');
+    }
   }
   if (date.phrase) {
     parts.push(date.phrase);
