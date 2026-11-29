@@ -9,8 +9,10 @@ const MAX_INPUT_BYTES = 100 * 1024 * 1024;
 const MAX_INPUT_PIXELS = 100_000_000;
 
 /** AVIF settings for the stored copy. The original is never resized. */
-const AVIF_QUALITY = 70;
+const AVIF_QUALITY = 75;
 const AVIF_EFFORT = 4;
+/** Full chroma resolution: no colour bleeding on scans and fine detail. */
+const AVIF_CHROMA_SUBSAMPLING = '4:4:4';
 
 export type MediaIngestReason =
   | 'unsupported-format'
@@ -180,7 +182,11 @@ export async function ingestMediaBytes(
     const output = await sharp(buffer, { failOn: 'warning', limitInputPixels: maxPixels })
       .rotate()
       .withMetadata({ orientation: 1 })
-      .avif({ quality: AVIF_QUALITY, effort: AVIF_EFFORT })
+      .avif({
+        quality: AVIF_QUALITY,
+        effort: AVIF_EFFORT,
+        chromaSubsampling: AVIF_CHROMA_SUBSAMPLING,
+      })
       .toBuffer();
     return { bytes: output, extension: 'avif', ...dimensions };
   } catch (error) {
