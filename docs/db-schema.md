@@ -619,7 +619,8 @@ erDiagram
 
 `source.publication_date_id` points into the `date` table (`publication`
 role); the date value itself is not duplicated here. `SOUR.DATA.NOTE` is
-imported as an ordinary source note, not as a separate column.
+imported as an ordinary source note, not as a separate column; on export every
+source note is written as a record-level `SOUR.NOTE`.
 
 ## Citations
 

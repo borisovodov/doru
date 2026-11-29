@@ -3,6 +3,7 @@ import type { SourceRecord } from '@doru/core';
 import { emptyDate } from '../src/domain/person/draft';
 import {
   emptySourceDraft,
+  sourceDraftEmpty,
   sourceDraftMatches,
   sourceDraftToRecord,
   sourceToDraft,
@@ -29,6 +30,12 @@ describe('emptySourceDraft', () => {
       text: '',
       repositories: [],
     });
+  });
+
+  it('treats a publication date or place as content', () => {
+    expect(sourceDraftEmpty(emptySourceDraft())).toBe(true);
+    expect(sourceDraftEmpty({ ...emptySourceDraft(), publicationDate: { ...emptyDate(), year: '1900' } })).toBe(false);
+    expect(sourceDraftEmpty({ ...emptySourceDraft(), publicationPlace: 'Tver' })).toBe(false);
   });
 });
 

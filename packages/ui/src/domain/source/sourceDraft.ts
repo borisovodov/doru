@@ -159,7 +159,13 @@ export function sourceDraftEmpty(draft: SourceDraft): boolean {
     draft.author.trim() === '' &&
     draft.publication.trim() === '' &&
     draft.agency.trim() === '';
-  return base && draft.text.trim() === '' && draft.repositories.length === 0;
+  return (
+    base &&
+    dateDraftsEqual(draft.publicationDate, emptyDate()) &&
+    draft.publicationPlace.trim() === '' &&
+    draft.text.trim() === '' &&
+    draft.repositories.length === 0
+  );
 }
 
 /** True when the draft still equals the stored source (no external rewrite). */
