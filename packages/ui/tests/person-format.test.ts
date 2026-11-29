@@ -261,6 +261,10 @@ describe('formatDate', () => {
       '50 BC — 44 BC',
     );
   });
+
+  it('marks an open-ended period', () => {
+    expect(formatDate({ kind: 'period', component: { year: 1900 } })).toBe('1900 —');
+  });
 });
 
 describe('kindMark', () => {

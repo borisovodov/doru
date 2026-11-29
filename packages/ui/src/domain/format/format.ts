@@ -131,6 +131,8 @@ export function formatDate(date: DateValue): string {
   }
   if ((date.kind === 'range' || date.kind === 'period') && date.end?.year !== undefined) {
     parts.push(`— ${date.end.year}${date.end.epoch === 'BCE' ? ' BC' : ''}`);
+  } else if (date.kind === 'period' && year !== undefined) {
+    parts.push('—');
   }
   if (date.phrase) {
     parts.push(date.phrase);

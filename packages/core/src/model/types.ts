@@ -180,7 +180,8 @@ export function mergeDateBounds(
     return kind === 'period'
       ? {
           kind: 'period',
-          component: startComponent,
+          ...(start.component !== undefined ? { component: start.component } : {}),
+          ...(start.end !== undefined ? { end: start.end } : {}),
           ...(start.phrase !== undefined ? { phrase: start.phrase } : {}),
         }
       : start;
