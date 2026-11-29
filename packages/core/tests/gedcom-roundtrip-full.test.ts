@@ -138,17 +138,17 @@ describe('buildGedcomDataset kitchen sink', () => {
             id: 'F1',
             personId: 'P1',
             tag: 'BIRT',
-            date: { quality: 'exact', component: { calendar: 'french_republican', year: 3, month: 'VEND' } },
+            date: { kind: 'exact', component: { calendar: 'french_republican', year: 3, month: 'VEND' } },
           },
           {
             id: 'F2',
             personId: 'P1',
             tag: 'DEAT',
-            date: { quality: 'exact', component: { calendar: 'hebrew', year: 5700 } },
+            date: { kind: 'exact', component: { calendar: 'hebrew', year: 5700 } },
           },
-          { id: 'F3', personId: 'P1', tag: 'BURI', date: { quality: 'range', end: { year: 1999 } } },
-          { id: 'F4', personId: 'P1', tag: 'CHR', date: { quality: 'range', component: { year: 1900 } } },
-          { id: 'F5', personId: 'P1', tag: 'OCCU', value: 'x', date: { quality: 'range' } },
+          { id: 'F3', personId: 'P1', tag: 'BURI', date: { kind: 'range', end: { year: 1999 } } },
+          { id: 'F4', personId: 'P1', tag: 'CHR', date: { kind: 'range', component: { year: 1900 } } },
+          { id: 'F5', personId: 'P1', tag: 'OCCU', value: 'x', date: { kind: 'range' } },
         ],
       });
       const dataset = buildGedcomDataset(fixture.repo);

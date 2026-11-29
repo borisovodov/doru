@@ -169,7 +169,7 @@ describe('imported source and citation subset', () => {
         agency: 'Archive',
         text: 'transcript',
       });
-      expect(source.publicationDate).toMatchObject({ quality: 'exact', component: { year: 1920 } });
+      expect(source.publicationDate).toMatchObject({ kind: 'exact', component: { year: 1920 } });
       for (const field of [
         'medium',
         'url',
@@ -437,12 +437,12 @@ describe('importGedcomDataset', () => {
       const birth = ivan?.facts.find((fact) => fact.tag === 'BIRT');
       expect(birth?.date).toEqual({
         id: expect.any(String),
-        quality: 'exact',
-        component: { year: 1923, month: 3, day: 12 },
+        kind: 'exact',
+        component: { year: 1923, month: 'MAR', day: 12 },
       });
       expect(birth?.place).toBe('Moscow, Russia');
       const death = ivan?.facts.find((fact) => fact.tag === 'DEAT');
-      expect(death?.date).toEqual({ id: expect.any(String), quality: 'after', component: { year: 1990 } });
+      expect(death?.date).toEqual({ id: expect.any(String), kind: 'after', component: { year: 1990 } });
       const occupation = ivan?.facts.find((fact) => fact.tag === 'OCCU');
       expect(occupation?.value).toBe('Engineer');
 
@@ -452,8 +452,8 @@ describe('importGedcomDataset', () => {
       );
       expect(maria?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
         id: expect.any(String),
-        quality: 'exact',
-        component: { calendar: 'julian', year: 1826, month: 1, day: 3 },
+        kind: 'exact',
+        component: { calendar: 'julian', year: 1826, month: 'JAN', day: 3 },
       });
 
       const families = repo.listFamilies();
@@ -465,7 +465,7 @@ describe('importGedcomDataset', () => {
       const marriage = repo.listFactsForFamily(family?.id ?? '').find((fact) => fact.tag === 'MARR');
       expect(marriage?.date).toEqual({
         id: expect.any(String),
-        quality: 'range',
+        kind: 'range',
         component: { year: 1945 },
         end: { year: 1947 },
       });
@@ -597,20 +597,19 @@ describe('importGedcomDataset', () => {
       const person = fixture.repo.listAllPersons()[0];
       expect(person?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
         id: expect.any(String),
-        quality: 'about',
-        modifier: 'ABT',
+        kind: 'about',
         component: { year: 1900 },
       });
       expect(person?.facts.find((fact) => fact.tag === 'DEAT')?.date).toEqual({
         id: expect.any(String),
-        quality: 'range',
+        kind: 'period',
         component: { year: 1945 },
         end: { year: 1946 },
       });
       expect(person?.facts.find((fact) => fact.tag === 'RESI')?.date).toEqual({
         id: expect.any(String),
-        quality: 'unknown',
-        text: 'during the war',
+        kind: 'unknown',
+        phrase: 'during the war',
       });
     } finally {
       cleanupRepo(fixture);
@@ -776,7 +775,7 @@ describe('importGedcomDataset', () => {
       expect(child.hierarchy?.[0]).toMatchObject({
         parentId: parent.id,
         type: 'poli',
-        date: { quality: 'range', component: { year: 1900 }, end: { year: 1910 } },
+        date: { kind: 'period', component: { year: 1900 }, end: { year: 1910 } },
       });
     } finally {
       cleanupRepo(fixture);

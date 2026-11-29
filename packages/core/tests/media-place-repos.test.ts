@@ -136,7 +136,7 @@ describe('media repo edge cases', () => {
         id: 'M1',
         path: 'media/a.jpg',
         title: 'File title',
-        date: { quality: 'exact', component: { year: 1900 } },
+        date: { kind: 'exact', component: { year: 1900 } },
         targetType: 'person',
         targetId: 'P1',
       });
@@ -146,7 +146,7 @@ describe('media repo edge cases', () => {
         title: 'File title',
         path: 'media/a.jpg',
       });
-      expect(read.date).toMatchObject({ quality: 'exact', component: { year: 1900 } });
+      expect(read.date).toMatchObject({ kind: 'exact', component: { year: 1900 } });
 
       repo.updateMedia({ ...repo.getMedia('M1')!, title: 'Renamed', date: undefined });
       expect(repo.getMedia('M1')?.date).toBeUndefined();
@@ -175,7 +175,7 @@ describe('place repo edge cases', () => {
           { id: 'H2', parentId: 'P3' },
         ],
         postalCodes: [
-          { id: 'PC1', code: '101000', date: { quality: 'exact' as const, component: { year: 2020 } } },
+          { id: 'PC1', code: '101000', date: { kind: 'exact' as const, component: { year: 2020 } } },
           { id: 'PC2', code: '101001' },
         ],
       });

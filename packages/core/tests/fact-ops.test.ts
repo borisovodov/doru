@@ -13,7 +13,7 @@ describe('fact ops', () => {
         id: 'E1',
         personId: 'P1',
         tag: 'BURI',
-        date: { quality: 'exact' as const, component: { year: 1901 } },
+        date: { kind: 'exact' as const, component: { year: 1901 } },
         place: 'Moscow',
         value: 'Vagankovo cemetery',
       };

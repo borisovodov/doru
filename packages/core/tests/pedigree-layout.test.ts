@@ -8,7 +8,7 @@ const person = (id: string, sex: PersonRecord['sex'] = 'U', birthYear?: number):
   sex,
   facts:
     birthYear !== undefined
-      ? [{ id: `birth-${id}`, personId: id, tag: 'BIRT', date: { quality: 'exact', component: { year: birthYear } } }]
+      ? [{ id: `birth-${id}`, personId: id, tag: 'BIRT', date: { kind: 'exact', component: { year: birthYear } } }]
       : [],
 });
 

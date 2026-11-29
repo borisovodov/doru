@@ -28,7 +28,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
       {
         id: 'PC1',
         code: '101000',
-        date: { quality: 'exact', component: { year: 1920 } },
+        date: { kind: 'exact', component: { year: 1920 } },
       },
     ],
   });
@@ -63,7 +63,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
         primary: true,
         language: 'ru',
         full: 'Dr. Ivan von Petrov Jr.',
-        date: { quality: 'exact', component: { year: 1923 } },
+        date: { kind: 'exact', component: { year: 1923 } },
         given: 'Ivan',
         surname: 'Petrov',
         surnamePrefix: 'von',
@@ -91,7 +91,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
         id: 'B1',
         personId: 'P1',
         tag: 'BIRT',
-        date: { quality: 'exact', component: { year: 1923, month: 3, day: 12 }, time: { hour: 6, minute: 30 } },
+        date: { kind: 'exact', component: { year: 1923, month: 'MAR', day: 12 } },
         placeId: 'PL1',
         place: 'Moscow, Russia',
         addressId: 'AD1',
@@ -100,7 +100,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
         cause: 'none',
         sentence: '{individual} was born',
         quality: '3',
-        sortDate: { quality: 'exact', component: { year: 1923 } },
+        sortDate: { kind: 'exact', component: { year: 1923 } },
         ages: [{ id: 'AG1', years: 0 }],
         participants: [
           { id: 'PT1', personId: 'P2', role: 'witness', position: 0 },
@@ -113,21 +113,21 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
       { id: 'X1', personId: 'P1', tag: '_MILT', value: '2nd regiment' },
       { id: 'E1', personId: 'P1', tag: 'EVEN', type: 'award', value: 'Order of Lenin' },
       { id: 'A1', personId: 'P1', tag: 'FACT', type: 'height', value: '180 cm' },
-      { id: 'N1F', personId: 'P1', tag: 'MARR', negation: true, date: { quality: 'exact', component: { year: 1950 } } },
+      { id: 'N1F', personId: 'P1', tag: 'MARR', negation: true, date: { kind: 'exact', component: { year: 1950 } } },
       {
         id: 'R1',
         personId: 'P1',
         tag: 'RESI',
-        date: { quality: 'range', component: { year: 1900 }, end: { year: 1905 } },
+        date: { kind: 'range', component: { year: 1900 }, end: { year: 1905 } },
       },
-      { id: 'T1', personId: 'P1', tag: 'BURI', date: { quality: 'unknown', text: 'after the war' } },
+      { id: 'T1', personId: 'P1', tag: 'BURI', date: { kind: 'unknown', phrase: 'after the war' } },
       {
         id: 'J1',
         personId: 'P1',
         tag: 'CHR',
-        date: { quality: 'about', modifier: 'CAL', component: { calendar: 'julian', year: 1826, month: 1, day: 3 } },
+        date: { kind: 'calculated', component: { calendar: 'julian', year: 1826, month: 'JAN', day: 3 } },
       },
-      { id: 'B2', personId: 'P1', tag: 'DEAT', date: { quality: 'before', component: { year: 1990 } } },
+      { id: 'B2', personId: 'P1', tag: 'DEAT', date: { kind: 'before', component: { year: 1990 } } },
     ],
   });
 
@@ -137,7 +137,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     partners: ['P1', 'P2'],
     children: ['P3'],
     partnerLinks: [
-      { id: 'FP1', personId: 'P1', preferred: true, date: { quality: 'exact', component: { year: 1944 } } },
+      { id: 'FP1', personId: 'P1', preferred: true, date: { kind: 'exact', component: { year: 1944 } } },
       { id: 'FP2', personId: 'P2' },
     ],
     childLinks: [
@@ -156,7 +156,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     id: 'M1',
     familyId: 'F1',
     tag: 'MARR',
-    date: { quality: 'exact', component: { year: 1945 } },
+    date: { kind: 'exact', component: { year: 1945 } },
     place: 'Moscow',
     ages: [
       { id: 'MA1', role: 'HUSB', years: 22 },
@@ -186,7 +186,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     abbreviation: 'PR',
     author: 'Church',
     publication: 'Diocese',
-    publicationDate: { quality: 'exact', component: { year: 1920 } },
+    publicationDate: { kind: 'exact', component: { year: 1920 } },
     publicationPlace: 'Moscow',
     agency: 'state',
     titleId: 'TL1',
@@ -246,7 +246,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     primary: true,
     specificType: 'comrade',
     confidence: 'high',
-    period: { quality: 'range', component: { year: 1940 }, end: { year: 1950 } },
+    period: { kind: 'range', component: { year: 1940 }, end: { year: 1950 } },
   });
   repo.insertAssociation({ id: 'AS2', personId: 'P2', otherPersonId: 'P1', role: 'witness' });
   repo.insertAlias('AL1', 'P1', 'P3');

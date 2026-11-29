@@ -27,6 +27,6 @@ export const Default: DemoCase = {};
 export const Range: DemoCase = {
   args: {
     label: 'Marriage date',
-    value: { ...emptyDate(), year: '1890', month: '5', day: '12', quality: 'range', endYear: '1891' },
+    value: { ...emptyDate(), year: '1890', month: 'MAY', day: '12', kind: 'range', endYear: '1891' },
   },
 };

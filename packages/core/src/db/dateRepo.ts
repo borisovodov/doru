@@ -3,8 +3,7 @@ import type { DateComponent, DateValue } from '../model/types';
 
 interface DateRow {
   id: string;
-  quality: string;
-  modifier: string | null;
+  kind: string;
   calendar: string | null;
   year: number | null;
   month: string | null;
@@ -15,12 +14,7 @@ interface DateRow {
   end_month: string | null;
   end_day: number | null;
   end_epoch: string | null;
-  text: string | null;
-  time_hour: number | null;
-  time_minute: number | null;
-  time_second: number | null;
-  time_fraction: string | null;
-  utc: number;
+  phrase: string | null;
 }
 
 /** The date ids written for one row and the ids that row stopped using. */
@@ -160,80 +154,48 @@ export class DateRepo {
   }
 }
 
-const DATE_COLUMNS = `id, quality, modifier, calendar, year, month, day, epoch,
-  end_calendar, end_year, end_month, end_day, end_epoch, text,
-  time_hour, time_minute, time_second, time_fraction, utc`;
+const DATE_COLUMNS = `id, kind, calendar, year, month, day, epoch,
+  end_calendar, end_year, end_month, end_day, end_epoch, phrase`;
 
 const selectSql = `SELECT ${DATE_COLUMNS} FROM date WHERE id = ?`;
 
-const upsertSql = `INSERT INTO date (id, quality, modifier, calendar, year, month, day, epoch,
-  end_calendar, end_year, end_month, end_day, end_epoch, text,
-  time_hour, time_minute, time_second, time_fraction, utc)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+const upsertSql = `INSERT INTO date (id, kind, calendar, year, month, day, epoch,
+  end_calendar, end_year, end_month, end_day, end_epoch, phrase)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET
-    quality = excluded.quality, modifier = excluded.modifier,
+    kind = excluded.kind,
     calendar = excluded.calendar, year = excluded.year, month = excluded.month,
     day = excluded.day, epoch = excluded.epoch,
     end_calendar = excluded.end_calendar, end_year = excluded.end_year,
     end_month = excluded.end_month, end_day = excluded.end_day,
-    end_epoch = excluded.end_epoch, text = excluded.text,
-    time_hour = excluded.time_hour, time_minute = excluded.time_minute,
-    time_second = excluded.time_second, time_fraction = excluded.time_fraction,
-    utc = excluded.utc`;
+    end_epoch = excluded.end_epoch, phrase = excluded.phrase`;
 
 function dateParams(date: DateValue): Array<string | number | null> {
   const component = date.component;
   const end = date.end;
-  const time = date.time;
   return [
-    date.quality,
-    date.modifier ?? null,
+    date.kind,
     component?.calendar ?? null,
     component?.year ?? null,
-    monthParam(component),
+    component?.month ?? null,
     component?.day ?? null,
     component?.epoch ?? null,
     end?.calendar ?? null,
     end?.year ?? null,
-    monthParam(end),
+    end?.month ?? null,
     end?.day ?? null,
     end?.epoch ?? null,
-    date.text ?? null,
-    time?.hour ?? null,
-    time?.minute ?? null,
-    time?.second ?? null,
-    time?.fraction ?? null,
-    time?.utc ? 1 : 0,
+    date.phrase ?? null,
   ];
 }
 
-/** Months store as text: the number 1–12 for Gregorian/Julian, the code otherwise. */
-function monthParam(component: DateComponent | undefined): string | null {
-  if (component?.month === undefined) {
-    return null;
-  }
-  return String(component.month);
-}
-
 function rowToDate(row: DateRow): DateValue {
-  const time =
-    row.time_hour !== null || row.time_minute !== null
-      ? {
-          hour: row.time_hour ?? 0,
-          minute: row.time_minute ?? 0,
-          second: row.time_second ?? undefined,
-          fraction: row.time_fraction ?? undefined,
-          utc: row.utc === 1,
-        }
-      : undefined;
   return {
     id: row.id,
-    quality: row.quality as DateValue['quality'],
-    modifier: (row.modifier ?? undefined) as DateValue['modifier'],
+    kind: row.kind as DateValue['kind'],
     component: rowToComponent(row, false),
     end: rowToComponent(row, true),
-    text: row.text ?? undefined,
-    time,
+    phrase: row.phrase ?? undefined,
   };
 }
 
@@ -254,7 +216,7 @@ function rowToComponent(row: DateRow, end: boolean): DateComponent | undefined {
     component.year = year;
   }
   if (month !== null) {
-    component.month = /^\d+$/.test(month) ? Number(month) : month;
+    component.month = month;
   }
   if (day !== null) {
     component.day = day;

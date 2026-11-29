@@ -1,6 +1,6 @@
 import type {
   AddressRecord,
-  DateQuality,
+  DateKind,
   DateValue,
   FactRecord,
   FamilyRecord,
@@ -56,7 +56,7 @@ export function initials(person: PersonRecord): string {
   return parts.map((part) => part[0]?.toUpperCase() ?? '').join('');
 }
 
-/** "1923 – 1990 (67)" — the life span, with date-quality marks and the age when both years are known. */
+/** "1923 – 1990 (67)" — the life span, with date-kind marks and the age when both years are known. */
 export function lifeSpan(person: PersonRecord): string {
   const birth = factOf(person, 'BIRT');
   const death = factOf(person, 'DEAT');
@@ -73,8 +73,8 @@ export function lifeSpan(person: PersonRecord): string {
     deathYear !== undefined &&
     birth?.date?.component?.epoch === undefined &&
     death?.date?.component?.epoch === undefined &&
-    birth?.date?.text === undefined &&
-    death?.date?.text === undefined
+    birth?.date?.phrase === undefined &&
+    death?.date?.phrase === undefined
   ) {
     const age = deathYear - birthYear;
     if (age >= 0 && age < 130) {
@@ -127,13 +127,13 @@ export function formatDate(date: DateValue): string {
   const parts: string[] = [];
   const year = date.component?.year;
   if (year !== undefined) {
-    parts.push(`${qualityMark(date.quality, date.modifier)}${year}${date.component?.epoch === 'BCE' ? ' BC' : ''}`);
+    parts.push(`${kindMark(date.kind)}${year}${date.component?.epoch === 'BCE' ? ' BC' : ''}`);
   }
-  if (date.quality === 'range' && date.end?.year !== undefined) {
+  if ((date.kind === 'range' || date.kind === 'period') && date.end?.year !== undefined) {
     parts.push(`— ${date.end.year}`);
   }
-  if (date.text) {
-    parts.push(date.text);
+  if (date.phrase) {
+    parts.push(date.phrase);
   }
   return parts.join(' ');
 }
@@ -150,19 +150,14 @@ export function formatTimestamp(value: number | undefined): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-export function qualityMark(quality: DateQuality, modifier?: string): string {
-  if (modifier === 'ABT') {
-    return '~';
-  }
-  if (modifier === 'CAL') {
-    return 'c. ';
-  }
-  if (modifier === 'EST') {
-    return 'est. ';
-  }
-  switch (quality) {
+export function kindMark(kind: DateKind): string {
+  switch (kind) {
     case 'about':
       return '~';
+    case 'calculated':
+      return 'c. ';
+    case 'estimated':
+      return 'est. ';
     case 'before':
       return '<';
     case 'after':

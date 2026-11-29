@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DateValue, FamilyRecord, PersonRecord } from '../src/model/types';
 import { cleanupRepo, flatFamily, flatPerson, makeRepo } from './helpers';
 
-const birth: DateValue = { quality: 'exact', component: { year: 1923, month: 3 } };
+const birth: DateValue = { kind: 'exact', component: { year: 1923, month: 'MAR' } };
 
 const ivan: PersonRecord = {
   id: 'P1',
@@ -82,11 +82,11 @@ describe('SqliteTreeRepository', () => {
       const { repo } = fixture;
       repo.insertPerson(ivan);
 
-      const death: DateValue = { quality: 'exact', component: { year: 1999 } };
+      const death: DateValue = { kind: 'exact', component: { year: 1999 } };
       const updated: PersonRecord = {
         ...ivan,
         facts: [
-          { ...ivan.facts[0]!, date: { quality: 'exact', component: { year: 1924 } } },
+          { ...ivan.facts[0]!, date: { kind: 'exact', component: { year: 1924 } } },
           { id: 'D1', personId: 'P1', tag: 'DEAT', date: death },
         ],
       };
@@ -324,12 +324,12 @@ describe('SqliteTreeRepository', () => {
             id: 'F1',
             personId: 'P1',
             tag: 'RESI',
-            date: { quality: 'range', component: { year: 1900 }, end: { year: 1905 } },
+            date: { kind: 'range', component: { year: 1900 }, end: { year: 1905 } },
           },
-          { id: 'F2', personId: 'P1', tag: 'BIRT', date: { quality: 'before', component: { year: 1850 } } },
+          { id: 'F2', personId: 'P1', tag: 'BIRT', date: { kind: 'before', component: { year: 1850 } } },
           { id: 'F3', personId: 'P1', tag: 'OCCU', value: 'Merchant' },
-          { id: 'F4', personId: 'P1', tag: 'DEAT', date: { quality: 'unknown', text: 'after the war' } },
-          { id: 'F5', personId: 'P1', tag: 'BURI', date: { quality: 'exact', component: { year: 10, epoch: 'BCE' } } },
+          { id: 'F4', personId: 'P1', tag: 'DEAT', date: { kind: 'unknown', phrase: 'after the war' } },
+          { id: 'F5', personId: 'P1', tag: 'BURI', date: { kind: 'exact', component: { year: 10, epoch: 'BCE' } } },
         ],
       };
       repo.insertPerson(person);
@@ -338,10 +338,10 @@ describe('SqliteTreeRepository', () => {
       expect(facts.map((f) => f.id)).toEqual(['F5', 'F2', 'F1', 'F3', 'F4']);
       expect(facts[0]?.date).toEqual({
         id: expect.any(String),
-        quality: 'exact',
+        kind: 'exact',
         component: { year: 10, epoch: 'BCE' },
       });
-      expect(facts[4]?.date).toEqual({ id: expect.any(String), quality: 'unknown', text: 'after the war' });
+      expect(facts[4]?.date).toEqual({ id: expect.any(String), kind: 'unknown', phrase: 'after the war' });
     } finally {
       cleanupRepo(fixture);
     }

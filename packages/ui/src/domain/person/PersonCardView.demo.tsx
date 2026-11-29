@@ -11,13 +11,13 @@ const person: PersonRecord = {
       id: 'F1',
       personId: 'P1',
       tag: 'BIRT',
-      date: { quality: 'exact', component: { year: 1923 } },
+      date: { kind: 'exact', component: { year: 1923 } },
     },
     {
       id: 'F2',
       personId: 'P1',
       tag: 'DEAT',
-      date: { quality: 'exact', component: { year: 1990 } },
+      date: { kind: 'exact', component: { year: 1990 } },
     },
   ],
 };

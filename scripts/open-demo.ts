@@ -109,14 +109,14 @@ await page.evaluate(
         id: `B-${id}`,
         personId: id,
         tag: 'BIRT',
-        date: { quality: 'exact', component: { year: birthYear } },
+        date: { kind: 'exact', component: { year: birthYear } },
       });
       if (deathYear !== undefined) {
         person.facts.push({
           id: `D-${id}`,
           personId: id,
           tag: 'DEAT',
-          date: { quality: 'exact', component: { year: deathYear } },
+          date: { kind: 'exact', component: { year: deathYear } },
         });
       }
       await window.doru.addPerson(project, person);

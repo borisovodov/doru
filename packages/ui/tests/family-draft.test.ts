@@ -31,7 +31,7 @@ describe('familyToDraft / familyDraftToRecord', () => {
       partners: ['P1', 'P2'],
       children: ['P3', 'P4'],
       partnerLinks: [
-        { id: 'PL1', personId: 'P1', preferred: true, date: { quality: 'exact', component: { year: 1948 } } },
+        { id: 'PL1', personId: 'P1', preferred: true, date: { kind: 'exact', component: { year: 1948 } } },
         { id: 'PL2', personId: 'P2' },
       ],
       childLinks: [

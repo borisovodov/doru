@@ -41,7 +41,7 @@ describe('schema v3 extra structures', () => {
         marriageEndStatus: 'widowed',
         witnesses: ['Ivan', 'Maria'],
         marriageStatuses: [
-          { id: 'MS1', status: 'married', date: { quality: 'exact', component: { year: 1900 } }, placeId: undefined },
+          { id: 'MS1', status: 'married', date: { kind: 'exact', component: { year: 1900 } }, placeId: undefined },
         ],
         partners: ['P1'],
         children: [],
@@ -124,7 +124,7 @@ describe('schema v3 extra structures', () => {
             addition: 'Tula Oblast',
             abbreviation: 'Tul.',
             abbreviationType: 'ISO',
-            date: { quality: 'exact', component: { year: 1800 } },
+            date: { kind: 'exact', component: { year: 1800 } },
           },
         ],
         hierarchy: [{ id: 'PH1', parentId: 'PL2', type: 'poli' }],
@@ -135,7 +135,7 @@ describe('schema v3 extra structures', () => {
         id: 'E1',
         personId: 'P1',
         tag: 'RESI',
-        date: { quality: 'range', component: { year: 1910 }, end: { year: 1920 } },
+        date: { kind: 'range', component: { year: 1910 }, end: { year: 1920 } },
         additionalPlaceIds: ['PL2'],
         placePrefix: 'near',
         eventNumber: '7',
@@ -176,7 +176,7 @@ describe('schema v3 extra structures', () => {
       });
       expect(repo.getPlace('PL1')?.hierarchy?.[0]).toMatchObject({ id: 'PH1', parentId: 'PL2', type: 'poli' });
       expect(repo.getPerson('P1')?.facts[0]).toMatchObject({
-        date: expect.objectContaining({ quality: 'range', end: { year: 1920 } }),
+        date: expect.objectContaining({ kind: 'range', end: { year: 1920 } }),
         additionalPlaceIds: ['PL2'],
         placePrefix: 'near',
         eventNumber: '7',

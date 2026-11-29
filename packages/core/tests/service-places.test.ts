@@ -55,7 +55,7 @@ describe('place ops', () => {
         id: 'F1',
         personId: 'P1',
         tag: 'BIRT',
-        date: { quality: 'exact' as const, component: { year: 1923 } },
+        date: { kind: 'exact' as const, component: { year: 1923 } },
         placeId: 'PL1',
         place: 'Moscow',
       };
@@ -88,7 +88,7 @@ describe('place ops', () => {
         id: 'F1',
         personId: 'P1',
         tag: 'BIRT',
-        date: { quality: 'exact', component: { year: 1923 } },
+        date: { kind: 'exact', component: { year: 1923 } },
         placeId: 'PL1',
         place: 'Moscow',
       });
@@ -186,7 +186,7 @@ describe('place ops', () => {
   it('gives each place name its own date row even when a date id is reused', () => {
     const { fixture, service } = makeService();
     try {
-      const date = { id: 'SHARED-DATE', quality: 'exact' as const, component: { year: 1900 } };
+      const date = { id: 'SHARED-DATE', kind: 'exact' as const, component: { year: 1900 } };
       service.addPlace({
         id: 'PL1',
         names: [{ id: 'PN1', kind: 'official', position: 0, value: 'One', date }],

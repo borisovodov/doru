@@ -150,7 +150,7 @@ describe('nameToDraft / nameDraftToName', () => {
   });
 
   it('keeps a name with only a date (no text)', () => {
-    const date = { quality: 'exact' as const, component: { year: 1900 } };
+    const date = { kind: 'exact' as const, component: { year: 1900 } };
     expect(nameDraftEmpty(nameToDraft({ id: 'N1', date }))).toBe(false);
     expect(nameDraftToName(nameToDraft({ id: 'N1', date }))).toMatchObject({ id: 'N1', date });
   });
@@ -189,7 +189,7 @@ describe('personToDraft', () => {
           id: 'E1',
           personId: 'P1',
           tag: 'BIRT',
-          date: { quality: 'exact', component: { year: 1923 } },
+          date: { kind: 'exact', component: { year: 1923 } },
           place: 'Moscow',
         },
         { id: 'E2', personId: 'P1', tag: 'OCCU', value: 'smith' },
@@ -223,7 +223,7 @@ describe('personDraftMatches', () => {
     names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }],
     sex: 'M',
     facts: [
-      { id: 'E1', personId: 'P1', tag: 'BIRT', date: { quality: 'exact', component: { year: 1923 } }, place: 'Moscow' },
+      { id: 'E1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } }, place: 'Moscow' },
     ],
   });
 
@@ -363,9 +363,9 @@ describe('draftToRecord', () => {
     const existing = person({
       names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }],
       facts: [
-        { id: 'E1', personId: 'P1', tag: 'BIRT', date: { quality: 'exact', component: { year: 1900 } } },
+        { id: 'E1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } },
         { id: 'E2', personId: 'P1', tag: 'OCCU', value: 'smith' },
-        { id: 'E3', personId: 'P1', tag: 'DEAT', date: { quality: 'exact', component: { year: 1950 } } },
+        { id: 'E3', personId: 'P1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1950 } } },
       ],
     });
     const record = draftToRecord(
@@ -380,7 +380,7 @@ describe('draftToRecord', () => {
     expect(record.facts.map((fact) => fact.tag)).toEqual(['OCCU', 'BIRT', 'DEAT']);
     expect(record.facts.find((fact) => fact.tag === 'BIRT')).toMatchObject({
       id: 'E1',
-      date: { quality: 'exact', component: { year: 1923 } },
+      date: { kind: 'exact', component: { year: 1923 } },
       place: 'Moscow',
     });
     // An emptied draft clears the stored date/place but keeps the fact:
@@ -397,11 +397,11 @@ describe('draftToRecord', () => {
       id: 'E1',
       personId: 'P1',
       tag: 'BIRT',
-      date: { id: 'D1', quality: 'exact', component: { year: 1900 }, time: { hour: 12, minute: 30 } },
+      date: { id: 'D1', kind: 'exact', component: { year: 1900 } },
       place: 'Moscow',
       placeId: 'PL1',
       addressId: 'A1',
-      sortDate: { quality: 'exact', component: { year: 1899 } },
+      sortDate: { kind: 'exact', component: { year: 1899 } },
       cause: 'old age',
       ages: [{ id: 'AG1', years: 80 }],
       participants: [{ id: 'PR1', value: 'midwife', role: 'witness', position: 0 }],
@@ -421,7 +421,7 @@ describe('draftToRecord', () => {
     expect(record.facts.find((fact) => fact.tag === 'BIRT')).toEqual(richBirth);
   });
 
-  it('round-trips the calendar and time when the visible fields change', () => {
+  it('round-trips the calendar when the visible fields change', () => {
     const existing = person({
       facts: [
         {
@@ -430,9 +430,8 @@ describe('draftToRecord', () => {
           tag: 'BIRT',
           date: {
             id: 'D1',
-            quality: 'exact',
-            component: { calendar: 'julian', year: 1900, month: 10, day: 5 },
-            time: { hour: 12, minute: 0, second: 0 },
+            kind: 'exact',
+            component: { calendar: 'julian', year: 1900, month: 'OCT', day: 5 },
           },
         },
       ],
@@ -442,9 +441,8 @@ describe('draftToRecord', () => {
     const record = draftToRecord(draft({ birth }), existing);
     expect(record.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
       id: 'D1',
-      quality: 'exact',
-      component: { calendar: 'julian', year: 1901, month: 10, day: 5 },
-      time: { hour: 12, minute: 0, second: 0 },
+      kind: 'exact',
+      component: { calendar: 'julian', year: 1901, month: 'OCT', day: 5 },
     });
   });
 
@@ -455,7 +453,7 @@ describe('draftToRecord', () => {
           id: 'E1',
           personId: 'P1',
           tag: 'BIRT',
-          date: { quality: 'exact', component: { year: 1900 } },
+          date: { kind: 'exact', component: { year: 1900 } },
           place: 'Moscow',
           placeId: 'PL1',
         },
@@ -474,7 +472,7 @@ describe('draftToRecord', () => {
         id: expect.any(String) as string,
         personId: 'P1',
         tag: 'BIRT',
-        date: { quality: 'exact', component: { year: 1923 } },
+        date: { kind: 'exact', component: { year: 1923 } },
         place: undefined,
       },
     ]);
@@ -501,11 +499,11 @@ describe('draftToRecord', () => {
   it('keeps refreshed names and birth facts when the draft did not edit them', () => {
     const source = person({
       names: [{ id: 'N1', given: 'Ivan' }],
-      facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { quality: 'exact', component: { year: 1900 } } }],
+      facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
     });
     const existing = person({
       names: [{ id: 'N1', given: 'John' }],
-      facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { quality: 'exact', component: { year: 1901 } } }],
+      facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1901 } } }],
     });
     const record = draftToRecord(personToDraft(source), existing);
     expect(record.names[0]?.given).toBe('John');

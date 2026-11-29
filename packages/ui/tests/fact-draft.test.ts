@@ -46,8 +46,8 @@ describe('factToDraft / factDraftToRecord', () => {
       type: 'EVEN',
       value: 'fell',
       negation: true,
-      date: { quality: 'range', component: { year: 1990 }, end: { year: 1992 } },
-      sortDate: { quality: 'exact', component: { year: 1991 } },
+      date: { kind: 'range', component: { year: 1990 }, end: { year: 1992 } },
+      sortDate: { kind: 'exact', component: { year: 1991 } },
       place: 'Moscow',
       placeId: 'PL1',
       additionalPlaceIds: ['PL2'],
@@ -85,7 +85,7 @@ describe('factToDraft / factDraftToRecord', () => {
       type: 'EVEN',
       value: 'fell',
       negation: true,
-      date: { ...emptyDate(), year: '1990', endYear: '1992', quality: 'range', place: 'Moscow' },
+      date: { ...emptyDate(), year: '1990', endYear: '1992', kind: 'range', place: 'Moscow' },
       sortDate: { ...emptyDate(), year: '1991' },
       placeId: 'PL1',
       additionalPlaceIds: ['PL2'],
@@ -150,7 +150,7 @@ describe('factToDraft / factDraftToRecord', () => {
   });
 
   it('reads the place from the date draft and ignores the sort date place', () => {
-    const draft = factToDraft(fact({ date: { quality: 'exact', component: { year: 1900 } }, place: 'Tula' }));
+    const draft = factToDraft(fact({ date: { kind: 'exact', component: { year: 1900 } }, place: 'Tula' }));
     draft.date.place = 'Kazan';
     draft.sortDate.place = 'ignored';
     const record = factDraftToRecord(draft);
@@ -170,13 +170,12 @@ describe('factToDraft / factDraftToRecord', () => {
     const source = fact({
       date: {
         id: 'D1',
-        quality: 'exact',
-        component: { calendar: 'julian', year: 1900, month: 10, day: 5 },
-        time: { hour: 12, minute: 30 },
+        kind: 'exact',
+        component: { calendar: 'julian', year: 1900, month: 'OCT', day: 5 },
       },
       place: 'Tula',
       placeId: 'PL1',
-      sortDate: { quality: 'exact', component: { year: 1899 } },
+      sortDate: { kind: 'exact', component: { year: 1899 } },
     });
     const draft = factToDraft(source);
     draft.value = 'edited elsewhere';
@@ -186,14 +185,12 @@ describe('factToDraft / factDraftToRecord', () => {
     expect(record.placeId).toBe('PL1');
   });
 
-  it('round-trips the calendar, modifier and time when the visible fields change', () => {
+  it('round-trips the calendar and kind when the visible fields change', () => {
     const source = fact({
       date: {
         id: 'D1',
-        quality: 'about',
-        modifier: 'ABT',
-        component: { calendar: 'julian', year: 1900, month: 10, day: 5 },
-        time: { hour: 12, minute: 0 },
+        kind: 'about',
+        component: { calendar: 'julian', year: 1900, month: 'OCT', day: 5 },
       },
     });
     const draft = factToDraft(source);
@@ -201,10 +198,8 @@ describe('factToDraft / factDraftToRecord', () => {
     const record = factDraftToRecord(draft, source);
     expect(record.date).toEqual({
       id: 'D1',
-      quality: 'about',
-      modifier: 'ABT',
-      component: { calendar: 'julian', year: 1901, month: 10, day: 5 },
-      time: { hour: 12, minute: 0 },
+      kind: 'about',
+      component: { calendar: 'julian', year: 1901, month: 'OCT', day: 5 },
     });
   });
 

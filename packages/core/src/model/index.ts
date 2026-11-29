@@ -6,7 +6,7 @@ export type {
   CitationRecord,
   ContactRecord,
   DateComponent,
-  DateQuality,
+  DateKind,
   DateValue,
   FactAge,
   FactFamilyLink,
@@ -37,7 +37,6 @@ export type {
   TaskRecord,
   TaskStatus,
   TaskTargetLink,
-  TimeValue,
   TitleRecord,
   TreeDocument,
 } from './types';

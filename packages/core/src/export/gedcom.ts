@@ -708,7 +708,7 @@ function formatTaskTimestamp(value: number | undefined): string | undefined {
   return isExportableTaskDate(date) ? date.toISOString() : undefined;
 }
 
-function taskTimestampToDateValue(value: number | undefined): DateValue | undefined {
+function taskTimestampToDateStructure(value: number | undefined): DateStructure | undefined {
   if (value === undefined || !Number.isFinite(value)) {
     return undefined;
   }
@@ -716,9 +716,17 @@ function taskTimestampToDateValue(value: number | undefined): DateValue | undefi
   if (!isExportableTaskDate(date)) {
     return undefined;
   }
+  const month = MONTH_CODES[date.getUTCMonth()];
+  if (month === undefined) {
+    return undefined;
+  }
   return {
-    quality: 'exact',
-    component: { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() },
+    value: {
+      kind: 'date',
+      year: date.getUTCFullYear(),
+      month: month as import('@doru/gedcom').GregorianMonth,
+      day: date.getUTCDate(),
+    },
     time: {
       hour: date.getUTCHours(),
       minute: date.getUTCMinutes(),
@@ -1078,17 +1086,17 @@ function withGedcomTodoStructures(
   // _TODO.REPO is deliberately not written: repository targets stay in
   // task_link. _TODO._CAT and _TODO._LOCL are also not written; see
   // buildGedcomTodoRecord.
-  const structures = repo.listTasksFor(targetType, targetId).map((task) => {
+  const structures = repo.listTasksFor(targetType, targetId).map((task): import('@doru/gedcom').TodoStructure => {
     const createdDate = formatTaskTimestamp(task.createdAt);
-    const reminderDate = taskTimestampToDateValue(task.remindAt);
+    const reminderDate = taskTimestampToDateStructure(task.remindAt);
     return {
-      tag: '_TODO' as const,
+      tag: '_TODO',
       payload: task.text,
       priority: normalizeTaskPriority(task.priority),
       status: gedcomTaskStatus(task.status),
       ...(createdDate !== undefined ? { createdDate } : {}),
-      ...(reminderDate !== undefined ? { reminderDate: buildDate(reminderDate) } : {}),
-    } as import('@doru/gedcom').TodoStructure;
+      ...(reminderDate !== undefined ? { reminderDate } : {}),
+    };
   });
   return structures.length > 0 ? { todos: structures } : {};
 }
@@ -1101,6 +1109,15 @@ function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): 
   const data = {
     ...(source.agency !== undefined ? { agency: source.agency } : {}),
   };
+  const publicationDate =
+    source.publicationDate !== undefined ? buildDateExactStructure(source.publicationDate) : undefined;
+  const publicationDetails =
+    publicationDate !== undefined || source.publicationPlace !== undefined
+      ? {
+          ...(publicationDate !== undefined ? { date: publicationDate } : {}),
+          ...(source.publicationPlace !== undefined ? { place: source.publicationPlace } : {}),
+        }
+      : undefined;
   return {
     tag: 'SOUR',
     xref: xrefs.of(source.id),
@@ -1108,14 +1125,7 @@ function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...(source.abbreviation !== undefined ? { abbreviation: source.abbreviation } : {}),
     ...(source.author !== undefined ? { author: source.author } : {}),
     ...(source.publication !== undefined ? { publication: source.publication } : {}),
-    ...(source.publicationDate !== undefined || source.publicationPlace !== undefined
-      ? {
-          publicationDetails: {
-            ...(source.publicationDate !== undefined ? { date: buildDateExactStructure(source.publicationDate) } : {}),
-            ...(source.publicationPlace !== undefined ? { place: source.publicationPlace } : {}),
-          },
-        }
-      : {}),
+    ...(publicationDetails !== undefined ? { publicationDetails } : {}),
     ...(source.text !== undefined ? { texts: [{ payload: source.text }] } : {}),
     ...(Object.keys(data).length > 0 ? { data } : {}),
     ...(source.repositories !== undefined && source.repositories.length > 0
@@ -1439,13 +1449,12 @@ function buildDate(date: DateValue | undefined): DateStructure | undefined {
     return undefined;
   }
   const value = buildDateValue(date);
-  if (value === undefined && date.text === undefined) {
+  if (value === undefined && date.phrase === undefined) {
     return undefined;
   }
   return {
     ...(value !== undefined ? { value } : {}),
-    ...(date.text !== undefined ? { phrase: date.text } : {}),
-    ...(date.time !== undefined ? { time: date.time as import('@doru/gedcom').TimeValue } : {}),
+    ...(date.phrase !== undefined ? { phrase: date.phrase } : {}),
   };
 }
 
@@ -1453,8 +1462,7 @@ function buildSortDate(date: DateValue): import('@doru/gedcom').SortDateStructur
   const value = buildDateValue(date);
   return {
     ...(value !== undefined ? { value } : {}),
-    ...(date.time !== undefined ? { time: date.time as import('@doru/gedcom').TimeValue } : {}),
-    ...(date.text !== undefined ? { phrase: date.text } : {}),
+    ...(date.phrase !== undefined ? { phrase: date.phrase } : {}),
   };
 }
 
@@ -1462,39 +1470,55 @@ function buildDatePeriod(date: DateValue): import('@doru/gedcom').DatePeriodStru
   const value = buildDateValue(date);
   if (value !== undefined && value.kind !== 'period') {
     // The period structure only holds FROM/TO bounds.
-    return { ...(date.text !== undefined ? { phrase: date.text } : {}) };
+    return { ...(date.phrase !== undefined ? { phrase: date.phrase } : {}) };
   }
   return {
     ...(value !== undefined ? { value } : {}),
-    ...(date.text !== undefined ? { phrase: date.text } : {}),
+    ...(date.phrase !== undefined ? { phrase: date.phrase } : {}),
   };
 }
 
-function buildDateExactStructure(date: DateValue): DateExactStructure {
+/**
+ * The Ancestry `PUBL.DATE` extension is a Gregorian `DateExact`: a partial,
+ * qualified or non-Gregorian value has no conformant spelling there. Such a
+ * date is omitted from the publication details rather than written with an
+ * invalid month code.
+ */
+function buildDateExactStructure(date: DateValue): DateExactStructure | undefined {
+  if (date.kind !== 'exact') {
+    return undefined;
+  }
   const component = date.component;
+  if (component === undefined) {
+    return undefined;
+  }
+  if (component.calendar !== undefined && component.calendar !== '') {
+    return undefined;
+  }
+  const month = component.month?.toUpperCase();
+  if (month !== undefined && !MONTH_CODES.includes(month)) {
+    return undefined;
+  }
   const exact: DateExact = {
-    ...(component?.year !== undefined ? { year: component.year } : {}),
-    ...(typeof component?.month === 'number'
-      ? { month: MONTH_CODES[component.month - 1] as import('@doru/gedcom').GregorianMonth }
-      : {}),
-    ...(component?.day !== undefined ? { day: component.day } : {}),
-    ...(component?.epoch !== undefined ? { epoch: component.epoch } : {}),
+    ...(component.year !== undefined ? { year: component.year } : {}),
+    ...(month !== undefined ? { month: month as import('@doru/gedcom').GregorianMonth } : {}),
+    ...(component.day !== undefined ? { day: component.day } : {}),
+    ...(component.epoch !== undefined ? { epoch: component.epoch } : {}),
   };
-  return {
-    value: exact,
-    ...(date.time !== undefined ? { time: date.time as import('@doru/gedcom').TimeValue } : {}),
-  };
+  return { value: exact };
 }
 
 function buildDateValue(date: DateValue): GedcomDateValue | undefined {
   const component = date.component !== undefined ? buildDateFields(date.component) : undefined;
-  switch (date.quality) {
+  switch (date.kind) {
     case 'exact':
       return component !== undefined ? { kind: 'date', ...component } : undefined;
     case 'about':
-      return component !== undefined
-        ? { kind: 'approx', modifier: date.modifier ?? 'ABT', date: component }
-        : undefined;
+      return component !== undefined ? { kind: 'approx', modifier: 'ABT', date: component } : undefined;
+    case 'calculated':
+      return component !== undefined ? { kind: 'approx', modifier: 'CAL', date: component } : undefined;
+    case 'estimated':
+      return component !== undefined ? { kind: 'approx', modifier: 'EST', date: component } : undefined;
     case 'before':
       return component !== undefined ? { kind: 'bound', modifier: 'BEF', date: component } : undefined;
     case 'after':
@@ -1514,17 +1538,31 @@ function buildDateValue(date: DateValue): GedcomDateValue | undefined {
       }
       return { kind: 'unknown' };
     }
+    case 'period': {
+      const end = date.end !== undefined ? buildDateFields(date.end) : undefined;
+      const from = component?.year !== undefined ? component : undefined;
+      const to = end?.year !== undefined ? end : undefined;
+      if (from !== undefined && to !== undefined) {
+        return { kind: 'period', from, to };
+      }
+      if (from !== undefined) {
+        return { kind: 'period', from };
+      }
+      if (to !== undefined) {
+        return { kind: 'period', to };
+      }
+      return { kind: 'unknown' };
+    }
     case 'unknown':
       return { kind: 'unknown' };
   }
 }
 
 function buildDateFields(component: DateComponent): DateFields {
-  const month = mapMonth(component.month);
   return {
     ...(component.calendar !== undefined ? { calendar: mapCalendar(component.calendar) } : {}),
     ...(component.year !== undefined ? { year: component.year } : {}),
-    ...(month !== undefined ? { month } : {}),
+    ...(component.month !== undefined ? { month: component.month as GedcomMonth } : {}),
     ...(component.day !== undefined ? { day: component.day } : {}),
     ...(component.epoch !== undefined ? { epoch: component.epoch } : {}),
   };
@@ -1542,17 +1580,6 @@ function mapCalendar(calendar: string): Calendar {
     default:
       return calendar as Calendar;
   }
-}
-
-/** Numeric months (1–12, Gregorian/Julian) back to the GEDCOM month codes. */
-function mapMonth(month: number | string | undefined): GedcomMonth | undefined {
-  if (month === undefined) {
-    return undefined;
-  }
-  if (typeof month === 'number') {
-    return MONTH_CODES[month - 1] as GedcomMonth;
-  }
-  return month as GedcomMonth;
 }
 
 // ---------------------------------------------------------------------------

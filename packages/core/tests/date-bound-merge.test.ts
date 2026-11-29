@@ -5,7 +5,7 @@ import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
 import { cleanupRepo, makeRepo } from './helpers';
 
-const exact = (year: number): DateValue => ({ quality: 'exact', component: { year } });
+const exact = (year: number): DateValue => ({ kind: 'exact', component: { year } });
 
 function parseDataset(text: string) {
   const result = parse(new TextEncoder().encode(text));
@@ -17,131 +17,110 @@ function parseDataset(text: string) {
 
 describe('mergeDateBounds / splitDateBounds', () => {
   it('folds two bounds into one range', () => {
-    expect(mergeDateBounds(exact(1900), exact(1910))).toEqual({
-      quality: 'range',
+    expect(mergeDateBounds(exact(1900), exact(1910), 'range')).toEqual({
+      kind: 'range',
       component: { year: 1900 },
       end: { year: 1910 },
     });
   });
 
   it('keeps an open-ended bound', () => {
-    expect(mergeDateBounds(undefined, exact(1910))).toEqual({
-      quality: 'range',
+    expect(mergeDateBounds(undefined, exact(1910), 'range')).toEqual({
+      kind: 'range',
       end: { year: 1910 },
     });
-    expect(mergeDateBounds(exact(1900), undefined)).toEqual(exact(1900));
+    expect(mergeDateBounds(exact(1900), undefined, 'range')).toEqual(exact(1900));
   });
 
-  it('keeps the primary qualifier and retains the secondary text', () => {
-    const before = { quality: 'before' as const, component: { year: 1900 } };
-    expect(mergeDateBounds(before, { quality: 'unknown', text: 'before the war' })).toEqual({
+  it('keeps a lone period bound as an open period', () => {
+    expect(mergeDateBounds(exact(1900), undefined, 'period')).toEqual({
+      kind: 'period',
+      component: { year: 1900 },
+    });
+  });
+
+  it('keeps the primary qualifier and retains the secondary phrase', () => {
+    const before = { kind: 'before' as const, component: { year: 1900 } };
+    expect(mergeDateBounds(before, { kind: 'unknown', phrase: 'before the war' }, 'range')).toEqual({
       ...before,
-      text: 'before the war',
+      phrase: 'before the war',
     });
   });
 
   it('does not move an end-bound phrase to the start on split', () => {
-    const merged = mergeDateBounds(exact(1900), {
-      quality: 'exact',
-      component: { year: 1910 },
-      text: 'end recorded in the register',
-    });
-    expect(merged?.text).toBeUndefined();
-    expect(splitDateBounds(merged)).toEqual({
-      start: { quality: 'exact', component: { year: 1900 } },
-      end: { quality: 'exact', component: { year: 1910 } },
-    });
-  });
-
-  it('keeps the selected end time on the end when splitting', () => {
     const merged = mergeDateBounds(
-      { quality: 'exact', component: { month: 5, day: 2 }, time: { hour: 18, minute: 0 } },
-      { quality: 'exact', component: { year: 1900, month: 6, day: 1 }, time: { hour: 9, minute: 0 } },
-    );
-    expect(merged?.time).toEqual({ hour: 9, minute: 0 });
-    expect(splitDateBounds(merged)).toEqual({
-      start: { quality: 'exact', component: { month: 5, day: 2 } },
-      end: {
-        quality: 'exact',
-        component: { year: 1900, month: 6, day: 1 },
-        time: { hour: 9, minute: 0 },
+      exact(1900),
+      {
+        kind: 'exact',
+        component: { year: 1910 },
+        phrase: 'end recorded in the register',
       },
+      'range',
+    );
+    expect(merged?.phrase).toBeUndefined();
+    expect(splitDateBounds(merged)).toEqual({
+      start: { kind: 'exact', component: { year: 1900 } },
+      end: { kind: 'exact', component: { year: 1910 } },
     });
   });
 
-  it('keeps the time on a dated start when splitting', () => {
+  it('keeps a start-only period open-ended on split', () => {
     expect(
       splitDateBounds({
-        quality: 'range',
+        kind: 'period',
         component: { year: 1900 },
-        end: { year: 1910 },
-        time: { hour: 12, minute: 30 },
+        phrase: 'from the register',
       }),
     ).toEqual({
-      start: { quality: 'exact', component: { year: 1900 }, time: { hour: 12, minute: 30 } },
-      end: { quality: 'exact', component: { year: 1910 } },
+      start: { kind: 'period', component: { year: 1900 }, phrase: 'from the register' },
     });
   });
 
-  it('keeps a start-only range open-ended on split', () => {
-    expect(
-      splitDateBounds({
-        quality: 'range',
-        component: { year: 1900 },
-        text: 'from the register',
-      }),
-    ).toEqual({
-      start: { quality: 'range', component: { year: 1900 }, text: 'from the register' },
-    });
-  });
-
-  it('keeps the time of the only dated endpoint', () => {
+  it('keeps the phrase of the only dated endpoint', () => {
     expect(
       mergeDateBounds(
-        { quality: 'unknown', text: 'start phrase' },
-        { quality: 'exact', component: { year: 1930 }, time: { hour: 12, minute: 30 } },
+        { kind: 'unknown', phrase: 'start phrase' },
+        { kind: 'exact', component: { year: 1930 } },
+        'range',
       ),
     ).toEqual({
-      quality: 'range',
+      kind: 'range',
       end: { year: 1930 },
-      text: 'start phrase',
-      time: { hour: 12, minute: 30 },
+      phrase: 'start phrase',
     });
   });
 
   it('splits a range back into two exact bounds', () => {
     expect(
       splitDateBounds({
-        quality: 'range',
-        component: { year: 1900, month: 5 },
-        end: { year: 1910, month: 6, day: 7 },
+        kind: 'range',
+        component: { year: 1900, month: 'MAY' },
+        end: { year: 1910, month: 'JUN', day: 7 },
       }),
     ).toEqual({
-      start: { quality: 'exact', component: { year: 1900, month: 5 } },
-      end: { quality: 'exact', component: { year: 1910, month: 6, day: 7 } },
+      start: { kind: 'exact', component: { year: 1900, month: 'MAY' } },
+      end: { kind: 'exact', component: { year: 1910, month: 'JUN', day: 7 } },
     });
   });
 
   it('keeps a non-range value as the start bound', () => {
-    expect(splitDateBounds({ quality: 'about', component: { year: 1900 } })).toEqual({
-      start: { quality: 'about', component: { year: 1900 } },
+    expect(splitDateBounds({ kind: 'about', component: { year: 1900 } })).toEqual({
+      start: { kind: 'about', component: { year: 1900 } },
     });
   });
 
   it('keeps the phrase on an open-ended range end', () => {
     expect(
       splitDateBounds({
-        quality: 'range',
+        kind: 'range',
         end: { year: 1900 },
-        text: 'to 1900',
-        time: { hour: 12, minute: 30 },
+        phrase: 'to 1900',
       }),
     ).toEqual({
       end: {
-        quality: 'exact',
+        kind: 'exact',
         component: { year: 1900 },
-        text: 'to 1900',
-        time: { hour: 12, minute: 30 },
+        phrase: 'to 1900',
       },
     });
   });
@@ -190,9 +169,8 @@ describe('GEDCOM date-slot folding', () => {
       importGedcomDataset(parsed.value.dataset, fixture.repo);
       const person = fixture.repo.listAllPersons().find((entry) => entry.names.some((name) => name.given === 'Ivan'));
       expect(person?.facts[0]?.date).toMatchObject({
-        quality: 'range',
+        kind: 'exact',
         component: { year: 1900 },
-        end: { month: 1, day: 2 },
       });
 
       const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
@@ -200,7 +178,7 @@ describe('GEDCOM date-slot folding', () => {
       if (!serialized.ok) {
         return;
       }
-      expect(serialized.value).toMatch(/2 DATE (1900|FROM 1900)/);
+      expect(serialized.value).toContain('2 DATE 1900');
       expect(serialized.value).not.toContain('_DATE2');
     } finally {
       cleanupRepo(fixture);
@@ -218,7 +196,7 @@ describe('GEDCOM date-slot folding', () => {
         otherPersonId: 'P2',
         role: 'witness',
         relationship: 'friend',
-        period: { quality: 'range', component: { year: 1900 } },
+        period: { kind: 'period', component: { year: 1900 } },
       });
 
       const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
@@ -233,7 +211,7 @@ describe('GEDCOM date-slot folding', () => {
       try {
         importGedcomDataset(parseDataset(serialized.value), target.repo);
         expect(target.repo.listAssociations()[0]?.period).toMatchObject({
-          quality: 'range',
+          kind: 'period',
           component: { year: 1900 },
         });
         expect(target.repo.listAssociations()[0]?.period?.end).toBeUndefined();
@@ -245,7 +223,43 @@ describe('GEDCOM date-slot folding', () => {
     }
   });
 
-  it('imports _DATE2 and _PERIOD as ranges and exports single dates', () => {
+  it('keeps the dated bound of a period whose other bound has no year', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        names: [],
+        sex: 'U',
+        facts: [
+          {
+            id: 'F1',
+            personId: 'P1',
+            tag: 'RESI',
+            date: { kind: 'period', component: { year: 1900 }, end: { month: 'JAN', day: 2 } },
+          },
+          {
+            id: 'F2',
+            personId: 'P1',
+            tag: 'OCCU',
+            date: { kind: 'period', component: { month: 'JAN', day: 2 }, end: { year: 1910 } },
+          },
+        ],
+      });
+
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).toContain('2 DATE FROM 1900');
+      expect(serialized.value).toContain('2 DATE TO 1910');
+      expect(serialized.value).not.toMatch(/2 DATE .*JAN/);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('imports _DATE2 as a range and _PERIOD as a period', () => {
     const fixture = makeRepo();
     try {
       const parsed = parse(new TextEncoder().encode(GEDCOM));
@@ -256,12 +270,12 @@ describe('GEDCOM date-slot folding', () => {
       importGedcomDataset(parsed.value.dataset, fixture.repo);
       const person = fixture.repo.listAllPersons().find((entry) => entry.names.some((name) => name.given === 'Ivan'));
       expect(person?.facts[0]?.date).toMatchObject({
-        quality: 'range',
+        kind: 'range',
         component: { year: 1900 },
         end: { year: 1910 },
       });
       expect(fixture.repo.listAssociations().find((entry) => entry.personId === person?.id)?.period).toMatchObject({
-        quality: 'range',
+        kind: 'period',
         component: { year: 1920 },
         end: { year: 1930 },
       });
