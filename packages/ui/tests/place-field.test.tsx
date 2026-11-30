@@ -19,6 +19,14 @@ describe('PlaceField', () => {
     expect(onChange).toHaveBeenLastCalledWith({ value: 'Kazan', placeId: undefined, placeIdSelected: false });
   });
 
+  it('retains the link when the typed text matches the linked place name', () => {
+    const onChange = vi.fn();
+    renderUi(<PlaceField label="Place" value="msk" placeId="PL1" places={places} onChange={onChange} />);
+
+    fireEvent.change(screen.getByLabelText('Place'), { target: { value: 'Moscow' } });
+    expect(onChange).toHaveBeenLastCalledWith({ value: 'Moscow', placeId: 'PL1', placeIdSelected: true });
+  });
+
   it('fills the text and the link when a stored place is picked', () => {
     const onChange = vi.fn();
     renderUi(<PlaceField label="Place" value="" places={places} onChange={onChange} />);

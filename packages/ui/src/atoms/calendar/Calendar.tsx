@@ -40,6 +40,10 @@ export interface CalendarProps {
   yearSelectLabel?: string | undefined;
   /** Called with the chosen day (local noon). */
   onSelect: (day: Date) => void;
+  /** The lowest selectable year; days outside it are not navigable or selectable. */
+  minYear?: number | undefined;
+  /** The highest selectable year; days outside it are not navigable or selectable. */
+  maxYear?: number | undefined;
   className?: string;
 }
 
@@ -58,6 +62,8 @@ export function Calendar({
   monthSelectLabel,
   yearSelectLabel,
   onSelect,
+  minYear,
+  maxYear,
   className,
 }: CalendarProps) {
   const [visible, setVisible] = useState(() => {
@@ -100,6 +106,10 @@ export function Calendar({
   }, []);
   const [today] = useState(() => new Date());
   const focusedKey = localDayKey(focusedDay);
+  const inYearRange = (day: Date): boolean => {
+    const year = day.getFullYear();
+    return (minYear === undefined || year >= minYear) && (maxYear === undefined || year <= maxYear);
+  };
 
   useEffect(() => {
     if (initialFocusDone.current) {
@@ -118,6 +128,9 @@ export function Calendar({
   }, [focusedKey, visible]);
 
   const moveFocus = (day: Date) => {
+    if (!inYearRange(day)) {
+      return;
+    }
     focusRequested.current = true;
     setFocusedDay(day);
     setVisible({ year: day.getFullYear(), month: day.getMonth() });
@@ -125,6 +138,9 @@ export function Calendar({
 
   const changeMonth = (amount: number) => {
     const next = addLocalMonths(localDay(visible.year, visible.month, 1), amount);
+    if (!inYearRange(next)) {
+      return;
+    }
     setVisible({ year: next.getFullYear(), month: next.getMonth() });
     setFocusedDay(
       localDay(
@@ -137,13 +153,25 @@ export function Calendar({
 
   const changeVisibleMonth = (month: number) => {
     const nextYear = visible.year;
+    if (!inYearRange(localDay(nextYear, month, 1))) {
+      return;
+    }
     const day = Math.min(focusedDay.getDate(), daysInMonth(nextYear, month));
     setVisible({ year: nextYear, month });
     setFocusedDay(localDay(nextYear, month, day));
   };
 
   const changeYear = (year: number) => {
+    if (minYear !== undefined && year < minYear) {
+      return;
+    }
+    if (maxYear !== undefined && year > maxYear) {
+      return;
+    }
     const nextYear = Math.min(Math.max(year, 1), 9999);
+    if (!inYearRange(localDay(nextYear, visible.month, 1))) {
+      return;
+    }
     const day = Math.min(focusedDay.getDate(), daysInMonth(nextYear, visible.month));
     setVisible({ year: nextYear, month: visible.month });
     setFocusedDay(localDay(nextYear, visible.month, day));
@@ -280,7 +308,11 @@ export function Calendar({
                       aria-label={fullDayLabel.format(day)}
                       aria-pressed={selected}
                       aria-current={isToday ? 'date' : undefined}
-                      onClick={() => onSelect(day)}
+                      onClick={() => {
+                        if (inYearRange(day)) {
+                          onSelect(day);
+                        }
+                      }}
                       onFocus={() => setFocusedDay(day)}
                     >
                       {day.getDate()}

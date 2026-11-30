@@ -33,6 +33,12 @@ describe('formatDateText', () => {
     });
   });
 
+  it('formats a month-only bound as its month code', () => {
+    expect(formatDateText(fields({ month: 'MAY' }), 'en')).toBe('MAY');
+    expect(parseDateText('MAY', { locale: 'en' })).toEqual({ year: '', month: 'MAY', day: '' });
+    expect(parseDateText('JUN', { locale: 'ru' })).toEqual({ year: '', month: 'JUN', day: '' });
+  });
+
   it('does not put the era into the text field', () => {
     expect(formatDateText(fields({ year: '44' }), 'ru')).toBe('44');
     expect(formatDateText(fields({ year: '44' }), 'en')).toBe('44');

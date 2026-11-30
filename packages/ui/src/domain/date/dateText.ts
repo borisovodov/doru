@@ -106,7 +106,11 @@ export function formatDateText(fields: DateTextFields, locale: string): string {
   const month = fields.month === '' ? undefined : monthNumber(fields.month);
   if (fields.month !== '' && month === undefined) {
     // An extension month code has no numeric form; keep the code visible.
-    return [fields.day, fields.month, yearText].filter((part) => part !== '').join(' ');
+    return [fields.day, fields.month, fields.year].filter((part) => part !== '').join(' ');
+  }
+  if (fields.year === '' && fields.day === '' && fields.month !== '') {
+    // A lone numeric month would read back as a year; show the month code.
+    return fields.month;
   }
   const dayText = fields.day === '' ? '' : pad2(Number(fields.day));
   const monthText = month === undefined ? '' : pad2(month);
@@ -252,7 +256,13 @@ function parseCodedBody(text: string): { year?: number; monthCode?: string; day?
   const tokens = text.split(/\s+/).filter((token) => token !== '');
   const [first, second, third] = tokens;
   if (tokens.length === 1) {
-    return first !== undefined && numeric(first) ? { year: Number(first) } : undefined;
+    if (first === undefined) {
+      return undefined;
+    }
+    if (numeric(first)) {
+      return { year: Number(first) };
+    }
+    return isMonthCode(first) ? { monthCode: first } : undefined;
   }
   if (tokens.length === 2) {
     if (first === undefined || second === undefined) {

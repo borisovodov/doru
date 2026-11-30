@@ -403,6 +403,9 @@ export function DateEditor({
             onBlur={() => commitStart(startText, false)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
+                if (event.nativeEvent.isComposing) {
+                  return;
+                }
                 event.preventDefault();
                 commitStart(event.currentTarget.value, true);
               }
@@ -447,6 +450,9 @@ export function DateEditor({
               onBlur={() => commitEnd(endText, false)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
+                  if (event.nativeEvent.isComposing) {
+                    return;
+                  }
                   event.preventDefault();
                   commitEnd(event.currentTarget.value, true);
                 }

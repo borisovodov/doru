@@ -35,10 +35,11 @@ export function PlaceField({
           onChange={(event) => {
             const next = event.target.value;
             const linkedName = linked !== undefined ? placeName(linked) : undefined;
+            const keepsLink = linkedName !== undefined && next === linkedName;
             onChange({
               value: next,
-              placeId: linkedName !== undefined && next === linkedName ? placeId : undefined,
-              placeIdSelected: false,
+              placeId: keepsLink ? placeId : undefined,
+              placeIdSelected: keepsLink,
             });
           }}
         />

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import { Calendar } from '../src/atoms/calendar/Calendar';
 import { DateTimePicker } from '../src/atoms/date-time-picker/DateTimePicker';
+import { localDay } from '../src/lib/datetime';
 import { renderUi } from '../../../test/ui/harness';
 
 const labels = {
@@ -81,6 +82,33 @@ describe('Calendar', () => {
 
     expect(screen.getByText('March 2026')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /March 8, 2026/ })).toHaveAttribute('tabindex', '0');
+  });
+
+  it('keeps navigation and selection inside the configured year bounds', () => {
+    const onSelect = vi.fn();
+    renderUi(
+      <Calendar
+        value={localDay(1, 0, 1)}
+        locale="en"
+        previousMonthLabel={labels.previousMonth}
+        nextMonthLabel={labels.nextMonth}
+        minYear={1}
+        maxYear={9999}
+        onSelect={onSelect}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: labels.previousMonth }));
+    expect(screen.getByText('January 1')).toBeInTheDocument();
+
+    const december = screen
+      .getAllByRole('button')
+      .find((button) => button.getAttribute('aria-label')?.includes('December 31'));
+    if (december === undefined) {
+      throw new Error('the previous-year day is missing from the grid');
+    }
+    fireEvent.click(december);
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });
 

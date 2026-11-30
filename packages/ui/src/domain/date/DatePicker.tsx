@@ -85,11 +85,12 @@ export function DatePicker({
 
   const month = value.month !== undefined ? monthNumber(value.month) : undefined;
   const selected =
-    value.year !== undefined && month !== undefined && value.day !== undefined
+    value.year !== undefined && value.year >= 1 && value.year <= 9999 && month !== undefined && value.day !== undefined
       ? localDay(value.year, month - 1, value.day)
       : undefined;
   const fallbackMonth = monthNumber(fallback?.month ?? '');
-  const initialYear = value.year ?? fallback?.year;
+  const rawInitialYear = value.year ?? fallback?.year;
+  const initialYear = rawInitialYear === undefined ? undefined : Math.min(Math.max(rawInitialYear, 1), 9999);
   // A bound with a year but no month starts in January; the fallback month
   // only applies when the bound itself is empty (the range end case).
   const initialMonth = month ?? (value.year === undefined ? fallbackMonth : undefined) ?? 1;
@@ -101,9 +102,13 @@ export function DatePicker({
         : today;
 
   const select = (day: Date) => {
+    const year = day.getFullYear();
+    if (year < 1 || year > 9999) {
+      return;
+    }
     invalidateCloseFlush();
     onSelect({
-      year: day.getFullYear(),
+      year,
       month: MONTH_CODES[day.getMonth()] ?? '',
       day: day.getDate(),
     });
@@ -111,12 +116,16 @@ export function DatePicker({
   };
 
   const selectToday = () => {
-    invalidateCloseFlush();
     const now = new Date();
+    const year = now.getFullYear();
+    if (year < 1 || year > 9999) {
+      return;
+    }
+    invalidateCloseFlush();
     onSelect({
-      year: now.getFullYear(),
+      year,
       month: MONTH_CODES[now.getMonth()] ?? '',
-      day: Math.min(now.getDate(), daysInMonth(now.getFullYear(), now.getMonth())),
+      day: Math.min(now.getDate(), daysInMonth(year, now.getMonth())),
     });
     close();
   };
@@ -153,6 +162,8 @@ export function DatePicker({
             value={selected}
             initialDate={initial}
             locale={locale}
+            minYear={1}
+            maxYear={9999}
             previousMonthLabel={labels.previousMonth}
             nextMonthLabel={labels.nextMonth}
             showHeaderSelects

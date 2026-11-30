@@ -122,7 +122,7 @@ describe('DateEditor', () => {
     expect(onChange).not.toHaveBeenCalled();
 
     rerender(<DateEditor label="Birth" value={{ ...emptyDate(), month: 'MAY' }} onChange={onChange} />);
-    expect(screen.getByLabelText('Birth')).toHaveValue('05');
+    expect(screen.getByLabelText('Birth')).toHaveValue('MAY');
     fireEvent.focus(screen.getByLabelText('Birth'));
     fireEvent.blur(screen.getByLabelText('Birth'));
     expect(onChange).not.toHaveBeenCalled();
@@ -132,6 +132,15 @@ describe('DateEditor', () => {
     fireEvent.focus(screen.getByLabelText('Birth'));
     fireEvent.blur(screen.getByLabelText('Birth'));
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps a month-only date when its month code changes', () => {
+    const onChange = vi.fn();
+    renderUi(<DateEditor label="Birth" value={{ ...emptyDate(), month: 'MAY' }} onChange={onChange} />);
+
+    fireEvent.change(screen.getByLabelText('Birth'), { target: { value: 'JUN' } });
+    fireEvent.blur(screen.getByLabelText('Birth'));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ year: '', month: 'JUN', day: '' }));
   });
 
   it('adopts a refreshed value when an untouched field blurs', () => {
@@ -189,6 +198,30 @@ describe('DateEditor', () => {
     fireEvent.blur(input);
 
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ year: '1905' }));
+  });
+
+  it('does not commit Enter while an IME composition is active', () => {
+    const onChange = vi.fn();
+    renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={onChange} />);
+
+    const input = screen.getByLabelText('Birth');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '1900' } });
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('does not commit an end date on Enter during IME composition', () => {
+    const onChange = vi.fn();
+    renderUi(
+      <DateEditor label="Marriage" value={{ ...emptyDate(), kind: 'range', endYear: '1900' }} onChange={onChange} />,
+    );
+
+    const end = screen.getByLabelText(endDateLabel);
+    fireEvent.focus(end);
+    fireEvent.change(end, { target: { value: '1901' } });
+    fireEvent.keyDown(end, { key: 'Enter', isComposing: true });
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('does not emit again when Enter already committed the text', () => {

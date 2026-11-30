@@ -35,7 +35,7 @@ export interface FactDraft {
   sortDate: DateDraft;
   place: string;
   placeId?: string | undefined;
-  /** True when the place link was explicitly picked from the place list. */
+  /** True when the place link is the active choice, not a stale stored link. */
   placeIdTouched?: boolean | undefined;
   additionalPlaceIds: string[];
   addressId?: string | undefined;
@@ -169,9 +169,9 @@ export function factToDraft(fact: FactRecord): FactDraft {
 export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): FactRecord {
   const date = factDateToRecord(draft, existing);
   const place = draft.place.trim() || undefined;
-  // A changed place text invalidates the stored link, but a link the user
-  // has just picked for the new text is kept. Typing clears the draft link
-  // in PlaceField, so a stale stored link is the only case handled here.
+  // A changed place text invalidates the stored link unless PlaceField
+  // retained it (a list pick or an exact linked-name match). A stale stored
+  // link is the only case cleared here.
   const storedPlaceId = existing?.placeId;
   const placeChanged = existing !== undefined && (existing.place ?? '') !== (place ?? '');
   const placeId =
