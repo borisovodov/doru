@@ -87,6 +87,7 @@ function localeOrder(tag: string): DateInputGrammar['order'] {
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
+    calendar: 'gregory',
     timeZone: 'UTC',
   }).formatToParts(new Date(Date.UTC(2000, 4, 12)));
   const order = parts
@@ -103,9 +104,14 @@ function localeOrder(tag: string): DateInputGrammar['order'] {
 }
 
 function monthNames(tag: string): DateInputGrammar['months'] {
-  const long = new Intl.DateTimeFormat(tag, { month: 'long', timeZone: 'UTC' });
-  const short = new Intl.DateTimeFormat(tag, { month: 'short', timeZone: 'UTC' });
-  const withDay = new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const long = new Intl.DateTimeFormat(tag, { month: 'long', calendar: 'gregory', timeZone: 'UTC' });
+  const short = new Intl.DateTimeFormat(tag, { month: 'short', calendar: 'gregory', timeZone: 'UTC' });
+  const withDay = new Intl.DateTimeFormat(tag, {
+    day: 'numeric',
+    month: 'long',
+    calendar: 'gregory',
+    timeZone: 'UTC',
+  });
   return MONTH_CODES.map((code, index) => {
     const date = new Date(Date.UTC(2000, index, 15));
     const dayForm = withDay.formatToParts(date).find((part) => part.type === 'month')?.value ?? '';

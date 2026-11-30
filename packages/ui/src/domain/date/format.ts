@@ -17,8 +17,9 @@ export function formatDateBound(
   const year = draft.year.trim();
   const day = draft.day.trim();
   const monthNumber = monthNumberFrom(draft.month, draft.calendar);
+  const numericCalendar = draft.calendar === '' || draft.calendar === 'julian';
   const text =
-    draft.calendar === '' || draft.calendar === 'julian'
+    numericCalendar && (draft.month.trim() === '' || monthNumber !== undefined)
       ? formatNumeric(year, monthNumber, day, grammar.order)
       : formatCoded(year, draft.month, day);
   if (text === '') {

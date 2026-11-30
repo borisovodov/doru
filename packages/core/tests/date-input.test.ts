@@ -218,6 +218,10 @@ describe('parseDateInput', () => {
       status: 'parsed',
       value: { kind: 'exact', component: { year: 1900, month: 'MAY' } },
     });
+    expect(parseDateInput('_SPR 1900', enGrammar)).toEqual({
+      status: 'parsed',
+      value: { kind: 'exact', component: { year: 1900, month: '_SPR' } },
+    });
     expect(parseDateInput('12 Vendémiaire 1650', enGrammar)).toEqual({
       status: 'parsed',
       value: {

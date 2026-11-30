@@ -413,8 +413,13 @@ export function DateEditor({
   const showStartPicker =
     (value.kind === 'exact' || value.kind === 'range' || value.kind === 'period') &&
     value.calendar === '' &&
-    value.epoch !== 'BCE';
-  const showEndPicker = hasEnd(value) && value.endCalendar === '' && value.endEpoch !== 'BCE';
+    value.epoch !== 'BCE' &&
+    (value.month === '' || monthIndex(value.month) !== undefined);
+  const showEndPicker =
+    hasEnd(value) &&
+    value.endCalendar === '' &&
+    value.endEpoch !== 'BCE' &&
+    (value.endMonth === '' || monthIndex(value.endMonth) !== undefined);
 
   const startVisible = visibleMonth(value.year, value.month);
   const endVisible = value.endYear.trim() !== '' ? visibleMonth(value.endYear, value.endMonth) : startVisible;

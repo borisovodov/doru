@@ -49,6 +49,18 @@ describe('DateEditor', () => {
     expect(screen.queryByLabelText('Place')).not.toBeInTheDocument();
   });
 
+  it('keeps an imported extension month visible in the natural-input field', () => {
+    const onChange = vi.fn();
+    renderUi(<DateEditor label="Birth" value={{ ...emptyDate(), month: '_SPR' }} onChange={onChange} />);
+
+    const input = screen.getByRole('textbox', { name: 'Birth' });
+    expect(input).toHaveValue('_SPR');
+
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('parses a year typed into the field on blur', () => {
     const onChange = vi.fn();
     renderUi(<Harness onChange={onChange} />);

@@ -715,6 +715,13 @@ function parseMonthName(text: string, grammar: DateInputGrammar, calendar: strin
         month = code;
         continue;
       }
+      // GEDCOM extension month tags (e.g. _SPR) are opaque but still make a
+      // valid Gregorian-calendar date; keep them rather than turning the
+      // imported date into a phrase.
+      if (/^_[a-z0-9_]+$/u.test(foldKey(token))) {
+        month = token.toUpperCase();
+        continue;
+      }
     }
     if (/^\d{1,4}$/.test(token)) {
       numbers.push({ value: Number(token), digits: token.length });
