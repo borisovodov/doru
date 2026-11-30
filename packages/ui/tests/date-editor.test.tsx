@@ -61,6 +61,18 @@ describe('DateEditor', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('pads a low year when a month follows so the date round-trips', () => {
+    const onChange = vi.fn();
+    renderUi(<DateEditor label="Birth" value={{ ...emptyDate(), year: '12', month: 'MAY' }} onChange={onChange} />);
+
+    const input = screen.getByRole('textbox', { name: 'Birth' });
+    expect(input).toHaveValue('05.0012');
+
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('parses a year typed into the field on blur', () => {
     const onChange = vi.fn();
     renderUi(<Harness onChange={onChange} />);
@@ -288,6 +300,11 @@ describe('DateEditor', () => {
 
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText(nls.t('features.tree.date.singleDate'))).toBeInTheDocument();
+    expect(end).toHaveValue('1910');
+
+    fireEvent.change(end, { target: { value: 'about 1910' } });
+    fireEvent.blur(end);
+    expect(onChange).not.toHaveBeenCalled();
     expect(end).toHaveValue('1910');
   });
 

@@ -521,7 +521,8 @@ function componentOf(
 }
 
 function monthCode(month: number, calendar: string): string | undefined {
-  if (month < 1 || month > 12) {
+  const max = calendar === 'french_republican' ? 13 : 12;
+  if (month < 1 || month > max) {
     return undefined;
   }
   if (calendar === 'french_republican') {
@@ -573,8 +574,11 @@ function makeBound(
   if (!validYear(year)) {
     return undefined;
   }
-  if (month !== undefined && (month < 1 || month > 12 || !Number.isInteger(month))) {
-    return undefined;
+  if (month !== undefined) {
+    const maxMonth = calendar === 'french_republican' ? 13 : 12;
+    if (month < 1 || month > maxMonth || !Number.isInteger(month)) {
+      return undefined;
+    }
   }
   if (day !== undefined && (!Number.isInteger(day) || !validDay(year, month, day, calendar))) {
     return undefined;
@@ -632,8 +636,9 @@ function parseNumeric(text: string, order: DateInputGrammar['order'], calendar: 
     if (second >= 100 || (parts[1]?.length ?? 0) >= 4) {
       return makeBound(second, first, undefined, calendar);
     }
-    // A year-less day and month follows the locale's order.
-    if (order === 'mdy') {
+    // A year-less day and month follows the locale's order; year-month-day
+    // also reads month before day when the year is omitted.
+    if (order === 'mdy' || order === 'ymd') {
       return makeBound(undefined, first, second, calendar);
     }
     return makeBound(undefined, second, first, calendar);

@@ -197,6 +197,31 @@ describe('parseDateInput', () => {
     expect(parseDateInput('1900-02-29', enGrammar)).toEqual({ status: 'phrase', phrase: '1900-02-29' });
   });
 
+  it('reads a yearless numeric pair by the locale order', () => {
+    expect(parseDateInput('05.12', { ...enGrammar, order: 'ymd' })).toEqual({
+      status: 'parsed',
+      value: { kind: 'exact', component: { month: 'MAY', day: 12 } },
+    });
+    expect(parseDateInput('05.12', ruGrammar)).toEqual({
+      status: 'parsed',
+      value: { kind: 'exact', component: { month: 'DEC', day: 5 } },
+    });
+  });
+
+  it('accepts the thirteenth French Republican month', () => {
+    expect(parseDateInput('0003-13-05', enGrammar, 'french_republican')).toEqual({
+      status: 'parsed',
+      value: {
+        kind: 'exact',
+        component: { year: 3, month: 'COMP', day: 5, calendar: 'french_republican' },
+      },
+    });
+    expect(parseDateInput('0003-13-05', { ...enGrammar, order: 'ymd' })).toEqual({
+      status: 'phrase',
+      phrase: '0003-13-05',
+    });
+  });
+
   it('accepts GEDCOM tokens and year-month values', () => {
     expect(parseDateInput('ABT 1850', enGrammar)).toEqual({
       status: 'parsed',

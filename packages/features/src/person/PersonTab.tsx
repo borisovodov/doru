@@ -10,6 +10,12 @@ import { draftToRecord, newPersonDraft, personDraftMatches, personToDraft, type 
 
 const sameDraftValue = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 
+const sameBirth = (left: PersonDraft, right: PersonDraft): boolean =>
+  sameDraftValue(left.birth, right.birth) && sameDraftValue(left.birthPlace, right.birthPlace);
+
+const sameDeath = (left: PersonDraft, right: PersonDraft): boolean =>
+  sameDraftValue(left.death, right.death) && sameDraftValue(left.deathPlace, right.deathPlace);
+
 const samePersonRecord = (left: PersonRecord | undefined, right: PersonRecord | undefined): boolean =>
   left !== undefined &&
   right !== undefined &&
@@ -28,9 +34,15 @@ function mergePersonDraft(
   // turn an untouched submitted field into a protected one.
   const protectedField = (key: keyof PersonDraft): boolean =>
     protectedDraft !== undefined && !sameDraftValue(protectedDraft[key], (protectedBase ?? base)[key]);
+  const protectedBirth = protectedField('birth') || protectedField('birthPlace');
+  const protectedDeath = protectedField('death') || protectedField('deathPlace');
   const names = protectedField('names') || !sameDraftValue(current.names, base.names) ? current.names : refreshed.names;
-  const birth = protectedField('birth') || !sameDraftValue(current.birth, base.birth) ? current.birth : refreshed.birth;
-  const death = protectedField('death') || !sameDraftValue(current.death, base.death) ? current.death : refreshed.death;
+  const birthChanged = !sameBirth(current, base);
+  const deathChanged = !sameDeath(current, base);
+  const birth = protectedBirth || birthChanged ? current.birth : refreshed.birth;
+  const birthPlace = protectedBirth || birthChanged ? current.birthPlace : refreshed.birthPlace;
+  const death = protectedDeath || deathChanged ? current.death : refreshed.death;
+  const deathPlace = protectedDeath || deathChanged ? current.deathPlace : refreshed.deathPlace;
   return {
     ...current,
     names,
@@ -48,9 +60,13 @@ function mergePersonDraft(
     addressTouched:
       protectedField('addressId') || current.addressId !== base.addressId ? current.addressTouched : false,
     birth,
-    birthTouched: protectedField('birth') || birth !== refreshed.birth ? current.birthTouched : false,
+    birthPlace,
+    birthTouched:
+      protectedBirth || !sameBirth({ ...current, birth, birthPlace }, refreshed) ? current.birthTouched : false,
     death,
-    deathTouched: protectedField('death') || death !== refreshed.death ? current.deathTouched : false,
+    deathPlace,
+    deathTouched:
+      protectedDeath || !sameDeath({ ...current, death, deathPlace }, refreshed) ? current.deathTouched : false,
   };
 }
 
@@ -246,12 +262,14 @@ function PersonTabBody({
           patch.names = persisted.names;
           patch.namesTouched = false;
         }
-        if (sameDraftValue(current.birth, draft.birth)) {
+        if (sameBirth(current, draft)) {
           patch.birth = persisted.birth;
+          patch.birthPlace = persisted.birthPlace;
           patch.birthTouched = false;
         }
-        if (sameDraftValue(current.death, draft.death)) {
+        if (sameDeath(current, draft)) {
           patch.death = persisted.death;
+          patch.deathPlace = persisted.deathPlace;
           patch.deathTouched = false;
         }
         return Object.keys(patch).length > 0 ? { ...current, ...patch } : current;

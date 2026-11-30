@@ -319,15 +319,12 @@ export function DateEditor({
       return;
     }
     const result = parseDateInput(trimmed, grammar, value.endCalendar);
-    if (
-      result.status === 'ambiguous' ||
-      (result.status === 'parsed' && (result.value.kind === 'range' || result.value.kind === 'period'))
-    ) {
+    if (result.status !== 'parsed' || result.value.kind !== 'exact') {
       setEndText(formatDateEnd(value, grammar, bce));
       setHint({ kind: 'singleDate' });
       return;
     }
-    const component = result.status === 'parsed' ? result.value.component : undefined;
+    const component = result.value.component;
     if (component === undefined) {
       setEndText(formatDateEnd(value, grammar, bce));
       setHint(undefined);

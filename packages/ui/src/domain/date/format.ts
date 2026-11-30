@@ -52,19 +52,22 @@ export function formatDateEnd(draft: DateDraft, grammar: DateInputGrammar, bceLa
 
 function formatNumeric(year: string, month: number | undefined, day: string, order: DateInputGrammar['order']): string {
   const monthText = month === undefined ? '' : String(month).padStart(2, '0');
+  // A year below 100 is padded when another component follows, so `05.12`
+  // stays unambiguous instead of reading back as a yearless month/day pair.
+  const yearText = /^\d{1,3}$/.test(year) && (monthText !== '' || day !== '') ? year.padStart(4, '0') : year;
   if (order === 'ymd') {
-    if (year !== '' && monthText !== '' && day !== '') {
-      return `${year}-${monthText}-${padDay(day)}`;
+    if (yearText !== '' && monthText !== '' && day !== '') {
+      return `${yearText}-${monthText}-${padDay(day)}`;
     }
-    if (year !== '' && monthText !== '') {
-      return `${year}-${monthText}`;
+    if (yearText !== '' && monthText !== '') {
+      return `${yearText}-${monthText}`;
     }
-    if (year !== '') {
-      return year;
+    if (yearText !== '') {
+      return yearText;
     }
     return [monthText, day].filter((part) => part !== '').join('-');
   }
-  const pieces = order === 'mdy' ? [monthText, day, year] : [day, monthText, year];
+  const pieces = order === 'mdy' ? [monthText, day, yearText] : [day, monthText, yearText];
   const filtered = pieces.filter((part) => part !== '');
   return filtered.join('.');
 }
