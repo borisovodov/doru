@@ -272,7 +272,7 @@ describe('formatDate', () => {
 
   it('keeps the era of a period end', () => {
     expect(formatDate({ kind: 'period', component: { year: 50, epoch: 'BCE' }, end: { year: 44, epoch: 'BCE' } })).toBe(
-      '50 BC — 44 BC',
+      '50 BCE — 44 BCE',
     );
   });
 
