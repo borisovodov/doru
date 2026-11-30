@@ -7,6 +7,11 @@ import { daysInMonth, localDay } from '../../lib/datetime';
 import { MONTH_CODES, monthNumber } from './dateText';
 import styles from './DatePicker.module.css';
 
+function invalidateCloseFlush(): void {
+  const window = globalThis.window as { doru?: { invalidateCloseFlush?: () => void } | undefined } | undefined;
+  window?.doru?.invalidateCloseFlush?.();
+}
+
 /** The start of the bound the picker edits. */
 export interface DatePickerFields {
   year?: number | undefined;
@@ -83,14 +88,20 @@ export function DatePicker({
     value.year !== undefined && month !== undefined && value.day !== undefined
       ? localDay(value.year, month - 1, value.day)
       : undefined;
+  const fallbackMonth = monthNumber(fallback?.month ?? '');
+  const initialYear = value.year ?? fallback?.year;
+  // A bound with a year but no month starts in January; the fallback month
+  // only applies when the bound itself is empty (the range end case).
+  const initialMonth = month ?? (value.year === undefined ? fallbackMonth : undefined) ?? 1;
   const initial =
-    value.year !== undefined
-      ? localDay(value.year, (month ?? monthNumber(fallback?.month ?? '') ?? 1) - 1, value.day ?? 1)
-      : fallback?.year !== undefined
-        ? localDay(fallback.year, (monthNumber(fallback.month ?? '') ?? 1) - 1, 1)
+    initialYear !== undefined
+      ? localDay(initialYear, initialMonth - 1, value.day ?? 1)
+      : month !== undefined
+        ? localDay(today.getFullYear(), month - 1, value.day ?? 1)
         : today;
 
   const select = (day: Date) => {
+    invalidateCloseFlush();
     onSelect({
       year: day.getFullYear(),
       month: MONTH_CODES[day.getMonth()] ?? '',
@@ -100,6 +111,7 @@ export function DatePicker({
   };
 
   const selectToday = () => {
+    invalidateCloseFlush();
     const now = new Date();
     onSelect({
       year: now.getFullYear(),
@@ -110,6 +122,7 @@ export function DatePicker({
   };
 
   const clear = () => {
+    invalidateCloseFlush();
     onClear();
     close();
   };

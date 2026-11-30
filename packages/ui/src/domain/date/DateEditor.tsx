@@ -165,6 +165,12 @@ export function DateEditor({
   /** Commits the primary text field: a structured date or a saved phrase. */
   const commitStart = (raw: string) => {
     const text = raw.trim();
+    const currentText = startTextOf(value, locale);
+    if (text === currentText) {
+      setHint('');
+      setStartText(currentText);
+      return;
+    }
     if (text === '') {
       setHint('');
       setStartText('');
@@ -173,9 +179,8 @@ export function DateEditor({
         year: '',
         month: '',
         day: '',
-        phrase: '',
         epoch: '',
-        kind: value.kind === 'unknown' ? 'exact' : value.kind,
+        ...(value.kind === 'unknown' ? { phrase: '', kind: 'exact' as const } : {}),
       });
       return;
     }
@@ -206,6 +211,12 @@ export function DateEditor({
   /** Commits the end bound; a phrase cannot live on a range/period end. */
   const commitEnd = (raw: string) => {
     const text = raw.trim();
+    const currentText = endTextOf(value, locale);
+    if (text === currentText) {
+      setHint('');
+      setEndText(currentText);
+      return;
+    }
     if (text === '') {
       setHint('');
       setEndText('');
@@ -286,9 +297,8 @@ export function DateEditor({
         year: '',
         month: '',
         day: '',
-        phrase: '',
         epoch: '',
-        ...(value.kind === 'unknown' ? { kind: 'exact' as const } : {}),
+        ...(value.kind === 'unknown' ? { phrase: '', kind: 'exact' as const } : {}),
       });
     } else {
       onChange({ ...value, endYear: '', endMonth: '', endDay: '', endEpoch: '' });
@@ -332,7 +342,7 @@ export function DateEditor({
     <div className={styles['dateEditor']}>
       {label !== '' && <label className={styles['label']}>{label}</label>}
       <div className={styles['row']}>
-        <div className={styles['bound']}>
+        <div className={styles['bound']} data-autosave-field="true">
           <Input
             controlSize="sm"
             className={styles['textInput']}
@@ -372,7 +382,7 @@ export function DateEditor({
           ))}
         </Select>
         {hasEndFields && (
-          <div className={styles['bound']}>
+          <div className={styles['bound']} data-autosave-field="true">
             <Input
               controlSize="sm"
               className={styles['textInput']}

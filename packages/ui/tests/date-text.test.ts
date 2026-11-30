@@ -69,6 +69,39 @@ describe('parseDateText', () => {
     expect(parseDateText('44BCE', { locale: 'en' })).toBeNull();
   });
 
+  it('parses coded month tags in numeric calendars', () => {
+    expect(parseDateText('12 _SPR 1900', { locale: 'ru' })).toEqual({
+      year: '1900',
+      month: '_SPR',
+      day: '12',
+    });
+    expect(parseDateText('_SPR 1900', { locale: 'ru' })).toEqual({
+      year: '1900',
+      month: '_SPR',
+      day: '',
+    });
+    expect(parseDateText('12 _SPR', { locale: 'ru' })).toEqual({
+      year: '',
+      month: '_SPR',
+      day: '12',
+    });
+  });
+
+  it('does not treat lowercase month names as month codes', () => {
+    expect(parseDateText('12 May 1900', { locale: 'en' })).toBeNull();
+    expect(parseDateText('12 may 1900', { locale: 'en' })).toBeNull();
+  });
+
+  it('trims trailing punctuation', () => {
+    expect(parseDateText('1900.', { locale: 'ru' })).toEqual({ year: '1900', month: '', day: '' });
+    expect(parseDateText('12.05.1900,', { locale: 'ru' })).toEqual({ year: '1900', month: 'MAY', day: '12' });
+    expect(parseDateText('3 VEND 12.', { locale: 'fr', calendar: 'french_republican' })).toEqual({
+      year: '12',
+      month: 'VEND',
+      day: '3',
+    });
+  });
+
   it('rejects invalid days instead of correcting them', () => {
     expect(parseDateText('31.02.1900', { locale: 'ru' })).toBeNull();
     expect(parseDateText('1900-13-01', { locale: 'ru' })).toBeNull();
@@ -94,6 +127,11 @@ describe('parseDateText', () => {
       year: '12',
       month: 'VEND',
       day: '',
+    });
+    expect(parseDateText('12 VEND', { locale: 'fr', calendar: 'french_republican' })).toEqual({
+      year: '',
+      month: 'VEND',
+      day: '12',
     });
   });
 

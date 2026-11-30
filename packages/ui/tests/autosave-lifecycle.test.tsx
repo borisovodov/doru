@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { useState, useRef, type ReactNode } from 'react';
 import {
   AutoSaveTabProvider,
   flushAllAutoSaves,
@@ -13,6 +13,30 @@ function provider(tabId: string) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return <AutoSaveTabProvider tabId={tabId}>{children}</AutoSaveTabProvider>;
   };
+}
+
+function DeferredField({ onSave }: { onSave: (value: string) => void }) {
+  const [text, setText] = useState('');
+  const [draft, setDraft] = useState('');
+  const savedRef = useRef('');
+  const auto = useAutoSaveOnBlur({
+    enabled: true,
+    isDirty: () => draft !== savedRef.current,
+    save: () => {
+      savedRef.current = draft;
+      onSave(draft);
+    },
+  });
+  return (
+    <div onBlur={auto.onBlur}>
+      <input
+        aria-label="deferred"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={() => setDraft(text)}
+      />
+    </div>
+  );
 }
 
 describe('autosave lifecycle', () => {
@@ -212,5 +236,21 @@ describe('autosave lifecycle', () => {
     expect(secondDirty.value).toBe(false);
     first.unmount();
     second.unmount();
+  });
+
+  it('commits the focused field before flushing', async () => {
+    const onSave = vi.fn();
+    render(
+      <AutoSaveTabProvider tabId="person:deferred">
+        <DeferredField onSave={onSave} />
+      </AutoSaveTabProvider>,
+    );
+
+    const input = screen.getByLabelText('deferred');
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: '1900' } });
+
+    expect(await flushAllAutoSaves()).toBe(true);
+    expect(onSave).toHaveBeenCalledWith('1900');
   });
 });

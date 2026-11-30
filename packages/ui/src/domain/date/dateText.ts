@@ -203,14 +203,16 @@ function parseNumericBody(text: string, order: DateOrder): Parts | undefined {
   return undefined;
 }
 
-/** Parses `day MONTHCODE year` (and its short forms) for non-numeric calendars. */
+/** Parses `day MONTHCODE year` (and its short forms) for coded month tags. */
+const MONTH_CODE_PATTERN = /^_?[A-Z][A-Z0-9_]*$/;
+
 function parseCodedBody(text: string): { year?: number; monthCode?: string; day?: number } | undefined {
   const tokens = text.split(/\s+/).filter((token) => token !== '');
   const [firstToken] = tokens;
   if (tokens.length === 1) {
     return firstToken !== undefined && numeric(firstToken) ? { year: Number(firstToken) } : undefined;
   }
-  const codeIndex = tokens.findIndex((token) => !numeric(token));
+  const codeIndex = tokens.findIndex((token) => !numeric(token) && MONTH_CODE_PATTERN.test(token));
   const monthToken = codeIndex === -1 ? undefined : tokens[codeIndex];
   if (monthToken === undefined) {
     return undefined;
@@ -220,7 +222,7 @@ function parseCodedBody(text: string): { year?: number; monthCode?: string; day?
   const firstNumber = numbers[0];
   const secondNumber = numbers[1];
   if (numbers.length === 1 && firstNumber !== undefined) {
-    return { monthCode, year: firstNumber };
+    return codeIndex === 0 ? { monthCode, year: firstNumber } : { monthCode, day: firstNumber };
   }
   if (
     numbers.length === 2 &&
@@ -234,35 +236,50 @@ function parseCodedBody(text: string): { year?: number; monthCode?: string; day?
   return undefined;
 }
 
+function buildCodedParts(
+  coded: { year?: number; monthCode?: string; day?: number },
+  calendar?: string,
+): { year: string; month: string; day: string } | null {
+  if (coded.year !== undefined && coded.year < 1) {
+    return null;
+  }
+  if (coded.day !== undefined) {
+    const month = coded.monthCode !== undefined ? monthNumber(coded.monthCode) : undefined;
+    const maxDay = month === undefined ? 31 : daysInMonth(month, coded.year, calendar);
+    if (coded.day < 1 || coded.day > maxDay) {
+      return null;
+    }
+  }
+  return {
+    year: coded.year !== undefined ? String(coded.year) : '',
+    month: coded.monthCode ?? '',
+    day: coded.day !== undefined ? String(coded.day) : '',
+  };
+}
+
 /** Parses one bound of the date text field; `null` means "keep as a phrase". */
 export function parseDateText(
   text: string,
   options: { locale: string; calendar?: string | undefined },
 ): { year: string; month: string; day: string } | null {
-  const body = text.replace(/\s+/g, ' ').trim();
+  const body = text
+    .trim()
+    .replace(/[.,]+$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (body === '') {
     return { year: '', month: '', day: '' };
   }
   if (!isNumericCalendar(options.calendar)) {
     const coded = parseCodedBody(body);
-    if (coded === undefined) {
-      return null;
-    }
-    if (coded.year !== undefined && coded.year < 1) {
-      return null;
-    }
-    if (coded.day !== undefined && (coded.day < 1 || coded.day > 31)) {
-      return null;
-    }
-    return {
-      year: coded.year !== undefined ? String(coded.year) : '',
-      month: coded.monthCode ?? '',
-      day: coded.day !== undefined ? String(coded.day) : '',
-    };
+    return coded === undefined ? null : buildCodedParts(coded, options.calendar);
   }
-  const raw = parseNumericBody(body, dateOrder(options.locale));
-  if (raw === undefined) {
-    return null;
+  const numericBody = parseNumericBody(body, dateOrder(options.locale));
+  if (numericBody !== undefined) {
+    return buildParts(numericBody, options.calendar) ?? null;
   }
-  return buildParts(raw, options.calendar) ?? null;
+  // Numeric calendars can still carry an extension month tag; the formatter
+  // emits it in the `day MONTHCODE year` form so it must round-trip.
+  const coded = parseCodedBody(body);
+  return coded === undefined ? null : buildCodedParts(coded, options.calendar);
 }
