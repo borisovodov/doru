@@ -11,7 +11,6 @@ import {
   kindMark,
   years,
 } from '../src/domain/format/format';
-import { nls } from '../src/nls';
 
 const person = (overrides: Partial<PersonRecord> = {}): PersonRecord => ({
   id: 'P1',
@@ -235,17 +234,6 @@ describe('formatDate', () => {
     expect(formatDate({ kind: 'about', component: { year: 1923 } })).toBe('~1923');
   });
 
-  it('marks BCE years with the localized era', () => {
-    expect(formatDate({ kind: 'exact', component: { year: 44, epoch: 'BCE' } })).toBe('44 BCE');
-    const previous = nls.locale;
-    try {
-      nls.setLocale('ru');
-      expect(formatDate({ kind: 'exact', component: { year: 44, epoch: 'BCE' } })).toBe('44 до н. э.');
-    } finally {
-      nls.setLocale(previous);
-    }
-  });
-
   it('appends the range end year', () => {
     expect(formatDate({ kind: 'range', component: { year: 1920 }, end: { year: 1930 } })).toBe('1920 — 1930');
   });
@@ -262,12 +250,6 @@ describe('formatDate', () => {
 
   it('appends the period end year', () => {
     expect(formatDate({ kind: 'period', component: { year: 1920 }, end: { year: 1930 } })).toBe('1920 — 1930');
-  });
-
-  it('keeps the era of a period end', () => {
-    expect(formatDate({ kind: 'period', component: { year: 50, epoch: 'BCE' }, end: { year: 44, epoch: 'BCE' } })).toBe(
-      '50 BCE — 44 BCE',
-    );
   });
 
   it('marks an open-ended period', () => {

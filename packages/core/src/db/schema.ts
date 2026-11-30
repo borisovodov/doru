@@ -53,10 +53,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 33, above every version written by an earlier build (the old model
+ * version 34, above every version written by an earlier build (the old model
  * reached 18), so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 33;
+export const SCHEMA_VERSION = 34;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -167,9 +167,9 @@ CREATE TABLE IF NOT EXISTS date (
   kind TEXT NOT NULL,        -- exact | about | calculated | estimated |
                              -- before | after | range | period | unknown
   calendar TEXT,             -- NULL = gregorian; julian | french_republican | hebrew | ext
-  year INTEGER, month TEXT, day INTEGER, epoch TEXT,
+  year INTEGER, month TEXT, day INTEGER,
                              -- month: canonical GEDCOM code for the calendar
-  end_calendar TEXT, end_year INTEGER, end_month TEXT, end_day INTEGER, end_epoch TEXT,
+  end_calendar TEXT, end_year INTEGER, end_month TEXT, end_day INTEGER,
   phrase TEXT                -- PHRASE / phrase-only / unparsed date as recorded
 );
 

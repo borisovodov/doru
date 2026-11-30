@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { TransactionScope } from './transaction';
 import {
   FACT_FLAGS,
-  signedYear,
+  dateYear,
   type DateValue,
   type FactAge,
   type FactFamilyLink,
@@ -729,7 +729,7 @@ function dateSortKey(date: DateValue | undefined, hint = false): DateSortKey | u
   if (component === undefined || component.year === undefined) {
     return undefined;
   }
-  const year = signedYear(component);
+  const year = dateYear(component);
   if (year === undefined) {
     return undefined;
   }

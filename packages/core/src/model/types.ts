@@ -66,10 +66,10 @@ export type DateKind =
 
 /**
  * One calendar date with partial precision: any of year/month/day may be
- * unknown. Years are 1-based; `epoch: 'BCE'` marks years before the common
- * era. `calendar` is absent for Gregorian, 'julian', 'french_republican' or
- * 'hebrew' for the other GEDCOM calendars; unknown values (extension
- * calendars) are kept verbatim and treated as opaque.
+ * unknown. Years are 1-based common-era years. `calendar` is absent for
+ * Gregorian, 'julian', 'french_republican' or 'hebrew' for the other GEDCOM
+ * calendars; unknown values (extension calendars) are kept verbatim and
+ * treated as opaque.
  */
 export interface DateComponent {
   calendar?: string | undefined;
@@ -81,7 +81,6 @@ export interface DateComponent {
    */
   month?: string | undefined;
   day?: number | undefined;
-  epoch?: 'BCE' | undefined;
 }
 
 export interface DateValue {
@@ -100,12 +99,9 @@ export interface DateValue {
   phrase?: string | undefined;
 }
 
-/** The astronomical (signed) year of a date component: BCE years count down from 0. */
-export function signedYear(component: DateComponent | undefined): number | undefined {
-  if (component?.year === undefined) {
-    return undefined;
-  }
-  return component.epoch === 'BCE' ? 1 - component.year : component.year;
+/** The year of a date component. */
+export function dateYear(component: DateComponent | undefined): number | undefined {
+  return component?.year;
 }
 
 /**
@@ -476,7 +472,7 @@ export function factOf(person: PersonRecord, tag: string): FactRecord | undefine
 
 /** The astronomical year of the person's fact with the given tag, if known. */
 export function factYear(person: PersonRecord | undefined, tag: string): number | undefined {
-  return person ? signedYear(factOf(person, tag)?.date?.component) : undefined;
+  return person ? dateYear(factOf(person, tag)?.date?.component) : undefined;
 }
 
 /** One partner slot of a family, with its addressable id and details. */

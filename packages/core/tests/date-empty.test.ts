@@ -20,6 +20,11 @@ const GEDCOM = [
   '1 OCCU',
   '2 DATE',
   '3 PHRASE',
+  '1 BURI',
+  '2 DATE 44 BCE',
+  '1 EVEN',
+  '2 DATE 1900',
+  '2 _DATE2 44 BCE',
   '0 TRLR',
 ].join('\n');
 
@@ -42,6 +47,8 @@ describe('empty and phrase-only dates', () => {
         phrase: 'after the war',
       });
       expect(person?.facts.find((fact) => fact.tag === 'OCCU')?.date).toBeUndefined();
+      expect(person?.facts.find((fact) => fact.tag === 'BURI')?.date).toBeUndefined();
+      expect(person?.facts.find((fact) => fact.tag === 'EVEN')?.date).toBeUndefined();
       const rows = fixture.store.db.prepare('SELECT kind, phrase FROM date').all();
       expect(rows).toEqual([{ kind: 'unknown', phrase: 'after the war' }]);
     } finally {

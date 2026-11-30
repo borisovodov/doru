@@ -58,9 +58,7 @@ describe('emptyDate', () => {
       phrase: '',
       kind: 'exact',
       calendar: '',
-      epoch: '',
       endCalendar: '',
-      endEpoch: '',
     });
   });
 });
@@ -74,9 +72,7 @@ describe('dateDraftBlank', () => {
     expect(dateDraftBlank(dateDraft({ year: '1923' }))).toBe(false);
   });
 
-  it('keeps BCE, calendar and phrase values', () => {
-    expect(dateDraftBlank(dateDraft({ epoch: 'BCE' }))).toBe(false);
-    expect(dateDraftBlank(dateDraft({ endEpoch: 'BCE' }))).toBe(false);
+  it('keeps calendar and phrase values', () => {
     expect(dateDraftBlank(dateDraft({ calendar: 'julian' }))).toBe(false);
     expect(dateDraftBlank(dateDraft({ endCalendar: 'hebrew' }))).toBe(false);
     expect(dateDraftBlank(dateDraft({ phrase: 'summer' }))).toBe(false);
@@ -224,17 +220,16 @@ describe('newPersonDraft', () => {
 });
 
 describe('date refinements', () => {
-  it('round-trips the kind, calendar and era', () => {
+  it('round-trips the kind and calendar', () => {
     const date = toDateDraft({
       kind: 'estimated',
-      component: { calendar: 'hebrew', year: 5780, epoch: 'BCE' },
+      component: { calendar: 'hebrew', year: 5780 },
     });
     expect(date.kind).toBe('estimated');
     expect(date.calendar).toBe('hebrew');
-    expect(date.epoch).toBe('BCE');
     expect(fromDateDraft(date)).toEqual({
       kind: 'estimated',
-      component: { calendar: 'hebrew', year: 5780, epoch: 'BCE' },
+      component: { calendar: 'hebrew', year: 5780 },
     });
   });
 

@@ -329,7 +329,7 @@ describe('SqliteTreeRepository', () => {
           { id: 'F2', personId: 'P1', tag: 'BIRT', date: { kind: 'before', component: { year: 1850 } } },
           { id: 'F3', personId: 'P1', tag: 'OCCU', value: 'Merchant' },
           { id: 'F4', personId: 'P1', tag: 'DEAT', date: { kind: 'unknown', phrase: 'after the war' } },
-          { id: 'F5', personId: 'P1', tag: 'BURI', date: { kind: 'exact', component: { year: 10, epoch: 'BCE' } } },
+          { id: 'F5', personId: 'P1', tag: 'BURI', date: { kind: 'exact', component: { year: 10 } } },
         ],
       };
       repo.insertPerson(person);
@@ -339,7 +339,7 @@ describe('SqliteTreeRepository', () => {
       expect(facts[0]?.date).toEqual({
         id: expect.any(String),
         kind: 'exact',
-        component: { year: 10, epoch: 'BCE' },
+        component: { year: 10 },
       });
       expect(facts[4]?.date).toEqual({ id: expect.any(String), kind: 'unknown', phrase: 'after the war' });
     } finally {

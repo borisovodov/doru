@@ -27,10 +27,7 @@ export interface DateDraft {
   kind: DateKind;
   /** The main component's calendar; '' = Gregorian. */
   calendar: string;
-  /** The main component's era; 'BCE' or ''. */
-  epoch: string;
   endCalendar: string;
-  endEpoch: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -136,9 +133,7 @@ export function emptyDate(): DateDraft {
     phrase: '',
     kind: 'exact',
     calendar: '',
-    epoch: '',
     endCalendar: '',
-    endEpoch: '',
   };
 }
 
@@ -153,9 +148,7 @@ export function dateDraftBlank(date: DateDraft): boolean {
     date.endDay === '' &&
     date.phrase.trim() === '' &&
     date.calendar === '' &&
-    date.epoch === '' &&
-    date.endCalendar === '' &&
-    date.endEpoch === ''
+    date.endCalendar === ''
   );
 }
 
@@ -325,8 +318,6 @@ export function draftSpan(draft: PersonDraft): string {
   if (
     birthYear !== undefined &&
     deathYear !== undefined &&
-    birth?.component?.epoch === undefined &&
-    death?.component?.epoch === undefined &&
     birth?.phrase === undefined &&
     death?.phrase === undefined
   ) {
@@ -370,9 +361,7 @@ export function toDateDraft(date: DateValue | undefined): DateDraft {
     phrase: date?.phrase ?? '',
     kind: date?.kind ?? 'exact',
     calendar: date?.component?.calendar ?? '',
-    epoch: date?.component?.epoch ?? '',
     endCalendar: date?.end?.calendar ?? '',
-    endEpoch: date?.end?.epoch ?? '',
   };
 }
 
@@ -382,8 +371,8 @@ export function fromDateDraft(draft: DateDraft, stored?: DateValue): DateValue |
 }
 
 function dateValueFromDraft(draft: DateDraft): DateValue | undefined {
-  const component = componentOf(draft.year, draft.month, draft.day, draft.calendar, draft.epoch);
-  const end = componentOf(draft.endYear, draft.endMonth, draft.endDay, draft.endCalendar, draft.endEpoch);
+  const component = componentOf(draft.year, draft.month, draft.day, draft.calendar);
+  const end = componentOf(draft.endYear, draft.endMonth, draft.endDay, draft.endCalendar);
   const phrase = draft.phrase.trim() || undefined;
   const withEnd = draft.kind === 'range' || draft.kind === 'period';
   const usedEnd = withEnd ? end : undefined;
@@ -758,7 +747,7 @@ function factFromDraft(
   if (dateDraftsEqual(value, toDateDraft(stored.date)) && (stored.place ?? '') === (place ?? '')) {
     // The visible fields are unchanged: keep the stored fact verbatim —
     // rebuilding it would drop what the draft cannot express (time,
-    // calendar, epoch, placeId, addressId, sortDate, cause, ages,
+    // calendar, placeId, addressId, sortDate, cause, ages,
     // participants, flags, …).
     return stored;
   }
@@ -802,9 +791,7 @@ export function dateDraftsEqual(a: DateDraft, b: DateDraft): boolean {
     a.phrase === b.phrase &&
     a.kind === b.kind &&
     a.calendar === b.calendar &&
-    a.epoch === b.epoch &&
-    a.endCalendar === b.endCalendar &&
-    a.endEpoch === b.endEpoch
+    a.endCalendar === b.endCalendar
   );
 }
 
@@ -812,13 +799,7 @@ function factDraftMatches(date: DateDraft, place: string, fact: FactRecord | und
   return dateDraftsEqual(date, toDateDraft(fact?.date)) && place.trim() === (fact?.place ?? '');
 }
 
-function componentOf(
-  year: string,
-  month: string,
-  day: string,
-  calendar: string,
-  epoch: string,
-): DateComponent | undefined {
+function componentOf(year: string, month: string, day: string, calendar: string): DateComponent | undefined {
   const y = year !== '' ? Number(year) : undefined;
   // Month codes are canonical GEDCOM tags. A numeric Gregorian/Julian month
   // (an old draft or a typed number) becomes its code; other calendars keep
@@ -831,7 +812,7 @@ function componentOf(
         ? (MONTH_CODES[Number(rawMonth) - 1] ?? rawMonth)
         : rawMonth;
   const d = day !== '' ? Number(day) : undefined;
-  if (y === undefined && m === undefined && d === undefined && calendar === '' && epoch === '') {
+  if (y === undefined && m === undefined && d === undefined && calendar === '') {
     return undefined;
   }
   return {
@@ -839,6 +820,5 @@ function componentOf(
     ...(m !== undefined ? { month: m } : {}),
     ...(d !== undefined ? { day: d } : {}),
     ...(calendar !== '' ? { calendar } : {}),
-    ...(epoch === 'BCE' ? { epoch } : {}),
   };
 }

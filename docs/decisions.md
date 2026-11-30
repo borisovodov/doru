@@ -258,6 +258,11 @@ lookup in the editor; the benefit is that no calendar is second class.
 date cannot be parsed. A date with no component, no end bound and no phrase
 is not stored at all, so the table carries no empty rows.
 
+BCE and other epoch markers are not stored. A date with an epoch on either
+bound is dropped whole on import; stripping the marker would turn a BCE year
+into a CE year. `@doru/gedcom` still parses and serializes the epoch on the
+wire format; the tree model simply does not represent it.
+
 This gives the schema real foreign keys and makes a fact's dates visible on
 the fact row. The trade-off is that SQLite cannot express "exactly one owner"
 across twelve referencing tables. Repositories keep that invariant: a date
