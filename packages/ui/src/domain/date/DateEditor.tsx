@@ -121,15 +121,28 @@ export function DateEditor({
   const [advancedOpen, setAdvancedOpen] = useState(() => advancedHasValues(value));
   const [hint, setHint] = useState('');
   const focused = useRef<'start' | 'end' | null>(null);
+  const focusDirty = useRef(false);
   const focusBaseline = useRef<{ bound: 'start' | 'end'; text: string } | null>(null);
 
   useEffect(() => {
-    // A focused field keeps the user's text. On blur, an untouched field
-    // adopts the latest value; edited text is committed against it.
-    if (focused.current !== 'start') {
+    // A dirty focused field keeps the user's text. An untouched focused field
+    // adopts a refreshed value; edited text is committed on blur/Enter.
+    if (focused.current === 'start') {
+      if (!focusDirty.current) {
+        const next = startTextOf(value, locale);
+        setStartText(next);
+        focusBaseline.current = { bound: 'start', text: next.trim() };
+      }
+    } else {
       setStartText(startTextOf(value, locale));
     }
-    if (focused.current !== 'end') {
+    if (focused.current === 'end') {
+      if (!focusDirty.current) {
+        const next = endTextOf(value, locale);
+        setEndText(next);
+        focusBaseline.current = { bound: 'end', text: next.trim() };
+      }
+    } else {
       setEndText(endTextOf(value, locale));
     }
   }, [value, locale]);
@@ -170,6 +183,7 @@ export function DateEditor({
     const text = raw.trim();
     const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startTextOf(value, locale);
     const setCommittedText = (nextText: string) => {
+      focusDirty.current = false;
       setStartText(nextText);
       if (keepFocus) {
         focusBaseline.current = { bound: 'start', text: nextText.trim() };
@@ -227,6 +241,7 @@ export function DateEditor({
     const text = raw.trim();
     const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endTextOf(value, locale);
     const setCommittedText = (nextText: string) => {
+      focusDirty.current = false;
       setEndText(nextText);
       if (keepFocus) {
         focusBaseline.current = { bound: 'end', text: nextText.trim() };
@@ -376,9 +391,15 @@ export function DateEditor({
             value={startText}
             onFocus={() => {
               focused.current = 'start';
+              focusDirty.current = false;
               focusBaseline.current = { bound: 'start', text: startText.trim() };
             }}
-            onChange={(event) => setStartText(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              setStartText(next);
+              const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startText.trim();
+              focusDirty.current = next.trim() !== baseline;
+            }}
             onBlur={() => commitStart(startText, false)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -414,9 +435,15 @@ export function DateEditor({
               value={endText}
               onFocus={() => {
                 focused.current = 'end';
+                focusDirty.current = false;
                 focusBaseline.current = { bound: 'end', text: endText.trim() };
               }}
-              onChange={(event) => setEndText(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setEndText(next);
+                const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endText.trim();
+                focusDirty.current = next.trim() !== baseline;
+              }}
               onBlur={() => commitEnd(endText, false)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {

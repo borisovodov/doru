@@ -143,7 +143,7 @@ describe('DateEditor', () => {
     const input = screen.getByLabelText('Birth');
     fireEvent.focus(input);
     rerender(<DateEditor label="Birth" value={{ ...emptyDate(), year: '1901' }} onChange={onChange} />);
-    expect(input).toHaveValue('1900');
+    expect(input).toHaveValue('1901');
 
     fireEvent.blur(input);
     expect(onChange).not.toHaveBeenCalled();
@@ -169,7 +169,7 @@ describe('DateEditor', () => {
         onChange={onChange}
       />,
     );
-    expect(screen.getByLabelText(endDateLabel)).toHaveValue('1900');
+    expect(screen.getByLabelText(endDateLabel)).toHaveValue('1901');
 
     fireEvent.blur(screen.getByLabelText(endDateLabel));
     expect(onChange).not.toHaveBeenCalled();
