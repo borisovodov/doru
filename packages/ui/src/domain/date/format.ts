@@ -18,10 +18,21 @@ export function formatDateBound(
   const day = draft.day.trim();
   const monthNumber = monthNumberFrom(draft.month, draft.calendar);
   const numericCalendar = draft.calendar === '' || draft.calendar === 'julian';
-  const text =
-    numericCalendar && (draft.month.trim() === '' || monthNumber !== undefined)
-      ? formatNumeric(year, monthNumber, day, grammar.order)
-      : formatCoded(year, draft.month, day);
+  const monthOnly = numericCalendar && monthNumber !== undefined && year === '' && day === '';
+  let text: string;
+  if (monthOnly) {
+    // A month without a year or day has no numeric spelling that can be
+    // distinguished from a year, so use a localized, non-numeric month name.
+    const month = grammar.months[monthNumber - 1];
+    const name = month?.names.find((entry) => !/^\d+\.?$/u.test(entry.trim()));
+    text =
+      name ??
+      (month !== undefined ? formatCoded(year, month.code, day) : formatNumeric(year, monthNumber, day, grammar.order));
+  } else if (numericCalendar && (draft.month.trim() === '' || monthNumber !== undefined)) {
+    text = formatNumeric(year, monthNumber, day, grammar.order);
+  } else {
+    text = formatCoded(year, draft.month, day);
+  }
   if (text === '') {
     return '';
   }
@@ -77,7 +88,10 @@ function padDay(day: string): string {
 }
 
 function formatCoded(year: string, month: string, day: string): string {
-  return [day, month.trim(), year].filter((part) => part !== '').join(' ');
+  // Coded calendars also need a padded year when another component follows;
+  // otherwise a French Republican year 3 is read back as a day or phrase.
+  const yearText = /^\d{1,3}$/.test(year) && (month.trim() !== '' || day !== '') ? year.padStart(4, '0') : year;
+  return [day, month.trim(), yearText].filter((part) => part !== '').join(' ');
 }
 
 function monthNumberFrom(month: string, calendar: string): number | undefined {

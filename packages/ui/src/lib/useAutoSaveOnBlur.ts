@@ -224,7 +224,13 @@ export function useAutoSaveOnBlur({ enabled, isDirty, save }: AutoSaveOnBlurOpti
       }
       clearTimer();
       if (leftEditor) {
-        void flush();
+        // A field may commit its value in the same blur event (the date
+        // editor parses on blur). Let React commit that update and refresh
+        // saveRef/dirtyRef before reading them for the flush.
+        timerRef.current = setTimeout(() => {
+          timerRef.current = undefined;
+          void flush();
+        }, 0);
         return;
       }
       timerRef.current = setTimeout(() => void flush(), 250);

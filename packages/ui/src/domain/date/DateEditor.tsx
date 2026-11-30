@@ -201,6 +201,8 @@ export function DateEditor({
   const [hint, setHint] = useState<Hint | undefined>(undefined);
   const startFocused = useRef(false);
   const endFocused = useRef(false);
+  const startDirty = useRef(false);
+  const endDirty = useRef(false);
   const hadAdvanced = useRef(hasAdvancedValues(value));
 
   // A later value that introduces advanced fields opens More, but a user
@@ -226,9 +228,11 @@ export function DateEditor({
   useEffect(() => {
     if (!startFocused.current) {
       setStartText(formatDateDraft(value, grammar, bce));
+      startDirty.current = false;
     }
     if (!endFocused.current) {
       setEndText(formatDateEnd(value, grammar, bce));
+      endDirty.current = false;
     }
   }, [value, grammar, bce]);
 
@@ -248,6 +252,12 @@ export function DateEditor({
       setEndText(formatDateEnd(next, grammar, bce));
       setHint(undefined);
       emit(next);
+      return;
+    }
+
+    const currentText = formatDateDraft(value, grammar, bce);
+    if (normalizedForCompare(trimmed) === normalizedForCompare(currentText)) {
+      setStartText(currentText);
       return;
     }
 
@@ -318,6 +328,13 @@ export function DateEditor({
       emit(next);
       return;
     }
+
+    const currentText = formatDateEnd(value, grammar, bce);
+    if (normalizedForCompare(trimmed) === normalizedForCompare(currentText)) {
+      setEndText(currentText);
+      return;
+    }
+
     const result = parseDateInput(trimmed, grammar, value.endCalendar);
     if (result.status !== 'parsed' || result.value.kind !== 'exact') {
       setEndText(formatDateEnd(value, grammar, bce));
@@ -346,6 +363,7 @@ export function DateEditor({
 
   const changeStartText = (text: string) => {
     setStartText(text);
+    startDirty.current = true;
     setHint(undefined);
     if (text.trim() === '') {
       const next = emptyStart(value);
@@ -356,6 +374,7 @@ export function DateEditor({
 
   const changeEndText = (text: string) => {
     setEndText(text);
+    endDirty.current = true;
     setHint(undefined);
     if (text.trim() === '') {
       emit({ ...value, endYear: '', endMonth: '', endDay: '', endCalendar: '', endEpoch: '' });
@@ -377,6 +396,7 @@ export function DateEditor({
     };
     setStartText(formatDateDraft(next, grammar, bce));
     setHint(undefined);
+    startDirty.current = false;
     emit(next);
   };
 
@@ -389,6 +409,7 @@ export function DateEditor({
     };
     setEndText(formatDateEnd(next, grammar, bce));
     setHint(undefined);
+    endDirty.current = false;
     emit(next);
   };
 
@@ -397,6 +418,7 @@ export function DateEditor({
     setStartText(formatDateDraft(next, grammar, bce));
     setEndText(formatDateEnd(next, grammar, bce));
     setHint(undefined);
+    startDirty.current = false;
     emit(next);
   };
 
@@ -404,6 +426,7 @@ export function DateEditor({
     const next = { ...value, endYear: '', endMonth: '', endDay: '', endCalendar: '', endEpoch: '' };
     setEndText('');
     setHint(undefined);
+    endDirty.current = false;
     emit(next);
   };
 
@@ -471,13 +494,20 @@ export function DateEditor({
           onChange={(event) => changeStartText(event.target.value)}
           onFocus={() => {
             startFocused.current = true;
+            startDirty.current = false;
           }}
           onBlur={() => {
             startFocused.current = false;
+            if (!startDirty.current) {
+              setStartText(formatDateDraft(value, grammar, bce));
+              return;
+            }
+            startDirty.current = false;
             commitStart(startText);
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') {
+            if (event.key === 'Enter' && startDirty.current) {
+              startDirty.current = false;
               commitStart(startText);
             }
           }}
@@ -516,13 +546,20 @@ export function DateEditor({
               onChange={(event) => changeEndText(event.target.value)}
               onFocus={() => {
                 endFocused.current = true;
+                endDirty.current = false;
               }}
               onBlur={() => {
                 endFocused.current = false;
+                if (!endDirty.current) {
+                  setEndText(formatDateEnd(value, grammar, bce));
+                  return;
+                }
+                endDirty.current = false;
                 commitEnd(endText);
               }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') {
+                if (event.key === 'Enter' && endDirty.current) {
+                  endDirty.current = false;
                   commitEnd(endText);
                 }
               }}

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { useState, type ReactNode } from 'react';
 import {
   AutoSaveTabProvider,
   flushAllAutoSaves,
@@ -16,6 +16,35 @@ function provider(tabId: string) {
 }
 
 describe('autosave lifecycle', () => {
+  it('lets a child commit its value before a left-editor flush', async () => {
+    const saved = vi.fn();
+    function Harness() {
+      const [value, setValue] = useState('');
+      const autoSave = useAutoSaveOnBlur({
+        enabled: true,
+        isDirty: () => value === 'typed',
+        save: () => {
+          saved(value);
+        },
+      });
+      return (
+        <>
+          <div onBlur={autoSave.onBlur}>
+            <input aria-label="Value" onBlur={() => setValue('typed')} />
+          </div>
+          <button type="button">Outside</button>
+        </>
+      );
+    }
+
+    render(<Harness />, { wrapper: provider('person:commit') });
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Value' }), {
+      relatedTarget: screen.getByRole('button', { name: 'Outside' }),
+    });
+
+    await waitFor(() => expect(saved).toHaveBeenCalledWith('typed'));
+  });
+
   it('keeps a cancelled editor dirty and blocks closing until its delete is released', async () => {
     const dirty = { value: true };
     const save = vi.fn(async () => undefined);

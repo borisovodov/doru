@@ -73,6 +73,85 @@ describe('DateEditor', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('round-trips coded-calendar years below 100', () => {
+    const onChange = vi.fn();
+    renderUi(<Harness onChange={onChange} />);
+
+    typeInto('Birth', '12 VEND 0003');
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        year: '3',
+        month: 'VEND',
+        day: '12',
+        calendar: 'french_republican',
+        kind: 'exact',
+      }),
+    );
+    expect(screen.getByRole('textbox', { name: 'Birth' })).toHaveValue('12 VEND 0003');
+  });
+
+  it('keeps a coded-calendar year without a day', () => {
+    const onChange = vi.fn();
+    renderUi(<Harness onChange={onChange} />);
+
+    typeInto('Birth', 'VEND 0003');
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        year: '3',
+        month: 'VEND',
+        day: '',
+        calendar: 'french_republican',
+      }),
+    );
+    expect(screen.getByRole('textbox', { name: 'Birth' })).toHaveValue('VEND 0003');
+  });
+
+  it('round-trips a month-only date through its localized name', () => {
+    const onChange = vi.fn();
+    renderUi(<Harness onChange={onChange} />);
+
+    typeInto('Birth', 'May');
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ year: '', month: 'MAY', day: '', kind: 'exact' }),
+    );
+    const input = screen.getByRole('textbox', { name: 'Birth' });
+    expect(input).toHaveValue('May');
+    const calls = onChange.mock.calls.length;
+
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledTimes(calls);
+  });
+
+  it('does not rewrite an unchanged partial date on focus and blur', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderUi(
+      <DateEditor label="Birth" value={{ ...emptyDate(), day: '12' }} onChange={onChange} />,
+    );
+    let input = screen.getByRole('textbox', { name: 'Birth' });
+    expect(input).toHaveValue('12');
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('12');
+
+    fireEvent.change(input, { target: { value: '12 ' } });
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('12');
+
+    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), year: '1900', day: '12' }} onChange={onChange} />);
+    input = screen.getByRole('textbox', { name: 'Birth' });
+    expect(input).toHaveValue('12.1900');
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue('12.1900');
+  });
+
   it('parses a year typed into the field on blur', () => {
     const onChange = vi.fn();
     renderUi(<Harness onChange={onChange} />);
