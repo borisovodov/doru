@@ -73,6 +73,15 @@
   color: var(--doru-fg-muted);
 }
 
+.day:disabled {
+  color: var(--doru-fg-faint);
+  cursor: default;
+}
+
+.day:disabled:hover {
+  background: transparent;
+}
+
 .today {
   border-color: var(--doru-border-strong);
 }

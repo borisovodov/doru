@@ -107,6 +107,7 @@ describe('Calendar', () => {
     if (december === undefined) {
       throw new Error('the previous-year day is missing from the grid');
     }
+    expect(december).toBeDisabled();
     fireEvent.click(december);
     expect(onSelect).not.toHaveBeenCalled();
   });

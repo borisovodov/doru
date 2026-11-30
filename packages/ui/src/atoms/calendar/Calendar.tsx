@@ -305,6 +305,7 @@ export function Calendar({
                         isToday && styles['today'],
                       )}
                       tabIndex={key === focusedKey ? 0 : -1}
+                      disabled={!inYearRange(day)}
                       aria-label={fullDayLabel.format(day)}
                       aria-pressed={selected}
                       aria-current={isToday ? 'date' : undefined}
