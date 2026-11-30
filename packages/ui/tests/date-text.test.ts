@@ -22,6 +22,17 @@ describe('formatDateText', () => {
     expect(formatDateText(fields({ year: '1900', month: 'MAY' }), 'ru')).toBe('05.1900');
   });
 
+  it('pads the year in a year-month so short years stay unambiguous', () => {
+    expect(formatDateText(fields({ year: '12', month: 'MAY' }), 'en')).toBe('05/0012');
+    expect(formatDateText(fields({ year: '12', month: 'MAY' }), 'ru')).toBe('05.0012');
+    expect(formatDateText(fields({ year: '12', month: 'MAY' }), 'ja')).toBe('0012-05');
+    expect(parseDateText(formatDateText(fields({ year: '12', month: 'MAY' }), 'en'), { locale: 'en' })).toEqual({
+      year: '12',
+      month: 'MAY',
+      day: '',
+    });
+  });
+
   it('does not put the era into the text field', () => {
     expect(formatDateText(fields({ year: '44' }), 'ru')).toBe('44');
     expect(formatDateText(fields({ year: '44' }), 'en')).toBe('44');
@@ -92,6 +103,14 @@ describe('parseDateText', () => {
     expect(parseDateText('12 may 1900', { locale: 'en' })).toBeNull();
   });
 
+  it('rejects coded dates with unconsumed tokens or era markers', () => {
+    expect(parseDateText('MAY 1900', { locale: 'en' })).toEqual({ year: '1900', month: 'MAY', day: '' });
+    expect(parseDateText('MAY 1900 BCE', { locale: 'en' })).toBeNull();
+    expect(parseDateText('MAY 1900 foo', { locale: 'en' })).toBeNull();
+    expect(parseDateText('12 BCE', { locale: 'en' })).toBeNull();
+    expect(parseDateText('12 _SPR 1900 extra', { locale: 'en' })).toBeNull();
+  });
+
   it('trims trailing punctuation', () => {
     expect(parseDateText('1900.', { locale: 'ru' })).toEqual({ year: '1900', month: '', day: '' });
     expect(parseDateText('12.05.1900,', { locale: 'ru' })).toEqual({ year: '1900', month: 'MAY', day: '12' });
@@ -106,6 +125,16 @@ describe('parseDateText', () => {
     expect(parseDateText('31.02.1900', { locale: 'ru' })).toBeNull();
     expect(parseDateText('1900-13-01', { locale: 'ru' })).toBeNull();
     expect(parseDateText('31.02', { locale: 'ru' })).toBeNull();
+  });
+
+  it('rejects a leading sign instead of dropping it', () => {
+    expect(parseDateText('-1900-05-12', { locale: 'ru' })).toBeNull();
+    expect(parseDateText('+1900-05-12', { locale: 'ru' })).toBeNull();
+    expect(parseDateText('1900-05-12', { locale: 'ru' })).toEqual({
+      year: '1900',
+      month: 'MAY',
+      day: '12',
+    });
   });
 
   it('applies the calendar leap rule', () => {

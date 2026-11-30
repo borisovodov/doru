@@ -134,6 +134,77 @@ describe('DateEditor', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('adopts a refreshed value when an untouched field blurs', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderUi(
+      <DateEditor label="Birth" value={{ ...emptyDate(), year: '1900' }} onChange={onChange} />,
+    );
+
+    const input = screen.getByLabelText('Birth');
+    fireEvent.focus(input);
+    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), year: '1901' }} onChange={onChange} />);
+    expect(input).toHaveValue('1900');
+
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Birth')).toHaveValue('1901');
+  });
+
+  it('adopts a refreshed end value when the untouched end field blurs', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderUi(
+      <DateEditor
+        label="Marriage"
+        value={{ ...emptyDate(), kind: 'range', year: '1900', month: 'MAY', day: '12', endYear: '1900' }}
+        onChange={onChange}
+      />,
+    );
+
+    const end = screen.getByLabelText(endDateLabel);
+    fireEvent.focus(end);
+    rerender(
+      <DateEditor
+        label="Marriage"
+        value={{ ...emptyDate(), kind: 'range', year: '1900', month: 'MAY', day: '12', endYear: '1901' }}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByLabelText(endDateLabel)).toHaveValue('1900');
+
+    fireEvent.blur(screen.getByLabelText(endDateLabel));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(endDateLabel)).toHaveValue('1901');
+  });
+
+  it('keeps an edit made while the record refreshed', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderUi(
+      <DateEditor label="Birth" value={{ ...emptyDate(), year: '1900' }} onChange={onChange} />,
+    );
+
+    const input = screen.getByLabelText('Birth');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '1905' } });
+    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), year: '1901' }} onChange={onChange} />);
+    fireEvent.blur(input);
+
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ year: '1905' }));
+  });
+
+  it('does not emit again when Enter already committed the text', () => {
+    const onChange = vi.fn();
+    renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={onChange} />);
+
+    const input = screen.getByLabelText('Birth');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '1900' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps an extension month when another component changes', () => {
     const onChange = vi.fn();
     renderUi(
@@ -283,6 +354,7 @@ describe('DateEditor', () => {
     expect(screen.getByRole('dialog', { name: chooseDateLabel })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: nls.t('features.tree.date.month') })).toHaveValue('4');
     expect(screen.getByRole('combobox', { name: yearSelectLabel })).toHaveValue('1900');
+    expect(screen.getByRole('button', { name: /May 12, 1900/, pressed: true })).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('combobox', { name: yearSelectLabel }), { target: { value: '1850' } });
     fireEvent.click(screen.getByRole('button', { name: /May 3, 1850/ }));
@@ -306,6 +378,7 @@ describe('DateEditor', () => {
     fireEvent.click(triggers[1]!);
     expect(screen.getByRole('combobox', { name: nls.t('features.tree.date.month') })).toHaveValue('4');
     expect(screen.getByRole('combobox', { name: yearSelectLabel })).toHaveValue('1900');
+    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
   });
 
   it('opens a year-only range end in January', () => {
@@ -321,6 +394,7 @@ describe('DateEditor', () => {
     fireEvent.click(triggers[1]!);
     expect(screen.getByRole('combobox', { name: nls.t('features.tree.date.month') })).toHaveValue('0');
     expect(screen.getByRole('combobox', { name: yearSelectLabel })).toHaveValue('1900');
+    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
   });
 
   it('invalidates the close flush when the calendar changes the date', () => {

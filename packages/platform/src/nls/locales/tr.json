@@ -207,7 +207,7 @@
   "features.tree.date.month": "Ay",
   "features.tree.date.more": "Diğer",
   "features.tree.date.nextMonth": "Sonraki ay",
-  "features.tree.date.period": "Arası",
+  "features.tree.date.period": "Başlangıç–bitiş",
   "features.tree.date.phraseOnly": "Yalnızca metin",
   "features.tree.date.placeholder": "1900, 12.05.1900",
   "features.tree.date.previousMonth": "Önceki ay",

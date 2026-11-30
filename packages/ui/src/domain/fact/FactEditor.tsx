@@ -288,7 +288,9 @@ export function FactEditor({
         value={draft.place}
         placeId={draft.placeId}
         places={places}
-        onChange={({ value, placeId }) => set({ place: value, placeId })}
+        onChange={({ value, placeId, placeIdSelected }) =>
+          set({ place: value, placeId, placeIdTouched: placeIdSelected })
+        }
       />
       <label className="fact-field">
         {nls.t('features.tree.fact.addressLink')}

@@ -16,7 +16,7 @@ describe('PlaceField', () => {
     renderUi(<PlaceField label="Place" value="Moscow" placeId="PL1" places={places} onChange={onChange} />);
 
     fireEvent.change(screen.getByLabelText('Place'), { target: { value: 'Kazan' } });
-    expect(onChange).toHaveBeenLastCalledWith({ value: 'Kazan', placeId: undefined });
+    expect(onChange).toHaveBeenLastCalledWith({ value: 'Kazan', placeId: undefined, placeIdSelected: false });
   });
 
   it('fills the text and the link when a stored place is picked', () => {
@@ -26,7 +26,7 @@ describe('PlaceField', () => {
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.fact.placeLink')), {
       target: { value: 'PL2' },
     });
-    expect(onChange).toHaveBeenLastCalledWith({ value: 'Tula', placeId: 'PL2' });
+    expect(onChange).toHaveBeenLastCalledWith({ value: 'Tula', placeId: 'PL2', placeIdSelected: true });
   });
 
   it('renders only the text field without a place list', () => {

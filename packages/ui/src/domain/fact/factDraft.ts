@@ -35,6 +35,8 @@ export interface FactDraft {
   sortDate: DateDraft;
   place: string;
   placeId?: string | undefined;
+  /** True when the place link was explicitly picked from the place list. */
+  placeIdTouched?: boolean | undefined;
   additionalPlaceIds: string[];
   addressId?: string | undefined;
   placePrefix: string;
@@ -97,6 +99,7 @@ export function emptyFactDraft(owner: { personId?: string; familyId?: string }):
     date: emptyDate(),
     sortDate: emptyDate(),
     place: '',
+    placeIdTouched: false,
     additionalPlaceIds: [],
     placePrefix: '',
     eventNumber: '',
@@ -135,6 +138,7 @@ export function factToDraft(fact: FactRecord): FactDraft {
     sortDate: toDateDraft(fact.sortDate),
     place: fact.place ?? '',
     placeId: fact.placeId,
+    placeIdTouched: false,
     additionalPlaceIds: [...(fact.additionalPlaceIds ?? [])],
     addressId: fact.addressId,
     placePrefix: fact.placePrefix ?? '',
@@ -170,7 +174,8 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
   // in PlaceField, so a stale stored link is the only case handled here.
   const storedPlaceId = existing?.placeId;
   const placeChanged = existing !== undefined && (existing.place ?? '') !== (place ?? '');
-  const placeId = placeChanged && draft.placeId === storedPlaceId ? undefined : draft.placeId;
+  const placeId =
+    placeChanged && draft.placeIdTouched !== true && draft.placeId === storedPlaceId ? undefined : draft.placeId;
   const sortDate = factSortDateToRecord(draft, existing);
   // The form edits one identified link; keep every other link by identity.
   // If that link disappeared from the stored fact, do not recreate it: the

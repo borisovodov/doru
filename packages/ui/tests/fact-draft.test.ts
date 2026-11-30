@@ -23,6 +23,8 @@ describe('emptyFactDraft', () => {
       negation: false,
       date: emptyDate(),
       sortDate: emptyDate(),
+      place: '',
+      placeIdTouched: false,
       agency: '',
       religiousAffiliation: '',
       cause: '',
@@ -208,7 +210,17 @@ describe('factToDraft / factDraftToRecord', () => {
     const draft = factToDraft(source);
     draft.place = 'Tula';
     draft.placeId = 'PL2';
+    draft.placeIdTouched = true;
     expect(factDraftToRecord(draft, source)).toMatchObject({ place: 'Tula', placeId: 'PL2' });
+  });
+
+  it('keeps an explicitly reselected place link when its name changed', () => {
+    const source = fact({ place: 'Tula', placeId: 'PL1' });
+    const draft = factToDraft(source);
+    draft.place = 'Moscow';
+    draft.placeId = 'PL1';
+    draft.placeIdTouched = true;
+    expect(factDraftToRecord(draft, source)).toMatchObject({ place: 'Moscow', placeId: 'PL1' });
   });
 
   it('drops the place link when the place text changes', () => {

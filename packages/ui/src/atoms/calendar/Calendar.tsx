@@ -20,6 +20,11 @@ export interface CalendarProps {
   /** The selected day; the visible month follows it on first render. */
   value?: Date | undefined;
   /**
+   * The day whose month is shown when no day is selected. It does not mark
+   * the day as selected or announce it with `aria-pressed`.
+   */
+  initialDate?: Date | undefined;
+  /**
    * A BCP 47 locale used for the month and weekday names. The first day of
    * the week follows the operating system's regional settings.
    */
@@ -45,6 +50,7 @@ export interface CalendarProps {
  */
 export function Calendar({
   value,
+  initialDate,
   locale,
   previousMonthLabel,
   nextMonthLabel,
@@ -55,10 +61,10 @@ export function Calendar({
   className,
 }: CalendarProps) {
   const [visible, setVisible] = useState(() => {
-    const initial = value ?? new Date();
+    const initial = value ?? initialDate ?? new Date();
     return { year: initial.getFullYear(), month: initial.getMonth() };
   });
-  const [focusedDay, setFocusedDay] = useState<Date>(() => value ?? new Date());
+  const [focusedDay, setFocusedDay] = useState<Date>(() => value ?? initialDate ?? new Date());
   const cellRefs = useRef(new Map<string, HTMLButtonElement>());
   const focusRequested = useRef(false);
   const initialFocusDone = useRef(false);

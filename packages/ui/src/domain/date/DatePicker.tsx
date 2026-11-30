@@ -150,7 +150,8 @@ export function DatePicker({
       {open && (
         <div className={styles['popover']} role="dialog" aria-label={labels.chooseDate}>
           <Calendar
-            value={selected ?? initial}
+            value={selected}
+            initialDate={initial}
             locale={locale}
             previousMonthLabel={labels.previousMonth}
             nextMonthLabel={labels.nextMonth}

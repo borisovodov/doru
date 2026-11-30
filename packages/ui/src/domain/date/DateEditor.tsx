@@ -121,8 +121,11 @@ export function DateEditor({
   const [advancedOpen, setAdvancedOpen] = useState(() => advancedHasValues(value));
   const [hint, setHint] = useState('');
   const focused = useRef<'start' | 'end' | null>(null);
+  const focusBaseline = useRef<{ bound: 'start' | 'end'; text: string } | null>(null);
 
   useEffect(() => {
+    // A focused field keeps the user's text. On blur, an untouched field
+    // adopts the latest value; edited text is committed against it.
     if (focused.current !== 'start') {
       setStartText(startTextOf(value, locale));
     }
@@ -163,17 +166,28 @@ export function DateEditor({
   const set = (patch: Partial<DateDraft>) => onChange({ ...value, ...patch });
 
   /** Commits the primary text field: a structured date or a saved phrase. */
-  const commitStart = (raw: string) => {
+  const commitStart = (raw: string, keepFocus: boolean) => {
     const text = raw.trim();
-    const currentText = startTextOf(value, locale);
-    if (text === currentText) {
+    const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startTextOf(value, locale);
+    const setCommittedText = (nextText: string) => {
+      setStartText(nextText);
+      if (keepFocus) {
+        focusBaseline.current = { bound: 'start', text: nextText.trim() };
+      } else {
+        focused.current = null;
+        focusBaseline.current = null;
+      }
+    };
+    if (text === baseline) {
+      // The record may have refreshed while the field was focused; an
+      // untouched field adopts the refreshed value without emitting a change.
       setHint('');
-      setStartText(currentText);
+      setCommittedText(startTextOf(value, locale));
       return;
     }
     if (text === '') {
       setHint('');
-      setStartText('');
+      setCommittedText('');
       onChange({
         ...value,
         year: '',
@@ -186,14 +200,14 @@ export function DateEditor({
     }
     if (value.kind === 'unknown') {
       setHint('');
-      setStartText(text);
+      setCommittedText(text);
       onChange({ ...value, year: '', month: '', day: '', phrase: text, epoch: '' });
       return;
     }
     const parsed = parseDateText(text, { locale, calendar: value.calendar });
     if (parsed === null) {
       setHint(nls.t('features.tree.date.savedAsWritten'));
-      setStartText(text);
+      setCommittedText(text);
       onChange({ ...value, year: '', month: '', day: '', phrase: text, epoch: '', kind: 'unknown' });
       return;
     }
@@ -204,29 +218,38 @@ export function DateEditor({
       day: parsed.day,
     };
     setHint('');
-    setStartText(startTextOf(next, locale));
+    setCommittedText(startTextOf(next, locale));
     onChange(next);
   };
 
   /** Commits the end bound; a phrase cannot live on a range/period end. */
-  const commitEnd = (raw: string) => {
+  const commitEnd = (raw: string, keepFocus: boolean) => {
     const text = raw.trim();
-    const currentText = endTextOf(value, locale);
-    if (text === currentText) {
+    const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endTextOf(value, locale);
+    const setCommittedText = (nextText: string) => {
+      setEndText(nextText);
+      if (keepFocus) {
+        focusBaseline.current = { bound: 'end', text: nextText.trim() };
+      } else {
+        focused.current = null;
+        focusBaseline.current = null;
+      }
+    };
+    if (text === baseline) {
       setHint('');
-      setEndText(currentText);
+      setCommittedText(endTextOf(value, locale));
       return;
     }
     if (text === '') {
       setHint('');
-      setEndText('');
+      setCommittedText('');
       onChange({ ...value, endYear: '', endMonth: '', endDay: '', endEpoch: '' });
       return;
     }
     const parsed = parseDateText(text, { locale, calendar: value.endCalendar });
     if (parsed === null) {
       setHint(nls.t('features.tree.date.invalidDate'));
-      setEndText(endTextOf(value, locale));
+      setCommittedText(endTextOf(value, locale));
       return;
     }
     const next: DateDraft = {
@@ -236,7 +259,7 @@ export function DateEditor({
       endDay: parsed.day,
     };
     setHint('');
-    setEndText(endTextOf(next, locale));
+    setCommittedText(endTextOf(next, locale));
     onChange(next);
   };
 
@@ -353,16 +376,14 @@ export function DateEditor({
             value={startText}
             onFocus={() => {
               focused.current = 'start';
+              focusBaseline.current = { bound: 'start', text: startText.trim() };
             }}
             onChange={(event) => setStartText(event.target.value)}
-            onBlur={() => {
-              focused.current = null;
-              commitStart(startText);
-            }}
+            onBlur={() => commitStart(startText, false)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
-                commitStart(event.currentTarget.value);
+                commitStart(event.currentTarget.value, true);
               }
             }}
           />
@@ -393,16 +414,14 @@ export function DateEditor({
               value={endText}
               onFocus={() => {
                 focused.current = 'end';
+                focusBaseline.current = { bound: 'end', text: endText.trim() };
               }}
               onChange={(event) => setEndText(event.target.value)}
-              onBlur={() => {
-                focused.current = null;
-                commitEnd(endText);
-              }}
+              onBlur={() => commitEnd(endText, false)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault();
-                  commitEnd(event.currentTarget.value);
+                  commitEnd(event.currentTarget.value, true);
                 }
               }}
             />

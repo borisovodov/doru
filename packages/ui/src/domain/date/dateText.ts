@@ -110,13 +110,17 @@ export function formatDateText(fields: DateTextFields, locale: string): string {
   }
   const dayText = fields.day === '' ? '' : pad2(Number(fields.day));
   const monthText = month === undefined ? '' : pad2(month);
+  // A year-month without a day has only two numeric parts. Pad the year so a
+  // short year such as 12 cannot be read back as the day of the month.
+  const yearPart =
+    fields.year !== '' && fields.month !== '' && fields.day === '' ? fields.year.padStart(4, '0') : yearText;
   const order = dateOrder(locale);
   const parts =
     order === 'ymd'
-      ? [yearText, monthText, dayText]
+      ? [yearPart, monthText, dayText]
       : order === 'mdy'
-        ? [monthText, dayText, yearText]
-        : [dayText, monthText, yearText];
+        ? [monthText, dayText, yearPart]
+        : [dayText, monthText, yearPart];
   const separator = order === 'ymd' ? '-' : order === 'mdy' ? '/' : '.';
   return parts.filter((part) => part !== '').join(separator);
 }
@@ -181,6 +185,11 @@ function parseTwo(first: string, second: string, order: DateOrder): Parts | unde
 }
 
 function parseNumericBody(text: string, order: DateOrder): Parts | undefined {
+  // Reject a leading sign or stray characters before splitting; a split on
+  // `-` would otherwise drop the sign and return a positive year.
+  if (!/^\d+(?:[./\-\s]+\d+)*$/.test(text)) {
+    return undefined;
+  }
   if (/^\d{1,4}$/.test(text)) {
     return { year: Number(text) };
   }
@@ -204,34 +213,70 @@ function parseNumericBody(text: string, order: DateOrder): Parts | undefined {
 }
 
 /** Parses `day MONTHCODE year` (and its short forms) for coded month tags. */
-const MONTH_CODE_PATTERN = /^_?[A-Z][A-Z0-9_]*$/;
+const KNOWN_MONTH_CODES = new Set<string>([
+  ...MONTH_CODES,
+  'VEND',
+  'BRUM',
+  'FRIM',
+  'NIVO',
+  'PLUV',
+  'VENT',
+  'GERM',
+  'FLOR',
+  'PRAI',
+  'MESS',
+  'THER',
+  'FRUC',
+  'COMP',
+  'TSH',
+  'CSH',
+  'KSL',
+  'TVT',
+  'SHV',
+  'ADR',
+  'ADS',
+  'NSN',
+  'IYR',
+  'SVN',
+  'TMZ',
+  'AAV',
+  'ELL',
+]);
+
+/** Canonical month tags and `_`-prefixed extension month tags. */
+function isMonthCode(token: string): boolean {
+  return KNOWN_MONTH_CODES.has(token) || /^_[A-Z0-9_]+$/.test(token);
+}
 
 function parseCodedBody(text: string): { year?: number; monthCode?: string; day?: number } | undefined {
   const tokens = text.split(/\s+/).filter((token) => token !== '');
-  const [firstToken] = tokens;
+  const [first, second, third] = tokens;
   if (tokens.length === 1) {
-    return firstToken !== undefined && numeric(firstToken) ? { year: Number(firstToken) } : undefined;
+    return first !== undefined && numeric(first) ? { year: Number(first) } : undefined;
   }
-  const codeIndex = tokens.findIndex((token) => !numeric(token) && MONTH_CODE_PATTERN.test(token));
-  const monthToken = codeIndex === -1 ? undefined : tokens[codeIndex];
-  if (monthToken === undefined) {
+  if (tokens.length === 2) {
+    if (first === undefined || second === undefined) {
+      return undefined;
+    }
+    if (isMonthCode(first) && numeric(second)) {
+      return { monthCode: first, year: Number(second) };
+    }
+    if (numeric(first) && isMonthCode(second)) {
+      return { monthCode: second, day: Number(first) };
+    }
     return undefined;
   }
-  const monthCode = monthToken.toUpperCase();
-  const numbers = tokens.filter((token) => numeric(token)).map((token) => Number(token));
-  const firstNumber = numbers[0];
-  const secondNumber = numbers[1];
-  if (numbers.length === 1 && firstNumber !== undefined) {
-    return codeIndex === 0 ? { monthCode, year: firstNumber } : { monthCode, day: firstNumber };
-  }
-  if (
-    numbers.length === 2 &&
-    tokens.length === 3 &&
-    codeIndex === 1 &&
-    firstNumber !== undefined &&
-    secondNumber !== undefined
-  ) {
-    return { monthCode, day: firstNumber, year: secondNumber };
+  if (tokens.length === 3) {
+    if (
+      first !== undefined &&
+      second !== undefined &&
+      third !== undefined &&
+      numeric(first) &&
+      isMonthCode(second) &&
+      numeric(third)
+    ) {
+      return { monthCode: second, day: Number(first), year: Number(third) };
+    }
   }
   return undefined;
 }

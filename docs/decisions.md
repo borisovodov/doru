@@ -286,6 +286,11 @@ checkbox in the collapsible block. Anything else is kept verbatim as the date
 phrase with the type set to "phrase only"; natural-language date parsing is
 not part of the editor.
 
+If the record refreshes while a date field is focused, an untouched field
+adopts the refreshed value without emitting a change. Text the user has
+edited is committed against the refreshed value, so the edit wins for the
+fields in the text while refreshed hidden fields survive.
+
 A place is a separate `PlaceField`, not part of the date value. `sortDate`
 stays in the data model and in GEDCOM import/export, but it is not edited in
 the UI: the fact draft preserves the stored value on save.

@@ -23,7 +23,7 @@ export function PlaceField({
   placeId?: string | undefined;
   /** When given, a select of stored places is offered below the text input. */
   places?: PlaceRecord[] | undefined;
-  onChange: (value: { value: string; placeId: string | undefined }) => void;
+  onChange: (value: { value: string; placeId: string | undefined; placeIdSelected: boolean }) => void;
 }) {
   const linked = placeId !== undefined ? places?.find((place) => place.id === placeId) : undefined;
 
@@ -38,6 +38,7 @@ export function PlaceField({
             onChange({
               value: next,
               placeId: linkedName !== undefined && next === linkedName ? placeId : undefined,
+              placeIdSelected: false,
             });
           }}
         />
@@ -49,9 +50,9 @@ export function PlaceField({
             onChange={(event) => {
               const place = places.find((entry) => entry.id === event.target.value);
               if (place !== undefined) {
-                onChange({ value: placeName(place), placeId: place.id });
+                onChange({ value: placeName(place), placeId: place.id, placeIdSelected: true });
               } else {
-                onChange({ value, placeId: undefined });
+                onChange({ value, placeId: undefined, placeIdSelected: false });
               }
             }}
           >
