@@ -47,6 +47,18 @@ export interface CalendarProps {
   className?: string;
 }
 
+/** Moves a day into the configured year bounds for the initial view. */
+function clampToYearRange(day: Date, minYear?: number, maxYear?: number): Date {
+  const year = day.getFullYear();
+  if (minYear !== undefined && year < minYear) {
+    return localDay(minYear, 0, 1);
+  }
+  if (maxYear !== undefined && year > maxYear) {
+    return localDay(maxYear, 11, 31);
+  }
+  return day;
+}
+
 /**
  * A month calendar with a roving keyboard focus: arrows move by day or week,
  * Home/End by week, PageUp/PageDown by month, Enter/Space selects. Every day
@@ -67,10 +79,12 @@ export function Calendar({
   className,
 }: CalendarProps) {
   const [visible, setVisible] = useState(() => {
-    const initial = value ?? initialDate ?? new Date();
+    const initial = clampToYearRange(value ?? initialDate ?? new Date(), minYear, maxYear);
     return { year: initial.getFullYear(), month: initial.getMonth() };
   });
-  const [focusedDay, setFocusedDay] = useState<Date>(() => value ?? initialDate ?? new Date());
+  const [focusedDay, setFocusedDay] = useState<Date>(() =>
+    clampToYearRange(value ?? initialDate ?? new Date(), minYear, maxYear),
+  );
   const cellRefs = useRef(new Map<string, HTMLButtonElement>());
   const focusRequested = useRef(false);
   const initialFocusDone = useRef(false);
@@ -110,13 +124,16 @@ export function Calendar({
     const year = day.getFullYear();
     return (minYear === undefined || year >= minYear) && (maxYear === undefined || year <= maxYear);
   };
+  const focusableDay = inYearRange(focusedDay) ? focusedDay : days.find((day) => inYearRange(day));
+  const focusableKey = focusableDay !== undefined ? localDayKey(focusableDay) : focusedKey;
+  const focusDate = focusableDay ?? focusedDay;
 
   useEffect(() => {
     if (initialFocusDone.current) {
       return;
     }
     initialFocusDone.current = true;
-    cellRefs.current.get(focusedKey)?.focus({ preventScroll: true });
+    cellRefs.current.get(focusableKey)?.focus({ preventScroll: true });
   });
 
   useEffect(() => {
@@ -124,8 +141,8 @@ export function Calendar({
       return;
     }
     focusRequested.current = false;
-    cellRefs.current.get(focusedKey)?.focus({ preventScroll: true });
-  }, [focusedKey, visible]);
+    cellRefs.current.get(focusableKey)?.focus({ preventScroll: true });
+  }, [focusableKey, visible]);
 
   const moveFocus = (day: Date) => {
     if (!inYearRange(day)) {
@@ -146,7 +163,7 @@ export function Calendar({
       localDay(
         next.getFullYear(),
         next.getMonth(),
-        Math.min(focusedDay.getDate(), daysInMonth(next.getFullYear(), next.getMonth())),
+        Math.min(focusDate.getDate(), daysInMonth(next.getFullYear(), next.getMonth())),
       ),
     );
   };
@@ -156,7 +173,7 @@ export function Calendar({
     if (!inYearRange(localDay(nextYear, month, 1))) {
       return;
     }
-    const day = Math.min(focusedDay.getDate(), daysInMonth(nextYear, month));
+    const day = Math.min(focusDate.getDate(), daysInMonth(nextYear, month));
     setVisible({ year: nextYear, month });
     setFocusedDay(localDay(nextYear, month, day));
   };
@@ -172,7 +189,7 @@ export function Calendar({
     if (!inYearRange(localDay(nextYear, visible.month, 1))) {
       return;
     }
-    const day = Math.min(focusedDay.getDate(), daysInMonth(nextYear, visible.month));
+    const day = Math.min(focusDate.getDate(), daysInMonth(nextYear, visible.month));
     setVisible({ year: nextYear, month: visible.month });
     setFocusedDay(localDay(nextYear, visible.month, day));
   };
@@ -181,32 +198,32 @@ export function Calendar({
     let next: Date | undefined;
     switch (event.key) {
       case 'ArrowLeft':
-        next = addLocalDays(focusedDay, -1);
+        next = addLocalDays(focusDate, -1);
         break;
       case 'ArrowRight':
-        next = addLocalDays(focusedDay, 1);
+        next = addLocalDays(focusDate, 1);
         break;
       case 'ArrowUp':
-        next = addLocalDays(focusedDay, -7);
+        next = addLocalDays(focusDate, -7);
         break;
       case 'ArrowDown':
-        next = addLocalDays(focusedDay, 7);
+        next = addLocalDays(focusDate, 7);
         break;
       case 'Home': {
-        const offset = (focusedDay.getDay() - (firstDay % 7) + 7) % 7;
-        next = addLocalDays(focusedDay, -offset);
+        const offset = (focusDate.getDay() - (firstDay % 7) + 7) % 7;
+        next = addLocalDays(focusDate, -offset);
         break;
       }
       case 'End': {
-        const offset = (focusedDay.getDay() - (firstDay % 7) + 7) % 7;
-        next = addLocalDays(focusedDay, 6 - offset);
+        const offset = (focusDate.getDay() - (firstDay % 7) + 7) % 7;
+        next = addLocalDays(focusDate, 6 - offset);
         break;
       }
       case 'PageUp':
-        next = addLocalMonths(focusedDay, -1);
+        next = addLocalMonths(focusDate, -1);
         break;
       case 'PageDown':
-        next = addLocalMonths(focusedDay, 1);
+        next = addLocalMonths(focusDate, 1);
         break;
       default:
         return;
@@ -304,7 +321,7 @@ export function Calendar({
                         selected && styles['selected'],
                         isToday && styles['today'],
                       )}
-                      tabIndex={key === focusedKey ? 0 : -1}
+                      tabIndex={key === focusableKey ? 0 : -1}
                       disabled={!inYearRange(day)}
                       aria-label={fullDayLabel.format(day)}
                       aria-pressed={selected}

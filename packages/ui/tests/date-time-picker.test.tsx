@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { Calendar } from '../src/atoms/calendar/Calendar';
 import { DateTimePicker } from '../src/atoms/date-time-picker/DateTimePicker';
 import { localDay } from '../src/lib/datetime';
@@ -82,6 +82,31 @@ describe('Calendar', () => {
 
     expect(screen.getByText('March 2026')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /March 8, 2026/ })).toHaveAttribute('tabindex', '0');
+  });
+
+  it('keeps an in-range day keyboard-focusable when the value is out of range', () => {
+    renderUi(
+      <Calendar
+        value={localDay(0, 11, 31)}
+        locale="en"
+        previousMonthLabel={labels.previousMonth}
+        nextMonthLabel={labels.nextMonth}
+        minYear={1}
+        maxYear={9999}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    const grid = screen.getByRole('table', { name: 'January 1' });
+    const focusable = within(grid)
+      .getAllByRole('button')
+      .find((button) => button.tabIndex === 0);
+    if (focusable === undefined) {
+      throw new Error('no keyboard-focusable day in the grid');
+    }
+    expect(focusable).toBeEnabled();
+    expect(focusable).toHaveAttribute('tabindex', '0');
+    expect(focusable).toHaveFocus();
   });
 
   it('keeps navigation and selection inside the configured year bounds', () => {
