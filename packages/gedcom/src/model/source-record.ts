@@ -440,8 +440,9 @@ export interface EvidenceTemplateField extends GedcomStructureBase {
  * GEDCOM 7.0 §3.2.2 SOURCE_RECORD — g7:DATA: a description of the content of the
  * source.
  *
- * GEDCOM 5.5.1 §2 Record Structures (p.27), `SOURCE_RECORD` — identical
- * DATA {0:1} (EVEN, DATE, PLAC, AGNC, NOTE).
+ * GEDCOM 5.5.1 §2 Record Structures (p.27), `SOURCE_RECORD` — the same
+ * DATA {0:1} with EVEN, AGNC and NOTE. A DATE or PLAC in 5.5.1 sits under
+ * DATA.EVEN (the coverage event), not directly under DATA.
  */
 export interface SourceRecordData extends GedcomStructureBase {
   /** EVEN {0:M}, g7:DATA-EVEN — List:Enum of g7:enumset-EVENATTR: the types of events recorded in the source. */

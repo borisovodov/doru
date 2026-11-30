@@ -238,12 +238,12 @@ describe('importGedcomDataset edge coverage', () => {
       // kept as a string code.
       const birth = ivan.facts.find((fact) => fact.tag === 'BIRT')!;
       expect(birth.date).toMatchObject({
-        quality: 'exact',
+        kind: 'exact',
         component: { calendar: 'french_republican', year: 1, month: 'VEND', day: 3 },
       });
       const death = ivan.facts.find((fact) => fact.tag === 'DEAT')!;
       expect(death.date).toMatchObject({
-        quality: 'exact',
+        kind: 'exact',
         component: { calendar: 'hebrew', year: 5785, month: 'TSH', day: 1 },
       });
 

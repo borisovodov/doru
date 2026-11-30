@@ -79,7 +79,7 @@ describe('PlaceRepo', () => {
             id: 'F1',
             personId: 'P1',
             tag: 'BIRT',
-            date: { quality: 'exact', component: { year: 1923 } },
+            date: { kind: 'exact', component: { year: 1923 } },
             placeId: 'PL1',
             place: 'Moscow, Russia',
           },

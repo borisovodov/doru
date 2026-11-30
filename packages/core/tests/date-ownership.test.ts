@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PersonRecord } from '../src/model/types';
 import { cleanupRepo, makeRepo, type RepoFixture } from './helpers';
 
-const exact = (year: number) => ({ quality: 'exact' as const, component: { year } });
+const exact = (year: number) => ({ kind: 'exact' as const, component: { year } });
 
 function dateCount(fixture: RepoFixture): number {
   return (fixture.store.db.prepare('SELECT COUNT(*) AS n FROM date').get() as { n: number }).n;
@@ -66,7 +66,7 @@ describe('date ownership', () => {
             id: 'F1',
             personId: 'P1',
             tag: 'BIRT',
-            date: { quality: 'range' as const, component: { year: 1901 }, end: { year: 1902 } },
+            date: { kind: 'range' as const, component: { year: 1901 }, end: { year: 1902 } },
             sortDate: exact(1903),
           },
         ],
@@ -99,7 +99,7 @@ describe('date ownership', () => {
         id: 'F1',
         personId: 'P1',
         tag: 'BIRT',
-        date: { quality: 'range' as const, component: { year: 1901 }, end: { year: 1902 } },
+        date: { kind: 'range' as const, component: { year: 1901 }, end: { year: 1902 } },
       };
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'M', facts: [fact] });
       expect(dateCount(fixture)).toBe(1);
@@ -112,8 +112,8 @@ describe('date ownership', () => {
         date_id: string | null;
       };
       expect(cleared.date_id).toBe(original.date_id);
-      expect(fixture.store.db.prepare('SELECT quality, end_year FROM date WHERE id = ?').get(cleared.date_id)).toEqual({
-        quality: 'exact',
+      expect(fixture.store.db.prepare('SELECT kind, end_year FROM date WHERE id = ?').get(cleared.date_id)).toEqual({
+        kind: 'exact',
         end_year: null,
       });
       expect(dateCount(fixture)).toBe(1);
@@ -173,7 +173,7 @@ describe('date ownership', () => {
         id: 'AS1',
         personId: 'P1',
         otherPersonId: 'P2',
-        period: { quality: 'range', component: { year: 1907 }, end: { year: 1908 } },
+        period: { kind: 'range', component: { year: 1907 }, end: { year: 1908 } },
       });
       fixture.repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', date: exact(1909) });
       fixture.repo.insertSource({

@@ -48,7 +48,7 @@ describe('sourceToDraft / sourceDraftToRecord', () => {
       author: 'State Archive',
       publication: 'Tula',
       agency: 'Archive',
-      publicationDate: { quality: 'exact', component: { year: 1923 } },
+      publicationDate: { kind: 'exact', component: { year: 1923 } },
       publicationPlace: 'Tula',
       titleId: 'T1',
       text: 'entry 14',
@@ -117,7 +117,7 @@ describe('sourceDraftMatches', () => {
   it('matches a draft built from the source', () => {
     const stored = source({
       text: 'entry',
-      publicationDate: { quality: 'exact', component: { year: 1923 } },
+      publicationDate: { kind: 'exact', component: { year: 1923 } },
     });
     expect(sourceDraftMatches(sourceToDraft(stored), stored)).toBe(true);
   });
@@ -131,21 +131,18 @@ describe('sourceDraftMatches', () => {
     expect(sourceDraftMatches({ ...base, publicationDate: { ...emptyDate(), year: '1930' } }, stored)).toBe(false);
   });
 
-  it('detects the date refinements: modifier, calendar, era and time', () => {
+  it('detects the date refinements: kind, calendar and era', () => {
     const stored = source({
-      publicationDate: { quality: 'about', modifier: 'ABT', component: { calendar: 'julian', year: 1923 } },
+      publicationDate: { kind: 'about', component: { calendar: 'julian', year: 1923 } },
     });
     const base = sourceToDraft(stored);
-    expect(sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, modifier: 'EST' } }, stored)).toBe(
-      false,
-    );
+    expect(
+      sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, kind: 'estimated' } }, stored),
+    ).toBe(false);
     expect(
       sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, calendar: 'gregorian' } }, stored),
     ).toBe(false);
     expect(sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, epoch: 'BCE' } }, stored)).toBe(
-      false,
-    );
-    expect(sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, timeHour: '9' } }, stored)).toBe(
       false,
     );
   });

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { mergeDateBounds, type DateValue, type FactRecord } from '../src/model/types';
+import type { DateValue, FactRecord } from '../src/model/types';
 import { cleanupRepo, makeRepo } from './helpers';
 
-const day = (year: number, month: number, dayOfMonth: number, hour = 0, minute = 0): DateValue => ({
-  quality: 'exact',
+const day = (year: number, month: string, dayOfMonth: number): DateValue => ({
+  kind: 'exact',
   component: { year, month, day: dayOfMonth },
-  ...(hour !== 0 || minute !== 0 ? { time: { hour, minute } } : {}),
 });
 
 const fact = (id: string, overrides: Partial<FactRecord> = {}): FactRecord => ({
@@ -16,7 +15,7 @@ const fact = (id: string, overrides: Partial<FactRecord> = {}): FactRecord => ({
 });
 
 describe('fact date ordering', () => {
-  it('prefers sortDate and compares the full day and time', () => {
+  it('prefers sortDate and compares the full day', () => {
     const fixture = makeRepo();
     try {
       fixture.repo.insertPerson({
@@ -24,11 +23,11 @@ describe('fact date ordering', () => {
         names: [],
         sex: 'U',
         facts: [
-          fact('F1', { date: day(1900, 1, 1), sortDate: day(1900, 5, 20) }),
-          fact('F2', { date: day(1900, 2, 1), sortDate: day(1900, 5, 10) }),
-          fact('F3', { date: day(1900, 5, 15) }),
-          fact('F4', { sortDate: day(1900, 5, 20, 16, 3) }),
-          fact('F5', { sortDate: day(1900, 5, 20, 16, 2) }),
+          fact('F1', { date: day(1900, 'JAN', 1), sortDate: day(1900, 'MAY', 20) }),
+          fact('F2', { date: day(1900, 'FEB', 1), sortDate: day(1900, 'MAY', 10) }),
+          fact('F3', { date: day(1900, 'MAY', 15) }),
+          fact('F4', { sortDate: day(1900, 'MAY', 21) }),
+          fact('F5', { sortDate: day(1900, 'MAY', 19) }),
           fact('F6'),
         ],
       });
@@ -36,8 +35,8 @@ describe('fact date ordering', () => {
       expect(fixture.repo.listFactsForPerson('P1').map((entry) => entry.id)).toEqual([
         'F2',
         'F3',
-        'F1',
         'F5',
+        'F1',
         'F4',
         'F6',
       ]);
@@ -54,9 +53,9 @@ describe('fact date ordering', () => {
         names: [],
         sex: 'U',
         facts: [
-          fact('AFTER', { sortDate: { quality: 'after', component: { year: 1900 } } }),
-          fact('EXACT', { sortDate: { quality: 'exact', component: { year: 1900 } } }),
-          fact('BEFORE', { sortDate: { quality: 'before', component: { year: 1900 } } }),
+          fact('AFTER', { sortDate: { kind: 'after', component: { year: 1900 } } }),
+          fact('EXACT', { sortDate: { kind: 'exact', component: { year: 1900 } } }),
+          fact('BEFORE', { sortDate: { kind: 'before', component: { year: 1900 } } }),
         ],
       });
 
@@ -66,7 +65,7 @@ describe('fact date ordering', () => {
     }
   });
 
-  it('compares fractional seconds and calendar month codes', () => {
+  it('compares calendar month codes', () => {
     const fixture = makeRepo();
     try {
       fixture.repo.insertPerson({
@@ -74,41 +73,22 @@ describe('fact date ordering', () => {
         names: [],
         sex: 'U',
         facts: [
-          fact('LATER', {
-            sortDate: {
-              quality: 'exact',
-              component: { year: 2022, month: 3, day: 27 },
-              time: { hour: 16, minute: 2, fraction: '900' },
-            },
-          }),
-          fact('EARLIER', {
-            sortDate: {
-              quality: 'exact',
-              component: { year: 2022, month: 3, day: 27 },
-              time: { hour: 16, minute: 2, fraction: '100' },
-            },
-          }),
           fact('BRUM', {
             sortDate: {
-              quality: 'exact',
+              kind: 'exact',
               component: { calendar: 'french_republican', year: 2, month: 'BRUM', day: 1 },
             },
           }),
           fact('VEND', {
             sortDate: {
-              quality: 'exact',
+              kind: 'exact',
               component: { calendar: 'french_republican', year: 2, month: 'VEND', day: 1 },
             },
           }),
         ],
       });
 
-      expect(fixture.repo.listFactsForPerson('P1').map((entry) => entry.id)).toEqual([
-        'VEND',
-        'BRUM',
-        'EARLIER',
-        'LATER',
-      ]);
+      expect(fixture.repo.listFactsForPerson('P1').map((entry) => entry.id)).toEqual(['VEND', 'BRUM']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -123,10 +103,10 @@ describe('fact date ordering', () => {
         sex: 'U',
         facts: [
           fact('OPEN', {
-            sortDate: { quality: 'range', component: { month: 12, day: 31 }, end: { year: 1900 } },
+            sortDate: { kind: 'range', component: { month: 'DEC', day: 31 }, end: { year: 1900 } },
           }),
-          fact('PRIOR', { date: day(1899, 1, 1) }),
-          fact('NEXT', { date: day(1901, 1, 1) }),
+          fact('PRIOR', { date: day(1899, 'JAN', 1) }),
+          fact('NEXT', { date: day(1901, 'JAN', 1) }),
         ],
       });
 
@@ -144,13 +124,13 @@ describe('fact date ordering', () => {
         names: [],
         sex: 'U',
         facts: [
-          fact('YEAR_AFTER', { sortDate: { quality: 'after', component: { year: 1900 } } }),
+          fact('YEAR_AFTER', { sortDate: { kind: 'after', component: { year: 1900 } } }),
           fact('MONTH_AFTER', {
-            sortDate: { quality: 'after', component: { year: 1900, month: 2 } },
+            sortDate: { kind: 'after', component: { year: 1900, month: 'FEB' } },
           }),
-          fact('FEB_FIRST', { sortDate: day(1900, 2, 1) }),
-          fact('FEB_LAST', { sortDate: day(1900, 2, 28) }),
-          fact('JAN_LAST', { sortDate: day(1900, 1, 31) }),
+          fact('FEB_FIRST', { sortDate: day(1900, 'FEB', 1) }),
+          fact('FEB_LAST', { sortDate: day(1900, 'FEB', 28) }),
+          fact('JAN_LAST', { sortDate: day(1900, 'JAN', 31) }),
         ],
       });
 
@@ -176,12 +156,12 @@ describe('fact date ordering', () => {
         facts: [
           fact('AFTER_FEB', {
             sortDate: {
-              quality: 'after',
-              component: { calendar: 'julian', year: 1900, month: 2 },
+              kind: 'after',
+              component: { calendar: 'julian', year: 1900, month: 'FEB' },
             },
           }),
           fact('FEB_29', {
-            sortDate: { quality: 'exact', component: { calendar: 'julian', year: 1900, month: 2, day: 29 } },
+            sortDate: { kind: 'exact', component: { calendar: 'julian', year: 1900, month: 'FEB', day: 29 } },
           }),
         ],
       });
@@ -201,11 +181,11 @@ describe('fact date ordering', () => {
         sex: 'U',
         facts: [
           fact('YEAR_AFTER', {
-            sortDate: { quality: 'after', component: { calendar: 'french_republican', year: 3 } },
+            sortDate: { kind: 'after', component: { calendar: 'french_republican', year: 3 } },
           }),
           fact('COMP', {
             sortDate: {
-              quality: 'exact',
+              kind: 'exact',
               component: { calendar: 'french_republican', year: 3, month: 'COMP', day: 6 },
             },
           }),
@@ -227,11 +207,11 @@ describe('fact date ordering', () => {
         sex: 'U',
         facts: [
           fact('OPAQUE', {
-            date: day(1900, 1, 1),
-            sortDate: { quality: 'exact', component: { calendar: 'ext_cal', year: 42 } },
+            date: day(1900, 'JAN', 1),
+            sortDate: { kind: 'exact', component: { calendar: 'ext_cal', year: 42 } },
           }),
-          fact('EARLIER', { date: day(1899, 1, 1) }),
-          fact('LATER', { date: day(1901, 1, 1) }),
+          fact('EARLIER', { date: day(1899, 'JAN', 1) }),
+          fact('LATER', { date: day(1901, 'JAN', 1) }),
         ],
       });
 
@@ -250,34 +230,14 @@ describe('fact date ordering', () => {
         sex: 'U',
         facts: [
           fact('ALIAS_HINT', {
-            date: day(1900, 3, 1),
-            sortDate: { quality: 'exact', component: { year: 1900, month: '_MAR', day: 1 } },
+            date: day(1900, 'MAR', 1),
+            sortDate: { kind: 'exact', component: { year: 1900, month: '_MAR', day: 1 } },
           }),
-          fact('FEBRUARY', { sortDate: day(1900, 2, 1) }),
+          fact('FEBRUARY', { sortDate: day(1900, 'FEB', 1) }),
         ],
       });
 
       expect(fixture.repo.listFactsForPerson('P1').map((entry) => entry.id)).toEqual(['FEBRUARY', 'ALIAS_HINT']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('uses the end time when a range sorts by its end', () => {
-    const fixture = makeRepo();
-    try {
-      const range = mergeDateBounds(
-        { quality: 'exact', component: { month: 5 }, time: { hour: 18, minute: 0 } },
-        { quality: 'exact', component: { year: 1900, month: 6, day: 1 }, time: { hour: 9, minute: 0 } },
-      );
-      fixture.repo.insertPerson({
-        id: 'P1',
-        names: [],
-        sex: 'U',
-        facts: [fact('RANGE', { sortDate: range }), fact('NOON', { sortDate: day(1900, 6, 1, 12, 0) })],
-      });
-
-      expect(fixture.repo.listFactsForPerson('P1').map((entry) => entry.id)).toEqual(['RANGE', 'NOON']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -291,9 +251,9 @@ describe('fact date ordering', () => {
         names: [],
         sex: 'U',
         facts: [
-          fact('F1', { date: day(1901, 1, 1), sortDate: { quality: 'unknown', text: 'after the war' } }),
-          fact('F2', { date: day(1900, 1, 1) }),
-          fact('F3', { date: day(1902, 1, 1) }),
+          fact('F1', { date: day(1901, 'JAN', 1), sortDate: { kind: 'unknown', phrase: 'after the war' } }),
+          fact('F2', { date: day(1900, 'JAN', 1) }),
+          fact('F3', { date: day(1902, 'JAN', 1) }),
         ],
       });
 

@@ -89,7 +89,7 @@ describe('TreeService families, persons and facts', () => {
               id: 'PL1',
               personId: 'P1',
               preferred: true,
-              date: { quality: 'exact', component: { year: 1900 } },
+              date: { kind: 'exact', component: { year: 1900 } },
             },
           ],
           childLinks: [
@@ -214,14 +214,14 @@ describe('TreeService families, persons and facts', () => {
       service.updatePerson(person('P1'), renamed);
       expect(fixture.repo.getPerson('P1')?.sex).toBe('M');
 
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', date: { quality: 'exact', component: { year: 1923 } } });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } });
       expect(fixture.repo.listFactsForPerson('P1')).toHaveLength(1);
 
       const afterFact = {
         id: 'F1',
         personId: 'P1',
         tag: 'BIRT',
-        date: { quality: 'exact' as const, component: { year: 1924 } },
+        date: { kind: 'exact' as const, component: { year: 1924 } },
       };
       service.updateFact(fixture.repo.listFactsForPerson('P1')[0]!, afterFact);
       expect(fixture.repo.listFactsForPerson('P1')[0]?.date?.component?.year).toBe(1924);
@@ -241,8 +241,8 @@ describe('TreeService families, persons and facts', () => {
       service.addPerson(person('P1'));
       service.addPerson(person('P2'));
       service.addFamily(family({ partners: ['P1', 'P2'], children: [] }));
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', date: { quality: 'exact', component: { year: 1923 } } });
-      service.addFact({ id: 'F2', familyId: 'F1', tag: 'MARR', date: { quality: 'exact', component: { year: 1945 } } });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } });
+      service.addFact({ id: 'F2', familyId: 'F1', tag: 'MARR', date: { kind: 'exact', component: { year: 1945 } } });
 
       expect(service.listFactsFor('P1').map((fact) => fact.id)).toEqual(['F1']);
       expect(service.listFactsFor(undefined, 'F1').map((fact) => fact.id)).toEqual(['F2']);

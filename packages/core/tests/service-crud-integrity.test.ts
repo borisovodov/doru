@@ -52,10 +52,10 @@ describe('TreeService CRUD integrity', () => {
             kind: 'official',
             position: 0,
             value: 'Parent',
-            date: { quality: 'exact', component: { year: 1900 } },
+            date: { kind: 'exact', component: { year: 1900 } },
           },
         ],
-        postalCodes: [{ id: 'PC1', code: '101000', date: { quality: 'exact', component: { year: 1901 } } }],
+        postalCodes: [{ id: 'PC1', code: '101000', date: { kind: 'exact', component: { year: 1901 } } }],
       };
       const child: PlaceRecord = {
         id: 'PL2',
@@ -65,7 +65,7 @@ describe('TreeService CRUD integrity', () => {
             id: 'PH2',
             parentId: 'PL1',
             type: 'poli',
-            date: { quality: 'exact', component: { year: 1902 } },
+            date: { kind: 'exact', component: { year: 1902 } },
           },
         ],
       };
@@ -86,7 +86,7 @@ describe('TreeService CRUD integrity', () => {
             id: 'MS1',
             status: 'married',
             placeId: 'PL1',
-            date: { quality: 'exact', component: { year: 1920 } },
+            date: { kind: 'exact', component: { year: 1920 } },
           },
         ],
       };
@@ -297,7 +297,7 @@ describe('TreeService CRUD integrity', () => {
           {
             id: 'MS1',
             status: 'married',
-            date: { quality: 'exact', component: { year: 1920 } },
+            date: { kind: 'exact', component: { year: 1920 } },
           },
         ],
       });
@@ -773,13 +773,13 @@ describe('TreeService CRUD integrity', () => {
       service.addPlace({ id: 'PC', names: [{ id: 'PNC', kind: 'official', position: 0, value: 'District' }] });
       repo.updatePlace({
         ...repo.getPlace('PC')!,
-        hierarchy: [{ id: 'H1', parentId: 'PL1', type: 'poli', date: { quality: 'exact', component: { year: 1800 } } }],
+        hierarchy: [{ id: 'H1', parentId: 'PL1', type: 'poli', date: { kind: 'exact', component: { year: 1800 } } }],
       });
 
       service.deletePlace(repo.getPlace('PL1')!);
       repo.updatePlace({
         ...repo.getPlace('PC')!,
-        hierarchy: [{ id: 'H1', parentId: 'PL2', type: 'poli', date: { quality: 'exact', component: { year: 2000 } } }],
+        hierarchy: [{ id: 'H1', parentId: 'PL2', type: 'poli', date: { kind: 'exact', component: { year: 2000 } } }],
       });
       service.undo();
 
@@ -847,7 +847,7 @@ describe('TreeService CRUD integrity', () => {
             id: 'B1',
             personId: 'P1',
             tag: 'BIRT',
-            date: { quality: 'exact', component: { year: 1900 } },
+            date: { kind: 'exact', component: { year: 1900 } },
             place: 'Old place',
           },
           { id: 'RES1', personId: 'P1', tag: 'RESI', value: 'Moscow' },
@@ -872,7 +872,7 @@ describe('TreeService CRUD integrity', () => {
             id: 'B1',
             personId: 'P1',
             tag: 'BIRT',
-            date: { quality: 'exact', component: { year: 1901 } },
+            date: { kind: 'exact', component: { year: 1901 } },
             place: 'Old place',
           },
           { id: 'RES1', personId: 'P1', tag: 'RESI', value: 'Moscow' },

@@ -44,7 +44,7 @@ describe('P1 GEDCOM export gaps', () => {
         id: 'FM1',
         familyId: 'FAM1',
         tag: 'MARR',
-        date: { quality: 'exact', component: { year: 1890 } },
+        date: { kind: 'exact', component: { year: 1890 } },
         flags: ['preferred', 'private'],
         primary: true,
         participants: [
@@ -57,7 +57,7 @@ describe('P1 GEDCOM export gaps', () => {
         familyId: 'FAM1',
         tag: 'MARR',
         negation: true,
-        date: { quality: 'exact', component: { year: 1900 } },
+        date: { kind: 'exact', component: { year: 1900 } },
       });
       repo.addSourceCitation('S1', 'fact', 'FN1');
       repo.insertNote({ id: 'NF1', text: 'family non-event note', targetType: 'fact', targetId: 'FN1' });

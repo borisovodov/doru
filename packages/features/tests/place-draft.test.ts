@@ -54,14 +54,14 @@ describe('placeToDraft / placeDraftToRecord', () => {
           addition: 'Tula Oblast',
           abbreviation: 'Tul.',
           abbreviationType: 'ISO',
-          date: { quality: 'exact', component: { year: 1800 } },
+          date: { kind: 'exact', component: { year: 1800 } },
         },
         { id: 'N2', kind: 'official', position: 1, value: 'Tula Oblast' },
         { id: 'N3', kind: 'translation', language: 'en', position: 2, value: 'Tula' },
       ],
       hierarchy: [{ id: 'H1', parentId: 'PL2', type: 'poli' }],
       postalCodes: [
-        { id: 'PC1', code: '300000', date: { quality: 'exact', component: { year: 1930 } } },
+        { id: 'PC1', code: '300000', date: { kind: 'exact', component: { year: 1930 } } },
         { id: 'PC2', code: '300999' },
       ],
     };
@@ -93,12 +93,12 @@ describe('placeToDraft / placeDraftToRecord', () => {
           kind: 'official',
           position: 0,
           value: 'Tula',
-          date: { id: 'PD1', quality: 'exact', component: { year: 1800 } },
+          date: { id: 'PD1', kind: 'exact', component: { year: 1800 } },
         },
         { id: 'N2', kind: 'official', position: 1, value: 'Tula Oblast' },
       ],
-      hierarchy: [{ id: 'H1', parentId: 'PL2', date: { id: 'PD2', quality: 'exact', component: { year: 1900 } } }],
-      postalCodes: [{ id: 'PC1', code: '300000', date: { id: 'PD3', quality: 'exact', component: { year: 1930 } } }],
+      hierarchy: [{ id: 'H1', parentId: 'PL2', date: { id: 'PD2', kind: 'exact', component: { year: 1900 } } }],
+      postalCodes: [{ id: 'PC1', code: '300000', date: { id: 'PD3', kind: 'exact', component: { year: 1930 } } }],
     };
     const draft = placeToDraft(stored);
     draft.names = withPlaceNamePositions([draft.names[1]!, draft.names[0]!]);
@@ -114,10 +114,8 @@ describe('placeToDraft / placeDraftToRecord', () => {
 
   it('merges refreshed rows into a dirty draft', () => {
     const previous = place({
-      names: [
-        { id: 'N1', position: 0, value: 'Tula', date: { id: 'D1', quality: 'exact', component: { year: 1800 } } },
-      ],
-      postalCodes: [{ id: 'PC1', code: '300000', date: { id: 'D2', quality: 'exact', component: { year: 1930 } } }],
+      names: [{ id: 'N1', position: 0, value: 'Tula', date: { id: 'D1', kind: 'exact', component: { year: 1800 } } }],
+      postalCodes: [{ id: 'PC1', code: '300000', date: { id: 'D2', kind: 'exact', component: { year: 1930 } } }],
     });
     const refreshed = place({
       names: [
@@ -125,11 +123,11 @@ describe('placeToDraft / placeDraftToRecord', () => {
           id: 'N1',
           position: 0,
           value: 'Tula District',
-          date: { id: 'D3', quality: 'exact', component: { year: 1800 } },
+          date: { id: 'D3', kind: 'exact', component: { year: 1800 } },
         },
         { id: 'N2', position: 1, value: 'Tula Oblast' },
       ],
-      postalCodes: [{ id: 'PC1', code: '300000', date: { id: 'D4', quality: 'exact', component: { year: 1930 } } }],
+      postalCodes: [{ id: 'PC1', code: '300000', date: { id: 'D4', kind: 'exact', component: { year: 1930 } } }],
     });
     const draft = placeToDraft(previous);
     draft.names[0]!.abbreviation = 'Tul.';

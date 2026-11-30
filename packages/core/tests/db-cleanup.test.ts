@@ -189,7 +189,7 @@ describe('db cleanup paths', () => {
       repo.insertSource({
         id: 'S1',
         title: 'Book',
-        publicationDate: { quality: 'exact', component: { year: 1920 } },
+        publicationDate: { kind: 'exact', component: { year: 1920 } },
       });
       repo.insertCitation({
         id: 'C1',
@@ -233,7 +233,7 @@ describe('date cleanup on delete/update', () => {
           {
             id: 'N1',
             given: 'Ivan',
-            date: { quality: 'exact', component: { year: 1900 } },
+            date: { kind: 'exact', component: { year: 1900 } },
           },
         ],
         sex: 'M',
@@ -244,7 +244,7 @@ describe('date cleanup on delete/update', () => {
         id: 'A1',
         personId: 'P1',
         otherPersonId: 'P2',
-        period: { quality: 'range', component: { year: 1920 }, end: { year: 1930 } },
+        period: { kind: 'range', component: { year: 1920 }, end: { year: 1930 } },
       });
       repo.deletePerson('P1');
       const count = (fixture.store.db.prepare('SELECT COUNT(*) AS n FROM date').get() as { n: number }).n;
@@ -261,7 +261,7 @@ describe('date cleanup on delete/update', () => {
       repo.insertPlace({
         id: 'PL1',
         names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
-        postalCodes: [{ id: 'PC1', code: '101000', date: { quality: 'exact', component: { year: 1920 } } }],
+        postalCodes: [{ id: 'PC1', code: '101000', date: { kind: 'exact', component: { year: 1920 } } }],
       });
       repo.deletePlace('PL1');
       const count = (fixture.store.db.prepare('SELECT COUNT(*) AS n FROM date').get() as { n: number }).n;
@@ -278,12 +278,12 @@ describe('date cleanup on delete/update', () => {
       repo.insertSource({
         id: 'S1',
         title: 'Book',
-        publicationDate: { quality: 'exact', component: { year: 1900 } },
+        publicationDate: { kind: 'exact', component: { year: 1900 } },
       });
       repo.updateSource({
         id: 'S1',
         title: 'Book',
-        publicationDate: { quality: 'exact', component: { year: 1901 } },
+        publicationDate: { kind: 'exact', component: { year: 1901 } },
       });
       const count = (fixture.store.db.prepare('SELECT COUNT(*) AS n FROM date').get() as { n: number }).n;
       expect(count).toBe(1);

@@ -8,7 +8,7 @@ import {
   formatDate,
   initials,
   lifeSpan,
-  qualityMark,
+  kindMark,
   years,
 } from '../src/domain/format/format';
 
@@ -110,13 +110,13 @@ describe('lifeSpan', () => {
     id: 'E1',
     personId: 'P1',
     tag: 'BIRT',
-    date: { quality: 'exact' as const, component: { year } },
+    date: { kind: 'exact' as const, component: { year } },
   });
   const death = (year: number) => ({
     id: 'E2',
     personId: 'P1',
     tag: 'DEAT',
-    date: { quality: 'exact' as const, component: { year } },
+    date: { kind: 'exact' as const, component: { year } },
   });
 
   it('is empty without dates', () => {
@@ -139,13 +139,13 @@ describe('lifeSpan', () => {
 
   it('appends the age for approximate dates but not for text dates', () => {
     expect(
-      lifeSpan(withFacts({ ...birth(1923), date: { quality: 'about', component: { year: 1923 } } }, death(1990))),
+      lifeSpan(withFacts({ ...birth(1923), date: { kind: 'about', component: { year: 1923 } } }, death(1990))),
     ).toBe('~1923 – 1990 (67)');
     expect(
       lifeSpan(
         withFacts(birth(1923), {
           ...death(1990),
-          date: { quality: 'exact', component: { year: 1990 }, text: 'summer' },
+          date: { kind: 'exact', component: { year: 1990 }, phrase: 'summer' },
         }),
       ),
     ).toBe('1923 – 1990 summer');
@@ -166,7 +166,7 @@ describe('years', () => {
           id: 'E2',
           personId: 'P1',
           tag: 'DEAT',
-          date: { quality: 'exact', component: { year: 1990 } },
+          date: { kind: 'exact', component: { year: 1990 } },
         }),
       ),
     ).toBe('— 1990');
@@ -227,43 +227,61 @@ describe('factOwnerName', () => {
 
 describe('formatDate', () => {
   it('returns an empty string for a bare date', () => {
-    expect(formatDate({ quality: 'exact' })).toBe('');
+    expect(formatDate({ kind: 'exact' })).toBe('');
   });
 
-  it('formats the year with the quality mark', () => {
-    expect(formatDate({ quality: 'about', component: { year: 1923 } })).toBe('~1923');
+  it('formats the year with the kind mark', () => {
+    expect(formatDate({ kind: 'about', component: { year: 1923 } })).toBe('~1923');
   });
 
   it('marks BCE years', () => {
-    expect(formatDate({ quality: 'exact', component: { year: 44, epoch: 'BCE' } })).toBe('44 BC');
+    expect(formatDate({ kind: 'exact', component: { year: 44, epoch: 'BCE' } })).toBe('44 BC');
   });
 
   it('appends the range end year', () => {
-    expect(formatDate({ quality: 'range', component: { year: 1920 }, end: { year: 1930 } })).toBe('1920 — 1930');
+    expect(formatDate({ kind: 'range', component: { year: 1920 }, end: { year: 1930 } })).toBe('1920 — 1930');
   });
 
   it('appends the free text', () => {
-    expect(formatDate({ quality: 'exact', component: { year: 1923 }, text: 'winter' })).toBe('1923 winter');
+    expect(formatDate({ kind: 'exact', component: { year: 1923 }, phrase: 'winter' })).toBe('1923 winter');
   });
 
-  it('shows the date modifier', () => {
-    expect(formatDate({ quality: 'exact', modifier: 'CAL', component: { year: 1923 } })).toBe('c. 1923');
-    expect(formatDate({ quality: 'exact', modifier: 'EST', component: { year: 1923 } })).toBe('est. 1923');
-    expect(formatDate({ quality: 'exact', modifier: 'ABT', component: { year: 1923 } })).toBe('~1923');
+  it('shows every approximation kind', () => {
+    expect(formatDate({ kind: 'calculated', component: { year: 1923 } })).toBe('c. 1923');
+    expect(formatDate({ kind: 'estimated', component: { year: 1923 } })).toBe('est. 1923');
+    expect(formatDate({ kind: 'about', component: { year: 1923 } })).toBe('~1923');
+  });
+
+  it('appends the period end year', () => {
+    expect(formatDate({ kind: 'period', component: { year: 1920 }, end: { year: 1930 } })).toBe('1920 — 1930');
+  });
+
+  it('keeps the era of a period end', () => {
+    expect(formatDate({ kind: 'period', component: { year: 50, epoch: 'BCE' }, end: { year: 44, epoch: 'BCE' } })).toBe(
+      '50 BC — 44 BC',
+    );
+  });
+
+  it('marks an open-ended period', () => {
+    expect(formatDate({ kind: 'period', component: { year: 1900 } })).toBe('1900 —');
+  });
+
+  it('distinguishes a yearless period end from an open period', () => {
+    expect(formatDate({ kind: 'period', component: { year: 1900 }, end: { month: 'JAN' } })).toBe('1900 — ?');
   });
 });
 
-describe('qualityMark', () => {
-  it('maps the quality kinds to marks', () => {
-    expect(qualityMark('about')).toBe('~');
-    expect(qualityMark('before')).toBe('<');
-    expect(qualityMark('after')).toBe('>');
-    expect(qualityMark('exact')).toBe('');
-    expect(qualityMark('range')).toBe('');
-    expect(qualityMark('unknown')).toBe('');
-    expect(qualityMark('exact', 'ABT')).toBe('~');
-    expect(qualityMark('exact', 'CAL')).toBe('c. ');
-    expect(qualityMark('exact', 'EST')).toBe('est. ');
+describe('kindMark', () => {
+  it('maps the date kinds to marks', () => {
+    expect(kindMark('about')).toBe('~');
+    expect(kindMark('calculated')).toBe('c. ');
+    expect(kindMark('estimated')).toBe('est. ');
+    expect(kindMark('before')).toBe('<');
+    expect(kindMark('after')).toBe('>');
+    expect(kindMark('exact')).toBe('');
+    expect(kindMark('range')).toBe('');
+    expect(kindMark('period')).toBe('');
+    expect(kindMark('unknown')).toBe('');
   });
 });
 

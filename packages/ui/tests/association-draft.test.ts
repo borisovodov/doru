@@ -37,7 +37,7 @@ describe('associationToDraft / associationDraftToRecord', () => {
     primary: true,
     specificType: 'WWII',
     confidence: 'high',
-    period: { quality: 'range', component: { year: 1942 }, end: { year: 1946 } },
+    period: { kind: 'range', component: { year: 1942 }, end: { year: 1946 } },
   };
 
   it('round-trips every field', () => {
@@ -52,7 +52,7 @@ describe('associationToDraft / associationDraftToRecord', () => {
       primary: true,
       specificType: 'WWII',
       confidence: 'high',
-      period: { ...emptyDate(), year: '1942', endYear: '1946', quality: 'range' },
+      period: { ...emptyDate(), year: '1942', endYear: '1946', kind: 'range' },
     });
     expect(associationDraftToRecord(draft)).toEqual(source);
   });

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DateQuality } from '@doru/core';
+import type { DateKind } from '@doru/core';
 import { nls } from '../../nls';
 import { Checkbox } from '../../atoms/form/Checkbox';
 import { Input } from '../../atoms/form/Input';
@@ -9,6 +9,39 @@ import styles from './DateEditor.module.css';
 
 /** The calendars the editor can pick; '' is Gregorian. */
 const CALENDARS = ['', 'julian', 'french_republican', 'hebrew'] as const;
+
+const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const;
+
+const MONTH_LABELS = MONTH_CODES.map((_, index) =>
+  new Intl.DateTimeFormat(undefined, { month: 'short', calendar: 'gregory' }).format(new Date(2000, index, 1)),
+);
+
+function calendarLabel(calendar: string): string {
+  switch (calendar) {
+    case '':
+      return nls.t('features.tree.date.calendar.gregorian');
+    case 'julian':
+      return nls.t('features.tree.date.calendar.julian');
+    case 'french_republican':
+      return nls.t('features.tree.date.calendar.french_republican');
+    case 'hebrew':
+      return nls.t('features.tree.date.calendar.hebrew');
+    default:
+      return calendar;
+  }
+}
+
+const KINDS: readonly DateKind[] = [
+  'exact',
+  'about',
+  'calculated',
+  'estimated',
+  'before',
+  'after',
+  'range',
+  'period',
+  'unknown',
+];
 
 export function DateEditor({
   label,
@@ -23,10 +56,16 @@ export function DateEditor({
   hidePlace?: boolean;
 }) {
   const set = (patch: Partial<DateDraft>) => onChange({ ...value, ...patch });
-  // Keep the date's own custom spellings selectable while editing: changing
-  // ABT back to none must not hide a modifier the record imported with.
+  const monthIsNumeric = value.calendar === '' || value.calendar === 'julian';
+  const endMonthIsNumeric = value.endCalendar === '' || value.endCalendar === 'julian';
+  const customMonth =
+    value.month !== '' && !(MONTH_CODES as readonly string[]).includes(value.month) ? value.month : undefined;
+  const customEndMonth =
+    value.endMonth !== '' && !(MONTH_CODES as readonly string[]).includes(value.endMonth) ? value.endMonth : undefined;
+  const hasEnd = value.kind === 'range' || value.kind === 'period';
+  // Keep imported extension calendars selectable even after the user picks a
+  // known one, so a custom value never becomes unreachable while editing.
   const [knownCustom, setKnownCustom] = useState(() => ({
-    modifiers: value.modifier !== '' && !['ABT', 'CAL', 'EST'].includes(value.modifier) ? [value.modifier] : [],
     calendars:
       value.calendar !== '' && !(CALENDARS as readonly string[]).includes(value.calendar) ? [value.calendar] : [],
     endCalendars:
@@ -34,10 +73,6 @@ export function DateEditor({
         ? [value.endCalendar]
         : [],
   }));
-  const modifierAdded =
-    value.modifier !== '' &&
-    !['ABT', 'CAL', 'EST'].includes(value.modifier) &&
-    !knownCustom.modifiers.includes(value.modifier);
   const calendarAdded =
     value.calendar !== '' &&
     !(CALENDARS as readonly string[]).includes(value.calendar) &&
@@ -46,16 +81,14 @@ export function DateEditor({
     value.endCalendar !== '' &&
     !(CALENDARS as readonly string[]).includes(value.endCalendar) &&
     !knownCustom.endCalendars.includes(value.endCalendar);
-  if (modifierAdded || calendarAdded || endCalendarAdded) {
+  if (calendarAdded || endCalendarAdded) {
     setKnownCustom({
-      modifiers: modifierAdded ? [...knownCustom.modifiers, value.modifier] : knownCustom.modifiers,
       calendars: calendarAdded ? [...knownCustom.calendars, value.calendar] : knownCustom.calendars,
       endCalendars: endCalendarAdded ? [...knownCustom.endCalendars, value.endCalendar] : knownCustom.endCalendars,
     });
   }
-  const customModifiers = knownCustom.modifiers;
-  const customCalendars = knownCustom.calendars;
-  const customEndCalendars = knownCustom.endCalendars;
+  const calendars = [...CALENDARS, ...knownCustom.calendars];
+  const endCalendars = [...CALENDARS, ...knownCustom.endCalendars];
 
   return (
     <div className={styles['dateEditor']}>
@@ -69,17 +102,21 @@ export function DateEditor({
           value={value.year}
           onChange={(event) => set({ year: event.target.value })}
         />
-        {value.calendar === '' || value.calendar === 'julian' ? (
-          <Input
+        {monthIsNumeric ? (
+          <Select
             controlSize="sm"
-            type="number"
             aria-label={nls.t('features.tree.date.monthPlaceholder')}
-            placeholder={nls.t('features.tree.date.monthPlaceholder')}
-            min={1}
-            max={12}
             value={value.month}
             onChange={(event) => set({ month: event.target.value })}
-          />
+          >
+            <option value="">{nls.t('features.tree.date.monthNone')}</option>
+            {customMonth !== undefined && <option value={customMonth}>{customMonth}</option>}
+            {MONTH_CODES.map((code, index) => (
+              <option key={code} value={code}>
+                {MONTH_LABELS[index]}
+              </option>
+            ))}
+          </Select>
         ) : (
           <Input
             controlSize="sm"
@@ -101,16 +138,15 @@ export function DateEditor({
         />
         <Select
           controlSize="sm"
-          aria-label={nls.t('features.tree.date.quality')}
-          value={value.quality}
-          onChange={(event) => set({ quality: event.target.value as DateQuality })}
+          aria-label={nls.t('features.tree.date.kind')}
+          value={value.kind}
+          onChange={(event) => set({ kind: event.target.value as DateKind })}
         >
-          <option value="exact">{nls.t('features.tree.date.exact')}</option>
-          <option value="about">{nls.t('features.tree.date.about')}</option>
-          <option value="before">{nls.t('features.tree.date.before')}</option>
-          <option value="after">{nls.t('features.tree.date.after')}</option>
-          <option value="range">{nls.t('features.tree.date.range')}</option>
-          <option value="unknown">{nls.t('features.tree.date.unknown')}</option>
+          {KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {nls.t(`features.tree.date.${kind}`)}
+            </option>
+          ))}
         </Select>
         {!hidePlace && (
           <Input
@@ -122,28 +158,7 @@ export function DateEditor({
           />
         )}
       </div>
-      {value.quality !== 'range' && value.quality !== 'unknown' && (
-        <div className={styles['row']}>
-          <span className={styles['rangeLabel']}>{nls.t('features.tree.date.modifier')}</span>
-          <Select
-            controlSize="sm"
-            aria-label={nls.t('features.tree.date.modifier')}
-            value={value.modifier}
-            onChange={(event) => set({ modifier: event.target.value })}
-          >
-            <option value="">{nls.t('features.tree.date.modifier.none')}</option>
-            <option value="ABT">{nls.t('features.tree.date.modifier.ABT')}</option>
-            <option value="CAL">{nls.t('features.tree.date.modifier.CAL')}</option>
-            <option value="EST">{nls.t('features.tree.date.modifier.EST')}</option>
-            {customModifiers.map((modifier) => (
-              <option key={modifier} value={modifier}>
-                {modifier}
-              </option>
-            ))}
-          </Select>
-        </div>
-      )}
-      {value.quality === 'range' && (
+      {hasEnd && (
         <div className={styles['row']}>
           <span className={styles['rangeLabel']}>{nls.t('features.tree.date.end')}</span>
           <Input
@@ -154,17 +169,21 @@ export function DateEditor({
             value={value.endYear}
             onChange={(event) => set({ endYear: event.target.value })}
           />
-          {value.endCalendar === '' || value.endCalendar === 'julian' ? (
-            <Input
+          {endMonthIsNumeric ? (
+            <Select
               controlSize="sm"
-              type="number"
               aria-label={nls.t('features.tree.date.monthPlaceholder')}
-              placeholder={nls.t('features.tree.date.monthPlaceholder')}
-              min={1}
-              max={12}
               value={value.endMonth}
               onChange={(event) => set({ endMonth: event.target.value })}
-            />
+            >
+              <option value="">{nls.t('features.tree.date.monthNone')}</option>
+              {customEndMonth !== undefined && <option value={customEndMonth}>{customEndMonth}</option>}
+              {MONTH_CODES.map((code, index) => (
+                <option key={code} value={code}>
+                  {MONTH_LABELS[index]}
+                </option>
+              ))}
+            </Select>
           ) : (
             <Input
               controlSize="sm"
@@ -194,16 +213,9 @@ export function DateEditor({
           value={value.calendar}
           onChange={(event) => set({ calendar: event.target.value })}
         >
-          {CALENDARS.map((calendar) => (
+          {calendars.map((calendar) => (
             <option key={calendar} value={calendar}>
-              {nls.t(
-                calendar === '' ? 'features.tree.date.calendar.gregorian' : `features.tree.date.calendar.${calendar}`,
-              )}
-            </option>
-          ))}
-          {customCalendars.map((calendar) => (
-            <option key={calendar} value={calendar}>
-              {calendar}
+              {calendarLabel(calendar)}
             </option>
           ))}
         </Select>
@@ -212,7 +224,7 @@ export function DateEditor({
           checked={value.epoch === 'BCE'}
           onChange={(event) => set({ epoch: event.target.checked ? 'BCE' : '' })}
         />
-        {value.quality === 'range' && (
+        {hasEnd && (
           <>
             <span className={styles['rangeLabel']}>{nls.t('features.tree.date.endCalendar')}</span>
             <Select
@@ -221,18 +233,9 @@ export function DateEditor({
               value={value.endCalendar}
               onChange={(event) => set({ endCalendar: event.target.value })}
             >
-              {CALENDARS.map((calendar) => (
+              {endCalendars.map((calendar) => (
                 <option key={calendar} value={calendar}>
-                  {nls.t(
-                    calendar === ''
-                      ? 'features.tree.date.calendar.gregorian'
-                      : `features.tree.date.calendar.${calendar}`,
-                  )}
-                </option>
-              ))}
-              {customEndCalendars.map((calendar) => (
-                <option key={calendar} value={calendar}>
-                  {calendar}
+                  {calendarLabel(calendar)}
                 </option>
               ))}
             </Select>
@@ -245,58 +248,13 @@ export function DateEditor({
         )}
       </div>
       <div className={styles['row']}>
-        <span className={styles['rangeLabel']}>{nls.t('features.tree.date.time')}</span>
-        <Input
-          controlSize="sm"
-          type="number"
-          min={0}
-          max={23}
-          aria-label={nls.t('features.tree.date.timeHour')}
-          placeholder={nls.t('features.tree.date.timeHour')}
-          value={value.timeHour}
-          onChange={(event) => set({ timeHour: event.target.value })}
-        />
-        <Input
-          controlSize="sm"
-          type="number"
-          min={0}
-          max={59}
-          aria-label={nls.t('features.tree.date.timeMinute')}
-          placeholder={nls.t('features.tree.date.timeMinute')}
-          value={value.timeMinute}
-          onChange={(event) => set({ timeMinute: event.target.value })}
-        />
-        <Input
-          controlSize="sm"
-          type="number"
-          min={0}
-          max={59}
-          aria-label={nls.t('features.tree.date.timeSecond')}
-          placeholder={nls.t('features.tree.date.timeSecond')}
-          value={value.timeSecond}
-          onChange={(event) => set({ timeSecond: event.target.value })}
-        />
-        <Input
-          controlSize="sm"
-          aria-label={nls.t('features.tree.date.timeFraction')}
-          placeholder={nls.t('features.tree.date.timeFraction')}
-          value={value.timeFraction}
-          onChange={(event) => set({ timeFraction: event.target.value })}
-        />
-        <Checkbox
-          label={nls.t('features.tree.date.timeUtc')}
-          checked={value.timeUtc}
-          onChange={(event) => set({ timeUtc: event.target.checked })}
-        />
-      </div>
-      <div className={styles['row']}>
         <Input
           controlSize="sm"
           className={styles['textInput']}
-          aria-label={nls.t('features.tree.field.dateText')}
-          placeholder={nls.t('features.tree.field.dateText')}
-          value={value.text}
-          onChange={(event) => set({ text: event.target.value })}
+          aria-label={nls.t('features.tree.field.datePhrase')}
+          placeholder={nls.t('features.tree.field.datePhrase')}
+          value={value.phrase}
+          onChange={(event) => set({ phrase: event.target.value })}
         />
       </div>
     </div>

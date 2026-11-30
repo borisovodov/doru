@@ -2,8 +2,8 @@
 
 A Dóru project is a single `.doru` file: a SQLite database branded with
 `application_id = 0x444F5255` ("DORU") and versioned with `user_version`.
-This document is the field-level reference for **schema version 32**. The
-source of truth is [`packages/core/src/db/schema.ts`](../packages/core/src/db/schema.ts);
+This document is the field-level reference for the schema. The source of
+truth is [`packages/core/src/db/schema.ts`](../packages/core/src/db/schema.ts);
 the domain shapes that the repositories map onto the rows live in
 [`packages/core/src/model/types.ts`](../packages/core/src/model/types.ts).
 
@@ -370,12 +370,13 @@ erDiagram
 ```
 
 Fact dates live in the `date` table through the forward foreign keys
-`fact.date_id` and `fact.sort_date_id`. A period is one `range` value. The
-import layer folds the vendor `_DATE2` second date into that range's end;
-export writes a single standard `DATE`. Fact lists sort by `sort_date_id`
-when it contains a usable date, otherwise by `date_id`; the comparison uses
-year, month, day and time, with `BEF` before and `AFT` after the component
-and unknown dates last. See [Dates](#dates).
+`fact.date_id` and `fact.sort_date_id`. A bounded range is one `range`
+value and a period is one `period` value. The import layer folds the vendor
+`_DATE2` second date into a range and `_PERIOD` into a period; export writes
+a single standard `DATE`. Fact lists sort by `sort_date_id` when it contains
+a usable date, otherwise by `date_id`; the comparison uses year, month and
+day, with `BEF` before and `AFT` after the component and unknown dates last.
+See [Dates](#dates).
 
 ## Associations
 
@@ -426,11 +427,10 @@ foreign keys with `ON DELETE RESTRICT`.
 erDiagram
     date {
         TEXT id PK
-        TEXT quality "NOT NULL: exact, about, before, after, range, unknown"
-        TEXT modifier "ABT, CAL, EST"
+        TEXT kind "NOT NULL: exact, about, calculated, estimated, before, after, range, period, unknown"
         TEXT calendar "NULL = Gregorian; julian, french_republican, hebrew, ext"
         INTEGER year
-        TEXT month "number for Gregorian/Julian or a calendar month code"
+        TEXT month "canonical GEDCOM month code for the calendar"
         INTEGER day
         TEXT epoch "BCE"
         TEXT end_calendar
@@ -438,14 +438,19 @@ erDiagram
         TEXT end_month
         INTEGER end_day
         TEXT end_epoch
-        TEXT text "free-text date description"
-        INTEGER time_hour
-        INTEGER time_minute
-        INTEGER time_second
-        TEXT time_fraction
-        INTEGER utc "NOT NULL, default 0"
+        TEXT phrase "PHRASE, phrase-only or unparsed date as recorded"
     }
 ```
+
+`kind` names the GEDCOM date production: `exact` is a plain date,
+`about`/`calculated`/`estimated` are the `ABT`/`CAL`/`EST`
+approximations, `before`/`after` are `BEF`/`AFT`, `range` is
+`BET … AND …`, `period` is `FROM …`, `TO …` or `FROM … TO …`, and
+`unknown` carries only a phrase. `month` is always the calendar's GEDCOM
+month code (`JAN`…`DEC`, `VEND`…`FRUC`, `COMP`, `TSH`…`ELL`, or an
+extension code), never a number. Time of day is deliberately not stored:
+`CHAN`/`CREA` clock times feed the record timestamps, while event times are
+dropped on import.
 
 The role of a date is the name of the column that references it:
 
@@ -618,9 +623,12 @@ erDiagram
 ```
 
 `source.publication_date_id` points into the `date` table (`publication`
-role); the date value itself is not duplicated here. `SOUR.DATA.NOTE` is
-imported as an ordinary source note, not as a separate column; on export every
-source note is written as a record-level `SOUR.NOTE`.
+role); the date value itself is not duplicated here and no other source
+date is stored. `SOUR.DATA.NOTE` is imported as an ordinary source note,
+not as a separate column; on export every source note is written as a
+record-level `SOUR.NOTE`. `SOUR.DATA.EVEN` (the source coverage events) is
+parsed by `@doru/gedcom` but deliberately not imported; see
+[decisions.md](decisions.md#source-coverage-events-are-not-stored).
 
 ## Citations
 

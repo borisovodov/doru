@@ -7,7 +7,7 @@ import { renderUi } from '../../../test/ui/harness';
 const yearLabel = nls.t('features.tree.date.yearPlaceholder');
 const monthLabel = nls.t('features.tree.date.monthPlaceholder');
 const dayLabel = nls.t('features.tree.date.dayPlaceholder');
-const qualityLabel = nls.t('features.tree.date.quality');
+const kindLabel = nls.t('features.tree.date.kind');
 
 describe('DateEditor', () => {
   it('reports every edited date component', () => {
@@ -17,60 +17,58 @@ describe('DateEditor', () => {
     fireEvent.change(screen.getByLabelText(yearLabel), { target: { value: '1900' } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ year: '1900' }));
 
-    fireEvent.change(screen.getAllByLabelText(monthLabel)[0]!, { target: { value: '5' } });
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ month: '5' }));
+    fireEvent.change(screen.getAllByLabelText(monthLabel)[0]!, { target: { value: 'MAY' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ month: 'MAY' }));
 
     fireEvent.change(screen.getByLabelText(dayLabel), { target: { value: '3' } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ day: '3' }));
   });
 
-  it('switches to the range form and back', () => {
+  it('offers every date kind and switches the end fields', () => {
     const onChange = vi.fn();
     const { rerender } = renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={onChange} />);
 
-    fireEvent.change(screen.getByLabelText(qualityLabel), { target: { value: 'range' } });
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ quality: 'range' }));
+    expect(screen.getByRole('option', { name: nls.t('features.tree.date.calculated') })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: nls.t('features.tree.date.estimated') })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: nls.t('features.tree.date.period') })).toBeInTheDocument();
 
-    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), quality: 'range' }} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(kindLabel), { target: { value: 'period' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'period' }));
+
+    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), kind: 'period' }} onChange={onChange} />);
     expect(screen.getByLabelText(nls.t('features.tree.date.endCalendar'))).toBeInTheDocument();
-    expect(screen.queryByLabelText(nls.t('features.tree.date.modifier'))).not.toBeInTheDocument();
 
-    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), quality: 'unknown' }} onChange={onChange} />);
+    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), kind: 'unknown' }} onChange={onChange} />);
     expect(screen.queryByLabelText(nls.t('features.tree.date.endCalendar'))).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(nls.t('features.tree.date.modifier'))).not.toBeInTheDocument();
   });
 
-  it('keeps the original custom modifier and calendars selectable', () => {
+  it('keeps an imported extension month visible in the Gregorian month selector', () => {
+    const onChange = vi.fn();
+    renderUi(<DateEditor label="Birth" value={{ ...emptyDate(), month: '_SPR' }} onChange={onChange} />);
+
+    expect(screen.getByRole('option', { name: '_SPR' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: monthLabel })).toHaveValue('_SPR');
+  });
+
+  it('keeps the original custom calendar selectable', () => {
     const onChange = vi.fn();
     const { rerender } = renderUi(
-      <DateEditor label="Birth" value={{ ...emptyDate(), modifier: 'INT', calendar: 'roman' }} onChange={onChange} />,
+      <DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'roman' }} onChange={onChange} />,
     );
-    expect(screen.getByRole('option', { name: 'INT' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'roman' })).toBeInTheDocument();
 
-    rerender(
-      <DateEditor label="Birth" value={{ ...emptyDate(), modifier: 'ABT', calendar: 'julian' }} onChange={onChange} />,
-    );
-    expect(screen.getByRole('option', { name: 'INT' })).toBeInTheDocument();
+    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian' }} onChange={onChange} />);
     expect(screen.getByRole('option', { name: 'roman' })).toBeInTheDocument();
   });
 
   it('keeps the original custom end calendar selectable', () => {
     const onChange = vi.fn();
     const { rerender } = renderUi(
-      <DateEditor
-        label="Birth"
-        value={{ ...emptyDate(), quality: 'range', endCalendar: 'roman' }}
-        onChange={onChange}
-      />,
+      <DateEditor label="Birth" value={{ ...emptyDate(), kind: 'range', endCalendar: 'roman' }} onChange={onChange} />,
     );
     expect(screen.getByRole('option', { name: 'roman' })).toBeInTheDocument();
     rerender(
-      <DateEditor
-        label="Birth"
-        value={{ ...emptyDate(), quality: 'range', endCalendar: 'julian' }}
-        onChange={onChange}
-      />,
+      <DateEditor label="Birth" value={{ ...emptyDate(), kind: 'range', endCalendar: 'julian' }} onChange={onChange} />,
     );
     expect(screen.getByRole('option', { name: 'roman' })).toBeInTheDocument();
   });

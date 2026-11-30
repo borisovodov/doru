@@ -8,7 +8,7 @@ export async function seedFamily(page: Page, project: string): Promise<void> {
       id: 'I1',
       names: [{ id: 'N1', given: 'Ivan', surname: 'Ivanov' }],
       sex: 'M',
-      facts: [{ id: 'B1', personId: 'I1', tag: 'BIRT', date: { quality: 'exact', component: { year: 1923 } } }],
+      facts: [{ id: 'B1', personId: 'I1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } }],
     });
     await window.doru.addPerson(projectPath, {
       id: 'I2',

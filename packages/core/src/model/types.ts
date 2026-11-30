@@ -48,12 +48,21 @@ export function stampRecordEdit<T extends RecordTimestamps>(before: T, after: T,
 // ---------------------------------------------------------------------------
 
 /**
- * How precise or qualified a date is. 'range' covers both bounded ranges
- * ("between … and …") and open-ended periods ("from …", "… to …"): the
- * `component` is the start bound and `end` the end bound, either of which
- * may be missing.
+ * The form of a date assertion, i.e. which GEDCOM date production it came
+ * from. `about`, `calculated` and `estimated` are the three approximation
+ * kinds (GEDCOM ABT/CAL/EST); `range` is `BET … AND …`, `period` is an
+ * open or closed `FROM … TO …`, and `unknown` carries only a phrase.
  */
-export type DateQuality = 'exact' | 'about' | 'before' | 'after' | 'range' | 'unknown';
+export type DateKind =
+  | 'exact'
+  | 'about'
+  | 'calculated'
+  | 'estimated'
+  | 'before'
+  | 'after'
+  | 'range'
+  | 'period'
+  | 'unknown';
 
 /**
  * One calendar date with partial precision: any of year/month/day may be
@@ -66,43 +75,29 @@ export interface DateComponent {
   calendar?: string | undefined;
   year?: number | undefined;
   /**
-   * The calendar month: a number 1–12 for the Gregorian and Julian
-   * calendars, or the calendar's own month code (e.g. 'VEND', 'TSH') for
-   * the calendars the UI does not edit numerically yet.
+   * The canonical GEDCOM month code: JAN…DEC for Gregorian and Julian,
+   * VEND…FRUC plus COMP for French Republican, TSH…ELL for Hebrew, or an
+   * extension month tag.
    */
-  month?: number | string | undefined;
+  month?: string | undefined;
   day?: number | undefined;
   epoch?: 'BCE' | undefined;
-}
-
-/** A time of day, optionally with UTC flag (GEDCOM TIME). */
-export interface TimeValue {
-  hour: number;
-  minute: number;
-  second?: number | undefined;
-  fraction?: string | undefined;
-  utc?: boolean | undefined;
 }
 
 export interface DateValue {
   /** The date row id, when the date is addressable (for edits and citations). */
   id?: string | undefined;
-  quality: DateQuality;
-  /**
-   * Refines an 'about' date: how the approximation was reached — ABT
-   * (near), CAL (calculated), EST (estimated). Only meaningful when
-   * `quality` is 'about'; imported data keeps it, the editor does not
-   * expose it yet.
-   */
-  modifier?: 'ABT' | 'CAL' | 'EST' | undefined;
-  /** The primary date; absent when only `text` is known. */
+  kind: DateKind;
+  /** The primary date; absent when only `phrase` is known. */
   component?: DateComponent | undefined;
-  /** The end bound when `quality` is 'range'. */
+  /** The end bound for `range` and `period`. */
   end?: DateComponent | undefined;
-  /** Free-text date description, shown when the structured fields cannot express the date. */
-  text?: string | undefined;
-  /** Time of day, when known. */
-  time?: TimeValue | undefined;
+  /**
+   * The free-text form of the date: a GEDCOM PHRASE, the 5.5.1 phrase or
+   * interpreted date, a dual year, or the raw payload when the date could
+   * not be parsed.
+   */
+  phrase?: string | undefined;
 }
 
 /** The astronomical (signed) year of a date component: BCE years count down from 0. */
@@ -114,102 +109,143 @@ export function signedYear(component: DateComponent | undefined): number | undef
 }
 
 /**
- * Merges two independently stored date bounds into one range value. Used by
- * the GEDCOM import layer: `_DATE2` and the extension `_PERIOD` bounds become
- * ordinary `range` dates in the tree model. When only the end survives, the
- * result is an open-ended range (`TO end`).
+ * Merges two independently stored date bounds into one value. `_DATE2` is a
+ * range (`BET … AND …`); the extension `_PERIOD` is a period (`FROM …`,
+ * `TO …`, `FROM … TO …`). A lone `_DATE2` bound stays a plain date (one
+ * bound is not a range); a lone `_PERIOD` bound keeps the period kind so an
+ * open `FROM`/`TO` survives a round trip.
  */
-export function mergeDateBounds(start?: DateValue, end?: DateValue): DateValue | undefined {
+export function mergeDateBounds(
+  start: DateValue | undefined,
+  end: DateValue | undefined,
+  kind: 'range' | 'period',
+): DateValue | undefined {
   if (start === undefined) {
     if (end === undefined) {
       return undefined;
     }
     const endComponent = end.component ?? end.end;
+    if (endComponent?.year === undefined) {
+      return end.phrase !== undefined ? { kind: 'unknown', phrase: end.phrase } : undefined;
+    }
     return {
-      quality: 'range',
-      ...(endComponent !== undefined ? { end: endComponent } : {}),
-      ...(end.text !== undefined ? { text: end.text } : {}),
-      ...(end.time !== undefined ? { time: end.time } : {}),
+      kind,
+      end: endComponent,
+      ...(end.phrase !== undefined ? { phrase: end.phrase } : {}),
     };
   }
   if (end === undefined) {
+    if (kind === 'period') {
+      if (start.end !== undefined) {
+        return { ...start, kind: 'period' };
+      }
+      const component = start.component ?? start.end;
+      return {
+        kind: 'period',
+        ...(component !== undefined ? { component } : {}),
+        ...(start.phrase !== undefined ? { phrase: start.phrase } : {}),
+      };
+    }
     return start;
   }
   if (end.component === undefined && end.end === undefined) {
-    if (start.quality !== 'range' || start.end === undefined) {
+    if (start.kind !== kind || start.end === undefined) {
       // A phrase-only secondary date adds no bound; keep the primary qualifier
       // (BEF stays BEF instead of becoming an open-ended FROM range).
-      return start.text === undefined && end.text !== undefined ? { ...start, text: end.text } : start;
+      return start.phrase === undefined && end.phrase !== undefined ? { ...start, phrase: end.phrase } : start;
     }
     return {
-      quality: 'range',
+      kind,
       ...(start.component !== undefined ? { component: start.component } : {}),
       end: start.end,
-      ...(start.text !== undefined ? { text: start.text } : end.text !== undefined ? { text: end.text } : {}),
-      ...(start.time !== undefined ? { time: start.time } : {}),
+      ...(start.phrase !== undefined
+        ? { phrase: start.phrase }
+        : end.phrase !== undefined
+          ? { phrase: end.phrase }
+          : {}),
     };
   }
   const endComponent = end.component ?? end.end;
-  // The time belongs to the value that supplies the sortable date: the start
-  // when it has a year, otherwise the end. A yearless start cannot position
-  // the range, so its time must not drag the end's date to another hour.
-  const time =
-    start.component?.year !== undefined
-      ? start.time
-      : endComponent?.year !== undefined
-        ? end.time
-        : (start.time ?? end.time);
+  if (endComponent === undefined) {
+    return start;
+  }
+  const startComponent = start.component ?? start.end;
+  // A bound without a year cannot be spelled as a GEDCOM range/period
+  // endpoint. Keep the exportable side instead of storing an invalid bound.
+  if (endComponent.year === undefined) {
+    // A period start may already carry its own end bound (for example
+    // `FROM 1 JAN TO 1910`); keep it even when the secondary `_END` has no
+    // year.
+    if (start.end?.year !== undefined) {
+      return { ...start, kind };
+    }
+    const component = start.component?.year !== undefined ? start.component : undefined;
+    if (component === undefined) {
+      const phrase = start.phrase ?? end.phrase;
+      return phrase !== undefined ? { kind: 'unknown', phrase } : undefined;
+    }
+    return kind === 'period'
+      ? {
+          kind: 'period',
+          component,
+          ...(start.phrase !== undefined ? { phrase: start.phrase } : {}),
+        }
+      : start;
+  }
+  if (startComponent?.year === undefined) {
+    return {
+      kind,
+      end: endComponent,
+      ...(start.phrase !== undefined
+        ? { phrase: start.phrase }
+        : end.phrase !== undefined
+          ? { phrase: end.phrase }
+          : {}),
+    };
+  }
   // A phrase from the end bound cannot be attached to the range: the split
   // would put it on the start bound. Keep it only when the start is a phrase.
-  const text = start.text ?? (start.component === undefined ? end.text : undefined);
+  const phrase = start.phrase ?? (start.component === undefined ? end.phrase : undefined);
   return {
-    quality: 'range',
+    kind,
     ...(start.component !== undefined ? { component: start.component } : {}),
     end: endComponent,
-    ...(text !== undefined ? { text } : {}),
-    ...(time !== undefined ? { time } : {}),
+    ...(phrase !== undefined ? { phrase } : {}),
   };
 }
 
 /**
- * Splits a range value back into its two bounds for consumers that still
- * have two slots (the GEDCOM `_PERIOD` extension). A non-range date becomes
- * the start bound; a range with one bound yields only that bound.
+ * Splits a range or period value back into its two bounds for consumers that
+ * still have two slots (the GEDCOM `_PERIOD` extension). A non-range date
+ * becomes the start bound; a value with one bound yields only that bound.
  */
 export function splitDateBounds(date?: DateValue): { start?: DateValue; end?: DateValue } {
   if (date === undefined) {
     return {};
   }
-  if (date.quality !== 'range') {
+  if (date.kind !== 'range' && date.kind !== 'period') {
     return { start: date };
   }
-  // The time belongs to the endpoint that supplies the sortable year: the
-  // start when it has one, otherwise the end. A yearless start must not
-  // steal the end's time.
-  const startCarriesTime =
-    date.component !== undefined && (date.component.year !== undefined || date.end?.year === undefined);
   const start =
     date.component !== undefined
       ? {
-          // A range without an end is open-ended: keep the FROM qualifier
-          // in the start slot so it survives a round trip.
-          quality: date.end === undefined ? ('range' as const) : ('exact' as const),
+          // An open period keeps the FROM qualifier in the start slot so it
+          // survives a round trip.
+          kind: date.end === undefined && date.kind === 'period' ? ('period' as const) : ('exact' as const),
           component: date.component,
-          ...(date.text !== undefined ? { text: date.text } : {}),
-          ...(startCarriesTime && date.time !== undefined ? { time: date.time } : {}),
+          ...(date.phrase !== undefined ? { phrase: date.phrase } : {}),
         }
       : undefined;
   const end =
     date.end !== undefined
       ? {
-          quality: 'exact' as const,
+          kind: 'exact' as const,
           component: date.end,
-          ...(start === undefined && date.text !== undefined ? { text: date.text } : {}),
-          ...(!startCarriesTime && date.time !== undefined ? { time: date.time } : {}),
+          ...(start === undefined && date.phrase !== undefined ? { phrase: date.phrase } : {}),
         }
       : undefined;
-  if (start === undefined && end === undefined && date.text !== undefined) {
-    return { start: { quality: 'unknown', text: date.text } };
+  if (start === undefined && end === undefined && date.phrase !== undefined) {
+    return { start: { kind: 'unknown', phrase: date.phrase } };
   }
   return {
     ...(start !== undefined ? { start } : {}),

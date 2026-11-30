@@ -80,7 +80,7 @@ describe('Phase 2: fact details', () => {
             id: 'F1',
             personId: 'P1',
             tag: 'BIRT',
-            date: { quality: 'exact', component: { year: 1900 } },
+            date: { kind: 'exact', component: { year: 1900 } },
             ages: [{ id: 'A1', years: 0, bound: '<' }],
             participants: [{ id: 'W1', value: 'Dr. Smith', role: 'WITN', position: 0 }],
             flags: ['preferred'],

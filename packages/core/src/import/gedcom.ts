@@ -4,7 +4,6 @@ import type {
   DateFields,
   DateValue as GedcomDateValue,
   ExtensionStructure,
-  GedcomMonth,
   PersonalName,
 } from '@doru/gedcom';
 import type {
@@ -27,6 +26,7 @@ import type {
   PlaceStructure,
   SourceCitation,
   SortDateStructure,
+  TimeValue as GedcomTimeValue,
 } from '@doru/gedcom';
 import { isFamilyRecord, isIndividualRecord, isPlaceRecord } from '@doru/gedcom';
 import type {
@@ -768,7 +768,7 @@ function mapFact(
     tag: base.tag,
     type: base.type,
     value: base.payload === undefined || base.payload === 'Y' ? undefined : String(base.payload),
-    date: mergeDateBounds(mapDate(detail?.date), mapDate(detail?.endDate)),
+    date: mergeDateBounds(mapDate(detail?.date), mapDate(detail?.endDate), 'range'),
     sortDate: mapSortDate(detail?.sortDate),
     placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
     place: mapPlaceText(detail?.place),
@@ -1182,7 +1182,7 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
       primary: association.primary,
       specificType: association.specificType,
       confidence: association.confidence,
-      period: mergeDateBounds(mapDate(association.period?.start), mapDate(association.period?.end)),
+      period: mergeDateBounds(mapDate(association.period?.start), mapDate(association.period?.end), 'period'),
     });
     importCitations(association.citations, 'association', associationId, ctx);
     importNotes(association.notes, 'association', associationId, ctx);
@@ -1254,7 +1254,7 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
         primary: association.primary,
         specificType: association.specificType,
         confidence: association.confidence,
-        period: mergeDateBounds(mapDate(association.period?.start), mapDate(association.period?.end)),
+        period: mergeDateBounds(mapDate(association.period?.start), mapDate(association.period?.end), 'period'),
       };
       ctx.repo.insertAssociation(mapped);
       importCitations(association.citations, 'association', mapped.id, ctx);
@@ -1400,7 +1400,7 @@ interface ImportedRecordTimes {
 
 /** A structured CHANGE_DATE/CREATION_DATE date, or undefined when incomplete. */
 function exactDateToTimestamp(structure: ChangeDate | CreationDate | undefined): number | undefined {
-  return structure === undefined ? undefined : dateValueToTimestamp(mapDateExact(structure.date));
+  return structure === undefined ? undefined : dateValueToTimestamp(mapDateExact(structure.date), structure.date.time);
 }
 
 /**
@@ -1639,15 +1639,19 @@ function isSupportedInstant(timestamp: number): boolean {
   return year >= 0 && year <= 9999;
 }
 
-function dateValueToTimestamp(date: DateValue | undefined, interpreted = false): number | undefined {
-  if (interpreted || date === undefined || date.quality !== 'exact') {
+function dateValueToTimestamp(
+  date: DateValue | undefined,
+  time?: GedcomTimeValue,
+  interpreted = false,
+): number | undefined {
+  if (interpreted || date === undefined || date.kind !== 'exact') {
     return undefined;
   }
   const component = date.component;
   if (
     component === undefined ||
     component.year === undefined ||
-    typeof component.month !== 'number' ||
+    component.month === undefined ||
     component.day === undefined
   ) {
     return undefined;
@@ -1655,15 +1659,19 @@ function dateValueToTimestamp(date: DateValue | undefined, interpreted = false):
   if (component.calendar !== undefined || component.epoch === 'BCE') {
     return undefined;
   }
+  const month = GREGORIAN_MONTH_NUMBERS[component.month];
+  if (month === undefined) {
+    return undefined;
+  }
   return localTimestamp(
     component.year,
-    component.month,
+    month,
     component.day,
-    date.time?.hour ?? 0,
-    date.time?.minute ?? 0,
-    date.time?.second ?? 0,
-    date.time?.utc === true,
-    fractionToMilliseconds(date.time?.fraction),
+    time?.hour ?? 0,
+    time?.minute ?? 0,
+    time?.second ?? 0,
+    time?.utc === true,
+    fractionToMilliseconds(time?.fraction),
   );
 }
 
@@ -1735,7 +1743,7 @@ function importGedcomTodoStructure(
   }
   const times = importedTaskTimes(
     parseTaskTextDate(structure.createdDate) ??
-      dateValueToTimestamp(mapDate(structure.date), structure.date?.interpreted),
+      dateValueToTimestamp(mapDate(structure.date), structure.date?.time, structure.date?.interpreted),
     [],
     structure.extensions,
     ctx.importedAt,
@@ -1747,7 +1755,11 @@ function importGedcomTodoStructure(
     priority: normalizeTaskPriority(structure.priority),
     status: normalizeTaskStatus(structure.status),
     ...times,
-    remindAt: dateValueToTimestamp(mapDate(structure.reminderDate), structure.reminderDate?.interpreted),
+    remindAt: dateValueToTimestamp(
+      mapDate(structure.reminderDate),
+      structure.reminderDate?.time,
+      structure.reminderDate?.interpreted,
+    ),
   };
   ctx.repo.insertTask(mapped);
   importNotes(structure.notes, 'task', mapped.id, ctx);
@@ -1935,36 +1947,50 @@ function importSubmitterLinks(
 // ---------------------------------------------------------------------------
 
 function mapDate(structure: DateStructure | undefined): DateValue | undefined {
-  const value = structure?.value;
-  const phrase = structure?.phrase;
-  if (value === undefined) {
-    return phrase ? { quality: 'unknown', text: phrase } : undefined;
-  }
-  const date = mapDateValue(value);
-  const withTime = structure?.time ? { ...date, time: mapTime(structure.time) } : date;
-  return phrase ? { ...withTime, text: phrase } : withTime;
+  return structure === undefined ? undefined : mapDateStructure(structure.value, structure.phrase);
 }
 
 function mapSortDate(structure: SortDateStructure | undefined): DateValue | undefined {
-  const value = structure?.value;
-  const phrase = structure?.phrase;
+  return structure === undefined ? undefined : mapDateStructure(structure.value, structure.phrase);
+}
+
+/** An empty or whitespace-only PHRASE is not a phrase, just an empty structure. */
+function normalizeDatePhrase(phrase: string | undefined): string | undefined {
+  return phrase !== undefined && phrase.trim() !== '' ? phrase : undefined;
+}
+
+/**
+ * Maps one DATE value and its optional phrase. An empty date — no component,
+ * no end and no phrase — is not a value worth a row and is dropped.
+ */
+function mapDateStructure(value: GedcomDateValue | undefined, phrase: string | undefined): DateValue | undefined {
+  const text = normalizeDatePhrase(phrase);
   if (value === undefined) {
-    return phrase ? { quality: 'unknown', text: phrase } : undefined;
+    return text !== undefined ? { kind: 'unknown', phrase: text } : undefined;
   }
   const date = mapDateValue(value);
-  const withTime = structure?.time ? { ...date, time: mapTime(structure.time) } : date;
-  return phrase ? { ...withTime, text: phrase } : withTime;
+  if (date.component === undefined && date.end === undefined && text === undefined) {
+    return undefined;
+  }
+  return text !== undefined ? { ...date, phrase: text } : date;
 }
 
 function mapDatePeriod(structure: DatePeriodStructure | undefined): DateValue | undefined {
   const value = structure?.value;
+  const phrase = normalizeDatePhrase(structure?.phrase);
   if (value === undefined) {
-    return structure?.phrase ? { quality: 'unknown', text: structure.phrase } : undefined;
+    return phrase !== undefined ? { kind: 'unknown', phrase } : undefined;
+  }
+  const component = value.from ? mapDateFields(value.from) : undefined;
+  const end = value.to ? mapDateFields(value.to) : undefined;
+  if (component === undefined && end === undefined) {
+    return phrase !== undefined ? { kind: 'unknown', phrase } : undefined;
   }
   return {
-    quality: 'range',
-    component: value.from ? mapDateFields(value.from) : undefined,
-    end: value.to ? mapDateFields(value.to) : undefined,
+    kind: 'period',
+    ...(component !== undefined ? { component } : {}),
+    ...(end !== undefined ? { end } : {}),
+    ...(phrase !== undefined ? { phrase } : {}),
   };
 }
 
@@ -1978,38 +2004,31 @@ function mapDateExact(structure: DateExactStructure | undefined): DateValue | un
     ...(structure.value.day !== undefined ? { day: structure.value.day } : {}),
     ...(structure.value.epoch !== undefined ? { epoch: structure.value.epoch } : {}),
   };
-  const date: DateValue = { quality: 'exact', component: mapDateFields(fields) };
-  return structure.time ? { ...date, time: mapTime(structure.time) } : date;
-}
-
-function mapTime(time: {
-  hour: number;
-  minute: number;
-  second?: number;
-  fraction?: string;
-  utc?: true;
-}): DateValue['time'] {
-  return { hour: time.hour, minute: time.minute, second: time.second, fraction: time.fraction, utc: time.utc };
+  const component = mapDateFields(fields);
+  return component === undefined ? undefined : { kind: 'exact', component };
 }
 
 function mapDateValue(value: GedcomDateValue): DateValue {
   switch (value.kind) {
     case 'date':
-      return { quality: 'exact', component: mapDateFields(value) };
+      return { kind: 'exact', component: mapDateFields(value) };
     case 'range':
-      return { quality: 'range', component: mapDateFields(value.start), end: mapDateFields(value.end) };
+      return { kind: 'range', component: mapDateFields(value.start), end: mapDateFields(value.end) };
     case 'bound':
-      return { quality: value.modifier === 'BEF' ? 'before' : 'after', component: mapDateFields(value.date) };
+      return { kind: value.modifier === 'BEF' ? 'before' : 'after', component: mapDateFields(value.date) };
     case 'approx':
-      return { quality: 'about', modifier: value.modifier, component: mapDateFields(value.date) };
+      return {
+        kind: value.modifier === 'ABT' ? 'about' : value.modifier === 'CAL' ? 'calculated' : 'estimated',
+        component: mapDateFields(value.date),
+      };
     case 'period':
       return {
-        quality: 'range',
+        kind: 'period',
         component: value.from ? mapDateFields(value.from) : undefined,
         end: value.to ? mapDateFields(value.to) : undefined,
       };
     case 'unknown':
-      return { quality: 'unknown' };
+      return { kind: 'unknown' };
   }
 }
 
@@ -2017,7 +2036,7 @@ function mapDateFields(fields: DateFields): DateComponent | undefined {
   const component: DateComponent = {
     calendar: fields.calendar ? mapCalendar(fields.calendar) : undefined,
     year: fields.year,
-    month: mapMonth(fields.month, fields.calendar),
+    month: fields.month,
     day: fields.day,
     epoch: fields.epoch === 'BCE' ? 'BCE' : undefined,
   };
@@ -2060,20 +2079,6 @@ const GREGORIAN_MONTH_NUMBERS: Record<string, number> = {
   NOV: 11,
   DEC: 12,
 };
-
-/**
- * Gregorian/Julian months become the numbers the editor understands; the
- * other calendars keep their native month codes until the UI learns them.
- */
-function mapMonth(month: GedcomMonth | undefined, calendar: Calendar | undefined): number | string | undefined {
-  if (month === undefined) {
-    return undefined;
-  }
-  if (calendar === undefined || calendar === 'GREGORIAN' || calendar === 'JULIAN') {
-    return GREGORIAN_MONTH_NUMBERS[month] ?? month;
-  }
-  return month;
-}
 
 function mapPlaceText(place: PlaceStructure | undefined): string | undefined {
   if (!place || place.payload.length === 0) {

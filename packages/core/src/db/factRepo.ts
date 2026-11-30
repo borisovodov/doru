@@ -633,8 +633,6 @@ interface DateSortKey {
   month: number;
   day: number;
   bound: number;
-  seconds: number;
-  fraction: string;
 }
 
 const GREGORIAN_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -708,9 +706,7 @@ function compareFactDates(left: FactRecord, right: FactRecord): number {
     leftKey.year - rightKey.year ||
     leftKey.month - rightKey.month ||
     leftKey.day - rightKey.day ||
-    leftKey.bound - rightKey.bound ||
-    leftKey.seconds - rightKey.seconds ||
-    compareFraction(leftKey.fraction, rightKey.fraction)
+    leftKey.bound - rightKey.bound
   );
 }
 
@@ -742,29 +738,25 @@ function dateSortKey(date: DateValue | undefined, hint = false): DateSortKey | u
     return undefined;
   }
   let day = component.day ?? 1;
-  const bound = date.quality === 'before' ? 0 : date.quality === 'after' ? 2 : 1;
-  if (date.quality === 'after' && component.month === undefined) {
+  const bound = date.kind === 'before' ? 0 : date.kind === 'after' ? 2 : 1;
+  if (date.kind === 'after' && component.month === undefined) {
     const boundary = yearEndBoundary(component.calendar, component.year);
     month = boundary.month;
     day = boundary.day;
-  } else if (date.quality === 'after' && component.day === undefined) {
-    day = typeof component.month === 'number' ? daysInMonth(year, month, component.calendar) : 30;
+  } else if (date.kind === 'after' && component.day === undefined) {
+    const gregorian = component.calendar === undefined || component.calendar === 'julian';
+    day = gregorian ? daysInMonth(year, month, component.calendar) : 30;
   }
-  const time = date.time;
-  const seconds = time === undefined ? 0 : time.hour * 3600 + time.minute * 60 + (time.second ?? 0);
-  return { year, month, day, bound, seconds, fraction: time?.fraction ?? '' };
+  return { year, month, day, bound };
 }
 
 /** Month codes are calendar-specific; unknown extension calendars stay opaque. */
 function monthPosition(
   calendar: string | undefined,
   year: number,
-  month: number | string | undefined,
+  month: string | undefined,
   hint: boolean,
 ): number | undefined {
-  if (typeof month === 'number') {
-    return month;
-  }
   if (month === undefined) {
     return 1;
   }
@@ -799,13 +791,6 @@ function yearEndBoundary(calendar: string | undefined, year: number): { month: n
     return { month: hebrewIsLeap(year) ? 13 : 12, day: 30 };
   }
   return { month: 12, day: 31 };
-}
-
-function compareFraction(left: string, right: string): number {
-  const width = Math.max(left.length, right.length);
-  const leftPadded = left.padEnd(width, '0');
-  const rightPadded = right.padEnd(width, '0');
-  return leftPadded < rightPadded ? -1 : leftPadded > rightPadded ? 1 : 0;
 }
 
 function daysInMonth(year: number, month: number, calendar: string | undefined): number {

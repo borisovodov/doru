@@ -1,6 +1,6 @@
 import type {
   DateComponent,
-  DateQuality,
+  DateKind,
   DateValue,
   FactRecord,
   NamePart,
@@ -8,35 +8,30 @@ import type {
   PersonName,
   PersonRecord,
   Sex,
-  TimeValue,
 } from '@doru/core';
 import { factOf } from '@doru/core/model';
 import { formatDate } from '../format/format';
 
+const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
 export interface DateDraft {
   year: string;
+  /** The canonical GEDCOM month code (JAN…DEC, VEND…FRUC, TSH…ELL, …). */
   month: string;
   day: string;
   endYear: string;
   endMonth: string;
   endDay: string;
-  text: string;
-  quality: DateQuality;
+  /** The date as written, when the structured fields cannot express it. */
+  phrase: string;
+  kind: DateKind;
   place: string;
-  /** The about-date refinement (ABT/CAL/EST); '' = none. */
-  modifier: string;
   /** The main component's calendar; '' = Gregorian. */
   calendar: string;
   /** The main component's era; 'BCE' or ''. */
   epoch: string;
   endCalendar: string;
   endEpoch: string;
-  /** The time of day, as typed; empty strings mean absent. */
-  timeHour: string;
-  timeMinute: string;
-  timeSecond: string;
-  timeFraction: string;
-  timeUtc: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,19 +132,13 @@ export function emptyDate(): DateDraft {
     endYear: '',
     endMonth: '',
     endDay: '',
-    text: '',
-    quality: 'exact',
+    phrase: '',
+    kind: 'exact',
     place: '',
-    modifier: '',
     calendar: '',
     epoch: '',
     endCalendar: '',
     endEpoch: '',
-    timeHour: '',
-    timeMinute: '',
-    timeSecond: '',
-    timeFraction: '',
-    timeUtc: false,
   };
 }
 
@@ -162,18 +151,12 @@ export function dateDraftBlank(date: DateDraft): boolean {
     date.endYear === '' &&
     date.endMonth === '' &&
     date.endDay === '' &&
-    date.text.trim() === '' &&
+    date.phrase.trim() === '' &&
     date.place.trim() === '' &&
     date.calendar === '' &&
     date.epoch === '' &&
     date.endCalendar === '' &&
-    date.endEpoch === '' &&
-    date.modifier === '' &&
-    date.timeHour === '' &&
-    date.timeMinute === '' &&
-    date.timeSecond === '' &&
-    date.timeFraction.trim() === '' &&
-    !date.timeUtc
+    date.endEpoch === ''
   );
 }
 
@@ -345,8 +328,8 @@ export function draftSpan(draft: PersonDraft): string {
     deathYear !== undefined &&
     birth?.component?.epoch === undefined &&
     death?.component?.epoch === undefined &&
-    birth?.text === undefined &&
-    death?.text === undefined
+    birth?.phrase === undefined &&
+    death?.phrase === undefined
   ) {
     const age = deathYear - birthYear;
     if (age >= 0 && age < 130) {
@@ -378,24 +361,18 @@ export function newPersonDraft(defaultName = ''): PersonDraft {
 export function toDateDraft(date: DateValue | undefined, place = ''): DateDraft {
   return {
     year: date?.component?.year !== undefined ? String(date.component.year) : '',
-    month: date?.component?.month !== undefined ? String(date.component.month) : '',
+    month: date?.component?.month ?? '',
     day: date?.component?.day !== undefined ? String(date.component.day) : '',
     endYear: date?.end?.year !== undefined ? String(date.end.year) : '',
-    endMonth: date?.end?.month !== undefined ? String(date.end.month) : '',
+    endMonth: date?.end?.month ?? '',
     endDay: date?.end?.day !== undefined ? String(date.end.day) : '',
-    text: date?.text ?? '',
-    quality: date?.quality ?? 'exact',
+    phrase: date?.phrase ?? '',
+    kind: date?.kind ?? 'exact',
     place,
-    modifier: date?.modifier ?? '',
     calendar: date?.component?.calendar ?? '',
     epoch: date?.component?.epoch ?? '',
     endCalendar: date?.end?.calendar ?? '',
     endEpoch: date?.end?.epoch ?? '',
-    timeHour: date?.time?.hour !== undefined ? String(date.time.hour) : '',
-    timeMinute: date?.time?.minute !== undefined ? String(date.time.minute) : '',
-    timeSecond: date?.time?.second !== undefined ? String(date.time.second) : '',
-    timeFraction: date?.time?.fraction ?? '',
-    timeUtc: date?.time?.utc === true,
   };
 }
 
@@ -407,46 +384,17 @@ export function fromDateDraft(draft: DateDraft, stored?: DateValue): DateValue |
 function dateValueFromDraft(draft: DateDraft): DateValue | undefined {
   const component = componentOf(draft.year, draft.month, draft.day, draft.calendar, draft.epoch);
   const end = componentOf(draft.endYear, draft.endMonth, draft.endDay, draft.endCalendar, draft.endEpoch);
-  const text = draft.text.trim() || undefined;
-  const time = timeOf(draft.timeHour, draft.timeMinute, draft.timeSecond, draft.timeFraction, draft.timeUtc);
-  if (!component && !end && !text && !time) {
+  const phrase = draft.phrase.trim() || undefined;
+  const withEnd = draft.kind === 'range' || draft.kind === 'period';
+  const usedEnd = withEnd ? end : undefined;
+  if (!component && !usedEnd && !phrase) {
     return undefined;
   }
-  const modifier = draft.modifier !== '' ? { modifier: draft.modifier as 'ABT' | 'CAL' | 'EST' } : {};
-  if (draft.quality === 'range') {
-    return {
-      quality: 'range',
-      ...(component !== undefined ? { component } : {}),
-      ...(end !== undefined ? { end } : {}),
-      ...(text !== undefined ? { text } : {}),
-      ...(time !== undefined ? { time } : {}),
-      ...modifier,
-    };
-  }
   return {
-    quality: draft.quality,
+    kind: draft.kind,
     ...(component !== undefined ? { component } : {}),
-    ...(text !== undefined ? { text } : {}),
-    ...modifier,
-    ...(time !== undefined ? { time } : {}),
-  };
-}
-
-/** The time of day from the typed fields; absent when nothing is typed. */
-function timeOf(hour: string, minute: string, second: string, fraction: string, utc: boolean): TimeValue | undefined {
-  const h = parseInt(hour, 10);
-  const m = parseInt(minute, 10);
-  const s = parseInt(second, 10);
-  const f = fraction.trim() || undefined;
-  if (Number.isNaN(h) && Number.isNaN(m) && Number.isNaN(s) && f === undefined) {
-    return undefined;
-  }
-  return {
-    hour: Number.isNaN(h) ? 0 : h,
-    minute: Number.isNaN(m) ? 0 : m,
-    ...(!Number.isNaN(s) ? { second: s } : {}),
-    ...(f !== undefined ? { fraction: f } : {}),
-    ...(utc ? { utc: true } : {}),
+    ...(usedEnd !== undefined ? { end: usedEnd } : {}),
+    ...(phrase !== undefined ? { phrase } : {}),
   };
 }
 
@@ -826,8 +774,7 @@ function factFromDraft(
 
 /**
  * Rebuilds a date from the draft, carrying over the date row id
- * (citations may target it). The editor now expresses every other date
- * field, including the fractional part of the time of day.
+ * (citations may target it). The editor expresses every other date field.
  */
 export function rebaseDate(next: DateValue | undefined, stored: DateValue | undefined): DateValue | undefined {
   if (next === undefined || stored === undefined) {
@@ -848,19 +795,13 @@ export function dateDraftsEqual(a: DateDraft, b: DateDraft): boolean {
     a.endYear === b.endYear &&
     a.endMonth === b.endMonth &&
     a.endDay === b.endDay &&
-    a.text === b.text &&
-    a.quality === b.quality &&
+    a.phrase === b.phrase &&
+    a.kind === b.kind &&
     a.place === b.place &&
-    a.modifier === b.modifier &&
     a.calendar === b.calendar &&
     a.epoch === b.epoch &&
     a.endCalendar === b.endCalendar &&
-    a.endEpoch === b.endEpoch &&
-    a.timeHour === b.timeHour &&
-    a.timeMinute === b.timeMinute &&
-    a.timeSecond === b.timeSecond &&
-    a.timeFraction === b.timeFraction &&
-    a.timeUtc === b.timeUtc
+    a.endEpoch === b.endEpoch
   );
 }
 
@@ -876,11 +817,16 @@ function componentOf(
   epoch: string,
 ): DateComponent | undefined {
   const y = year !== '' ? Number(year) : undefined;
-  const numeric = month !== '' ? Number(month) : undefined;
-  // Non-Gregorian month codes (e.g. 'VEND', 'TSH') round-trip as strings:
-  // the number inputs cannot produce them, so a non-numeric value is kept
-  // as the calendar's own month code.
-  const m = numeric !== undefined && !Number.isNaN(numeric) ? numeric : month || undefined;
+  // Month codes are canonical GEDCOM tags. A numeric Gregorian/Julian month
+  // (an old draft or a typed number) becomes its code; other calendars keep
+  // the code as typed.
+  const rawMonth = month.trim().toUpperCase();
+  const m =
+    rawMonth === ''
+      ? undefined
+      : (calendar === '' || calendar === 'julian') && /^\d+$/.test(rawMonth)
+        ? (MONTH_CODES[Number(rawMonth) - 1] ?? rawMonth)
+        : rawMonth;
   const d = day !== '' ? Number(day) : undefined;
   if (y === undefined && m === undefined && d === undefined && calendar === '' && epoch === '') {
     return undefined;

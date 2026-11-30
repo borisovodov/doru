@@ -42,7 +42,7 @@ test('full workflow through the desktop APIs and UI sections', async () => {
         id: 'E2EEV1',
         personId: 'E2E1',
         tag: 'BURI',
-        date: { quality: 'exact', component: { year: 2000 } },
+        date: { kind: 'exact', component: { year: 2000 } },
         place: 'Testville',
       });
       const events = await window.doru.getFacts(project, 'E2E1');

@@ -188,7 +188,7 @@ export function PersonEditor({
   const span = draftSpan(draft);
   const savedPerson = persons.find((person) => person.id === draft.id);
   const savedNameIds = new Set(savedPerson ? collectNameIds(savedPerson.names) : []);
-  const deceased = draft.deathStatus === 'dead' || draft.death.year !== '' || draft.death.text.trim() !== '';
+  const deceased = draft.deathStatus === 'dead' || draft.death.year !== '' || draft.death.phrase.trim() !== '';
   const SexIcon = draft.sex === 'M' ? Mars : draft.sex === 'F' ? Venus : draft.sex === 'X' ? UserRound : HelpCircle;
   const sexTitle =
     draft.sex === 'M'

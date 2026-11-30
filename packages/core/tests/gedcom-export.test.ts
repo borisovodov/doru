@@ -195,10 +195,10 @@ describe('buildGedcomDataset', () => {
             id: 'B1',
             personId: 'P1',
             tag: 'BIRT',
-            date: { quality: 'exact', component: { year: 1923, month: 3, day: 12 } },
+            date: { kind: 'exact', component: { year: 1923, month: 'MAR', day: 12 } },
             place: 'Moscow, Russia',
           },
-          { id: 'D1', personId: 'P1', tag: 'DEAT', date: { quality: 'after', component: { year: 1990 } } },
+          { id: 'D1', personId: 'P1', tag: 'DEAT', date: { kind: 'after', component: { year: 1990 } } },
           { id: 'O1', personId: 'P1', tag: 'OCCU', value: 'Engineer' },
           { id: 'X1', personId: 'P1', tag: '_MILT', value: '2nd regiment' },
         ],
@@ -236,13 +236,13 @@ describe('buildGedcomDataset', () => {
         );
         expect(ivan?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
           id: expect.any(String),
-          quality: 'exact',
-          component: { year: 1923, month: 3, day: 12 },
+          kind: 'exact',
+          component: { year: 1923, month: 'MAR', day: 12 },
         });
         expect(ivan?.facts.find((fact) => fact.tag === 'BIRT')?.place).toBe('Moscow, Russia');
         expect(ivan?.facts.find((fact) => fact.tag === 'DEAT')?.date).toEqual({
           id: expect.any(String),
-          quality: 'after',
+          kind: 'after',
           component: { year: 1990 },
         });
         expect(ivan?.facts.find((fact) => fact.tag === 'OCCU')?.value).toBe('Engineer');
@@ -348,25 +348,25 @@ describe('buildGedcomDataset', () => {
           id: 'J1',
           personId: 'P1',
           tag: 'BIRT',
-          date: { quality: 'exact', component: { calendar: 'julian', year: 1826, month: 1, day: 3 } },
+          date: { kind: 'exact', component: { calendar: 'julian', year: 1826, month: 'JAN', day: 3 } },
         },
         {
           id: 'A1',
           personId: 'P1',
           tag: 'CHR',
-          date: { quality: 'about', modifier: 'CAL', component: { year: 1826 } },
+          date: { kind: 'calculated', component: { year: 1826 } },
         },
         {
           id: 'R1',
           personId: 'P1',
           tag: 'RESI',
-          date: { quality: 'range', component: { year: 1900 }, end: { year: 1905 } },
+          date: { kind: 'range', component: { year: 1900 }, end: { year: 1905 } },
         },
         {
           id: 'T1',
           personId: 'P1',
           tag: 'BURI',
-          date: { quality: 'unknown', text: 'after the war' },
+          date: { kind: 'unknown', phrase: 'after the war' },
         },
       ];
       repo.insertPerson({ id: 'P1', names: [{ id: 'N1', given: 'A' }], sex: 'U', facts });
@@ -387,29 +387,65 @@ describe('buildGedcomDataset', () => {
         const person = target.repo.listAllPersons()[0];
         expect(person?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
           id: expect.any(String),
-          quality: 'exact',
-          component: { calendar: 'julian', year: 1826, month: 1, day: 3 },
+          kind: 'exact',
+          component: { calendar: 'julian', year: 1826, month: 'JAN', day: 3 },
         });
         expect(person?.facts.find((fact) => fact.tag === 'CHR')?.date).toEqual({
           id: expect.any(String),
-          quality: 'about',
-          modifier: 'CAL',
+          kind: 'calculated',
           component: { year: 1826 },
         });
         expect(person?.facts.find((fact) => fact.tag === 'RESI')?.date).toEqual({
           id: expect.any(String),
-          quality: 'range',
+          kind: 'range',
           component: { year: 1900 },
           end: { year: 1905 },
         });
         expect(person?.facts.find((fact) => fact.tag === 'BURI')?.date).toEqual({
           id: expect.any(String),
-          quality: 'unknown',
-          text: 'after the war',
+          kind: 'unknown',
+          phrase: 'after the war',
         });
       } finally {
         cleanupRepo(target);
       }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('omits a non-Gregorian source publication date from PUBL.DATE', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertSource({
+        id: 'S1',
+        title: 'Book',
+        publication: 'Archive',
+        publicationDate: {
+          kind: 'exact',
+          component: { calendar: 'hebrew', year: 5780, month: 'TSH', day: 1 },
+        },
+      });
+
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).toContain('1 PUBL Archive');
+      expect(serialized.value).not.toContain('2 DATE 1 TSH 5780');
+      expect(serialized.value).not.toMatch(/2 DATE .*TSH/);
+
+      const parsed = parse(new TextEncoder().encode(serialized.value));
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok || parsed.value.kind !== 'dataset') {
+        return;
+      }
+      const source = parsed.value.dataset.records.find(
+        (record): record is import('@doru/gedcom').SourceRecord => record.tag === 'SOUR',
+      );
+      expect(source).toMatchObject({ tag: 'SOUR', publication: 'Archive' });
+      expect(source?.publicationDetails?.date).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

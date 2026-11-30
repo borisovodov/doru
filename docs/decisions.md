@@ -236,9 +236,27 @@ A date is a value row in `date`, not a child row with a polymorphic owner.
 Each owner row has one column per date slot (`fact.date_id`,
 `association.period_date_id`, …) pointing at the value with
 `ON DELETE RESTRICT`. The column name is the role; there is no
-`owner_type`/`role` vocabulary. A period is one `range` value: the import
-layer folds two-slot wire dates (`_DATE2`, `_PERIOD`) into it, and export
-splits them back where the target format needs two slots.
+`owner_type`/`role` vocabulary.
+
+`date.kind` names the GEDCOM date production in one discriminator:
+`exact`, `about`, `calculated`, `estimated`, `before`, `after`, `range`,
+`period`, or `unknown`. `range` is `BET … AND …`; `period` is `FROM …`,
+`TO …` or `FROM … TO …`. The import layer folds two-slot wire dates
+(`_DATE2`, `_PERIOD`) into those values, and export splits them back where
+the target format needs two slots. A two-slot fold without a year on one
+side keeps only the exportable bound.
+
+`date.month` is always the canonical GEDCOM month code for the calendar
+(`JAN`…`DEC`, `VEND`…`FRUC`, `COMP`, `TSH`…`ELL`, or an extension code).
+Numbers would be ambiguous: a Hebrew month shifts position in a leap year,
+the French Republican calendar has a thirteenth pseudo-month, and extension
+calendars name their months freely. The cost is a text column and a code
+lookup in the editor; the benefit is that no calendar is second class.
+
+`date.phrase` is the free-text form of the date: a GEDCOM 7 `PHRASE`, the
+5.5.1 phrase or interpreted date, a dual year, or the raw payload when the
+date cannot be parsed. A date with no component, no end bound and no phrase
+is not stored at all, so the table carries no empty rows.
 
 This gives the schema real foreign keys and makes a fact's dates visible on
 the fact row. The trade-off is that SQLite cannot express "exactly one owner"
@@ -253,6 +271,25 @@ citations). The update path writes surviving slots first, updates the owner,
 then releases the old ids; aggregate updates reserve every old date id for
 the whole operation so a copy into another slot gets a fresh id. Tests assert
 that no date rows are left orphaned.
+
+## Time of day is not stored
+
+The `date` table stores no time of day. GEDCOM `TIME` is still parsed by
+`@doru/gedcom`, and `CHAN`/`CREA` clock times feed the record
+`created_at`/`updated_at` instants. A `TIME` attached to a genealogical
+date is dropped on import: a `.doru` file cannot represent an event time,
+and an event time entered as free text belongs in `date.phrase`.
+
+## Source coverage events are not stored
+
+`SOUR.DATA.EVEN` (GEDCOM 5.5.1 and 7.0) lists the event types a source
+covers, with an optional date period and place. Dóru does not model source
+coverage: the `source_data_event` table was removed with the source and
+citation simplification, and the parser's typed `DATA.EVEN` structures are
+dropped on import. A source keeps its publication date (`PUBL.DATE`, the
+Ancestry extension, the only source date the model stores), its text and
+its repository links. Re-adding coverage needs a deliberate schema and UI
+decision, not just an import mapping.
 
 ## Task times are Unix instants
 

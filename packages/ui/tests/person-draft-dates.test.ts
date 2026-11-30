@@ -53,19 +53,13 @@ describe('emptyDate', () => {
       endYear: '',
       endMonth: '',
       endDay: '',
-      text: '',
-      quality: 'exact',
+      phrase: '',
+      kind: 'exact',
       place: '',
-      modifier: '',
       calendar: '',
       epoch: '',
       endCalendar: '',
       endEpoch: '',
-      timeHour: '',
-      timeMinute: '',
-      timeSecond: '',
-      timeFraction: '',
-      timeUtc: false,
     });
   });
 });
@@ -79,14 +73,12 @@ describe('dateDraftBlank', () => {
     expect(dateDraftBlank(dateDraft({ year: '1923' }))).toBe(false);
   });
 
-  it('keeps BCE, calendar, modifier and time flags', () => {
+  it('keeps BCE, calendar and phrase values', () => {
     expect(dateDraftBlank(dateDraft({ epoch: 'BCE' }))).toBe(false);
     expect(dateDraftBlank(dateDraft({ endEpoch: 'BCE' }))).toBe(false);
     expect(dateDraftBlank(dateDraft({ calendar: 'julian' }))).toBe(false);
     expect(dateDraftBlank(dateDraft({ endCalendar: 'hebrew' }))).toBe(false);
-    expect(dateDraftBlank(dateDraft({ modifier: 'ABT' }))).toBe(false);
-    expect(dateDraftBlank(dateDraft({ timeUtc: true }))).toBe(false);
-    expect(dateDraftBlank(dateDraft({ timeHour: '12' }))).toBe(false);
+    expect(dateDraftBlank(dateDraft({ phrase: 'summer' }))).toBe(false);
   });
 });
 
@@ -211,10 +203,10 @@ describe('draftSpan', () => {
 
   it('appends the age for approximate dates but not for text dates', () => {
     expect(
-      draftSpan(draft({ birth: dateDraft({ year: '1923', quality: 'about' }), death: dateDraft({ year: '1990' }) })),
+      draftSpan(draft({ birth: dateDraft({ year: '1923', kind: 'about' }), death: dateDraft({ year: '1990' }) })),
     ).toBe('~1923 – 1990 (67)');
     expect(
-      draftSpan(draft({ birth: dateDraft({ year: '1923' }), death: dateDraft({ year: '1990', text: 'summer' }) })),
+      draftSpan(draft({ birth: dateDraft({ year: '1923' }), death: dateDraft({ year: '1990', phrase: 'summer' }) })),
     ).toBe('1923 – 1990 summer');
   });
 });
@@ -231,97 +223,56 @@ describe('newPersonDraft', () => {
 });
 
 describe('date refinements', () => {
-  it('round-trips the modifier, calendar, era and time', () => {
+  it('round-trips the kind, calendar and era', () => {
     const date = toDateDraft({
-      quality: 'about',
-      modifier: 'EST',
+      kind: 'estimated',
       component: { calendar: 'hebrew', year: 5780, epoch: 'BCE' },
-      time: { hour: 9, minute: 30, second: 5, utc: true },
     });
-    expect(date.modifier).toBe('EST');
+    expect(date.kind).toBe('estimated');
     expect(date.calendar).toBe('hebrew');
     expect(date.epoch).toBe('BCE');
-    expect(date.timeHour).toBe('9');
     expect(fromDateDraft(date)).toEqual({
-      quality: 'about',
-      modifier: 'EST',
+      kind: 'estimated',
       component: { calendar: 'hebrew', year: 5780, epoch: 'BCE' },
-      time: { hour: 9, minute: 30, second: 5, utc: true },
     });
   });
 
   it('keeps non-Gregorian month codes through the round trip', () => {
     const date = toDateDraft({
-      quality: 'exact',
+      kind: 'exact',
       component: { calendar: 'french_republican', year: 12, month: 'VEND' },
     });
     expect(date.month).toBe('VEND');
     expect(fromDateDraft(date)?.component).toEqual({ calendar: 'french_republican', year: 12, month: 'VEND' });
   });
 
-  it('defaults missing time parts to zero and keeps the UTC flag', () => {
-    expect(fromDateDraft(dateDraft({ timeHour: '9' }))?.time).toEqual({ hour: 9, minute: 0 });
-    expect(fromDateDraft(dateDraft({ timeHour: '9', timeMinute: '5', timeUtc: true }))?.time).toEqual({
-      hour: 9,
-      minute: 5,
-      utc: true,
-    });
+  it('writes every kind as-is', () => {
+    for (const kind of ['exact', 'about', 'calculated', 'estimated', 'before', 'after', 'unknown'] as const) {
+      expect(fromDateDraft(dateDraft({ kind, year: '1900' }))).toEqual({
+        kind,
+        component: { year: 1900 },
+      });
+    }
   });
 
-  it('writes a time-only date without a component', () => {
-    expect(fromDateDraft(dateDraft({ timeHour: '9', timeMinute: '30' }))).toEqual({
-      quality: 'exact',
-      time: { hour: 9, minute: 30 },
-    });
-  });
-
-  it('carries the modifier for every non-range date', () => {
-    expect(fromDateDraft(dateDraft({ quality: 'about', year: '1900', modifier: 'CAL' }))).toEqual({
-      quality: 'about',
-      modifier: 'CAL',
-      component: { year: 1900 },
-    });
-    expect(fromDateDraft(dateDraft({ quality: 'exact', year: '1900', modifier: 'CAL' }))).toEqual({
-      quality: 'exact',
-      modifier: 'CAL',
-      component: { year: 1900 },
-    });
-    expect(fromDateDraft(dateDraft({ quality: 'range', year: '1900', endYear: '1910', modifier: 'CAL' }))).toEqual({
-      quality: 'range',
-      modifier: 'CAL',
-      component: { year: 1900 },
-      end: { year: 1910 },
-    });
-  });
-
-  it('writes the fractional seconds from the draft', () => {
-    expect(fromDateDraft(dateDraft({ timeHour: '9', timeMinute: '0', timeFraction: '5' }))?.time).toEqual({
-      hour: 9,
-      minute: 0,
-      fraction: '5',
-    });
-  });
-
-  it('carries the date row id through rebaseDate and keeps the draft time verbatim', () => {
+  it('carries the date row id through rebaseDate', () => {
     const stored = {
       id: 'D1',
-      quality: 'exact' as const,
+      kind: 'exact' as const,
       component: { year: 1900 },
-      time: { hour: 12, minute: 0, fraction: '5' },
     };
-    const next = { quality: 'exact' as const, component: { year: 1901 }, time: { hour: 9, minute: 0 } };
+    const next = { kind: 'exact' as const, component: { year: 1901 } };
     expect(rebaseDate(next, stored)).toEqual({
       id: 'D1',
-      quality: 'exact',
+      kind: 'exact',
       component: { year: 1901 },
-      time: { hour: 9, minute: 0 },
     });
   });
 
   it('returns the next date when nothing is stored', () => {
-    const next = { quality: 'exact' as const, component: { year: 1901 } };
+    const next = { kind: 'exact' as const, component: { year: 1901 } };
     expect(rebaseDate(next, undefined)).toBe(next);
-    expect(rebaseDate(undefined, { quality: 'exact', component: { year: 1900 } })).toBeUndefined();
+    expect(rebaseDate(undefined, { kind: 'exact', component: { year: 1900 } })).toBeUndefined();
   });
 });
 
@@ -334,21 +285,21 @@ describe('toDateDraft', () => {
   it('copies every date field', () => {
     expect(
       toDateDraft({
-        quality: 'range',
-        component: { year: 1920, month: 3, day: 4 },
-        end: { year: 1930, month: 5, day: 6 },
-        text: 'winter',
+        kind: 'range',
+        component: { year: 1920, month: 'MAR', day: 4 },
+        end: { year: 1930, month: 'MAY', day: 6 },
+        phrase: 'winter',
       }),
     ).toEqual({
       ...emptyDate(),
       year: '1920',
-      month: '3',
+      month: 'MAR',
       day: '4',
       endYear: '1930',
-      endMonth: '5',
+      endMonth: 'MAY',
       endDay: '6',
-      text: 'winter',
-      quality: 'range',
+      phrase: 'winter',
+      kind: 'range',
     });
   });
 });
@@ -356,39 +307,51 @@ describe('toDateDraft', () => {
 describe('fromDateDraft', () => {
   it('returns undefined for an empty draft', () => {
     expect(fromDateDraft(emptyDate())).toBeUndefined();
-    expect(fromDateDraft(dateDraft({ text: '   ' }))).toBeUndefined();
+    expect(fromDateDraft(dateDraft({ phrase: '   ' }))).toBeUndefined();
   });
 
-  it('parses the component fields', () => {
+  it('parses the component fields and normalizes a numeric Gregorian month', () => {
     expect(fromDateDraft(dateDraft({ year: '1923', month: '6', day: '1' }))).toEqual({
-      quality: 'exact',
-      component: { year: 1923, month: 6, day: 1 },
-      text: undefined,
+      kind: 'exact',
+      component: { year: 1923, month: 'JUN', day: 1 },
     });
   });
 
   it('keeps a range with its end', () => {
-    expect(fromDateDraft(dateDraft({ quality: 'range', year: '1920', endYear: '1930' }))).toEqual({
-      quality: 'range',
+    expect(fromDateDraft(dateDraft({ kind: 'range', year: '1920', endYear: '1930' }))).toEqual({
+      kind: 'range',
       component: { year: 1920 },
       end: { year: 1930 },
-      text: undefined,
+    });
+  });
+
+  it('keeps a period with its open end', () => {
+    expect(fromDateDraft(dateDraft({ kind: 'period', year: '1920' }))).toEqual({
+      kind: 'period',
+      component: { year: 1920 },
     });
   });
 
   it('keeps non-numeric month codes as strings', () => {
     expect(fromDateDraft(dateDraft({ year: '1650', month: 'VEND' }))).toEqual({
-      quality: 'exact',
+      kind: 'exact',
       component: { year: 1650, month: 'VEND' },
-      text: undefined,
     });
   });
 
-  it('round-trips a text-only date', () => {
-    expect(fromDateDraft(dateDraft({ text: 'winter' }))).toEqual({
-      quality: 'exact',
-      component: undefined,
-      text: 'winter',
+  it('round-trips a phrase-only date', () => {
+    expect(fromDateDraft(dateDraft({ phrase: 'winter' }))).toEqual({
+      kind: 'exact',
+      phrase: 'winter',
+    });
+  });
+
+  it('drops hidden end fields when the kind does not use them', () => {
+    expect(fromDateDraft(dateDraft({ endYear: '1900' }))).toBeUndefined();
+    expect(fromDateDraft(dateDraft({ kind: 'unknown', endYear: '1900' }))).toBeUndefined();
+    expect(fromDateDraft(dateDraft({ kind: 'range', endYear: '1900' }))).toEqual({
+      kind: 'range',
+      end: { year: 1900 },
     });
   });
 });

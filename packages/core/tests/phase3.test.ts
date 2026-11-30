@@ -26,7 +26,7 @@ describe('Phase 3: relations', () => {
         otherPersonId: 'P2',
         role: 'GODP',
         relationship: 'godparent',
-        period: { quality: 'range', component: { year: 1900 }, end: { year: 1905 } },
+        period: { kind: 'range', component: { year: 1900 }, end: { year: 1905 } },
       });
       expect(repo.listAssociationsFor('P1')).toEqual([
         expect.objectContaining({ id: 'A1', otherPersonId: 'P2', relationship: 'godparent' }),
