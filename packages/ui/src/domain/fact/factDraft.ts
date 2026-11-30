@@ -19,11 +19,9 @@ export const FACT_AGE_ROLES = ['', 'HUSB', 'WIFE'] as const;
 
 /**
  * The editable form of a fact. The text fields mirror the fact columns;
- * `date` carries the place text as well (the raw place string lives on the
- * date draft, like everywhere else in the person form). `ages`,
- * `participants` and `flags` are edited as plain lists; `primary` is the
- * separate AGES! `_PRI` marker; `placeId` and `addressId` are preserved
- * but not edited yet (no place entity picker).
+ * `place` is the free place text and `placeId` its optional stored-place
+ * link. `ages`, `participants` and `flags` are edited as plain lists;
+ * `primary` is the separate AGES! `_PRI` marker.
  */
 export interface FactDraft {
   id: string;
@@ -35,6 +33,7 @@ export interface FactDraft {
   negation: boolean;
   date: DateDraft;
   sortDate: DateDraft;
+  place: string;
   placeId?: string | undefined;
   additionalPlaceIds: string[];
   addressId?: string | undefined;
@@ -97,6 +96,7 @@ export function emptyFactDraft(owner: { personId?: string; familyId?: string }):
     negation: false,
     date: emptyDate(),
     sortDate: emptyDate(),
+    place: '',
     additionalPlaceIds: [],
     placePrefix: '',
     eventNumber: '',
@@ -131,8 +131,9 @@ export function factToDraft(fact: FactRecord): FactDraft {
     type: fact.type ?? '',
     value: fact.value ?? '',
     negation: fact.negation === true,
-    date: toDateDraft(fact.date, fact.place ?? ''),
+    date: toDateDraft(fact.date),
     sortDate: toDateDraft(fact.sortDate),
+    place: fact.place ?? '',
     placeId: fact.placeId,
     additionalPlaceIds: [...(fact.additionalPlaceIds ?? [])],
     addressId: fact.addressId,
@@ -162,7 +163,14 @@ export function factToDraft(fact: FactRecord): FactDraft {
 }
 
 export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): FactRecord {
-  const { date, place, placeId } = factDateToRecord(draft, existing);
+  const date = factDateToRecord(draft, existing);
+  const place = draft.place.trim() || undefined;
+  // A changed place text invalidates the stored link, but a link the user
+  // has just picked for the new text is kept. Typing clears the draft link
+  // in PlaceField, so a stale stored link is the only case handled here.
+  const storedPlaceId = existing?.placeId;
+  const placeChanged = existing !== undefined && (existing.place ?? '') !== (place ?? '');
+  const placeId = placeChanged && draft.placeId === storedPlaceId ? undefined : draft.placeId;
   const sortDate = factSortDateToRecord(draft, existing);
   // The form edits one identified link; keep every other link by identity.
   // If that link disappeared from the stored fact, do not recreate it: the
@@ -225,25 +233,15 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
 }
 
 /**
- * The fact's date and place: when the visible fields are unchanged, the
- * stored values are kept verbatim; otherwise the date is rebuilt with the
- * invisible fields carried over (see rebaseDate), and a changed place
- * text invalidates the placeId link.
+ * The fact's date: when the visible fields are unchanged, the stored value
+ * is kept verbatim; otherwise it is rebuilt with the invisible fields carried
+ * over (see rebaseDate). The place and its link are handled separately.
  */
-function factDateToRecord(
-  draft: FactDraft,
-  existing: FactRecord | undefined,
-): { date: DateValue | undefined; place: string | undefined; placeId: string | undefined } {
-  const place = draft.date.place.trim() || undefined;
-  if (existing !== undefined && dateDraftsEqual(draft.date, toDateDraft(existing.date, existing.place ?? ''))) {
-    return { date: existing.date, place: existing.place, placeId: existing.placeId };
+function factDateToRecord(draft: FactDraft, existing: FactRecord | undefined): DateValue | undefined {
+  if (existing !== undefined && dateDraftsEqual(draft.date, toDateDraft(existing.date))) {
+    return existing.date;
   }
-  const placeChanged = existing !== undefined && (existing.place ?? '') !== (place ?? '');
-  return {
-    date: rebaseDate(fromDateDraft(draft.date), existing?.date),
-    place,
-    placeId: placeChanged ? undefined : draft.placeId,
-  };
+  return rebaseDate(fromDateDraft(draft.date), existing?.date);
 }
 
 function factSortDateToRecord(draft: FactDraft, existing: FactRecord | undefined): DateValue | undefined {

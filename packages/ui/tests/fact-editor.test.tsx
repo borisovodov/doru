@@ -96,6 +96,29 @@ describe('FactEditor', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ flags: ['private'], primary: undefined }));
   });
 
+  it('saves the place text and drops the place link when the text changes', async () => {
+    const fact = { ...makeFact(), place: 'Tula', placeId: 'PL1' };
+    const onSave = vi.fn(async () => {});
+    renderUi(
+      <FactEditor
+        fact={fact}
+        persons={[]}
+        families={[]}
+        places={[{ id: 'PL1', names: [{ id: 'N1', kind: 'official', position: 0, value: 'Tula' }] }]}
+        addresses={[]}
+        onSave={onSave}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.field.place')), { target: { value: 'Kazan' } });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ place: 'Kazan', placeId: undefined }));
+  });
+
   it('deletes the fact through the callback', async () => {
     const fact = makeFact();
     const onDelete = vi.fn(async () => {});

@@ -23,6 +23,16 @@
   text-overflow: ellipsis;
 }
 
+.monthSelect {
+  flex: 1;
+  min-width: 0;
+}
+
+.yearSelect {
+  flex: none;
+  width: var(--doru-space-32);
+}
+
 .grid {
   width: 100%;
   border-collapse: collapse;

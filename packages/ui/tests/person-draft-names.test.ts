@@ -35,8 +35,10 @@ const draft = (overrides: Partial<PersonDraft> = {}): PersonDraft => ({
   namesTouched: true,
   sex: 'U',
   birth: emptyDate(),
+  birthPlace: '',
   birthTouched: true,
   death: emptyDate(),
+  deathPlace: '',
   deathTouched: true,
   isNew: false,
   ...overrides,
@@ -199,7 +201,8 @@ describe('personToDraft', () => {
     expect(result).toMatchObject({
       id: 'P1',
       sex: 'M',
-      birth: { ...emptyDate(), year: '1923', place: 'Moscow' },
+      birth: { ...emptyDate(), year: '1923' },
+      birthPlace: 'Moscow',
       death: emptyDate(),
       isNew: false,
     });
@@ -242,6 +245,7 @@ describe('personDraftMatches', () => {
     expect(personDraftMatches({ ...base, sex: 'F', sexTouched: true }, source)).toBe(false);
     expect(personDraftMatches({ ...base, addressId: 'A1', addressTouched: true }, source)).toBe(false);
     expect(personDraftMatches({ ...base, birthTouched: true, birth: dateDraft({ year: '1924' }) }, source)).toBe(false);
+    expect(personDraftMatches({ ...base, birthTouched: true, birthPlace: 'Tula' }, source)).toBe(false);
   });
 
   it('detects added, removed and reordered names', () => {
@@ -372,7 +376,8 @@ describe('draftToRecord', () => {
       draft({
         names: [nameDraft({ id: 'N1' })],
         sex: 'M',
-        birth: dateDraft({ year: '1923', place: 'Moscow' }),
+        birth: dateDraft({ year: '1923' }),
+        birthPlace: 'Moscow',
         death: dateDraft(),
       }),
       existing,
@@ -389,6 +394,39 @@ describe('draftToRecord', () => {
       id: 'E3',
       date: undefined,
       place: undefined,
+    });
+  });
+
+  it('keeps the date independent from the place', () => {
+    const existing = person({
+      facts: [
+        {
+          id: 'E1',
+          personId: 'P1',
+          tag: 'BIRT',
+          date: { id: 'D1', kind: 'exact', component: { year: 1900 } },
+          place: 'Moscow',
+          placeId: 'PL1',
+        },
+      ],
+    });
+    const base = personToDraft(existing);
+
+    const placeOnly = draftToRecord(draft({ birth: base.birth, birthPlace: 'Kazan' }), existing);
+    const placeFact = placeOnly.facts.find((fact) => fact.tag === 'BIRT');
+    expect(placeFact).toMatchObject({
+      id: 'E1',
+      date: { id: 'D1', kind: 'exact', component: { year: 1900 } },
+      place: 'Kazan',
+    });
+    expect(placeFact?.placeId).toBeUndefined();
+
+    const dateOnly = draftToRecord(draft({ birth: dateDraft({ year: '1901' }), birthPlace: 'Moscow' }), existing);
+    expect(dateOnly.facts.find((fact) => fact.tag === 'BIRT')).toMatchObject({
+      id: 'E1',
+      date: { id: 'D1', kind: 'exact', component: { year: 1901 } },
+      place: 'Moscow',
+      placeId: 'PL1',
     });
   });
 
@@ -411,10 +449,12 @@ describe('draftToRecord', () => {
       names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }],
       facts: [richBirth],
     });
+    const source = personToDraft(existing);
     const record = draftToRecord(
       draft({
         names: [nameDraft({ id: 'N1', parts: [part('given', 'Vanya'), part('surname', 'Petrov')] })],
-        birth: personToDraft(existing).birth,
+        birth: source.birth,
+        birthPlace: source.birthPlace,
       }),
       existing,
     );
@@ -459,7 +499,7 @@ describe('draftToRecord', () => {
         },
       ],
     });
-    const record = draftToRecord(draft({ birth: dateDraft({ year: '1900', place: 'Kazan' }) }), existing);
+    const record = draftToRecord(draft({ birth: dateDraft({ year: '1900' }), birthPlace: 'Kazan' }), existing);
     const birth = record.facts.find((fact) => fact.tag === 'BIRT');
     expect(birth).toMatchObject({ id: 'E1', place: 'Kazan' });
     expect(birth?.placeId).toBeUndefined();
@@ -479,7 +519,7 @@ describe('draftToRecord', () => {
   });
 
   it('keeps a place-only fact without a date', () => {
-    const record = draftToRecord(draft({ birth: dateDraft({ place: 'Moscow' }) }));
+    const record = draftToRecord(draft({ birthPlace: 'Moscow' }));
     expect(record.facts[0]).toMatchObject({ tag: 'BIRT', place: 'Moscow', date: undefined });
   });
 

@@ -272,6 +272,24 @@ then releases the old ids; aggregate updates reserve every old date id for
 the whole operation so a copy into another slot gets a fresh id. Tests assert
 that no date rows are left orphaned.
 
+## Date entry uses one form
+
+Every date is entered through the same `DateEditor`: a text field and the
+date-type select are always visible, while the calendar system, BCE marker,
+phrase and the end calendar are collapsed under *More*. The form does not
+vary by screen — a date field is always editable, even when the date is
+optional and empty.
+
+The text field accepts structured numeric dates (a year, year-month, the
+locale's day/month/year order and ISO dates). The era is a separate BCE
+checkbox in the collapsible block. Anything else is kept verbatim as the date
+phrase with the type set to "phrase only"; natural-language date parsing is
+not part of the editor.
+
+A place is a separate `PlaceField`, not part of the date value. `sortDate`
+stays in the data model and in GEDCOM import/export, but it is not edited in
+the UI: the fact draft preserves the stored value on save.
+
 ## Time of day is not stored
 
 The `date` table stores no time of day. GEDCOM `TIME` is still parsed by

@@ -15,6 +15,7 @@ import type {
 import { nls } from '../../nls';
 import { placeName } from '@doru/core/model';
 import { DateEditor } from '../date/DateEditor';
+import { PlaceField } from '../place/PlaceField';
 import { Checkbox } from '../../atoms/form/Checkbox';
 import { Field } from '../../atoms/field/Field';
 import { Input } from '../../atoms/form/Input';
@@ -280,38 +281,15 @@ export function FactEditor({
       <DateEditor
         label={nls.t('features.tree.events.dateField')}
         value={draft.date}
-        onChange={(date) => {
-          const linked = places.find((place) => place.id === draft.placeId);
-          // Hand-editing the place text away from the linked place's name
-          // detaches the link.
-          if (linked !== undefined && date.place !== placeName(linked)) {
-            set({ date, placeId: undefined });
-          } else {
-            set({ date });
-          }
-        }}
+        onChange={(date) => set({ date })}
       />
-      <label className="fact-field">
-        {nls.t('features.tree.fact.placeLink')}
-        <Select
-          value={draft.placeId ?? ''}
-          onChange={(event) => {
-            const place = places.find((entry) => entry.id === event.target.value);
-            if (place) {
-              set({ placeId: place.id, date: { ...draft.date, place: placeName(place) } });
-            } else {
-              set({ placeId: undefined });
-            }
-          }}
-        >
-          <option value="">{nls.t('features.tree.fact.placeLink.none')}</option>
-          {places.map((place) => (
-            <option key={place.id} value={place.id}>
-              {placeName(place)}
-            </option>
-          ))}
-        </Select>
-      </label>
+      <PlaceField
+        label={nls.t('features.tree.field.place')}
+        value={draft.place}
+        placeId={draft.placeId}
+        places={places}
+        onChange={({ value, placeId }) => set({ place: value, placeId })}
+      />
       <label className="fact-field">
         {nls.t('features.tree.fact.addressLink')}
         <Select
@@ -397,13 +375,7 @@ export function FactEditor({
           {nls.t('features.tree.fact.additionalPlaces')}
         </Button>
       </div>
-      <DateEditor
-        label={nls.t('features.tree.fact.sortDate')}
-        value={draft.sortDate}
-        onChange={(sortDate) => set({ sortDate })}
-        hidePlace
-      />
-
+      {/* Sort date is not edited in the UI; the draft preserves the stored value. */}
       <div className="fact-details-grid">
         <label className="fact-field">
           {nls.t('features.tree.fact.cause')}

@@ -37,7 +37,9 @@ const draft = (overrides: Partial<PersonDraft> = {}): PersonDraft => ({
   names: [nameDraft()],
   sex: 'U',
   birth: emptyDate(),
+  birthPlace: '',
   death: emptyDate(),
+  deathPlace: '',
   isNew: false,
   ...overrides,
 });
@@ -55,7 +57,6 @@ describe('emptyDate', () => {
       endDay: '',
       phrase: '',
       kind: 'exact',
-      place: '',
       calendar: '',
       epoch: '',
       endCalendar: '',
@@ -279,7 +280,6 @@ describe('date refinements', () => {
 describe('toDateDraft', () => {
   it('turns undefined into an empty draft', () => {
     expect(toDateDraft(undefined)).toEqual(emptyDate());
-    expect(toDateDraft(undefined, 'Moscow')).toEqual({ ...emptyDate(), place: 'Moscow' });
   });
 
   it('copies every date field', () => {

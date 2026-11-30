@@ -62,6 +62,23 @@ import { Button, Field, Input, SectionCard } from '@doru/ui';
 </SectionCard>;
 ```
 
+## Date and place fields
+
+`DateEditor` is the single date form in the app. It always shows a text input
+and the date-type select; the calendar-system select, BCE marker, phrase and
+the separate end calendar live under the collapsed *More* block. The text
+input accepts structured numeric dates (year, year-month, the locale's full
+date order and ISO dates) and keeps anything else as the date phrase. The era
+is a checkbox, not part of the typed text. When a date has a useful Gregorian
+CE day, a calendar button opens a day picker with month and year selects for
+fast historical navigation; qualified, BCE and non-Gregorian dates keep text
+entry only.
+
+`PlaceField` is the place text input. Pass `places` to offer the stored-place
+select as well; picking a stored place fills the text and records the link,
+while editing the text away from that name drops the link. A place is never
+part of a date.
+
 ## Component first
 
 Compose a `@doru/ui` component before writing raw HTML. `IconButton` is the

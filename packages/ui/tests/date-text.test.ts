@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { formatDateText, parseDateText } from '../src/domain/date/dateText';
+
+const fields = (overrides: Partial<Parameters<typeof formatDateText>[0]> = {}) => ({
+  year: '',
+  month: '',
+  day: '',
+  calendar: '',
+  ...overrides,
+});
+
+describe('formatDateText', () => {
+  it('uses the locale order for numeric dates', () => {
+    const date = fields({ year: '1900', month: 'MAY', day: '12' });
+    expect(formatDateText(date, 'ru')).toBe('12.05.1900');
+    expect(formatDateText(date, 'en')).toBe('05/12/1900');
+    expect(formatDateText(date, 'ja')).toBe('1900-05-12');
+  });
+
+  it('formats year-only and month-year dates', () => {
+    expect(formatDateText(fields({ year: '1900' }), 'ru')).toBe('1900');
+    expect(formatDateText(fields({ year: '1900', month: 'MAY' }), 'ru')).toBe('05.1900');
+  });
+
+  it('does not put the era into the text field', () => {
+    expect(formatDateText(fields({ year: '44' }), 'ru')).toBe('44');
+    expect(formatDateText(fields({ year: '44' }), 'en')).toBe('44');
+  });
+
+  it('keeps codes for non-numeric calendars', () => {
+    expect(formatDateText(fields({ calendar: 'french_republican', year: '12', month: 'VEND', day: '3' }), 'fr')).toBe(
+      '3 VEND 12',
+    );
+  });
+});
+
+describe('parseDateText', () => {
+  it('parses the locale order, ISO dates and year-months', () => {
+    expect(parseDateText('12.05.1900', { locale: 'ru' })).toEqual({
+      year: '1900',
+      month: 'MAY',
+      day: '12',
+    });
+    expect(parseDateText('05/12/1900', { locale: 'en' })).toEqual({
+      year: '1900',
+      month: 'MAY',
+      day: '12',
+    });
+    expect(parseDateText('1900-05-12', { locale: 'ru' })).toEqual({
+      year: '1900',
+      month: 'MAY',
+      day: '12',
+    });
+    expect(parseDateText('1900-05', { locale: 'ru' })).toEqual({
+      year: '1900',
+      month: 'MAY',
+      day: '',
+    });
+    expect(parseDateText('05.1900', { locale: 'ru' })).toEqual({
+      year: '1900',
+      month: 'MAY',
+      day: '',
+    });
+  });
+
+  it('leaves era markers to the BCE checkbox', () => {
+    expect(parseDateText('44 до н. э.', { locale: 'ru' })).toBeNull();
+    expect(parseDateText('44 BC', { locale: 'en' })).toBeNull();
+    expect(parseDateText('44BCE', { locale: 'en' })).toBeNull();
+  });
+
+  it('rejects invalid days instead of correcting them', () => {
+    expect(parseDateText('31.02.1900', { locale: 'ru' })).toBeNull();
+    expect(parseDateText('1900-13-01', { locale: 'ru' })).toBeNull();
+    expect(parseDateText('31.02', { locale: 'ru' })).toBeNull();
+  });
+
+  it('applies the calendar leap rule', () => {
+    expect(parseDateText('29.02.1900', { locale: 'ru' })).toBeNull();
+    expect(parseDateText('29.02.1900', { locale: 'ru', calendar: 'julian' })).toMatchObject({
+      year: '1900',
+      month: 'FEB',
+      day: '29',
+    });
+  });
+
+  it('parses month codes for non-numeric calendars', () => {
+    expect(parseDateText('3 VEND 12', { locale: 'fr', calendar: 'french_republican' })).toEqual({
+      year: '12',
+      month: 'VEND',
+      day: '3',
+    });
+    expect(parseDateText('VEND 12', { locale: 'fr', calendar: 'french_republican' })).toEqual({
+      year: '12',
+      month: 'VEND',
+      day: '',
+    });
+  });
+
+  it('clears on an empty input and keeps free text as an unparsed phrase', () => {
+    expect(parseDateText('', { locale: 'ru' })).toEqual({ year: '', month: '', day: '' });
+    expect(parseDateText('after the fire', { locale: 'en' })).toBeNull();
+    expect(parseDateText('12 May 1900', { locale: 'en' })).toBeNull();
+  });
+});

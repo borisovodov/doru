@@ -1,0 +1,30 @@
+.root {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + var(--doru-space-2));
+  right: 0;
+  z-index: 200;
+  width: 264px;
+  max-width: calc(100vw - var(--doru-space-6));
+  box-sizing: border-box;
+  padding: var(--doru-space-4);
+  background: var(--doru-bg-popover);
+  border: 1px solid var(--doru-border);
+  border-radius: var(--doru-radius-md);
+  box-shadow: var(--doru-shadow-popover);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--doru-space-4);
+  margin-top: var(--doru-space-3);
+  padding-top: var(--doru-space-3);
+  border-top: 1px solid var(--doru-border);
+}

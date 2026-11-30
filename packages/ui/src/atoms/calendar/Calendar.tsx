@@ -12,6 +12,7 @@ import {
   systemFirstDayOfWeek,
   weekdayNames,
 } from '../../lib/datetime';
+import { Select } from '../form/Select';
 import { IconButton } from '../icon-button/IconButton';
 import styles from './Calendar.module.css';
 
@@ -25,6 +26,13 @@ export interface CalendarProps {
   locale: string;
   previousMonthLabel: string;
   nextMonthLabel: string;
+  /**
+   * Replaces the month title with month and year selects. Historical dates
+   * reach medieval years quickly instead of paging through centuries.
+   */
+  showHeaderSelects?: boolean;
+  monthSelectLabel?: string | undefined;
+  yearSelectLabel?: string | undefined;
   /** Called with the chosen day (local noon). */
   onSelect: (day: Date) => void;
   className?: string;
@@ -35,7 +43,17 @@ export interface CalendarProps {
  * Home/End by week, PageUp/PageDown by month, Enter/Space selects. Every day
  * button carries its full localized date as the accessible name.
  */
-export function Calendar({ value, locale, previousMonthLabel, nextMonthLabel, onSelect, className }: CalendarProps) {
+export function Calendar({
+  value,
+  locale,
+  previousMonthLabel,
+  nextMonthLabel,
+  showHeaderSelects = false,
+  monthSelectLabel,
+  yearSelectLabel,
+  onSelect,
+  className,
+}: CalendarProps) {
   const [visible, setVisible] = useState(() => {
     const initial = value ?? new Date();
     return { year: initial.getFullYear(), month: initial.getMonth() };
@@ -56,6 +74,24 @@ export function Calendar({ value, locale, previousMonthLabel, nextMonthLabel, on
     [locale, visible],
   );
   const fullDayLabel = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'full' }), [locale]);
+  const monthOptions = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, month) =>
+        new Intl.DateTimeFormat(locale, { month: 'long' }).format(localDay(2020, month, 1)),
+      ),
+    [locale],
+  );
+  const yearGroups = useMemo(() => {
+    const groups: Array<{ label: string; years: number[] }> = [];
+    for (let start = 1; start <= 9999; start += 100) {
+      const end = Math.min(start + 99, 9999);
+      groups.push({
+        label: `${start}\u2013${end}`,
+        years: Array.from({ length: end - start + 1 }, (_, index) => start + index),
+      });
+    }
+    return groups;
+  }, []);
   const [today] = useState(() => new Date());
   const focusedKey = localDayKey(focusedDay);
 
@@ -91,6 +127,20 @@ export function Calendar({ value, locale, previousMonthLabel, nextMonthLabel, on
         Math.min(focusedDay.getDate(), daysInMonth(next.getFullYear(), next.getMonth())),
       ),
     );
+  };
+
+  const changeVisibleMonth = (month: number) => {
+    const nextYear = visible.year;
+    const day = Math.min(focusedDay.getDate(), daysInMonth(nextYear, month));
+    setVisible({ year: nextYear, month });
+    setFocusedDay(localDay(nextYear, month, day));
+  };
+
+  const changeYear = (year: number) => {
+    const nextYear = Math.min(Math.max(year, 1), 9999);
+    const day = Math.min(focusedDay.getDate(), daysInMonth(nextYear, visible.month));
+    setVisible({ year: nextYear, month: visible.month });
+    setFocusedDay(localDay(nextYear, visible.month, day));
   };
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
@@ -140,9 +190,44 @@ export function Calendar({ value, locale, previousMonthLabel, nextMonthLabel, on
           icon={<ChevronLeft size={14} aria-hidden="true" />}
           onClick={() => changeMonth(-1)}
         />
-        <div className={styles['month']} aria-live="polite">
-          {monthLabel}
-        </div>
+        {showHeaderSelects ? (
+          <>
+            <Select
+              controlSize="sm"
+              className={styles['monthSelect']}
+              aria-label={monthSelectLabel ?? previousMonthLabel}
+              value={String(visible.month)}
+              onChange={(event) => changeVisibleMonth(Number(event.target.value))}
+            >
+              {monthOptions.map((name, index) => (
+                <option key={name} value={index}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              controlSize="sm"
+              className={styles['yearSelect']}
+              aria-label={yearSelectLabel ?? nextMonthLabel}
+              value={String(Math.min(Math.max(visible.year, 1), 9999))}
+              onChange={(event) => changeYear(Number(event.target.value))}
+            >
+              {yearGroups.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.years.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
+          </>
+        ) : (
+          <div className={styles['month']} aria-live="polite">
+            {monthLabel}
+          </div>
+        )}
         <IconButton
           size="sm"
           label={nextMonthLabel}
