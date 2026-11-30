@@ -3,14 +3,17 @@ import type { Demo, DemoMeta } from '../../../gallery/types';
 import { Calendar } from './Calendar';
 import { nls } from '../../nls';
 
-function StatefulCalendar() {
+function StatefulCalendar({ selects = false }: { selects?: boolean }) {
   const [value, setValue] = useState(() => new Date(2026, 10, 22));
   return (
     <Calendar
       value={value}
-      locale="en"
-      previousMonthLabel={nls.t('features.tasks.previousMonth')}
-      nextMonthLabel={nls.t('features.tasks.nextMonth')}
+      locale={nls.locale}
+      previousMonthLabel={nls.t('features.tree.date.previousMonth')}
+      nextMonthLabel={nls.t('features.tree.date.nextMonth')}
+      showHeaderSelects={selects}
+      monthSelectLabel={nls.t('features.tree.date.month')}
+      yearSelectLabel={nls.t('features.tree.date.year')}
       onSelect={setValue}
     />
   );
@@ -33,3 +36,7 @@ export default meta;
 type DemoCase = Demo;
 
 export const Default: DemoCase = {};
+
+export const HeaderSelects: DemoCase = {
+  render: () => <StatefulCalendar selects />,
+};

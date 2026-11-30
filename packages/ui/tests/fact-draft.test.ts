@@ -23,6 +23,8 @@ describe('emptyFactDraft', () => {
       negation: false,
       date: emptyDate(),
       sortDate: emptyDate(),
+      place: '',
+      placeIdTouched: false,
       agency: '',
       religiousAffiliation: '',
       cause: '',
@@ -85,8 +87,9 @@ describe('factToDraft / factDraftToRecord', () => {
       type: 'EVEN',
       value: 'fell',
       negation: true,
-      date: { ...emptyDate(), year: '1990', endYear: '1992', kind: 'range', place: 'Moscow' },
+      date: { ...emptyDate(), year: '1990', endYear: '1992', kind: 'range' },
       sortDate: { ...emptyDate(), year: '1991' },
+      place: 'Moscow',
       placeId: 'PL1',
       additionalPlaceIds: ['PL2'],
       addressId: 'AD1',
@@ -149,10 +152,9 @@ describe('factToDraft / factDraftToRecord', () => {
     expect(record.tag).toBe('EVEN');
   });
 
-  it('reads the place from the date draft and ignores the sort date place', () => {
+  it('reads the place separately from the date', () => {
     const draft = factToDraft(fact({ date: { kind: 'exact', component: { year: 1900 } }, place: 'Tula' }));
-    draft.date.place = 'Kazan';
-    draft.sortDate.place = 'ignored';
+    draft.place = 'Kazan';
     const record = factDraftToRecord(draft);
     expect(record.place).toBe('Kazan');
     expect(record.sortDate).toBeUndefined();
@@ -203,10 +205,28 @@ describe('factToDraft / factDraftToRecord', () => {
     });
   });
 
+  it('keeps a newly picked place link while the text changes', () => {
+    const source = fact({ place: 'Moscow', placeId: 'PL1' });
+    const draft = factToDraft(source);
+    draft.place = 'Tula';
+    draft.placeId = 'PL2';
+    draft.placeIdTouched = true;
+    expect(factDraftToRecord(draft, source)).toMatchObject({ place: 'Tula', placeId: 'PL2' });
+  });
+
+  it('keeps an explicitly reselected place link when its name changed', () => {
+    const source = fact({ place: 'Tula', placeId: 'PL1' });
+    const draft = factToDraft(source);
+    draft.place = 'Moscow';
+    draft.placeId = 'PL1';
+    draft.placeIdTouched = true;
+    expect(factDraftToRecord(draft, source)).toMatchObject({ place: 'Moscow', placeId: 'PL1' });
+  });
+
   it('drops the place link when the place text changes', () => {
     const source = fact({ place: 'Tula', placeId: 'PL1' });
     const draft = factToDraft(source);
-    draft.date.place = 'Kazan';
+    draft.place = 'Kazan';
     const record = factDraftToRecord(draft, source);
     expect(record.place).toBe('Kazan');
     expect(record.placeId).toBeUndefined();

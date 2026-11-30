@@ -24,9 +24,40 @@ type DemoCase = Demo;
 
 export const Default: DemoCase = {};
 
-export const Range: DemoCase = {
+export const Exact: DemoCase = {
+  args: {
+    value: { ...emptyDate(), year: '1900', month: 'MAY', day: '12' },
+  },
+};
+
+export const About: DemoCase = {
+  args: {
+    value: { ...emptyDate(), year: '1850', kind: 'about' },
+  },
+};
+
+export const Between: DemoCase = {
   args: {
     label: 'Marriage date',
     value: { ...emptyDate(), year: '1890', month: 'MAY', day: '12', kind: 'range', endYear: '1891' },
+  },
+};
+
+export const FromTo: DemoCase = {
+  args: {
+    label: 'Marriage date',
+    value: { ...emptyDate(), year: '1890', kind: 'period', endYear: '1891' },
+  },
+};
+
+export const PhraseOnly: DemoCase = {
+  args: {
+    value: { ...emptyDate(), kind: 'unknown', phrase: 'after the fire' },
+  },
+};
+
+export const Advanced: DemoCase = {
+  args: {
+    value: { ...emptyDate(), year: '44', epoch: 'BCE', calendar: 'julian', phrase: 'according to the chronicle' },
   },
 };

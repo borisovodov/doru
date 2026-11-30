@@ -1,0 +1,6 @@
+.placeField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--doru-space-3);
+  min-width: 0;
+}

@@ -149,7 +149,6 @@ export function SourceEditor({
           label={nls.t('features.tree.source.publicationDate')}
           value={draft.publicationDate}
           onChange={(publicationDate) => set({ publicationDate })}
-          hidePlace
         />
         <Field label={nls.t('features.tree.source.publicationPlace')}>
           <Input value={draft.publicationPlace} onChange={(event) => set({ publicationPlace: event.target.value })} />

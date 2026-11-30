@@ -252,7 +252,6 @@ function AssociationFields({
         label={nls.t('features.tree.associations.period')}
         value={draft.period}
         onChange={(period) => set({ period })}
-        hidePlace
       />
     </div>
   );

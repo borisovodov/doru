@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/core';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
+import { PlaceField } from '../place/PlaceField';
 import { Button } from '../../atoms/button/Button';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
@@ -50,6 +51,7 @@ export function FactsSection({
 }) {
   const [type, setType] = useState('');
   const [date, setDate] = useState<DateDraft>(() => emptyDate());
+  const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -64,12 +66,13 @@ export function FactsSection({
       familyId: owner.familyId,
       tag: trimmed,
       date: fromDateDraft(date),
-      place: date.place.trim() || undefined,
+      place: place.trim() || undefined,
       value: description.trim() || undefined,
     };
     await onAddFact(fact);
     setType('');
     setDate(emptyDate());
+    setPlace('');
     setDescription('');
     await refresh();
   };
@@ -158,6 +161,11 @@ export function FactsSection({
           ))}
         </datalist>
         <DateEditor label={nls.t('features.tree.events.dateField')} value={date} onChange={setDate} />
+        <PlaceField
+          label={nls.t('features.tree.field.place')}
+          value={place}
+          onChange={({ value }) => setPlace(value)}
+        />
         <Textarea
           rows={2}
           placeholder={nls.t('features.tree.events.descriptionField')}

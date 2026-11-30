@@ -21,6 +21,21 @@ export function useAutoSaveTabId(): string | null {
 
 const flushes = new Map<string, Set<AutoSaveEntry>>();
 
+/**
+ * Commits the focused input before a flush. Controls such as the date text
+ * field keep their text local until blur, so saving the parent draft alone
+ * would drop the typed value.
+ */
+function commitActiveField(): void {
+  if (typeof document === 'undefined') {
+    return;
+  }
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.matches('input, textarea, select, [contenteditable="true"]')) {
+    active.blur();
+  }
+}
+
 /** Registers one editor's close-time save; returns the unregister callback. */
 export function registerAutoSaveFlush(tabId: string, entry: AutoSaveEntry): () => void {
   let set = flushes.get(tabId);
@@ -48,6 +63,7 @@ export function hasAutoSaves(tabId: string): boolean {
  * the caller can keep the tab open.
  */
 export async function flushAutoSaves(tabId: string): Promise<boolean> {
+  commitActiveField();
   for (let round = 0; round < 2; round += 1) {
     const entries = [...(flushes.get(tabId) ?? [])];
     if (entries.length === 0) {
@@ -73,6 +89,7 @@ export async function flushAutoSaves(tabId: string): Promise<boolean> {
 
 /** Flushes every open editor; used before the whole window closes. */
 export async function flushAllAutoSaves(): Promise<boolean> {
+  commitActiveField();
   for (let round = 0; round < 4; round += 1) {
     const results = await Promise.all([...flushes.keys()].map((tabId) => flushAutoSaves(tabId)));
     if (!results.every(Boolean)) {

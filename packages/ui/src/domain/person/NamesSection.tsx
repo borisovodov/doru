@@ -179,7 +179,6 @@ export function NamesSection({
             label={nls.t('features.tree.names.date')}
             value={name.date ?? emptyDate()}
             onChange={(date) => setDate(index, date)}
-            hidePlace
           />
           <Field label={nls.t('features.tree.names.displayForm')}>
             <Input
@@ -341,7 +340,6 @@ function VariantEditor({
         label={nls.t('features.tree.names.date')}
         value={variant.date ?? emptyDate()}
         onChange={(date) => patch({ date: dateDraftBlank(date) ? undefined : date })}
-        hidePlace
       />
       {variant.variants.map((child, index) => (
         <VariantEditor

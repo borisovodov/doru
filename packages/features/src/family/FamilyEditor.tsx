@@ -280,7 +280,6 @@ export function FamilyEditor({
                   ),
                 })
               }
-              hidePlace
             />
             <Select
               value={status.placeId}
@@ -352,7 +351,6 @@ export function FamilyEditor({
               label={nls.t('features.tree.family.partnerDate')}
               value={link.date}
               onChange={(date) => patchPartner(index, { date })}
-              hidePlace
             />
             <FieldGrid columns={2}>
               <Field label={nls.t('features.tree.family.partnerPhrase')}>

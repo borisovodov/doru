@@ -6,6 +6,7 @@ import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/core';
 import { foldCase } from '@doru/core/model';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
+import { PlaceField } from '../place/PlaceField';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
@@ -132,6 +133,7 @@ function FamilyCard({
 }) {
   const [familyFacts, setFamilyFacts] = useState<FactRecord[]>([]);
   const [marriageDate, setMarriageDate] = useState<DateDraft>(() => emptyDate());
+  const [marriagePlace, setMarriagePlace] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -145,9 +147,10 @@ function FamilyCard({
 
   const addMarriage = async () => {
     const date = fromDateDraft(marriageDate);
-    const place = marriageDate.place.trim() || undefined;
+    const place = marriagePlace.trim() || undefined;
     await onAddFact({ id: crypto.randomUUID(), familyId: family.id, tag: 'MARR', date, place });
     setMarriageDate(emptyDate());
+    setMarriagePlace('');
     setFamilyFacts(await getFacts(undefined, family.id));
   };
 
@@ -211,6 +214,11 @@ function FamilyCard({
           </span>
         ))}
         <DateEditor label="" value={marriageDate} onChange={setMarriageDate} />
+        <PlaceField
+          label={nls.t('features.tree.field.place')}
+          value={marriagePlace}
+          onChange={({ value }) => setMarriagePlace(value)}
+        />
         <Button variant="secondary" onClick={() => void addMarriage()}>
           {nls.t('features.tree.events.add')}
         </Button>

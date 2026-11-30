@@ -23,6 +23,16 @@
   text-overflow: ellipsis;
 }
 
+.monthSelect {
+  flex: 1;
+  min-width: 0;
+}
+
+.yearSelect {
+  flex: none;
+  width: var(--doru-space-32);
+}
+
 .grid {
   width: 100%;
   border-collapse: collapse;
@@ -61,6 +71,15 @@
 
 .outside {
   color: var(--doru-fg-muted);
+}
+
+.day:disabled {
+  color: var(--doru-fg-faint);
+  cursor: default;
+}
+
+.day:disabled:hover {
+  background: transparent;
 }
 
 .today {
