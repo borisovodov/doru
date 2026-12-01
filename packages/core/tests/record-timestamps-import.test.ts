@@ -35,6 +35,12 @@ const GEDCOM = [
   '1 NAME Partial /Partial/',
   '1 CHAN',
   '2 DATE 2019',
+  '0 @I4@ INDI',
+  '1 NAME Bce /Change/',
+  '1 CREA',
+  '2 DATE 44 BCE',
+  '1 CHAN',
+  '2 DATE 45 BCE',
   '0 @F1@ FAM',
   '1 HUSB @I1@',
   '1 MARR',
@@ -125,6 +131,7 @@ describe('GEDCOM import timestamps', () => {
       const first = persons.find((entry) => entry.names.some((name) => name.surname === 'Doe'))!;
       const vendor = persons.find((entry) => entry.names.some((name) => name.surname === 'Vendor'))!;
       const partial = persons.find((entry) => entry.names.some((name) => name.surname === 'Partial'))!;
+      const bceChange = persons.find((entry) => entry.names.some((name) => name.surname === 'Change'))!;
 
       expect(first.createdAt).toBe(local(2000, 1, 1, 10, 0, 0));
       // The record CHAN (2010) loses to the BIRT fact CHAN (2020).
@@ -136,6 +143,8 @@ describe('GEDCOM import timestamps', () => {
       const address = fixture.repo.listAddresses()[0]!;
       expect(partial.createdAt).toBe(IMPORT_TIME);
       expect(partial.updatedAt).toBe(IMPORT_TIME);
+      expect(bceChange.createdAt).toBe(IMPORT_TIME);
+      expect(bceChange.updatedAt).toBe(IMPORT_TIME);
       expect(address.createdAt).toBe(IMPORT_TIME);
       expect(address.updatedAt).toBe(IMPORT_TIME);
 

@@ -470,7 +470,7 @@ export function factOf(person: PersonRecord, tag: string): FactRecord | undefine
   return person.facts.find((fact) => fact.tag === tag);
 }
 
-/** The astronomical year of the person's fact with the given tag, if known. */
+/** The year of the person's fact with the given tag, if known. */
 export function factYear(person: PersonRecord | undefined, tag: string): number | undefined {
   return person ? dateYear(factOf(person, tag)?.date?.component) : undefined;
 }
