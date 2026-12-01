@@ -258,6 +258,11 @@ lookup in the editor; the benefit is that no calendar is second class.
 date cannot be parsed. A date with no component, no end bound and no phrase
 is not stored at all, so the table carries no empty rows.
 
+BCE and other epoch markers are not stored. A date with an epoch on either
+bound is dropped whole on import; stripping the marker would turn a BCE year
+into a CE year. `@doru/gedcom` still parses and serializes the epoch on the
+wire format; the tree model simply does not represent it.
+
 This gives the schema real foreign keys and makes a fact's dates visible on
 the fact row. The trade-off is that SQLite cannot express "exactly one owner"
 across twelve referencing tables. Repositories keep that invariant: a date
@@ -275,16 +280,15 @@ that no date rows are left orphaned.
 ## Date entry uses one form
 
 Every date is entered through the same `DateEditor`: a text field and the
-date-type select are always visible, while the calendar system, BCE marker,
-phrase and the end calendar are collapsed under *More*. The form does not
+date-type select are always visible, while the calendar system, phrase and
+the end calendar are collapsed under *More*. The form does not
 vary by screen — a date field is always editable, even when the date is
 optional and empty.
 
 The text field accepts structured numeric dates (a year, year-month, the
-locale's day/month/year order and ISO dates). The era is a separate BCE
-checkbox in the collapsible block. Anything else is kept verbatim as the date
-phrase with the type set to "phrase only"; natural-language date parsing is
-not part of the editor.
+locale's day/month/year order and ISO dates). Anything else is kept verbatim as the date phrase
+with the type set to "phrase only"; natural-language date parsing is not part
+of the editor.
 
 If the record refreshes while a date field is focused, an untouched field
 adopts the refreshed value without emitting a change. Text the user has

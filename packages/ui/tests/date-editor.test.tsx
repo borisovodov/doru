@@ -13,7 +13,6 @@ const clearDateLabel = nls.t('features.tree.date.clearDate');
 const calendarLabel = nls.t('features.tree.date.calendar');
 const endCalendarLabel = nls.t('features.tree.date.endCalendar');
 const phraseLabel = nls.t('features.tree.field.datePhrase');
-const bceLabel = nls.t('features.tree.date.bce');
 const yearSelectLabel = nls.t('features.tree.date.year');
 
 describe('DateEditor', () => {
@@ -278,7 +277,7 @@ describe('DateEditor', () => {
     );
   });
 
-  it('opens the advanced block and saves the calendar, era and phrase', () => {
+  it('opens the advanced block and saves the calendar and phrase', () => {
     const onChange = vi.fn();
     const { rerender } = renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={onChange} />);
 
@@ -288,29 +287,18 @@ describe('DateEditor', () => {
     fireEvent.change(screen.getByLabelText(calendarLabel), { target: { value: 'julian' } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ calendar: 'julian' }));
 
-    fireEvent.click(screen.getByLabelText(bceLabel));
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ epoch: 'BCE' }));
-
     fireEvent.change(screen.getByLabelText(phraseLabel), { target: { value: 'summer' } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ phrase: 'summer' }));
 
     rerender(
-      <DateEditor
-        label="Birth"
-        value={{ ...emptyDate(), calendar: 'julian', epoch: 'BCE', phrase: 'summer' }}
-        onChange={onChange}
-      />,
+      <DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian', phrase: 'summer' }} onChange={onChange} />,
     );
     expect(screen.getByRole('button', { name: lessLabel })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('opens the advanced block automatically when hidden values are present', () => {
     renderUi(
-      <DateEditor
-        label="Birth"
-        value={{ ...emptyDate(), calendar: 'julian', epoch: 'BCE', phrase: 'summer' }}
-        onChange={vi.fn()}
-      />,
+      <DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian', phrase: 'summer' }} onChange={vi.fn()} />,
     );
 
     expect(screen.getByRole('button', { name: lessLabel })).toHaveAttribute('aria-expanded', 'true');
@@ -331,7 +319,7 @@ describe('DateEditor', () => {
     expect(screen.queryByLabelText(phraseLabel)).not.toBeInTheDocument();
   });
 
-  it('shows the end calendar and era only for range and period dates', () => {
+  it('shows the end calendar only for range and period dates', () => {
     const { rerender } = renderUi(
       <DateEditor label="Birth" value={{ ...emptyDate(), kind: 'range', calendar: 'julian' }} onChange={vi.fn()} />,
     );
@@ -353,7 +341,7 @@ describe('DateEditor', () => {
     expect(screen.getByRole('option', { name: 'roman' })).toBeInTheDocument();
   });
 
-  it('shows the calendar picker only for exact Gregorian dates in the common era', () => {
+  it('shows the calendar picker only for exact Gregorian dates', () => {
     const { rerender } = renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={vi.fn()} />);
     expect(screen.getByRole('button', { name: chooseDateLabel })).toBeInTheDocument();
 
@@ -361,9 +349,6 @@ describe('DateEditor', () => {
     expect(screen.queryByRole('button', { name: chooseDateLabel })).not.toBeInTheDocument();
 
     rerender(<DateEditor label="Birth" value={{ ...emptyDate(), kind: 'unknown' }} onChange={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: chooseDateLabel })).not.toBeInTheDocument();
-
-    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), epoch: 'BCE' }} onChange={vi.fn()} />);
     expect(screen.queryByRole('button', { name: chooseDateLabel })).not.toBeInTheDocument();
 
     rerender(<DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian' }} onChange={vi.fn()} />);

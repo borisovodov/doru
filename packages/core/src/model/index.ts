@@ -65,6 +65,6 @@ export {
   normalizeTaskPriority,
   normalizeTaskStatus,
   placeName,
-  signedYear,
+  dateYear,
 } from './types';
 export * from './targetPolicy';

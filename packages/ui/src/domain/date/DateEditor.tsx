@@ -5,7 +5,6 @@ import { ChevronDown } from 'lucide-react';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
 import { Field } from '../../atoms/field/Field';
-import { Checkbox } from '../../atoms/form/Checkbox';
 import { Input } from '../../atoms/form/Input';
 import { Select } from '../../atoms/form/Select';
 import type { DateDraft } from '../person/draft';
@@ -91,9 +90,8 @@ function endTextOf(value: DateDraft, locale: string): string {
 function advancedHasValues(value: DateDraft): boolean {
   return (
     value.calendar !== '' ||
-    value.epoch === 'BCE' ||
     (value.kind !== 'unknown' && value.phrase.trim() !== '') ||
-    (hasEnd(value.kind) && (value.endCalendar !== '' || value.endEpoch === 'BCE'))
+    (hasEnd(value.kind) && value.endCalendar !== '')
   );
 }
 
@@ -207,7 +205,6 @@ export function DateEditor({
         year: '',
         month: '',
         day: '',
-        epoch: '',
         ...(value.kind === 'unknown' ? { phrase: '', kind: 'exact' as const } : {}),
       });
       return;
@@ -215,14 +212,14 @@ export function DateEditor({
     if (value.kind === 'unknown') {
       setHint('');
       setCommittedText(text);
-      onChange({ ...value, year: '', month: '', day: '', phrase: text, epoch: '' });
+      onChange({ ...value, year: '', month: '', day: '', phrase: text });
       return;
     }
     const parsed = parseDateText(text, { locale, calendar: value.calendar });
     if (parsed === null) {
       setHint(nls.t('features.tree.date.savedAsWritten'));
       setCommittedText(text);
-      onChange({ ...value, year: '', month: '', day: '', phrase: text, epoch: '', kind: 'unknown' });
+      onChange({ ...value, year: '', month: '', day: '', phrase: text, kind: 'unknown' });
       return;
     }
     const next: DateDraft = {
@@ -258,7 +255,7 @@ export function DateEditor({
     if (text === '') {
       setHint('');
       setCommittedText('');
-      onChange({ ...value, endYear: '', endMonth: '', endDay: '', endEpoch: '' });
+      onChange({ ...value, endYear: '', endMonth: '', endDay: '' });
       return;
     }
     const parsed = parseDateText(text, { locale, calendar: value.endCalendar });
@@ -294,7 +291,6 @@ export function DateEditor({
       return false;
     }
     const calendar = bound === 'start' ? value.calendar : value.endCalendar;
-    const epoch = bound === 'start' ? value.epoch : value.endEpoch;
     const year = componentNumber(bound === 'start' ? value.year : value.endYear);
     const month = bound === 'start' ? value.month : value.endMonth;
     if (year !== undefined && (year < 1 || year > 9999)) {
@@ -303,7 +299,7 @@ export function DateEditor({
     if (month !== '' && monthNumber(month) === undefined) {
       return false;
     }
-    return calendar === '' && epoch !== 'BCE';
+    return calendar === '';
   };
 
   const pickDay = (bound: 'start' | 'end', day: { year: number; month: string; day: number }) => {
@@ -313,7 +309,6 @@ export function DateEditor({
         year: String(day.year),
         month: day.month,
         day: String(day.day),
-        epoch: '',
         ...(value.kind === 'unknown' ? { kind: 'exact' as const, phrase: '' } : {}),
       };
       onChange(next);
@@ -323,7 +318,6 @@ export function DateEditor({
         endYear: String(day.year),
         endMonth: day.month,
         endDay: String(day.day),
-        endEpoch: '',
       });
     }
   };
@@ -335,11 +329,10 @@ export function DateEditor({
         year: '',
         month: '',
         day: '',
-        epoch: '',
         ...(value.kind === 'unknown' ? { phrase: '', kind: 'exact' as const } : {}),
       });
     } else {
-      onChange({ ...value, endYear: '', endMonth: '', endDay: '', endEpoch: '' });
+      onChange({ ...value, endYear: '', endMonth: '', endDay: '' });
     }
   };
 
@@ -495,11 +488,6 @@ export function DateEditor({
                 ))}
               </Select>
             </Field>
-            <Checkbox
-              label={nls.t('features.tree.date.bce')}
-              checked={value.epoch === 'BCE'}
-              onChange={(event) => set({ epoch: event.target.checked ? 'BCE' : '' })}
-            />
           </div>
           {value.kind !== 'unknown' && (
             <Field label={nls.t('features.tree.field.datePhrase')}>
@@ -529,12 +517,6 @@ export function DateEditor({
                   ))}
                 </Select>
               </Field>
-              <Checkbox
-                label={nls.t('features.tree.date.bce')}
-                aria-label={`${nls.t('features.tree.date.bce')} — ${nls.t('features.tree.date.endDate')}`}
-                checked={value.endEpoch === 'BCE'}
-                onChange={(event) => set({ endEpoch: event.target.checked ? 'BCE' : '' })}
-              />
             </div>
           )}
         </div>

@@ -8,12 +8,10 @@ interface DateRow {
   year: number | null;
   month: string | null;
   day: number | null;
-  epoch: string | null;
   end_calendar: string | null;
   end_year: number | null;
   end_month: string | null;
   end_day: number | null;
-  end_epoch: string | null;
   phrase: string | null;
 }
 
@@ -154,21 +152,21 @@ export class DateRepo {
   }
 }
 
-const DATE_COLUMNS = `id, kind, calendar, year, month, day, epoch,
-  end_calendar, end_year, end_month, end_day, end_epoch, phrase`;
+const DATE_COLUMNS = `id, kind, calendar, year, month, day,
+  end_calendar, end_year, end_month, end_day, phrase`;
 
 const selectSql = `SELECT ${DATE_COLUMNS} FROM date WHERE id = ?`;
 
-const upsertSql = `INSERT INTO date (id, kind, calendar, year, month, day, epoch,
-  end_calendar, end_year, end_month, end_day, end_epoch, phrase)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+const upsertSql = `INSERT INTO date (id, kind, calendar, year, month, day,
+  end_calendar, end_year, end_month, end_day, phrase)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET
     kind = excluded.kind,
     calendar = excluded.calendar, year = excluded.year, month = excluded.month,
-    day = excluded.day, epoch = excluded.epoch,
+    day = excluded.day,
     end_calendar = excluded.end_calendar, end_year = excluded.end_year,
     end_month = excluded.end_month, end_day = excluded.end_day,
-    end_epoch = excluded.end_epoch, phrase = excluded.phrase`;
+    phrase = excluded.phrase`;
 
 function dateParams(date: DateValue): Array<string | number | null> {
   const component = date.component;
@@ -179,12 +177,10 @@ function dateParams(date: DateValue): Array<string | number | null> {
     component?.year ?? null,
     component?.month ?? null,
     component?.day ?? null,
-    component?.epoch ?? null,
     end?.calendar ?? null,
     end?.year ?? null,
     end?.month ?? null,
     end?.day ?? null,
-    end?.epoch ?? null,
     date.phrase ?? null,
   ];
 }
@@ -204,8 +200,7 @@ function rowToComponent(row: DateRow, end: boolean): DateComponent | undefined {
   const year = end ? row.end_year : row.year;
   const month = end ? row.end_month : row.month;
   const day = end ? row.end_day : row.day;
-  const epoch = end ? row.end_epoch : row.epoch;
-  if (calendar === null && year === null && month === null && day === null && epoch === null) {
+  if (calendar === null && year === null && month === null && day === null) {
     return undefined;
   }
   const component: DateComponent = {};
@@ -220,9 +215,6 @@ function rowToComponent(row: DateRow, end: boolean): DateComponent | undefined {
   }
   if (day !== null) {
     component.day = day;
-  }
-  if (epoch !== null) {
-    component.epoch = epoch as DateComponent['epoch'];
   }
   return component;
 }

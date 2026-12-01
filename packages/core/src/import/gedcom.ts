@@ -768,7 +768,10 @@ function mapFact(
     tag: base.tag,
     type: base.type,
     value: base.payload === undefined || base.payload === 'Y' ? undefined : String(base.payload),
-    date: mergeDateBounds(mapDate(detail?.date), mapDate(detail?.endDate), 'range'),
+    date:
+      dateStructureHasEpoch(detail?.date) || dateStructureHasEpoch(detail?.endDate)
+        ? undefined
+        : mergeDateBounds(mapDate(detail?.date), mapDate(detail?.endDate), 'range'),
     sortDate: mapSortDate(detail?.sortDate),
     placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
     place: mapPlaceText(detail?.place),
@@ -1182,7 +1185,10 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
       primary: association.primary,
       specificType: association.specificType,
       confidence: association.confidence,
-      period: mergeDateBounds(mapDate(association.period?.start), mapDate(association.period?.end), 'period'),
+      period:
+        dateStructureHasEpoch(association.period?.start) || dateStructureHasEpoch(association.period?.end)
+          ? undefined
+          : mergeDateBounds(mapDate(association.period?.start), mapDate(association.period?.end), 'period'),
     });
     importCitations(association.citations, 'association', associationId, ctx);
     importNotes(association.notes, 'association', associationId, ctx);
@@ -1254,7 +1260,10 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
         primary: association.primary,
         specificType: association.specificType,
         confidence: association.confidence,
-        period: mergeDateBounds(mapDate(association.period?.start), mapDate(association.period?.end), 'period'),
+        period:
+          dateStructureHasEpoch(association.period?.start) || dateStructureHasEpoch(association.period?.end)
+            ? undefined
+            : mergeDateBounds(mapDate(association.period?.start), mapDate(association.period?.end), 'period'),
       };
       ctx.repo.insertAssociation(mapped);
       importCitations(association.citations, 'association', mapped.id, ctx);
@@ -1656,7 +1665,7 @@ function dateValueToTimestamp(
   ) {
     return undefined;
   }
-  if (component.calendar !== undefined || component.epoch === 'BCE') {
+  if (component.calendar !== undefined) {
     return undefined;
   }
   const month = GREGORIAN_MONTH_NUMBERS[component.month];
@@ -1959,11 +1968,41 @@ function normalizeDatePhrase(phrase: string | undefined): string | undefined {
   return phrase !== undefined && phrase.trim() !== '' ? phrase : undefined;
 }
 
+/** BCE and other epoch markers are not represented in the tree model. */
+function fieldsHaveEpoch(fields: DateFields | undefined): boolean {
+  return fields?.epoch !== undefined;
+}
+
+function valueHasEpoch(value: GedcomDateValue): boolean {
+  switch (value.kind) {
+    case 'date':
+      return fieldsHaveEpoch(value);
+    case 'range':
+      return fieldsHaveEpoch(value.start) || fieldsHaveEpoch(value.end);
+    case 'bound':
+    case 'approx':
+      return fieldsHaveEpoch(value.date);
+    case 'period':
+      return fieldsHaveEpoch(value.from) || fieldsHaveEpoch(value.to);
+    case 'unknown':
+      return false;
+  }
+}
+
+function dateStructureHasEpoch(structure: DateStructure | undefined): boolean {
+  return structure?.value !== undefined && valueHasEpoch(structure.value);
+}
+
 /**
  * Maps one DATE value and its optional phrase. An empty date — no component,
- * no end and no phrase — is not a value worth a row and is dropped.
+ * no end and no phrase — is not a value worth a row and is dropped. A date
+ * with any epoch marker is dropped whole; stripping the marker would turn a
+ * BCE year into a CE year.
  */
 function mapDateStructure(value: GedcomDateValue | undefined, phrase: string | undefined): DateValue | undefined {
+  if (value !== undefined && valueHasEpoch(value)) {
+    return undefined;
+  }
   const text = normalizeDatePhrase(phrase);
   if (value === undefined) {
     return text !== undefined ? { kind: 'unknown', phrase: text } : undefined;
@@ -1977,6 +2016,9 @@ function mapDateStructure(value: GedcomDateValue | undefined, phrase: string | u
 
 function mapDatePeriod(structure: DatePeriodStructure | undefined): DateValue | undefined {
   const value = structure?.value;
+  if (value !== undefined && (fieldsHaveEpoch(value.from) || fieldsHaveEpoch(value.to))) {
+    return undefined;
+  }
   const phrase = normalizeDatePhrase(structure?.phrase);
   if (value === undefined) {
     return phrase !== undefined ? { kind: 'unknown', phrase } : undefined;
@@ -1995,14 +2037,13 @@ function mapDatePeriod(structure: DatePeriodStructure | undefined): DateValue | 
 }
 
 function mapDateExact(structure: DateExactStructure | undefined): DateValue | undefined {
-  if (structure === undefined) {
+  if (structure === undefined || structure.value.epoch !== undefined) {
     return undefined;
   }
   const fields: DateFields = {
     ...(structure.value.year !== undefined ? { year: structure.value.year } : {}),
     ...(structure.value.month !== undefined ? { month: structure.value.month } : {}),
     ...(structure.value.day !== undefined ? { day: structure.value.day } : {}),
-    ...(structure.value.epoch !== undefined ? { epoch: structure.value.epoch } : {}),
   };
   const component = mapDateFields(fields);
   return component === undefined ? undefined : { kind: 'exact', component };
@@ -2038,13 +2079,11 @@ function mapDateFields(fields: DateFields): DateComponent | undefined {
     year: fields.year,
     month: fields.month,
     day: fields.day,
-    epoch: fields.epoch === 'BCE' ? 'BCE' : undefined,
   };
   return component.calendar !== undefined ||
     component.year !== undefined ||
     component.month !== undefined ||
-    component.day !== undefined ||
-    component.epoch !== undefined
+    component.day !== undefined
     ? component
     : undefined;
 }

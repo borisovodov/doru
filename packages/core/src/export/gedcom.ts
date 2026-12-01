@@ -1503,7 +1503,6 @@ function buildDateExactStructure(date: DateValue): DateExactStructure | undefine
     ...(component.year !== undefined ? { year: component.year } : {}),
     ...(month !== undefined ? { month: month as import('@doru/gedcom').GregorianMonth } : {}),
     ...(component.day !== undefined ? { day: component.day } : {}),
-    ...(component.epoch !== undefined ? { epoch: component.epoch } : {}),
   };
   return { value: exact };
 }
@@ -1564,7 +1563,6 @@ function buildDateFields(component: DateComponent): DateFields {
     ...(component.year !== undefined ? { year: component.year } : {}),
     ...(component.month !== undefined ? { month: component.month as GedcomMonth } : {}),
     ...(component.day !== undefined ? { day: component.day } : {}),
-    ...(component.epoch !== undefined ? { epoch: component.epoch } : {}),
   };
 }
 

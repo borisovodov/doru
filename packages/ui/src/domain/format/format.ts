@@ -8,7 +8,6 @@ import type {
   PersonRecord,
 } from '@doru/core';
 import { factOf, factYear } from '@doru/core/model';
-import { nls } from '../../nls';
 
 export function displayName(person: PersonRecord | undefined): string {
   if (!person) {
@@ -72,8 +71,6 @@ export function lifeSpan(person: PersonRecord): string {
   if (
     birthYear !== undefined &&
     deathYear !== undefined &&
-    birth?.date?.component?.epoch === undefined &&
-    death?.date?.component?.epoch === undefined &&
     birth?.date?.phrase === undefined &&
     death?.date?.phrase === undefined
   ) {
@@ -128,13 +125,11 @@ export function formatDate(date: DateValue): string {
   const parts: string[] = [];
   const year = date.component?.year;
   if (year !== undefined) {
-    parts.push(
-      `${kindMark(date.kind)}${year}${date.component?.epoch === 'BCE' ? ` ${nls.t('features.tree.date.bce')}` : ''}`,
-    );
+    parts.push(`${kindMark(date.kind)}${year}`);
   }
   if (date.kind === 'range' || date.kind === 'period') {
     if (date.end?.year !== undefined) {
-      parts.push(`— ${date.end.year}${date.end.epoch === 'BCE' ? ` ${nls.t('features.tree.date.bce')}` : ''}`);
+      parts.push(`— ${date.end.year}`);
     } else if (date.end !== undefined) {
       parts.push('— ?');
     } else if (date.kind === 'period' && year !== undefined) {

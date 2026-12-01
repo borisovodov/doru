@@ -131,7 +131,7 @@ describe('sourceDraftMatches', () => {
     expect(sourceDraftMatches({ ...base, publicationDate: { ...emptyDate(), year: '1930' } }, stored)).toBe(false);
   });
 
-  it('detects the date refinements: kind, calendar and era', () => {
+  it('detects the date refinements: kind and calendar', () => {
     const stored = source({
       publicationDate: { kind: 'about', component: { calendar: 'julian', year: 1923 } },
     });
@@ -142,8 +142,5 @@ describe('sourceDraftMatches', () => {
     expect(
       sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, calendar: 'gregorian' } }, stored),
     ).toBe(false);
-    expect(sourceDraftMatches({ ...base, publicationDate: { ...base.publicationDate, epoch: 'BCE' } }, stored)).toBe(
-      false,
-    );
   });
 });
