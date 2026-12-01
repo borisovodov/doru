@@ -1,9 +1,52 @@
 import { test, expect } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { launchApp } from './launch';
+
+test('a stale recent project is removed without opening the file dialog', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doru-e2e-recent-'));
+  const userData = join(dir, 'user-data');
+  mkdirSync(userData, { recursive: true });
+  const projectPath = join(dir, 'old.doru');
+  const db = new DatabaseSync(projectPath);
+  db.exec('PRAGMA user_version = 999');
+  db.close();
+  writeFileSync(
+    join(userData, 'recent.json'),
+    `${JSON.stringify([{ path: projectPath, lastOpenedAt: new Date(0).toISOString() }], null, 2)}\n`,
+  );
+
+  try {
+    const { app, page } = await launchApp({ userData });
+    await app.evaluate(({ dialog }) => {
+      const calls: string[] = [];
+      (globalThis as Record<string, unknown>)['__recentOpenCalls'] = calls;
+      dialog.showOpenDialog = async () => {
+        calls.push('open');
+        return { canceled: true, filePaths: [] };
+      };
+      dialog.showMessageBox = async () => {
+        calls.push('message');
+        return { response: 0, checkboxChecked: false };
+      };
+    });
+
+    const recentRow = page.getByRole('button', { name: /old/ });
+    await expect(recentRow).toBeVisible();
+    await recentRow.click();
+
+    await expect(recentRow).toHaveCount(0);
+    expect(await page.evaluate(() => window.doru.recentProjects())).toEqual([]);
+    expect(
+      await app.evaluate<string[]>(() => (globalThis as { __recentOpenCalls?: string[] }).__recentOpenCalls ?? []),
+    ).toEqual([]);
+    await app.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('a project picked in the dialog is not reopened when it fails to load', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'doru-e2e-open-'));

@@ -178,8 +178,9 @@ non-goals: [docs/decisions.md](docs/decisions.md).
   CoreFoundation `CFURLCreateBookmarkData`; Electron can only resolve them
   via `app.startAccessingSecurityScopedResource`) and stores it in
   `recent.json`. Reopening a recent project resolves the bookmark, so a
-  sandboxed MAS build behaves exactly like an unsandboxed one; if the file is
-  still not readable, a user-initiated open falls back to the file dialog.
+  sandboxed MAS build behaves exactly like an unsandboxed one. If the file is
+  still not readable, a recent entry is removed silently; a file picked in
+  the Open dialog reports the error and drops any matching recent entry.
   MAS entitlements (`apps/desktop/build/entitlements.mas*.plist`) cover
   outbound network, user-selected file access, and app-scope bookmarks.
 - **Future work lives in GitHub issues, not in docs.** When a design document
