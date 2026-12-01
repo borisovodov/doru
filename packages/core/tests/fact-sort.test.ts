@@ -76,13 +76,15 @@ describe('fact date ordering', () => {
           fact('BRUM', {
             sortDate: {
               kind: 'exact',
-              component: { calendar: 'french_republican', year: 2, month: 'BRUM', day: 1 },
+              calendar: 'french_republican',
+              component: { year: 2, month: 'BRUM', day: 1 },
             },
           }),
           fact('VEND', {
             sortDate: {
               kind: 'exact',
-              component: { calendar: 'french_republican', year: 2, month: 'VEND', day: 1 },
+              calendar: 'french_republican',
+              component: { year: 2, month: 'VEND', day: 1 },
             },
           }),
         ],
@@ -157,11 +159,12 @@ describe('fact date ordering', () => {
           fact('AFTER_FEB', {
             sortDate: {
               kind: 'after',
-              component: { calendar: 'julian', year: 1900, month: 'FEB' },
+              calendar: 'julian',
+              component: { year: 1900, month: 'FEB' },
             },
           }),
           fact('FEB_29', {
-            sortDate: { kind: 'exact', component: { calendar: 'julian', year: 1900, month: 'FEB', day: 29 } },
+            sortDate: { kind: 'exact', calendar: 'julian', component: { year: 1900, month: 'FEB', day: 29 } },
           }),
         ],
       });
@@ -181,12 +184,13 @@ describe('fact date ordering', () => {
         sex: 'U',
         facts: [
           fact('YEAR_AFTER', {
-            sortDate: { kind: 'after', component: { calendar: 'french_republican', year: 3 } },
+            sortDate: { kind: 'after', calendar: 'french_republican', component: { year: 3 } },
           }),
           fact('COMP', {
             sortDate: {
               kind: 'exact',
-              component: { calendar: 'french_republican', year: 3, month: 'COMP', day: 6 },
+              calendar: 'french_republican',
+              component: { year: 3, month: 'COMP', day: 6 },
             },
           }),
         ],
@@ -208,7 +212,7 @@ describe('fact date ordering', () => {
         facts: [
           fact('OPAQUE', {
             date: day(1900, 'JAN', 1),
-            sortDate: { kind: 'exact', component: { calendar: 'ext_cal', year: 42 } },
+            sortDate: { kind: 'exact', calendar: 'ext_cal', component: { year: 42 } },
           }),
           fact('EARLIER', { date: day(1899, 'JAN', 1) }),
           fact('LATER', { date: day(1901, 'JAN', 1) }),

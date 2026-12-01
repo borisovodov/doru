@@ -125,7 +125,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
         id: 'J1',
         personId: 'P1',
         tag: 'CHR',
-        date: { kind: 'calculated', component: { calendar: 'julian', year: 1826, month: 'JAN', day: 3 } },
+        date: { kind: 'calculated', calendar: 'julian', component: { year: 1826, month: 'JAN', day: 3 } },
       },
       { id: 'B2', personId: 'P1', tag: 'DEAT', date: { kind: 'before', component: { year: 1990 } } },
     ],

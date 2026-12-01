@@ -31,6 +31,9 @@ export interface CalendarPopoverProps {
   maxYear?: number | undefined;
   /** The trigger size follows the surrounding form control. */
   size?: 'sm' | 'md';
+  /** Optional footer clear action; omitted for fields that clear inline. */
+  onClear?: (() => void) | undefined;
+  clearLabel?: string | undefined;
   /** Controlled open state; omit for the picker to manage it itself. */
   open?: boolean | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
@@ -52,6 +55,8 @@ export function CalendarPopover({
   minYear,
   maxYear,
   size = 'md',
+  onClear,
+  clearLabel,
   open: controlledOpen,
   onOpenChange,
   className,
@@ -105,6 +110,16 @@ export function CalendarPopover({
     triggerRef.current?.focus();
   };
 
+  const clear = () => {
+    if (onClear === undefined) {
+      return;
+    }
+    invalidateCloseFlush();
+    onClear();
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
   const onRootBlur = (event: FocusEvent<HTMLDivElement>) => {
     const next = event.relatedTarget;
     if (next instanceof Node && event.currentTarget.contains(next)) {
@@ -146,6 +161,11 @@ export function CalendarPopover({
             <Button variant="ghost" size="sm" onClick={() => select(new Date())}>
               {labels.today}
             </Button>
+            {onClear !== undefined && clearLabel !== undefined && (
+              <Button variant="ghost" size="sm" onClick={clear}>
+                {clearLabel}
+              </Button>
+            )}
           </div>
         </div>
       )}

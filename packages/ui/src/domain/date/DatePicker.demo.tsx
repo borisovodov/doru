@@ -22,6 +22,8 @@ function StatefulDatePicker() {
         today: nls.t('ui.date.today'),
       }}
       onSelect={setValue}
+      onClear={value === undefined ? undefined : () => setValue(undefined)}
+      clearLabel={nls.t('ui.date.clear')}
     />
   );
 }
@@ -29,6 +31,21 @@ function StatefulDatePicker() {
 const meta = {
   title: 'Domain/DatePicker',
   component: DatePicker,
+  decorators: [
+    (Story) => (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'flex-end',
+          width: 280,
+          minHeight: 380,
+        }}
+      >
+        <Story />
+      </div>
+    ),
+  ],
   render: () => <StatefulDatePicker />,
 } satisfies DemoMeta<typeof DatePicker>;
 

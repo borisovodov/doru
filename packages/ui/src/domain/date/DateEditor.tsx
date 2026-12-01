@@ -4,7 +4,6 @@ import type { MessageKey } from '@doru/platform';
 import { ChevronDown } from 'lucide-react';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
-import { ClearButton } from '../../atoms/clear-button/ClearButton';
 import { Field } from '../../atoms/field/Field';
 import { Input } from '../../atoms/form/Input';
 import { Select } from '../../atoms/form/Select';
@@ -81,7 +80,7 @@ function endTextOf(value: DateDraft, format: DateFormatStyle): string {
       year: value.endYear,
       month: value.endMonth,
       day: value.endDay,
-      calendar: value.endCalendar,
+      calendar: value.calendar,
     },
     format,
   );
@@ -89,11 +88,7 @@ function endTextOf(value: DateDraft, format: DateFormatStyle): string {
 
 /** True when the "More" block holds a value that is not visible otherwise. */
 function advancedHasValues(value: DateDraft): boolean {
-  return (
-    value.calendar !== '' ||
-    (value.kind !== 'unknown' && value.phrase.trim() !== '') ||
-    (hasEnd(value.kind) && value.endCalendar !== '')
-  );
+  return value.calendar !== '' || (value.kind !== 'unknown' && value.phrase.trim() !== '');
 }
 
 function componentNumber(text: string): number | undefined {
@@ -102,8 +97,8 @@ function componentNumber(text: string): number | undefined {
 
 /**
  * The one date form used everywhere. The text field and the type select are
- * always visible; the calendar, era, phrase and end-calendar fields live in
- * the collapsed "More" block.
+ * always visible; the calendar system and phrase live in the collapsed
+ * "More" block.
  */
 export function DateEditor({
   label,
@@ -126,8 +121,6 @@ export function DateEditor({
   const focused = useRef<'start' | 'end' | null>(null);
   const focusDirty = useRef(false);
   const focusBaseline = useRef<{ bound: 'start' | 'end'; text: string } | null>(null);
-  const startInputRef = useRef<HTMLInputElement>(null);
-  const endInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // A dirty focused field keeps the user's text. An untouched focused field
@@ -159,27 +152,15 @@ export function DateEditor({
   const [knownCustom, setKnownCustom] = useState(() => ({
     calendars:
       value.calendar !== '' && !(CALENDARS as readonly string[]).includes(value.calendar) ? [value.calendar] : [],
-    endCalendars:
-      value.endCalendar !== '' && !(CALENDARS as readonly string[]).includes(value.endCalendar)
-        ? [value.endCalendar]
-        : [],
   }));
   const calendarAdded =
     value.calendar !== '' &&
     !(CALENDARS as readonly string[]).includes(value.calendar) &&
     !knownCustom.calendars.includes(value.calendar);
-  const endCalendarAdded =
-    value.endCalendar !== '' &&
-    !(CALENDARS as readonly string[]).includes(value.endCalendar) &&
-    !knownCustom.endCalendars.includes(value.endCalendar);
-  if (calendarAdded || endCalendarAdded) {
-    setKnownCustom({
-      calendars: calendarAdded ? [...knownCustom.calendars, value.calendar] : knownCustom.calendars,
-      endCalendars: endCalendarAdded ? [...knownCustom.endCalendars, value.endCalendar] : knownCustom.endCalendars,
-    });
+  if (calendarAdded) {
+    setKnownCustom({ calendars: [...knownCustom.calendars, value.calendar] });
   }
   const calendars = [...CALENDARS, ...knownCustom.calendars];
-  const endCalendars = [...CALENDARS, ...knownCustom.endCalendars];
 
   const set = (patch: Partial<DateDraft>) => onChange({ ...value, ...patch });
 
@@ -265,7 +246,7 @@ export function DateEditor({
       onChange({ ...value, endYear: '', endMonth: '', endDay: '' });
       return;
     }
-    const parsed = parseDateText(text, { style: format, calendar: value.endCalendar });
+    const parsed = parseDateText(text, { style: format, calendar: value.calendar });
     if (parsed === null) {
       setHint(nls.t('features.tree.date.invalidDate'));
       setCommittedText(endTextOf(value, format));
@@ -294,10 +275,9 @@ export function DateEditor({
   };
 
   const pickerVisible = (bound: 'start' | 'end'): boolean => {
-    if (value.kind !== 'exact' && value.kind !== 'range' && value.kind !== 'period') {
+    if (value.kind === 'unknown' || value.calendar !== '') {
       return false;
     }
-    const calendar = bound === 'start' ? value.calendar : value.endCalendar;
     const year = componentNumber(bound === 'start' ? value.year : value.endYear);
     const month = bound === 'start' ? value.month : value.endMonth;
     if (year !== undefined && (year < 1 || year > 9999)) {
@@ -306,7 +286,7 @@ export function DateEditor({
     if (month !== '' && monthNumber(month) === undefined) {
       return false;
     }
-    return calendar === '';
+    return true;
   };
 
   const pickDay = (bound: 'start' | 'end', day: { year: number; month: string; day: number }) => {
@@ -354,9 +334,6 @@ export function DateEditor({
   };
 
   const clearLabel = nls.t('ui.date.clear');
-  const endClearLabel = `${clearLabel} — ${nls.t('features.tree.date.endDate')}`;
-  const startClearable = nullable && startText.trim() !== '';
-  const endClearable = nullable && endText.trim() !== '';
   const placeholder = nls.t(
     'features.tree.date.placeholder',
     formatDateText({ year: '1900', month: 'MAY', day: '12', calendar: '' }, format),
@@ -374,6 +351,8 @@ export function DateEditor({
       value={{ year: componentNumber(value.year), month: value.month, day: componentNumber(value.day) }}
       locale={locale}
       labels={pickerLabels}
+      clearLabel={clearLabel}
+      onClear={nullable && startText.trim() !== '' ? () => clearBound('start') : undefined}
       onSelect={(day) => pickDay('start', day)}
     />
   );
@@ -387,6 +366,8 @@ export function DateEditor({
       fallback={{ year: componentNumber(value.year), month: value.month }}
       locale={locale}
       labels={pickerLabels}
+      clearLabel={clearLabel}
+      onClear={nullable && endText.trim() !== '' ? () => clearBound('end') : undefined}
       onSelect={(day) => pickDay('end', day)}
     />
   );
@@ -410,7 +391,6 @@ export function DateEditor({
         </Select>
         <div className={styles['bound']} data-autosave-field="true">
           <Input
-            ref={startInputRef}
             controlSize="sm"
             className={styles['textInput']}
             aria-label={label !== '' ? label : nls.t('features.tree.events.dateField')}
@@ -441,14 +421,10 @@ export function DateEditor({
             }}
           />
           {pickerVisible('start') && startPicker}
-          {startClearable && (
-            <ClearButton size="sm" label={clearLabel} focusRef={startInputRef} onClear={() => clearBound('start')} />
-          )}
         </div>
         {hasEndFields && (
           <div className={styles['bound']} data-autosave-field="true">
             <Input
-              ref={endInputRef}
               controlSize="sm"
               className={styles['textInput']}
               aria-label={nls.t('features.tree.date.endDate')}
@@ -479,9 +455,6 @@ export function DateEditor({
               }}
             />
             {pickerVisible('end') && endPicker}
-            {endClearable && (
-              <ClearButton size="sm" label={endClearLabel} focusRef={endInputRef} onClear={() => clearBound('end')} />
-            )}
           </div>
         )}
         <Button
@@ -530,24 +503,6 @@ export function DateEditor({
                 onChange={(event) => set({ phrase: event.target.value })}
               />
             </Field>
-          )}
-          {hasEndFields && (
-            <div className={styles['advancedRow']}>
-              <Field label={nls.t('features.tree.date.endCalendar')}>
-                <Select
-                  controlSize="sm"
-                  aria-label={nls.t('features.tree.date.endCalendar')}
-                  value={value.endCalendar}
-                  onChange={(event) => set({ endCalendar: event.target.value })}
-                >
-                  {endCalendars.map((calendar) => (
-                    <option key={calendar} value={calendar}>
-                      {calendarLabel(calendar)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
           )}
         </div>
       )}

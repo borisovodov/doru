@@ -280,8 +280,8 @@ that no date rows are left orphaned.
 ## Date entry uses one form
 
 Every date is entered through the same `DateEditor`: a text field and the
-date-type select are always visible, while the calendar system, phrase and
-the end calendar are collapsed under *More*. The form does not
+date-type select are always visible, while the calendar system and phrase
+are collapsed under *More*. The form does not
 vary by screen — a date field is always editable, even when the date is
 optional and empty.
 
@@ -298,10 +298,17 @@ language because `Intl` ignores the suffix on the raw tag.
 
 Every date field uses the same `CalendarPopover`. The GEDCOM editor and the
 task reminder share the trigger, month/year selects, Today action and close
-behavior. Clearing lives beside the field rather than in the calendar footer:
-a bound shows the inline clear action whenever its visible text is non-empty
-and the field is nullable, including qualified and non-Gregorian dates that
-have no day picker.
+behavior. The GEDCOM date clears from the calendar footer: the field is
+textual, so an extra inline control would crowd the row. The task reminder
+keeps its inline clear because the native date-and-time field has none.
+
+A date has one calendar. The start and end bounds of a range or period share
+it; `date.calendar` is the only stored calendar. GEDCOM import normalizes a
+calendar written on one bound to the whole date, and if both bounds carry
+explicit but different calendars, the start wins. Export writes the escape on
+both bounds, so the date keeps the same calendar when it is read back.
+Qualified Gregorian dates open the calendar too; phrase-only and
+non-Gregorian dates stay text-only and are cleared by editing the text.
 
 If the record refreshes while a date field is focused, an untouched field
 adopts the refreshed value without emitting a change. Text the user has

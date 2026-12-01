@@ -1665,7 +1665,7 @@ function dateValueToTimestamp(
   ) {
     return undefined;
   }
-  if (component.calendar !== undefined) {
+  if (date.calendar !== undefined) {
     return undefined;
   }
   const month = GREGORIAN_MONTH_NUMBERS[component.month];
@@ -2025,11 +2025,13 @@ function mapDatePeriod(structure: DatePeriodStructure | undefined): DateValue | 
   }
   const component = value.from ? mapDateFields(value.from) : undefined;
   const end = value.to ? mapDateFields(value.to) : undefined;
+  const calendar = mapCalendarOf(value.from) ?? mapCalendarOf(value.to);
   if (component === undefined && end === undefined) {
     return phrase !== undefined ? { kind: 'unknown', phrase } : undefined;
   }
   return {
     kind: 'period',
+    ...(calendar !== undefined ? { calendar } : {}),
     ...(component !== undefined ? { component } : {}),
     ...(end !== undefined ? { end } : {}),
     ...(phrase !== undefined ? { phrase } : {}),
@@ -2051,39 +2053,72 @@ function mapDateExact(structure: DateExactStructure | undefined): DateValue | un
 
 function mapDateValue(value: GedcomDateValue): DateValue {
   switch (value.kind) {
-    case 'date':
-      return { kind: 'exact', component: mapDateFields(value) };
-    case 'range':
-      return { kind: 'range', component: mapDateFields(value.start), end: mapDateFields(value.end) };
-    case 'bound':
-      return { kind: value.modifier === 'BEF' ? 'before' : 'after', component: mapDateFields(value.date) };
-    case 'approx':
+    case 'date': {
+      const calendar = mapCalendarOf(value);
+      const component = mapDateFields(value);
+      return {
+        kind: 'exact',
+        ...(calendar !== undefined ? { calendar } : {}),
+        ...(component !== undefined ? { component } : {}),
+      };
+    }
+    case 'range': {
+      const calendar = mapCalendarOf(value.start) ?? mapCalendarOf(value.end);
+      const component = mapDateFields(value.start);
+      const end = mapDateFields(value.end);
+      return {
+        kind: 'range',
+        ...(calendar !== undefined ? { calendar } : {}),
+        ...(component !== undefined ? { component } : {}),
+        ...(end !== undefined ? { end } : {}),
+      };
+    }
+    case 'bound': {
+      const calendar = mapCalendarOf(value.date);
+      const component = mapDateFields(value.date);
+      return {
+        kind: value.modifier === 'BEF' ? 'before' : 'after',
+        ...(calendar !== undefined ? { calendar } : {}),
+        ...(component !== undefined ? { component } : {}),
+      };
+    }
+    case 'approx': {
+      const calendar = mapCalendarOf(value.date);
+      const component = mapDateFields(value.date);
       return {
         kind: value.modifier === 'ABT' ? 'about' : value.modifier === 'CAL' ? 'calculated' : 'estimated',
-        component: mapDateFields(value.date),
+        ...(calendar !== undefined ? { calendar } : {}),
+        ...(component !== undefined ? { component } : {}),
       };
-    case 'period':
+    }
+    case 'period': {
+      const calendar = mapCalendarOf(value.from) ?? mapCalendarOf(value.to);
+      const component = value.from ? mapDateFields(value.from) : undefined;
+      const end = value.to ? mapDateFields(value.to) : undefined;
       return {
         kind: 'period',
-        component: value.from ? mapDateFields(value.from) : undefined,
-        end: value.to ? mapDateFields(value.to) : undefined,
+        ...(calendar !== undefined ? { calendar } : {}),
+        ...(component !== undefined ? { component } : {}),
+        ...(end !== undefined ? { end } : {}),
       };
+    }
     case 'unknown':
       return { kind: 'unknown' };
   }
 }
 
+/** The calendar of one GEDCOM date bound, normalized to the date's calendar. */
+function mapCalendarOf(fields: DateFields | undefined): string | undefined {
+  return fields?.calendar ? mapCalendar(fields.calendar) : undefined;
+}
+
 function mapDateFields(fields: DateFields): DateComponent | undefined {
   const component: DateComponent = {
-    calendar: fields.calendar ? mapCalendar(fields.calendar) : undefined,
     year: fields.year,
     month: fields.month,
     day: fields.day,
   };
-  return component.calendar !== undefined ||
-    component.year !== undefined ||
-    component.month !== undefined ||
-    component.day !== undefined
+  return component.year !== undefined || component.month !== undefined || component.day !== undefined
     ? component
     : undefined;
 }

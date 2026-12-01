@@ -348,7 +348,7 @@ describe('buildGedcomDataset', () => {
           id: 'J1',
           personId: 'P1',
           tag: 'BIRT',
-          date: { kind: 'exact', component: { calendar: 'julian', year: 1826, month: 'JAN', day: 3 } },
+          date: { kind: 'exact', calendar: 'julian', component: { year: 1826, month: 'JAN', day: 3 } },
         },
         {
           id: 'A1',
@@ -388,7 +388,8 @@ describe('buildGedcomDataset', () => {
         expect(person?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
           id: expect.any(String),
           kind: 'exact',
-          component: { calendar: 'julian', year: 1826, month: 'JAN', day: 3 },
+          calendar: 'julian',
+          component: { year: 1826, month: 'JAN', day: 3 },
         });
         expect(person?.facts.find((fact) => fact.tag === 'CHR')?.date).toEqual({
           id: expect.any(String),
@@ -414,6 +415,35 @@ describe('buildGedcomDataset', () => {
     }
   });
 
+  it('writes the shared calendar on both range bounds', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        names: [],
+        sex: 'U',
+        facts: [
+          {
+            id: 'R1',
+            personId: 'P1',
+            tag: 'RESI',
+            date: { kind: 'range', calendar: 'julian', component: { year: 1900 }, end: { year: 1910 } },
+          },
+        ],
+      });
+
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).toContain('BET JULIAN 1900 AND JULIAN 1910');
+      expect(serialized.value.match(/JULIAN /g)).toHaveLength(2);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('omits a non-Gregorian source publication date from PUBL.DATE', () => {
     const fixture = makeRepo();
     try {
@@ -423,7 +453,8 @@ describe('buildGedcomDataset', () => {
         publication: 'Archive',
         publicationDate: {
           kind: 'exact',
-          component: { calendar: 'hebrew', year: 5780, month: 'TSH', day: 1 },
+          calendar: 'hebrew',
+          component: { year: 5780, month: 'TSH', day: 1 },
         },
       });
 

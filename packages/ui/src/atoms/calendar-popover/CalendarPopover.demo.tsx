@@ -25,6 +25,21 @@ function StatefulCalendarPopover() {
 const meta = {
   title: 'Atoms/CalendarPopover',
   component: CalendarPopover,
+  decorators: [
+    (Story) => (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'flex-end',
+          width: 280,
+          minHeight: 380,
+        }}
+      >
+        <Story />
+      </div>
+    ),
+  ],
   render: () => <StatefulCalendarPopover />,
 } satisfies DemoMeta<typeof CalendarPopover>;
 

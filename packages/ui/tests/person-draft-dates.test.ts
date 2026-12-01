@@ -4,10 +4,12 @@ import {
   addNamePart,
   rebaseDate,
   dateDraftBlank,
+  dateDraftsEqual,
   draftInitials,
   draftSpan,
   emptyDate,
   emptyNameDraft,
+  emptyVariantDraft,
   fromDateDraft,
   nameDraftDisplay,
   nameDraftEmpty,
@@ -16,6 +18,7 @@ import {
   removeNamePart,
   setPartValue,
   toDateDraft,
+  variantDraftEmpty,
 } from '../src/domain/person/draft';
 import type { NamePart } from '@doru/core';
 
@@ -58,7 +61,6 @@ describe('emptyDate', () => {
       phrase: '',
       kind: 'exact',
       calendar: '',
-      endCalendar: '',
     });
   });
 });
@@ -72,9 +74,8 @@ describe('dateDraftBlank', () => {
     expect(dateDraftBlank(dateDraft({ year: '1923' }))).toBe(false);
   });
 
-  it('keeps calendar and phrase values', () => {
+  it('keeps a calendar or phrase', () => {
     expect(dateDraftBlank(dateDraft({ calendar: 'julian' }))).toBe(false);
-    expect(dateDraftBlank(dateDraft({ endCalendar: 'hebrew' }))).toBe(false);
     expect(dateDraftBlank(dateDraft({ phrase: 'summer' }))).toBe(false);
   });
 });
@@ -220,26 +221,40 @@ describe('newPersonDraft', () => {
 });
 
 describe('date refinements', () => {
+  it('treats a kind-only empty date as no date', () => {
+    expect(dateDraftsEqual(emptyDate(), dateDraft({ kind: 'about' }))).toBe(true);
+    expect(dateDraftsEqual(dateDraft({ kind: 'about' }), dateDraft({ kind: 'before' }))).toBe(true);
+    expect(nameDraftEmpty({ ...emptyNameDraft(), date: dateDraft({ kind: 'about' }) })).toBe(true);
+    expect(variantDraftEmpty({ ...emptyVariantDraft(), date: dateDraft({ kind: 'about' }) })).toBe(true);
+  });
+
   it('round-trips the kind and calendar', () => {
     const date = toDateDraft({
       kind: 'estimated',
-      component: { calendar: 'hebrew', year: 5780 },
+      calendar: 'hebrew',
+      component: { year: 5780 },
     });
     expect(date.kind).toBe('estimated');
     expect(date.calendar).toBe('hebrew');
     expect(fromDateDraft(date)).toEqual({
       kind: 'estimated',
-      component: { calendar: 'hebrew', year: 5780 },
+      calendar: 'hebrew',
+      component: { year: 5780 },
     });
   });
 
   it('keeps non-Gregorian month codes through the round trip', () => {
     const date = toDateDraft({
       kind: 'exact',
-      component: { calendar: 'french_republican', year: 12, month: 'VEND' },
+      calendar: 'french_republican',
+      component: { year: 12, month: 'VEND' },
     });
     expect(date.month).toBe('VEND');
-    expect(fromDateDraft(date)?.component).toEqual({ calendar: 'french_republican', year: 12, month: 'VEND' });
+    expect(fromDateDraft(date)).toEqual({
+      kind: 'exact',
+      calendar: 'french_republican',
+      component: { year: 12, month: 'VEND' },
+    });
   });
 
   it('writes every kind as-is', () => {

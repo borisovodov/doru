@@ -189,7 +189,6 @@
   "features.tree.date.calendar.gregorian": "그레고리력",
   "features.tree.date.calendar.hebrew": "히브리력",
   "features.tree.date.calendar.julian": "율리우스력",
-  "features.tree.date.endCalendar": "종료 달력",
   "features.tree.date.endDate": "종료 날짜",
   "features.tree.date.estimated": "추정됨",
   "features.tree.date.exact": "정확",

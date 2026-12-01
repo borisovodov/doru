@@ -432,7 +432,6 @@ erDiagram
         INTEGER year
         TEXT month "canonical GEDCOM month code for the calendar"
         INTEGER day
-        TEXT end_calendar
         INTEGER end_year
         TEXT end_month
         INTEGER end_day
@@ -446,10 +445,12 @@ approximations, `before`/`after` are `BEF`/`AFT`, `range` is
 `BET … AND …`, `period` is `FROM …`, `TO …` or `FROM … TO …`, and
 `unknown` carries only a phrase. `month` is always the calendar's GEDCOM
 month code (`JAN`…`DEC`, `VEND`…`FRUC`, `COMP`, `TSH`…`ELL`, or an
-extension code), never a number. Time of day is deliberately not stored:
-`CHAN`/`CREA` clock times feed the record timestamps, while event times are
-dropped on import. Epoch markers are also not represented: a GEDCOM date
-with BCE (or another epoch) on either bound is dropped whole on import.
+extension code), never a number. The calendar belongs to the whole date:
+both bounds of a range or period share `calendar`. Time of day is
+deliberately not stored: `CHAN`/`CREA` clock times feed the record
+timestamps, while event times are dropped on import. Epoch markers are also
+not represented: a GEDCOM date with BCE (or another epoch) on either bound is
+dropped whole on import.
 
 The role of a date is the name of the column that references it:
 

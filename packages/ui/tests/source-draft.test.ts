@@ -133,7 +133,7 @@ describe('sourceDraftMatches', () => {
 
   it('detects the date refinements: kind and calendar', () => {
     const stored = source({
-      publicationDate: { kind: 'about', component: { calendar: 'julian', year: 1923 } },
+      publicationDate: { kind: 'about', calendar: 'julian', component: { year: 1923 } },
     });
     const base = sourceToDraft(stored);
     expect(

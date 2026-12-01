@@ -189,7 +189,6 @@
   "features.tree.date.calendar.gregorian": "グレゴリオ暦",
   "features.tree.date.calendar.hebrew": "ユダヤ暦",
   "features.tree.date.calendar.julian": "ユリウス暦",
-  "features.tree.date.endCalendar": "終了の暦",
   "features.tree.date.endDate": "終了日",
   "features.tree.date.estimated": "推定値",
   "features.tree.date.exact": "正確",

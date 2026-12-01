@@ -189,7 +189,6 @@
   "features.tree.date.calendar.gregorian": "公历",
   "features.tree.date.calendar.hebrew": "希伯来历",
   "features.tree.date.calendar.julian": "儒略历",
-  "features.tree.date.endCalendar": "结束历法",
   "features.tree.date.endDate": "结束日期",
   "features.tree.date.estimated": "估计",
   "features.tree.date.exact": "精确",

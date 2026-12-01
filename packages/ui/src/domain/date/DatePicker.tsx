@@ -23,6 +23,8 @@ export function DatePicker({
   locale,
   labels,
   onSelect,
+  onClear,
+  clearLabel,
 }: {
   value: DatePickerFields;
   /** The month/year to show when this bound is empty (the range start). */
@@ -30,6 +32,9 @@ export function DatePicker({
   locale: string;
   labels: DatePickerLabels;
   onSelect: (value: { year: number; month: string; day: number }) => void;
+  /** Optional clear action rendered in the calendar footer. */
+  onClear?: (() => void) | undefined;
+  clearLabel?: string | undefined;
 }) {
   const month = value.month !== undefined ? monthNumber(value.month) : undefined;
   const selected =
@@ -71,6 +76,8 @@ export function DatePicker({
       minYear={1}
       maxYear={9999}
       size="sm"
+      onClear={onClear}
+      clearLabel={clearLabel}
       onSelect={select}
     />
   );

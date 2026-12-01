@@ -66,13 +66,10 @@ export type DateKind =
 
 /**
  * One calendar date with partial precision: any of year/month/day may be
- * unknown. Years are 1-based common-era years. `calendar` is absent for
- * Gregorian, 'julian', 'french_republican' or 'hebrew' for the other GEDCOM
- * calendars; unknown values (extension calendars) are kept verbatim and
- * treated as opaque.
+ * unknown. Years are 1-based common-era years. The calendar belongs to the
+ * whole `DateValue`, so both bounds of a range share it.
  */
 export interface DateComponent {
-  calendar?: string | undefined;
   year?: number | undefined;
   /**
    * The canonical GEDCOM month code: JAN…DEC for Gregorian and Julian,
@@ -87,9 +84,16 @@ export interface DateValue {
   /** The date row id, when the date is addressable (for edits and citations). */
   id?: string | undefined;
   kind: DateKind;
+  /**
+   * The date's calendar: absent for Gregorian, 'julian',
+   * 'french_republican' or 'hebrew' for the other GEDCOM calendars; unknown
+   * values (extension calendars) are kept verbatim and treated as opaque.
+   * A period/range shares this calendar across both bounds.
+   */
+  calendar?: string | undefined;
   /** The primary date; absent when only `phrase` is known. */
   component?: DateComponent | undefined;
-  /** The end bound for `range` and `period`. */
+  /** The end bound for `range` and `period`; it shares the date's calendar. */
   end?: DateComponent | undefined;
   /**
    * The free-text form of the date: a GEDCOM PHRASE, the 5.5.1 phrase or
@@ -112,6 +116,22 @@ export function dateYear(component: DateComponent | undefined): number | undefin
  * open `FROM`/`TO` survives a round trip.
  */
 export function mergeDateBounds(
+  start: DateValue | undefined,
+  end: DateValue | undefined,
+  kind: 'range' | 'period',
+): DateValue | undefined {
+  const merged = mergeDateBoundsValue(start, end, kind);
+  if (merged === undefined) {
+    return undefined;
+  }
+  // A date period has one calendar. When the two split bounds disagree, the
+  // start wins; GEDCOM exporters that wrote a calendar on one side only
+  // therefore normalize to that side.
+  const calendar = start?.calendar ?? end?.calendar;
+  return calendar === undefined ? merged : { ...merged, calendar };
+}
+
+function mergeDateBoundsValue(
   start: DateValue | undefined,
   end: DateValue | undefined,
   kind: 'range' | 'period',
@@ -228,6 +248,7 @@ export function splitDateBounds(date?: DateValue): { start?: DateValue; end?: Da
           // An open period keeps the FROM qualifier in the start slot so it
           // survives a round trip.
           kind: date.end === undefined && date.kind === 'period' ? ('period' as const) : ('exact' as const),
+          ...(date.calendar !== undefined ? { calendar: date.calendar } : {}),
           component: date.component,
           ...(date.phrase !== undefined ? { phrase: date.phrase } : {}),
         }
@@ -236,6 +257,7 @@ export function splitDateBounds(date?: DateValue): { start?: DateValue; end?: Da
     date.end !== undefined
       ? {
           kind: 'exact' as const,
+          ...(date.calendar !== undefined ? { calendar: date.calendar } : {}),
           component: date.end,
           ...(start === undefined && date.phrase !== undefined ? { phrase: date.phrase } : {}),
         }

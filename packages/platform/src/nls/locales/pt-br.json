@@ -189,7 +189,6 @@
   "features.tree.date.calendar.gregorian": "Gregoriano",
   "features.tree.date.calendar.hebrew": "Hebraico",
   "features.tree.date.calendar.julian": "Juliano",
-  "features.tree.date.endCalendar": "Calendário final",
   "features.tree.date.endDate": "Data final",
   "features.tree.date.estimated": "Estimada",
   "features.tree.date.exact": "Exata",

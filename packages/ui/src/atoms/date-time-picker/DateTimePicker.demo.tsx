@@ -26,7 +26,7 @@ const meta = {
   component: DateTimePicker,
   decorators: [
     (Story) => (
-      <div style={{ padding: 12 }}>
+      <div style={{ minHeight: 380, padding: 12 }}>
         <Story />
       </div>
     ),

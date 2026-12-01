@@ -173,7 +173,8 @@ describe('factToDraft / factDraftToRecord', () => {
       date: {
         id: 'D1',
         kind: 'exact',
-        component: { calendar: 'julian', year: 1900, month: 'OCT', day: 5 },
+        calendar: 'julian',
+        component: { year: 1900, month: 'OCT', day: 5 },
       },
       place: 'Tula',
       placeId: 'PL1',
@@ -192,7 +193,8 @@ describe('factToDraft / factDraftToRecord', () => {
       date: {
         id: 'D1',
         kind: 'about',
-        component: { calendar: 'julian', year: 1900, month: 'OCT', day: 5 },
+        calendar: 'julian',
+        component: { year: 1900, month: 'OCT', day: 5 },
       },
     });
     const draft = factToDraft(source);
@@ -201,7 +203,8 @@ describe('factToDraft / factDraftToRecord', () => {
     expect(record.date).toEqual({
       id: 'D1',
       kind: 'about',
-      component: { calendar: 'julian', year: 1901, month: 'OCT', day: 5 },
+      calendar: 'julian',
+      component: { year: 1901, month: 'OCT', day: 5 },
     });
   });
 
