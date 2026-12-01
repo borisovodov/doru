@@ -47,6 +47,21 @@ describe('mergeDateBounds / splitDateBounds', () => {
     });
   });
 
+  it('clears an inherited calendar for a declared Gregorian hint', () => {
+    expect(
+      mergeDateBounds(
+        { kind: 'exact', calendar: 'hebrew', component: { year: 1900 } },
+        { kind: 'exact', component: { year: 1910 } },
+        'range',
+        { declared: true },
+      ),
+    ).toEqual({
+      kind: 'range',
+      component: { year: 1900 },
+      end: { year: 1910 },
+    });
+  });
+
   it('keeps a lone period bound as an open period', () => {
     expect(mergeDateBounds(exact(1900), undefined, 'period')).toEqual({
       kind: 'period',

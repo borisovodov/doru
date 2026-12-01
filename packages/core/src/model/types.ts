@@ -130,7 +130,14 @@ export function mergeDateBounds(
   // is used by the import of split _DATE2/_PERIOD bounds. Otherwise the start
   // wins when the two bounds disagree.
   const calendar = calendarHint?.declared ? calendarHint.calendar : (start?.calendar ?? end?.calendar);
-  return calendar === undefined ? merged : { ...merged, calendar };
+  if (calendar === undefined) {
+    // A declared Gregorian hint or two Gregorian bounds must not inherit a
+    // calendar from the raw merged object.
+    const gregorian = { ...merged };
+    delete gregorian.calendar;
+    return gregorian;
+  }
+  return { ...merged, calendar };
 }
 
 /**

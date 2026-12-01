@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type ElectronApplication } from '@playwright/test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,8 +18,11 @@ test('a stale recent project is removed without opening the file dialog', async 
     `${JSON.stringify([{ path: projectPath, lastOpenedAt: new Date(0).toISOString() }], null, 2)}\n`,
   );
 
+  let app: ElectronApplication | undefined;
   try {
-    const { app, page } = await launchApp({ userData });
+    const launched = await launchApp({ userData });
+    app = launched.app;
+    const { page } = launched;
     await app.evaluate(({ dialog }) => {
       const calls: string[] = [];
       (globalThis as Record<string, unknown>)['__recentOpenCalls'] = calls;
@@ -42,8 +45,10 @@ test('a stale recent project is removed without opening the file dialog', async 
     expect(
       await app.evaluate<string[]>(() => (globalThis as { __recentOpenCalls?: string[] }).__recentOpenCalls ?? []),
     ).toEqual([]);
-    await app.close();
   } finally {
+    if (app !== undefined) {
+      await app.close().catch(() => undefined);
+    }
     rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -57,8 +62,11 @@ test('a project picked in the dialog is not reopened when it fails to load', asy
   db.exec('PRAGMA user_version = 999');
   db.close();
 
+  let app: ElectronApplication | undefined;
   try {
-    const { app, page } = await launchApp();
+    const launched = await launchApp();
+    app = launched.app;
+    const { page } = launched;
     await app.evaluate(({ dialog }, filePath) => {
       const calls: string[] = [];
       (globalThis as Record<string, unknown>)['__openProjectCalls'] = calls;
@@ -80,8 +88,10 @@ test('a project picked in the dialog is not reopened when it fails to load', asy
     );
     expect(calls.filter((call) => call === 'open')).toHaveLength(1);
     expect(calls.some((call) => call.startsWith('message:'))).toBe(true);
-    await app.close();
   } finally {
+    if (app !== undefined) {
+      await app.close().catch(() => undefined);
+    }
     rmSync(dir, { recursive: true, force: true });
   }
 });

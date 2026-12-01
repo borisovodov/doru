@@ -231,6 +231,25 @@ describe('DateTimePicker', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('returns focus to the input after a keyboard clear', () => {
+    const onChange = vi.fn();
+    const { container } = renderUi(
+      <DateTimePicker value="2026-11-22T18:30" onChange={onChange} locale="en" labels={labels} />,
+    );
+    const clear = screen.getByRole('button', { name: labels.clear });
+    clear.focus();
+    expect(clear).toHaveFocus();
+
+    fireEvent.click(clear);
+    expect(onChange).toHaveBeenCalledWith('');
+
+    const input = container.querySelector('input[type="datetime-local"]');
+    if (input === null) {
+      throw new Error('the picker input is missing');
+    }
+    expect(input).toHaveFocus();
+  });
+
   it('hides the clear button when there is nothing to clear', () => {
     renderUi(<DateTimePicker value="" onChange={() => undefined} locale="en" labels={labels} />);
     expect(screen.queryByRole('button', { name: labels.clear })).not.toBeInTheDocument();

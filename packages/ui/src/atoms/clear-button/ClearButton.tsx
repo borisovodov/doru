@@ -26,13 +26,16 @@ export function ClearButton({ label, onClear, focusRef, size = 'md', className }
       label={label}
       icon={<Broom size={size === 'sm' ? 13 : 15} aria-hidden="true" />}
       onMouseDown={(event) => event.preventDefault()}
-      onClick={() => {
+      onClick={(event) => {
         invalidateCloseFlush();
         const target = focusRef?.current;
-        const keepFocus = target !== null && target !== undefined && document.activeElement === target;
+        const active = document.activeElement;
+        const keepFocus =
+          target !== null && target !== undefined && (active === target || active === event.currentTarget);
         onClear();
         // Do not pull focus from another field: its blur would commit a draft
-        // against the value this clear is replacing.
+        // against the value this clear is replacing. A keyboard-activated
+        // clear button is about to disappear, so hand focus back to the field.
         if (keepFocus) {
           target.focus();
         }

@@ -50,6 +50,15 @@ function fallbackSeparator(order: DateOrder): string {
   return order === 'ymd' ? '-' : order === 'mdy' ? '/' : '.';
 }
 
+/**
+ * Bidi control marks wrap the literal separator in RTL locales (for example
+ * U+200F before the slash in Arabic). They are invisible formatting, not part
+ * of the numeric date the parser reads.
+ */
+function stripBidiMarks(value: string): string {
+  return value.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+}
+
 function isDatePart(part: Intl.DateTimeFormatPart): boolean {
   return part.type === 'year' || part.type === 'month' || part.type === 'day';
 }
@@ -76,7 +85,11 @@ export function dateFormatStyle(locale: string): DateFormatStyle {
               .slice(first + 1, second)
               .map((part) => part.value)
               .join('');
-      return { order, separator: separator === '' ? fallbackSeparator(order) : separator };
+      const cleanSeparator = stripBidiMarks(separator);
+      return {
+        order,
+        separator: cleanSeparator === '' ? fallbackSeparator(order) : cleanSeparator,
+      };
     }
   } catch {
     // A malformed locale falls back to the day-first order.

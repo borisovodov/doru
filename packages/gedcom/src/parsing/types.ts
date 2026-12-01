@@ -892,7 +892,11 @@ function parseDateBody(
     };
   }
   const part = parseDate(tokens);
-  return { value: { kind: 'date', ...part.fields }, dualYear: part.dualYear };
+  const value: PlainDate = { kind: 'date', ...part.fields };
+  if (isCalendarExplicit(part.fields)) {
+    markCalendarExplicit(value);
+  }
+  return { value, dualYear: part.dualYear };
 }
 
 /** Parses one 5.5.1 `<DATE>` (a single date, per calendar escape). */

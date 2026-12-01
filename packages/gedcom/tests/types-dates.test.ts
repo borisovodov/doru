@@ -17,6 +17,7 @@ import {
   parseTagDefinition,
   parseTime551,
   parseTime70,
+  isCalendarExplicit,
 } from '../src/parsing/types';
 import { dateFieldsBounds, convertCalendar, toJsDateTime } from '../src/dates';
 import type { DateFields } from '../src/primitives';
@@ -141,6 +142,7 @@ describe('exact and period dates (7.0)', () => {
     // A plain date in the period slot is the single-date period (the
     // full-leniency container rule).
     expect(parseDatePeriod70('1900', pos)).toEqual({ kind: 'period', from: { calendar: 'GREGORIAN', year: 1900 } });
+    expect(isCalendarExplicit(parseDatePeriod70('JULIAN 1900', pos).from)).toBe(true);
   });
 });
 

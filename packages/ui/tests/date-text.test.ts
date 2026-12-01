@@ -23,6 +23,14 @@ describe('dateFormatStyle', () => {
     expect(dateFormatStyle('ja')).toEqual({ order: 'ymd', separator: '/' });
     expect(dateFormatStyle('hu')).toEqual({ order: 'ymd', separator: '. ' });
   });
+
+  it('strips bidi marks from a separator and keeps the round trip', () => {
+    const arabic = dateFormatStyle('ar-EG');
+    expect(arabic.separator).toBe('/');
+    expect(
+      parseDateText(formatDateText(fields({ year: '1900', month: 'MAY', day: '12' }), arabic), { style: arabic }),
+    ).toEqual({ year: '1900', month: 'MAY', day: '12' });
+  });
 });
 
 describe('systemDateFormat', () => {
