@@ -64,14 +64,19 @@ import { Button, Field, Input, SectionCard } from '@doru/ui';
 
 ## Date and place fields
 
-`DateEditor` is the single date form in the app. It always shows a text input
-and the date-type select; the calendar-system select, phrase and the
-separate end calendar live under the collapsed *More* block. The text input
-accepts structured numeric dates (year, year-month, the locale's full date
-order and ISO dates) and keeps anything else as the date phrase. When a date
-has a useful Gregorian CE day, a calendar button opens a day picker with month
-and year selects for fast historical navigation; qualified and non-Gregorian
-dates keep text entry only.
+`DateEditor` is the single date form in the app. It always shows the date-type
+select and a text input; the calendar-system select, phrase and the separate
+end calendar live under the collapsed *More* block. The text input accepts
+structured numeric dates (year, year-month, the operating system's regional
+date order and ISO dates) and keeps anything else as the date phrase.
+
+When a date has a useful Gregorian CE day, a calendar button opens the shared
+`CalendarPopover` with month and year selects for fast historical navigation.
+Qualified and non-Gregorian dates keep text entry only, but the inline clear
+action stays available. The same popover serves the task reminder
+(`DateTimePicker`): both have the same trigger, month/year navigation, Today
+action and close behavior. Clearing lives beside the field, not in the
+calendar footer.
 
 `PlaceField` is the place text input. Pass `places` to offer the stored-place
 select as well; picking a stored place fills the text and records the link,

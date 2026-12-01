@@ -14,16 +14,14 @@ function StatefulDatePicker() {
       value={value ?? {}}
       locale={nls.locale}
       labels={{
-        chooseDate: nls.t('features.tree.date.chooseDate'),
-        previousMonth: nls.t('features.tree.date.previousMonth'),
-        nextMonth: nls.t('features.tree.date.nextMonth'),
-        month: nls.t('features.tree.date.month'),
-        year: nls.t('features.tree.date.year'),
-        today: nls.t('features.tree.date.today'),
-        clear: nls.t('features.tree.date.clearDate'),
+        chooseDate: nls.t('ui.date.chooseDate'),
+        previousMonth: nls.t('ui.date.previousMonth'),
+        nextMonth: nls.t('ui.date.nextMonth'),
+        month: nls.t('ui.date.month'),
+        year: nls.t('ui.date.year'),
+        today: nls.t('ui.date.today'),
       }}
       onSelect={setValue}
-      onClear={() => setValue(undefined)}
     />
   );
 }

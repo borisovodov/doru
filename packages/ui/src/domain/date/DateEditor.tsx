@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DateKind } from '@doru/core';
 import type { MessageKey } from '@doru/platform';
 import { ChevronDown } from 'lucide-react';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
+import { ClearButton } from '../../atoms/clear-button/ClearButton';
 import { Field } from '../../atoms/field/Field';
 import { Input } from '../../atoms/form/Input';
 import { Select } from '../../atoms/form/Select';
 import type { DateDraft } from '../person/draft';
 import { DatePicker } from './DatePicker';
-import { formatDateText, monthNumber, parseDateText } from './dateText';
+import { formatDateText, monthNumber, parseDateText, systemDateFormat, type DateFormatStyle } from './dateText';
 import styles from './DateEditor.module.css';
 
 /** The calendars the editor can pick; '' is Gregorian. */
@@ -59,7 +60,7 @@ function hasEnd(kind: DateKind): boolean {
 }
 
 /** The main input shows the phrase while the kind is "phrase only", else the components. */
-function startTextOf(value: DateDraft, locale: string): string {
+function startTextOf(value: DateDraft, format: DateFormatStyle): string {
   if (value.kind === 'unknown' && value.phrase.trim() !== '') {
     return value.phrase;
   }
@@ -70,11 +71,11 @@ function startTextOf(value: DateDraft, locale: string): string {
       day: value.day,
       calendar: value.calendar,
     },
-    locale,
+    format,
   );
 }
 
-function endTextOf(value: DateDraft, locale: string): string {
+function endTextOf(value: DateDraft, format: DateFormatStyle): string {
   return formatDateText(
     {
       year: value.endYear,
@@ -82,7 +83,7 @@ function endTextOf(value: DateDraft, locale: string): string {
       day: value.endDay,
       calendar: value.endCalendar,
     },
-    locale,
+    format,
   );
 }
 
@@ -108,42 +109,48 @@ export function DateEditor({
   label,
   value,
   onChange,
+  nullable = true,
 }: {
   label: string;
   value: DateDraft;
   onChange: (value: DateDraft) => void;
+  /** Whether an empty value is allowed; a required field hides the clear actions. */
+  nullable?: boolean;
 }) {
   const locale = nls.locale;
-  const [startText, setStartText] = useState(() => startTextOf(value, locale));
-  const [endText, setEndText] = useState(() => endTextOf(value, locale));
+  const format = useMemo(() => systemDateFormat(locale), [locale]);
+  const [startText, setStartText] = useState(() => startTextOf(value, format));
+  const [endText, setEndText] = useState(() => endTextOf(value, format));
   const [advancedOpen, setAdvancedOpen] = useState(() => advancedHasValues(value));
   const [hint, setHint] = useState('');
   const focused = useRef<'start' | 'end' | null>(null);
   const focusDirty = useRef(false);
   const focusBaseline = useRef<{ bound: 'start' | 'end'; text: string } | null>(null);
+  const startInputRef = useRef<HTMLInputElement>(null);
+  const endInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // A dirty focused field keeps the user's text. An untouched focused field
     // adopts a refreshed value; edited text is committed on blur/Enter.
     if (focused.current === 'start') {
       if (!focusDirty.current) {
-        const next = startTextOf(value, locale);
+        const next = startTextOf(value, format);
         setStartText(next);
         focusBaseline.current = { bound: 'start', text: next.trim() };
       }
     } else {
-      setStartText(startTextOf(value, locale));
+      setStartText(startTextOf(value, format));
     }
     if (focused.current === 'end') {
       if (!focusDirty.current) {
-        const next = endTextOf(value, locale);
+        const next = endTextOf(value, format);
         setEndText(next);
         focusBaseline.current = { bound: 'end', text: next.trim() };
       }
     } else {
-      setEndText(endTextOf(value, locale));
+      setEndText(endTextOf(value, format));
     }
-  }, [value, locale]);
+  }, [value, format]);
 
   const hasEndFields = hasEnd(value.kind);
 
@@ -179,7 +186,7 @@ export function DateEditor({
   /** Commits the primary text field: a structured date or a saved phrase. */
   const commitStart = (raw: string, keepFocus: boolean) => {
     const text = raw.trim();
-    const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startTextOf(value, locale);
+    const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startTextOf(value, format);
     const setCommittedText = (nextText: string) => {
       focusDirty.current = false;
       setStartText(nextText);
@@ -194,7 +201,7 @@ export function DateEditor({
       // The record may have refreshed while the field was focused; an
       // untouched field adopts the refreshed value without emitting a change.
       setHint('');
-      setCommittedText(startTextOf(value, locale));
+      setCommittedText(startTextOf(value, format));
       return;
     }
     if (text === '') {
@@ -215,7 +222,7 @@ export function DateEditor({
       onChange({ ...value, year: '', month: '', day: '', phrase: text });
       return;
     }
-    const parsed = parseDateText(text, { locale, calendar: value.calendar });
+    const parsed = parseDateText(text, { style: format, calendar: value.calendar });
     if (parsed === null) {
       setHint(nls.t('features.tree.date.savedAsWritten'));
       setCommittedText(text);
@@ -229,14 +236,14 @@ export function DateEditor({
       day: parsed.day,
     };
     setHint('');
-    setCommittedText(startTextOf(next, locale));
+    setCommittedText(startTextOf(next, format));
     onChange(next);
   };
 
   /** Commits the end bound; a phrase cannot live on a range/period end. */
   const commitEnd = (raw: string, keepFocus: boolean) => {
     const text = raw.trim();
-    const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endTextOf(value, locale);
+    const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endTextOf(value, format);
     const setCommittedText = (nextText: string) => {
       focusDirty.current = false;
       setEndText(nextText);
@@ -249,7 +256,7 @@ export function DateEditor({
     };
     if (text === baseline) {
       setHint('');
-      setCommittedText(endTextOf(value, locale));
+      setCommittedText(endTextOf(value, format));
       return;
     }
     if (text === '') {
@@ -258,10 +265,10 @@ export function DateEditor({
       onChange({ ...value, endYear: '', endMonth: '', endDay: '' });
       return;
     }
-    const parsed = parseDateText(text, { locale, calendar: value.endCalendar });
+    const parsed = parseDateText(text, { style: format, calendar: value.endCalendar });
     if (parsed === null) {
       setHint(nls.t('features.tree.date.invalidDate'));
-      setCommittedText(endTextOf(value, locale));
+      setCommittedText(endTextOf(value, format));
       return;
     }
     const next: DateDraft = {
@@ -271,7 +278,7 @@ export function DateEditor({
       endDay: parsed.day,
     };
     setHint('');
-    setCommittedText(endTextOf(next, locale));
+    setCommittedText(endTextOf(next, format));
     onChange(next);
   };
 
@@ -279,10 +286,10 @@ export function DateEditor({
     const next = { ...value, kind };
     onChange(next);
     if (focused.current !== 'start') {
-      setStartText(startTextOf(next, locale));
+      setStartText(startTextOf(next, format));
     }
     if (focused.current !== 'end') {
-      setEndText(endTextOf(next, locale));
+      setEndText(endTextOf(next, format));
     }
   };
 
@@ -331,19 +338,36 @@ export function DateEditor({
         day: '',
         ...(value.kind === 'unknown' ? { phrase: '', kind: 'exact' as const } : {}),
       });
+      setStartText('');
+      if (focused.current !== 'end') {
+        focusDirty.current = false;
+        focusBaseline.current = focused.current === 'start' ? { bound: 'start', text: '' } : null;
+      }
     } else {
       onChange({ ...value, endYear: '', endMonth: '', endDay: '' });
+      setEndText('');
+      if (focused.current !== 'start') {
+        focusDirty.current = false;
+        focusBaseline.current = focused.current === 'end' ? { bound: 'end', text: '' } : null;
+      }
     }
   };
 
+  const clearLabel = nls.t('ui.date.clear');
+  const endClearLabel = `${clearLabel} — ${nls.t('features.tree.date.endDate')}`;
+  const startClearable = nullable && startText.trim() !== '';
+  const endClearable = nullable && endText.trim() !== '';
+  const placeholder = nls.t(
+    'features.tree.date.placeholder',
+    formatDateText({ year: '1900', month: 'MAY', day: '12', calendar: '' }, format),
+  );
   const pickerLabels = {
-    chooseDate: nls.t('features.tree.date.chooseDate'),
-    previousMonth: nls.t('features.tree.date.previousMonth'),
-    nextMonth: nls.t('features.tree.date.nextMonth'),
-    month: nls.t('features.tree.date.month'),
-    year: nls.t('features.tree.date.year'),
-    today: nls.t('features.tree.date.today'),
-    clear: nls.t('features.tree.date.clearDate'),
+    chooseDate: nls.t('ui.date.chooseDate'),
+    previousMonth: nls.t('ui.date.previousMonth'),
+    nextMonth: nls.t('ui.date.nextMonth'),
+    month: nls.t('ui.date.month'),
+    year: nls.t('ui.date.year'),
+    today: nls.t('ui.date.today'),
   };
   const startPicker = (
     <DatePicker
@@ -351,7 +375,6 @@ export function DateEditor({
       locale={locale}
       labels={pickerLabels}
       onSelect={(day) => pickDay('start', day)}
-      onClear={() => clearBound('start')}
     />
   );
   const endPicker = (
@@ -365,7 +388,6 @@ export function DateEditor({
       locale={locale}
       labels={pickerLabels}
       onSelect={(day) => pickDay('end', day)}
-      onClear={() => clearBound('end')}
     />
   );
 
@@ -373,12 +395,26 @@ export function DateEditor({
     <div className={styles['dateEditor']}>
       {label !== '' && <label className={styles['label']}>{label}</label>}
       <div className={styles['row']}>
+        <Select
+          controlSize="sm"
+          className={styles['kind']}
+          aria-label={nls.t('features.tree.date.kind')}
+          value={value.kind}
+          onChange={(event) => changeKind(event.target.value as DateKind)}
+        >
+          {KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {nls.t(KIND_LABELS[kind])}
+            </option>
+          ))}
+        </Select>
         <div className={styles['bound']} data-autosave-field="true">
           <Input
+            ref={startInputRef}
             controlSize="sm"
             className={styles['textInput']}
             aria-label={label !== '' ? label : nls.t('features.tree.events.dateField')}
-            placeholder={nls.t('features.tree.date.placeholder')}
+            placeholder={placeholder}
             autoComplete="off"
             spellCheck={false}
             value={startText}
@@ -405,27 +441,18 @@ export function DateEditor({
             }}
           />
           {pickerVisible('start') && startPicker}
+          {startClearable && (
+            <ClearButton size="sm" label={clearLabel} focusRef={startInputRef} onClear={() => clearBound('start')} />
+          )}
         </div>
-        <Select
-          controlSize="sm"
-          className={styles['kind']}
-          aria-label={nls.t('features.tree.date.kind')}
-          value={value.kind}
-          onChange={(event) => changeKind(event.target.value as DateKind)}
-        >
-          {KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {nls.t(KIND_LABELS[kind])}
-            </option>
-          ))}
-        </Select>
         {hasEndFields && (
           <div className={styles['bound']} data-autosave-field="true">
             <Input
+              ref={endInputRef}
               controlSize="sm"
               className={styles['textInput']}
               aria-label={nls.t('features.tree.date.endDate')}
-              placeholder={nls.t('features.tree.date.placeholder')}
+              placeholder={placeholder}
               autoComplete="off"
               spellCheck={false}
               value={endText}
@@ -452,6 +479,9 @@ export function DateEditor({
               }}
             />
             {pickerVisible('end') && endPicker}
+            {endClearable && (
+              <ClearButton size="sm" label={endClearLabel} focusRef={endInputRef} onClear={() => clearBound('end')} />
+            )}
           </div>
         )}
         <Button

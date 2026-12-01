@@ -109,6 +109,16 @@ export function replaceInputDay(value: string, day: Date): string {
   return `${localDayKey(day)}T${pad(time.hours)}:${pad(time.minutes)}${seconds}`;
 }
 
+/**
+ * Tells the renderer that a date change came from a picker, so the pending
+ * window-close flush is invalidated. The picker actions run outside the
+ * normal blur-based field commit.
+ */
+export function invalidateCloseFlush(): void {
+  const window = globalThis.window as { doru?: { invalidateCloseFlush?: () => void } | undefined } | undefined;
+  window?.doru?.invalidateCloseFlush?.();
+}
+
 /** Adds calendar days without leaving local noon. */
 export function addLocalDays(day: Date, amount: number): Date {
   return localDay(day.getFullYear(), day.getMonth(), day.getDate() + amount);

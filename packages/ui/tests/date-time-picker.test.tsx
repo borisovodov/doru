@@ -10,6 +10,8 @@ const labels = {
   previousMonth: 'Previous month',
   nextMonth: 'Next month',
   today: 'Today',
+  month: 'Month',
+  year: 'Year',
   clear: 'Clear',
 };
 
@@ -149,6 +151,20 @@ describe('DateTimePicker', () => {
     fireEvent.click(screen.getByRole('button', { name: /November 10, 2026/ }));
     expect(onChange).toHaveBeenCalledWith('2026-11-10T18:30');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('offers month and year navigation without a clear action in the calendar footer', () => {
+    renderUi(<DateTimePicker value="2026-11-22T18:30" onChange={() => undefined} locale="en" labels={labels} />);
+
+    fireEvent.click(screen.getByRole('button', { name: labels.chooseDate }));
+    const dialog = screen.getByRole('dialog', { name: labels.chooseDate });
+    expect(within(dialog).getByRole('combobox', { name: labels.month })).toHaveValue('10');
+    expect(within(dialog).getByRole('combobox', { name: labels.year })).toHaveValue('2026');
+    expect(within(dialog).queryByRole('button', { name: labels.clear })).not.toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByRole('combobox', { name: labels.year }), { target: { value: '1900' } });
+    expect(within(dialog).getByRole('table', { name: 'November 1900' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: labels.clear })).toBeInTheDocument();
   });
 
   it('defaults an empty field to 09:00 and hides clear', () => {
