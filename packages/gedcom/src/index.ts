@@ -41,6 +41,7 @@ export {
 } from './parsing/vendor-tags';
 export type { LegacyIndividualRule, LegacyFamilyRule } from './parsing/vendor-tags';
 export { parse, parseTolerant, type ParsedGedcom } from './detect';
+export { isCalendarExplicit } from './parsing/types';
 export { parseGedcom70, parseGedcom551 } from './parsing/assemble';
 export {
   serializeGedcom70,

@@ -119,16 +119,28 @@ export function mergeDateBounds(
   start: DateValue | undefined,
   end: DateValue | undefined,
   kind: 'range' | 'period',
+  calendarHint?: DateCalendarHint,
 ): DateValue | undefined {
   const merged = mergeDateBoundsValue(start, end, kind);
   if (merged === undefined) {
     return undefined;
   }
-  // A date period has one calendar. When the two split bounds disagree, the
-  // start wins; GEDCOM exporters that wrote a calendar on one side only
-  // therefore normalize to that side.
-  const calendar = start?.calendar ?? end?.calendar;
+  // A date period has one calendar. The hint preserves an explicit Gregorian
+  // choice that the canonical DateValue cannot distinguish from absence; it
+  // is used by the import of split _DATE2/_PERIOD bounds. Otherwise the start
+  // wins when the two bounds disagree.
+  const calendar = calendarHint?.declared ? calendarHint.calendar : (start?.calendar ?? end?.calendar);
   return calendar === undefined ? merged : { ...merged, calendar };
+}
+
+/**
+ * The calendar declared by the original GEDCOM bounds before canonicalization.
+ * `declared` distinguishes an explicit Gregorian bound from one without a
+ * calendar; `calendar` is undefined for Gregorian.
+ */
+export interface DateCalendarHint {
+  declared: boolean;
+  calendar?: string | undefined;
 }
 
 function mergeDateBoundsValue(

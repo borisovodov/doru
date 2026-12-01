@@ -48,6 +48,25 @@ const CALENDAR_NAMES: ReadonlyMap<string, Calendar> = new Map([
   ['HEBREW', 'HEBREW'],
 ]);
 
+/**
+ * Whether the source date explicitly named its calendar. The parsed
+ * `DateFields.calendar` is always filled (GREGORIAN is the default), so the
+ * distinction survives only as parse metadata. It matters when one bound of
+ * a GEDCOM range/period declares GREGORIAN and the other declares another
+ * calendar: the core import keeps the start only when it was explicit.
+ */
+const explicitCalendars = new WeakSet<DateFields>();
+
+function markCalendarExplicit<T extends DateFields>(fields: T): T {
+  explicitCalendars.add(fields);
+  return fields;
+}
+
+/** True when the parsed fields came from an explicit calendar token. */
+export function isCalendarExplicit(fields: DateFields | undefined): boolean {
+  return fields !== undefined && explicitCalendars.has(fields);
+}
+
 /** 5.5.1 calendar escapes (@#D…@) and the calendars they select. */
 const CALENDAR_ESCAPES_551: ReadonlyMap<string, Calendar> = new Map([
   ['@#DGREGORIAN@', 'GREGORIAN'],
@@ -264,6 +283,7 @@ function makeFields(
   day: number | undefined,
   month: GedcomMonth | undefined,
   epoch: Epoch | undefined,
+  explicit: boolean,
 ): DateFields {
   const fields: DateFields = { calendar, ...(year === undefined ? {} : { year }) };
   if (day !== undefined) {
@@ -275,7 +295,7 @@ function makeFields(
   if (epoch !== undefined) {
     fields.epoch = epoch;
   }
-  return fields;
+  return explicit ? markCalendarExplicit(fields) : fields;
 }
 
 /** Parses the `[calendar] [[day] month] year [epoch]` production. */
@@ -285,6 +305,7 @@ function parseDateFields(
   version: '7.0' | '5.5.1',
   position: SourcePosition,
   resolve?: TagResolver,
+  explicit = false,
 ): DateFields {
   let rest = tokens;
   if (rest.length === 0) {
@@ -356,7 +377,7 @@ function parseDateFields(
   } else {
     fail('date.invalid', `Too many date components: "${rest.join(' ')}"`, position);
   }
-  return makeFields(calendar, year, day, month, epoch);
+  return makeFields(calendar, year, day, month, epoch, explicit);
 }
 
 /**
@@ -594,6 +615,9 @@ function plainFields(date: PlainDate): DateFields {
   if (date.epoch !== undefined) {
     fields.epoch = date.epoch;
   }
+  if (isCalendarExplicit(date)) {
+    markCalendarExplicit(fields);
+  }
   return fields;
 }
 
@@ -603,17 +627,21 @@ export function parseDate70(tokens: string[], position: SourcePosition, resolve?
     fail('date.invalid', 'A date must have a year', position);
   }
   let calendar: Calendar = 'GREGORIAN';
+  let calendarExplicit = false;
   let rest = tokens;
   const first = tokens[0] as string;
   if (CALENDAR_NAMES.has(first)) {
     calendar = CALENDAR_NAMES.get(first) as Calendar;
+    calendarExplicit = true;
     rest = tokens.slice(1);
   } else if (first.startsWith('_')) {
     calendar = first as Calendar;
+    calendarExplicit = true;
     rest = tokens.slice(1);
   }
-  const fields = parseDateFields(rest, calendar, '7.0', position, resolve);
-  return { kind: 'date', ...fields };
+  const fields = parseDateFields(rest, calendar, '7.0', position, resolve, calendarExplicit);
+  const date: PlainDate = { kind: 'date', ...fields };
+  return calendarExplicit ? markCalendarExplicit(date) : date;
 }
 
 /** Parses `FROM date [TO date]` / `TO date` of GEDCOM 7.0. */
@@ -660,15 +688,19 @@ export function parseDatePeriod70(text: string, position: SourcePosition, resolv
   // single date.
   const date = parseDateValue(text, position, resolve).value;
   if (date.kind === 'date' && date.year !== undefined) {
+    const from: DateFields = {
+      ...(date.calendar === undefined ? {} : { calendar: date.calendar }),
+      ...(date.day === undefined ? {} : { day: date.day }),
+      ...(date.month === undefined ? {} : { month: date.month }),
+      year: date.year,
+      ...(date.epoch === undefined ? {} : { epoch: date.epoch }),
+    };
+    if (isCalendarExplicit(date)) {
+      markCalendarExplicit(from);
+    }
     return {
       kind: 'period',
-      from: {
-        ...(date.calendar === undefined ? {} : { calendar: date.calendar }),
-        ...(date.day === undefined ? {} : { day: date.day }),
-        ...(date.month === undefined ? {} : { month: date.month }),
-        year: date.year,
-        ...(date.epoch === undefined ? {} : { epoch: date.epoch }),
-      },
+      from,
     };
   }
   fail('date.invalid', `Invalid date period "${text}"; expected FROM/TO`, position);
@@ -882,6 +914,7 @@ function parseDateCore(
   full: boolean,
 ): { fields: DateFields; dualYear: boolean } {
   let calendar: Calendar = 'GREGORIAN';
+  let calendarExplicit = false;
   let rest = tokens;
   if (tokens.length === 0) {
     // A date part that is empty (`2 DATE ABT` with no date after the
@@ -896,6 +929,7 @@ function parseDateCore(
     const mapped = CALENDAR_ESCAPES_551.get(first);
     if (mapped !== undefined) {
       calendar = mapped;
+      calendarExplicit = true;
       rest = tokens.slice(1);
     } else if (first === '@#DROMAN@' || first === '@#DUNKNOWN@') {
       fail(
@@ -909,11 +943,13 @@ function parseDateCore(
   } else if (full && CALENDAR_NAMES.has(first)) {
     // The 7.0 calendar keywords.
     calendar = CALENDAR_NAMES.get(first) as Calendar;
+    calendarExplicit = true;
     rest = tokens.slice(1);
   } else if (full && first.startsWith('_')) {
     // The 7.0 extension calendar (optionally SCHMA-resolved for month
     // validation; see resolvedCalendar).
     calendar = first as Calendar;
+    calendarExplicit = true;
     rest = tokens.slice(1);
   }
   if (rest.length === 0) {
@@ -1015,7 +1051,7 @@ function parseDateCore(
   } else {
     fail('date.invalid', `Too many date components: "${rest.join(' ')}"`, position);
   }
-  return { fields: makeFields(calendar, year, day, month, epoch), dualYear };
+  return { fields: makeFields(calendar, year, day, month, epoch, calendarExplicit), dualYear };
 }
 
 /** Parses a GEDCOM 7.0 Time value. */

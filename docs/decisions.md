@@ -304,11 +304,14 @@ keeps its inline clear because the native date-and-time field has none.
 
 A date has one calendar. The start and end bounds of a range or period share
 it; `date.calendar` is the only stored calendar. GEDCOM import normalizes a
-calendar written on one bound to the whole date, and if both bounds carry
-explicit but different calendars, the start wins. Export writes the escape on
-both bounds, so the date keeps the same calendar when it is read back.
-Qualified Gregorian dates open the calendar too; phrase-only and
-non-Gregorian dates stay text-only and are cleared by editing the text.
+calendar named on one bound to the whole date. If both bounds name calendars
+and differ, the start wins. The parser records whether a calendar was written
+explicitly, so an explicit Gregorian start is not confused with the default;
+an omitted calendar yields to the other bound's non-Gregorian calendar.
+Export writes the escape on both bounds, so the date keeps the same calendar
+when it is read back. Qualified Gregorian dates open the calendar too;
+phrase-only and non-Gregorian dates stay text-only and are cleared by editing
+the text.
 
 If the record refreshes while a date field is focused, an untouched field
 adopts the refreshed value without emitting a change. Text the user has

@@ -32,6 +32,21 @@ describe('mergeDateBounds / splitDateBounds', () => {
     expect(mergeDateBounds(exact(1900), undefined, 'range')).toEqual(exact(1900));
   });
 
+  it('uses an explicit Gregorian hint over a non-Gregorian end', () => {
+    expect(
+      mergeDateBounds(
+        { kind: 'exact', component: { year: 1900 } },
+        { kind: 'exact', calendar: 'hebrew', component: { year: 1910 } },
+        'range',
+        { declared: true },
+      ),
+    ).toEqual({
+      kind: 'range',
+      component: { year: 1900 },
+      end: { year: 1910 },
+    });
+  });
+
   it('keeps a lone period bound as an open period', () => {
     expect(mergeDateBounds(exact(1900), undefined, 'period')).toEqual({
       kind: 'period',

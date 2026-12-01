@@ -631,6 +631,8 @@ describe('importGedcomDataset', () => {
       '2 DATE FROM 1873 TO @#DHEBREW@ 1878',
       '1 RESI',
       '2 DATE BET @#DJULIAN@ 1700 AND @#DGREGORIAN@ 1750',
+      '1 CHR',
+      '2 DATE BET @#DGREGORIAN@ 1800 AND @#DHEBREW@ 1810',
       '0 TRLR',
     ].join('\n');
     const result = parse(new TextEncoder().encode(gedcom));
@@ -661,6 +663,12 @@ describe('importGedcomDataset', () => {
         calendar: 'julian',
         component: { year: 1700 },
         end: { year: 1750 },
+      });
+      expect(person?.facts.find((fact) => fact.tag === 'CHR')?.date).toEqual({
+        id: expect.any(String),
+        kind: 'range',
+        component: { year: 1800 },
+        end: { year: 1810 },
       });
     } finally {
       cleanupRepo(fixture);

@@ -29,6 +29,7 @@ import type {
   TimeValue as GedcomTimeValue,
 } from '@doru/gedcom';
 import { isFamilyRecord, isIndividualRecord, isPlaceRecord } from '@doru/gedcom';
+import { isCalendarExplicit } from '@doru/gedcom';
 import type {
   OccurrenceRecord as GedcomOccurrenceRecord,
   TodoRecord as GedcomTodoRecord,
@@ -771,7 +772,12 @@ function mapFact(
     date:
       dateStructureHasEpoch(detail?.date) || dateStructureHasEpoch(detail?.endDate)
         ? undefined
-        : mergeDateBounds(mapDate(detail?.date), mapDate(detail?.endDate), 'range'),
+        : mergeDateBounds(
+            mapDate(detail?.date),
+            mapDate(detail?.endDate),
+            'range',
+            calendarHintOfStructures(detail?.date, detail?.endDate),
+          ),
     sortDate: mapSortDate(detail?.sortDate),
     placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
     place: mapPlaceText(detail?.place),
@@ -1188,7 +1194,12 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
       period:
         dateStructureHasEpoch(association.period?.start) || dateStructureHasEpoch(association.period?.end)
           ? undefined
-          : mergeDateBounds(mapDate(association.period?.start), mapDate(association.period?.end), 'period'),
+          : mergeDateBounds(
+              mapDate(association.period?.start),
+              mapDate(association.period?.end),
+              'period',
+              calendarHintOfStructures(association.period?.start, association.period?.end),
+            ),
     });
     importCitations(association.citations, 'association', associationId, ctx);
     importNotes(association.notes, 'association', associationId, ctx);
@@ -1263,7 +1274,12 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
         period:
           dateStructureHasEpoch(association.period?.start) || dateStructureHasEpoch(association.period?.end)
             ? undefined
-            : mergeDateBounds(mapDate(association.period?.start), mapDate(association.period?.end), 'period'),
+            : mergeDateBounds(
+                mapDate(association.period?.start),
+                mapDate(association.period?.end),
+                'period',
+                calendarHintOfStructures(association.period?.start, association.period?.end),
+              ),
       };
       ctx.repo.insertAssociation(mapped);
       importCitations(association.citations, 'association', mapped.id, ctx);
@@ -2025,7 +2041,7 @@ function mapDatePeriod(structure: DatePeriodStructure | undefined): DateValue | 
   }
   const component = value.from ? mapDateFields(value.from) : undefined;
   const end = value.to ? mapDateFields(value.to) : undefined;
-  const calendar = mapCalendarOf(value.from) ?? mapCalendarOf(value.to);
+  const calendar = calendarOfBounds(value.from, value.to).calendar;
   if (component === undefined && end === undefined) {
     return phrase !== undefined ? { kind: 'unknown', phrase } : undefined;
   }
@@ -2063,7 +2079,7 @@ function mapDateValue(value: GedcomDateValue): DateValue {
       };
     }
     case 'range': {
-      const calendar = mapCalendarOf(value.start) ?? mapCalendarOf(value.end);
+      const calendar = calendarOfBounds(value.start, value.end).calendar;
       const component = mapDateFields(value.start);
       const end = mapDateFields(value.end);
       return {
@@ -2092,7 +2108,7 @@ function mapDateValue(value: GedcomDateValue): DateValue {
       };
     }
     case 'period': {
-      const calendar = mapCalendarOf(value.from) ?? mapCalendarOf(value.to);
+      const calendar = calendarOfBounds(value.from, value.to).calendar;
       const component = value.from ? mapDateFields(value.from) : undefined;
       const end = value.to ? mapDateFields(value.to) : undefined;
       return {
@@ -2110,6 +2126,57 @@ function mapDateValue(value: GedcomDateValue): DateValue {
 /** The calendar of one GEDCOM date bound, normalized to the date's calendar. */
 function mapCalendarOf(fields: DateFields | undefined): string | undefined {
   return fields?.calendar ? mapCalendar(fields.calendar) : undefined;
+}
+
+interface CalendarChoice {
+  declared: boolean;
+  calendar?: string | undefined;
+}
+
+/**
+ * Whether one bound explicitly named a calendar. The parser fills omitted
+ * calendars with GREGORIAN, so `isCalendarExplicit` is what distinguishes an
+ * explicit GREGORIAN bound from the default.
+ */
+function calendarOfFields(fields: DateFields | undefined): CalendarChoice {
+  if (!isCalendarExplicit(fields)) {
+    return { declared: false };
+  }
+  const calendar = mapCalendarOf(fields);
+  return calendar === undefined ? { declared: true } : { declared: true, calendar };
+}
+
+/** The first bound that explicitly declared a calendar wins, even when it is Gregorian. */
+function calendarOfBounds(start: DateFields | undefined, end: DateFields | undefined): CalendarChoice {
+  const startChoice = calendarOfFields(start);
+  return startChoice.declared ? startChoice : calendarOfFields(end);
+}
+
+/** The calendar declaration of a DateStructure value. */
+function calendarOfStructure(structure: DateStructure | undefined): CalendarChoice {
+  const value = structure?.value;
+  if (value === undefined) {
+    return { declared: false };
+  }
+  switch (value.kind) {
+    case 'date':
+      return calendarOfFields(value);
+    case 'bound':
+    case 'approx':
+      return calendarOfFields(value.date);
+    case 'range':
+      return calendarOfBounds(value.start, value.end);
+    case 'period':
+      return calendarOfBounds(value.from, value.to);
+    default:
+      return { declared: false };
+  }
+}
+
+/** The calendar hint for two split `_DATE2`/`_PERIOD` bounds. */
+function calendarHintOfStructures(start: DateStructure | undefined, end: DateStructure | undefined): CalendarChoice {
+  const startChoice = calendarOfStructure(start);
+  return startChoice.declared ? startChoice : calendarOfStructure(end);
 }
 
 function mapDateFields(fields: DateFields): DateComponent | undefined {
