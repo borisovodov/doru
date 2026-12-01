@@ -58,6 +58,6 @@ export const PhraseOnly: DemoCase = {
 
 export const Advanced: DemoCase = {
   args: {
-    value: { ...emptyDate(), year: '44', epoch: 'BCE', calendar: 'julian', phrase: 'according to the chronicle' },
+    value: { ...emptyDate(), year: '44', calendar: 'julian', phrase: 'according to the chronicle' },
   },
 };

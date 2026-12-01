@@ -291,22 +291,14 @@ describe('DateEditor', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ phrase: 'summer' }));
 
     rerender(
-      <DateEditor
-        label="Birth"
-        value={{ ...emptyDate(), calendar: 'julian', phrase: 'summer' }}
-        onChange={onChange}
-      />,
+      <DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian', phrase: 'summer' }} onChange={onChange} />,
     );
     expect(screen.getByRole('button', { name: lessLabel })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('opens the advanced block automatically when hidden values are present', () => {
     renderUi(
-      <DateEditor
-        label="Birth"
-        value={{ ...emptyDate(), calendar: 'julian', phrase: 'summer' }}
-        onChange={vi.fn()}
-      />,
+      <DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian', phrase: 'summer' }} onChange={vi.fn()} />,
     );
 
     expect(screen.getByRole('button', { name: lessLabel })).toHaveAttribute('aria-expanded', 'true');

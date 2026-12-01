@@ -80,7 +80,7 @@ describe('parseDateText', () => {
     });
   });
 
-  it('leaves era markers to the BCE checkbox', () => {
+  it('rejects era markers', () => {
     expect(parseDateText('44 до н. э.', { locale: 'ru' })).toBeNull();
     expect(parseDateText('44 BC', { locale: 'en' })).toBeNull();
     expect(parseDateText('44BCE', { locale: 'en' })).toBeNull();
