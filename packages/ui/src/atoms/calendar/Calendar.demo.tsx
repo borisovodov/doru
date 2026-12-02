@@ -9,11 +9,11 @@ function StatefulCalendar({ selects = false }: { selects?: boolean }) {
     <Calendar
       value={value}
       locale={nls.locale}
-      previousMonthLabel={nls.t('features.tree.date.previousMonth')}
-      nextMonthLabel={nls.t('features.tree.date.nextMonth')}
+      previousMonthLabel={nls.t('ui.date.previousMonth')}
+      nextMonthLabel={nls.t('ui.date.nextMonth')}
       showHeaderSelects={selects}
-      monthSelectLabel={nls.t('features.tree.date.month')}
-      yearSelectLabel={nls.t('features.tree.date.year')}
+      monthSelectLabel={nls.t('ui.date.month')}
+      yearSelectLabel={nls.t('ui.date.year')}
       onSelect={setValue}
     />
   );

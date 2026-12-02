@@ -471,7 +471,8 @@ describe('draftToRecord', () => {
           date: {
             id: 'D1',
             kind: 'exact',
-            component: { calendar: 'julian', year: 1900, month: 'OCT', day: 5 },
+            calendar: 'julian',
+            component: { year: 1900, month: 'OCT', day: 5 },
           },
         },
       ],
@@ -482,7 +483,8 @@ describe('draftToRecord', () => {
     expect(record.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
       id: 'D1',
       kind: 'exact',
-      component: { calendar: 'julian', year: 1901, month: 'OCT', day: 5 },
+      calendar: 'julian',
+      component: { year: 1901, month: 'OCT', day: 5 },
     });
   });
 

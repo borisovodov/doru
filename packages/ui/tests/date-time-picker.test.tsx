@@ -10,6 +10,8 @@ const labels = {
   previousMonth: 'Previous month',
   nextMonth: 'Next month',
   today: 'Today',
+  month: 'Month',
+  year: 'Year',
   clear: 'Clear',
 };
 
@@ -151,6 +153,20 @@ describe('DateTimePicker', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('offers month and year navigation without a clear action in the calendar footer', () => {
+    renderUi(<DateTimePicker value="2026-11-22T18:30" onChange={() => undefined} locale="en" labels={labels} />);
+
+    fireEvent.click(screen.getByRole('button', { name: labels.chooseDate }));
+    const dialog = screen.getByRole('dialog', { name: labels.chooseDate });
+    expect(within(dialog).getByRole('combobox', { name: labels.month })).toHaveValue('10');
+    expect(within(dialog).getByRole('combobox', { name: labels.year })).toHaveValue('2026');
+    expect(within(dialog).queryByRole('button', { name: labels.clear })).not.toBeInTheDocument();
+
+    fireEvent.change(within(dialog).getByRole('combobox', { name: labels.year }), { target: { value: '1900' } });
+    expect(within(dialog).getByRole('table', { name: 'November 1900' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: labels.clear })).toBeInTheDocument();
+  });
+
   it('defaults an empty field to 09:00 and hides clear', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 22, 12, 0));
@@ -213,6 +229,25 @@ describe('DateTimePicker', () => {
     fireEvent.click(screen.getByRole('button', { name: labels.clear }));
     expect(onChange).toHaveBeenCalledWith('');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('returns focus to the input after a keyboard clear', () => {
+    const onChange = vi.fn();
+    const { container } = renderUi(
+      <DateTimePicker value="2026-11-22T18:30" onChange={onChange} locale="en" labels={labels} />,
+    );
+    const clear = screen.getByRole('button', { name: labels.clear });
+    clear.focus();
+    expect(clear).toHaveFocus();
+
+    fireEvent.click(clear);
+    expect(onChange).toHaveBeenCalledWith('');
+
+    const input = container.querySelector('input[type="datetime-local"]');
+    if (input === null) {
+      throw new Error('the picker input is missing');
+    }
+    expect(input).toHaveFocus();
   });
 
   it('hides the clear button when there is nothing to clear', () => {

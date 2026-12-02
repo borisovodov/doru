@@ -280,15 +280,38 @@ that no date rows are left orphaned.
 ## Date entry uses one form
 
 Every date is entered through the same `DateEditor`: a text field and the
-date-type select are always visible, while the calendar system, phrase and
-the end calendar are collapsed under *More*. The form does not
+date-type select are always visible, while the calendar system and phrase
+are collapsed under *More*. The form does not
 vary by screen — a date field is always editable, even when the date is
 optional and empty.
 
 The text field accepts structured numeric dates (a year, year-month, the
-locale's day/month/year order and ISO dates). Anything else is kept verbatim as the date phrase
-with the type set to "phrase only"; natural-language date parsing is not part
-of the editor.
+operating system's regional day/month/year order and ISO dates). Anything
+else is kept verbatim as the date phrase with the type set to "phrase only";
+natural-language date parsing is not part of the editor.
+
+The numeric order and separator come from the OS regional locale, not from
+the reduced UI bundle language: month and weekday names stay in the UI
+language, while an English UI in a day-first region still reads `12.05.1900`
+as 12 May. The macOS `@rg` region override is folded into the region's main
+language because `Intl` ignores the suffix on the raw tag.
+
+Every date field uses the same `CalendarPopover`. The GEDCOM editor and the
+task reminder share the trigger, month/year selects, Today action and close
+behavior. The GEDCOM date clears from the calendar footer: the field is
+textual, so an extra inline control would crowd the row. The task reminder
+keeps its inline clear because the native date-and-time field has none.
+
+A date has one calendar. The start and end bounds of a range or period share
+it; `date.calendar` is the only stored calendar. GEDCOM import normalizes a
+calendar named on one bound to the whole date. If both bounds name calendars
+and differ, the start wins. The parser records whether a calendar was written
+explicitly, so an explicit Gregorian start is not confused with the default;
+an omitted calendar yields to the other bound's non-Gregorian calendar.
+Export writes the escape on both bounds, so the date keeps the same calendar
+when it is read back. Qualified Gregorian dates open the calendar too;
+phrase-only and non-Gregorian dates stay text-only and are cleared by editing
+the text.
 
 If the record refreshes while a date field is focused, an untouched field
 adopts the refreshed value without emitting a change. Text the user has
@@ -327,10 +350,11 @@ stored as epoch-millisecond integers: `created_at`, `updated_at`, and
 `created_at` is set once when the app creates a task, `updated_at` changes on
 every task edit, and `remind_at` is the single user-chosen reminder instant.
 Closing a task only changes its status; there is no separate completion
-timestamp. Link changes do not count as edits. The UI uses a date-and-time
-control, not the GEDCOM date editor. Import maps a complete exact
-`_TODO.CHAN` to `updated_at`, raised to `created_at` when earlier; when it is
-absent, `updated_at` follows `created_at`. `created_at` uses a complete exact
+timestamp. Link changes do not count as edits. The UI uses a native
+date-and-time input with the shared calendar popover, not the GEDCOM date
+editor. Import maps a complete exact `_TODO.CHAN` to `updated_at`, raised to
+`created_at` when earlier; when it is absent, `updated_at` follows
+`created_at`. `created_at` uses a complete exact
 task date, otherwise the import instant.
 
 GEDCOM task dates are imported only when they are complete exact dates:

@@ -1,9 +1,57 @@
-import { test, expect } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { test, expect, type ElectronApplication } from '@playwright/test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { launchApp } from './launch';
+
+test('a stale recent project is removed without opening the file dialog', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doru-e2e-recent-'));
+  const userData = join(dir, 'user-data');
+  mkdirSync(userData, { recursive: true });
+  const projectPath = join(dir, 'old.doru');
+  const db = new DatabaseSync(projectPath);
+  db.exec('PRAGMA user_version = 999');
+  db.close();
+  writeFileSync(
+    join(userData, 'recent.json'),
+    `${JSON.stringify([{ path: projectPath, lastOpenedAt: new Date(0).toISOString() }], null, 2)}\n`,
+  );
+
+  let app: ElectronApplication | undefined;
+  try {
+    const launched = await launchApp({ userData });
+    app = launched.app;
+    const { page } = launched;
+    await app.evaluate(({ dialog }) => {
+      const calls: string[] = [];
+      (globalThis as Record<string, unknown>)['__recentOpenCalls'] = calls;
+      dialog.showOpenDialog = async () => {
+        calls.push('open');
+        return { canceled: true, filePaths: [] };
+      };
+      dialog.showMessageBox = async () => {
+        calls.push('message');
+        return { response: 0, checkboxChecked: false };
+      };
+    });
+
+    const recentRow = page.getByRole('button', { name: /old/ });
+    await expect(recentRow).toBeVisible();
+    await recentRow.click();
+
+    await expect(recentRow).toHaveCount(0);
+    expect(await page.evaluate(() => window.doru.recentProjects())).toEqual([]);
+    expect(
+      await app.evaluate<string[]>(() => (globalThis as { __recentOpenCalls?: string[] }).__recentOpenCalls ?? []),
+    ).toEqual([]);
+  } finally {
+    if (app !== undefined) {
+      await app.close().catch(() => undefined);
+    }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('a project picked in the dialog is not reopened when it fails to load', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'doru-e2e-open-'));
@@ -14,8 +62,11 @@ test('a project picked in the dialog is not reopened when it fails to load', asy
   db.exec('PRAGMA user_version = 999');
   db.close();
 
+  let app: ElectronApplication | undefined;
   try {
-    const { app, page } = await launchApp();
+    const launched = await launchApp();
+    app = launched.app;
+    const { page } = launched;
     await app.evaluate(({ dialog }, filePath) => {
       const calls: string[] = [];
       (globalThis as Record<string, unknown>)['__openProjectCalls'] = calls;
@@ -37,8 +88,10 @@ test('a project picked in the dialog is not reopened when it fails to load', asy
     );
     expect(calls.filter((call) => call === 'open')).toHaveLength(1);
     expect(calls.some((call) => call.startsWith('message:'))).toBe(true);
-    await app.close();
   } finally {
+    if (app !== undefined) {
+      await app.close().catch(() => undefined);
+    }
     rmSync(dir, { recursive: true, force: true });
   }
 });

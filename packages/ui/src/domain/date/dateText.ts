@@ -7,6 +7,8 @@
  * phrases are kept verbatim by the editor instead of being interpreted.
  */
 
+import { getSystemLocale, normalizeSystemLocale } from '@doru/platform';
+
 /** The canonical GEDCOM month codes in calendar order. */
 export const MONTH_CODES = [
   'JAN',
@@ -25,6 +27,17 @@ export const MONTH_CODES = [
 
 export type DateOrder = 'dmy' | 'mdy' | 'ymd';
 
+/** The component order and separator of numeric dates in a locale. */
+export interface DateFormatStyle {
+  order: DateOrder;
+  /**
+   * The literal printed between the numeric parts, for example "/", "."
+   * or ". ". It comes from `Intl.DateTimeFormat.formatToParts`, so the
+   * editor follows the operating system's regional convention.
+   */
+  separator: string;
+}
+
 /** The fields of one date bound as the draft stores them. */
 export interface DateTextFields {
   year: string;
@@ -33,8 +46,25 @@ export interface DateTextFields {
   calendar: string;
 }
 
-/** The component order of numeric dates in the locale (ru: dmy, en: mdy, ja: ymd). */
-export function dateOrder(locale: string): DateOrder {
+function fallbackSeparator(order: DateOrder): string {
+  return order === 'ymd' ? '-' : order === 'mdy' ? '/' : '.';
+}
+
+/**
+ * Bidi control marks wrap the literal separator in RTL locales (for example
+ * U+200F before the slash in Arabic). They are invisible formatting, not part
+ * of the numeric date the parser reads.
+ */
+function stripBidiMarks(value: string): string {
+  return value.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+}
+
+function isDatePart(part: Intl.DateTimeFormatPart): boolean {
+  return part.type === 'year' || part.type === 'month' || part.type === 'day';
+}
+
+/** The component order and separator of numeric dates in the locale. */
+export function dateFormatStyle(locale: string): DateFormatStyle {
   try {
     const parts = new Intl.DateTimeFormat(locale, {
       year: 'numeric',
@@ -42,16 +72,70 @@ export function dateOrder(locale: string): DateOrder {
       day: '2-digit',
     }).formatToParts(new Date(2000, 4, 12));
     const order = parts
-      .filter((part) => part.type === 'year' || part.type === 'month' || part.type === 'day')
+      .filter(isDatePart)
       .map((part) => part.type[0])
       .join('');
     if (order === 'dmy' || order === 'mdy' || order === 'ymd') {
-      return order;
+      const first = parts.findIndex(isDatePart);
+      const second = parts.findIndex((part, index) => index > first && isDatePart(part));
+      const separator =
+        second === -1
+          ? ''
+          : parts
+              .slice(first + 1, second)
+              .map((part) => part.value)
+              .join('');
+      const cleanSeparator = stripBidiMarks(separator);
+      return {
+        order,
+        separator: cleanSeparator === '' ? fallbackSeparator(order) : cleanSeparator,
+      };
     }
   } catch {
     // A malformed locale falls back to the day-first order.
   }
-  return 'dmy';
+  return { order: 'dmy', separator: '.' };
+}
+
+/** The region of a locale tag, including the macOS `@rg=XX` override. */
+function systemRegion(systemLocale: string): string | undefined {
+  const override = /@rg=([a-z]{2})/i.exec(systemLocale)?.[1];
+  if (override !== undefined) {
+    return override.toUpperCase();
+  }
+  try {
+    return new Intl.Locale(normalizeSystemLocale(systemLocale)).region;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The numeric date style from the operating system's regional settings.
+ *
+ * The UI language stays in charge of month and weekday names, but the
+ * numeric order and separator belong to the OS region. `normalizeSystemLocale`
+ * alone is not enough on macOS: `en-US@rg=ruzzzz` becomes `en-RU`, which
+ * `Intl` still formats month-first. The region override is folded into a
+ * locale of that region's main language (`ru-RU`), whose date pattern is
+ * day-first, matching the OS.
+ */
+export function systemDateFormat(fallbackLocale: string): DateFormatStyle {
+  const systemLocale = getSystemLocale();
+  if (systemLocale === undefined) {
+    return dateFormatStyle(fallbackLocale);
+  }
+  const region = systemRegion(systemLocale);
+  if (region !== undefined) {
+    try {
+      const maximized = new Intl.Locale(`und-${region}`).maximize();
+      const regionLocale = `${maximized.language}-${maximized.region ?? region}`;
+      return dateFormatStyle(regionLocale);
+    } catch {
+      // Fall through to the normalized tag below.
+    }
+  }
+  return dateFormatStyle(normalizeSystemLocale(systemLocale));
 }
 
 /** Gregorian and Julian dates use the numeric day/month/year form; others keep codes. */
@@ -95,7 +179,7 @@ function numeric(text: string): boolean {
 }
 
 /** Formats one bound of a date draft as the text shown in its input. */
-export function formatDateText(fields: DateTextFields, locale: string): string {
+export function formatDateText(fields: DateTextFields, style: DateFormatStyle): string {
   if (fields.year === '' && fields.month === '' && fields.day === '') {
     return '';
   }
@@ -118,15 +202,13 @@ export function formatDateText(fields: DateTextFields, locale: string): string {
   // short year such as 12 cannot be read back as the day of the month.
   const yearPart =
     fields.year !== '' && fields.month !== '' && fields.day === '' ? fields.year.padStart(4, '0') : yearText;
-  const order = dateOrder(locale);
   const parts =
-    order === 'ymd'
+    style.order === 'ymd'
       ? [yearPart, monthText, dayText]
-      : order === 'mdy'
+      : style.order === 'mdy'
         ? [monthText, dayText, yearPart]
         : [dayText, monthText, yearPart];
-  const separator = order === 'ymd' ? '-' : order === 'mdy' ? '/' : '.';
-  return parts.filter((part) => part !== '').join(separator);
+  return parts.filter((part) => part !== '').join(style.separator);
 }
 
 interface Parts {
@@ -315,7 +397,7 @@ function buildCodedParts(
 /** Parses one bound of the date text field; `null` means "keep as a phrase". */
 export function parseDateText(
   text: string,
-  options: { locale: string; calendar?: string | undefined },
+  options: { style: DateFormatStyle; calendar?: string | undefined },
 ): { year: string; month: string; day: string } | null {
   const body = text
     .trim()
@@ -329,7 +411,7 @@ export function parseDateText(
     const coded = parseCodedBody(body);
     return coded === undefined ? null : buildCodedParts(coded, options.calendar);
   }
-  const numericBody = parseNumericBody(body, dateOrder(options.locale));
+  const numericBody = parseNumericBody(body, options.style.order);
   if (numericBody !== undefined) {
     return buildParts(numericBody, options.calendar) ?? null;
   }

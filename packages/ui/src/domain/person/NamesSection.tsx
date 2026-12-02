@@ -17,7 +17,6 @@ import {
   NAME_TYPES,
   NAME_VARIANT_KINDS,
   addNamePart,
-  dateDraftBlank,
   emptyDate,
   emptyNameDraft,
   emptyVariantDraft,
@@ -107,10 +106,12 @@ export function NamesSection({
     });
   };
 
-  /** An emptied date row drops the name's validity period entirely. */
+  /**
+   * Keep the date draft even when it is empty: the type/calendar selection is
+   * an editor state, and saving drops a date without components or a phrase.
+   */
   const setDate = (index: number, date: DateDraft) => {
-    const emptied = dateDraftBlank(date);
-    patch(index, { date: emptied ? undefined : date });
+    patch(index, { date });
   };
 
   const addVariant = (nameIndex: number) => {
@@ -339,7 +340,7 @@ function VariantEditor({
       <DateEditor
         label={nls.t('features.tree.names.date')}
         value={variant.date ?? emptyDate()}
-        onChange={(date) => patch({ date: dateDraftBlank(date) ? undefined : date })}
+        onChange={(date) => patch({ date })}
       />
       {variant.variants.map((child, index) => (
         <VariantEditor

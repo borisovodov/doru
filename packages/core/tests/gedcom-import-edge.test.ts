@@ -239,12 +239,14 @@ describe('importGedcomDataset edge coverage', () => {
       const birth = ivan.facts.find((fact) => fact.tag === 'BIRT')!;
       expect(birth.date).toMatchObject({
         kind: 'exact',
-        component: { calendar: 'french_republican', year: 1, month: 'VEND', day: 3 },
+        calendar: 'french_republican',
+        component: { year: 1, month: 'VEND', day: 3 },
       });
       const death = ivan.facts.find((fact) => fact.tag === 'DEAT')!;
       expect(death.date).toMatchObject({
         kind: 'exact',
-        component: { calendar: 'hebrew', year: 5785, month: 'TSH', day: 1 },
+        calendar: 'hebrew',
+        component: { year: 5785, month: 'TSH', day: 1 },
       });
 
       // The place carries its variants; the bare second PLAC dropped.

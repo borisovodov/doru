@@ -25,9 +25,8 @@ export interface DateDraft {
   /** The date as written, when the structured fields cannot express it. */
   phrase: string;
   kind: DateKind;
-  /** The main component's calendar; '' = Gregorian. */
+  /** The date's calendar; '' = Gregorian. It applies to both bounds. */
   calendar: string;
-  endCalendar: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -133,7 +132,6 @@ export function emptyDate(): DateDraft {
     phrase: '',
     kind: 'exact',
     calendar: '',
-    endCalendar: '',
   };
 }
 
@@ -147,8 +145,7 @@ export function dateDraftBlank(date: DateDraft): boolean {
     date.endMonth === '' &&
     date.endDay === '' &&
     date.phrase.trim() === '' &&
-    date.calendar === '' &&
-    date.endCalendar === ''
+    date.calendar === ''
   );
 }
 
@@ -360,8 +357,7 @@ export function toDateDraft(date: DateValue | undefined): DateDraft {
     endDay: date?.end?.day !== undefined ? String(date.end.day) : '',
     phrase: date?.phrase ?? '',
     kind: date?.kind ?? 'exact',
-    calendar: date?.component?.calendar ?? '',
-    endCalendar: date?.end?.calendar ?? '',
+    calendar: date?.calendar ?? '',
   };
 }
 
@@ -372,15 +368,16 @@ export function fromDateDraft(draft: DateDraft, stored?: DateValue): DateValue |
 
 function dateValueFromDraft(draft: DateDraft): DateValue | undefined {
   const component = componentOf(draft.year, draft.month, draft.day, draft.calendar);
-  const end = componentOf(draft.endYear, draft.endMonth, draft.endDay, draft.endCalendar);
+  const end = componentOf(draft.endYear, draft.endMonth, draft.endDay, draft.calendar);
   const phrase = draft.phrase.trim() || undefined;
   const withEnd = draft.kind === 'range' || draft.kind === 'period';
   const usedEnd = withEnd ? end : undefined;
-  if (!component && !usedEnd && !phrase) {
+  if (!component && !usedEnd && !phrase && draft.calendar === '') {
     return undefined;
   }
   return {
     kind: draft.kind,
+    ...(draft.calendar !== '' ? { calendar: draft.calendar } : {}),
     ...(component !== undefined ? { component } : {}),
     ...(usedEnd !== undefined ? { end: usedEnd } : {}),
     ...(phrase !== undefined ? { phrase } : {}),
@@ -489,10 +486,12 @@ function nameDraftMatches(a: NameDraft, b: NameDraft): boolean {
   );
 }
 
-/** The name period compares as two date drafts; a missing period matches only a missing period. */
+/** The name period compares as two date drafts; a blank draft is no period. */
 function nameDateMatches(a: DateDraft | undefined, b: DateDraft | undefined): boolean {
-  if (a === undefined || b === undefined) {
-    return a === b;
+  const aBlank = a === undefined || dateDraftBlank(a);
+  const bBlank = b === undefined || dateDraftBlank(b);
+  if (aBlank || bBlank) {
+    return aBlank === bBlank;
   }
   return dateDraftsEqual(a, b);
 }
@@ -529,7 +528,7 @@ function partsEqual(a: NamePart[], b: NamePart[]): boolean {
 /** True when the variant carries nothing to store (no text, no dated metadata). */
 export function variantDraftEmpty(variant: NameVariantDraft): boolean {
   return (
-    variant.date === undefined &&
+    (variant.date === undefined || dateDraftBlank(variant.date)) &&
     variant.parts.every((part) => part.value.trim() === '') &&
     variant.variants.every(variantDraftEmpty)
   );
@@ -538,7 +537,7 @@ export function variantDraftEmpty(variant: NameVariantDraft): boolean {
 /** True when the name carries nothing to store. */
 export function nameDraftEmpty(name: NameDraft): boolean {
   return (
-    name.date === undefined &&
+    (name.date === undefined || dateDraftBlank(name.date)) &&
     name.parts.every((part) => part.value.trim() === '') &&
     name.variants.every(variantDraftEmpty) &&
     [
@@ -781,6 +780,11 @@ export function rebaseDate(next: DateValue | undefined, stored: DateValue | unde
 
 /** True when two drafts carry the same visible date fields. */
 export function dateDraftsEqual(a: DateDraft, b: DateDraft): boolean {
+  // A kind selected on an otherwise empty date is an editor state, not a date
+  // value: it must not make the form dirty or create an empty date row.
+  if (dateDraftBlank(a) && dateDraftBlank(b)) {
+    return true;
+  }
   return (
     a.year === b.year &&
     a.month === b.month &&
@@ -790,8 +794,7 @@ export function dateDraftsEqual(a: DateDraft, b: DateDraft): boolean {
     a.endDay === b.endDay &&
     a.phrase === b.phrase &&
     a.kind === b.kind &&
-    a.calendar === b.calendar &&
-    a.endCalendar === b.endCalendar
+    a.calendar === b.calendar
   );
 }
 
@@ -812,13 +815,12 @@ function componentOf(year: string, month: string, day: string, calendar: string)
         ? (MONTH_CODES[Number(rawMonth) - 1] ?? rawMonth)
         : rawMonth;
   const d = day !== '' ? Number(day) : undefined;
-  if (y === undefined && m === undefined && d === undefined && calendar === '') {
+  if (y === undefined && m === undefined && d === undefined) {
     return undefined;
   }
   return {
     ...(y !== undefined ? { year: y } : {}),
     ...(m !== undefined ? { month: m } : {}),
     ...(d !== undefined ? { day: d } : {}),
-    ...(calendar !== '' ? { calendar } : {}),
   };
 }

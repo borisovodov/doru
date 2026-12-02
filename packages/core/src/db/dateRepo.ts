@@ -8,7 +8,6 @@ interface DateRow {
   year: number | null;
   month: string | null;
   day: number | null;
-  end_calendar: string | null;
   end_year: number | null;
   end_month: string | null;
   end_day: number | null;
@@ -153,18 +152,18 @@ export class DateRepo {
 }
 
 const DATE_COLUMNS = `id, kind, calendar, year, month, day,
-  end_calendar, end_year, end_month, end_day, phrase`;
+  end_year, end_month, end_day, phrase`;
 
 const selectSql = `SELECT ${DATE_COLUMNS} FROM date WHERE id = ?`;
 
 const upsertSql = `INSERT INTO date (id, kind, calendar, year, month, day,
-  end_calendar, end_year, end_month, end_day, phrase)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  end_year, end_month, end_day, phrase)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET
     kind = excluded.kind,
     calendar = excluded.calendar, year = excluded.year, month = excluded.month,
     day = excluded.day,
-    end_calendar = excluded.end_calendar, end_year = excluded.end_year,
+    end_year = excluded.end_year,
     end_month = excluded.end_month, end_day = excluded.end_day,
     phrase = excluded.phrase`;
 
@@ -173,11 +172,10 @@ function dateParams(date: DateValue): Array<string | number | null> {
   const end = date.end;
   return [
     date.kind,
-    component?.calendar ?? null,
+    date.calendar ?? null,
     component?.year ?? null,
     component?.month ?? null,
     component?.day ?? null,
-    end?.calendar ?? null,
     end?.year ?? null,
     end?.month ?? null,
     end?.day ?? null,
@@ -189,6 +187,7 @@ function rowToDate(row: DateRow): DateValue {
   return {
     id: row.id,
     kind: row.kind as DateValue['kind'],
+    ...(row.calendar !== null ? { calendar: row.calendar } : {}),
     component: rowToComponent(row, false),
     end: rowToComponent(row, true),
     phrase: row.phrase ?? undefined,
@@ -196,17 +195,13 @@ function rowToDate(row: DateRow): DateValue {
 }
 
 function rowToComponent(row: DateRow, end: boolean): DateComponent | undefined {
-  const calendar = end ? row.end_calendar : row.calendar;
   const year = end ? row.end_year : row.year;
   const month = end ? row.end_month : row.month;
   const day = end ? row.end_day : row.day;
-  if (calendar === null && year === null && month === null && day === null) {
+  if (year === null && month === null && day === null) {
     return undefined;
   }
   const component: DateComponent = {};
-  if (calendar !== null) {
-    component.calendar = calendar;
-  }
   if (year !== null) {
     component.year = year;
   }

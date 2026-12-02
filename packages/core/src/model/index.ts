@@ -5,6 +5,7 @@ export type {
   CitationDetails,
   CitationRecord,
   ContactRecord,
+  DateCalendarHint,
   DateComponent,
   DateKind,
   DateValue,

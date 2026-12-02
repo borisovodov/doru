@@ -30,7 +30,15 @@
 
 .yearSelect {
   flex: none;
-  width: var(--doru-space-32);
+  width: var(--doru-space-36);
+}
+
+/* The native select arrow plus the default sm padding leaves too little room
+   for a full month name (Greek "Φεβρουαρίου" is the widest) and a four-digit
+   year. Tighten the horizontal padding for both header selects. */
+.header .monthSelect,
+.header .yearSelect {
+  padding: 0 var(--doru-space-2);
 }
 
 .grid {

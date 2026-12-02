@@ -453,7 +453,8 @@ describe('importGedcomDataset', () => {
       expect(maria?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
         id: expect.any(String),
         kind: 'exact',
-        component: { calendar: 'julian', year: 1826, month: 'JAN', day: 3 },
+        calendar: 'julian',
+        component: { year: 1826, month: 'JAN', day: 3 },
       });
 
       const families = repo.listFamilies();
@@ -610,6 +611,64 @@ describe('importGedcomDataset', () => {
         id: expect.any(String),
         kind: 'unknown',
         phrase: 'during the war',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('normalizes one-sided range calendars to a single date calendar', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '1 SOUR TEST',
+      '0 @I1@ INDI',
+      '1 NAME A /B/',
+      '1 BIRT',
+      '2 DATE BET @#DJULIAN@ 1900 AND 1910',
+      '1 DEAT',
+      '2 DATE FROM 1873 TO @#DHEBREW@ 1878',
+      '1 RESI',
+      '2 DATE BET @#DJULIAN@ 1700 AND @#DGREGORIAN@ 1750',
+      '1 CHR',
+      '2 DATE BET @#DGREGORIAN@ 1800 AND @#DHEBREW@ 1810',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const person = fixture.repo.listAllPersons()[0];
+      expect(person?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
+        id: expect.any(String),
+        kind: 'range',
+        calendar: 'julian',
+        component: { year: 1900 },
+        end: { year: 1910 },
+      });
+      expect(person?.facts.find((fact) => fact.tag === 'DEAT')?.date).toEqual({
+        id: expect.any(String),
+        kind: 'period',
+        calendar: 'hebrew',
+        component: { year: 1873 },
+        end: { year: 1878 },
+      });
+      expect(person?.facts.find((fact) => fact.tag === 'RESI')?.date).toEqual({
+        id: expect.any(String),
+        kind: 'range',
+        calendar: 'julian',
+        component: { year: 1700 },
+        end: { year: 1750 },
+      });
+      expect(person?.facts.find((fact) => fact.tag === 'CHR')?.date).toEqual({
+        id: expect.any(String),
+        kind: 'range',
+        component: { year: 1800 },
+        end: { year: 1810 },
       });
     } finally {
       cleanupRepo(fixture);

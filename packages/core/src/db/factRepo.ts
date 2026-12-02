@@ -675,13 +675,7 @@ function effectiveSortDate(fact: FactRecord): EffectiveSortDate {
 
 /** Extension calendars are opaque; their SDATE cannot position a fact. */
 function hasRecognisedCalendar(date: DateValue): boolean {
-  const component =
-    date.component?.year !== undefined
-      ? date.component
-      : date.end?.year !== undefined
-        ? date.end
-        : (date.component ?? date.end);
-  const calendar = component?.calendar;
+  const calendar = date.calendar;
   return (
     calendar === undefined ||
     calendar === '' ||
@@ -733,19 +727,19 @@ function dateSortKey(date: DateValue | undefined, hint = false): DateSortKey | u
   if (year === undefined) {
     return undefined;
   }
-  let month = monthPosition(component.calendar, component.year, component.month, hint);
+  let month = monthPosition(date.calendar, component.year, component.month, hint);
   if (month === undefined) {
     return undefined;
   }
   let day = component.day ?? 1;
   const bound = date.kind === 'before' ? 0 : date.kind === 'after' ? 2 : 1;
   if (date.kind === 'after' && component.month === undefined) {
-    const boundary = yearEndBoundary(component.calendar, component.year);
+    const boundary = yearEndBoundary(date.calendar, component.year);
     month = boundary.month;
     day = boundary.day;
   } else if (date.kind === 'after' && component.day === undefined) {
-    const gregorian = component.calendar === undefined || component.calendar === 'julian';
-    day = gregorian ? daysInMonth(year, month, component.calendar) : 30;
+    const gregorian = date.calendar === undefined || date.calendar === 'julian';
+    day = gregorian ? daysInMonth(year, month, date.calendar) : 30;
   }
   return { year, month, day, bound };
 }

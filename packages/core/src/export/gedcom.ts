@@ -1492,7 +1492,7 @@ function buildDateExactStructure(date: DateValue): DateExactStructure | undefine
   if (component === undefined) {
     return undefined;
   }
-  if (component.calendar !== undefined && component.calendar !== '') {
+  if (date.calendar !== undefined && date.calendar !== '') {
     return undefined;
   }
   const month = component.month?.toUpperCase();
@@ -1508,7 +1508,8 @@ function buildDateExactStructure(date: DateValue): DateExactStructure | undefine
 }
 
 function buildDateValue(date: DateValue): GedcomDateValue | undefined {
-  const component = date.component !== undefined ? buildDateFields(date.component) : undefined;
+  const calendar = date.calendar;
+  const component = date.component !== undefined ? buildDateFields(date.component, calendar) : undefined;
   switch (date.kind) {
     case 'exact':
       return component !== undefined ? { kind: 'date', ...component } : undefined;
@@ -1523,7 +1524,7 @@ function buildDateValue(date: DateValue): GedcomDateValue | undefined {
     case 'after':
       return component !== undefined ? { kind: 'bound', modifier: 'AFT', date: component } : undefined;
     case 'range': {
-      const end = date.end !== undefined ? buildDateFields(date.end) : undefined;
+      const end = date.end !== undefined ? buildDateFields(date.end, calendar) : undefined;
       if (component !== undefined && end !== undefined && component.year !== undefined && end.year !== undefined) {
         return { kind: 'range', start: component, end };
       }
@@ -1538,7 +1539,7 @@ function buildDateValue(date: DateValue): GedcomDateValue | undefined {
       return { kind: 'unknown' };
     }
     case 'period': {
-      const end = date.end !== undefined ? buildDateFields(date.end) : undefined;
+      const end = date.end !== undefined ? buildDateFields(date.end, calendar) : undefined;
       const from = component?.year !== undefined ? component : undefined;
       const to = end?.year !== undefined ? end : undefined;
       if (from !== undefined && to !== undefined) {
@@ -1557,9 +1558,9 @@ function buildDateValue(date: DateValue): GedcomDateValue | undefined {
   }
 }
 
-function buildDateFields(component: DateComponent): DateFields {
+function buildDateFields(component: DateComponent, calendar: string | undefined): DateFields {
   return {
-    ...(component.calendar !== undefined ? { calendar: mapCalendar(component.calendar) } : {}),
+    ...(calendar !== undefined ? { calendar: mapCalendar(calendar) } : {}),
     ...(component.year !== undefined ? { year: component.year } : {}),
     ...(component.month !== undefined ? { month: component.month as GedcomMonth } : {}),
     ...(component.day !== undefined ? { day: component.day } : {}),

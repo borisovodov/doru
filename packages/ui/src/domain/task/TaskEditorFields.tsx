@@ -26,11 +26,13 @@ export function TaskEditorFields({
 }) {
   const textRef = useAutoFocusSelect<HTMLTextAreaElement>(autoFocusText);
   const dateTimeLabels = {
-    chooseDate: nls.t('features.tasks.chooseDate'),
-    previousMonth: nls.t('features.tasks.previousMonth'),
-    nextMonth: nls.t('features.tasks.nextMonth'),
-    today: nls.t('features.tasks.today'),
-    clear: nls.t('features.tasks.clear'),
+    chooseDate: nls.t('ui.date.chooseDate'),
+    previousMonth: nls.t('ui.date.previousMonth'),
+    nextMonth: nls.t('ui.date.nextMonth'),
+    today: nls.t('ui.date.today'),
+    month: nls.t('ui.date.month'),
+    year: nls.t('ui.date.year'),
+    clear: nls.t('ui.date.clear'),
   };
   const invalidTimestamp = nls.t('features.tasks.invalidTimestamp');
   const reminderInvalid = edit.remindAt.trim() !== '' && inputToTimestamp(edit.remindAt) === undefined;

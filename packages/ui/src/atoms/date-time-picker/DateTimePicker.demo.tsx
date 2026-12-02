@@ -3,19 +3,20 @@ import type { Demo, DemoMeta } from '../../../gallery/types';
 import { DateTimePicker } from './DateTimePicker';
 import { nls } from '../../nls';
 
-const labels = {
-  chooseDate: nls.t('features.tasks.chooseDate'),
-  previousMonth: nls.t('features.tasks.previousMonth'),
-  nextMonth: nls.t('features.tasks.nextMonth'),
-  today: nls.t('features.tasks.today'),
-  clear: nls.t('features.tasks.clear'),
-};
-
 function StatefulDateTimePicker({ initial, nullable = true }: { initial: string; nullable?: boolean }) {
   const [value, setValue] = useState(initial);
+  const labels = {
+    chooseDate: nls.t('ui.date.chooseDate'),
+    previousMonth: nls.t('ui.date.previousMonth'),
+    nextMonth: nls.t('ui.date.nextMonth'),
+    today: nls.t('ui.date.today'),
+    month: nls.t('ui.date.month'),
+    year: nls.t('ui.date.year'),
+    clear: nls.t('ui.date.clear'),
+  };
   return (
     <div style={{ width: 260 }}>
-      <DateTimePicker value={value} onChange={setValue} locale="en" labels={labels} nullable={nullable} />
+      <DateTimePicker value={value} onChange={setValue} locale={nls.locale} labels={labels} nullable={nullable} />
     </div>
   );
 }
@@ -25,7 +26,7 @@ const meta = {
   component: DateTimePicker,
   decorators: [
     (Story) => (
-      <div style={{ padding: 12 }}>
+      <div style={{ minHeight: 380, padding: 12 }}>
         <Story />
       </div>
     ),

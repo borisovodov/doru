@@ -7,6 +7,12 @@ export {
 } from './icon-button/IconButton';
 export { Tooltip, type TooltipPlacement, type TooltipProps } from './tooltip/Tooltip';
 export { Calendar, type CalendarProps } from './calendar/Calendar';
+export {
+  CalendarPopover,
+  type CalendarPopoverLabels,
+  type CalendarPopoverProps,
+} from './calendar-popover/CalendarPopover';
+export { ClearButton, type ClearButtonProps } from './clear-button/ClearButton';
 export { DateTimePicker, type DateTimePickerLabels, type DateTimePickerProps } from './date-time-picker/DateTimePicker';
 export { Input, type ControlSize, type InputProps } from './form/Input';
 export { Select, type SelectProps } from './form/Select';

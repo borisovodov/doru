@@ -169,10 +169,13 @@ decisions about what we deliberately do **not** build, see
   `zh` → `zh-cn`) → `en`.
 - The UI locale always follows the OS; see decisions.md.
 - Regional preferences that `Intl` reads from a full locale — the first day
-  of the week in the calendar — come from the OS locale
+  of the week, the numeric date order and separator — come from the OS locale
   (`app.getSystemLocale()`), not from the reduced UI bundle language. The
   renderer receives it through `app:about` at startup, so an English UI in a
-  Monday-first region still starts its calendar on Monday.
+  Monday-first or day-first region still starts its calendar on Monday and
+  formats GEDCOM date text in that region's order. The macOS `@rg` region
+  override is folded into the region's main language, because `Intl` ignores
+  the suffix and would otherwise keep the English month-first pattern.
 
 ## AI and agents
 

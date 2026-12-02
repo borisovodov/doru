@@ -68,12 +68,23 @@ export function isGedcomFile(path: string): boolean {
 }
 
 /**
- * Regrants access to a project file before opening it (macOS).
+ * Drops a stale recent entry without letting a store write failure mask the
+ * original open error. Removing an unknown path is a no-op.
+ */
+async function removeRecentQuietly(filePath: string): Promise<void> {
+  try {
+    await recents.current?.remove(filePath);
+  } catch (error) {
+    log.warn('could not remove recent project', filePath, error);
+  }
+}
+
+/**
+ * Grants access to a project file before opening it (macOS).
  *
  * Files picked in a dialog or double-clicked in Finder are accessible for the
  * current launch by themselves. A file reopened from recents or the session
- * restore is only accessible if a stored security-scoped bookmark resolves —
- * otherwise the open below fails and the caller falls back to the dialog.
+ * restore is only accessible if a stored security-scoped bookmark resolves.
  */
 async function grantAccess(filePath: string): Promise<void> {
   if (activeBookmarks.has(filePath)) {
@@ -152,14 +163,17 @@ export async function openProject(options: OpenProjectOptions, senderId?: number
       log.error('failed to open project', filePath, error);
       releaseAccess(filePath);
       if (fromPicker) {
-        // The user already chose this file; reopening the picker would just
-        // loop on the same broken file. Report the failure instead.
+        // The user already chose this file; report the failure and drop a
+        // stale recent entry if one still points at it.
+        await removeRecentQuietly(filePath);
         await showOpenProjectError(filePath, error, senderId);
         return null;
       }
       if (senderId !== undefined) {
-        // A user-initiated reopen failed — let them pick the file again.
-        return await openProject({ dialog: true }, senderId);
+        // A user-initiated reopen from recents failed: the row is stale, drop
+        // it silently instead of opening the file picker.
+        await removeRecentQuietly(filePath);
+        return null;
       }
       return null;
     }

@@ -11,6 +11,13 @@ function StatefulDateEditor(args: ComponentProps<typeof DateEditor>) {
 const meta = {
   title: 'Domain/DateEditor',
   component: DateEditor,
+  decorators: [
+    (Story) => (
+      <div style={{ minHeight: 380, paddingLeft: 80 }}>
+        <Story />
+      </div>
+    ),
+  ],
   args: {
     label: 'Birth date',
     value: emptyDate(),

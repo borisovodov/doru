@@ -1,24 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react';
-import { Broom, CalendarDays } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { cx } from '../../lib/cx';
 import { inputToTimestamp, replaceInputDay } from '../../lib/datetime';
-import { Button } from '../button/Button';
-import { Calendar } from '../calendar/Calendar';
+import { CalendarPopover, type CalendarPopoverLabels } from '../calendar-popover/CalendarPopover';
+import { ClearButton } from '../clear-button/ClearButton';
 import { Input } from '../form/Input';
-import { IconButton } from '../icon-button/IconButton';
 import styles from './DateTimePicker.module.css';
 
-function invalidateCloseFlush(): void {
-  const window = globalThis.window as { doru?: { invalidateCloseFlush?: () => void } | undefined } | undefined;
-  window?.doru?.invalidateCloseFlush?.();
-}
-
-export interface DateTimePickerLabels {
-  /** Accessible name of the calendar trigger. */
-  chooseDate: string;
-  previousMonth: string;
-  nextMonth: string;
-  today: string;
+export interface DateTimePickerLabels extends CalendarPopoverLabels {
+  /** Accessible name of the inline clear action. */
   clear: string;
 }
 
@@ -43,9 +32,9 @@ export interface DateTimePickerProps {
 }
 
 /**
- * A `datetime-local` input with a popover calendar. The calendar chooses the
- * day and keeps the time already typed in the input (09:00 for an empty
- * field); the input stays the source of truth for manual entry.
+ * A `datetime-local` input with the shared calendar popover. The calendar
+ * chooses the day and keeps the time already typed in the input (09:00 for
+ * an empty field); the input stays the source of truth for manual entry.
  */
 export function DateTimePicker({
   value,
@@ -60,71 +49,15 @@ export function DateTimePicker({
   className,
 }: DateTimePickerProps) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-
-  const close = useCallback(() => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        close();
-      }
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, close]);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const instant = inputToTimestamp(value);
   const selectedDay = instant !== undefined ? new Date(instant) : undefined;
 
-  const select = (day: Date) => {
-    invalidateCloseFlush();
-    onChange(replaceInputDay(value, day));
-    close();
-  };
-
-  const selectToday = () => {
-    invalidateCloseFlush();
-    onChange(replaceInputDay(value, new Date()));
-    close();
-  };
-
-  const clear = () => {
-    invalidateCloseFlush();
-    onChange('');
-    close();
-  };
-
-  const onRootBlur = (event: FocusEvent<HTMLDivElement>) => {
-    const next = event.relatedTarget;
-    if (next instanceof Node && event.currentTarget.contains(next)) {
-      return;
-    }
-    // Keyboard focus moved out of the composite picker; close without
-    // pulling focus back from the field that received it.
-    setOpen(false);
-  };
-
   return (
-    <div className={cx(styles['root'], className)} ref={rootRef} data-autosave-field="true" onBlur={onRootBlur}>
+    <div className={cx(styles['root'], className)} data-autosave-field="true">
       <Input
+        ref={inputRef}
         id={id}
         className={styles['input']}
         type="datetime-local"
@@ -140,41 +73,25 @@ export function DateTimePicker({
           }
         }}
       />
-      <IconButton
-        ref={triggerRef}
-        className={styles['trigger']}
+      <CalendarPopover
+        open={open}
+        onOpenChange={setOpen}
+        value={selectedDay}
+        locale={locale}
+        labels={labels}
         size="md"
-        variant={open ? 'active' : 'ghost'}
-        label={labels.chooseDate}
-        icon={<CalendarDays size={15} aria-hidden="true" />}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onSelect={(day) => onChange(replaceInputDay(value, day))}
       />
       {nullable && value !== '' && (
-        <IconButton
-          className={styles['trigger']}
+        <ClearButton
           size="md"
           label={labels.clear}
-          icon={<Broom size={15} aria-hidden="true" />}
-          onClick={clear}
+          focusRef={inputRef}
+          onClear={() => {
+            onChange('');
+            setOpen(false);
+          }}
         />
-      )}
-      {open && (
-        <div className={styles['popover']} role="dialog" aria-label={labels.chooseDate}>
-          <Calendar
-            value={selectedDay}
-            locale={locale}
-            previousMonthLabel={labels.previousMonth}
-            nextMonthLabel={labels.nextMonth}
-            onSelect={select}
-          />
-          <div className={styles['footer']}>
-            <Button variant="ghost" size="sm" onClick={selectToday}>
-              {labels.today}
-            </Button>
-          </div>
-        </div>
       )}
     </div>
   );
