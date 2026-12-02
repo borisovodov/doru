@@ -913,8 +913,9 @@ would be, or where the model takes a documented position:
     phrase; the sex accepts the long spellings Male/Female/MALE/FEMALE
     and the MyFamily spelling OTHER (as X); the citations under the
     SEX line (the unwrapped FTM Mac ones) type into the sex-fact
-    citation slot — projected onto the record-level INDI citations on
-    export — and any other SEX children survive as record extensions;
+    citation slot — written back under SEX when a SEX line can be
+    emitted, otherwise at record level — and any other SEX children
+    survive as record extensions;
     the quality accepts the non-standard `4`.
   - Value leniencies: a non-`Y` text payload on an event line is kept
     verbatim (and a stray value on a no-payload line is dropped, the

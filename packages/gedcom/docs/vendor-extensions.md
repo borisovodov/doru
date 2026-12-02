@@ -1373,9 +1373,11 @@ and 10).
 
 The standard-tag-in-vendor-position constructs above (`QUAY` under
 `SOUR`, `PEDI` under `FAM.CHIL`, record-level `FORM`/`BLOB`, `SOUR`
-under `SEX`) are recognized on input but never written in a position
-the target grammar does not define: they are dropped or projected onto
-the standard slot (the SEX-fact citations onto `INDI.SOUR`, the
+under `SEX`) are recognized on input. On output they are not written
+where the target grammar lacks the position, except for the deliberate
+SEX-citation round-trip: `SOUR` under `SEX` is written back under `SEX`
+when a `SEX` line can be emitted, and at record level otherwise. The
+other constructs are dropped or projected onto the standard slot (the
 pedigree onto `INDI.FAMC.PEDI`). Each field's JSDoc records the rule
 (see also the README's "Serialization as a projection").
 

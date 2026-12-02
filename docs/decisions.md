@@ -360,12 +360,12 @@ stored:
   annotation and is not a citation target.
 
 These are standard fields, not vendor extensions. The simplification is a
-domain decision: the app has no editor or model for these concepts, and they
-are omitted deliberately. Extra `DATA.TEXT` values are dropped as well; only
-the first non-empty extract is stored. The 5.5.1 free-text `SOUR` form (a
-source description instead of a pointer) is not stored either; GEDCOM 7
-removed that form. Re-adding any of these needs a deliberate schema, UI and
-import/export decision, not just an import mapping.
+domain decision: the tree model has no editor or storage for these concepts,
+and they are omitted deliberately. Extra `DATA.TEXT` values are dropped as
+well; only the first non-empty extract is stored. The 5.5.1 free-text
+`SOUR` form (a source description instead of a pointer) is not stored either;
+GEDCOM 7 removed that form. Re-adding any of these needs a deliberate schema,
+UI and import/export decision, not just an import mapping.
 
 ## Task times are Unix instants
 
