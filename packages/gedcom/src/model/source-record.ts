@@ -4,7 +4,6 @@ import type { ChangeDate } from './common';
 import type { CreationDate } from './common';
 import type { TitleRecord } from './title-record';
 import type { TagLink } from './evidence-record';
-import type { DateExactStructure } from './common';
 import type { DateStructure } from './common';
 import type { DatePeriodStructure } from './common';
 import type { ExtensionStructure } from './extensions';
@@ -489,12 +488,15 @@ export interface SourceDataEvent extends GedcomStructureBase {
 
 /**
  * The Ancestry.com Family Trees publication details under SOUR.PUBL:
- * the publication date (a DateExact) and place (a place name), each
- * {0:1}. See SourceRecord.publicationDetails.
+ * the publication date and place, each {0:1}. The registry defines the
+ * date as a DateExact, but real files write partial, qualified and
+ * non-Gregorian values; the model keeps the full DateStructure so the
+ * date follows the same path as every other GEDCOM date. See
+ * SourceRecord.publicationDetails.
  */
 export interface SourcePublicationDetails extends GedcomStructureBase {
-  /** DATE {0:1} — the publication date (a DateExact). */
-  date?: DateExactStructure;
+  /** DATE {0:1} — the publication date, parsed as a generic DATE. */
+  date?: DateStructure;
   /** PLAC {0:1} — the publication place (a plain place name). */
   place?: Text;
 }

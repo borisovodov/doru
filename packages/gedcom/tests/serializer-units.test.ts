@@ -24,6 +24,7 @@ import {
   restrictionList,
   sex,
 } from '../src/serialize/emitter/values';
+import { hasEmittableExtensions } from '../src/serialize/emitter/structures';
 
 describe('Writer (7.0)', () => {
   test('escapes a leading at-sign unless it is a pointer', () => {
@@ -336,5 +337,11 @@ describe('value spellings', () => {
     ptr(w, '5.5.1', 1, 'REPO', '@R1@');
     ptr(w, '7.0', 1, 'REPO', '@VOID@');
     expect(w.lines).toEqual(['1 REPO @R1@', '1 REPO @VOID@']);
+  });
+
+  test('hasEmittableExtensions follows the underscore export rule', () => {
+    expect(hasEmittableExtensions({ extensions: [{ tag: '_NOTE', children: [] }] })).toBe(true);
+    expect(hasEmittableExtensions({ extensions: [{ tag: 'NOTE', children: [] }] })).toBe(false);
+    expect(hasEmittableExtensions({})).toBe(false);
   });
 });

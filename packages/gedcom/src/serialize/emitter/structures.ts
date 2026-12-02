@@ -269,12 +269,13 @@ export function emitDate(w: Writer, version: Version, level: number, tag: string
   };
   if (version === '7.0') {
     const raw = date.value === undefined ? undefined : formatDateValue70(date.value);
+    const hasChildren = (date.citations !== undefined && date.citations.length > 0) || hasEmittableExtensions(date);
     // A value the target cannot spell (the year-less 5.5.5 date form)
     // is dropped; TIME and PHRASE substructures still make the DATE
     // meaningful. An empty payload with no substructures at all has
     // nothing to carry and is dropped too (GEDCOM 7.0 §1.2: a
     // structure must have a non-empty payload or a substructure).
-    if ((raw !== undefined && raw !== '') || date.time !== undefined || date.phrase !== undefined) {
+    if ((raw !== undefined && raw !== '') || date.time !== undefined || date.phrase !== undefined || hasChildren) {
       w.line(level, tag, { value: raw === '' ? undefined : raw });
     }
     if (date.time !== undefined) {
@@ -1218,6 +1219,11 @@ export function emitExtensions(w: Writer, version: Version, level: number, struc
   for (const ext of structure.extensions ?? []) {
     emitExtension(w, version, level, ext, undefined);
   }
+}
+
+/** Whether at least one top-level extension survives the `_TAG` export rule. */
+export function hasEmittableExtensions(structure: GedcomStructureBase): boolean {
+  return (structure.extensions ?? []).some((ext) => ext.tag.startsWith('_'));
 }
 
 // -- Value spellings ---------------------------------------------------------

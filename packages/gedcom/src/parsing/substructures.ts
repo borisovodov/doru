@@ -38,7 +38,15 @@ import { addExtension, dispatch, noPayload, one, reqPtr, reqText, resolvePtr } f
 import type { RawNode } from './lines';
 import { parsePrivacyFlag, parseSourceCitation, parseVendorFlag, parseYNFlag } from './sources-media';
 import { parsePlaceStructure } from './names-places';
-import { parseAge, parseDatePeriod70, parseDateValue, parseEnum, parseTime70, type TagResolver } from './types';
+import {
+  parseAge,
+  parseDatePeriod70,
+  parseDateValue,
+  parseEnum,
+  parseIsoTimestamp,
+  parseTime70,
+  type TagResolver,
+} from './types';
 
 // Substructures
 // ---------------------------------------------------------------------------
@@ -390,21 +398,27 @@ export function parseDateStructure(node: RawNode, ctx: Ctx): DateStructure {
   if (raw === undefined) {
     out.value = { kind: 'unknown' };
   } else {
-    try {
-      const parsed = parseDateValue(raw, node.position, tagResolver(ctx));
-      if (parsed.interpreted === true) {
-        out.interpreted = true;
-      }
-      applyDateValue551(out, parsed, raw);
-    } catch (error) {
-      const code = (error as { code?: string }).code;
-      if (code !== undefined && code.startsWith('date.')) {
-        // An unparseable date is kept whole as the phrase (the
-        // full-leniency container rule — nothing is dropped).
-        out.value = { kind: 'unknown' };
-        out.phrase = raw;
-      } else {
-        throw error;
+    const iso = parseIsoTimestamp(raw);
+    if (iso !== undefined) {
+      out.value = { kind: 'date', calendar: 'GREGORIAN', year: iso.year, month: iso.month, day: iso.day };
+      out.time = iso.time;
+    } else {
+      try {
+        const parsed = parseDateValue(raw, node.position, tagResolver(ctx));
+        if (parsed.interpreted === true) {
+          out.interpreted = true;
+        }
+        applyDateValue551(out, parsed, raw);
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code !== undefined && code.startsWith('date.')) {
+          // An unparseable date is kept whole as the phrase (the
+          // full-leniency container rule — nothing is dropped).
+          out.value = { kind: 'unknown' };
+          out.phrase = raw;
+        } else {
+          throw error;
+        }
       }
     }
   }
@@ -437,41 +451,16 @@ export function parseDateExactStructure(node: RawNode, ctx: Ctx): DateExactStruc
   // part becomes the DateExact value and the time part the TimeValue
   // (the fraction and the Z survive). Out-of-range components fall
   // through to the normal parser, which reports them.
-  const iso = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d+))?(Z)?$/.exec(raw.trim());
-  if (iso !== null) {
-    const month = (['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const)[
-      Number(iso[2]) - 1
-    ];
-    const day = Number(iso[3]);
-    const hour = Number(iso[4]);
-    const minute = Number(iso[5]);
-    const second = iso[6] === undefined ? undefined : Number(iso[6]);
-    if (
-      month !== undefined &&
-      day >= 1 &&
-      day <= 31 &&
-      hour >= 0 &&
-      hour <= 23 &&
-      minute >= 0 &&
-      minute <= 59 &&
-      (second === undefined || (second >= 0 && second <= 59))
-    ) {
-      const out: DateExactStructure = {
-        value: {
-          day,
-          month,
-          year: Number(iso[1]),
-        },
-        time: {
-          hour,
-          minute,
-          ...(second === undefined ? {} : { second }),
-          ...(iso[7] === undefined ? {} : { fraction: iso[7] }),
-          ...(iso[8] === undefined ? {} : { utc: true }),
-        },
-      };
-      return out;
-    }
+  const iso = parseIsoTimestamp(raw);
+  if (iso !== undefined) {
+    return {
+      value: {
+        day: iso.day,
+        month: iso.month,
+        year: iso.year,
+      },
+      time: iso.time,
+    };
   }
   const parsed = parseDateValue(raw, node.position, tagResolver(ctx));
   const value = parsed.value;
@@ -561,7 +550,13 @@ export function parseSortDateStructure(node: RawNode, ctx: Ctx): SortDateStructu
   const out: SortDateStructure = {};
   const raw = node.value.kind === 'text' ? node.value.text : undefined;
   if (raw !== undefined) {
-    applyDateValue551(out, parseDateValue(raw, node.position, tagResolver(ctx)), raw);
+    const iso = parseIsoTimestamp(raw);
+    if (iso !== undefined) {
+      out.value = { kind: 'date', calendar: 'GREGORIAN', year: iso.year, month: iso.month, day: iso.day };
+      out.time = iso.time;
+    } else {
+      applyDateValue551(out, parseDateValue(raw, node.position, tagResolver(ctx)), raw);
+    }
   }
   dispatch(
     node,
@@ -674,7 +669,13 @@ export function parseSortDate551(node: RawNode, ctx: Ctx): SortDateStructure {
   const out: SortDateStructure = {};
   const raw = node.value.kind === 'text' ? node.value.text : undefined;
   if (raw !== undefined) {
-    applyDateValue551(out, parseDateValue(raw, node.position), raw);
+    const iso = parseIsoTimestamp(raw);
+    if (iso !== undefined) {
+      out.value = { kind: 'date', calendar: 'GREGORIAN', year: iso.year, month: iso.month, day: iso.day };
+      out.time = iso.time;
+    } else {
+      applyDateValue551(out, parseDateValue(raw, node.position), raw);
+    }
   }
   for (const child of node.children) {
     // Full leniency: unexpected children stay generic extensions.

@@ -63,13 +63,110 @@ describe('the Ancestry publication details under SOUR.PUBL', () => {
     const dataset = parse70(SAMPLE);
     const source = dataset.records[0] as SourceRecord;
     expect(source.publication).toBe('Ancestry.com, Provo, UT, USA');
-    expect(source.publicationDetails?.date?.value).toEqual({ day: 21, month: 'JAN', year: 2020 });
+    expect(source.publicationDetails?.date?.value).toEqual({
+      kind: 'date',
+      calendar: 'GREGORIAN',
+      day: 21,
+      month: 'JAN',
+      year: 2020,
+    });
     expect(source.publicationDetails?.place).toBe('Provo, Utah, USA');
   });
 
   test('round-trips through the 7.0 serializer', () => {
     const first = parse70(SAMPLE);
     expect(parse70(ser70(first))).toEqual(first);
+  });
+
+  test('accepts a partial date and an empty PUBL payload', () => {
+    const sample = [...HEADER70, '0 @S1@ SOUR', '1 PUBL', '2 DATE 2016', '2 PLAC Lehi, UT', '0 TRLR'].join('\n');
+    const first = parse70(sample);
+    const source = first.records[0] as SourceRecord;
+    expect(source.publication).toBe('');
+    expect(source.publicationDetails?.date?.value).toEqual({ kind: 'date', calendar: 'GREGORIAN', year: 2016 });
+    expect(source.publicationDetails?.place).toBe('Lehi, UT');
+    expect(parse70(ser70(first))).toEqual(first);
+  });
+
+  test('accepts qualified, range and non-Gregorian dates', () => {
+    const sample = [
+      ...HEADER70,
+      '0 @S1@ SOUR',
+      '1 PUBL A',
+      '2 DATE ABT 1900',
+      '0 @S2@ SOUR',
+      '1 PUBL B',
+      '2 DATE BET 1935 AND 2014',
+      '0 @S3@ SOUR',
+      '1 PUBL C',
+      '2 DATE HEBREW 5780',
+      '0 @S4@ SOUR',
+      '1 PUBL D',
+      '2 DATE',
+      '3 PHRASE after the war',
+      '0 TRLR',
+    ].join('\n');
+    const first = parse70(sample);
+    const sources = first.records as SourceRecord[];
+    expect(sources[0]?.publicationDetails?.date?.value).toEqual({
+      kind: 'approx',
+      modifier: 'ABT',
+      date: { calendar: 'GREGORIAN', year: 1900 },
+    });
+    expect(sources[1]?.publicationDetails?.date?.value).toEqual({
+      kind: 'range',
+      start: { calendar: 'GREGORIAN', year: 1935 },
+      end: { calendar: 'GREGORIAN', year: 2014 },
+    });
+    expect(sources[2]?.publicationDetails?.date?.value).toEqual({
+      kind: 'date',
+      calendar: 'HEBREW',
+      year: 5780,
+    });
+    expect(sources[3]?.publicationDetails?.date).toEqual({
+      value: { kind: 'unknown' },
+      phrase: 'after the war',
+    });
+    expect(parse70(ser70(first))).toEqual(first);
+  });
+
+  test('accepts an ISO-8601 timestamp', () => {
+    const sample = [...HEADER70, '0 @S1@ SOUR', '1 PUBL A', '2 DATE 2022-08-24T12:26:24.532Z', '0 TRLR'].join('\n');
+    const first = parse70(sample);
+    const source = first.records[0] as SourceRecord;
+    expect(source.publicationDetails?.date?.value).toEqual({
+      kind: 'date',
+      calendar: 'GREGORIAN',
+      day: 24,
+      month: 'AUG',
+      year: 2022,
+    });
+    expect(source.publicationDetails?.date?.time).toEqual({
+      hour: 12,
+      minute: 26,
+      second: 24,
+      fraction: '532',
+      utc: true,
+    });
+    expect(parse70(ser70(first))).toEqual(first);
+  });
+
+  test('keeps a DATE parent when only extensions remain', () => {
+    const sample = [...HEADER70, '0 @S1@ SOUR', '1 PUBL', '2 DATE', '3 _NOTE retained', '0 TRLR'].join('\n');
+    const first = parse70(sample);
+    const text = ser70(first);
+    expect(text).toContain('1 PUBL');
+    expect(text).toContain('2 DATE');
+    expect(text).toContain('3 _NOTE retained');
+    expect(parse70(text)).toEqual(first);
+  });
+
+  test('does not emit PUBL or DATE for non-underscore-only extensions', () => {
+    const sample = [...HEADER70, '0 @S1@ SOUR', '1 PUBL', '2 DATE', '3 NOTE retained', '0 TRLR'].join('\n');
+    const first = parse70(sample);
+    const text = ser70(first);
+    expect(text).not.toContain('1 PUBL');
+    expect(text).not.toContain('2 DATE');
   });
 
   test('5.5.1 input accepts them leniently and 5.5.1 output drops them', () => {
@@ -84,7 +181,13 @@ describe('the Ancestry publication details under SOUR.PUBL', () => {
     ].join('\n');
     const dataset = parse551(as551);
     const source = dataset.records[0] as SourceRecord;
-    expect(source.publicationDetails?.date?.value).toEqual({ day: 21, month: 'JAN', year: 2020 });
+    expect(source.publicationDetails?.date?.value).toEqual({
+      kind: 'date',
+      calendar: 'GREGORIAN',
+      day: 21,
+      month: 'JAN',
+      year: 2020,
+    });
     expect(source.publicationDetails?.place).toBe('Provo, Utah, USA');
     const text = ser551(dataset);
     expect(text).not.toContain('2 DATE 21 JAN 2020');

@@ -518,6 +518,11 @@ bound one side, and the empty date form is unbounded. `toJsDate`
 returns the single day only when the value determines one;
 `toJsDateTime` adds the optional TIME (with fraction) onto that day.
 
+Every DATE structure also accepts the ISO-8601 timestamp spelling
+`YYYY-MM-DD[T ]HH:MM[:SS[.fraction]][Z]`: the date becomes a plain
+Gregorian date and the clock becomes TIME (with the `Z` flag for UTC).
+Numeric UTC offsets are not modelled.
+
 All four GEDCOM 7.0 §6.1 calendars are supported. The pivot is the
 Julian day number: Gregorian and Julian via the standard civil
 formulas (valid over the whole proleptic range, `B.C.` epochs
@@ -633,7 +638,10 @@ The agreed policy:
 - **The registered GEDCOM 7.0 extensions are typed.** Everything in
   the official FamilySearch registry (the GEDCOM-registries repository)
   is valid input: the Ancestry publication details under `SOUR.PUBL`
-  (`DATE`/`PLAC`), the MagiKey `_CENR` census record (the shared census
+  (`DATE`/`PLAC`), with the date read and written as a full `DateValue`
+  rather than the registry's stricter `DateExact` (real files write
+  partial and qualified publication dates), the MagiKey `_CENR` census
+  record (the shared census
   with its `INDI` entries, `FATH`/`MOTH` details, `_SCHD`, `_MSTAT`, the
   `_AGER` age range and the `NCHI` count under the census `SEX.AGE`)
   and its `_CENR @xref@` links under

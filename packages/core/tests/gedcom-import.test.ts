@@ -224,6 +224,52 @@ describe('imported source and citation subset', () => {
       cleanupRepo(fixture);
     }
   });
+
+  it('imports the source publication date as a full date value', () => {
+    const text = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @S1@ SOUR',
+      '1 TITL Empty publication',
+      '1 PUBL',
+      '2 DATE BET 1935 AND 2014',
+      '0 @S2@ SOUR',
+      '1 TITL Hebrew publication',
+      '1 PUBL B',
+      '2 DATE HEBREW 5780',
+      '0 @S3@ SOUR',
+      '1 TITL Phrase publication',
+      '1 PUBL C',
+      '2 DATE',
+      '3 PHRASE after the war',
+      '0 TRLR',
+    ].join('\n');
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(parseDataset(text), fixture.repo);
+      const sources = fixture.repo.listSources();
+      expect(sources.find((source) => source.title === 'Empty publication')?.publicationDate).toEqual({
+        id: expect.any(String),
+        kind: 'range',
+        component: { year: 1935 },
+        end: { year: 2014 },
+      });
+      expect(sources.find((source) => source.title === 'Hebrew publication')?.publicationDate).toEqual({
+        id: expect.any(String),
+        kind: 'exact',
+        calendar: 'hebrew',
+        component: { year: 5780 },
+      });
+      expect(sources.find((source) => source.title === 'Phrase publication')?.publicationDate).toEqual({
+        id: expect.any(String),
+        kind: 'unknown',
+        phrase: 'after the war',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
 });
 
 describe('importGedcomDataset validation', () => {

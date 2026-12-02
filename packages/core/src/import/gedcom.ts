@@ -526,7 +526,7 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
       abbreviation: source.abbreviation,
       author: source.author,
       publication: source.publication,
-      publicationDate: source.publicationDetails?.date ? mapDateExact(source.publicationDetails.date) : undefined,
+      publicationDate: source.publicationDetails?.date ? mapDate(source.publicationDetails.date) : undefined,
       publicationPlace: source.publicationDetails?.place,
       agency: source.data?.agency,
       titleId: source.titlRef ? ctx.titleIds.get(source.titlRef) : undefined,
