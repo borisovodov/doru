@@ -1561,6 +1561,13 @@ export function emitNoteRecordAs70(
   commonRecordFields(w, version, rec, 1);
 }
 
+function publicationDateHasOutput(date: DateStructure): boolean {
+  if (date.phrase !== undefined || date.time !== undefined) {
+    return true;
+  }
+  return date.value !== undefined && (formatDateValue70(date.value) ?? '') !== '';
+}
+
 export function emitSource(
   w: Writer,
   version: Version,
@@ -1718,15 +1725,21 @@ export function emitSource(
     }
   }
   const publicationDetails = version === '7.0' ? rec.publicationDetails : undefined;
-  if (rec.publication !== undefined || publicationDetails !== undefined) {
-    w.line(1, 'PUBL', rec.publication === undefined ? {} : { value: rec.publication });
+  const hasPublicationText = rec.publication !== undefined && rec.publication !== '';
+  const publicationDetailsHaveOutput =
+    publicationDetails !== undefined &&
+    ((publicationDetails.place !== undefined && publicationDetails.place !== '') ||
+      (publicationDetails.date !== undefined && publicationDateHasOutput(publicationDetails.date)) ||
+      (publicationDetails.extensions !== undefined && publicationDetails.extensions.length > 0));
+  if (hasPublicationText || publicationDetailsHaveOutput) {
+    w.line(1, 'PUBL', hasPublicationText ? { value: rec.publication } : {});
     if (publicationDetails !== undefined) {
       // The Ancestry publication details (registry: Ancestry_PUBL_DATE /
       // Ancestry_PUBL_PLAC yaml); 5.5.1 has no slot for them.
       if (publicationDetails.date !== undefined) {
         emitDate(w, version, 2, 'DATE', publicationDetails.date);
       }
-      if (publicationDetails.place !== undefined) {
+      if (publicationDetails.place !== undefined && publicationDetails.place !== '') {
         w.line(2, 'PLAC', { value: publicationDetails.place });
       }
       emitExtensions(w, version, 2, publicationDetails);

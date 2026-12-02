@@ -515,6 +515,26 @@ describe('buildGedcomDataset', () => {
     }
   });
 
+  it('does not write a bare PUBL for an unserializable publication date', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertSource({
+        id: 'S1',
+        title: 'Yearless',
+        publicationDate: { kind: 'exact', component: { month: 'JAN', day: 5 } },
+      });
+
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).not.toContain('1 PUBL');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('round-trips partial, qualified and range source publication dates', () => {
     const fixture = makeRepo();
     try {

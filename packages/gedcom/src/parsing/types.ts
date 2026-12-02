@@ -41,6 +41,22 @@ import {
 import { RESTRICTION_ENUM_VALUES } from '../enumerations';
 import type { RestrictionEnum } from '../enumerations';
 
+/** The GEDCOM 7.0 §2.4 month order, January first. */
+const GREGORIAN_MONTH_CODES: readonly GregorianMonth[] = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+];
+
 const CALENDAR_NAMES: ReadonlyMap<string, Calendar> = new Map([
   ['GREGORIAN', 'GREGORIAN'],
   ['JULIAN', 'JULIAN'],
@@ -519,6 +535,57 @@ export function normalizeDateText(text: string): string {
     (name) => name.slice(0, 3).toUpperCase(),
   );
   return out;
+}
+
+/**
+ * An ISO-8601 timestamp parsed into the date fields and the GEDCOM time.
+ * The timestamp forms are `YYYY-MM-DD[T ]HH:MM[:SS[.fraction]][Z]`: the
+ * same spelling the DateExact parser has always accepted for CHAN/CREA.
+ * Numeric UTC offsets are not modelled (`TimeValue` has no offset), so
+ * they are not recognized here and fall back to normal date parsing.
+ */
+export interface IsoTimestampFields {
+  year: number;
+  month: GregorianMonth;
+  day: number;
+  time: TimeValue;
+}
+
+/** Parses the ISO-8601 timestamp form accepted by GEDCOM DateExact slots. */
+export function parseIsoTimestamp(text: string): IsoTimestampFields | undefined {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d+))?(Z)?$/.exec(text.trim());
+  if (iso === null) {
+    return undefined;
+  }
+  const month = GREGORIAN_MONTH_CODES[Number(iso[2]) - 1];
+  const day = Number(iso[3]);
+  const hour = Number(iso[4]);
+  const minute = Number(iso[5]);
+  const second = iso[6] === undefined ? undefined : Number(iso[6]);
+  if (
+    month === undefined ||
+    day < 1 ||
+    day > 31 ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59 ||
+    (second !== undefined && (second < 0 || second > 59))
+  ) {
+    return undefined;
+  }
+  return {
+    year: Number(iso[1]),
+    month,
+    day,
+    time: {
+      hour,
+      minute,
+      ...(second === undefined ? {} : { second }),
+      ...(iso[7] === undefined ? {} : { fraction: iso[7] }),
+      ...(iso[8] === undefined ? {} : { utc: true }),
+    },
+  };
 }
 
 /** Normalizes the wild time spellings real files carry: a trailing

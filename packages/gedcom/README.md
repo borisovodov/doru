@@ -518,6 +518,11 @@ bound one side, and the empty date form is unbounded. `toJsDate`
 returns the single day only when the value determines one;
 `toJsDateTime` adds the optional TIME (with fraction) onto that day.
 
+Every DATE structure also accepts the ISO-8601 timestamp spelling
+`YYYY-MM-DD[T ]HH:MM[:SS[.fraction]][Z]`: the date becomes a plain
+Gregorian date and the clock becomes TIME (with the `Z` flag for UTC).
+Numeric UTC offsets are not modelled.
+
 All four GEDCOM 7.0 §6.1 calendars are supported. The pivot is the
 Julian day number: Gregorian and Julian via the standard civil
 formulas (valid over the whole proleptic range, `B.C.` epochs

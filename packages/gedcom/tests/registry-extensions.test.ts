@@ -130,6 +130,27 @@ describe('the Ancestry publication details under SOUR.PUBL', () => {
     expect(parse70(ser70(first))).toEqual(first);
   });
 
+  test('accepts an ISO-8601 timestamp', () => {
+    const sample = [...HEADER70, '0 @S1@ SOUR', '1 PUBL A', '2 DATE 2022-08-24T12:26:24.532Z', '0 TRLR'].join('\n');
+    const first = parse70(sample);
+    const source = first.records[0] as SourceRecord;
+    expect(source.publicationDetails?.date?.value).toEqual({
+      kind: 'date',
+      calendar: 'GREGORIAN',
+      day: 24,
+      month: 'AUG',
+      year: 2022,
+    });
+    expect(source.publicationDetails?.date?.time).toEqual({
+      hour: 12,
+      minute: 26,
+      second: 24,
+      fraction: '532',
+      utc: true,
+    });
+    expect(parse70(ser70(first))).toEqual(first);
+  });
+
   test('5.5.1 input accepts them leniently and 5.5.1 output drops them', () => {
     const as551 = [
       ...HEADER551,

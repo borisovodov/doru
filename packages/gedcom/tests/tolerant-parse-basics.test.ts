@@ -483,6 +483,54 @@ describe('the ISO-8601 exact date', () => {
     expect(indi.changeDate?.date.time).toEqual({ hour: 12, minute: 26, second: 24, fraction: '532', utc: true });
   });
 
+  test('the ISO-8601 timestamp in an event DATE parses the date and the time', () => {
+    const text = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME A /B/',
+      '1 BIRT',
+      '2 DATE 2022-08-24T12:26:24.532Z',
+      '2 SDATE 2023-01-02T03:04:05Z',
+      '0 TRLR',
+      '',
+    ].join('\n');
+    const { value, errors } = parseTolerant(enc(text));
+    expect(errors).toEqual([]);
+    const dataset = value?.kind === 'dataset' ? value.dataset : undefined;
+    const indi = dataset?.records[0];
+    if (indi?.tag !== 'INDI') {
+      throw new Error('expected INDI');
+    }
+    const birth = indi.events?.[0];
+    if (birth?.tag !== 'BIRT') {
+      throw new Error('expected BIRT');
+    }
+    expect(birth.detail?.date?.value).toEqual({
+      kind: 'date',
+      calendar: 'GREGORIAN',
+      day: 24,
+      month: 'AUG',
+      year: 2022,
+    });
+    expect(birth.detail?.date?.time).toEqual({
+      hour: 12,
+      minute: 26,
+      second: 24,
+      fraction: '532',
+      utc: true,
+    });
+    expect(birth.detail?.sortDate?.value).toEqual({
+      kind: 'date',
+      calendar: 'GREGORIAN',
+      day: 2,
+      month: 'JAN',
+      year: 2023,
+    });
+    expect(birth.detail?.sortDate?.time).toEqual({ hour: 3, minute: 4, second: 5, utc: true });
+  });
+
   test('a bare NOTE.TRAN keeps the translation text', () => {
     const text = [
       '0 HEAD',
