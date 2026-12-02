@@ -312,6 +312,14 @@ CREATE TABLE IF NOT EXISTS call_number (
 -- Citations: a source cited at some target, with its details. A task and a
 -- note are not citation targets: sources support genealogical assertions,
 -- while a task is a work item and a note is a leaf annotation.
+--
+-- This table stores the simplified citation core: the source pointer, the
+-- target, PAGE, one DATA.TEXT extract, QUAY and timestamps. Standard GEDCOM 7
+-- fields DATA.DATE, SOUR-EVEN (EVEN/PHRASE/ROLE) and citation MULTIMEDIA_LINK
+-- are parsed by @doru/gedcom but deliberately not stored; they are standard
+-- fields, not vendor extensions. Void citations (SOUR @VOID@) and citations
+-- on notes (NOTE.SOUR/SNOTE.SOUR) are also outside this model. See
+-- docs/decisions.md "Citation fields outside the simplified model".
 
 CREATE TABLE IF NOT EXISTS citation (
   id TEXT PRIMARY KEY,

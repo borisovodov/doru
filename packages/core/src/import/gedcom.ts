@@ -1859,6 +1859,11 @@ function importCitation(citation: SourceCitation, targetType: string, targetId: 
     // A void pointer or an unknown xref: nothing to cite in the tree.
     return;
   }
+  // Only the simplified core is mapped: PAGE, the first non-empty DATA.TEXT
+  // and QUAY.
+  // Standard GEDCOM 7 DATA.DATE, SOUR-EVEN (EVEN/PHRASE/ROLE) and citation
+  // OBJE links, extra DATA.TEXT values, SOUR @VOID@ and citations on notes are
+  // deliberately not stored; see docs/decisions.md.
   const mapped: CitationRecord = {
     id: crypto.randomUUID(),
     sourceId,

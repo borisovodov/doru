@@ -99,7 +99,7 @@ describe('importGedcomDataset dropped counters', () => {
 });
 
 describe('imported source and citation subset', () => {
-  it('keeps the standard fields and drops the vendor tail and source data events', () => {
+  it('keeps the mapped core and drops the vendor tail, source data events and unmapped standard fields', () => {
     const fixture = makeRepo();
     try {
       const text = [
@@ -192,6 +192,9 @@ describe('imported source and citation subset', () => {
 
       const citation = fixture.repo.listAllCitations()[0]!;
       expect(citation).toMatchObject({ page: 'p. 5', quality: '2', text: 'citation extract' });
+      // `event`, `role`, `phrase` and `date` are standard GEDCOM 7 fields, not
+      // vendor fields; `description` is the 5.5.1 free-text form. They are
+      // deliberately outside the simplified citation table.
       for (const field of [
         'description',
         'confidence',

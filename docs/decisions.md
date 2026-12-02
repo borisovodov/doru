@@ -181,7 +181,9 @@ A note's content is its text; it has no MIME type, language or translations.
 The row also keeps `created_at` and `updated_at` epoch-millisecond instants for
 provenance. GEDCOM `NOTE.LANG`/`SNOTE.LANG`, `NOTE.MIME`/`SNOTE.MIME` and
 `NOTE.TRAN`/`SNOTE.TRAN` are parsed by `@doru/gedcom` but dropped by the core
-mapping: Dóru has one note text and no translation editor.
+mapping: Dóru has one note text and no translation editor. Citations attached
+to a note (`NOTE.SOUR` / `SNOTE.SOUR`) are standard GEDCOM 7 but are dropped
+too: a note is a leaf annotation and is not a citation target.
 
 ## Notes are copied per target
 
@@ -341,6 +343,30 @@ Ancestry extension, the only source date the model stores), its text and
 its repository links. Re-adding coverage needs a deliberate schema and UI
 decision, not just an import mapping.
 
+## Citation fields outside the simplified model
+
+The `citation` table stores one source pointer, the polymorphic target, `PAGE`,
+one `DATA.TEXT` extract, `QUAY` and the row timestamps. Several standard
+GEDCOM 7 citation fields are parsed by `@doru/gedcom` but deliberately not
+stored:
+
+- `DATA.DATE` — the date the source data was entered;
+- `SOUR-EVEN` (`EVEN` plus `PHRASE` and `ROLE`) — the event that caused the
+  source entry to be recorded;
+- citation-level `MULTIMEDIA_LINK` (`OBJE`);
+- `SOUR @VOID@` — a citation with no source record, where `PAGE` may describe
+  the entire source;
+- citations on notes (`NOTE.SOUR` / `SNOTE.SOUR`), because a note is a leaf
+  annotation and is not a citation target.
+
+These are standard fields, not vendor extensions. The simplification is a
+domain decision: the tree model has no editor or storage for these concepts,
+and they are omitted deliberately. Extra `DATA.TEXT` values are dropped as
+well; only the first non-empty extract is stored. The 5.5.1 free-text
+`SOUR` form (a source description instead of a pointer) is not stored either;
+GEDCOM 7 removed that form. Re-adding any of these needs a deliberate schema,
+UI and import/export decision, not just an import mapping.
+
 ## Task times are Unix instants
 
 Task times are operational instants, not genealogical assertions. They are
@@ -498,10 +524,12 @@ The standard writers keep unknown standard tags from being emitted where a
 version has no slot for them. One deliberate vendor mapping is documented
 here:
 
-- Citations attached to the `SEX` fact are written as `SOUR` children of
-  `SEX`. GEDCOM 5.5.1 and 7.0 do not define that substructure, but the
-  alternative record-level placement loses the link to the sex fact. When no
-  `SEX` line can be emitted, the citations fall back to the record level.
+- `SOUR` children of `SEX` (the Family Tree Maker for Mac shape) are imported
+  as citations of the person. The tree has no separate SEX-citation slot: `SEX`
+  is a person column, not a fact row, and core export writes all person
+  citations at record level. `@doru/gedcom` itself still keeps the vendor
+  position: `IndividualRecord.sexCitations` is written under `SEX` in both
+  versions when a SEX line can be emitted, and at record level otherwise.
 
 ## Rejected alternatives
 

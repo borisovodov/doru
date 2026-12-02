@@ -635,8 +635,14 @@ parsed by `@doru/gedcom` but deliberately not imported; see
 A citation is a source cited at a specific target. It always belongs to one
 source; the target is polymorphic. A citation stores one optional source-extract
 text inline (GEDCOM `DATA.TEXT`; additional texts, MIME and language are
-dropped) and its own creation/edit instants. It has no owned child rows and no
-date of its own.
+dropped) and its own creation/edit instants. It has no owned child rows.
+
+The table is the simplified citation core. Standard GEDCOM 7 fields `DATA.DATE`,
+`SOUR-EVEN` (`EVEN`/`PHRASE`/`ROLE`) and citation-level `MULTIMEDIA_LINK` are
+parsed by `@doru/gedcom` but deliberately not stored. `SOUR @VOID@` citations
+and citations attached to notes (`NOTE.SOUR`/`SNOTE.SOUR`) are also outside the
+model. These are standard fields, not vendor extensions; see
+[decisions.md](decisions.md#citation-fields-outside-the-simplified-model).
 
 ```mermaid
 erDiagram
