@@ -137,18 +137,10 @@ describe('lifeSpan', () => {
     expect(lifeSpan(withFacts(birth(1800), death(1990)))).toBe('1800 – 1990');
   });
 
-  it('appends the age for approximate dates but not for text dates', () => {
+  it('appends the age for approximate dates', () => {
     expect(
       lifeSpan(withFacts({ ...birth(1923), date: { kind: 'about', component: { year: 1923 } } }, death(1990))),
     ).toBe('~1923 – 1990 (67)');
-    expect(
-      lifeSpan(
-        withFacts(birth(1923), {
-          ...death(1990),
-          date: { kind: 'exact', component: { year: 1990 }, phrase: 'summer' },
-        }),
-      ),
-    ).toBe('1923 – 1990 summer');
   });
 });
 
@@ -238,10 +230,6 @@ describe('formatDate', () => {
     expect(formatDate({ kind: 'range', component: { year: 1920 }, end: { year: 1930 } })).toBe('1920 — 1930');
   });
 
-  it('appends the free text', () => {
-    expect(formatDate({ kind: 'exact', component: { year: 1923 }, phrase: 'winter' })).toBe('1923 winter');
-  });
-
   it('shows every approximation kind', () => {
     expect(formatDate({ kind: 'calculated', component: { year: 1923 } })).toBe('c. 1923');
     expect(formatDate({ kind: 'estimated', component: { year: 1923 } })).toBe('est. 1923');
@@ -271,7 +259,6 @@ describe('kindMark', () => {
     expect(kindMark('exact')).toBe('');
     expect(kindMark('range')).toBe('');
     expect(kindMark('period')).toBe('');
-    expect(kindMark('unknown')).toBe('');
   });
 });
 

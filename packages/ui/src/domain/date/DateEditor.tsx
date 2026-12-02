@@ -30,17 +30,7 @@ function calendarLabel(calendar: string): string {
   }
 }
 
-const KINDS: readonly DateKind[] = [
-  'exact',
-  'about',
-  'calculated',
-  'estimated',
-  'before',
-  'after',
-  'range',
-  'period',
-  'unknown',
-];
+const KINDS: readonly DateKind[] = ['exact', 'about', 'calculated', 'estimated', 'before', 'after', 'range', 'period'];
 
 const KIND_LABELS: Record<DateKind, MessageKey> = {
   exact: 'features.tree.date.exact',
@@ -51,18 +41,13 @@ const KIND_LABELS: Record<DateKind, MessageKey> = {
   after: 'features.tree.date.after',
   range: 'features.tree.date.between',
   period: 'features.tree.date.period',
-  unknown: 'features.tree.date.phraseOnly',
 };
 
 function hasEnd(kind: DateKind): boolean {
   return kind === 'range' || kind === 'period';
 }
 
-/** The main input shows the phrase while the kind is "phrase only", else the components. */
 function startTextOf(value: DateDraft, format: DateFormatStyle): string {
-  if (value.kind === 'unknown' && value.phrase.trim() !== '') {
-    return value.phrase;
-  }
   return formatDateText(
     {
       year: value.year,
@@ -88,7 +73,7 @@ function endTextOf(value: DateDraft, format: DateFormatStyle): string {
 
 /** True when the "More" block holds a value that is not visible otherwise. */
 function advancedHasValues(value: DateDraft): boolean {
-  return value.calendar !== '' || (value.kind !== 'unknown' && value.phrase.trim() !== '');
+  return value.calendar !== '';
 }
 
 function componentNumber(text: string): number | undefined {
@@ -97,8 +82,7 @@ function componentNumber(text: string): number | undefined {
 
 /**
  * The one date form used everywhere. The text field and the type select are
- * always visible; the calendar system and phrase live in the collapsed
- * "More" block.
+ * always visible; the calendar system lives in the collapsed "More" block.
  */
 export function DateEditor({
   label,
@@ -164,7 +148,7 @@ export function DateEditor({
 
   const set = (patch: Partial<DateDraft>) => onChange({ ...value, ...patch });
 
-  /** Commits the primary text field: a structured date or a saved phrase. */
+  /** Commits the primary text field: only a structured date is accepted. */
   const commitStart = (raw: string, keepFocus: boolean) => {
     const text = raw.trim();
     const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startTextOf(value, format);
@@ -193,21 +177,13 @@ export function DateEditor({
         year: '',
         month: '',
         day: '',
-        ...(value.kind === 'unknown' ? { phrase: '', kind: 'exact' as const } : {}),
       });
-      return;
-    }
-    if (value.kind === 'unknown') {
-      setHint('');
-      setCommittedText(text);
-      onChange({ ...value, year: '', month: '', day: '', phrase: text });
       return;
     }
     const parsed = parseDateText(text, { style: format, calendar: value.calendar });
     if (parsed === null) {
-      setHint(nls.t('features.tree.date.savedAsWritten'));
-      setCommittedText(text);
-      onChange({ ...value, year: '', month: '', day: '', phrase: text, kind: 'unknown' });
+      setHint(nls.t('features.tree.date.invalidDate'));
+      setCommittedText(startTextOf(value, format));
       return;
     }
     const next: DateDraft = {
@@ -221,7 +197,7 @@ export function DateEditor({
     onChange(next);
   };
 
-  /** Commits the end bound; a phrase cannot live on a range/period end. */
+  /** Commits the end bound of a range or period. */
   const commitEnd = (raw: string, keepFocus: boolean) => {
     const text = raw.trim();
     const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endTextOf(value, format);
@@ -275,7 +251,7 @@ export function DateEditor({
   };
 
   const pickerVisible = (bound: 'start' | 'end'): boolean => {
-    if (value.kind === 'unknown' || value.calendar !== '') {
+    if (value.calendar !== '') {
       return false;
     }
     const year = componentNumber(bound === 'start' ? value.year : value.endYear);
@@ -296,7 +272,6 @@ export function DateEditor({
         year: String(day.year),
         month: day.month,
         day: String(day.day),
-        ...(value.kind === 'unknown' ? { kind: 'exact' as const, phrase: '' } : {}),
       };
       onChange(next);
     } else {
@@ -316,7 +291,6 @@ export function DateEditor({
         year: '',
         month: '',
         day: '',
-        ...(value.kind === 'unknown' ? { phrase: '', kind: 'exact' as const } : {}),
       });
       setStartText('');
       if (focused.current !== 'end') {
@@ -520,18 +494,6 @@ export function DateEditor({
               </Select>
             </Field>
           </div>
-          {value.kind !== 'unknown' && (
-            <Field label={nls.t('features.tree.field.datePhrase')}>
-              <Input
-                controlSize="sm"
-                className={styles['phrase']}
-                aria-label={nls.t('features.tree.field.datePhrase')}
-                placeholder={nls.t('features.tree.field.datePhrase')}
-                value={value.phrase}
-                onChange={(event) => set({ phrase: event.target.value })}
-              />
-            </Field>
-          )}
         </div>
       )}
     </div>

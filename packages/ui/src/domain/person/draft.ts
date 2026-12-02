@@ -22,8 +22,6 @@ export interface DateDraft {
   endYear: string;
   endMonth: string;
   endDay: string;
-  /** The date as written, when the structured fields cannot express it. */
-  phrase: string;
   kind: DateKind;
   /** The date's calendar; '' = Gregorian. It applies to both bounds. */
   calendar: string;
@@ -129,7 +127,6 @@ export function emptyDate(): DateDraft {
     endYear: '',
     endMonth: '',
     endDay: '',
-    phrase: '',
     kind: 'exact',
     calendar: '',
   };
@@ -144,7 +141,6 @@ export function dateDraftBlank(date: DateDraft): boolean {
     date.endYear === '' &&
     date.endMonth === '' &&
     date.endDay === '' &&
-    date.phrase.trim() === '' &&
     date.calendar === ''
   );
 }
@@ -312,12 +308,7 @@ export function draftSpan(draft: PersonDraft): string {
   const span = parts.join(' – ');
   const birthYear = birth?.component?.year;
   const deathYear = death?.component?.year;
-  if (
-    birthYear !== undefined &&
-    deathYear !== undefined &&
-    birth?.phrase === undefined &&
-    death?.phrase === undefined
-  ) {
+  if (birthYear !== undefined && deathYear !== undefined) {
     const age = deathYear - birthYear;
     if (age >= 0 && age < 130) {
       return `${span} (${age})`;
@@ -355,7 +346,6 @@ export function toDateDraft(date: DateValue | undefined): DateDraft {
     endYear: date?.end?.year !== undefined ? String(date.end.year) : '',
     endMonth: date?.end?.month ?? '',
     endDay: date?.end?.day !== undefined ? String(date.end.day) : '',
-    phrase: date?.phrase ?? '',
     kind: date?.kind ?? 'exact',
     calendar: date?.calendar ?? '',
   };
@@ -369,10 +359,9 @@ export function fromDateDraft(draft: DateDraft, stored?: DateValue): DateValue |
 function dateValueFromDraft(draft: DateDraft): DateValue | undefined {
   const component = componentOf(draft.year, draft.month, draft.day, draft.calendar);
   const end = componentOf(draft.endYear, draft.endMonth, draft.endDay, draft.calendar);
-  const phrase = draft.phrase.trim() || undefined;
   const withEnd = draft.kind === 'range' || draft.kind === 'period';
   const usedEnd = withEnd ? end : undefined;
-  if (!component && !usedEnd && !phrase && draft.calendar === '') {
+  if (!component && !usedEnd && draft.calendar === '') {
     return undefined;
   }
   return {
@@ -380,7 +369,6 @@ function dateValueFromDraft(draft: DateDraft): DateValue | undefined {
     ...(draft.calendar !== '' ? { calendar: draft.calendar } : {}),
     ...(component !== undefined ? { component } : {}),
     ...(usedEnd !== undefined ? { end: usedEnd } : {}),
-    ...(phrase !== undefined ? { phrase } : {}),
   };
 }
 
@@ -792,7 +780,6 @@ export function dateDraftsEqual(a: DateDraft, b: DateDraft): boolean {
     a.endYear === b.endYear &&
     a.endMonth === b.endMonth &&
     a.endDay === b.endDay &&
-    a.phrase === b.phrase &&
     a.kind === b.kind &&
     a.calendar === b.calendar
   );

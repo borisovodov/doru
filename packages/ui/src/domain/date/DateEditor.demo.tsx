@@ -80,14 +80,8 @@ export const FromToNarrow: DemoCase = {
   decorators: [narrow],
 };
 
-export const PhraseOnly: DemoCase = {
-  args: {
-    value: { ...emptyDate(), kind: 'unknown', phrase: 'after the fire' },
-  },
-};
-
 export const Advanced: DemoCase = {
   args: {
-    value: { ...emptyDate(), year: '44', calendar: 'julian', phrase: 'according to the chronicle' },
+    value: { ...emptyDate(), year: '44', calendar: 'julian' },
   },
 };

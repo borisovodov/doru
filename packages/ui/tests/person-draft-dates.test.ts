@@ -58,7 +58,6 @@ describe('emptyDate', () => {
       endYear: '',
       endMonth: '',
       endDay: '',
-      phrase: '',
       kind: 'exact',
       calendar: '',
     });
@@ -74,9 +73,8 @@ describe('dateDraftBlank', () => {
     expect(dateDraftBlank(dateDraft({ year: '1923' }))).toBe(false);
   });
 
-  it('keeps a calendar or phrase', () => {
+  it('keeps a calendar', () => {
     expect(dateDraftBlank(dateDraft({ calendar: 'julian' }))).toBe(false);
-    expect(dateDraftBlank(dateDraft({ phrase: 'summer' }))).toBe(false);
   });
 });
 
@@ -199,13 +197,10 @@ describe('draftSpan', () => {
     );
   });
 
-  it('appends the age for approximate dates but not for text dates', () => {
+  it('appends the age for approximate dates', () => {
     expect(
       draftSpan(draft({ birth: dateDraft({ year: '1923', kind: 'about' }), death: dateDraft({ year: '1990' }) })),
     ).toBe('~1923 – 1990 (67)');
-    expect(
-      draftSpan(draft({ birth: dateDraft({ year: '1923' }), death: dateDraft({ year: '1990', phrase: 'summer' }) })),
-    ).toBe('1923 – 1990 summer');
   });
 });
 
@@ -258,7 +253,7 @@ describe('date refinements', () => {
   });
 
   it('writes every kind as-is', () => {
-    for (const kind of ['exact', 'about', 'calculated', 'estimated', 'before', 'after', 'unknown'] as const) {
+    for (const kind of ['exact', 'about', 'calculated', 'estimated', 'before', 'after'] as const) {
       expect(fromDateDraft(dateDraft({ kind, year: '1900' }))).toEqual({
         kind,
         component: { year: 1900 },
@@ -298,7 +293,6 @@ describe('toDateDraft', () => {
         kind: 'range',
         component: { year: 1920, month: 'MAR', day: 4 },
         end: { year: 1930, month: 'MAY', day: 6 },
-        phrase: 'winter',
       }),
     ).toEqual({
       ...emptyDate(),
@@ -308,7 +302,6 @@ describe('toDateDraft', () => {
       endYear: '1930',
       endMonth: 'MAY',
       endDay: '6',
-      phrase: 'winter',
       kind: 'range',
     });
   });
@@ -317,7 +310,6 @@ describe('toDateDraft', () => {
 describe('fromDateDraft', () => {
   it('returns undefined for an empty draft', () => {
     expect(fromDateDraft(emptyDate())).toBeUndefined();
-    expect(fromDateDraft(dateDraft({ phrase: '   ' }))).toBeUndefined();
   });
 
   it('parses the component fields and normalizes a numeric Gregorian month', () => {
@@ -349,16 +341,8 @@ describe('fromDateDraft', () => {
     });
   });
 
-  it('round-trips a phrase-only date', () => {
-    expect(fromDateDraft(dateDraft({ phrase: 'winter' }))).toEqual({
-      kind: 'exact',
-      phrase: 'winter',
-    });
-  });
-
   it('drops hidden end fields when the kind does not use them', () => {
     expect(fromDateDraft(dateDraft({ endYear: '1900' }))).toBeUndefined();
-    expect(fromDateDraft(dateDraft({ kind: 'unknown', endYear: '1900' }))).toBeUndefined();
     expect(fromDateDraft(dateDraft({ kind: 'range', endYear: '1900' }))).toEqual({
       kind: 'range',
       end: { year: 1900 },

@@ -1995,16 +1995,11 @@ function importSubmitterLinks(
 // ---------------------------------------------------------------------------
 
 function mapDate(structure: DateStructure | undefined): DateValue | undefined {
-  return structure === undefined ? undefined : mapDateStructure(structure.value, structure.phrase);
+  return structure === undefined ? undefined : mapDateStructure(structure.value);
 }
 
 function mapSortDate(structure: SortDateStructure | undefined): DateValue | undefined {
-  return structure === undefined ? undefined : mapDateStructure(structure.value, structure.phrase);
-}
-
-/** An empty or whitespace-only PHRASE is not a phrase, just an empty structure. */
-function normalizeDatePhrase(phrase: string | undefined): string | undefined {
-  return phrase !== undefined && phrase.trim() !== '' ? phrase : undefined;
+  return structure === undefined ? undefined : mapDateStructure(structure.value);
 }
 
 /** BCE and other epoch markers are not represented in the tree model. */
@@ -2033,47 +2028,38 @@ function dateStructureHasEpoch(structure: DateStructure | undefined): boolean {
 }
 
 /**
- * Maps one DATE value and its optional phrase. An empty date — no component,
- * no end and no phrase — is not a value worth a row and is dropped. A date
- * with any epoch marker is dropped whole; stripping the marker would turn a
- * BCE year into a CE year.
+ * Maps one DATE value. An empty value — no component and no end — is not a
+ * value worth a row and is dropped, as is a date with any epoch marker:
+ * stripping the marker would turn a BCE year into a CE year. GEDCOM phrase
+ * text (PHRASE, INT, dual years) is deliberately not part of the tree model.
  */
-function mapDateStructure(value: GedcomDateValue | undefined, phrase: string | undefined): DateValue | undefined {
-  if (value !== undefined && valueHasEpoch(value)) {
+function mapDateStructure(value: GedcomDateValue | undefined): DateValue | undefined {
+  if (value === undefined || valueHasEpoch(value)) {
     return undefined;
-  }
-  const text = normalizeDatePhrase(phrase);
-  if (value === undefined) {
-    return text !== undefined ? { kind: 'unknown', phrase: text } : undefined;
   }
   const date = mapDateValue(value);
-  if (date.component === undefined && date.end === undefined && text === undefined) {
+  if (date === undefined || (date.component === undefined && date.end === undefined)) {
     return undefined;
   }
-  return text !== undefined ? { ...date, phrase: text } : date;
+  return date;
 }
 
 function mapDatePeriod(structure: DatePeriodStructure | undefined): DateValue | undefined {
   const value = structure?.value;
-  if (value !== undefined && (fieldsHaveEpoch(value.from) || fieldsHaveEpoch(value.to))) {
+  if (value === undefined || fieldsHaveEpoch(value.from) || fieldsHaveEpoch(value.to)) {
     return undefined;
-  }
-  const phrase = normalizeDatePhrase(structure?.phrase);
-  if (value === undefined) {
-    return phrase !== undefined ? { kind: 'unknown', phrase } : undefined;
   }
   const component = value.from ? mapDateFields(value.from) : undefined;
   const end = value.to ? mapDateFields(value.to) : undefined;
-  const calendar = calendarOfBounds(value.from, value.to).calendar;
   if (component === undefined && end === undefined) {
-    return phrase !== undefined ? { kind: 'unknown', phrase } : undefined;
+    return undefined;
   }
+  const calendar = calendarOfBounds(value.from, value.to).calendar;
   return {
     kind: 'period',
     ...(calendar !== undefined ? { calendar } : {}),
     ...(component !== undefined ? { component } : {}),
     ...(end !== undefined ? { end } : {}),
-    ...(phrase !== undefined ? { phrase } : {}),
   };
 }
 
@@ -2090,7 +2076,7 @@ function mapDateExact(structure: DateExactStructure | undefined): DateValue | un
   return component === undefined ? undefined : { kind: 'exact', component };
 }
 
-function mapDateValue(value: GedcomDateValue): DateValue {
+function mapDateValue(value: GedcomDateValue): DateValue | undefined {
   switch (value.kind) {
     case 'date': {
       const calendar = mapCalendarOf(value);
@@ -2142,7 +2128,7 @@ function mapDateValue(value: GedcomDateValue): DateValue {
       };
     }
     case 'unknown':
-      return { kind: 'unknown' };
+      return undefined;
   }
 }
 

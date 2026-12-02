@@ -247,7 +247,7 @@ describe('fact date ordering', () => {
     }
   });
 
-  it('falls back to date when sortDate only has a phrase', () => {
+  it('falls back to date when sortDate has no usable date', () => {
     const fixture = makeRepo();
     try {
       fixture.repo.insertPerson({
@@ -255,7 +255,7 @@ describe('fact date ordering', () => {
         names: [],
         sex: 'U',
         facts: [
-          fact('F1', { date: day(1901, 'JAN', 1), sortDate: { kind: 'unknown', phrase: 'after the war' } }),
+          fact('F1', { date: day(1901, 'JAN', 1), sortDate: { kind: 'exact' } }),
           fact('F2', { date: day(1900, 'JAN', 1) }),
           fact('F3', { date: day(1902, 'JAN', 1) }),
         ],

@@ -22,7 +22,7 @@
  *   `family_child`) — carries its own UUID, so the polymorphic attachment
  *   tables can point at anything.
  * - Dates live in one normalized `date` table. `kind` names the GEDCOM date
- *   production (exact, approximated, bounded, ranged, period or phrase-only);
+ *   production (exact, approximated, bounded, ranged or period);
  *   months are canonical GEDCOM codes for every calendar. Time of day and a
  *   calendar per range bound are deliberately not stored. Owner rows reference
  *   their dates through explicit `*_date_id` foreign keys with
@@ -54,10 +54,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 35, above every version written by an earlier build (the old model
+ * version 36, above every version written by an earlier build (the old model
  * reached 18), so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 35;
+export const SCHEMA_VERSION = 36;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -166,12 +166,11 @@ CREATE TABLE IF NOT EXISTS family_witness (
 CREATE TABLE IF NOT EXISTS date (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,        -- exact | about | calculated | estimated |
-                             -- before | after | range | period | unknown
+                             -- before | after | range | period
   calendar TEXT,             -- NULL = gregorian; julian | french_republican | hebrew | ext
   year INTEGER, month TEXT, day INTEGER,
                              -- month: canonical GEDCOM code for the calendar
-  end_year INTEGER, end_month TEXT, end_day INTEGER,
-  phrase TEXT                -- PHRASE / phrase-only / unparsed date as recorded
+  end_year INTEGER, end_month TEXT, end_day INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS fact (

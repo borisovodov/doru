@@ -11,7 +11,6 @@ interface DateRow {
   end_year: number | null;
   end_month: string | null;
   end_day: number | null;
-  phrase: string | null;
 }
 
 /** The date ids written for one row and the ids that row stopped using. */
@@ -152,20 +151,19 @@ export class DateRepo {
 }
 
 const DATE_COLUMNS = `id, kind, calendar, year, month, day,
-  end_year, end_month, end_day, phrase`;
+  end_year, end_month, end_day`;
 
 const selectSql = `SELECT ${DATE_COLUMNS} FROM date WHERE id = ?`;
 
 const upsertSql = `INSERT INTO date (id, kind, calendar, year, month, day,
-  end_year, end_month, end_day, phrase)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  end_year, end_month, end_day)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET
     kind = excluded.kind,
     calendar = excluded.calendar, year = excluded.year, month = excluded.month,
     day = excluded.day,
     end_year = excluded.end_year,
-    end_month = excluded.end_month, end_day = excluded.end_day,
-    phrase = excluded.phrase`;
+    end_month = excluded.end_month, end_day = excluded.end_day`;
 
 function dateParams(date: DateValue): Array<string | number | null> {
   const component = date.component;
@@ -179,7 +177,6 @@ function dateParams(date: DateValue): Array<string | number | null> {
     end?.year ?? null,
     end?.month ?? null,
     end?.day ?? null,
-    date.phrase ?? null,
   ];
 }
 
@@ -190,7 +187,6 @@ function rowToDate(row: DateRow): DateValue {
     ...(row.calendar !== null ? { calendar: row.calendar } : {}),
     component: rowToComponent(row, false),
     end: rowToComponent(row, true),
-    phrase: row.phrase ?? undefined,
   };
 }
 

@@ -656,7 +656,7 @@ const HEBREW_LEAP_MONTHS = ['TSH', 'CSH', 'KSL', 'TVT', 'SHV', 'ADR', 'ADS', 'NS
 
 /**
  * SDATE is the sorting hint when it has a usable date; otherwise DATE is
- * shown and sorted. A phrase-only hint cannot position an event, so it falls
+ * shown and sorted. An unusable hint cannot position an event, so it falls
  * back to the display date.
  */
 interface EffectiveSortDate {

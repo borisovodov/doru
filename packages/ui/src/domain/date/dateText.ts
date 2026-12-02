@@ -3,8 +3,8 @@
  *
  * The editor keeps a plain text field as the primary input. Only structured
  * numeric dates are understood here — year, year-month, full dates and ISO
- * dates. The era, calendar and phrase are separate controls; free-form
- * phrases are kept verbatim by the editor instead of being interpreted.
+ * dates. The era and calendar are separate controls; anything else is
+ * rejected by the editor instead of being stored as free text.
  */
 
 import { getSystemLocale, normalizeSystemLocale } from '@doru/platform';
@@ -394,7 +394,7 @@ function buildCodedParts(
   };
 }
 
-/** Parses one bound of the date text field; `null` means "keep as a phrase". */
+/** Parses one bound of the date text field; `null` means "not a structured date". */
 export function parseDateText(
   text: string,
   options: { style: DateFormatStyle; calendar?: string | undefined },

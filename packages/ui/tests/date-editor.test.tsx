@@ -16,7 +16,6 @@ const chooseDateLabel = nls.t('ui.date.chooseDate');
 const clearDateLabel = nls.t('ui.date.clear');
 const monthSelectLabel = nls.t('ui.date.month');
 const calendarLabel = nls.t('features.tree.date.calendar');
-const phraseLabel = nls.t('features.tree.field.datePhrase');
 const yearSelectLabel = nls.t('ui.date.year');
 
 afterEach(() => {
@@ -51,27 +50,16 @@ describe('DateEditor', () => {
     );
   });
 
-  it('saves unparsed text as a phrase and switches to phrase-only', () => {
+  it('rejects unparsed text and keeps the structured value', () => {
     const onChange = vi.fn();
-    const { rerender } = renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={onChange} />);
+    renderUi(<DateEditor label="Birth" value={{ ...emptyDate(), year: '1900' }} onChange={onChange} />);
 
     const input = screen.getByLabelText('Birth');
     fireEvent.change(input, { target: { value: 'after the fire' } });
     fireEvent.blur(input);
-    expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ kind: 'unknown', phrase: 'after the fire', year: '', month: '', day: '' }),
-    );
-    expect(screen.getByText(nls.t('features.tree.date.savedAsWritten'))).toBeInTheDocument();
-
-    rerender(
-      <DateEditor
-        label="Birth"
-        value={{ ...emptyDate(), kind: 'unknown', phrase: 'after the fire' }}
-        onChange={onChange}
-      />,
-    );
-    expect(screen.getByLabelText('Birth')).toHaveValue('after the fire');
-    expect(screen.getByLabelText(kindLabel)).toHaveValue('unknown');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText(nls.t('features.tree.date.invalidDate'))).toBeInTheDocument();
+    expect(screen.getByLabelText('Birth')).toHaveValue('1900');
   });
 
   it('shows the end field for range and period and keeps the hidden end when the type changes', () => {
@@ -291,32 +279,7 @@ describe('DateEditor', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ year: '1901', month: '_SPR', day: '12' }));
   });
 
-  it('does not clear a phrase-only date on an empty main field blur', () => {
-    const onChange = vi.fn();
-    renderUi(
-      <DateEditor label="Birth" value={{ ...emptyDate(), kind: 'exact', phrase: 'summer' }} onChange={onChange} />,
-    );
-
-    expect(screen.getByLabelText('Birth')).toHaveValue('');
-    fireEvent.focus(screen.getByLabelText('Birth'));
-    fireEvent.blur(screen.getByLabelText('Birth'));
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it('keeps the separate phrase when the main date is cleared', () => {
-    const onChange = vi.fn();
-    renderUi(
-      <DateEditor label="Birth" value={{ ...emptyDate(), year: '1900', phrase: 'summer' }} onChange={onChange} />,
-    );
-
-    fireEvent.change(screen.getByLabelText('Birth'), { target: { value: '' } });
-    fireEvent.blur(screen.getByLabelText('Birth'));
-    expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ year: '', month: '', day: '', phrase: 'summer' }),
-    );
-  });
-
-  it('opens the advanced block and saves the calendar and phrase', () => {
+  it('opens the advanced block and saves the calendar', () => {
     const onChange = vi.fn();
     const { rerender } = renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={onChange} />);
 
@@ -326,36 +289,22 @@ describe('DateEditor', () => {
     fireEvent.change(screen.getByLabelText(calendarLabel), { target: { value: 'julian' } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ calendar: 'julian' }));
 
-    fireEvent.change(screen.getByLabelText(phraseLabel), { target: { value: 'summer' } });
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ phrase: 'summer' }));
-
-    rerender(
-      <DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian', phrase: 'summer' }} onChange={onChange} />,
-    );
+    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian' }} onChange={onChange} />);
     expect(screen.getByRole('button', { name: lessLabel })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('opens the advanced block automatically when hidden values are present', () => {
-    renderUi(
-      <DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian', phrase: 'summer' }} onChange={vi.fn()} />,
-    );
+    renderUi(<DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian' }} onChange={vi.fn()} />);
 
     expect(screen.getByRole('button', { name: lessLabel })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByLabelText(calendarLabel)).toHaveValue('julian');
-    expect(screen.getByLabelText(phraseLabel)).toHaveValue('summer');
   });
 
-  it('hides the phrase input while the type is phrase-only', () => {
-    renderUi(
-      <DateEditor
-        label="Birth"
-        value={{ ...emptyDate(), kind: 'unknown', phrase: 'after the fire' }}
-        onChange={vi.fn()}
-      />,
-    );
+  it('does not offer a free-text date field', () => {
+    renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={vi.fn()} />);
 
-    expect(screen.getByLabelText('Birth')).toHaveValue('after the fire');
-    expect(screen.queryByLabelText(phraseLabel)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: moreLabel }));
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
   });
 
   it('keeps an imported extension calendar selectable', () => {
@@ -368,7 +317,7 @@ describe('DateEditor', () => {
     expect(screen.getByRole('option', { name: 'roman' })).toBeInTheDocument();
   });
 
-  it('offers the day picker for every dated kind and hides it for phrase-only and non-Gregorian dates', () => {
+  it('offers the day picker for every dated kind and hides it for non-Gregorian dates', () => {
     const { rerender } = renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={vi.fn()} />);
     expect(screen.getByRole('button', { name: chooseDateLabel })).toBeInTheDocument();
 
@@ -376,9 +325,6 @@ describe('DateEditor', () => {
       rerender(<DateEditor label="Birth" value={{ ...emptyDate(), kind }} onChange={vi.fn()} />);
       expect(screen.getByRole('button', { name: chooseDateLabel })).toBeInTheDocument();
     }
-
-    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), kind: 'unknown' }} onChange={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: chooseDateLabel })).not.toBeInTheDocument();
 
     rerender(<DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian' }} onChange={vi.fn()} />);
     expect(screen.queryByRole('button', { name: chooseDateLabel })).not.toBeInTheDocument();
@@ -498,18 +444,6 @@ describe('DateEditor', () => {
     expect(screen.queryByRole('dialog', { name: chooseDateLabel })).not.toBeInTheDocument();
   });
 
-  it('keeps the separate phrase when the calendar clears the date', () => {
-    const onChange = vi.fn();
-    renderUi(
-      <DateEditor label="Birth" value={{ ...emptyDate(), year: '1900', phrase: 'summer' }} onChange={onChange} />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: chooseDateLabel }));
-    const dialog = screen.getByRole('dialog', { name: chooseDateLabel });
-    fireEvent.click(within(dialog).getByRole('button', { name: clearDateLabel }));
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ year: '', phrase: 'summer' }));
-  });
-
   it('clears a qualified date from the calendar and keeps its kind', () => {
     const onChange = vi.fn();
     renderUi(<DateEditor label="Birth" value={{ ...emptyDate(), kind: 'about', year: '1850' }} onChange={onChange} />);
@@ -531,20 +465,6 @@ describe('DateEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: chooseDateLabel }));
     dialog = screen.getByRole('dialog', { name: chooseDateLabel });
     expect(within(dialog).queryByRole('button', { name: clearDateLabel })).not.toBeInTheDocument();
-  });
-
-  it('keeps phrase-only dates text-only', () => {
-    renderUi(
-      <DateEditor
-        label="Birth"
-        value={{ ...emptyDate(), kind: 'unknown', phrase: 'after the fire' }}
-        onChange={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByLabelText('Birth')).toHaveValue('after the fire');
-    expect(screen.queryByRole('button', { name: chooseDateLabel })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: clearDateLabel })).not.toBeInTheDocument();
   });
 
   it('places the date type select before the date input', () => {

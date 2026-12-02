@@ -97,29 +97,9 @@ describe('mergeDateBounds / splitDateBounds', () => {
     ).toEqual({ kind: 'period', component: { month: 'JAN', day: 1 }, end: { year: 1910 } });
   });
 
-  it('keeps the primary qualifier and retains the secondary phrase', () => {
+  it('keeps the primary qualifier when the secondary date has no bound', () => {
     const before = { kind: 'before' as const, component: { year: 1900 } };
-    expect(mergeDateBounds(before, { kind: 'unknown', phrase: 'before the war' }, 'range')).toEqual({
-      ...before,
-      phrase: 'before the war',
-    });
-  });
-
-  it('does not move an end-bound phrase to the start on split', () => {
-    const merged = mergeDateBounds(
-      exact(1900),
-      {
-        kind: 'exact',
-        component: { year: 1910 },
-        phrase: 'end recorded in the register',
-      },
-      'range',
-    );
-    expect(merged?.phrase).toBeUndefined();
-    expect(splitDateBounds(merged)).toEqual({
-      start: { kind: 'exact', component: { year: 1900 } },
-      end: { kind: 'exact', component: { year: 1910 } },
-    });
+    expect(mergeDateBounds(before, { kind: 'exact' }, 'range')).toEqual(before);
   });
 
   it('keeps a start-only period open-ended on split', () => {
@@ -127,24 +107,16 @@ describe('mergeDateBounds / splitDateBounds', () => {
       splitDateBounds({
         kind: 'period',
         component: { year: 1900 },
-        phrase: 'from the register',
       }),
     ).toEqual({
-      start: { kind: 'period', component: { year: 1900 }, phrase: 'from the register' },
+      start: { kind: 'period', component: { year: 1900 } },
     });
   });
 
-  it('keeps the phrase of the only dated endpoint', () => {
-    expect(
-      mergeDateBounds(
-        { kind: 'unknown', phrase: 'start phrase' },
-        { kind: 'exact', component: { year: 1930 } },
-        'range',
-      ),
-    ).toEqual({
+  it('merges the only dated endpoint', () => {
+    expect(mergeDateBounds({ kind: 'exact' }, { kind: 'exact', component: { year: 1930 } }, 'range')).toEqual({
       kind: 'range',
       end: { year: 1930 },
-      phrase: 'start phrase',
     });
   });
 
@@ -167,18 +139,16 @@ describe('mergeDateBounds / splitDateBounds', () => {
     });
   });
 
-  it('keeps the phrase on an open-ended range end', () => {
+  it('keeps an open-ended range end', () => {
     expect(
       splitDateBounds({
         kind: 'range',
         end: { year: 1900 },
-        phrase: 'to 1900',
       }),
     ).toEqual({
       end: {
         kind: 'exact',
         component: { year: 1900 },
-        phrase: 'to 1900',
       },
     });
   });

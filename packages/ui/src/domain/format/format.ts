@@ -68,12 +68,7 @@ export function lifeSpan(person: PersonRecord): string {
   const span = [birthPart, deathPart].filter((part) => part !== '').join(' – ');
   const birthYear = birth?.date?.component?.year;
   const deathYear = death?.date?.component?.year;
-  if (
-    birthYear !== undefined &&
-    deathYear !== undefined &&
-    birth?.date?.phrase === undefined &&
-    death?.date?.phrase === undefined
-  ) {
+  if (birthYear !== undefined && deathYear !== undefined) {
     const age = deathYear - birthYear;
     if (age >= 0 && age < 130) {
       return `${span} (${age})`;
@@ -135,9 +130,6 @@ export function formatDate(date: DateValue): string {
     } else if (date.kind === 'period' && year !== undefined) {
       parts.push('—');
     }
-  }
-  if (date.phrase) {
-    parts.push(date.phrase);
   }
   return parts.join(' ');
 }

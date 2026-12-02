@@ -50,19 +50,10 @@ export function stampRecordEdit<T extends RecordTimestamps>(before: T, after: T,
 /**
  * The form of a date assertion, i.e. which GEDCOM date production it came
  * from. `about`, `calculated` and `estimated` are the three approximation
- * kinds (GEDCOM ABT/CAL/EST); `range` is `BET … AND …`, `period` is an
- * open or closed `FROM … TO …`, and `unknown` carries only a phrase.
+ * kinds (GEDCOM ABT/CAL/EST); `range` is `BET … AND …`; `period` is an
+ * open or closed `FROM … TO …`.
  */
-export type DateKind =
-  | 'exact'
-  | 'about'
-  | 'calculated'
-  | 'estimated'
-  | 'before'
-  | 'after'
-  | 'range'
-  | 'period'
-  | 'unknown';
+export type DateKind = 'exact' | 'about' | 'calculated' | 'estimated' | 'before' | 'after' | 'range' | 'period';
 
 /**
  * One calendar date with partial precision: any of year/month/day may be
@@ -91,16 +82,10 @@ export interface DateValue {
    * A period/range shares this calendar across both bounds.
    */
   calendar?: string | undefined;
-  /** The primary date; absent when only `phrase` is known. */
+  /** The primary date; absent for an empty value. */
   component?: DateComponent | undefined;
   /** The end bound for `range` and `period`; it shares the date's calendar. */
   end?: DateComponent | undefined;
-  /**
-   * The free-text form of the date: a GEDCOM PHRASE, the 5.5.1 phrase or
-   * interpreted date, a dual year, or the raw payload when the date could
-   * not be parsed.
-   */
-  phrase?: string | undefined;
 }
 
 /** The year of a date component. */
@@ -161,13 +146,9 @@ function mergeDateBoundsValue(
     }
     const endComponent = end.component ?? end.end;
     if (endComponent?.year === undefined) {
-      return end.phrase !== undefined ? { kind: 'unknown', phrase: end.phrase } : undefined;
+      return undefined;
     }
-    return {
-      kind,
-      end: endComponent,
-      ...(end.phrase !== undefined ? { phrase: end.phrase } : {}),
-    };
+    return { kind, end: endComponent };
   }
   if (end === undefined) {
     if (kind === 'period') {
@@ -175,29 +156,19 @@ function mergeDateBoundsValue(
         return { ...start, kind: 'period' };
       }
       const component = start.component ?? start.end;
-      return {
-        kind: 'period',
-        ...(component !== undefined ? { component } : {}),
-        ...(start.phrase !== undefined ? { phrase: start.phrase } : {}),
-      };
+      return component !== undefined ? { kind: 'period', component } : undefined;
     }
     return start;
   }
   if (end.component === undefined && end.end === undefined) {
     if (start.kind !== kind || start.end === undefined) {
-      // A phrase-only secondary date adds no bound; keep the primary qualifier
-      // (BEF stays BEF instead of becoming an open-ended FROM range).
-      return start.phrase === undefined && end.phrase !== undefined ? { ...start, phrase: end.phrase } : start;
+      // A secondary date without a bound adds nothing.
+      return start;
     }
     return {
       kind,
       ...(start.component !== undefined ? { component: start.component } : {}),
       end: start.end,
-      ...(start.phrase !== undefined
-        ? { phrase: start.phrase }
-        : end.phrase !== undefined
-          ? { phrase: end.phrase }
-          : {}),
     };
   }
   const endComponent = end.component ?? end.end;
@@ -216,36 +187,17 @@ function mergeDateBoundsValue(
     }
     const component = start.component?.year !== undefined ? start.component : undefined;
     if (component === undefined) {
-      const phrase = start.phrase ?? end.phrase;
-      return phrase !== undefined ? { kind: 'unknown', phrase } : undefined;
+      return undefined;
     }
-    return kind === 'period'
-      ? {
-          kind: 'period',
-          component,
-          ...(start.phrase !== undefined ? { phrase: start.phrase } : {}),
-        }
-      : start;
+    return kind === 'period' ? { kind: 'period', component } : start;
   }
   if (startComponent?.year === undefined) {
-    return {
-      kind,
-      end: endComponent,
-      ...(start.phrase !== undefined
-        ? { phrase: start.phrase }
-        : end.phrase !== undefined
-          ? { phrase: end.phrase }
-          : {}),
-    };
+    return { kind, end: endComponent };
   }
-  // A phrase from the end bound cannot be attached to the range: the split
-  // would put it on the start bound. Keep it only when the start is a phrase.
-  const phrase = start.phrase ?? (start.component === undefined ? end.phrase : undefined);
   return {
     kind,
     ...(start.component !== undefined ? { component: start.component } : {}),
     end: endComponent,
-    ...(phrase !== undefined ? { phrase } : {}),
   };
 }
 
@@ -269,7 +221,6 @@ export function splitDateBounds(date?: DateValue): { start?: DateValue; end?: Da
           kind: date.end === undefined && date.kind === 'period' ? ('period' as const) : ('exact' as const),
           ...(date.calendar !== undefined ? { calendar: date.calendar } : {}),
           component: date.component,
-          ...(date.phrase !== undefined ? { phrase: date.phrase } : {}),
         }
       : undefined;
   const end =
@@ -278,12 +229,8 @@ export function splitDateBounds(date?: DateValue): { start?: DateValue; end?: Da
           kind: 'exact' as const,
           ...(date.calendar !== undefined ? { calendar: date.calendar } : {}),
           component: date.end,
-          ...(start === undefined && date.phrase !== undefined ? { phrase: date.phrase } : {}),
         }
       : undefined;
-  if (start === undefined && end === undefined && date.phrase !== undefined) {
-    return { start: { kind: 'unknown', phrase: date.phrase } };
-  }
   return {
     ...(start !== undefined ? { start } : {}),
     ...(end !== undefined ? { end } : {}),

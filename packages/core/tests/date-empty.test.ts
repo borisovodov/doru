@@ -28,8 +28,8 @@ const GEDCOM = [
   '0 TRLR',
 ].join('\n');
 
-describe('empty and phrase-only dates', () => {
-  it('stores no row for an empty date or a time-only date', () => {
+describe('empty and text-only dates', () => {
+  it('stores no row for an empty, time-only or phrase-only date', () => {
     const parsed = parse(new TextEncoder().encode(GEDCOM));
     expect(parsed.ok).toBe(true);
     if (!parsed.ok || parsed.value.kind !== 'dataset') {
@@ -41,16 +41,12 @@ describe('empty and phrase-only dates', () => {
       const person = fixture.repo.listAllPersons()[0];
       expect(person?.facts.find((fact) => fact.tag === 'BIRT')?.date).toBeUndefined();
       expect(person?.facts.find((fact) => fact.tag === 'DEAT')?.date).toBeUndefined();
-      expect(person?.facts.find((fact) => fact.tag === 'RESI')?.date).toEqual({
-        id: expect.any(String),
-        kind: 'unknown',
-        phrase: 'after the war',
-      });
+      expect(person?.facts.find((fact) => fact.tag === 'RESI')?.date).toBeUndefined();
       expect(person?.facts.find((fact) => fact.tag === 'OCCU')?.date).toBeUndefined();
       expect(person?.facts.find((fact) => fact.tag === 'BURI')?.date).toBeUndefined();
       expect(person?.facts.find((fact) => fact.tag === 'EVEN')?.date).toBeUndefined();
-      const rows = fixture.store.db.prepare('SELECT kind, phrase FROM date').all();
-      expect(rows).toEqual([{ kind: 'unknown', phrase: 'after the war' }]);
+      const rows = fixture.store.db.prepare('SELECT kind FROM date').all();
+      expect(rows).toEqual([]);
     } finally {
       cleanupRepo(fixture);
     }

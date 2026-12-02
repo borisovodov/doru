@@ -328,20 +328,30 @@ describe('SqliteTreeRepository', () => {
           },
           { id: 'F2', personId: 'P1', tag: 'BIRT', date: { kind: 'before', component: { year: 1850 } } },
           { id: 'F3', personId: 'P1', tag: 'OCCU', value: 'Merchant' },
-          { id: 'F4', personId: 'P1', tag: 'DEAT', date: { kind: 'unknown', phrase: 'after the war' } },
+          { id: 'F4', personId: 'P1', tag: 'DEAT', date: { kind: 'after', component: { year: 2000 } } },
           { id: 'F5', personId: 'P1', tag: 'BURI', date: { kind: 'exact', component: { year: 10 } } },
         ],
       };
       repo.insertPerson(person);
 
       const facts = repo.listFactsForPerson('P1');
-      expect(facts.map((f) => f.id)).toEqual(['F5', 'F2', 'F1', 'F3', 'F4']);
+      expect(facts.map((f) => f.id)).toEqual(['F5', 'F2', 'F1', 'F4', 'F3']);
       expect(facts[0]?.date).toEqual({
         id: expect.any(String),
         kind: 'exact',
         component: { year: 10 },
       });
-      expect(facts[4]?.date).toEqual({ id: expect.any(String), kind: 'unknown', phrase: 'after the war' });
+      expect(facts[3]?.date).toEqual({ id: expect.any(String), kind: 'after', component: { year: 2000 } });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('stores no free-text phrase column on dates', () => {
+    const fixture = makeRepo();
+    try {
+      const columns = fixture.store.db.prepare("PRAGMA table_info('date')").all() as Array<{ name: string }>;
+      expect(columns.map((column) => column.name)).not.toContain('phrase');
     } finally {
       cleanupRepo(fixture);
     }
