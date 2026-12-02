@@ -1,8 +1,6 @@
 import { ADOPTION_PHRASE_TAG } from '../gedcomPhraseMarker';
 import type {
   Calendar,
-  DateExact,
-  DateExactStructure,
   DateFields,
   DateStructure,
   DateValue as GedcomDateValue,
@@ -1109,8 +1107,7 @@ function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): 
   const data = {
     ...(source.agency !== undefined ? { agency: source.agency } : {}),
   };
-  const publicationDate =
-    source.publicationDate !== undefined ? buildDateExactStructure(source.publicationDate) : undefined;
+  const publicationDate = source.publicationDate !== undefined ? buildDate(source.publicationDate) : undefined;
   const publicationDetails =
     publicationDate !== undefined || source.publicationPlace !== undefined
       ? {
@@ -1476,35 +1473,6 @@ function buildDatePeriod(date: DateValue): import('@doru/gedcom').DatePeriodStru
     ...(value !== undefined ? { value } : {}),
     ...(date.phrase !== undefined ? { phrase: date.phrase } : {}),
   };
-}
-
-/**
- * The Ancestry `PUBL.DATE` extension is a Gregorian `DateExact`: a partial,
- * qualified or non-Gregorian value has no conformant spelling there. Such a
- * date is omitted from the publication details rather than written with an
- * invalid month code.
- */
-function buildDateExactStructure(date: DateValue): DateExactStructure | undefined {
-  if (date.kind !== 'exact') {
-    return undefined;
-  }
-  const component = date.component;
-  if (component === undefined) {
-    return undefined;
-  }
-  if (date.calendar !== undefined && date.calendar !== '') {
-    return undefined;
-  }
-  const month = component.month?.toUpperCase();
-  if (month !== undefined && !MONTH_CODES.includes(month)) {
-    return undefined;
-  }
-  const exact: DateExact = {
-    ...(component.year !== undefined ? { year: component.year } : {}),
-    ...(month !== undefined ? { month: month as import('@doru/gedcom').GregorianMonth } : {}),
-    ...(component.day !== undefined ? { day: component.day } : {}),
-  };
-  return { value: exact };
 }
 
 function buildDateValue(date: DateValue): GedcomDateValue | undefined {

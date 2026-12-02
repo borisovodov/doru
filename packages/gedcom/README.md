@@ -633,7 +633,10 @@ The agreed policy:
 - **The registered GEDCOM 7.0 extensions are typed.** Everything in
   the official FamilySearch registry (the GEDCOM-registries repository)
   is valid input: the Ancestry publication details under `SOUR.PUBL`
-  (`DATE`/`PLAC`), the MagiKey `_CENR` census record (the shared census
+  (`DATE`/`PLAC`), with the date read and written as a full `DateValue`
+  rather than the registry's stricter `DateExact` (real files write
+  partial and qualified publication dates), the MagiKey `_CENR` census
+  record (the shared census
   with its `INDI` entries, `FATH`/`MOTH` details, `_SCHD`, `_MSTAT`, the
   `_AGER` age range and the `NCHI` count under the census `SEX.AGE`)
   and its `_CENR @xref@` links under

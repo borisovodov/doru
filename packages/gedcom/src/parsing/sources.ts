@@ -52,7 +52,6 @@ import {
   parseAddressStructure,
   parseChangeDate,
   parseCreationDateLenient,
-  parseDateExactStructure,
   parseDatePeriodStructure,
   parseDateStructure,
   parseExternalIdentifier,
@@ -389,14 +388,16 @@ export function parseSourceRecord(node: RawNode, ctx: Ctx): SourceRecord {
     PUBL: (child) => {
       rec.publication = reqText(child);
       // The Ancestry publication details (registry: Ancestry_PUBL_DATE
-      // and Ancestry_PUBL_PLAC yaml): DATE {0:1} and PLAC {0:1}.
+      // and Ancestry_PUBL_PLAC yaml): DATE {0:1} and PLAC {0:1}. The
+      // registry spells DATE as a DateExact, but real files write
+      // partial and qualified values, so it is parsed as a generic DATE.
       const details: SourcePublicationDetails = {};
       dispatch(
         child,
         details,
         {
           DATE: (dateChild) => {
-            details.date = parseDateExactStructure(dateChild, ctx);
+            details.date = parseDateStructure(dateChild, ctx);
           },
           PLAC: (placeChild) => {
             details.place = reqText(placeChild);

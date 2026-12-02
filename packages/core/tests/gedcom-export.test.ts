@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom551, serializeGedcom70 } from '@doru/gedcom';
 import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
-import type { FactRecord, PersonRecord, SourceRecord } from '../src/model/types';
+import type { DateValue, FactRecord, PersonRecord, SourceRecord } from '../src/model/types';
 import { cleanupRepo, makeRepo } from './helpers';
 
 describe('buildGedcomDataset', () => {
@@ -444,7 +444,7 @@ describe('buildGedcomDataset', () => {
     }
   });
 
-  it('omits a non-Gregorian source publication date from PUBL.DATE', () => {
+  it('round-trips a non-Gregorian source publication date', () => {
     const fixture = makeRepo();
     try {
       fixture.repo.insertSource({
@@ -464,8 +464,7 @@ describe('buildGedcomDataset', () => {
         return;
       }
       expect(serialized.value).toContain('1 PUBL Archive');
-      expect(serialized.value).not.toContain('2 DATE 1 TSH 5780');
-      expect(serialized.value).not.toMatch(/2 DATE .*TSH/);
+      expect(serialized.value).toContain('2 DATE HEBREW 1 TSH 5780');
 
       const parsed = parse(new TextEncoder().encode(serialized.value));
       expect(parsed.ok).toBe(true);
@@ -476,7 +475,95 @@ describe('buildGedcomDataset', () => {
         (record): record is import('@doru/gedcom').SourceRecord => record.tag === 'SOUR',
       );
       expect(source).toMatchObject({ tag: 'SOUR', publication: 'Archive' });
-      expect(source?.publicationDetails?.date).toBeUndefined();
+      expect(source?.publicationDetails?.date?.value).toEqual({
+        kind: 'date',
+        calendar: 'HEBREW',
+        day: 1,
+        month: 'TSH',
+        year: 5780,
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('writes PUBL when the publication text is missing', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertSource({
+        id: 'S1',
+        title: 'Book',
+        publicationDate: { kind: 'exact', component: { year: 2016 } },
+        publicationPlace: 'Lehi, UT',
+      });
+      fixture.repo.insertSource({
+        id: 'S2',
+        title: 'Place only',
+        publicationPlace: 'Paris',
+      });
+
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      const text = serialized.value.replaceAll('\r\n', '\n');
+      expect(text).toContain('1 PUBL\n2 DATE 2016\n2 PLAC Lehi, UT');
+      expect(text).toContain('1 PUBL\n2 PLAC Paris');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('round-trips partial, qualified and range source publication dates', () => {
+    const fixture = makeRepo();
+    try {
+      const dates: Array<[string, DateValue]> = [
+        ['partial', { kind: 'exact', component: { year: 2016 } }],
+        ['qualified', { kind: 'about', component: { year: 1900 } }],
+        ['range', { kind: 'range', component: { year: 1935 }, end: { year: 2014 } }],
+        ['phrase', { kind: 'unknown', phrase: 'after the war' }],
+      ];
+      for (const [id, date] of dates) {
+        fixture.repo.insertSource({ id, title: id, publication: id, publicationDate: date });
+      }
+
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      const text = serialized.value.replaceAll('\r\n', '\n');
+      expect(text).toContain('2 DATE 2016');
+      expect(text).toContain('2 DATE ABT 1900');
+      expect(text).toContain('2 DATE BET 1935 AND 2014');
+      expect(text).toContain('2 DATE\n3 PHRASE after the war');
+
+      const parsed = parse(new TextEncoder().encode(serialized.value));
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok || parsed.value.kind !== 'dataset') {
+        return;
+      }
+      const sources = parsed.value.dataset.records.filter(
+        (record): record is import('@doru/gedcom').SourceRecord => record.tag === 'SOUR',
+      );
+      const byPublication = new Map(sources.map((source) => [source.publication, source.publicationDetails?.date]));
+      expect(byPublication.get('partial')?.value).toEqual({
+        kind: 'date',
+        calendar: 'GREGORIAN',
+        year: 2016,
+      });
+      expect(byPublication.get('qualified')?.value).toEqual({
+        kind: 'approx',
+        modifier: 'ABT',
+        date: { calendar: 'GREGORIAN', year: 1900 },
+      });
+      expect(byPublication.get('range')?.value).toEqual({
+        kind: 'range',
+        start: { calendar: 'GREGORIAN', year: 1935 },
+        end: { calendar: 'GREGORIAN', year: 2014 },
+      });
+      expect(byPublication.get('phrase')).toEqual({ value: { kind: 'unknown' }, phrase: 'after the war' });
     } finally {
       cleanupRepo(fixture);
     }

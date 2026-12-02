@@ -439,7 +439,7 @@ under a SOUR record.
 
 | Registry entry | Tag | Position | Model field | Export |
 | --- | --- | --- | --- | --- |
-| [Ancestry_PUBL_DATE.yaml](https://github.com/FamilySearch/GEDCOM-registries/blob/main/structure/extension/Ancestry_PUBL_DATE.yaml) | `DATE` | under `SOUR.PUBL` {0:1}, DateExact | `SourceRecord.publicationDetails.date` | 7.0; dropped on 5.5.1 |
+| [Ancestry_PUBL_DATE.yaml](https://github.com/FamilySearch/GEDCOM-registries/blob/main/structure/extension/Ancestry_PUBL_DATE.yaml) | `DATE` | under `SOUR.PUBL` {0:1}; the registry says DateExact, parsed as a generic DATE | `SourceRecord.publicationDetails.date` | 7.0; dropped on 5.5.1 |
 | [Ancestry_PUBL_PLAC.yaml](https://github.com/FamilySearch/GEDCOM-registries/blob/main/structure/extension/Ancestry_PUBL_PLAC.yaml) | `PLAC` | under `SOUR.PUBL` {0:1}, place name | `SourceRecord.publicationDetails.place` | 7.0; dropped on 5.5.1 |
 | [MagiKey_record_CENR.yaml](https://github.com/FamilySearch/GEDCOM-registries/blob/main/structure/extension/MagiKey_record_CENR.yaml) | `_CENR` | record: `_SCHD` {0:1}, `SEX` {0:M}, `INDI` {1:M}, `DATE` {1:1}, `PLAC` {1:1}, `SOUR` {0:1}, `CHAN` {0:1} | `CensusRecord` | both versions |
 | [MagiKey_CENR.yaml](https://github.com/FamilySearch/GEDCOM-registries/blob/main/structure/extension/MagiKey_CENR.yaml) | `_CENR` | under `BIRT`, `INDI-CENS` and `OCCU` {0:M} each (event/attribute details) and `INDI-NAME` {0:M}: a pointer to the census record, "semantically similar to `SOUR`" | `EventDetail.censusLinks` / `PersonalNameStructure.censusLinks` | both versions |

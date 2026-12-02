@@ -258,6 +258,18 @@ lookup in the editor; the benefit is that no calendar is second class.
 date cannot be parsed. A date with no component, no end bound and no phrase
 is not stored at all, so the table carries no empty rows.
 
+A date has one calendar by design. GEDCOM 7.0 §6.3 attaches a calendar to
+the date production that follows it, so the two bounds of a range or period
+may name different calendars. Dóru deliberately stores one `date.calendar`
+for the whole value. Import normalizes the bounds to it: an explicitly named
+start wins, an omitted start yields to the other bound's non-Gregorian
+calendar, and an explicit Gregorian start is kept during normalization so it
+is not overwritten by a non-Gregorian end. Export writes the stored calendar
+on both bounds. The cost is that a mixed-calendar range or period cannot
+round-trip: the losing bound is reinterpreted in the stored calendar. The
+editor edits one date with one calendar, and GEDCOM recommends writing the
+calendar on every non-Gregorian bound, so the mixed form is not representable.
+
 BCE and other epoch markers are not stored. A date with an epoch on either
 bound is dropped whole on import; stripping the marker would turn a BCE year
 into a CE year. `@doru/gedcom` still parses and serializes the epoch on the
@@ -302,16 +314,13 @@ behavior. The GEDCOM date clears from the calendar footer: the field is
 textual, so an extra inline control would crowd the row. The task reminder
 keeps its inline clear because the native date-and-time field has none.
 
-A date has one calendar. The start and end bounds of a range or period share
-it; `date.calendar` is the only stored calendar. GEDCOM import normalizes a
-calendar named on one bound to the whole date. If both bounds name calendars
-and differ, the start wins. The parser records whether a calendar was written
-explicitly, so an explicit Gregorian start is not confused with the default;
-an omitted calendar yields to the other bound's non-Gregorian calendar.
-Export writes the escape on both bounds, so the date keeps the same calendar
-when it is read back. Qualified Gregorian dates open the calendar too;
-phrase-only and non-Gregorian dates stay text-only and are cleared by editing
-the text.
+A date has one calendar, as described in "Dates are forward-referenced
+values". The start and end bounds of a range or period share it;
+`date.calendar` is the only stored calendar. Import normalizes a calendar
+named on one bound to the whole date (the start wins when both name one),
+and export writes the escape on both bounds. Qualified Gregorian dates open
+the calendar too; phrase-only and non-Gregorian dates stay text-only and are
+cleared by editing the text.
 
 If the record refreshes while a date field is focused, an untouched field
 adopts the refreshed value without emitting a change. Text the user has
@@ -324,11 +333,13 @@ the UI: the fact draft preserves the stored value on save.
 
 ## Time of day is not stored
 
-The `date` table stores no time of day. GEDCOM `TIME` is still parsed by
-`@doru/gedcom`, and `CHAN`/`CREA` clock times feed the record
-`created_at`/`updated_at` instants. A `TIME` attached to a genealogical
-date is dropped on import: a `.doru` file cannot represent an event time,
-and an event time entered as free text belongs in `date.phrase`.
+The `date` table deliberately stores no time of day. GEDCOM 7.0 §2.5 `TIME`
+is still parsed by `@doru/gedcom`, and `CHAN`/`CREA` clock times feed the
+record `created_at`/`updated_at` instants; task reminders keep their instants
+in `remind_at`. A `TIME` attached to a genealogical date is dropped on
+import, and a `DATE` whose only content is a `TIME` is not stored at all. A
+`.doru` file cannot represent an event time, and an event time entered as
+free text belongs in `date.phrase`.
 
 ## Source coverage events are not stored
 
@@ -338,8 +349,12 @@ coverage: the `source_data_event` table was removed with the source and
 citation simplification, and the parser's typed `DATA.EVEN` structures are
 dropped on import. A source keeps its publication date (`PUBL.DATE`, the
 Ancestry extension, the only source date the model stores), its text and
-its repository links. Re-adding coverage needs a deliberate schema and UI
-decision, not just an import mapping.
+its repository links. The publication date is treated as a full GEDCOM
+`DateValue`, like every other date: partial, qualified, ranged and
+non-Gregorian values are imported and exported, even though the extension's
+registry entry defines a `DateExact`. The 5.5.1 writer still drops the date
+because its `PUBL` has no substructure slot. Re-adding coverage needs a
+deliberate schema and UI decision, not just an import mapping.
 
 ## Task times are Unix instants
 

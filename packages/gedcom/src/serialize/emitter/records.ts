@@ -1717,18 +1717,19 @@ export function emitSource(
       emitExtensions(w, version, 2, { extensions: rec.abbreviationExtensions });
     }
   }
-  if (rec.publication !== undefined) {
-    w.line(1, 'PUBL', { value: rec.publication });
-    if (version === '7.0' && rec.publicationDetails !== undefined) {
+  const publicationDetails = version === '7.0' ? rec.publicationDetails : undefined;
+  if (rec.publication !== undefined || publicationDetails !== undefined) {
+    w.line(1, 'PUBL', rec.publication === undefined ? {} : { value: rec.publication });
+    if (publicationDetails !== undefined) {
       // The Ancestry publication details (registry: Ancestry_PUBL_DATE /
       // Ancestry_PUBL_PLAC yaml); 5.5.1 has no slot for them.
-      if (rec.publicationDetails.date !== undefined) {
-        emitDateExact(w, version, 2, 'DATE', rec.publicationDetails.date, rec.publicationDetails.date.time);
+      if (publicationDetails.date !== undefined) {
+        emitDate(w, version, 2, 'DATE', publicationDetails.date);
       }
-      if (rec.publicationDetails.place !== undefined) {
-        w.line(2, 'PLAC', { value: rec.publicationDetails.place });
+      if (publicationDetails.place !== undefined) {
+        w.line(2, 'PLAC', { value: publicationDetails.place });
       }
-      emitExtensions(w, version, 2, rec.publicationDetails);
+      emitExtensions(w, version, 2, publicationDetails);
     }
   }
   for (const [index, text] of (rec.texts ?? []).entries()) {

@@ -445,12 +445,19 @@ approximations, `before`/`after` are `BEF`/`AFT`, `range` is
 `BET … AND …`, `period` is `FROM …`, `TO …` or `FROM … TO …`, and
 `unknown` carries only a phrase. `month` is always the calendar's GEDCOM
 month code (`JAN`…`DEC`, `VEND`…`FRUC`, `COMP`, `TSH`…`ELL`, or an
-extension code), never a number. The calendar belongs to the whole date:
-both bounds of a range or period share `calendar`. Time of day is
-deliberately not stored: `CHAN`/`CREA` clock times feed the record
-timestamps, while event times are dropped on import. Epoch markers are also
-not represented: a GEDCOM date with BCE (or another epoch) on either bound is
-dropped whole on import.
+extension code), never a number.
+
+Two simplifications are deliberate. First, the calendar belongs to the whole
+date: both bounds of a range or period share `calendar`. GEDCOM 7.0 §6.3
+applies a calendar to each date production, so a range may mix calendars;
+Dóru normalizes a mixed range to the calendar of the explicitly named start
+(or the other named bound when the start has none) and export writes that
+calendar on both bounds. A mixed-calendar range therefore does not round-trip
+as written. Second, time of day is not stored: GEDCOM 7.0 §2.5 `TIME` is
+dropped, `CHAN`/`CREA` clock times feed the record timestamps, and a `DATE`
+with only a `TIME` produces no row. Epoch markers are also not represented:
+a GEDCOM date with BCE (or another epoch) on either bound is dropped whole on
+import.
 
 The role of a date is the name of the column that references it:
 
@@ -624,7 +631,10 @@ erDiagram
 
 `source.publication_date_id` points into the `date` table (`publication`
 role); the date value itself is not duplicated here and no other source
-date is stored. `SOUR.DATA.NOTE` is imported as an ordinary source note,
+date is stored. The publication date is a full `DateValue` row like any
+other date: partial, qualified, ranged and non-Gregorian values are kept,
+even though the Ancestry extension documents a `DateExact`.
+`SOUR.DATA.NOTE` is imported as an ordinary source note,
 not as a separate column; on export every source note is written as a
 record-level `SOUR.NOTE`. `SOUR.DATA.EVEN` (the source coverage events) is
 parsed by `@doru/gedcom` but deliberately not imported; see
