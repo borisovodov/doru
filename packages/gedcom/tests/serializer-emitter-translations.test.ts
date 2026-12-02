@@ -274,7 +274,7 @@ describe('citation emission details', () => {
     expect(text).toContain('1 WWW https://w.example');
   });
 
-  test('submitter media and 5.5.1 RFN', () => {
+  test('drops 5.5.1 submitter media and keeps RFN', () => {
     const dataset = parse551(
       [
         ...H551,
@@ -289,7 +289,8 @@ describe('citation emission details', () => {
       ].join('\n'),
     );
     const text = ser551(dataset);
-    expect(text).toContain('1 OBJE @O1@');
+    // 5.5.1 has no SUBM.OBJE slot; the media record remains, its link does not.
+    expect(text).not.toContain('1 OBJE @O1@');
     expect(text).toContain('1 RFN 99');
   });
 

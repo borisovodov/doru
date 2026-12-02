@@ -672,8 +672,10 @@ may still contain older displayable formats. New file names are the first 32
 hex characters of the SHA-256 of the stored AVIF: identical bytes share one
 file, and several media rows may reference the same path.
 Each media record may be linked to several targets. A GEDCOM `OBJE` with
-several `FILE` rows is split into one media record per file on import; `TRAN`
-is not stored.
+several `FILE` rows is split into one media record per file on import, and a
+link-level `CROP` applies to the first image split card. `TRAN` is not stored.
+Media attached to a submitter (`SUBM.OBJE`) is supported in GEDCOM 7.0 and is
+not written to 5.5.1.
 
 ```mermaid
 erDiagram
@@ -706,10 +708,16 @@ erDiagram
 A media record stores only its title, path and historical date. Other GEDCOM
 metadata (`_PLAC`, `_TYPE`, `_DSCR`, `_KEYS`, `MEDI`, `_CTYP`, `_TEXT`) and
 file facts (MIME, size, dimensions) are not persisted: `@doru/gedcom` parses
-them, and the core mapping drops them. A media link stores the crop, the
-primary flag and its own creation/edit instants. It is not an attachment
-target: notes, citations, media, contacts, contributors and tasks may not
-point at it. Media-level notes,
+them, and the core mapping drops them. The standard fields `RESN`,
+`FILE.FORM` (MIME is derived from the stored path on export),
+`FORM.MEDI`/`PHRASE`, `FILE.TRAN`, `MultimediaLink.TITL` and the GEDCOM
+identifiers are deliberately not stored either. There is no `media.form` or
+`media.medium` column, no media translation table, no `media_link.title`
+column and no `RESN` storage. A media link stores the crop, the primary flag
+and its own creation/edit instants; it also drops the vendor
+`MultimediaLink.citations` (`SOUR` under the pointer link) and `CROP._TYPE`.
+It is not an attachment target: notes, citations, media, contacts,
+contributors and tasks may not point at it. Media-level notes,
 citations and tasks target `media` directly; contributors are limited to
 persons and families and are not offered on media. There is no separate file
 target.

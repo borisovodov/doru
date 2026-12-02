@@ -704,7 +704,9 @@ export function emitSubmitter(
     w.line(1, '_JABBERID', { value: rec.jabberId });
   }
   emitGdoSubmitters(w, version, 1, rec.submitters);
-  commonRecordFields(w, version, rec, 1);
+  // GEDCOM 5.5.1 SUBM has no OBJE slot: the 7.0 multimedia links are
+  // dropped from 5.5.1 output.
+  commonRecordFields(w, version, version === '7.0' ? rec : { ...rec, media: [] }, 1);
 }
 
 export function emitSubmission(

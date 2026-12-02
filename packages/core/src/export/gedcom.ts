@@ -649,6 +649,7 @@ function buildSubmitter(
     ...(skype !== undefined ? { skypeId: skype } : {}),
     ...(jabber !== undefined ? { jabberId: jabber } : {}),
     ...withNoteList(repo, 'submitter', submitter.id),
+    ...withMediaLinks(repo, 'submitter', submitter.id, xrefs),
   };
 }
 

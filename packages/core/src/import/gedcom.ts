@@ -20,6 +20,7 @@ import type {
   GedcomDataset,
   GedcomRecord,
   IndividualRecord as GedcomIndividualRecord,
+  MultimediaLink,
   NoteStructure,
   PersonalNamePieces,
   PersonalNameStructure,
@@ -37,7 +38,13 @@ import type {
 } from '@doru/gedcom';
 import type { TreeRepository } from '../db/repository';
 import { isAttachmentTargetAllowed } from '../model/targetPolicy';
-import { mediaTitleFromPath, mergeDateBounds, normalizeTaskPriority, normalizeTaskStatus } from '../model/types';
+import {
+  isImagePath,
+  mediaTitleFromPath,
+  mergeDateBounds,
+  normalizeTaskPriority,
+  normalizeTaskStatus,
+} from '../model/types';
 import { detectParentCycles } from '../validate/validator';
 import type {
   AssociationRecord,
@@ -119,6 +126,13 @@ interface ImportedSharedNote {
   updatedAt: number;
 }
 
+/** One card split from a GEDCOM multimedia record. */
+interface ImportedMediaCard {
+  id: string;
+  /** True when the file is an image the app can display and crop. */
+  image: boolean;
+}
+
 interface ImportContext {
   repo: TreeRepository;
   /** One instant shared by every GEDCOM row the import creates. */
@@ -141,7 +155,7 @@ interface ImportContext {
   /** Place id → parent links resolved after all cards are imported. */
   placeParents: Map<string, Array<{ parentXref: string; type?: string | undefined; date?: DateValue | undefined }>>;
   /** Media record xref → the one or more cards split from that record. */
-  mediaIds: Map<string, string[]>;
+  mediaIds: Map<string, ImportedMediaCard[]>;
   /** Number of media cards created (after multi-FILE splitting). */
   mediaCreated: number;
   /** Original GEDCOM FILE path → project-relative path prepared by the host. */
@@ -237,8 +251,10 @@ export function importGedcomDataset(
     importSharedNotes(dataset.records, ctx);
     importTitles(dataset.records, ctx);
     importRepositories(dataset.records, ctx);
-    importSubmitters(dataset.records, ctx);
+    // Media records come first: submitter media links resolve their xrefs
+    // through ctx.mediaIds.
     importMediaRecords(dataset.records, ctx);
+    importSubmitters(dataset.records, ctx);
     importPlaceRecords(dataset.records, ctx);
     importedSources = importSources(dataset.records, ctx);
     ctx.sourceIdsReady = true;
@@ -350,6 +366,7 @@ function importSubmitters(records: GedcomRecord[], ctx: ImportContext): void {
       www?: string[];
       skypeId?: string;
       jabberId?: string;
+      media?: MultimediaLink[];
       submitters?: string[];
       creationDate?: CreationDate;
       changeDate?: ChangeDate;
@@ -371,6 +388,7 @@ function importSubmitters(records: GedcomRecord[], ctx: ImportContext): void {
       ...importedRecordTimes(submitter, ctx),
     });
     importNotes(submitter.notes, 'submitter', id, ctx);
+    importMediaLinks(submitter.media, 'submitter', id, ctx);
     importContacts(
       'submitter',
       id,
@@ -2295,7 +2313,7 @@ function importMediaRecords(records: GedcomRecord[], ctx: ImportContext): void {
       importSubmitterLinks(record.submitters, 'media', id, ctx);
       if (record.xref !== undefined) {
         const ids = ctx.mediaIds.get(record.xref) ?? [];
-        ids.push(id);
+        ids.push({ id, image: isImagePath(preparedPath ?? file.payload) });
         ctx.mediaIds.set(record.xref, ids);
       }
     }
@@ -2326,14 +2344,18 @@ function importMediaLinks(
   ctx: ImportContext,
 ): void {
   for (const link of links ?? []) {
-    const mediaIds = ctx.mediaIds.get(link.object) ?? [];
-    for (const mediaId of mediaIds) {
-      ctx.repo.addMediaLink(mediaId, {
+    const mediaCards = ctx.mediaIds.get(link.object) ?? [];
+    // GEDCOM CROP is a link-level field that applies to the first FILE with
+    // a defined pixel unit. A Dóru card is one file, so give it to the
+    // first image card of a split record.
+    const cropCardId = mediaCards.find((card) => card.image)?.id;
+    for (const card of mediaCards) {
+      ctx.repo.addMediaLink(card.id, {
         id: crypto.randomUUID(),
-        mediaId,
+        mediaId: card.id,
         targetType,
         targetId,
-        ...(link.crop !== undefined ? { crop: link.crop } : {}),
+        ...(card.id === cropCardId && link.crop !== undefined ? { crop: link.crop } : {}),
         // The UI no longer stores the exclusion flag, so an excluded link is
         // imported as a regular one; the repository still guarantees the
         // target's primary link when none carries the flag.
