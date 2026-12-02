@@ -161,6 +161,14 @@ describe('the Ancestry publication details under SOUR.PUBL', () => {
     expect(parse70(text)).toEqual(first);
   });
 
+  test('does not emit PUBL or DATE for non-underscore-only extensions', () => {
+    const sample = [...HEADER70, '0 @S1@ SOUR', '1 PUBL', '2 DATE', '3 NOTE retained', '0 TRLR'].join('\n');
+    const first = parse70(sample);
+    const text = ser70(first);
+    expect(text).not.toContain('1 PUBL');
+    expect(text).not.toContain('2 DATE');
+  });
+
   test('5.5.1 input accepts them leniently and 5.5.1 output drops them', () => {
     const as551 = [
       ...HEADER551,

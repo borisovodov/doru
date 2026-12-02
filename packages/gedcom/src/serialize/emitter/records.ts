@@ -44,6 +44,7 @@ import {
   emitNoteStructure,
   emitRelocatedCitation,
   emitSourceCitation,
+  hasEmittableExtensions,
   mergedAddress,
 } from './structures';
 import { famcStat, pedigree, ptr, restrictionList, sex } from './values';
@@ -1566,7 +1567,7 @@ function publicationDateHasOutput(date: DateStructure): boolean {
     date.phrase !== undefined ||
     date.time !== undefined ||
     (date.citations !== undefined && date.citations.length > 0) ||
-    (date.extensions !== undefined && date.extensions.length > 0)
+    hasEmittableExtensions(date)
   ) {
     return true;
   }
@@ -1735,7 +1736,7 @@ export function emitSource(
     publicationDetails !== undefined &&
     ((publicationDetails.place !== undefined && publicationDetails.place !== '') ||
       (publicationDetails.date !== undefined && publicationDateHasOutput(publicationDetails.date)) ||
-      (publicationDetails.extensions !== undefined && publicationDetails.extensions.length > 0));
+      hasEmittableExtensions(publicationDetails));
   if (hasPublicationText || publicationDetailsHaveOutput) {
     w.line(1, 'PUBL', hasPublicationText ? { value: rec.publication } : {});
     if (publicationDetails !== undefined) {
