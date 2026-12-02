@@ -553,10 +553,11 @@ export interface IsoTimestampFields {
 
 /** Parses the ISO-8601 timestamp form accepted by GEDCOM DateExact slots. */
 export function parseIsoTimestamp(text: string): IsoTimestampFields | undefined {
-  const iso = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d+))?(Z)?$/.exec(text.trim());
+  const iso = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z)?$/.exec(text.trim());
   if (iso === null) {
     return undefined;
   }
+  const year = Number(iso[1]);
   const month = GREGORIAN_MONTH_CODES[Number(iso[2]) - 1];
   const day = Number(iso[3]);
   const hour = Number(iso[4]);
@@ -564,18 +565,17 @@ export function parseIsoTimestamp(text: string): IsoTimestampFields | undefined 
   const second = iso[6] === undefined ? undefined : Number(iso[6]);
   if (
     month === undefined ||
-    day < 1 ||
-    day > 31 ||
     hour < 0 ||
     hour > 23 ||
     minute < 0 ||
     minute > 59 ||
-    (second !== undefined && (second < 0 || second > 59))
+    (second !== undefined && (second < 0 || second > 59)) ||
+    !isValidGregorianDay(year, month, day)
   ) {
     return undefined;
   }
   return {
-    year: Number(iso[1]),
+    year,
     month,
     day,
     time: {
@@ -586,6 +586,15 @@ export function parseIsoTimestamp(text: string): IsoTimestampFields | undefined 
       ...(iso[8] === undefined ? {} : { utc: true }),
     },
   };
+}
+
+/** Whether a day exists in the proleptic Gregorian month. */
+function isValidGregorianDay(year: number, month: GregorianMonth, day: number): boolean {
+  const monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const monthIndex = GREGORIAN_MONTH_CODES.indexOf(month);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const max = monthIndex === 1 && leap ? 29 : (monthLengths[monthIndex] as number);
+  return day >= 1 && day <= max;
 }
 
 /** Normalizes the wild time spellings real files carry: a trailing

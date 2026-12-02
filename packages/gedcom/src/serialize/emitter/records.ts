@@ -1562,7 +1562,12 @@ export function emitNoteRecordAs70(
 }
 
 function publicationDateHasOutput(date: DateStructure): boolean {
-  if (date.phrase !== undefined || date.time !== undefined) {
+  if (
+    date.phrase !== undefined ||
+    date.time !== undefined ||
+    (date.citations !== undefined && date.citations.length > 0) ||
+    (date.extensions !== undefined && date.extensions.length > 0)
+  ) {
     return true;
   }
   return date.value !== undefined && (formatDateValue70(date.value) ?? '') !== '';

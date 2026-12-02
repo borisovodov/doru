@@ -151,6 +151,16 @@ describe('the Ancestry publication details under SOUR.PUBL', () => {
     expect(parse70(ser70(first))).toEqual(first);
   });
 
+  test('keeps a DATE parent when only extensions remain', () => {
+    const sample = [...HEADER70, '0 @S1@ SOUR', '1 PUBL', '2 DATE', '3 _NOTE retained', '0 TRLR'].join('\n');
+    const first = parse70(sample);
+    const text = ser70(first);
+    expect(text).toContain('1 PUBL');
+    expect(text).toContain('2 DATE');
+    expect(text).toContain('3 _NOTE retained');
+    expect(parse70(text)).toEqual(first);
+  });
+
   test('5.5.1 input accepts them leniently and 5.5.1 output drops them', () => {
     const as551 = [
       ...HEADER551,

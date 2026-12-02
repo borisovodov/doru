@@ -8,6 +8,7 @@ import {
   parseDateValue551,
   parseDateValue70,
   parseEnum,
+  parseIsoTimestamp,
   parseLanguage551,
   parseLatitude,
   parseListEnum,
@@ -134,6 +135,29 @@ describe('exact and period dates (7.0)', () => {
     expect(codeOf(() => parseDateExact70('x JAN 1900', pos))).toBe('date.bad-day');
     expect(codeOf(() => parseDateExact70('1 XYZ 1900', pos))).toBe('date.bad-month');
     expect(codeOf(() => parseDateExact70('30 FEB 1900', pos))).toBe('date.bad-day');
+  });
+
+  test('ISO-8601 timestamps', () => {
+    expect(parseIsoTimestamp('2022-08-24T12:26:24.532Z')).toEqual({
+      year: 2022,
+      month: 'AUG',
+      day: 24,
+      time: { hour: 12, minute: 26, second: 24, fraction: '532', utc: true },
+    });
+    expect(parseIsoTimestamp('2022-08-24 12:26:24')).toMatchObject({
+      year: 2022,
+      month: 'AUG',
+      day: 24,
+      time: { hour: 12, minute: 26, second: 24 },
+    });
+    // A fraction is valid only with seconds.
+    expect(parseIsoTimestamp('2022-08-24T12:26.5Z')).toBeUndefined();
+    // Gregorian month lengths, including leap years.
+    expect(parseIsoTimestamp('2024-02-29T10:00')).toBeDefined();
+    expect(parseIsoTimestamp('2023-02-29T10:00')).toBeUndefined();
+    expect(parseIsoTimestamp('2022-02-31T10:00')).toBeUndefined();
+    expect(parseIsoTimestamp('2022-04-31T10:00')).toBeUndefined();
+    expect(parseIsoTimestamp('2022-01-31T10:00')).toBeDefined();
   });
 
   test('DatePeriod', () => {
