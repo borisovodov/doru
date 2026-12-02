@@ -387,14 +387,20 @@ export function parseMultimediaRecord(node: RawNode, ctx: Ctx): MultimediaRecord
     },
   };
   dispatch(node, rec, handlers, ctx, ['RESN', 'CHAN', 'CREA', 'RIN']);
-  if (fileSize !== undefined) {
-    (rec.files[0] as MediaFile).fileSize = fileSize;
-  }
-  if (album !== undefined) {
-    (rec.files[0] as MediaFile).album = album;
-  }
-  if (photoRecordId !== undefined) {
-    (rec.files[0] as MediaFile).recordId = photoRecordId;
+  // The vendor file facts belong to the first FILE. A record without a
+  // FILE is tolerated (the full-leniency container rule), so there may be
+  // nothing to attach them to; they are then left out.
+  const firstFile = rec.files[0];
+  if (firstFile !== undefined) {
+    if (fileSize !== undefined) {
+      firstFile.fileSize = fileSize;
+    }
+    if (album !== undefined) {
+      firstFile.album = album;
+    }
+    if (photoRecordId !== undefined) {
+      firstFile.recordId = photoRecordId;
+    }
   }
   return rec;
 }

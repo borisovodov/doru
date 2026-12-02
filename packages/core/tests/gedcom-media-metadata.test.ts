@@ -239,3 +239,104 @@ describe('media metadata', () => {
     }
   });
 });
+
+describe('submitter media', () => {
+  it('imports and exports media attached to a submitter in GEDCOM 7.0', () => {
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(
+        parseDataset(
+          [
+            '0 HEAD',
+            '1 GEDC',
+            '2 VERS 7.0',
+            '1 SUBM @U1@',
+            '0 @U1@ SUBM',
+            '1 NAME Tester',
+            '1 OBJE @O1@',
+            '0 @O1@ OBJE',
+            '1 FILE photos/a.jpg',
+            '2 FORM image/jpeg',
+            '0 TRLR',
+          ].join('\n'),
+        ),
+        fixture.repo,
+      );
+      const submitter = fixture.repo.listSubmitters()[0]!;
+      const links = fixture.repo.listAttachmentsFor('submitter', submitter.id).mediaLinks;
+      expect(links).toHaveLength(1);
+      expect(links[0]?.media.path).toBe('photos/a.jpg');
+
+      const dataset = buildGedcomDataset(fixture.repo);
+      const submitterRecord = dataset.records.find((record) => record.tag === 'SUBM');
+      if (submitterRecord?.tag !== 'SUBM') {
+        throw new Error('expected a SUBM record');
+      }
+      expect(submitterRecord.media).toHaveLength(1);
+
+      const seven = serializeGedcom70(dataset);
+      expect(seven.ok).toBe(true);
+      if (!seven.ok) {
+        return;
+      }
+      expect(seven.value).toContain('1 OBJE @');
+
+      const round = makeRepo();
+      try {
+        importGedcomDataset(parseDataset(seven.value), round.repo);
+        const roundSubmitter = round.repo.listSubmitters()[0]!;
+        expect(round.repo.listAttachmentsFor('submitter', roundSubmitter.id).mediaLinks).toHaveLength(1);
+      } finally {
+        cleanupRepo(round);
+      }
+
+      const five = serializeGedcom551(dataset);
+      expect(five.ok).toBe(true);
+      if (!five.ok) {
+        return;
+      }
+      expect(five.value).not.toContain('1 OBJE');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+});
+
+describe('multi-FILE media links', () => {
+  it('applies a crop only to the first split card', () => {
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(
+        parseDataset(
+          [
+            '0 HEAD',
+            '1 GEDC',
+            '2 VERS 7.0',
+            '0 @I1@ INDI',
+            '1 NAME One /Test/',
+            '1 OBJE @O1@',
+            '2 CROP',
+            '3 TOP 1',
+            '3 LEFT 2',
+            '3 HEIGHT 3',
+            '3 WIDTH 4',
+            '0 @O1@ OBJE',
+            '1 FILE photos/a.jpg',
+            '2 FORM image/jpeg',
+            '1 FILE photos/b.jpg',
+            '2 FORM image/jpeg',
+            '0 TRLR',
+          ].join('\n'),
+        ),
+        fixture.repo,
+      );
+      const person = fixture.repo.listAllPersons()[0]!;
+      const links = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks;
+      expect(links.map((entry) => entry.media.path)).toEqual(['photos/a.jpg', 'photos/b.jpg']);
+      expect(links[0]?.link.crop).toEqual({ top: 1, left: 2, height: 3, width: 4 });
+      expect(links[1]?.link.crop).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+});

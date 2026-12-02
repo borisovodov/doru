@@ -432,11 +432,14 @@ belong to, which keeps the sidebar focused on records with their own tabs.
 
 Dóru models one media card as exactly one file. A GEDCOM `OBJE` with several
 `FILE` rows is split into one card per file on import; the record notes,
-citations and links are duplicated onto every card. Submitter links on media
-are dropped by the current target policy. The imported
-xref is not stored; every card receives a fresh export identifier. `TRAN` is
-ignored. GEDZIP bytes and reachable local `FILE` paths are copied into the
-project's `media/` folder. Plain `http(s)`
+citations and links are duplicated onto every card. A link-level `CROP`
+applies to the first card of a split record; the other cards carry no crop.
+Media attached to a submitter (`SUBM.OBJE`) is imported and exported with
+GEDCOM 7.0; GEDCOM 5.5.1 has no such slot, so the link is dropped from 5.5.1
+output. The GDO submitter links on media (`_SUBM` under `OBJE`) are dropped
+by the current target policy. The imported xref is not stored; every card
+receives a fresh export identifier. GEDZIP bytes and reachable local `FILE`
+paths are copied into the project's `media/` folder. Plain `http(s)`
 URLs are downloaded silently with protocol, size, timeout and private-address
 limits; a failed download keeps the URL in `media.path` and the UI shows a
 silent generic placeholder. Export offers GEDCOM 7.0 (`.ged`, paths only) and
@@ -447,16 +450,21 @@ The database stores only the media card itself: the title and the historical
 `_DATE`. Other GEDCOM metadata (`_PLAC`, `_TYPE`, `_DSCR`, `_KEYS`, `MEDI`,
 `_CTYP`, `_TEXT`) and the file's technical facts are not persisted: MIME type,
 byte size and image dimensions are derived from the file in the main process,
-and the parser's historical fields are dropped by the core mapping. EXIF
+and the parser's historical fields are dropped by the core mapping. The
+standard GEDCOM 7 fields `RESN`, `FILE.FORM`, `FORM.MEDI` and `MEDI.PHRASE`,
+`FILE.TRAN` and its `FORM`, and `MultimediaLink.TITL` are deliberately not
+stored either, and neither are the GEDCOM identifiers (`REFN`/`UID`/`EXID`).
+`FORM` is synthesized from the file path on export; `TRAN` is ignored. EXIF
 metadata is neither derived nor stored. A moved or replaced file therefore
 reports fresh facts, and a missing file reports none instead of stale values.
-`FORM` is synthesized from the file path on export.
 
 Sources and notes attach to the media card (`media`), never to a link row.
 An inline 5.5.1 `NOTE` or `SOUR` under the link is hoisted onto the media
-record; a pointer-form link note or citation has no slot and is dropped. A
-media link stores only the crop, the primary flag and its own creation/edit
-instants; it is not an attachment target at all. The tree does not store the `_EXCL` exclusion flag. Every
+record; a pointer-form link note or citation has no slot and is dropped, as
+are the vendor `MultimediaLink.citations` (`SOUR` directly under a pointer
+link). A media link stores only the crop, the primary flag and its own
+creation/edit instants; the vendor `CROP._TYPE` is dropped too. It is not an
+attachment target at all. The tree does not store the `_EXCL` exclusion flag. Every
 target with media has exactly one primary link, so an excluded link is still
 eligible for the primary fallback; if it is the only linked media, an excluded
 photo may become the automatic tree-card portrait. This is accepted until

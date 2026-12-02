@@ -109,6 +109,21 @@ describe('media record vendor tags', () => {
     });
   });
 
+  test('tolerates vendor file facts without a FILE line', () => {
+    const dataset = parseOk([
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @M1@ OBJE',
+      '1 _FILESIZE 12',
+      '1 _ALBUM @A1@',
+      '1 _PHOTO_RIN MH:P1',
+      '0 TRLR',
+    ]);
+    const media = dataset.records.find((entry) => entry.tag === 'OBJE' && entry.xref === '@M1@');
+    expect(media).toMatchObject({ files: [] });
+  });
+
   test('parses display fields on an inline OBJE link', () => {
     const dataset = parseOk([
       '0 HEAD',

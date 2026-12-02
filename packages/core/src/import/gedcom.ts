@@ -20,6 +20,7 @@ import type {
   GedcomDataset,
   GedcomRecord,
   IndividualRecord as GedcomIndividualRecord,
+  MultimediaLink,
   NoteStructure,
   PersonalNamePieces,
   PersonalNameStructure,
@@ -237,8 +238,10 @@ export function importGedcomDataset(
     importSharedNotes(dataset.records, ctx);
     importTitles(dataset.records, ctx);
     importRepositories(dataset.records, ctx);
-    importSubmitters(dataset.records, ctx);
+    // Media records come first: submitter media links resolve their xrefs
+    // through ctx.mediaIds.
     importMediaRecords(dataset.records, ctx);
+    importSubmitters(dataset.records, ctx);
     importPlaceRecords(dataset.records, ctx);
     importedSources = importSources(dataset.records, ctx);
     ctx.sourceIdsReady = true;
@@ -350,6 +353,7 @@ function importSubmitters(records: GedcomRecord[], ctx: ImportContext): void {
       www?: string[];
       skypeId?: string;
       jabberId?: string;
+      media?: MultimediaLink[];
       submitters?: string[];
       creationDate?: CreationDate;
       changeDate?: ChangeDate;
@@ -371,6 +375,7 @@ function importSubmitters(records: GedcomRecord[], ctx: ImportContext): void {
       ...importedRecordTimes(submitter, ctx),
     });
     importNotes(submitter.notes, 'submitter', id, ctx);
+    importMediaLinks(submitter.media, 'submitter', id, ctx);
     importContacts(
       'submitter',
       id,
@@ -2327,13 +2332,16 @@ function importMediaLinks(
 ): void {
   for (const link of links ?? []) {
     const mediaIds = ctx.mediaIds.get(link.object) ?? [];
-    for (const mediaId of mediaIds) {
+    for (const [index, mediaId] of mediaIds.entries()) {
       ctx.repo.addMediaLink(mediaId, {
         id: crypto.randomUUID(),
         mediaId,
         targetType,
         targetId,
-        ...(link.crop !== undefined ? { crop: link.crop } : {}),
+        // GEDCOM CROP is a link-level field that applies to the first
+        // compatible FILE of a multi-FILE record. A Dóru card is one file,
+        // so only the first split card receives the crop.
+        ...(index === 0 && link.crop !== undefined ? { crop: link.crop } : {}),
         // The UI no longer stores the exclusion flag, so an excluded link is
         // imported as a regular one; the repository still guarantees the
         // target's primary link when none carries the flag.

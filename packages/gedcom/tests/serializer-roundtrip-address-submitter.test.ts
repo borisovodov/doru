@@ -579,4 +579,32 @@ describe('header and submission emission', () => {
     expect(text).toContain('1 SUBM @S1@');
     expect(text).not.toContain('_SYNSUB');
   });
+
+  test('SUBM media links are written only in 7.0', () => {
+    const dataset = parse70(
+      [
+        ...H70,
+        '1 SUBM @S1@',
+        ...SUBM,
+        '1 OBJE @O1@',
+        '0 @O1@ OBJE',
+        '1 FILE a.jpg',
+        '2 FORM image/jpeg',
+        '0 TRLR',
+      ].join('\n'),
+    );
+    const seven = ser70(dataset);
+    expect(seven).toContain('1 OBJE @O1@');
+    const reparsed = parse70(seven);
+    const submitter = reparsed.records.find((record) => record.tag === 'SUBM');
+    if (submitter?.tag !== 'SUBM') {
+      throw new Error('expected a SUBM record');
+    }
+    expect(submitter.media).toHaveLength(1);
+
+    const five = ser551(dataset);
+    // 5.5.1 has no SUBM.OBJE slot; the media record itself may still be
+    // written, but the link under the submitter must not be.
+    expect(five).not.toContain('1 OBJE');
+  });
 });
