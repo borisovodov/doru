@@ -261,8 +261,9 @@ Free-text date phrases are not stored. GEDCOM 7 `DATE.PHRASE`, the 5.5.1
 structured date and export writes no phrase. A date with no component and no
 end bound is not stored at all, so the table carries no empty rows. A corpus
 run over about 1.6 million structured dates found explicit phrases (excluding
-dual years) in 0.10% of them, almost all in parser test fixtures; dual years
-were the only phrase-like text that occurred in real files.
+dual years) in 0.10% of them, almost all in parser test fixtures; in real
+files, dual years and a handful of malformed parenthesized tails were the only
+phrase-like text.
 
 A date has one calendar by design. GEDCOM 7.0 §6.3 attaches a calendar to
 the date production that follows it, so the two bounds of a range or period
@@ -300,8 +301,8 @@ that no date rows are left orphaned.
 Every date is entered through the same `DateEditor`: a text field, the
 date-type select and an adaptive calendar-system control are always visible.
 The control is a globe button for Gregorian dates and a compact code chip
-(`JUL`, `HEB`, `FR`) for every other calendar; both open a radio menu with
-the available calendars. The form does not vary by screen — a date field is
+(`JUL`, `HEB`, `FR`) or the extension calendar's name for every other
+calendar; both open a radio menu with the available calendars. The form does not vary by screen — a date field is
 always editable, even when the date is optional and empty.
 
 The text field accepts structured numeric dates (a year, year-month, the

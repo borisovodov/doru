@@ -4,6 +4,11 @@
   flex: none;
 }
 
+.iconTrigger {
+  width: var(--doru-control-height-sm);
+  padding: 0;
+}
+
 .trigger {
   gap: var(--doru-space-2);
   padding: 0 var(--doru-space-3);

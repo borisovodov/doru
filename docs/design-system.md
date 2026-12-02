@@ -66,8 +66,8 @@ import { Button, Field, Input, SectionCard } from '@doru/ui';
 
 `DateEditor` is the single date form in the app. It always shows the date-type
 select, a text input and an adaptive calendar-system control: a globe for
-Gregorian dates, a compact code chip (`JUL`, `HEB`, `FR`) otherwise. Both open
-a radio menu with the available calendars. The text input accepts structured
+Gregorian dates, a compact code chip (`JUL`, `HEB`, `FR`) or the extension
+calendar's name otherwise. Both open a radio menu with the available calendars. The text input accepts structured
 numeric dates (year, year-month, the operating system's regional date order
 and ISO dates) and rejects anything else with an "Invalid date" hint, keeping
 the previous value.

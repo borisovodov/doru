@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from
 import { Check, ChevronDown, Globe } from 'lucide-react';
 import { cx } from '../../lib/cx';
 import { Button } from '../../atoms/button/Button';
-import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Tooltip } from '../../atoms/tooltip/Tooltip';
 import styles from './CalendarSystemMenu.module.css';
 
@@ -78,6 +77,10 @@ export function CalendarSystemMenu({
   };
 
   const choose = (next: string) => {
+    if (next === value) {
+      close();
+      return;
+    }
     onChange(next);
     close();
   };
@@ -111,31 +114,27 @@ export function CalendarSystemMenu({
     items[next]?.focus();
   };
 
-  const trigger = gregorian ? (
-    <IconButton
-      ref={triggerRef}
-      size="sm"
-      variant={open ? 'active' : 'ghost'}
-      label={label}
-      aria-haspopup="menu"
-      aria-expanded={open}
-      icon={<Globe size={14} aria-hidden="true" />}
-      onClick={() => setOpen((current) => !current)}
-    />
-  ) : (
+  // One stable button across Gregorian and non-Gregorian calendars keeps focus
+  // on the trigger when the value changes and the icon/text content swaps.
+  const trigger = (
     <Tooltip label={label}>
       <Button
         ref={triggerRef}
         size="sm"
         variant={open ? 'secondary' : 'ghost'}
-        className={styles['trigger']}
+        className={gregorian ? styles['iconTrigger'] : styles['trigger']}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
+        icon={gregorian ? <Globe size={14} aria-hidden="true" /> : undefined}
         onClick={() => setOpen((current) => !current)}
       >
-        <span className={styles['short']}>{selected?.short ?? ''}</span>
-        <ChevronDown size={12} aria-hidden="true" />
+        {gregorian ? undefined : (
+          <>
+            <span className={styles['short']}>{selected?.short ?? ''}</span>
+            <ChevronDown size={12} aria-hidden="true" />
+          </>
+        )}
       </Button>
     </Tooltip>
   );

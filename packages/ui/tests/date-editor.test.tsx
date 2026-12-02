@@ -312,12 +312,27 @@ describe('DateEditor', () => {
     rerender(<DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian' }} onChange={onChange} />);
     const trigger = screen.getByRole('button', { name: `${calendarLabel}: ${julianLabel}` });
     expect(trigger).toHaveTextContent('JUL');
+    expect(trigger).toHaveFocus();
 
     fireEvent.click(trigger);
     fireEvent.click(
       within(screen.getByRole('menu', { name: calendarLabel })).getByRole('menuitemradio', { name: gregorianLabel }),
     );
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ calendar: '' }));
+
+    rerender(<DateEditor label="Birth" value={emptyDate()} onChange={onChange} />);
+    expect(screen.getByRole('button', { name: `${calendarLabel}: ${gregorianLabel}` })).toHaveFocus();
+  });
+
+  it('does not emit a change when the current calendar is chosen', () => {
+    const onChange = vi.fn();
+    renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: `${calendarLabel}: ${gregorianLabel}` }));
+    const menu = screen.getByRole('menu', { name: calendarLabel });
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: gregorianLabel }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('menu', { name: calendarLabel })).not.toBeInTheDocument();
   });
 
   it('keeps an imported extension calendar selectable', () => {
