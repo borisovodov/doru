@@ -673,9 +673,9 @@ hex characters of the SHA-256 of the stored AVIF: identical bytes share one
 file, and several media rows may reference the same path.
 Each media record may be linked to several targets. A GEDCOM `OBJE` with
 several `FILE` rows is split into one media record per file on import, and a
-link-level `CROP` applies to the first split card. `TRAN` is not stored. Media
-attached to a submitter (`SUBM.OBJE`) is supported in GEDCOM 7.0 and is not
-written to 5.5.1.
+link-level `CROP` applies to the first image split card. `TRAN` is not stored.
+Media attached to a submitter (`SUBM.OBJE`) is supported in GEDCOM 7.0 and is
+not written to 5.5.1.
 
 ```mermaid
 erDiagram

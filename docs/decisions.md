@@ -433,7 +433,8 @@ belong to, which keeps the sidebar focused on records with their own tabs.
 Dóru models one media card as exactly one file. A GEDCOM `OBJE` with several
 `FILE` rows is split into one card per file on import; the record notes,
 citations and links are duplicated onto every card. A link-level `CROP`
-applies to the first card of a split record; the other cards carry no crop.
+applies to the first image card of a split record; the other cards carry no
+crop.
 Media attached to a submitter (`SUBM.OBJE`) is imported and exported with
 GEDCOM 7.0; GEDCOM 5.5.1 has no such slot, so the link is dropped from 5.5.1
 output. The GDO submitter links on media (`_SUBM` under `OBJE`) are dropped

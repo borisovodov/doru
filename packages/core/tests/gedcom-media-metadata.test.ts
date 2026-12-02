@@ -303,7 +303,7 @@ describe('submitter media', () => {
 });
 
 describe('multi-FILE media links', () => {
-  it('applies a crop only to the first split card', () => {
+  it('applies a crop only to the first image split card', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(
@@ -321,6 +321,8 @@ describe('multi-FILE media links', () => {
             '3 HEIGHT 3',
             '3 WIDTH 4',
             '0 @O1@ OBJE',
+            '1 FILE sounds/a.mp3',
+            '2 FORM audio/mpeg',
             '1 FILE photos/a.jpg',
             '2 FORM image/jpeg',
             '1 FILE photos/b.jpg',
@@ -332,9 +334,10 @@ describe('multi-FILE media links', () => {
       );
       const person = fixture.repo.listAllPersons()[0]!;
       const links = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks;
-      expect(links.map((entry) => entry.media.path)).toEqual(['photos/a.jpg', 'photos/b.jpg']);
-      expect(links[0]?.link.crop).toEqual({ top: 1, left: 2, height: 3, width: 4 });
-      expect(links[1]?.link.crop).toBeUndefined();
+      expect(links.map((entry) => entry.media.path)).toEqual(['sounds/a.mp3', 'photos/a.jpg', 'photos/b.jpg']);
+      expect(links[0]?.link.crop).toBeUndefined();
+      expect(links[1]?.link.crop).toEqual({ top: 1, left: 2, height: 3, width: 4 });
+      expect(links[2]?.link.crop).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
