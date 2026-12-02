@@ -108,7 +108,7 @@ export function NamesSection({
 
   /**
    * Keep the date draft even when it is empty: the type/calendar selection is
-   * an editor state, and saving drops a date without components or a phrase.
+   * an editor state, and saving drops a date without components.
    */
   const setDate = (index: number, date: DateDraft) => {
     patch(index, { date });

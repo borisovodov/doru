@@ -366,7 +366,7 @@ describe('buildGedcomDataset', () => {
           id: 'T1',
           personId: 'P1',
           tag: 'BURI',
-          date: { kind: 'unknown', phrase: 'after the war' },
+          date: { kind: 'after', component: { year: 1945 } },
         },
       ];
       repo.insertPerson({ id: 'P1', names: [{ id: 'N1', given: 'A' }], sex: 'U', facts });
@@ -404,8 +404,8 @@ describe('buildGedcomDataset', () => {
         });
         expect(person?.facts.find((fact) => fact.tag === 'BURI')?.date).toEqual({
           id: expect.any(String),
-          kind: 'unknown',
-          phrase: 'after the war',
+          kind: 'after',
+          component: { year: 1945 },
         });
       } finally {
         cleanupRepo(target);
@@ -542,7 +542,6 @@ describe('buildGedcomDataset', () => {
         ['partial', { kind: 'exact', component: { year: 2016 } }],
         ['qualified', { kind: 'about', component: { year: 1900 } }],
         ['range', { kind: 'range', component: { year: 1935 }, end: { year: 2014 } }],
-        ['phrase', { kind: 'unknown', phrase: 'after the war' }],
       ];
       for (const [id, date] of dates) {
         fixture.repo.insertSource({ id, title: id, publication: id, publicationDate: date });
@@ -557,7 +556,7 @@ describe('buildGedcomDataset', () => {
       expect(text).toContain('2 DATE 2016');
       expect(text).toContain('2 DATE ABT 1900');
       expect(text).toContain('2 DATE BET 1935 AND 2014');
-      expect(text).toContain('2 DATE\n3 PHRASE after the war');
+      expect(text).not.toContain('3 PHRASE');
 
       const parsed = parse(new TextEncoder().encode(serialized.value));
       expect(parsed.ok).toBe(true);
@@ -583,7 +582,6 @@ describe('buildGedcomDataset', () => {
         start: { calendar: 'GREGORIAN', year: 1935 },
         end: { calendar: 'GREGORIAN', year: 2014 },
       });
-      expect(byPublication.get('phrase')).toEqual({ value: { kind: 'unknown' }, phrase: 'after the war' });
     } finally {
       cleanupRepo(fixture);
     }

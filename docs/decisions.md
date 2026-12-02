@@ -255,10 +255,15 @@ the French Republican calendar has a thirteenth pseudo-month, and extension
 calendars name their months freely. The cost is a text column and a code
 lookup in the editor; the benefit is that no calendar is second class.
 
-`date.phrase` is the free-text form of the date: a GEDCOM 7 `PHRASE`, the
-5.5.1 phrase or interpreted date, a dual year, or the raw payload when the
-date cannot be parsed. A date with no component, no end bound and no phrase
-is not stored at all, so the table carries no empty rows.
+Free-text date phrases are not stored. GEDCOM 7 `DATE.PHRASE`, the 5.5.1
+`INT <date> (<phrase>)` form, plain parenthesized tails and dual years
+(`1648/49`) are still parsed by `@doru/gedcom`, but import keeps only the
+structured date and export writes no phrase. A date with no component and no
+end bound is not stored at all, so the table carries no empty rows. A corpus
+run over about 1.6 million structured dates found explicit phrases (excluding
+dual years) in 0.10% of them, almost all in parser test fixtures; in real
+files, dual years and a handful of malformed parenthesized tails were the only
+phrase-like text.
 
 A date has one calendar by design. GEDCOM 7.0 §6.3 attaches a calendar to
 the date production that follows it, so the two bounds of a range or period
@@ -293,16 +298,18 @@ that no date rows are left orphaned.
 
 ## Date entry uses one form
 
-Every date is entered through the same `DateEditor`: a text field and the
-date-type select are always visible, while the calendar system and phrase
-are collapsed under *More*. The form does not
-vary by screen — a date field is always editable, even when the date is
-optional and empty.
+Every date is entered through the same `DateEditor`: a text field, the
+date-type select and an adaptive calendar-system control are always visible.
+The control is a globe button for Gregorian dates and a compact code chip
+(`JUL`, `HEB`, `FR`) or the extension calendar's name for every other
+calendar; both open a radio menu with the available calendars. The form does not vary by screen — a date field is
+always editable, even when the date is optional and empty.
 
 The text field accepts structured numeric dates (a year, year-month, the
 operating system's regional day/month/year order and ISO dates). Anything
-else is kept verbatim as the date phrase with the type set to "phrase only";
-natural-language date parsing is not part of the editor.
+else is rejected with an "Invalid date" hint and the field keeps its previous
+value; natural-language date parsing and free-text dates are not part of the
+editor.
 
 The numeric order and separator come from the OS regional locale, not from
 the reduced UI bundle language: month and weekday names stay in the UI
@@ -321,8 +328,8 @@ values". The start and end bounds of a range or period share it;
 `date.calendar` is the only stored calendar. Import normalizes a calendar
 named on one bound to the whole date (the start wins when both name one),
 and export writes the escape on both bounds. Qualified Gregorian dates open
-the calendar too; phrase-only and non-Gregorian dates stay text-only and are
-cleared by editing the text.
+the calendar too; non-Gregorian dates stay text-only and are cleared by
+editing the text.
 
 If the record refreshes while a date field is focused, an untouched field
 adopts the refreshed value without emitting a change. Text the user has
@@ -340,8 +347,7 @@ is still parsed by `@doru/gedcom`, and `CHAN`/`CREA` clock times feed the
 record `created_at`/`updated_at` instants; task reminders keep their instants
 in `remind_at`. A `TIME` attached to a genealogical date is dropped on
 import, and a `DATE` whose only content is a `TIME` is not stored at all. A
-`.doru` file cannot represent an event time, and an event time entered as
-free text belongs in `date.phrase`.
+`.doru` file cannot represent an event time.
 
 ## Source coverage events are not stored
 

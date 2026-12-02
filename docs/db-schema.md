@@ -427,7 +427,7 @@ foreign keys with `ON DELETE RESTRICT`.
 erDiagram
     date {
         TEXT id PK
-        TEXT kind "NOT NULL: exact, about, calculated, estimated, before, after, range, period, unknown"
+        TEXT kind "NOT NULL: exact, about, calculated, estimated, before, after, range, period"
         TEXT calendar "NULL = Gregorian; julian, french_republican, hebrew, ext"
         INTEGER year
         TEXT month "canonical GEDCOM month code for the calendar"
@@ -435,17 +435,15 @@ erDiagram
         INTEGER end_year
         TEXT end_month
         INTEGER end_day
-        TEXT phrase "PHRASE, phrase-only or unparsed date as recorded"
     }
 ```
 
 `kind` names the GEDCOM date production: `exact` is a plain date,
 `about`/`calculated`/`estimated` are the `ABT`/`CAL`/`EST`
 approximations, `before`/`after` are `BEF`/`AFT`, `range` is
-`BET … AND …`, `period` is `FROM …`, `TO …` or `FROM … TO …`, and
-`unknown` carries only a phrase. `month` is always the calendar's GEDCOM
-month code (`JAN`…`DEC`, `VEND`…`FRUC`, `COMP`, `TSH`…`ELL`, or an
-extension code), never a number.
+`BET … AND …`, and `period` is `FROM …`, `TO …` or `FROM … TO …`. `month`
+is always the calendar's GEDCOM month code (`JAN`…`DEC`, `VEND`…`FRUC`,
+`COMP`, `TSH`…`ELL`, or an extension code), never a number.
 
 Two simplifications are deliberate. First, the calendar belongs to the whole
 date: both bounds of a range or period share `calendar`. GEDCOM 7.0 §6.3

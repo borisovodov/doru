@@ -18,6 +18,23 @@
   align-items: center;
   gap: var(--doru-space-2);
   min-width: 0;
+  container: date-editor-row / inline-size;
+}
+
+.pair {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--doru-space-2);
+  min-width: 0;
+}
+
+.boundGroup {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--doru-space-2);
+  min-width: 0;
 }
 
 .bound {
@@ -26,6 +43,19 @@
   gap: var(--doru-space-2);
   flex: 1 1 0;
   min-width: 0;
+}
+
+/* The words that tie two bounds together (AND for a range, FROM/TO for a
+   period). They are decorative: the inputs carry the accessible names. */
+.relation {
+  flex: none;
+  color: var(--doru-fg-muted);
+  font-size: var(--doru-font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .textInput {
@@ -39,45 +69,19 @@
   min-width: 0;
 }
 
-.more {
-  flex: none;
-}
-
-.dot {
-  display: inline-block;
-  width: var(--doru-space-2);
-  height: var(--doru-space-2);
-  border-radius: 50%;
-  background: var(--doru-accent);
-}
-
 .hint {
   margin: 0;
   color: var(--doru-fg-muted);
   font-size: var(--doru-font-size-xs);
 }
 
-.advanced {
-  display: flex;
-  flex-direction: column;
-  gap: var(--doru-space-3);
-  padding: var(--doru-space-3);
-  border: 1px solid var(--doru-border);
-  border-radius: var(--doru-radius-md);
-}
+@container date-editor-row (width < 480px) {
+  .pair {
+    flex: 1 0 100%;
+    order: 1;
+  }
 
-.advancedRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--doru-space-3);
-}
-
-.advancedRow > * {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.phrase {
-  width: 100%;
+  .calendarSystem {
+    margin-inline-start: auto;
+  }
 }

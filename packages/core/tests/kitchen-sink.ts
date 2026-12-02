@@ -120,7 +120,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
         tag: 'RESI',
         date: { kind: 'range', component: { year: 1900 }, end: { year: 1905 } },
       },
-      { id: 'T1', personId: 'P1', tag: 'BURI', date: { kind: 'unknown', phrase: 'after the war' } },
+      { id: 'T1', personId: 'P1', tag: 'BURI', date: { kind: 'after', component: { year: 1945 } } },
       {
         id: 'J1',
         personId: 'P1',

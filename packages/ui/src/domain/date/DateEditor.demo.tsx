@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react';
-import type { Demo, DemoMeta } from '../../../gallery/types';
+import type { Demo, DemoDecorator, DemoMeta } from '../../../gallery/types';
 import { DateEditor } from './DateEditor';
 import { emptyDate } from '../person/draft';
 
@@ -7,6 +7,13 @@ function StatefulDateEditor(args: ComponentProps<typeof DateEditor>) {
   const [value, setValue] = useState(args.value);
   return <DateEditor {...args} value={value} onChange={setValue} />;
 }
+
+/** The narrow panel width where the two bounds drop below the date type. */
+const narrow: DemoDecorator = (Story) => (
+  <div style={{ width: 300 }}>
+    <Story />
+  </div>
+);
 
 const meta = {
   title: 'Domain/DateEditor',
@@ -43,28 +50,38 @@ export const About: DemoCase = {
   },
 };
 
+const betweenArgs = {
+  label: 'Marriage date',
+  value: { ...emptyDate(), year: '1890', month: 'MAY', day: '12', kind: 'range', endYear: '1891' },
+};
+
+const fromToArgs = {
+  label: 'Marriage date',
+  value: { ...emptyDate(), year: '1890', kind: 'period', endYear: '1891' },
+};
+
 export const Between: DemoCase = {
-  args: {
-    label: 'Marriage date',
-    value: { ...emptyDate(), year: '1890', month: 'MAY', day: '12', kind: 'range', endYear: '1891' },
-  },
+  args: betweenArgs,
+};
+
+export const BetweenNarrow: DemoCase = {
+  name: 'Between (narrow)',
+  args: betweenArgs,
+  decorators: [narrow],
 };
 
 export const FromTo: DemoCase = {
-  args: {
-    label: 'Marriage date',
-    value: { ...emptyDate(), year: '1890', kind: 'period', endYear: '1891' },
-  },
+  args: fromToArgs,
 };
 
-export const PhraseOnly: DemoCase = {
-  args: {
-    value: { ...emptyDate(), kind: 'unknown', phrase: 'after the fire' },
-  },
+export const FromToNarrow: DemoCase = {
+  name: 'From–to (narrow)',
+  args: fromToArgs,
+  decorators: [narrow],
 };
 
 export const Advanced: DemoCase = {
   args: {
-    value: { ...emptyDate(), year: '44', calendar: 'julian', phrase: 'according to the chronicle' },
+    value: { ...emptyDate(), year: '44', calendar: 'julian' },
   },
 };

@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DateKind } from '@doru/core';
 import type { MessageKey } from '@doru/platform';
-import { ChevronDown } from 'lucide-react';
 import { nls } from '../../nls';
-import { Button } from '../../atoms/button/Button';
-import { Field } from '../../atoms/field/Field';
 import { Input } from '../../atoms/form/Input';
 import { Select } from '../../atoms/form/Select';
 import type { DateDraft } from '../person/draft';
+import { CalendarSystemMenu } from './CalendarSystemMenu';
 import { DatePicker } from './DatePicker';
 import { formatDateText, monthNumber, parseDateText, systemDateFormat, type DateFormatStyle } from './dateText';
 import styles from './DateEditor.module.css';
@@ -30,17 +28,24 @@ function calendarLabel(calendar: string): string {
   }
 }
 
-const KINDS: readonly DateKind[] = [
-  'exact',
-  'about',
-  'calculated',
-  'estimated',
-  'before',
-  'after',
-  'range',
-  'period',
-  'unknown',
-];
+function calendarShort(calendar: string): string {
+  switch (calendar) {
+    case 'julian':
+      return 'JUL';
+    case 'french_republican':
+      return 'FR';
+    case 'hebrew':
+      return 'HEB';
+    case '':
+      return 'G';
+    default:
+      return calendar;
+  }
+}
+
+// Ordered by how often the kinds occur in the corpus: exact and about first,
+// then the bounds and two-bound forms, with the rare derived kinds last.
+const KINDS: readonly DateKind[] = ['exact', 'about', 'before', 'after', 'range', 'period', 'estimated', 'calculated'];
 
 const KIND_LABELS: Record<DateKind, MessageKey> = {
   exact: 'features.tree.date.exact',
@@ -51,18 +56,13 @@ const KIND_LABELS: Record<DateKind, MessageKey> = {
   after: 'features.tree.date.after',
   range: 'features.tree.date.between',
   period: 'features.tree.date.period',
-  unknown: 'features.tree.date.phraseOnly',
 };
 
 function hasEnd(kind: DateKind): boolean {
   return kind === 'range' || kind === 'period';
 }
 
-/** The main input shows the phrase while the kind is "phrase only", else the components. */
 function startTextOf(value: DateDraft, format: DateFormatStyle): string {
-  if (value.kind === 'unknown' && value.phrase.trim() !== '') {
-    return value.phrase;
-  }
   return formatDateText(
     {
       year: value.year,
@@ -86,19 +86,13 @@ function endTextOf(value: DateDraft, format: DateFormatStyle): string {
   );
 }
 
-/** True when the "More" block holds a value that is not visible otherwise. */
-function advancedHasValues(value: DateDraft): boolean {
-  return value.calendar !== '' || (value.kind !== 'unknown' && value.phrase.trim() !== '');
-}
-
 function componentNumber(text: string): number | undefined {
   return /^\d+$/.test(text.trim()) ? Number(text) : undefined;
 }
 
 /**
- * The one date form used everywhere. The text field and the type select are
- * always visible; the calendar system and phrase live in the collapsed
- * "More" block.
+ * The one date form used everywhere. The text field, the type select and the
+ * adaptive calendar-system menu are always visible.
  */
 export function DateEditor({
   label,
@@ -116,7 +110,6 @@ export function DateEditor({
   const format = useMemo(() => systemDateFormat(locale), [locale]);
   const [startText, setStartText] = useState(() => startTextOf(value, format));
   const [endText, setEndText] = useState(() => endTextOf(value, format));
-  const [advancedOpen, setAdvancedOpen] = useState(() => advancedHasValues(value));
   const [hint, setHint] = useState('');
   const focused = useRef<'start' | 'end' | null>(null);
   const focusDirty = useRef(false);
@@ -161,10 +154,16 @@ export function DateEditor({
     setKnownCustom({ calendars: [...knownCustom.calendars, value.calendar] });
   }
   const calendars = [...CALENDARS, ...knownCustom.calendars];
+  const calendarOptions = calendars.map((calendar) => ({
+    value: calendar,
+    label: calendarLabel(calendar),
+    short: calendarShort(calendar),
+  }));
+  const calendarSystemLabel = `${nls.t('features.tree.date.calendar')}: ${calendarLabel(value.calendar)}`;
 
   const set = (patch: Partial<DateDraft>) => onChange({ ...value, ...patch });
 
-  /** Commits the primary text field: a structured date or a saved phrase. */
+  /** Commits the primary text field: only a structured date is accepted. */
   const commitStart = (raw: string, keepFocus: boolean) => {
     const text = raw.trim();
     const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startTextOf(value, format);
@@ -193,21 +192,13 @@ export function DateEditor({
         year: '',
         month: '',
         day: '',
-        ...(value.kind === 'unknown' ? { phrase: '', kind: 'exact' as const } : {}),
       });
-      return;
-    }
-    if (value.kind === 'unknown') {
-      setHint('');
-      setCommittedText(text);
-      onChange({ ...value, year: '', month: '', day: '', phrase: text });
       return;
     }
     const parsed = parseDateText(text, { style: format, calendar: value.calendar });
     if (parsed === null) {
-      setHint(nls.t('features.tree.date.savedAsWritten'));
-      setCommittedText(text);
-      onChange({ ...value, year: '', month: '', day: '', phrase: text, kind: 'unknown' });
+      setHint(nls.t('features.tree.date.invalidDate'));
+      setCommittedText(startTextOf(value, format));
       return;
     }
     const next: DateDraft = {
@@ -221,7 +212,7 @@ export function DateEditor({
     onChange(next);
   };
 
-  /** Commits the end bound; a phrase cannot live on a range/period end. */
+  /** Commits the end bound of a range or period. */
   const commitEnd = (raw: string, keepFocus: boolean) => {
     const text = raw.trim();
     const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endTextOf(value, format);
@@ -275,7 +266,7 @@ export function DateEditor({
   };
 
   const pickerVisible = (bound: 'start' | 'end'): boolean => {
-    if (value.kind === 'unknown' || value.calendar !== '') {
+    if (value.calendar !== '') {
       return false;
     }
     const year = componentNumber(bound === 'start' ? value.year : value.endYear);
@@ -296,7 +287,6 @@ export function DateEditor({
         year: String(day.year),
         month: day.month,
         day: String(day.day),
-        ...(value.kind === 'unknown' ? { kind: 'exact' as const, phrase: '' } : {}),
       };
       onChange(next);
     } else {
@@ -316,7 +306,6 @@ export function DateEditor({
         year: '',
         month: '',
         day: '',
-        ...(value.kind === 'unknown' ? { phrase: '', kind: 'exact' as const } : {}),
       });
       setStartText('');
       if (focused.current !== 'end') {
@@ -372,6 +361,101 @@ export function DateEditor({
     />
   );
 
+  /** The relation words are visual glue: the field labels already name the bounds. */
+  const relation = (key: MessageKey) => (
+    <span className={styles['relation']} aria-hidden="true" lang={locale}>
+      {nls.t(key)}
+    </span>
+  );
+
+  const startBound = (
+    <div className={styles['bound']} data-autosave-field="true">
+      <Input
+        controlSize="sm"
+        className={styles['textInput']}
+        aria-label={label !== '' ? label : nls.t('features.tree.events.dateField')}
+        placeholder={placeholder}
+        autoComplete="off"
+        spellCheck={false}
+        value={startText}
+        onFocus={() => {
+          focused.current = 'start';
+          focusDirty.current = false;
+          focusBaseline.current = { bound: 'start', text: startText.trim() };
+        }}
+        onChange={(event) => {
+          const next = event.target.value;
+          setStartText(next);
+          const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startText.trim();
+          focusDirty.current = next.trim() !== baseline;
+        }}
+        onBlur={() => commitStart(startText, false)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            if (event.nativeEvent.isComposing) {
+              return;
+            }
+            event.preventDefault();
+            commitStart(event.currentTarget.value, true);
+          }
+        }}
+      />
+      {pickerVisible('start') && startPicker}
+    </div>
+  );
+
+  const endBound = (
+    <div className={styles['bound']} data-autosave-field="true">
+      <Input
+        controlSize="sm"
+        className={styles['textInput']}
+        aria-label={nls.t('features.tree.date.endDate')}
+        placeholder={placeholder}
+        autoComplete="off"
+        spellCheck={false}
+        value={endText}
+        onFocus={() => {
+          focused.current = 'end';
+          focusDirty.current = false;
+          focusBaseline.current = { bound: 'end', text: endText.trim() };
+        }}
+        onChange={(event) => {
+          const next = event.target.value;
+          setEndText(next);
+          const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endText.trim();
+          focusDirty.current = next.trim() !== baseline;
+        }}
+        onBlur={() => commitEnd(endText, false)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            if (event.nativeEvent.isComposing) {
+              return;
+            }
+            event.preventDefault();
+            commitEnd(event.currentTarget.value, true);
+          }
+        }}
+      />
+      {pickerVisible('end') && endPicker}
+    </div>
+  );
+
+  const bounds = hasEndFields ? (
+    <div className={styles['pair']}>
+      <div className={styles['boundGroup']}>
+        {value.kind === 'period' && relation('features.tree.date.from')}
+        {startBound}
+      </div>
+      {value.kind === 'range' && relation('features.tree.date.and')}
+      <div className={styles['boundGroup']}>
+        {value.kind === 'period' && relation('features.tree.date.to')}
+        {endBound}
+      </div>
+    </div>
+  ) : (
+    startBound
+  );
+
   return (
     <div className={styles['dateEditor']}>
       {label !== '' && <label className={styles['label']}>{label}</label>}
@@ -389,122 +473,20 @@ export function DateEditor({
             </option>
           ))}
         </Select>
-        <div className={styles['bound']} data-autosave-field="true">
-          <Input
-            controlSize="sm"
-            className={styles['textInput']}
-            aria-label={label !== '' ? label : nls.t('features.tree.events.dateField')}
-            placeholder={placeholder}
-            autoComplete="off"
-            spellCheck={false}
-            value={startText}
-            onFocus={() => {
-              focused.current = 'start';
-              focusDirty.current = false;
-              focusBaseline.current = { bound: 'start', text: startText.trim() };
-            }}
-            onChange={(event) => {
-              const next = event.target.value;
-              setStartText(next);
-              const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startText.trim();
-              focusDirty.current = next.trim() !== baseline;
-            }}
-            onBlur={() => commitStart(startText, false)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                if (event.nativeEvent.isComposing) {
-                  return;
-                }
-                event.preventDefault();
-                commitStart(event.currentTarget.value, true);
-              }
-            }}
-          />
-          {pickerVisible('start') && startPicker}
-        </div>
-        {hasEndFields && (
-          <div className={styles['bound']} data-autosave-field="true">
-            <Input
-              controlSize="sm"
-              className={styles['textInput']}
-              aria-label={nls.t('features.tree.date.endDate')}
-              placeholder={placeholder}
-              autoComplete="off"
-              spellCheck={false}
-              value={endText}
-              onFocus={() => {
-                focused.current = 'end';
-                focusDirty.current = false;
-                focusBaseline.current = { bound: 'end', text: endText.trim() };
-              }}
-              onChange={(event) => {
-                const next = event.target.value;
-                setEndText(next);
-                const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endText.trim();
-                focusDirty.current = next.trim() !== baseline;
-              }}
-              onBlur={() => commitEnd(endText, false)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  if (event.nativeEvent.isComposing) {
-                    return;
-                  }
-                  event.preventDefault();
-                  commitEnd(event.currentTarget.value, true);
-                }
-              }}
-            />
-            {pickerVisible('end') && endPicker}
-          </div>
-        )}
-        <Button
-          size="sm"
-          variant="ghost"
-          className={styles['more']}
-          icon={<ChevronDown size={13} aria-hidden="true" />}
-          aria-expanded={advancedOpen}
-          onClick={() => setAdvancedOpen((current) => !current)}
-        >
-          {advancedOpen ? nls.t('features.tree.date.less') : nls.t('features.tree.date.more')}
-          {!advancedOpen && advancedHasValues(value) && <span className={styles['dot']} aria-hidden="true" />}
-        </Button>
+        {bounds}
+        <CalendarSystemMenu
+          className={styles['calendarSystem']}
+          value={value.calendar}
+          options={calendarOptions}
+          onChange={(calendar) => set({ calendar })}
+          label={calendarSystemLabel}
+          menuTitle={nls.t('features.tree.date.calendar')}
+        />
       </div>
       {hint !== '' && (
         <p className={styles['hint']} role="status">
           {hint}
         </p>
-      )}
-      {advancedOpen && (
-        <div className={styles['advanced']}>
-          <div className={styles['advancedRow']}>
-            <Field label={nls.t('features.tree.date.calendar')}>
-              <Select
-                controlSize="sm"
-                aria-label={nls.t('features.tree.date.calendar')}
-                value={value.calendar}
-                onChange={(event) => set({ calendar: event.target.value })}
-              >
-                {calendars.map((calendar) => (
-                  <option key={calendar} value={calendar}>
-                    {calendarLabel(calendar)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-          {value.kind !== 'unknown' && (
-            <Field label={nls.t('features.tree.field.datePhrase')}>
-              <Input
-                controlSize="sm"
-                className={styles['phrase']}
-                aria-label={nls.t('features.tree.field.datePhrase')}
-                placeholder={nls.t('features.tree.field.datePhrase')}
-                value={value.phrase}
-                onChange={(event) => set({ phrase: event.target.value })}
-              />
-            </Field>
-          )}
-        </div>
       )}
     </div>
   );

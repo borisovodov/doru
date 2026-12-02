@@ -261,11 +261,7 @@ describe('imported source and citation subset', () => {
         calendar: 'hebrew',
         component: { year: 5780 },
       });
-      expect(sources.find((source) => source.title === 'Phrase publication')?.publicationDate).toEqual({
-        id: expect.any(String),
-        kind: 'unknown',
-        phrase: 'after the war',
-      });
+      expect(sources.find((source) => source.title === 'Phrase publication')?.publicationDate).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -621,7 +617,7 @@ describe('importGedcomDataset', () => {
     }
   });
 
-  it('maps approximate and period dates and text-only dates', () => {
+  it('maps approximate and period dates and drops text-only dates', () => {
     const gedcom = [
       '0 HEAD',
       '1 GEDC',
@@ -631,6 +627,7 @@ describe('importGedcomDataset', () => {
       '1 NAME A /B/',
       '1 BIRT',
       '2 DATE ABT 1900',
+      '3 PHRASE from the register',
       '1 DEAT',
       '2 DATE FROM 1945 TO 1946',
       '1 RESI',
@@ -656,11 +653,7 @@ describe('importGedcomDataset', () => {
         component: { year: 1945 },
         end: { year: 1946 },
       });
-      expect(person?.facts.find((fact) => fact.tag === 'RESI')?.date).toEqual({
-        id: expect.any(String),
-        kind: 'unknown',
-        phrase: 'during the war',
-      });
+      expect(person?.facts.find((fact) => fact.tag === 'RESI')?.date).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

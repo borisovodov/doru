@@ -1447,33 +1447,21 @@ function buildDate(date: DateValue | undefined): DateStructure | undefined {
     return undefined;
   }
   const value = buildDateValue(date);
-  if (value === undefined && date.phrase === undefined) {
-    return undefined;
-  }
-  return {
-    ...(value !== undefined ? { value } : {}),
-    ...(date.phrase !== undefined ? { phrase: date.phrase } : {}),
-  };
+  return value !== undefined ? { value } : undefined;
 }
 
 function buildSortDate(date: DateValue): import('@doru/gedcom').SortDateStructure {
   const value = buildDateValue(date);
-  return {
-    ...(value !== undefined ? { value } : {}),
-    ...(date.phrase !== undefined ? { phrase: date.phrase } : {}),
-  };
+  return value !== undefined ? { value } : {};
 }
 
 function buildDatePeriod(date: DateValue): import('@doru/gedcom').DatePeriodStructure {
   const value = buildDateValue(date);
-  if (value !== undefined && value.kind !== 'period') {
+  if (value === undefined || value.kind !== 'period') {
     // The period structure only holds FROM/TO bounds.
-    return { ...(date.phrase !== undefined ? { phrase: date.phrase } : {}) };
+    return {};
   }
-  return {
-    ...(value !== undefined ? { value } : {}),
-    ...(date.phrase !== undefined ? { phrase: date.phrase } : {}),
-  };
+  return { value };
 }
 
 function buildDateValue(date: DateValue): GedcomDateValue | undefined {
@@ -1522,8 +1510,6 @@ function buildDateValue(date: DateValue): GedcomDateValue | undefined {
       }
       return { kind: 'unknown' };
     }
-    case 'unknown':
-      return { kind: 'unknown' };
   }
 }
 
