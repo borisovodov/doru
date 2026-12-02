@@ -9,6 +9,9 @@ const kindLabel = nls.t('features.tree.date.kind');
 const endDateLabel = nls.t('features.tree.date.endDate');
 const moreLabel = nls.t('features.tree.date.more');
 const lessLabel = nls.t('features.tree.date.less');
+const andWord = nls.t('features.tree.date.and');
+const fromWord = nls.t('features.tree.date.from');
+const toWord = nls.t('features.tree.date.to');
 const chooseDateLabel = nls.t('ui.date.chooseDate');
 const clearDateLabel = nls.t('ui.date.clear');
 const monthSelectLabel = nls.t('ui.date.month');
@@ -90,6 +93,37 @@ describe('DateEditor', () => {
     );
     fireEvent.change(screen.getByLabelText(kindLabel), { target: { value: 'exact' } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'exact', endYear: '1900' }));
+  });
+
+  it('shows the relation words for range and period only', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderUi(
+      <DateEditor
+        label="Birth"
+        value={{ ...emptyDate(), kind: 'range', year: '1890', endYear: '1891' }}
+        onChange={onChange}
+      />,
+    );
+
+    expect(screen.getByText(andWord)).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByText(fromWord)).not.toBeInTheDocument();
+    expect(screen.queryByText(toWord)).not.toBeInTheDocument();
+
+    rerender(
+      <DateEditor
+        label="Birth"
+        value={{ ...emptyDate(), kind: 'period', year: '1890', endYear: '1891' }}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByText(fromWord)).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText(toWord)).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByText(andWord)).not.toBeInTheDocument();
+
+    rerender(<DateEditor label="Birth" value={{ ...emptyDate(), kind: 'exact', year: '1890' }} onChange={onChange} />);
+    expect(screen.queryByText(andWord)).not.toBeInTheDocument();
+    expect(screen.queryByText(fromWord)).not.toBeInTheDocument();
+    expect(screen.queryByText(toWord)).not.toBeInTheDocument();
   });
 
   it('never rewrites the entered components when the type is changed by hand', () => {

@@ -372,6 +372,101 @@ export function DateEditor({
     />
   );
 
+  /** The relation words are visual glue: the field labels already name the bounds. */
+  const relation = (key: MessageKey) => (
+    <span className={styles['relation']} aria-hidden="true" lang={locale}>
+      {nls.t(key)}
+    </span>
+  );
+
+  const startBound = (
+    <div className={styles['bound']} data-autosave-field="true">
+      <Input
+        controlSize="sm"
+        className={styles['textInput']}
+        aria-label={label !== '' ? label : nls.t('features.tree.events.dateField')}
+        placeholder={placeholder}
+        autoComplete="off"
+        spellCheck={false}
+        value={startText}
+        onFocus={() => {
+          focused.current = 'start';
+          focusDirty.current = false;
+          focusBaseline.current = { bound: 'start', text: startText.trim() };
+        }}
+        onChange={(event) => {
+          const next = event.target.value;
+          setStartText(next);
+          const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startText.trim();
+          focusDirty.current = next.trim() !== baseline;
+        }}
+        onBlur={() => commitStart(startText, false)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            if (event.nativeEvent.isComposing) {
+              return;
+            }
+            event.preventDefault();
+            commitStart(event.currentTarget.value, true);
+          }
+        }}
+      />
+      {pickerVisible('start') && startPicker}
+    </div>
+  );
+
+  const endBound = (
+    <div className={styles['bound']} data-autosave-field="true">
+      <Input
+        controlSize="sm"
+        className={styles['textInput']}
+        aria-label={nls.t('features.tree.date.endDate')}
+        placeholder={placeholder}
+        autoComplete="off"
+        spellCheck={false}
+        value={endText}
+        onFocus={() => {
+          focused.current = 'end';
+          focusDirty.current = false;
+          focusBaseline.current = { bound: 'end', text: endText.trim() };
+        }}
+        onChange={(event) => {
+          const next = event.target.value;
+          setEndText(next);
+          const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endText.trim();
+          focusDirty.current = next.trim() !== baseline;
+        }}
+        onBlur={() => commitEnd(endText, false)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            if (event.nativeEvent.isComposing) {
+              return;
+            }
+            event.preventDefault();
+            commitEnd(event.currentTarget.value, true);
+          }
+        }}
+      />
+      {pickerVisible('end') && endPicker}
+    </div>
+  );
+
+  const bounds = hasEndFields ? (
+    <div className={styles['pair']}>
+      <div className={styles['boundGroup']}>
+        {value.kind === 'period' && relation('features.tree.date.from')}
+        {startBound}
+      </div>
+      {value.kind === 'range' && relation('features.tree.date.and')}
+      <div className={styles['boundGroup']}>
+        {value.kind === 'period' && relation('features.tree.date.to')}
+        {endBound}
+      </div>
+    </div>
+  ) : (
+    startBound
+  );
+
   return (
     <div className={styles['dateEditor']}>
       {label !== '' && <label className={styles['label']}>{label}</label>}
@@ -389,74 +484,7 @@ export function DateEditor({
             </option>
           ))}
         </Select>
-        <div className={styles['bound']} data-autosave-field="true">
-          <Input
-            controlSize="sm"
-            className={styles['textInput']}
-            aria-label={label !== '' ? label : nls.t('features.tree.events.dateField')}
-            placeholder={placeholder}
-            autoComplete="off"
-            spellCheck={false}
-            value={startText}
-            onFocus={() => {
-              focused.current = 'start';
-              focusDirty.current = false;
-              focusBaseline.current = { bound: 'start', text: startText.trim() };
-            }}
-            onChange={(event) => {
-              const next = event.target.value;
-              setStartText(next);
-              const baseline = focusBaseline.current?.bound === 'start' ? focusBaseline.current.text : startText.trim();
-              focusDirty.current = next.trim() !== baseline;
-            }}
-            onBlur={() => commitStart(startText, false)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                if (event.nativeEvent.isComposing) {
-                  return;
-                }
-                event.preventDefault();
-                commitStart(event.currentTarget.value, true);
-              }
-            }}
-          />
-          {pickerVisible('start') && startPicker}
-        </div>
-        {hasEndFields && (
-          <div className={styles['bound']} data-autosave-field="true">
-            <Input
-              controlSize="sm"
-              className={styles['textInput']}
-              aria-label={nls.t('features.tree.date.endDate')}
-              placeholder={placeholder}
-              autoComplete="off"
-              spellCheck={false}
-              value={endText}
-              onFocus={() => {
-                focused.current = 'end';
-                focusDirty.current = false;
-                focusBaseline.current = { bound: 'end', text: endText.trim() };
-              }}
-              onChange={(event) => {
-                const next = event.target.value;
-                setEndText(next);
-                const baseline = focusBaseline.current?.bound === 'end' ? focusBaseline.current.text : endText.trim();
-                focusDirty.current = next.trim() !== baseline;
-              }}
-              onBlur={() => commitEnd(endText, false)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  if (event.nativeEvent.isComposing) {
-                    return;
-                  }
-                  event.preventDefault();
-                  commitEnd(event.currentTarget.value, true);
-                }
-              }}
-            />
-            {pickerVisible('end') && endPicker}
-          </div>
-        )}
+        {bounds}
         <Button
           size="sm"
           variant="ghost"
