@@ -196,8 +196,6 @@
   "features.tree.date.from": "от",
   "features.tree.date.invalidDate": "Невалидна дата",
   "features.tree.date.kind": "Тип на датата",
-  "features.tree.date.less": "По-малко",
-  "features.tree.date.more": "Още",
   "features.tree.date.period": "От…до",
   "features.tree.date.placeholder": "1900, {0}",
   "features.tree.date.to": "до",

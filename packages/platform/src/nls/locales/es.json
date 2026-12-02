@@ -196,8 +196,6 @@
   "features.tree.date.from": "de",
   "features.tree.date.invalidDate": "Fecha no válida",
   "features.tree.date.kind": "Tipo de fecha",
-  "features.tree.date.less": "Menos",
-  "features.tree.date.more": "Más",
   "features.tree.date.period": "De…a",
   "features.tree.date.placeholder": "1900, {0}",
   "features.tree.date.to": "a",

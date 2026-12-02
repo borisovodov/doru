@@ -196,8 +196,6 @@
   "features.tree.date.from": "von",
   "features.tree.date.invalidDate": "Ungültiges Datum",
   "features.tree.date.kind": "Datumstyp",
-  "features.tree.date.less": "Weniger",
-  "features.tree.date.more": "Mehr",
   "features.tree.date.period": "Von…bis",
   "features.tree.date.placeholder": "1900, {0}",
   "features.tree.date.to": "bis",

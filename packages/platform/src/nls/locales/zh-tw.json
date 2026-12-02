@@ -196,8 +196,6 @@
   "features.tree.date.from": "從",
   "features.tree.date.invalidDate": "無效日期",
   "features.tree.date.kind": "日期類型",
-  "features.tree.date.less": "收合",
-  "features.tree.date.more": "更多",
   "features.tree.date.period": "從…到",
   "features.tree.date.placeholder": "1900, {0}",
   "features.tree.date.to": "到",

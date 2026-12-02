@@ -196,8 +196,6 @@
   "features.tree.date.from": "od",
   "features.tree.date.invalidDate": "Nieprawidłowa data",
   "features.tree.date.kind": "Typ daty",
-  "features.tree.date.less": "Mniej",
-  "features.tree.date.more": "Więcej",
   "features.tree.date.period": "Od…do",
   "features.tree.date.placeholder": "1900, {0}",
   "features.tree.date.to": "do",

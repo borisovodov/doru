@@ -69,43 +69,10 @@
   min-width: 0;
 }
 
-.more {
-  flex: none;
-}
-
-.dot {
-  display: inline-block;
-  width: var(--doru-space-2);
-  height: var(--doru-space-2);
-  border-radius: 50%;
-  background: var(--doru-accent);
-}
-
 .hint {
   margin: 0;
   color: var(--doru-fg-muted);
   font-size: var(--doru-font-size-xs);
-}
-
-.advanced {
-  display: flex;
-  flex-direction: column;
-  gap: var(--doru-space-3);
-  padding: var(--doru-space-3);
-  border: 1px solid var(--doru-border);
-  border-radius: var(--doru-radius-md);
-}
-
-.advancedRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--doru-space-3);
-}
-
-.advancedRow > * {
-  flex: 0 1 auto;
-  min-width: 0;
 }
 
 @container date-editor-row (width < 480px) {
@@ -114,7 +81,7 @@
     order: 1;
   }
 
-  .more {
+  .calendarSystem {
     margin-inline-start: auto;
   }
 }

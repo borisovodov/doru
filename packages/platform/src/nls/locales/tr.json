@@ -196,8 +196,6 @@
   "features.tree.date.from": "başlangıç",
   "features.tree.date.invalidDate": "Geçersiz tarih",
   "features.tree.date.kind": "Tarih türü",
-  "features.tree.date.less": "Daha az",
-  "features.tree.date.more": "Diğer",
   "features.tree.date.period": "Başlangıç–bitiş",
   "features.tree.date.placeholder": "1900, {0}",
   "features.tree.date.to": "bitiş",

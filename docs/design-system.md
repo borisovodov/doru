@@ -65,10 +65,12 @@ import { Button, Field, Input, SectionCard } from '@doru/ui';
 ## Date and place fields
 
 `DateEditor` is the single date form in the app. It always shows the date-type
-select and a text input; the calendar-system select lives under the collapsed
-*More* block. The text input accepts structured numeric dates (year,
-year-month, the operating system's regional date order and ISO dates) and
-rejects anything else with an "Invalid date" hint, keeping the previous value.
+select, a text input and an adaptive calendar-system control: a globe for
+Gregorian dates, a compact code chip (`JUL`, `HEB`, `FR`) otherwise. Both open
+a radio menu with the available calendars. The text input accepts structured
+numeric dates (year, year-month, the operating system's regional date order
+and ISO dates) and rejects anything else with an "Invalid date" hint, keeping
+the previous value.
 
 When a date has a useful Gregorian day, a calendar button opens the shared
 `CalendarPopover` with month and year selects for fast historical navigation.

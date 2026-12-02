@@ -196,8 +196,6 @@
   "features.tree.date.from": "ettől",
   "features.tree.date.invalidDate": "Érvénytelen dátum",
   "features.tree.date.kind": "Dátum típusa",
-  "features.tree.date.less": "Kevesebb",
-  "features.tree.date.more": "Tovább",
   "features.tree.date.period": "Ettől…eddig",
   "features.tree.date.placeholder": "1900, {0}",
   "features.tree.date.to": "eddig",

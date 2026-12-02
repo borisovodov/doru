@@ -196,8 +196,6 @@
   "features.tree.date.from": "с",
   "features.tree.date.invalidDate": "Неверная дата",
   "features.tree.date.kind": "Тип даты",
-  "features.tree.date.less": "Свернуть",
-  "features.tree.date.more": "Ещё",
   "features.tree.date.period": "С…по",
   "features.tree.date.placeholder": "1900, {0}",
   "features.tree.date.to": "по",

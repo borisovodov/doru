@@ -196,8 +196,6 @@
   "features.tree.date.from": "από",
   "features.tree.date.invalidDate": "Μη έγκυρη ημερομηνία",
   "features.tree.date.kind": "Τύπος ημερομηνίας",
-  "features.tree.date.less": "Λιγότερα",
-  "features.tree.date.more": "Περισσότερα",
   "features.tree.date.period": "Από…έως",
   "features.tree.date.placeholder": "1900, {0}",
   "features.tree.date.to": "έως",

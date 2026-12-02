@@ -7,15 +7,15 @@ import { renderUi } from '../../../test/ui/harness';
 
 const kindLabel = nls.t('features.tree.date.kind');
 const endDateLabel = nls.t('features.tree.date.endDate');
-const moreLabel = nls.t('features.tree.date.more');
-const lessLabel = nls.t('features.tree.date.less');
+const calendarLabel = nls.t('features.tree.date.calendar');
+const gregorianLabel = nls.t('features.tree.date.calendar.gregorian');
+const julianLabel = nls.t('features.tree.date.calendar.julian');
 const andWord = nls.t('features.tree.date.and');
 const fromWord = nls.t('features.tree.date.from');
 const toWord = nls.t('features.tree.date.to');
 const chooseDateLabel = nls.t('ui.date.chooseDate');
 const clearDateLabel = nls.t('ui.date.clear');
 const monthSelectLabel = nls.t('ui.date.month');
-const calendarLabel = nls.t('features.tree.date.calendar');
 const yearSelectLabel = nls.t('ui.date.year');
 
 afterEach(() => {
@@ -295,42 +295,43 @@ describe('DateEditor', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ year: '1901', month: '_SPR', day: '12' }));
   });
 
-  it('opens the advanced block and saves the calendar', () => {
+  it('opens the calendar menu and changes the calendar', () => {
     const onChange = vi.fn();
     const { rerender } = renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole('button', { name: moreLabel }));
-    expect(screen.getByRole('button', { name: lessLabel })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: `${calendarLabel}: ${gregorianLabel}` }));
+    const menu = screen.getByRole('menu', { name: calendarLabel });
+    expect(within(menu).getByRole('menuitemradio', { name: gregorianLabel })).toHaveFocus();
 
-    fireEvent.change(screen.getByLabelText(calendarLabel), { target: { value: 'julian' } });
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(within(menu).getByRole('menuitemradio', { name: julianLabel })).toHaveFocus();
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: julianLabel }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ calendar: 'julian' }));
+    expect(screen.queryByRole('menu', { name: calendarLabel })).not.toBeInTheDocument();
 
     rerender(<DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian' }} onChange={onChange} />);
-    expect(screen.getByRole('button', { name: lessLabel })).toHaveAttribute('aria-expanded', 'true');
-  });
+    const trigger = screen.getByRole('button', { name: `${calendarLabel}: ${julianLabel}` });
+    expect(trigger).toHaveTextContent('JUL');
 
-  it('opens the advanced block automatically when hidden values are present', () => {
-    renderUi(<DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian' }} onChange={vi.fn()} />);
-
-    expect(screen.getByRole('button', { name: lessLabel })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByLabelText(calendarLabel)).toHaveValue('julian');
-  });
-
-  it('does not offer a free-text date field', () => {
-    renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={vi.fn()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: moreLabel }));
-    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    fireEvent.click(trigger);
+    fireEvent.click(
+      within(screen.getByRole('menu', { name: calendarLabel })).getByRole('menuitemradio', { name: gregorianLabel }),
+    );
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ calendar: '' }));
   });
 
   it('keeps an imported extension calendar selectable', () => {
     const { rerender } = renderUi(
       <DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'roman' }} onChange={vi.fn()} />,
     );
-    expect(screen.getByRole('option', { name: 'roman' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `${calendarLabel}: roman` }));
+    expect(screen.getByRole('menuitemradio', { name: 'roman' })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: `${calendarLabel}: roman` })).toHaveFocus();
 
     rerender(<DateEditor label="Birth" value={{ ...emptyDate(), calendar: 'julian' }} onChange={vi.fn()} />);
-    expect(screen.getByRole('option', { name: 'roman' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `${calendarLabel}: ${julianLabel}` }));
+    expect(screen.getByRole('menuitemradio', { name: 'roman' })).toBeInTheDocument();
   });
 
   it('offers the day picker for every dated kind and hides it for non-Gregorian dates', () => {

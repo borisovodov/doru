@@ -196,8 +196,6 @@
   "features.tree.date.from": "시작",
   "features.tree.date.invalidDate": "잘못된 날짜",
   "features.tree.date.kind": "날짜 유형",
-  "features.tree.date.less": "접기",
-  "features.tree.date.more": "더 보기",
   "features.tree.date.period": "부터…까지",
   "features.tree.date.placeholder": "1900, {0}",
   "features.tree.date.to": "종료",

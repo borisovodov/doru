@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DateKind } from '@doru/core';
 import type { MessageKey } from '@doru/platform';
-import { ChevronDown } from 'lucide-react';
 import { nls } from '../../nls';
-import { Button } from '../../atoms/button/Button';
-import { Field } from '../../atoms/field/Field';
 import { Input } from '../../atoms/form/Input';
 import { Select } from '../../atoms/form/Select';
 import type { DateDraft } from '../person/draft';
+import { CalendarSystemMenu } from './CalendarSystemMenu';
 import { DatePicker } from './DatePicker';
 import { formatDateText, monthNumber, parseDateText, systemDateFormat, type DateFormatStyle } from './dateText';
 import styles from './DateEditor.module.css';
@@ -25,6 +23,21 @@ function calendarLabel(calendar: string): string {
       return nls.t('features.tree.date.calendar.french_republican');
     case 'hebrew':
       return nls.t('features.tree.date.calendar.hebrew');
+    default:
+      return calendar;
+  }
+}
+
+function calendarShort(calendar: string): string {
+  switch (calendar) {
+    case 'julian':
+      return 'JUL';
+    case 'french_republican':
+      return 'FR';
+    case 'hebrew':
+      return 'HEB';
+    case '':
+      return 'G';
     default:
       return calendar;
   }
@@ -73,18 +86,13 @@ function endTextOf(value: DateDraft, format: DateFormatStyle): string {
   );
 }
 
-/** True when the "More" block holds a value that is not visible otherwise. */
-function advancedHasValues(value: DateDraft): boolean {
-  return value.calendar !== '';
-}
-
 function componentNumber(text: string): number | undefined {
   return /^\d+$/.test(text.trim()) ? Number(text) : undefined;
 }
 
 /**
- * The one date form used everywhere. The text field and the type select are
- * always visible; the calendar system lives in the collapsed "More" block.
+ * The one date form used everywhere. The text field, the type select and the
+ * adaptive calendar-system menu are always visible.
  */
 export function DateEditor({
   label,
@@ -102,7 +110,6 @@ export function DateEditor({
   const format = useMemo(() => systemDateFormat(locale), [locale]);
   const [startText, setStartText] = useState(() => startTextOf(value, format));
   const [endText, setEndText] = useState(() => endTextOf(value, format));
-  const [advancedOpen, setAdvancedOpen] = useState(() => advancedHasValues(value));
   const [hint, setHint] = useState('');
   const focused = useRef<'start' | 'end' | null>(null);
   const focusDirty = useRef(false);
@@ -147,6 +154,12 @@ export function DateEditor({
     setKnownCustom({ calendars: [...knownCustom.calendars, value.calendar] });
   }
   const calendars = [...CALENDARS, ...knownCustom.calendars];
+  const calendarOptions = calendars.map((calendar) => ({
+    value: calendar,
+    label: calendarLabel(calendar),
+    short: calendarShort(calendar),
+  }));
+  const calendarSystemLabel = `${nls.t('features.tree.date.calendar')}: ${calendarLabel(value.calendar)}`;
 
   const set = (patch: Partial<DateDraft>) => onChange({ ...value, ...patch });
 
@@ -461,42 +474,19 @@ export function DateEditor({
           ))}
         </Select>
         {bounds}
-        <Button
-          size="sm"
-          variant="ghost"
-          className={styles['more']}
-          icon={<ChevronDown size={13} aria-hidden="true" />}
-          aria-expanded={advancedOpen}
-          onClick={() => setAdvancedOpen((current) => !current)}
-        >
-          {advancedOpen ? nls.t('features.tree.date.less') : nls.t('features.tree.date.more')}
-          {!advancedOpen && advancedHasValues(value) && <span className={styles['dot']} aria-hidden="true" />}
-        </Button>
+        <CalendarSystemMenu
+          className={styles['calendarSystem']}
+          value={value.calendar}
+          options={calendarOptions}
+          onChange={(calendar) => set({ calendar })}
+          label={calendarSystemLabel}
+          menuTitle={nls.t('features.tree.date.calendar')}
+        />
       </div>
       {hint !== '' && (
         <p className={styles['hint']} role="status">
           {hint}
         </p>
-      )}
-      {advancedOpen && (
-        <div className={styles['advanced']}>
-          <div className={styles['advancedRow']}>
-            <Field label={nls.t('features.tree.date.calendar')}>
-              <Select
-                controlSize="sm"
-                aria-label={nls.t('features.tree.date.calendar')}
-                value={value.calendar}
-                onChange={(event) => set({ calendar: event.target.value })}
-              >
-                {calendars.map((calendar) => (
-                  <option key={calendar} value={calendar}>
-                    {calendarLabel(calendar)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-        </div>
       )}
     </div>
   );
