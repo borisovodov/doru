@@ -30,7 +30,9 @@ function calendarLabel(calendar: string): string {
   }
 }
 
-const KINDS: readonly DateKind[] = ['exact', 'about', 'calculated', 'estimated', 'before', 'after', 'range', 'period'];
+// Ordered by how often the kinds occur in the corpus: exact and about first,
+// then the bounds and two-bound forms, with the rare derived kinds last.
+const KINDS: readonly DateKind[] = ['exact', 'about', 'before', 'after', 'range', 'period', 'estimated', 'calculated'];
 
 const KIND_LABELS: Record<DateKind, MessageKey> = {
   exact: 'features.tree.date.exact',

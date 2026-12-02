@@ -33,6 +33,22 @@ describe('DateEditor', () => {
     expect(screen.queryByLabelText(endDateLabel)).not.toBeInTheDocument();
   });
 
+  it('orders the date type options by usage frequency', () => {
+    renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={vi.fn()} />);
+
+    const options = within(screen.getByLabelText(kindLabel)).getAllByRole('option');
+    expect(options.map((option) => option.getAttribute('value'))).toEqual([
+      'exact',
+      'about',
+      'before',
+      'after',
+      'range',
+      'period',
+      'estimated',
+      'calculated',
+    ]);
+  });
+
   it('commits a year and a full date from the text field', () => {
     const onChange = vi.fn();
     const { rerender } = renderUi(<DateEditor label="Birth" value={emptyDate()} onChange={onChange} />);
