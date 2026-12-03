@@ -131,6 +131,11 @@ export function useRegistryAddress(
   /** Persists a new/edited private address and returns the id to store. */
   const saveAddress = async (): Promise<string | undefined> => {
     if (!addressLoaded) {
+      const hasUnpersistedDraft =
+        addressBefore === undefined ? !addressDraftEmpty(address) : !addressDraftMatches(address, addressBefore);
+      if (hasUnpersistedDraft) {
+        throw new Error('The address is still loading.');
+      }
       return addressId;
     }
     if (addressDraftEmpty(address)) {
