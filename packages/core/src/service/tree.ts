@@ -366,16 +366,19 @@ export class TreeService {
           });
         }
       }
-      const nextFacts = new Set(merged.facts.map((fact) => fact.id));
+      const nextFacts = new Map(merged.facts.map((fact) => [fact.id, fact]));
       const removedAddresses: Array<string | undefined> =
         current.addressId === merged.addressId ? [] : [current.addressId];
       for (const fact of current.facts) {
-        if (!nextFacts.has(fact.id)) {
+        const nextFact = nextFacts.get(fact.id);
+        if (nextFact === undefined) {
           removed.push({
             targetType: 'fact',
             targetId: fact.id,
             attachments: this.repo.listAttachmentsFor('fact', fact.id),
           });
+          removedAddresses.push(fact.addressId);
+        } else if (nextFact.addressId !== fact.addressId) {
           removedAddresses.push(fact.addressId);
         }
       }

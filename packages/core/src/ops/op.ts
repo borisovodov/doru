@@ -38,6 +38,12 @@ export interface Op {
   redoSafe?(ctx: MutationContext): boolean;
   /** Snapshot trees that a successful apply should bind to its removal set. */
   snapshots?: AttachmentsSnapshot[];
+  /**
+   * Re-captures guards that can only be observed after a composed inverse has
+   * restored all the rows referring to this op's target (private addresses
+   * are restored before their owner).
+   */
+  refreshUndoBaseline?(ctx: MutationContext): void;
   /** Entity ids this op cannot replay without (dropped redo cascades to them). */
   dependsOn?: string[];
 }
@@ -75,6 +81,9 @@ export function composeOps(ops: readonly Op[]): Op | undefined {
     inverse(ctx) {
       for (let index = ops.length - 1; index >= 0; index -= 1) {
         ops[index]?.inverse(ctx);
+      }
+      for (const op of ops) {
+        op.refreshUndoBaseline?.(ctx);
       }
     },
     redoSafe(ctx) {

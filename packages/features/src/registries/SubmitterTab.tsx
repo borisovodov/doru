@@ -121,12 +121,14 @@ function SubmitterTabBody({
     address,
     setAddress,
     addressBefore,
+    pendingAddressId,
     addressLoadFailed,
     addressSaveFailed,
     retryLoad,
     saveAddress,
     deleteAddress,
     rollbackAddress,
+    clearPendingAddress,
     clearAddressSaveFailure,
   } = useRegistryAddress(api, base.addressId);
   const addressText = addressBefore !== undefined ? addressLabel(addressBefore) : '';
@@ -184,6 +186,7 @@ function SubmitterTabBody({
       } else {
         await api.updateSubmitter(lastSaved ?? base, next);
       }
+      clearPendingAddress();
       clearAddressSaveFailure();
       setLastSaved(next);
     } catch (error) {
@@ -210,6 +213,7 @@ function SubmitterTabBody({
       return (
         name.trim() !== persisted.name ||
         addressDirty ||
+        pendingAddressId !== undefined ||
         currentLanguages.length !== storedLanguages.length ||
         currentLanguages.some((language, index) => language !== storedLanguages[index])
       );

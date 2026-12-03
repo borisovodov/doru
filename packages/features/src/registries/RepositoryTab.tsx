@@ -103,12 +103,14 @@ function RepositoryTabBody({
     address,
     setAddress,
     addressBefore,
+    pendingAddressId,
     addressLoadFailed,
     addressSaveFailed,
     retryLoad,
     saveAddress,
     deleteAddress,
     rollbackAddress,
+    clearPendingAddress,
     clearAddressSaveFailure,
   } = useRegistryAddress(api, base.addressId);
   const addressText = addressBefore !== undefined ? addressLabel(addressBefore) : '';
@@ -159,6 +161,7 @@ function RepositoryTabBody({
       } else {
         await api.updateRepository(lastSaved ?? base, next);
       }
+      clearPendingAddress();
       clearAddressSaveFailure();
       setLastSaved(next);
     } catch (error) {
@@ -180,7 +183,7 @@ function RepositoryTabBody({
       }
       const addressDirty =
         addressBefore !== undefined ? !addressDraftMatches(address, addressBefore) : !addressDraftEmpty(address);
-      return name.trim() !== persisted.name || addressDirty;
+      return name.trim() !== persisted.name || addressDirty || pendingAddressId !== undefined;
     },
     save,
   });
@@ -224,7 +227,9 @@ function RepositoryTabBody({
           }),
           ...removed.flatMap((sourceId) => {
             const source = sourceById.get(sourceId);
-            return source === undefined ? [] : [api.updateSource(source, { ...source, repositoryId: undefined })];
+            return source === undefined || source.repositoryId !== targetId
+              ? []
+              : [api.updateSource(source, { ...source, repositoryId: undefined })];
           }),
         ];
         return Promise.all(writes);

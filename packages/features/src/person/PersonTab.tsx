@@ -202,6 +202,7 @@ function PersonTabBody({
           }
           throw error;
         }
+        addressEditor.clearPendingAddress();
         setCreated(true);
         onCreated(next.id);
         return;
@@ -216,6 +217,7 @@ function PersonTabBody({
       submittedRecordRef.current = undefined;
       try {
         await api.updatePerson(before, next);
+        addressEditor.clearPendingAddress();
         if (submissionTokenRef.current === token) {
           const current = committedRef.current;
           if (
@@ -290,7 +292,11 @@ function PersonTabBody({
         addressEditor.addressBefore !== undefined
           ? !addressDraftMatches(addressEditor.address, addressEditor.addressBefore)
           : !addressDraftEmpty(addressEditor.address);
-      return (persisted !== undefined && !personDraftMatches(draft, persisted)) || addressDirty;
+      return (
+        (persisted !== undefined && !personDraftMatches(draft, persisted)) ||
+        addressDirty ||
+        addressEditor.pendingAddressId !== undefined
+      );
     },
     save,
   });

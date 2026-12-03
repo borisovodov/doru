@@ -61,7 +61,7 @@ export function useRegistriesEditorApi(
       deleteAddress: async (address) => {
         if (!projectPath) return;
         await window.doru.deleteAddress(projectPath, address);
-        await refreshTree();
+        await refreshTree().catch(() => undefined);
       },
       getAddress: (id) => (projectPath ? window.doru.getAddress(projectPath, id) : Promise.resolve(undefined)),
     }),

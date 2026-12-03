@@ -39,7 +39,7 @@ A teljes személyszerkesztőben adjon hozzá szülőket, partnert vagy gyermekek
 
 ## Címek
 
-Minden személynek, eseménynek, gyűjteménynek és beküldőnek egy privát címe van. A rekord Cím szakaszában szerkeszthető; a címhez tartozó jegyzetek, források, médiák és feladatok ott maradnak. Külön címlista vagy lap már nincs.
+Minden személynek, eseménynek, levéltárnak és beküldőnek egy privát címe van. A rekord Cím szakaszában szerkeszthető; a címhez tartozó jegyzetek, források, médiák és feladatok ott maradnak. Külön címlista vagy lap már nincs.
 
 ## Feladatok
 

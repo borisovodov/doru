@@ -816,6 +816,10 @@ describe('TreeService attachments', () => {
       expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
       expect(fixture.repo.getAddress('AD1')).toBeDefined();
       expect(fixture.repo.listNotesFor('address', 'AD1').map((entry) => entry.id)).toEqual(['N1']);
+
+      service.redo();
+      expect(fixture.repo.getPerson('P1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -838,6 +842,10 @@ describe('TreeService attachments', () => {
       service.undo();
       expect(fixture.repo.getFact('F1')?.addressId).toBe('AF1');
       expect(fixture.repo.getAddress('AF1')).toBeDefined();
+
+      service.redo();
+      expect(fixture.repo.getFact('F1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AF1')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -852,6 +860,9 @@ describe('TreeService attachments', () => {
       expect(fixture.repo.getAddress('AD1')).toBeUndefined();
       service.undo();
       expect(fixture.repo.getRepository('RP1')?.addressId).toBe('AD1');
+      service.redo();
+      expect(fixture.repo.getRepository('RP1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
 
       service.addAddress(address({ id: 'AD2', lines: [{ id: 'AL2', value: '5 Church Street' }] }));
       service.addSubmitter({ id: 'SU1', name: 'Ivan', addressId: 'AD2' });
@@ -859,6 +870,9 @@ describe('TreeService attachments', () => {
       expect(fixture.repo.getAddress('AD2')).toBeUndefined();
       service.undo();
       expect(fixture.repo.getSubmitter('SU1')?.addressId).toBe('AD2');
+      service.redo();
+      expect(fixture.repo.getSubmitter('SU1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AD2')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -875,6 +889,35 @@ describe('TreeService attachments', () => {
       service.undo();
       expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
       expect(fixture.repo.getAddress('AD1')).toBeDefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('deletes a former fact address when a retained fact is reassigned', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addAddress(address({ id: 'AF1', lines: [{ id: 'AF1L', value: '5 Church Street' }] }));
+      service.addAddress(address({ id: 'AF2', lines: [{ id: 'AF2L', value: '6 Church Street' }] }));
+      service.addPerson({
+        id: 'P1',
+        names: [],
+        sex: 'U',
+        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', addressId: 'AF1' }],
+      });
+      const before = fixture.repo.getPerson('P1')!;
+      service.updatePerson(before, {
+        ...before,
+        facts: before.facts.map((fact) => ({ ...fact, addressId: 'AF2' })),
+      });
+
+      expect(fixture.repo.getFact('F1')?.addressId).toBe('AF2');
+      expect(fixture.repo.getAddress('AF1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AF2')).toBeDefined();
+
+      service.undo();
+      expect(fixture.repo.getFact('F1')?.addressId).toBe('AF1');
+      expect(fixture.repo.getAddress('AF1')).toBeDefined();
     } finally {
       cleanupRepo(fixture);
     }

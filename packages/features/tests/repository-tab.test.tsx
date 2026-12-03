@@ -136,6 +136,31 @@ describe('RepositoryTab', () => {
     await waitFor(() => expect(deleteAddress).toHaveBeenCalledTimes(1));
   });
 
+  it('does not clear a source that was moved to another repository meanwhile', async () => {
+    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => undefined);
+    const getSources = vi.fn(async () => [{ id: 'S1', title: 'Book', repositoryId: 'R2' }]);
+    renderUi(
+      <TargetDirectoryProvider data={targetData}>
+        <RepositoryTab
+          entityId="R1"
+          repositories={[{ id: 'R1', name: 'State Archive' }]}
+          api={apiStub({ getSources, updateSource })}
+          sources={[{ id: 'S1', title: 'Book', repositoryId: 'R1' }]}
+          media={[]}
+          mediaApi={mediaApiStub()}
+          onOpenSource={vi.fn()}
+          onOpenMedia={vi.fn()}
+          onClose={vi.fn()}
+          onCreated={vi.fn()}
+        />
+      </TargetDirectoryProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.remove') }));
+    await waitFor(() => expect(getSources).toHaveBeenCalledTimes(1));
+    expect(updateSource).not.toHaveBeenCalled();
+  });
+
   it('clears the repository when the source is removed from Related to', async () => {
     const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => undefined);
     renderUi(

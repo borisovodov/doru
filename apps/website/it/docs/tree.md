@@ -57,7 +57,7 @@ famiglia è un clic.
 
 ## Indirizzi
 
-Ogni persona, evento, archivio e autore ha un indirizzo privato. Modificalo nella sezione Indirizzo della scheda; note, fonti, media e attività dell’indirizzo restano lì. Non esiste più un elenco o una scheda Indirizzi separata.
+Ogni persona, evento, archivio e mittente ha un indirizzo privato. Modificalo nella sezione Indirizzo della scheda; note, fonti, media e attività dell’indirizzo restano lì. Non esiste più un elenco o una scheda Indirizzi separata.
 
 ## Attività
 

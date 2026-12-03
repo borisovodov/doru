@@ -735,6 +735,21 @@ export function deleteAddressOp(
   };
   let attachmentBaseline = attachments;
   let nestedBaseline = nestedAttachments;
+  const snapshotBaselines = (ctx: MutationContext): void => {
+    baselineConsumers = {
+      repositories: ctx.repo.listRepositories().filter((entry) => entry.addressId === address.id),
+      submitters: ctx.repo.listSubmitters().filter((entry) => entry.addressId === address.id),
+      factIds: ctx.repo.listFactIdsForAddress(address.id),
+      personIds: ctx.repo.listPersonIdsForAddress(address.id),
+    };
+    attachmentBaseline = ctx.repo.listAttachmentsFor('address', address.id);
+    nestedBaseline = nestedAttachments
+      .filter((nested) => attachmentTargetExists(ctx, nested.targetType, nested.targetId))
+      .map((nested) => ({
+        ...nested,
+        attachments: ctx.repo.listAttachmentsFor(nested.targetType, nested.targetId),
+      }));
+  };
   return {
     ...op(
       crypto.randomUUID(),
@@ -758,21 +773,10 @@ export function deleteAddressOp(
         for (const personId of consumers.personIds ?? []) {
           ctx.repo.setPersonAddressId(personId, address.id);
         }
-        baselineConsumers = {
-          repositories: ctx.repo.listRepositories().filter((entry) => entry.addressId === address.id),
-          submitters: ctx.repo.listSubmitters().filter((entry) => entry.addressId === address.id),
-          factIds: ctx.repo.listFactIdsForAddress(address.id),
-          personIds: ctx.repo.listPersonIdsForAddress(address.id),
-        };
-        attachmentBaseline = ctx.repo.listAttachmentsFor('address', address.id);
-        nestedBaseline = nestedAttachments
-          .filter((nested) => attachmentTargetExists(ctx, nested.targetType, nested.targetId))
-          .map((nested) => ({
-            ...nested,
-            attachments: ctx.repo.listAttachmentsFor(nested.targetType, nested.targetId),
-          }));
+        snapshotBaselines(ctx);
       },
     ),
+    refreshUndoBaseline: snapshotBaselines,
     change: { targetType: 'address', targetId: address.id, kind: 'changed' },
     snapshots: [attachments, ...nestedAttachments.map((nested) => nested.attachments)],
     redoSafe(ctx) {

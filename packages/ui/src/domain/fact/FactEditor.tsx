@@ -355,8 +355,10 @@ export function FactEditor({
                     setAddressError(false);
                     void onDeleteAddress(linkedAddress)
                       .then(() => {
-                        setAddressDraft(undefined);
-                        setDraft((current) => ({ ...current, addressId: undefined }));
+                        setAddressDraft((current) => (current?.id === linkedAddress.id ? undefined : current));
+                        setDraft((current) =>
+                          current.addressId === linkedAddress.id ? { ...current, addressId: undefined } : current,
+                        );
                       })
                       .catch(() => setAddressError(true));
                   }}
