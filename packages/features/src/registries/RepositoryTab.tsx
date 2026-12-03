@@ -291,16 +291,6 @@ function RepositoryTabBody({
       </SectionCard>
       {targetId !== undefined && (
         <>
-          <SectionCard title={nls.t('features.tasks.target')}>
-            <TargetPicker
-              allowedTypes={['source']}
-              value={relatedTargets}
-              onChange={updateRelatedSources}
-              disabled={linkPending}
-              ariaLabel={nls.t('features.tasks.target')}
-            />
-            {linkError ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
-          </SectionCard>
           <SourcesSection
             targetType="repository"
             targetId={targetId}
@@ -359,6 +349,16 @@ function RepositoryTabBody({
             onOpenMedia={onOpenMedia}
           />
           <TasksSection targetType="repository" targetId={targetId} api={api} />
+          <SectionCard title={nls.t('features.tasks.target')}>
+            <TargetPicker
+              allowedTypes={['source']}
+              value={relatedTargets}
+              onChange={updateRelatedSources}
+              disabled={linkPending}
+              ariaLabel={nls.t('features.tasks.target')}
+            />
+            {linkError ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
+          </SectionCard>
         </>
       )}
       {(!isNew || lastSaved !== undefined) && (
