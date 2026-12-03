@@ -616,7 +616,7 @@ Mapping to GEDCOM 7:
 | `source.publication_place` | `SOUR.PUBL.PLAC` (Ancestry extension) |
 | `source.agency` | `SOUR.DATA.AGNC` |
 | `source.text` | the first `SOUR.TEXT` |
-| `source.repository_id` | the first `SOUR.REPO` |
+| `source.repository_id` | the first valid `SOUR.REPO`, or `TITL.REPO` from a vendor title if the source has none |
 | `repository.name` | `REPO.NAME` |
 | `repository.address_id` | `REPO.ADDR` |
 | `contact` on a repository | `REPO.PHON`/`EMAIL`/`FAX`/`WWW` |

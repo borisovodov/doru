@@ -37,6 +37,24 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
+  it('updates and clears the source repository', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertRepository({ id: 'R1', name: 'Archive' });
+      repo.insertRepository({ id: 'R2', name: 'Library' });
+      repo.insertSource({ id: 'S1', title: 'Book', repositoryId: 'R1' });
+
+      repo.updateSource({ ...repo.getSource('S1')!, repositoryId: 'R2' });
+      expect(repo.getSource('S1')?.repositoryId).toBe('R2');
+
+      repo.updateSource({ ...repo.getSource('S1')!, repositoryId: undefined });
+      expect(repo.getSource('S1')?.repositoryId).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('round-trips persons including names and facts', () => {
     const fixture = makeRepo();
     try {
