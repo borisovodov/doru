@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CitationRecord, RepositoryRecord, SourceRecord, TargetRef, TitleRecord } from '@doru/core';
+import type { CitationRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/core';
 import { CITATION_TARGET_TYPES } from '@doru/core/model';
 import { useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
@@ -97,7 +97,6 @@ function SourceTabBody({
   const [lastSaved, setLastSaved] = useState<SourceRecord | undefined>(record);
   const [saveError, setSaveError] = useState(false);
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
-  const [titles, setTitles] = useState<TitleRecord[]>([]);
   const [linkError, setLinkError] = useState(false);
   const [linkPending, setLinkPending] = useState(false);
   const recordRef = useRef(record);
@@ -220,9 +219,6 @@ function SourceTabBody({
     let cancelled = false;
     void api.getRepositories().then((loaded) => {
       if (!cancelled) setRepositories(loaded);
-    });
-    void api.getTitles().then((loaded) => {
-      if (!cancelled) setTitles(loaded);
     });
     return () => {
       cancelled = true;
@@ -355,7 +351,6 @@ function SourceTabBody({
           setDraft(next);
         }}
         repositories={repositories}
-        titles={titles}
         onAddRepository={async (repository) => {
           await api.addRepository(repository);
           setRepositories(await api.getRepositories());

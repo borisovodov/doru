@@ -196,10 +196,6 @@ describe('GEDCOM import timestamps', () => {
       expect(place).toMatchObject({ createdAt: local(2015, 1, 1), updatedAt: local(2015, 1, 1) });
       const kazan = fixture.repo.listPlaces().find((entry) => entry.names.some((name) => name.value === 'Kazan'))!;
       expect(kazan).toMatchObject({ createdAt: local(2018, 1, 1), updatedAt: local(2018, 1, 1) });
-      expect(fixture.repo.listTitles()[0]).toMatchObject({
-        createdAt: local(2016, 1, 1),
-        updatedAt: local(2016, 1, 1),
-      });
       const task = fixture.repo.listTasks().find((entry) => entry.text === 'Task with change')!;
       expect(task).toMatchObject({
         createdAt: local(2010, 1, 1),

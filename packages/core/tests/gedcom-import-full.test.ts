@@ -124,7 +124,6 @@ describe('importGedcomDataset (phase 4)', () => {
       // Registries.
       expect(repo.listSubmitters()).toEqual([expect.objectContaining({ name: 'Test Submitter' })]);
       expect(repo.listRepositories()).toEqual([expect.objectContaining({ name: 'State Archive' })]);
-      expect(repo.listTitles()).toEqual([expect.objectContaining({ name: 'Parish books of Tver' })]);
 
       // Source with the full model.
       const source = repo.listSources()[0]!;

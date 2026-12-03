@@ -13,7 +13,6 @@ import type {
   RepositoryRecord,
   SourceRecord,
   SubmitterRecord,
-  TitleRecord,
   TaskRecord,
 } from '@doru/core';
 import { MediaAddControl, PersonList, TasksView } from '@doru/ui/domain';
@@ -26,7 +25,6 @@ import {
   SidebarSearch,
   SidebarSources,
   SubmitterList,
-  TitleList,
   type SidebarMediaItem,
 } from '@doru/features';
 import { nls, type ActivityViewId } from '@doru/workbench';
@@ -50,7 +48,6 @@ export function SidebarView({
   repositories,
   submitters,
   addresses,
-  titles,
   tasks,
   associations,
   onOpenPerson,
@@ -61,8 +58,6 @@ export function SidebarView({
   onOpenRepository,
   onOpenSubmitter,
   onOpenAddress,
-  onOpenTitle,
-  onNewTitle,
   onNewPerson,
   onNewPlace,
   onNewMedia,
@@ -91,7 +86,6 @@ export function SidebarView({
   repositories: RepositoryRecord[];
   submitters: SubmitterRecord[];
   addresses: AddressRecord[];
-  titles: TitleRecord[];
   tasks: TaskRecord[];
   associations: AssociationRecord[];
   onOpenPerson: (personId: string) => void;
@@ -102,8 +96,6 @@ export function SidebarView({
   onOpenRepository: (repositoryId: string) => void;
   onOpenSubmitter: (submitterId: string) => void;
   onOpenAddress: (addressId: string) => void;
-  onOpenTitle: (titleId: string) => void;
-  onNewTitle: () => void;
   onNewPerson: () => void;
   onNewPlace: () => void;
   onNewMedia: () => void;
@@ -213,13 +205,10 @@ export function SidebarView({
           repositories={repositories}
           submitters={submitters}
           addresses={addresses}
-          titles={titles}
           onOpenSource={onOpenSource}
           onOpenRepository={onOpenRepository}
           onOpenSubmitter={onOpenSubmitter}
           onOpenAddress={onOpenAddress}
-          onOpenTitle={onOpenTitle}
-          onNewTitle={onNewTitle}
           onNewSource={onNewSource}
           onNewRepository={onNewRepository}
           onNewSubmitter={onNewSubmitter}
@@ -239,7 +228,6 @@ export function SidebarView({
             sources={sources}
             places={places}
             repositories={repositories}
-            titles={titles}
             facts={facts}
             citations={citations}
             media={media}
@@ -255,7 +243,6 @@ export function SidebarView({
             onOpenSubmitter={onOpenSubmitter}
             onOpenAddress={onOpenAddress}
             onOpenMedia={onOpenMedia}
-            onOpenTitle={onOpenTitle}
             selectedId={selectedId('task')}
           />
         </SideBarLayout>
@@ -296,7 +283,7 @@ function AddButton({ label, onClick, disabled }: { label: string; onClick: () =>
   );
 }
 
-/** The Sources sidebar: a segmented picker over sources, repositories, submitters, addresses and titles. */
+/** The Sources sidebar: a segmented picker over sources, repositories, submitters and addresses. */
 function SourcesSidebar({
   canCreate,
   selectedId,
@@ -305,13 +292,10 @@ function SourcesSidebar({
   repositories,
   submitters,
   addresses,
-  titles,
   onOpenSource,
   onOpenRepository,
   onOpenSubmitter,
   onOpenAddress,
-  onOpenTitle,
-  onNewTitle,
   onNewSource,
   onNewRepository,
   onNewSubmitter,
@@ -324,19 +308,16 @@ function SourcesSidebar({
   repositories: RepositoryRecord[];
   submitters: SubmitterRecord[];
   addresses: AddressRecord[];
-  titles: TitleRecord[];
   onOpenSource: (sourceId: string) => void;
   onOpenRepository: (repositoryId: string) => void;
   onOpenSubmitter: (submitterId: string) => void;
   onOpenAddress: (addressId: string) => void;
-  onOpenTitle: (titleId: string) => void;
-  onNewTitle: () => void;
   onNewSource: () => void;
   onNewRepository: () => void;
   onNewSubmitter: () => void;
   onNewAddress: () => void;
 }) {
-  const [segment, setSegment] = useState<'sources' | 'repositories' | 'submitters' | 'addresses' | 'titles'>('sources');
+  const [segment, setSegment] = useState<'sources' | 'repositories' | 'submitters' | 'addresses'>('sources');
 
   const panels = {
     sources: {
@@ -381,17 +362,10 @@ function SourcesSidebar({
       focusable: addresses.length > 0,
       content: <AddressList addresses={addresses} onOpenAddress={onOpenAddress} selectedId={selectedId('address')} />,
     },
-    titles: {
-      addLabel: nls.t('features.tree.title.add'),
-      onAdd: onNewTitle,
-      focusable: titles.length > 0,
-      content: <TitleList titles={titles} onOpenTitle={onOpenTitle} selectedId={selectedId('title')} />,
-    },
   } as const;
   const current = panels[segment];
   const segments = [
     { value: 'sources', label: nls.t('workbench.activityBar.sources') },
-    { value: 'titles', label: nls.t('workbench.activityBar.titles') },
     { value: 'repositories', label: nls.t('workbench.activityBar.repositories') },
     { value: 'submitters', label: nls.t('workbench.activityBar.submitters') },
     { value: 'addresses', label: nls.t('workbench.activityBar.addresses') },

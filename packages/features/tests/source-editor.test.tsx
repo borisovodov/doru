@@ -15,7 +15,6 @@ function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } 
       isNew
       onChange={onChange}
       repositories={[]}
-      titles={[]}
       onAddRepository={async () => {}}
       onSave={overrides.onSave ?? vi.fn()}
       onCancel={overrides.onCancel}

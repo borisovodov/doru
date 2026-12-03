@@ -43,7 +43,6 @@ const meta = {
     sources: [],
     places: [],
     repositories: [],
-    titles: [],
     facts: [],
     citations: [],
     media: [],
@@ -59,7 +58,6 @@ const meta = {
     onOpenSubmitter: () => undefined,
     onOpenAddress: () => undefined,
     onOpenMedia: () => undefined,
-    onOpenTitle: () => undefined,
   },
   decorators: [
     (Story) => (

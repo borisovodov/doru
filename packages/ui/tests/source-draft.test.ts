@@ -50,7 +50,6 @@ describe('sourceToDraft / sourceDraftToRecord', () => {
       agency: 'Archive',
       publicationDate: { kind: 'exact', component: { year: 1923 } },
       publicationPlace: 'Tula',
-      titleId: 'T1',
       text: 'entry 14',
       repositories: [
         {
@@ -73,7 +72,6 @@ describe('sourceToDraft / sourceDraftToRecord', () => {
       agency: 'Archive',
       publicationDate: { ...emptyDate(), year: '1923' },
       publicationPlace: 'Tula',
-      titleId: 'T1',
       text: 'entry 14',
     });
     expect(sourceDraftToRecord(draft)).toEqual(stored);

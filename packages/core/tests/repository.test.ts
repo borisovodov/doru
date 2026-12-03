@@ -19,6 +19,20 @@ const maria: PersonRecord = {
 };
 
 describe('SqliteTreeRepository', () => {
+  it('has no separate bibliographic work table', () => {
+    const fixture = makeRepo();
+    try {
+      const row = fixture.store.db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'title'")
+        .get();
+      expect(row).toBeUndefined();
+      const sourceColumns = fixture.store.db.prepare("PRAGMA table_info('source')").all() as Array<{ name: string }>;
+      expect(sourceColumns.map((column) => column.name)).not.toContain('title_id');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('round-trips persons including names and facts', () => {
     const fixture = makeRepo();
     try {

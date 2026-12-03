@@ -598,6 +598,7 @@ export function placeName(place: PlaceRecord | undefined): string {
 
 export interface SourceRecord extends RecordTimestamps {
   id: string;
+  /** The source title (GEDCOM `SOUR.TITL`); vendor `TITL` records are flattened here. */
   title?: string | undefined;
   abbreviation?: string | undefined;
   author?: string | undefined;
@@ -605,8 +606,6 @@ export interface SourceRecord extends RecordTimestamps {
   publicationDate?: DateValue | undefined;
   publicationPlace?: string | undefined;
   agency?: string | undefined;
-  /** The bibliographic work (7.0 TITL record) this source cites. */
-  titleId?: string | undefined;
   /** The verbatim source text (GEDCOM `TEXT`); one text only. */
   text?: string | undefined;
   repositories?:
@@ -1081,19 +1080,6 @@ export interface TaskRecord {
   updatedAt?: number | undefined;
   /** The user-chosen reminder instant, epoch milliseconds. */
   remindAt?: number | undefined;
-}
-
-/** A bibliographic work (GEDCOM 7.0 TITL record), cited by sources. */
-export interface TitleRecord extends RecordTimestamps {
-  id: string;
-  name?: string | undefined;
-  author?: string | undefined;
-  publisher?: string | undefined;
-  series?: string | undefined;
-  abbreviation?: string | undefined;
-  repositoryId?: string | undefined;
-  callNumber?: string | undefined;
-  sequence?: number | undefined;
 }
 
 // ---------------------------------------------------------------------------

@@ -135,7 +135,6 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
   const sources = repo.listSources();
   const repositories = repo.listRepositories();
   const submitters = repo.listSubmitters();
-  const titles = repo.listTitles();
   const places = repo.listPlaces();
   const media = repo.listAllMedia().filter((entry) => entry.path !== '');
   const firstSubmitter = submitters[0];
@@ -161,9 +160,6 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
   for (const submitter of submitters) {
     xrefs.assign('U', submitter.id);
   }
-  for (const title of titles) {
-    xrefs.assign('T', title.id);
-  }
   for (const place of places) {
     xrefs.assign('P', place.id);
   }
@@ -176,7 +172,6 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
     ...media.map((entry) => buildMediaRecord(entry, repo, xrefs)),
     ...submitters.map((submitter) => buildSubmitter(submitter, repo, xrefs)),
     ...repositories.map((repository) => buildRepository(repository, repo, xrefs)),
-    ...titles.map((title) => buildTitle(title, repo, xrefs)),
     ...sources.map((source) => buildSource(source, repo, xrefs)),
     ...persons.map((person) => buildPerson(person, repo, xrefs)),
     ...families.map((family) => buildFamily(family, repo, xrefs)),
@@ -648,22 +643,6 @@ function buildSubmitter(
     ...(jabber !== undefined ? { jabberId: jabber } : {}),
     ...withNoteList(repo, 'submitter', submitter.id),
     ...withMediaLinks(repo, 'submitter', submitter.id, xrefs),
-  };
-}
-
-function buildTitle(title: import('../model/types').TitleRecord, repo: TreeRepository, xrefs: Xrefs): GedcomRecord {
-  return {
-    tag: 'TITL',
-    xref: xrefs.of(title.id),
-    ...(title.name !== undefined ? { payload: title.name } : {}),
-    ...(title.author !== undefined ? { author: title.author } : {}),
-    ...(title.publisher !== undefined ? { publisher: title.publisher } : {}),
-    ...(title.series !== undefined ? { series: title.series } : {}),
-    ...(title.abbreviation !== undefined ? { abbreviation: title.abbreviation } : {}),
-    ...(title.repositoryId !== undefined ? { repository: xrefs.of(title.repositoryId) } : {}),
-    ...(title.callNumber !== undefined ? { callNumber: title.callNumber } : {}),
-    ...(title.sequence !== undefined ? { sequenceNumber: String(title.sequence) } : {}),
-    ...withNoteList(repo, 'title', title.id),
   };
 }
 
@@ -1145,7 +1124,6 @@ function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): 
           })),
         }
       : {}),
-    ...(source.titleId !== undefined ? { titlRef: xrefs.of(source.titleId) } : {}),
     ...withNoteList(repo, 'source', source.id),
     ...withMediaLinks(repo, 'source', source.id, xrefs),
     ...withSubmitterLinks(repo, 'source', source.id, xrefs),

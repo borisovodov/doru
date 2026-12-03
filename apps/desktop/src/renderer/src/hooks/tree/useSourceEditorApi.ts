@@ -33,7 +33,6 @@ export function useSourceEditorApi(
         await window.doru.addRepository(projectPath, repository);
         await refreshTree();
       },
-      getTitles: () => (projectPath ? window.doru.getTitles(projectPath) : Promise.resolve([])),
     }),
     [projectPath, refreshTree, attachmentMethods],
   );

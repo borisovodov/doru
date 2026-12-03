@@ -11,7 +11,6 @@ interface SourceRow {
   publication: string | null;
   publication_place: string | null;
   agency: string | null;
-  title_id: string | null;
   text: string | null;
   publication_date_id: string | null;
   created_at: number | null;
@@ -47,9 +46,9 @@ export class SourceRepo {
       this.db
         .prepare(
           `INSERT INTO source (id, title, abbreviation, author, publication,
-             publication_place, agency, title_id, text,
+             publication_place, agency, text,
              created_at, updated_at, publication_date_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(...sourceParams(source), publicationDateId);
       this.replaceSourceDetails(source);
@@ -68,7 +67,7 @@ export class SourceRepo {
       this.db
         .prepare(
           `UPDATE source SET title = ?, abbreviation = ?, author = ?, publication = ?,
-             publication_place = ?, agency = ?, title_id = ?, text = ?,
+             publication_place = ?, agency = ?, text = ?,
              created_at = ?, updated_at = ?, publication_date_id = ?
            WHERE id = ?`,
         )
@@ -151,18 +150,6 @@ export class SourceRepo {
     for (const callNumber of link.callNumbers ?? []) {
       insert.run(callNumber.id, link.id, callNumber.value, callNumber.medium ?? null);
     }
-  }
-
-  /** Sources citing a bibliographic title, for the title delete/undo snapshot. */
-  listSourcesForTitle(titleId: string): Array<{ id: string; titleId: string }> {
-    const rows = this.db
-      .prepare('SELECT id, title_id FROM source WHERE title_id = ? ORDER BY id')
-      .all(titleId) as unknown as { id: string; title_id: string }[];
-    return rows.map((row) => ({ id: row.id, titleId: row.title_id }));
-  }
-
-  setSourceTitle(sourceId: string, titleId: string | undefined): void {
-    this.db.prepare('UPDATE source SET title_id = ? WHERE id = ? AND title_id IS NULL').run(titleId ?? null, sourceId);
   }
 
   addSourceCitation(sourceId: string, targetType: string, targetId: string): void {
@@ -249,10 +236,28 @@ export class SourceRepo {
     const insertCallNumber = this.db.prepare(
       'INSERT INTO call_number (id, source_repository_id, value, medium) VALUES (?, ?, ?, ?)',
     );
+    // GEDCOM allows several SOURCE_REPOSITORY_CITATION rows for one repository
+    // (different call numbers or notes). The link row is unique per pair, so
+    // merge them and keep every call number.
+    const merged = new Map<
+      string,
+      { id: string; callNumbers: NonNullable<SourceRecord['repositories']>[number]['callNumbers'] }
+    >();
     for (const repository of source.repositories ?? []) {
-      insertRepository.run(repository.id, source.id, repository.repositoryId);
-      for (const callNumber of repository.callNumbers ?? []) {
-        insertCallNumber.run(callNumber.id, repository.id, callNumber.value, callNumber.medium ?? null);
+      const existing = merged.get(repository.repositoryId);
+      if (existing === undefined) {
+        merged.set(repository.repositoryId, {
+          id: repository.id,
+          callNumbers: [...(repository.callNumbers ?? [])],
+        });
+      } else {
+        existing.callNumbers = [...(existing.callNumbers ?? []), ...(repository.callNumbers ?? [])];
+      }
+    }
+    for (const [repositoryId, link] of merged) {
+      insertRepository.run(link.id, source.id, repositoryId);
+      for (const callNumber of link.callNumbers ?? []) {
+        insertCallNumber.run(callNumber.id, link.id, callNumber.value, callNumber.medium ?? null);
       }
     }
   }
@@ -271,7 +276,6 @@ export class SourceRepo {
       publicationDate: row.publication_date_id !== null ? this.dates.get(row.publication_date_id) : undefined,
       publicationPlace: row.publication_place ?? undefined,
       agency: row.agency ?? undefined,
-      titleId: row.title_id ?? undefined,
       text: row.text ?? undefined,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
@@ -311,7 +315,7 @@ export class SourceRepo {
 }
 
 const sourceSelect = `SELECT id, title, abbreviation, author, publication,
-  publication_place, agency, title_id, text,
+  publication_place, agency, text,
   created_at, updated_at, publication_date_id
   FROM source`;
 
@@ -328,7 +332,6 @@ function sourceParams(source: SourceRecord): Array<string | number | null> {
     source.publication ?? null,
     source.publicationPlace ?? null,
     source.agency ?? null,
-    source.titleId ?? null,
     source.text ?? null,
     source.createdAt ?? null,
     source.updatedAt ?? null,

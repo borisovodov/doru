@@ -15,10 +15,7 @@ export interface SourceRepositoryDraft {
   callNumbers: CallNumberDraft[];
 }
 
-/**
- * The editable form of a source record. `titleId` is a provenance field
- * passed through untouched; the bibliographic work (TITL) has no editor yet.
- */
+/** The editable form of a source record. */
 export interface SourceDraft {
   id: string;
   title: string;
@@ -28,7 +25,6 @@ export interface SourceDraft {
   agency: string;
   publicationDate: DateDraft;
   publicationPlace: string;
-  titleId?: string | undefined;
   text: string;
   repositories: SourceRepositoryDraft[];
 }
@@ -58,7 +54,6 @@ export function sourceToDraft(source: SourceRecord): SourceDraft {
     agency: source.agency ?? '',
     publicationDate: toDateDraft(source.publicationDate),
     publicationPlace: source.publicationPlace ?? '',
-    titleId: source.titleId,
     text: source.text ?? '',
     repositories: (source.repositories ?? []).map((link) => ({
       id: link.id,
@@ -133,7 +128,6 @@ export function sourceDraftToRecord(draft: SourceDraft, existing?: SourceRecord)
     agency: draft.agency.trim() || undefined,
     publicationDate: fromDateDraft(draft.publicationDate, existing?.publicationDate),
     publicationPlace: draft.publicationPlace.trim() || undefined,
-    titleId: draft.titleId,
     text: draft.text.trim() || undefined,
     repositories: draft.repositories
       .filter((link) => link.repositoryId !== '')
@@ -178,7 +172,6 @@ export function sourceDraftMatches(draft: SourceDraft, source: SourceRecord): bo
     draft.author === other.author &&
     draft.publication === other.publication &&
     draft.agency === other.agency &&
-    draft.titleId === other.titleId &&
     dateDraftsEqual(draft.publicationDate, other.publicationDate) &&
     draft.publicationPlace === other.publicationPlace &&
     draft.text === other.text &&

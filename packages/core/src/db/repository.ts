@@ -22,7 +22,6 @@ import type {
   SubmitterRecord,
   TaskRecord,
   TaskTargetLink,
-  TitleRecord,
   TreeDocument,
 } from '../model/types';
 import { collectNameIds, collectNamePartIds, emptyAttachments } from '../model/types';
@@ -125,9 +124,6 @@ export interface TreeRepository {
     repositoryId: string;
     callNumbers?: Array<{ id: string; value: string; medium?: string }>;
   }): void;
-  /** Sources citing a bibliographic title, for the title delete/undo snapshot. */
-  listSourcesForTitle(titleId: string): Array<{ id: string; titleId: string }>;
-  setSourceTitle(sourceId: string, titleId: string | undefined): void;
   addSourceCitation(sourceId: string, targetType: string, targetId: string): void;
   insertCitation(citation: CitationRecord): void;
   updateCitation(citation: CitationRecord): void;
@@ -217,13 +213,6 @@ export interface TreeRepository {
   deleteTaskLink(id: string): boolean;
   getTaskLink(id: string): TaskTargetLink | undefined;
   deleteTaskLinksFor(targetType: string, targetId: string): void;
-  insertTitle(title: TitleRecord): void;
-  updateTitle(title: TitleRecord): void;
-  getTitle(id: string): TitleRecord | undefined;
-  /** Reconnects a title to a repository without rewriting its other fields. */
-  setTitleRepositoryId(titleId: string, repositoryId: string | undefined): void;
-  deleteTitle(id: string): boolean;
-  listTitles(): TitleRecord[];
   /** Everything attached to a target, for op snapshots before a cascade delete. */
   listAttachmentsFor(targetType: string, targetId: string): AttachmentsSnapshot;
   /** Removes every attachment of a target (cascade part of entity deletion). */
@@ -698,14 +687,6 @@ export class SqliteTreeRepository implements TreeRepository {
     this.sources.restoreSourceRepository(link);
   }
 
-  listSourcesForTitle(titleId: string): Array<{ id: string; titleId: string }> {
-    return this.sources.listSourcesForTitle(titleId);
-  }
-
-  setSourceTitle(sourceId: string, titleId: string | undefined): void {
-    this.sources.setSourceTitle(sourceId, titleId);
-  }
-
   addSourceCitation(sourceId: string, targetType: string, targetId: string): void {
     this.sources.addSourceCitation(sourceId, targetType, targetId);
   }
@@ -1055,35 +1036,6 @@ export class SqliteTreeRepository implements TreeRepository {
 
   deleteTaskLinksFor(targetType: string, targetId: string): void {
     this.research.deleteTaskLinksFor(targetType, targetId);
-  }
-
-  insertTitle(title: TitleRecord): void {
-    this.research.insertTitle(title);
-  }
-
-  updateTitle(title: TitleRecord): void {
-    this.transactions.run(() => {
-      this.research.updateTitle(title);
-    });
-  }
-
-  getTitle(id: string): TitleRecord | undefined {
-    return this.research.getTitle(id);
-  }
-
-  setTitleRepositoryId(titleId: string, repositoryId: string | undefined): void {
-    this.research.setTitleRepositoryId(titleId, repositoryId);
-  }
-
-  deleteTitle(id: string): boolean {
-    return this.transactions.run(() => {
-      this.deleteAttachmentsFor('title', id);
-      return this.research.deleteTitle(id);
-    });
-  }
-
-  listTitles(): TitleRecord[] {
-    return this.research.listTitles();
   }
 
   listAttachmentsFor(targetType: string, targetId: string): AttachmentsSnapshot {

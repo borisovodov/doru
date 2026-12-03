@@ -28,7 +28,6 @@ const emptyTargetData = {
   sources: [],
   places: [],
   repositories: [],
-  titles: [],
   facts: [],
   citations: [],
   media: [],

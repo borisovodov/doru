@@ -1,5 +1,5 @@
-import { Archive, BookMarked, MapPin, User } from 'lucide-react';
-import type { AddressRecord, RepositoryRecord, SubmitterRecord, TitleRecord } from '@doru/core';
+import { Archive, MapPin, User } from 'lucide-react';
+import type { AddressRecord, RepositoryRecord, SubmitterRecord } from '@doru/core';
 import { EntityRow, SideBarEmpty, SideBarList } from '@doru/ui';
 import { addressLabel } from '@doru/ui/domain';
 import { nls } from '../nls';
@@ -63,7 +63,6 @@ export function SubmitterList({
   );
 }
 
-/** The bibliographic-title list of the Sources sidebar; clicking opens the title tab. */
 /** The address list of the Sources sidebar; clicking opens the address tab. */
 export function AddressList({
   addresses,
@@ -86,35 +85,6 @@ export function AddressList({
             icon={<MapPin size={15} aria-hidden="true" />}
             title={addressLabel(address) || '—'}
             onClick={() => onOpenAddress(address.id)}
-          />
-        </li>
-      ))}
-    </SideBarList>
-  );
-}
-
-export function TitleList({
-  titles,
-  onOpenTitle,
-  selectedId,
-}: {
-  titles: TitleRecord[];
-  onOpenTitle: (titleId: string) => void;
-  selectedId?: string | undefined;
-}) {
-  if (titles.length === 0) {
-    return <SideBarEmpty>{nls.t('features.tree.title.empty')}</SideBarEmpty>;
-  }
-  return (
-    <SideBarList>
-      {titles.map((title) => (
-        <li key={title.id}>
-          <EntityRow
-            selected={title.id === selectedId}
-            icon={<BookMarked size={15} aria-hidden="true" />}
-            title={title.name || '—'}
-            subtitle={title.author !== undefined ? title.author : null}
-            onClick={() => onOpenTitle(title.id)}
           />
         </li>
       ))}

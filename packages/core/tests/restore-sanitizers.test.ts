@@ -15,7 +15,6 @@ import {
   restoreSubmitterLink,
   restoreSource,
   restoreSourceRepository,
-  restoreTitle,
   restoreTask,
   sameRecord,
 } from '../src/ops/restore';
@@ -127,11 +126,9 @@ describe('undo restore sanitizers', () => {
       restoreSource(ctx, {
         id: 'S1',
         title: 'Book',
-        titleId: 'missing',
         repositories: [{ id: 'SR1', repositoryId: 'missing' }],
       });
       const source = repo.getSource('S1')!;
-      expect(source.titleId).toBeUndefined();
       expect(source.repositories).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
@@ -144,15 +141,12 @@ describe('undo restore sanitizers', () => {
       const { repo } = fixture;
       const ctx = context(fixture);
       repo.insertPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] });
-      repo.insertTitle({ id: 'TI1', name: 'Work' });
       repo.insertRepository({ id: 'R1', name: 'Archive' });
       restoreSource(ctx, {
         id: 'S1',
         title: 'Book',
-        titleId: 'TI1',
         repositories: [{ id: 'SR1', repositoryId: 'R1' }],
       });
-      expect(repo.getSource('S1')?.titleId).toBe('TI1');
       expect(repo.getSource('S1')?.repositories?.[0]?.repositoryId).toBe('R1');
 
       restoreMedia(ctx, { id: 'M1', path: 'media/m1.jpg', title: 'Photo' });
@@ -201,7 +195,7 @@ describe('undo restore sanitizers', () => {
     }
   });
 
-  it('restores tasks, titles, submitters and source links with live targets', () => {
+  it('restores tasks, submitters and source links with live targets', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -224,12 +218,6 @@ describe('undo restore sanitizers', () => {
       ]);
       expect(repo.getTask('T2')?.id).toBe('T2');
       expect(repo.getTask('T2')?.targets).toEqual([]);
-
-      restoreTitle(ctx, { id: 'TI1', name: 'Work', repositoryId: 'R1' });
-      restoreTitle(ctx, { id: 'TI2', name: 'Orphan work', repositoryId: 'missing' });
-      expect(repo.getTitle('TI1')?.repositoryId).toBe('R1');
-      expect(repo.getTitle('TI2')?.id).toBe('TI2');
-      expect(repo.getTitle('TI2')?.repositoryId).toBeUndefined();
 
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
 
@@ -357,7 +345,6 @@ describe('undo restore sanitizers', () => {
         hierarchy: [{ id: 'PH1', parentId: 'PL1' }],
       });
       repo.insertAddress({ id: 'A1', lines: [{ id: 'AL1', value: 'Line' }] });
-      repo.insertTitle({ id: 'TI1', name: 'Work' });
 
       for (const [type, id] of [
         ['family_partner', 'FP1'],
@@ -366,7 +353,6 @@ describe('undo restore sanitizers', () => {
         ['place_name', 'PN1'],
         ['place_hierarchy', 'PH1'],
         ['address_line', 'AL1'],
-        ['title', 'TI1'],
         ['name', 'N1'],
         ['name_part', 'NP1'],
       ] as const) {

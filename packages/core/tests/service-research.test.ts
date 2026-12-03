@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AssociationRecord, TitleRecord, TaskRecord } from '../src/model/types';
+import type { AssociationRecord, TaskRecord } from '../src/model/types';
 import { OpQueue } from '../src/ops/op';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
@@ -29,12 +29,6 @@ const task = (overrides: Partial<TaskRecord> = {}): TaskRecord => ({
   priority: 'medium',
   status: 'open',
   createdAt: 1_700_000_000_000,
-  ...overrides,
-});
-
-const title = (overrides: Partial<TitleRecord> = {}): TitleRecord => ({
-  id: 'TL1',
-  name: 'The Parish Registers',
   ...overrides,
 });
 
@@ -239,25 +233,6 @@ describe('TreeService research layer', () => {
       expect(fixture.repo.getTask('T1')?.updatedAt).toBe(1_700_000_100_000);
     } finally {
       vi.useRealTimers();
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('adds, updates, deletes and restores a title', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addTitle(title());
-      expect(fixture.repo.listTitles()).toMatchObject([title()]);
-
-      const after = title({ author: 'Ivan Petrov' });
-      service.updateTitle(title(), after);
-      expect(fixture.repo.listTitles()).toMatchObject([after]);
-
-      service.deleteTitle(after);
-      expect(fixture.repo.listTitles()).toEqual([]);
-      service.undo();
-      expect(fixture.repo.listTitles()).toMatchObject([after]);
-    } finally {
       cleanupRepo(fixture);
     }
   });

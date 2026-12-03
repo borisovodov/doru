@@ -54,10 +54,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 36, above every version written by an earlier build (the old model
+ * version 37, above every version written by an earlier build (the old model
  * reached 18), so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 36;
+export const SCHEMA_VERSION = 37;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -289,7 +289,6 @@ CREATE TABLE IF NOT EXISTS source (
   publication_place TEXT,
   publication_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   agency TEXT,
-  title_id TEXT REFERENCES title(id) ON DELETE SET NULL,
   text TEXT,                -- GEDCOM TEXT; one text only
   created_at INTEGER,
   updated_at INTEGER
@@ -494,16 +493,6 @@ CREATE TABLE IF NOT EXISTS task_link (
   UNIQUE (task_id, target_type, target_id)
 );
 
-CREATE TABLE IF NOT EXISTS title (
-  id TEXT PRIMARY KEY,
-  name TEXT,
-  author TEXT, publisher TEXT, series TEXT, abbreviation TEXT,
-  repository_id TEXT REFERENCES repository(id) ON DELETE SET NULL,
-  call_number TEXT, sequence INTEGER,
-  created_at INTEGER,
-  updated_at INTEGER
-);
-
 -- Regular lookup indexes only; search indexes are not part of the schema yet.
 
 CREATE INDEX IF NOT EXISTS idx_person_name_person ON person_name(person_id, position);
@@ -573,8 +562,6 @@ CREATE INDEX IF NOT EXISTS idx_association_family ON association(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_participant_person ON fact_participant(person_id);
 CREATE INDEX IF NOT EXISTS idx_fact_place_place ON fact_place(place_id);
 CREATE INDEX IF NOT EXISTS idx_family_status_place ON family_marriage_status(place_id);
-CREATE INDEX IF NOT EXISTS idx_source_title ON source(title_id);
-CREATE INDEX IF NOT EXISTS idx_title_repository ON title(repository_id);
 
 -- Date rows have no delete triggers. Repositories delete the dates of a row
 -- explicitly, after the owner row is gone, so ON DELETE RESTRICT can catch

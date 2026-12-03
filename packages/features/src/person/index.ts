@@ -8,6 +8,5 @@ export type {
   PlaceEditorApi,
   RegistriesEditorApi,
   SourceEditorApi,
-  TitleEditorApi,
   TaskEditorApi,
 } from './types';

@@ -5,7 +5,7 @@ import { Select, Textarea } from '@doru/ui';
 import { SectionCard, Subcard } from '@doru/ui';
 import { Field, FieldGrid } from '@doru/ui';
 import { BookOpenText, Plus, Unlink, X } from 'lucide-react';
-import type { RepositoryRecord, TitleRecord } from '@doru/core';
+import type { RepositoryRecord } from '@doru/core';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './SourceEditor.css';
@@ -24,7 +24,6 @@ export function SourceEditor({
   isNew = false,
   onChange,
   repositories,
-  titles,
   onAddRepository,
   onSave,
   onCancel,
@@ -35,7 +34,6 @@ export function SourceEditor({
   isNew?: boolean;
   onChange: (draft: SourceDraft) => void;
   repositories: RepositoryRecord[];
-  titles: TitleRecord[];
   onAddRepository: (repository: RepositoryRecord) => Promise<void>;
   onSave: () => void;
   onCancel?: (() => void) | undefined;
@@ -117,19 +115,6 @@ export function SourceEditor({
       <SectionCard title={nls.t('features.tree.source.details')}>
         <Field label={nls.t('features.tree.sources.titleField')}>
           <Input ref={titleRef} value={draft.title} onChange={(event) => set({ title: event.target.value })} />
-        </Field>
-        <Field label={nls.t('features.tree.title.work')}>
-          <Select
-            value={draft.titleId ?? ''}
-            onChange={(event) => set({ titleId: event.target.value === '' ? undefined : event.target.value })}
-          >
-            <option value="">{nls.t('features.tree.title.none')}</option>
-            {titles.map((title) => (
-              <option key={title.id} value={title.id}>
-                {title.name ?? title.id}
-              </option>
-            ))}
-          </Select>
         </Field>
         <FieldGrid columns={2}>
           <Field label={nls.t('features.tree.sources.authorField')}>

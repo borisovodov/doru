@@ -11,7 +11,6 @@ import type {
   RepositoryRecord,
   SourceRecord,
   SubmitterRecord,
-  TitleRecord,
 } from '../src/model/types';
 import { cleanupRepo, makeRepo } from './helpers';
 
@@ -62,8 +61,6 @@ const address = (id: string): AddressRecord => ({
   lines: [{ id: `${id}-line`, value: '12 Archive Lane' }],
 });
 
-const title = (id: string): TitleRecord => ({ id, name: 'Parish register' });
-
 function makeService() {
   const fixture = makeRepo();
   const service = new TreeService(fixture.repo, new OpQueue());
@@ -89,7 +86,6 @@ describe('record timestamps', () => {
       service.addRepository(repository('R1'));
       service.addSubmitter(submitter('U1'));
       service.addAddress(address('A1'));
-      service.addTitle(title('T1'));
 
       for (const record of [
         service.getPerson('P1'),
@@ -100,7 +96,6 @@ describe('record timestamps', () => {
         fixture.repo.getRepository('R1'),
         fixture.repo.getSubmitter('U1'),
         service.getAddress('A1'),
-        fixture.repo.getTitle('T1'),
       ]) {
         expect(record).toMatchObject({ createdAt: FIRST, updatedAt: FIRST });
       }
@@ -126,7 +121,6 @@ describe('record timestamps', () => {
         name: 'Edited',
       });
       service.updateAddress(service.getAddress('A1')!, { ...service.getAddress('A1')!, city: 'Tver' });
-      service.updateTitle(fixture.repo.getTitle('T1')!, { ...fixture.repo.getTitle('T1')!, author: 'Edited' });
 
       for (const record of [
         service.getPerson('P1'),
@@ -137,7 +131,6 @@ describe('record timestamps', () => {
         fixture.repo.getRepository('R1'),
         fixture.repo.getSubmitter('U1'),
         service.getAddress('A1'),
-        fixture.repo.getTitle('T1'),
       ]) {
         expect(record).toMatchObject({ createdAt: FIRST, updatedAt: SECOND });
       }

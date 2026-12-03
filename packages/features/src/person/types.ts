@@ -19,7 +19,6 @@ import type {
   TargetRef,
   TaskRecord,
   TaskTargetLink,
-  TitleRecord,
 } from '@doru/core';
 
 export type { MediaWithPath } from '@doru/ui/domain';
@@ -109,7 +108,6 @@ export interface SourceEditorApi extends AttachmentsApi, ContributorApi {
   deleteSource(source: SourceRecord): Promise<void>;
   getRepositories(): Promise<RepositoryRecord[]>;
   addRepository(repository: RepositoryRecord): Promise<void>;
-  getTitles(): Promise<TitleRecord[]>;
 }
 
 /** The service surface the place tab needs from its host application. */
@@ -133,13 +131,6 @@ export interface RegistriesEditorApi extends AttachmentsApi, ContributorApi {
   updateAddress(before: AddressRecord, after: AddressRecord): Promise<void>;
   deleteAddress(address: AddressRecord): Promise<void>;
   getAddress(id: string): Promise<AddressRecord | undefined>;
-}
-
-/** The service surface the title tab needs from its host application. */
-export interface TitleEditorApi extends AttachmentsApi, ContributorApi {
-  addTitle(title: TitleRecord): Promise<void>;
-  updateTitle(before: TitleRecord, after: TitleRecord): Promise<void>;
-  deleteTitle(title: TitleRecord): Promise<void>;
 }
 
 /** The service surface the task tab needs from its host application. */

@@ -9,7 +9,6 @@ import type {
   SubmitterLink,
   SourceRecord,
   SubmitterRecord,
-  TitleRecord,
 } from '../model/types';
 import { emptyAttachments } from '../model/types';
 import {
@@ -516,7 +515,7 @@ export function updateRepositoryOp(before: RepositoryRecord, after: RepositoryRe
   };
 }
 
-/** Source links, call numbers and titles that the repository FK cascade removes. */
+/** Source links and call numbers that the repository FK cascade removes. */
 export interface RepositoryConsumers {
   sourceRepositories?: Array<{
     id: string;
@@ -524,7 +523,6 @@ export interface RepositoryConsumers {
     repositoryId: string;
     callNumbers?: Array<{ id: string; value: string; medium?: string }>;
   }>;
-  titles?: TitleRecord[];
 }
 
 export function deleteRepositoryOp(
@@ -533,7 +531,6 @@ export function deleteRepositoryOp(
   consumers: RepositoryConsumers = {},
 ): Op {
   let baselineSources = consumers.sourceRepositories ?? [];
-  let baselineTitles = consumers.titles ?? [];
   let baselineAttachments = attachments;
   return {
     ...op(
@@ -546,14 +543,7 @@ export function deleteRepositoryOp(
         for (const link of consumers.sourceRepositories ?? []) {
           restoreSourceRepository(ctx, link);
         }
-        for (const title of consumers.titles ?? []) {
-          ctx.repo.setTitleRepositoryId(title.id, repository.id);
-        }
-        // A concurrent writer may have moved a title to another repository;
-        // the inverse leaves that reassignment alone, so the redo comparison
-        // must follow what was actually restored.
         baselineSources = ctx.repo.listSourceRepositoriesFor(repository.id);
-        baselineTitles = ctx.repo.listTitles().filter((title) => title.repositoryId === repository.id);
         baselineAttachments = ctx.repo.listAttachmentsFor('repository', repository.id);
       },
     ),
@@ -570,16 +560,7 @@ export function deleteRepositoryOp(
         .listSourceRepositoriesFor(repository.id)
         .map((link) => JSON.stringify(link))
         .sort();
-      if (JSON.stringify(capturedSources) !== JSON.stringify(liveSources)) {
-        return false;
-      }
-      const capturedTitles = baselineTitles.map((title) => title.id).sort();
-      const liveTitles = ctx.repo
-        .listTitles()
-        .filter((title) => title.repositoryId === repository.id)
-        .map((title) => title.id)
-        .sort();
-      return JSON.stringify(capturedTitles) === JSON.stringify(liveTitles);
+      return JSON.stringify(capturedSources) === JSON.stringify(liveSources);
     },
     change: { targetType: 'repository', targetId: repository.id, kind: 'changed' },
   };

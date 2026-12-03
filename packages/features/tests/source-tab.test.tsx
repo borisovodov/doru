@@ -13,7 +13,6 @@ const targetDirectory: TaskTargetData = {
   sources: [{ id: 'S1', title: 'Book' }],
   places: [{ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] }],
   repositories: [],
-  titles: [],
   facts: [],
   citations: [],
   media: [],
@@ -28,7 +27,6 @@ function renderTab(overrides: { entityId?: string; onCreated?: (realId: string) 
   const api = stubApi<SourceEditorApi>({
     addSource,
     getRepositories: async () => [],
-    getTitles: async () => [],
   });
   const mediaApi = stubApi<MediaTargetApi>({
     getMediaFor: async () => [],
@@ -56,7 +54,6 @@ describe('SourceTab', () => {
   it('renders Related to after every attachment section', () => {
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [],
-      getTitles: async () => [],
       attachSourceToTargets: async () => undefined,
     });
     const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
@@ -109,7 +106,6 @@ describe('SourceTab', () => {
     const api = stubApi<SourceEditorApi>({
       addSource,
       getRepositories: async () => [],
-      getTitles: async () => [],
     });
     const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
     renderUi(
@@ -143,7 +139,6 @@ describe('SourceTab', () => {
     const api = stubApi<SourceEditorApi>({
       updateSource,
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -208,7 +203,6 @@ describe('SourceTab', () => {
     const api = stubApi<SourceEditorApi>({
       updateSource,
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -255,7 +249,6 @@ describe('SourceTab', () => {
     const api = stubApi<SourceEditorApi>({
       updateSource,
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -307,7 +300,6 @@ describe('SourceTab', () => {
     const api = stubApi<SourceEditorApi>({
       updateSource,
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -350,7 +342,6 @@ describe('SourceTab', () => {
     });
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -394,7 +385,6 @@ describe('SourceTab', () => {
     const detachCitation = vi.fn(async () => undefined);
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -435,7 +425,6 @@ describe('SourceTab', () => {
     });
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],

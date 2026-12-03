@@ -12,7 +12,6 @@ import type {
   RepositoryRecord,
   SourceRecord,
   SubmitterRecord,
-  TitleRecord,
   TaskRecord,
 } from '@doru/core';
 import type { MediaWithPath } from '@doru/ui/domain';
@@ -31,7 +30,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   const [submitterLinks, setSubmitterLinks] = useState<SubmitterLink[]>([]);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
-  const [titles, setTitles] = useState<TitleRecord[]>([]);
   const [associations, setAssociations] = useState<AssociationRecord[]>([]);
   const requestRef = useRef(0);
   const publishedRef = useRef(0);
@@ -55,7 +53,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       allSubmitterLinks,
       allAddresses,
       allTasks,
-      allTitles,
       allAssociations,
     ] = await Promise.all([
       window.doru.all(path),
@@ -70,7 +67,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       window.doru.getAllSubmitterLinks(path),
       window.doru.listAddresses(path),
       window.doru.getTasks(path),
-      window.doru.getTitles(path),
       window.doru.getAllAssociations(path),
     ]);
     if (path !== activeProjectPathRef.current || request < publishedRef.current) {
@@ -90,7 +86,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     setSubmitterLinks(allSubmitterLinks);
     setAddresses(allAddresses);
     setTasks(allTasks);
-    setTitles(allTitles);
     setAssociations(allAssociations);
   }, []);
 
@@ -111,7 +106,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       setSubmitterLinks([]);
       setAddresses([]);
       setTasks([]);
-      setTitles([]);
       setAssociations([]);
       return;
     }
@@ -150,7 +144,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     submitterLinks,
     addresses,
     tasks,
-    titles,
     associations,
     refreshTree,
   };

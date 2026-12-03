@@ -11,7 +11,6 @@ import type {
   RepositoryRecord,
   SourceRecord,
   SubmitterRecord,
-  TitleRecord,
   TaskRecord,
 } from '@doru/core';
 import { mediaDisplayName, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/core/model';
@@ -31,7 +30,6 @@ export interface TaskTargetData {
   sources: SourceRecord[];
   places: PlaceRecord[];
   repositories: RepositoryRecord[];
-  titles: TitleRecord[];
   facts: FactRecord[];
   citations: CitationRecord[];
   media: MediaRecord[];
@@ -186,8 +184,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       });
     case 'task':
       return data.tasks.map((task) => ({ id: task.id, label: truncate(task.text) }));
-    case 'title':
-      return data.titles.map((title) => ({ id: title.id, label: title.name ?? title.id }));
     default:
       return [];
   }
@@ -215,7 +211,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
     case 'submitter':
     case 'address':
     case 'task':
-    case 'title':
       return target;
     case 'fact': {
       const fact = data.facts.find((entry) => entry.id === target.targetId);

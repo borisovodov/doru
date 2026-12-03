@@ -68,21 +68,6 @@ describe('redo guards for nested attachment targets', () => {
     }
   });
 
-  it('blocks repository redo when a title link was cleared', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addRepository({ id: 'R1', name: 'Archive' });
-      service.addTitle({ id: 'TI1', name: 'Register', repositoryId: 'R1' });
-      service.deleteRepository(repo.getRepository('R1')!);
-      service.undo();
-      repo.updateTitle({ ...repo.getTitle('TI1')!, repositoryId: undefined });
-      expect(service.redo().redoBlocked).toBe(true);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('blocks family redo when an owned fact or association changed', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -161,12 +146,6 @@ describe('redo guards for nested attachment targets', () => {
       repo.deleteSource('S1');
       expect(service.redo().redoBlocked).toBe(true);
 
-      service.addTitle({ id: 'TI1', name: 'A' });
-      service.updateTitle(repo.getTitle('TI1')!, { ...repo.getTitle('TI1')!, name: 'B' });
-      service.undo();
-      repo.deleteTitle('TI1');
-      expect(service.redo().redoBlocked).toBe(true);
-
       service.addPerson(person('P1'));
       service.addPerson(person('P2'));
       service.addPerson(person('P3'));
@@ -237,24 +216,6 @@ describe('redo guards for nested attachment targets', () => {
       repo.insertNote({ id: 'N1', text: 'new', targetType: 'media', targetId: 'M1' });
       expect(service.redo().redoBlocked).toBeUndefined();
       expect(repo.listNotesFor('media', 'M1').map((entry) => entry.id)).toEqual(['N1']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('allows repository redo after a title was reassigned before undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addRepository({ id: 'R1', name: 'Archive' });
-      service.addRepository({ id: 'R2', name: 'Library' });
-      service.addTitle({ id: 'TI1', name: 'Register', repositoryId: 'R1' });
-      service.deleteRepository(repo.getRepository('R1')!);
-      repo.updateTitle({ ...repo.getTitle('TI1')!, repositoryId: 'R2' });
-      service.undo();
-      expect(repo.getTitle('TI1')?.repositoryId).toBe('R2');
-      expect(service.redo().redoBlocked).toBeUndefined();
-      expect(repo.getRepository('R1')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -493,24 +454,6 @@ describe('redo guards for nested attachment targets', () => {
       repo.updateFact({ ...repo.getFact('F1')!, placeId: undefined });
       service.undo();
       expect(repo.getFact('F1')?.placeId).toBeUndefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('allows title redo after a source moved to another title before undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addTitle({ id: 'T1', name: 'Register' });
-      service.addTitle({ id: 'T2', name: 'Other' });
-      service.addSource({ id: 'S1', title: 'Book', titleId: 'T1' });
-      service.deleteTitle(repo.getTitle('T1')!);
-      repo.updateSource({ ...repo.getSource('S1')!, titleId: 'T2' });
-      service.undo();
-      expect(repo.getSource('S1')?.titleId).toBe('T2');
-      expect(service.redo().redoBlocked).toBeUndefined();
-      expect(repo.getTitle('T1')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

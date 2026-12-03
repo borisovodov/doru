@@ -17,7 +17,6 @@ import type {
   SubmitterRecord,
   TaskRecord,
   TaskTargetLink,
-  TitleRecord,
   TargetRef,
 } from '@doru/core';
 import { AttachmentsPanel } from '../attachments';
@@ -45,7 +44,6 @@ export function TaskTab({
   sources,
   places,
   repositories,
-  titles,
   facts,
   citations,
   media,
@@ -65,7 +63,6 @@ export function TaskTab({
   sources: SourceRecord[];
   places: PlaceRecord[];
   repositories: RepositoryRecord[];
-  titles: TitleRecord[];
   facts: FactRecord[];
   citations: CitationRecord[];
   media: MediaRecord[];
@@ -94,7 +91,6 @@ export function TaskTab({
       sources={sources}
       places={places}
       repositories={repositories}
-      titles={titles}
       facts={facts}
       citations={citations}
       media={media}
@@ -119,7 +115,6 @@ function TaskTabBody({
   sources,
   places,
   repositories,
-  titles,
   facts,
   citations,
   media,
@@ -140,7 +135,6 @@ function TaskTabBody({
   sources: SourceRecord[];
   places: PlaceRecord[];
   repositories: RepositoryRecord[];
-  titles: TitleRecord[];
   facts: FactRecord[];
   citations: CitationRecord[];
   media: MediaRecord[];
@@ -263,7 +257,6 @@ function TaskTabBody({
       sources,
       places,
       repositories,
-      titles,
       facts,
       citations,
       media,
@@ -278,7 +271,6 @@ function TaskTabBody({
       sources,
       places,
       repositories,
-      titles,
       facts,
       citations,
       media,

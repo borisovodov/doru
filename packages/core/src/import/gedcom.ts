@@ -27,7 +27,9 @@ import type {
   PlaceStructure,
   SourceCitation,
   SortDateStructure,
+  SourceRecord as GedcomSourceRecord,
   TimeValue as GedcomTimeValue,
+  TitleRecord as GedcomTitleRecord,
 } from '@doru/gedcom';
 import { isFamilyRecord, isIndividualRecord, isPlaceRecord } from '@doru/gedcom';
 import { isCalendarExplicit } from '@doru/gedcom';
@@ -146,7 +148,10 @@ interface ImportContext {
   pendingCitations: Array<{ citation: SourceCitation; targetType: string; targetId: string }>;
   repositoryIds: Map<string, string>;
   submitterIds: Map<string, string>;
-  titleIds: Map<string, string>;
+  /** Vendor Ancestris/TMG TITL records, keyed by xref; flattened into sources. */
+  vendorTitles: Map<string, GedcomTitleRecord>;
+  /** Individual xref → display name, for TITL.AUTH pointer authors. */
+  individualNames: Map<string, string>;
   noteTexts: Map<string, ImportedSharedNote>;
   /** Dedupe of places by their joined name within this import. */
   placeIds: Map<string, string>;
@@ -226,7 +231,8 @@ export function importGedcomDataset(
     pendingCitations: [],
     repositoryIds: new Map(),
     submitterIds: new Map(),
-    titleIds: new Map(),
+    vendorTitles: new Map(),
+    individualNames: new Map(),
     noteTexts: new Map(),
     placeIds: new Map(),
     placeCardIds: new Map(),
@@ -249,7 +255,8 @@ export function importGedcomDataset(
   let importedSources = 0;
   repo.transaction(() => {
     importSharedNotes(dataset.records, ctx);
-    importTitles(dataset.records, ctx);
+    collectIndividualNames(dataset.records, ctx);
+    collectVendorTitles(dataset.records, ctx);
     importRepositories(dataset.records, ctx);
     // Media records come first: submitter media links resolve their xrefs
     // through ctx.mediaIds.
@@ -406,38 +413,123 @@ function importSubmitters(records: GedcomRecord[], ctx: ImportContext): void {
   }
 }
 
-function importTitles(records: GedcomRecord[], ctx: ImportContext): void {
+function collectVendorTitles(records: GedcomRecord[], ctx: ImportContext): void {
   for (const record of records) {
     if (record.tag !== 'TITL') {
       continue;
     }
     const title = record;
-    const id = crypto.randomUUID();
     if (title.xref !== undefined) {
-      ctx.titleIds.set(title.xref, id);
+      ctx.vendorTitles.set(title.xref, title);
     }
-    const author = typeof title.author === 'string' ? title.author : undefined;
-    ctx.repo.insertTitle({
-      id,
-      name: title.payload,
-      author,
-      publisher: title.publisher,
-      series: title.series,
-      abbreviation: title.abbreviation,
-      repositoryId: title.repository ? ctx.repositoryIds.get(title.repository) : undefined,
-      callNumber: title.callNumber,
-      sequence: numericSequence(title.sequenceNumber),
-      ...importedRecordTimes(title, ctx),
-    });
   }
 }
 
-function numericSequence(value: string | undefined): number | undefined {
-  if (value === undefined) {
+/**
+ * TITL.AUTH may point at the author's INDI record (Ancestris). The source
+ * model has one free-text author, so resolve the pointer to the person's
+ * display name; a missing person leaves the source author empty.
+ */
+function collectIndividualNames(records: GedcomRecord[], ctx: ImportContext): void {
+  for (const record of records) {
+    if (!isIndividualRecord(record) || record.xref === undefined) {
+      continue;
+    }
+    const name = record.names?.[0]?.payload;
+    if (name !== undefined) {
+      const display = displayPersonName(name);
+      if (display !== '') {
+        ctx.individualNames.set(record.xref, display);
+      }
+    }
+  }
+}
+
+function displayPersonName(name: PersonalName): string {
+  return [name.given, name.surname, name.suffix]
+    .filter((part): part is string => part !== undefined && part !== '')
+    .join(' ')
+    .trim();
+}
+
+type ImportedSourceRepository = {
+  id: string;
+  repositoryId: string;
+  callNumbers?: Array<{ id: string; value: string; medium?: string }>;
+};
+
+function firstText(...values: Array<string | undefined>): string | undefined {
+  return values.find((value) => value !== undefined && value !== '');
+}
+
+function sourceRepositoryLinks(
+  citations: GedcomSourceRecord['repositoryCitations'] | undefined,
+  ctx: ImportContext,
+): ImportedSourceRepository[] {
+  return (citations ?? []).flatMap((citation) => {
+    const repositoryId = ctx.repositoryIds.get(citation.repository);
+    if (repositoryId === undefined) {
+      return [];
+    }
+    return [
+      {
+        id: crypto.randomUUID(),
+        repositoryId,
+        callNumbers: (citation.callNumbers ?? []).map((callNumber) => ({
+          id: crypto.randomUUID(),
+          value: callNumber.payload,
+          ...(callNumber.medium?.payload !== undefined ? { medium: callNumber.medium.payload } : {}),
+        })),
+      },
+    ];
+  });
+}
+
+function vendorTitleRepositories(title: GedcomTitleRecord, ctx: ImportContext): ImportedSourceRepository[] {
+  if (title.repository === undefined) {
+    return [];
+  }
+  const repositoryId = ctx.repositoryIds.get(title.repository);
+  if (repositoryId === undefined) {
+    return [];
+  }
+  const callNumber = firstText(title.callNumber);
+  return [
+    {
+      id: crypto.randomUUID(),
+      repositoryId,
+      ...(callNumber !== undefined ? { callNumbers: [{ id: crypto.randomUUID(), value: callNumber }] } : {}),
+    },
+  ];
+}
+
+/**
+ * One source_repository row per repository: GEDCOM allows several
+ * SOURCE_REPOSITORY_CITATION rows for the same repository, but the Dóru link
+ * is unique per pair, so merge their call numbers.
+ */
+function mergeSourceRepositories(links: ImportedSourceRepository[]): ImportedSourceRepository[] {
+  const merged = new Map<string, ImportedSourceRepository>();
+  for (const link of links) {
+    const existing = merged.get(link.repositoryId);
+    if (existing === undefined) {
+      merged.set(link.repositoryId, { ...link, callNumbers: [...(link.callNumbers ?? [])] });
+    } else {
+      existing.callNumbers = [...(existing.callNumbers ?? []), ...(link.callNumbers ?? [])];
+    }
+  }
+  return [...merged.values()];
+}
+
+function vendorTitleAuthor(title: GedcomTitleRecord, ctx: ImportContext): string | undefined {
+  const author = firstText(title.author);
+  if (author === undefined) {
     return undefined;
   }
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
+  if (author.startsWith('@') && author.endsWith('@')) {
+    return ctx.individualNames.get(author);
+  }
+  return author;
 }
 
 function importAddress(address: AddressStructure, ctx: ImportContext): string {
@@ -502,37 +594,33 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
     if (source.xref !== undefined) {
       ctx.sourceIds.set(source.xref, id);
     }
+    const vendor = source.titlRef !== undefined ? ctx.vendorTitles.get(source.titlRef) : undefined;
+    const vendorAuthor = vendor !== undefined ? vendorTitleAuthor(vendor, ctx) : undefined;
+    // SOURCE_REPOSITORY_CITATION.NOTE is deliberately not stored; see
+    // docs/decisions.md "Repository-link notes are not stored".
+    const repositories = mergeSourceRepositories([
+      ...sourceRepositoryLinks(source.repositoryCitations, ctx),
+      ...(vendor !== undefined ? vendorTitleRepositories(vendor, ctx) : []),
+    ]);
+    const times = importedRecordTimes(source, ctx);
+    if (vendor !== undefined && source.creationDate === undefined && source.changeDate === undefined) {
+      const titleTimes = importedRecordTimes(vendor, ctx);
+      times.createdAt = titleTimes.createdAt;
+      times.updatedAt = titleTimes.updatedAt;
+    }
     const text = (source.texts ?? []).find((entry) => entry.payload !== '')?.payload;
-    const repositories = (source.repositoryCitations ?? []).flatMap((citation) => {
-      const repositoryId = ctx.repositoryIds.get(citation.repository);
-      if (repositoryId === undefined) {
-        return [];
-      }
-      return [
-        {
-          id: crypto.randomUUID(),
-          repositoryId,
-          callNumbers: (citation.callNumbers ?? []).map((callNumber) => ({
-            id: crypto.randomUUID(),
-            value: callNumber.payload,
-            ...(callNumber.medium?.payload !== undefined ? { medium: callNumber.medium.payload } : {}),
-          })),
-        },
-      ];
-    });
     ctx.repo.insertSource({
       id,
-      title: source.title,
-      abbreviation: source.abbreviation,
-      author: source.author,
-      publication: source.publication,
+      title: firstText(source.title, vendor?.payload),
+      abbreviation: firstText(source.abbreviation, vendor?.abbreviation),
+      author: firstText(source.author, vendorAuthor),
+      publication: firstText(source.publication, vendor?.publisher),
       publicationDate: source.publicationDetails?.date ? mapDate(source.publicationDetails.date) : undefined,
       publicationPlace: source.publicationDetails?.place,
       agency: source.data?.agency,
-      titleId: source.titlRef ? ctx.titleIds.get(source.titlRef) : undefined,
       text,
-      repositories,
-      ...importedRecordTimes(source, ctx),
+      ...(repositories.length > 0 ? { repositories } : {}),
+      ...times,
     });
     // SOUR.DATA.NOTE annotates the source content; Dóru keeps it as an ordinary
     // source note, together with the record-level SOUR.NOTE structures.

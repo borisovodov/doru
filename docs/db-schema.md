@@ -17,7 +17,7 @@ in its README; that guarantee does not extend to the tree database.
 
 ## At a glance
 
-- **38 tables**, **61 indexes**, and no date-delete triggers.
+- **37 tables**, **59 indexes**, and no date-delete triggers.
 - The core genealogy model is `person` → `person_name` / `fact`, with
   `family` joining people through `family_partner` and `family_child`.
 - Dates are normalized into one `date` value table; owner rows reference
@@ -68,7 +68,7 @@ in its README; that guarantee does not extend to the tree database.
 ## Record timestamps
 
 `person`, `family`, `place`, `source`, `media`, `repository`, `submitter`,
-`address`, `title`, `note`, `task`, `citation` and `media_link` carry two
+`address`, `note`, `task`, `citation` and `media_link` carry two
 Dóru-local epoch-millisecond instants. They are operational provenance, not
 genealogical dates and not a change log. Most child rows, link rows and `date`
 values have no timestamps of their own; `citation` and `media_link` are the
@@ -79,9 +79,9 @@ created in Dóru, the import instant for an unparseable GEDCOM stamp. `updated_a
 is the last edit of the aggregate's own content. Editing names, facts,
 partner/child links, files, place names or address lines moves the root's
 instant; adding or removing notes, citations, media links, task links,
-contacts or contributors does not. Deleting a place, address,
-title or repository and detaching dangling references does not move the
-consumer's instant either. A fact's own `CHAN` moves the owning person or
+contacts or contributors does not. Deleting a place, address or repository
+and detaching dangling references does not move the consumer's instant
+either. A fact's own `CHAN` moves the owning person or
 family, because facts are part of that aggregate and have no separate stamp.
 A citation edit moves only the citation's instant; adding a note to a citation
 does not. A media-link edit moves only that link's instant; primary-flag
@@ -556,32 +556,32 @@ erDiagram
     }
 ```
 
-## Sources and bibliography
+## Sources, repositories and citation links
 
-A `source` is a concrete record; a `title` is the bibliographic work behind
-it; a `repository` is the archive or institution that holds it.
-`source_repository` is the many-to-many link, and `call_number` belongs to
-that link rather than directly to either side.
+A `source` is one GEDCOM `SOURCE_RECORD`; a `repository` is one
+`REPOSITORY_RECORD` (the archive or institution that holds it).
+`source_repository` is the `SOURCE_REPOSITORY_CITATION` link, and
+`call_number` belongs to that link rather than directly to either side.
+There is no separate bibliographic-work entity: a source title is the plain
+`SOUR.TITL` text, and vendor `TITL` records are flattened into the source on
+import (see below).
 
 ```mermaid
 erDiagram
-    source }o--o| title : "title_id"
-    source ||--o{ source_repository : "archives"
+    source ||--o{ source_repository : "held at"
     repository ||--o{ source_repository : "sources"
     source_repository ||--o{ call_number : "call numbers"
     repository }o--o| address : "address_id"
-    repository |o--o{ title : "titles"
 
     source {
         TEXT id PK
-        TEXT title
+        TEXT title "SOUR.TITL text"
         TEXT abbreviation
         TEXT author
         TEXT publication
         TEXT publication_place
         TEXT publication_date_id FK "nullable, RESTRICT"
         TEXT agency
-        TEXT title_id FK "nullable, SET NULL"
         TEXT text "GEDCOM TEXT; one text only"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
@@ -600,20 +600,6 @@ erDiagram
         TEXT medium
     }
 
-    title {
-        TEXT id PK
-        TEXT name
-        TEXT author
-        TEXT publisher
-        TEXT series
-        TEXT abbreviation
-        TEXT repository_id FK "nullable, SET NULL"
-        TEXT call_number
-        INTEGER sequence
-        INTEGER created_at "epoch milliseconds"
-        INTEGER updated_at "epoch milliseconds"
-    }
-
     repository {
         TEXT id PK
         TEXT name "NOT NULL"
@@ -627,6 +613,26 @@ erDiagram
     }
 ```
 
+Mapping to GEDCOM 7:
+
+| Dóru | GEDCOM 7 |
+|---|---|
+| `source.title` | `SOUR.TITL` |
+| `source.author` | `SOUR.AUTH` |
+| `source.abbreviation` | `SOUR.ABBR` |
+| `source.publication` | `SOUR.PUBL` |
+| `source.publication_date_id` | `SOUR.PUBL.DATE` (Ancestry extension) |
+| `source.publication_place` | `SOUR.PUBL.PLAC` (Ancestry extension) |
+| `source.agency` | `SOUR.DATA.AGNC` |
+| `source.text` | the first `SOUR.TEXT` |
+| `source_repository` | `SOUR.REPO` |
+| `call_number.value` | `SOUR.REPO.CALN` |
+| `call_number.medium` | `SOUR.REPO.CALN.MEDI` |
+| `repository.name` | `REPO.NAME` |
+| `repository.address_id` | `REPO.ADDR` |
+| `contact` on a repository | `REPO.PHON`/`EMAIL`/`FAX`/`WWW` |
+| `note` on a repository | `REPO.NOTE` |
+
 `source.publication_date_id` points into the `date` table (`publication`
 role); the date value itself is not duplicated here and no other source
 date is stored. The publication date is a full `DateValue` row like any
@@ -634,9 +640,46 @@ other date: partial, qualified, ranged and non-Gregorian values are kept,
 even though the Ancestry extension documents a `DateExact`.
 `SOUR.DATA.NOTE` is imported as an ordinary source note,
 not as a separate column; on export every source note is written as a
-record-level `SOUR.NOTE`. `SOUR.DATA.EVEN` (the source coverage events) is
-parsed by `@doru/gedcom` but deliberately not imported; see
-[decisions.md](decisions.md#source-coverage-events-are-not-stored).
+record-level `SOUR.NOTE`.
+
+Deliberately not stored:
+
+- `SOUR.DATA.EVEN` (source coverage events) is parsed by `@doru/gedcom` but
+  not imported; see
+  [decisions.md](decisions.md#source-coverage-events-are-not-stored).
+- A record-level `QUAY` under `SOUR` is a vendor extension; reliability is
+  stored on the citation (`citation.quality`).
+- `SOUR.TEXT.MIME`/`LANG`, extra `TEXT` values, source identifiers and
+  `SOUR.REPO.MEDI` are not stored.
+- `SOUR.REPO.NOTE`/`SNOTE` (a note on the source→repository link) is
+  deliberately not stored. `source_repository` is not an attachment target;
+  Dóru keeps source notes and repository notes, not link notes. See
+  [decisions.md](decisions.md#repository-link-notes-are-not-stored).
+- `CALN.MEDI.PHRASE` and a nonstandard `CALN` directly under `REPO` are
+  dropped.
+
+### Vendor `TITL` records
+
+Ancestris and TMG write the bibliography as separate records
+(`0 @T1@ TITL …`) and point at them with `1 TITL @T1@`. That record is not
+part of GEDCOM 7 and Dóru has no table for it. On import the pointer is
+resolved and the record is flattened into the citing source:
+
+| Vendor `TITL` field | Source field |
+|---|---|
+| payload | `source.title`, if empty |
+| `AUTH` text | `source.author`, if empty |
+| `AUTH @I…@` | the person's display name, if empty |
+| `PUBL` | `source.publication`, if empty |
+| `ABBR` | `source.abbreviation`, if empty |
+| `REPO` | `source_repository` |
+| `CALN` | `call_number` on that link |
+| `CHAN` | fallback `created_at`/`updated_at` |
+
+The source's own field always wins; a vendor title only fills blanks.
+Vendor `SERS`, `NUMB` and TMG `PUBR`/`DATE` are dropped. A vendor `TITL`
+record has no notes or media in GEDCOM; Dóru-only title attachments from
+pre-1.0 projects are not migrated (the schema bump refuses the old file).
 
 ## Citations
 
@@ -916,11 +959,11 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, task, title |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, title |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, task, title |
+| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, repository, submitter, address, address_line, association |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository, submitter |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, repository, address, address_line, association, title |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, repository, address, address_line, association |
 | `submitter_link` | `SUBMITTER_LINK_TARGET_TYPES` | person, family |
 
 `name` refers to the `person_name` table. `family_witness` is deliberately
@@ -996,7 +1039,6 @@ References that are cleared instead of deleting the child use `SET NULL`:
 - `person.address_id`, `repository.address_id`, `submitter.address_id`
 - `fact.place_id`, `fact.address_id`
 - `family_marriage_status.place_id`
-- `source.title_id`, `title.repository_id`
 
 `date` rows are referenced by owner rows through forward foreign keys and
 are not cleaned up by triggers. The repositories create dates before the
@@ -1006,7 +1048,7 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 61 regular indexes:
+The schema has 59 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `name_part`, `family_partner`, `family_child`, `fact_*`, `place_*`,
@@ -1024,7 +1066,7 @@ The schema has 61 regular indexes:
 
 ## UI mapping
 
-The workbench opens dedicated entity tabs for ten roots. Everything else is
+The workbench opens dedicated entity tabs for nine roots. Everything else is
 edited inside a parent card or through an attachment section.
 
 | Tab prefix | Main tables |
@@ -1033,12 +1075,11 @@ edited inside a parent card or through an attachment section.
 | `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `family_witness`, `fact` |
 | `source:` | `source`, `source_repository`, `call_number`, `citation` |
 | `place:` | `place`, `place_name`, `place_hierarchy`, `place_postal_code` |
-| `repository:` | `repository`, `address`, `source_repository`, `title` |
+| `repository:` | `repository`, `address`, `source_repository` |
 | `submitter:` | `submitter`, `submitter_language`, `submitter_link` |
 | `address:` | `address`, `address_line` |
 | `task:` | `task`, `task_link` |
 | `media:` | `media`, `media_link` |
-| `title:` | `title` |
 
 The compact list card is `EntityCard`; the shared editor header is
 `EntityViewCard`; the canvas has its own `PersonCardView`. `Note`,
@@ -1084,5 +1125,9 @@ When adding a table or column, keep the following checklist:
 - There is no HEAD/header table. GEDCOM metadata is not persisted.
 - There is no search index or FTS table; search is in memory.
 - `family_witness` is intentionally not an attachment target.
+- `source_repository` is intentionally not an attachment target; link-level
+  `SOUR.REPO.NOTE`/`SNOTE` is dropped (see decisions.md).
+- Vendor `TITL` records are flattened into `source`; their `SERS`, `NUMB`
+  and TMG `PUBR`/`DATE` are dropped.
 - UI presentation (colors, card layout, ordering in the sidebar) is not part
   of the database schema.

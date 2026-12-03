@@ -166,20 +166,9 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
   repo.insertFact({ id: 'FAM1', familyId: 'F1', tag: 'FACT', type: 'story', value: 'Met at the factory' });
   repo.insertFact({ id: 'FAM2', familyId: 'F1', tag: 'DIV', negation: true });
 
-  // Sources, repositories, submitters, titles.
+  // Sources, repositories, submitters.
   repo.insertRepository({ id: 'RP1', name: 'State Archive', addressId: 'AD1' });
   repo.insertSubmitter({ id: 'SU1', name: 'Ivan Petrov', addressId: 'AD1', languages: ['ru', 'en'] });
-  repo.insertTitle({
-    id: 'TL1',
-    name: 'The Parish Registers',
-    author: 'A. Author',
-    publisher: 'Press House',
-    series: 'Records',
-    abbreviation: 'TPR',
-    repositoryId: 'RP1',
-    callNumber: 'VII-12',
-    sequence: 3,
-  });
   repo.insertSource({
     id: 'S1',
     title: 'Parish register',
@@ -189,7 +178,6 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     publicationDate: { kind: 'exact', component: { year: 1920 } },
     publicationPlace: 'Moscow',
     agency: 'state',
-    titleId: 'TL1',
     text: 'A note about the source',
     repositories: [{ id: 'SR1', repositoryId: 'RP1', callNumbers: [{ id: 'SC1', value: 'VII-12', medium: 'book' }] }],
   });

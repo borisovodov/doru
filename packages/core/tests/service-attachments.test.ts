@@ -800,7 +800,7 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('restores address and title references without overwriting later edits', () => {
+  it('restores address references without overwriting later edits', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson({ id: 'P1', names: [{ id: 'N1', given: 'Ada' }], sex: 'U', facts: [] });
@@ -816,15 +816,6 @@ describe('TreeService attachments', () => {
       service.undo();
       expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
       expect(fixture.repo.getPerson('P1')?.names[0]?.id).toBe('N2');
-
-      service.addRepository(repository());
-      service.addTitle({ id: 'TT1', name: 'Old title', repositoryId: 'RP1' });
-      service.deleteRepository(fixture.repo.getRepository('RP1')!);
-
-      fixture.repo.updateTitle({ ...fixture.repo.listTitles()[0]!, name: 'Edited title' });
-      service.undo();
-
-      expect(fixture.repo.listTitles()[0]).toMatchObject({ name: 'Edited title', repositoryId: 'RP1' });
     } finally {
       cleanupRepo(fixture);
     }
@@ -896,13 +887,12 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('restores repository, submitter and title consumers on undo', () => {
+  it('restores repository and submitter consumers on undo', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addRepository(repository());
       service.addSubmitter(submitter());
-      service.addTitle({ id: 'TL1', name: 'The Parish Registers' });
       service.addSource(
         source({
           repositories: [
@@ -912,7 +902,6 @@ describe('TreeService attachments', () => {
               callNumbers: [{ id: 'CN1', value: 'F.12', medium: 'film' }],
             },
           ],
-          titleId: 'TL1',
         }),
       );
       service.addSubmitterLink('SU1', 'person', 'P1');
@@ -934,11 +923,6 @@ describe('TreeService attachments', () => {
       expect(fixture.repo.listSubmitterLinksFor('person', 'P1')).toEqual([
         expect.objectContaining({ submitterId: 'SU1', targetType: 'person', targetId: 'P1' }),
       ]);
-
-      service.deleteTitle({ id: 'TL1', name: 'The Parish Registers' });
-      expect(fixture.repo.getSource('S1')?.titleId).toBeUndefined();
-      service.undo();
-      expect(fixture.repo.getSource('S1')?.titleId).toBe('TL1');
     } finally {
       cleanupRepo(fixture);
     }
