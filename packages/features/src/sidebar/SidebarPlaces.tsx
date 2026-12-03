@@ -13,26 +13,34 @@ export function SidebarPlaces({
   places,
   onOpenPlace,
   selectedId,
+  photos,
 }: {
   places: PlaceRecord[];
   onOpenPlace: (placeId: string) => void;
   selectedId?: string | undefined;
+  photos?: ReadonlyMap<string, string> | undefined;
 }) {
   return (
     <SideBarList>
-      {places.map((place) => (
-        <li key={place.id}>
-          <EntityRow
-            selected={place.id === selectedId}
-            icon={<MapPin size={15} aria-hidden="true" />}
-            title={placeName(place)}
-            meta={
-              place.latitude !== undefined && place.longitude !== undefined ? nls.t('features.sidebar.geocoded') : null
-            }
-            onClick={() => onOpenPlace(place.id)}
-          />
-        </li>
-      ))}
+      {places.map((place) => {
+        const photo = photos?.get(place.id);
+        return (
+          <li key={place.id}>
+            <EntityRow
+              selected={place.id === selectedId}
+              icon={<MapPin size={15} aria-hidden="true" />}
+              {...(photo !== undefined ? { thumbnail: { src: photo, alt: '' } } : {})}
+              title={placeName(place)}
+              meta={
+                place.latitude !== undefined && place.longitude !== undefined
+                  ? nls.t('features.sidebar.geocoded')
+                  : null
+              }
+              onClick={() => onOpenPlace(place.id)}
+            />
+          </li>
+        );
+      })}
     </SideBarList>
   );
 }

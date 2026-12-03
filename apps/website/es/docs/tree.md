@@ -1,5 +1,5 @@
 ---
-source-hash: 7687863e47b7
+source-hash: b508b8e88ef4
 ---
 
 # Trabajar con el árbol
@@ -58,11 +58,7 @@ familia es un clic.
 
 ## Direcciones
 
-La vista **Fuentes** tiene una sección **Direcciones**. Úsala para crear, editar y
-eliminar direcciones independientes. Las direcciones usadas por hechos,
-repositorios o remitentes muestran su número de usos; eliminar una la desvincula
-de esos registros. El selector de dirección de un hecho también tiene las acciones
-**Nueva dirección** y **Editar dirección** para editar una dirección en el sitio.
+Cada persona, hecho, repositorio y remitente tiene una dirección privada. Edítala en la sección Dirección de ese registro; las notas, fuentes, medios y tareas de la dirección permanecen allí. Ya no hay una lista ni una pestaña de direcciones separada.
 
 ## Tareas
 

@@ -9,31 +9,37 @@ export interface PersonListProps {
   onOpen: (personId: string) => void;
   /** The person whose tab is active, highlighted as the current row. */
   selectedId?: string | undefined;
+  /** Person id → primary media URL, when the person has a portrait. */
+  photos?: ReadonlyMap<string, string> | undefined;
 }
 
 /** The People sidebar list. Rows are real buttons with the shared card shell. */
-export function PersonList({ persons, onOpen, selectedId }: PersonListProps) {
+export function PersonList({ persons, onOpen, selectedId, photos }: PersonListProps) {
   return (
     <SideBarList>
-      {persons.map((person) => (
-        <li key={person.id}>
-          <EntityRow
-            selected={person.id === selectedId}
-            iconVariant="plain"
-            icon={
-              <Avatar
-                initials={initials(person)}
-                tone={person.sex === 'M' ? 'male' : person.sex === 'F' ? 'female' : 'neutral'}
-                size="md"
-                shape="circle"
-              />
-            }
-            title={displayName(person)}
-            subtitle={lifeSpan(person) !== '' ? lifeSpan(person) : null}
-            onClick={() => onOpen(person.id)}
-          />
-        </li>
-      ))}
+      {persons.map((person) => {
+        const photo = photos?.get(person.id);
+        return (
+          <li key={person.id}>
+            <EntityRow
+              selected={person.id === selectedId}
+              iconVariant="plain"
+              icon={
+                <Avatar
+                  initials={initials(person)}
+                  tone={person.sex === 'M' ? 'male' : person.sex === 'F' ? 'female' : 'neutral'}
+                  size="md"
+                  shape="circle"
+                  {...(photo !== undefined ? { src: photo } : {})}
+                />
+              }
+              title={displayName(person)}
+              subtitle={lifeSpan(person) !== '' ? lifeSpan(person) : null}
+              onClick={() => onOpen(person.id)}
+            />
+          </li>
+        );
+      })}
     </SideBarList>
   );
 }

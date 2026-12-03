@@ -55,11 +55,7 @@ Removing a person from a family or deleting a family is one click.
 
 ## Addresses
 
-The **Sources** view has an **Addresses** section. Use it to create, edit and
-delete standalone addresses. Addresses used by facts, repositories or
-submitters show their usage count; deleting one detaches it from those
-records. A fact's address picker also has **New address** and **Edit address**
-actions for editing an address in place.
+Each person, fact, repository and submitter has one private address. Edit it in the address section of that record; notes, sources, media and tasks attached to the address stay there too. There is no separate address list or tab.
 
 ## Tasks
 

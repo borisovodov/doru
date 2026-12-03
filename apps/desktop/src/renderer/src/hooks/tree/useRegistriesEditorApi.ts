@@ -27,6 +27,11 @@ export function useRegistriesEditorApi(
         await window.doru.deleteRepository(projectPath, repository);
         await refreshTree();
       },
+      updateSource: async (before, after) => {
+        if (!projectPath) return;
+        await window.doru.updateSource(projectPath, before, after);
+        await refreshTree();
+      },
       getSubmitters: () => (projectPath ? window.doru.getSubmitters(projectPath) : Promise.resolve([])),
       addSubmitter: async (submitter) => {
         if (!projectPath) return;

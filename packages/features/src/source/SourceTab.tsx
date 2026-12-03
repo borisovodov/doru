@@ -350,6 +350,10 @@ function SourceTabBody({
         onAddRepository={async (repository) => {
           await api.addRepository(repository);
           setRepositories(await api.getRepositories());
+          setDraft({ ...draftRef.current, repositoryId: repository.id });
+          if (!isNew) {
+            void save().catch(() => undefined);
+          }
         }}
         onSave={() => void save().catch(() => undefined)}
       />

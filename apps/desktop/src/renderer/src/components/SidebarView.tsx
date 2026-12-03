@@ -15,9 +15,8 @@ import type {
   SubmitterRecord,
   TaskRecord,
 } from '@doru/core';
-import { MediaAddControl, PersonList, TasksView } from '@doru/ui/domain';
+import { MediaAddControl, PersonList, TasksView, photosFor, type TargetPhotos } from '@doru/ui/domain';
 import {
-  AddressList,
   RepositoryList,
   SidebarFamilies,
   SidebarMedia,
@@ -50,6 +49,7 @@ export function SidebarView({
   addresses,
   tasks,
   associations,
+  targetPhotos,
   onOpenPerson,
   onOpenMedia,
   onOpenFamily,
@@ -57,7 +57,6 @@ export function SidebarView({
   onOpenPlace,
   onOpenRepository,
   onOpenSubmitter,
-  onOpenAddress,
   onNewPerson,
   onNewPlace,
   onNewMedia,
@@ -65,7 +64,6 @@ export function SidebarView({
   onNewSource,
   onNewRepository,
   onNewSubmitter,
-  onNewAddress,
   onOpenTask,
   onNewTask,
 }: {
@@ -88,6 +86,8 @@ export function SidebarView({
   addresses: AddressRecord[];
   tasks: TaskRecord[];
   associations: AssociationRecord[];
+  /** Primary media URLs grouped by target type. */
+  targetPhotos: TargetPhotos;
   onOpenPerson: (personId: string) => void;
   onOpenMedia: (mediaId: string) => void;
   onOpenFamily: (familyId: string) => void;
@@ -95,7 +95,6 @@ export function SidebarView({
   onOpenPlace: (placeId: string) => void;
   onOpenRepository: (repositoryId: string) => void;
   onOpenSubmitter: (submitterId: string) => void;
-  onOpenAddress: (addressId: string) => void;
   onNewPerson: () => void;
   onNewPlace: () => void;
   onNewMedia: () => void;
@@ -103,7 +102,6 @@ export function SidebarView({
   onNewSource: () => void;
   onNewRepository: () => void;
   onNewSubmitter: () => void;
-  onNewAddress: () => void;
   onOpenTask: (taskId: string) => void;
   onNewTask: () => void;
 }) {
@@ -130,6 +128,7 @@ export function SidebarView({
                 persons={persons.slice(0, PEOPLE_LIST_LIMIT)}
                 onOpen={onOpenPerson}
                 selectedId={selectedId('person')}
+                photos={photosFor(targetPhotos, 'person')}
               />
               {persons.length > PEOPLE_LIST_LIMIT && (
                 <p className="side-bar-note">{nls.t('tree.people.listLimit', PEOPLE_LIST_LIMIT, persons.length)}</p>
@@ -150,6 +149,7 @@ export function SidebarView({
               facts={facts}
               onOpenFamily={onOpenFamily}
               selectedId={selectedId('family')}
+              photos={photosFor(targetPhotos, 'family')}
             />
           )}
         </SideBarLayout>
@@ -163,7 +163,12 @@ export function SidebarView({
           {places.length === 0 ? (
             <SideBarEmpty>{nls.t('features.places.placeholder')}</SideBarEmpty>
           ) : (
-            <SidebarPlaces places={places} onOpenPlace={onOpenPlace} selectedId={selectedId('place')} />
+            <SidebarPlaces
+              places={places}
+              onOpenPlace={onOpenPlace}
+              selectedId={selectedId('place')}
+              photos={photosFor(targetPhotos, 'place')}
+            />
           )}
         </SideBarLayout>
       );
@@ -204,15 +209,13 @@ export function SidebarView({
           citations={citations}
           repositories={repositories}
           submitters={submitters}
-          addresses={addresses}
+          targetPhotos={targetPhotos}
           onOpenSource={onOpenSource}
           onOpenRepository={onOpenRepository}
           onOpenSubmitter={onOpenSubmitter}
-          onOpenAddress={onOpenAddress}
           onNewSource={onNewSource}
           onNewRepository={onNewRepository}
           onNewSubmitter={onNewSubmitter}
-          onNewAddress={onNewAddress}
         />
       );
     case 'tasks':
@@ -223,6 +226,7 @@ export function SidebarView({
         >
           <TasksView
             tasks={tasks}
+            photos={photosFor(targetPhotos, 'task')}
             persons={persons}
             families={families}
             sources={sources}
@@ -235,14 +239,6 @@ export function SidebarView({
             addresses={addresses}
             associations={associations}
             onOpenTask={onOpenTask}
-            onOpenPerson={onOpenPerson}
-            onOpenFamily={onOpenFamily}
-            onOpenSource={onOpenSource}
-            onOpenPlace={onOpenPlace}
-            onOpenRepository={onOpenRepository}
-            onOpenSubmitter={onOpenSubmitter}
-            onOpenAddress={onOpenAddress}
-            onOpenMedia={onOpenMedia}
             selectedId={selectedId('task')}
           />
         </SideBarLayout>
@@ -291,15 +287,13 @@ function SourcesSidebar({
   citations,
   repositories,
   submitters,
-  addresses,
+  targetPhotos,
   onOpenSource,
   onOpenRepository,
   onOpenSubmitter,
-  onOpenAddress,
   onNewSource,
   onNewRepository,
   onNewSubmitter,
-  onNewAddress,
 }: {
   canCreate: boolean;
   selectedId: (kind: EntityTabKind) => string | undefined;
@@ -307,17 +301,15 @@ function SourcesSidebar({
   citations: CitationRecord[];
   repositories: RepositoryRecord[];
   submitters: SubmitterRecord[];
-  addresses: AddressRecord[];
+  targetPhotos: TargetPhotos;
   onOpenSource: (sourceId: string) => void;
   onOpenRepository: (repositoryId: string) => void;
   onOpenSubmitter: (submitterId: string) => void;
-  onOpenAddress: (addressId: string) => void;
   onNewSource: () => void;
   onNewRepository: () => void;
   onNewSubmitter: () => void;
-  onNewAddress: () => void;
 }) {
-  const [segment, setSegment] = useState<'sources' | 'repositories' | 'submitters' | 'addresses'>('sources');
+  const [segment, setSegment] = useState<'sources' | 'repositories' | 'submitters'>('sources');
 
   const panels = {
     sources: {
@@ -333,6 +325,7 @@ function SourcesSidebar({
             citations={citations}
             onOpenSource={onOpenSource}
             selectedId={selectedId('source')}
+            photos={photosFor(targetPhotos, 'source')}
           />
         ),
     },
@@ -345,6 +338,7 @@ function SourcesSidebar({
           repositories={repositories}
           onOpenRepository={onOpenRepository}
           selectedId={selectedId('repository')}
+          photos={photosFor(targetPhotos, 'repository')}
         />
       ),
     },
@@ -353,14 +347,13 @@ function SourcesSidebar({
       onAdd: onNewSubmitter,
       focusable: submitters.length > 0,
       content: (
-        <SubmitterList submitters={submitters} onOpenSubmitter={onOpenSubmitter} selectedId={selectedId('submitter')} />
+        <SubmitterList
+          submitters={submitters}
+          onOpenSubmitter={onOpenSubmitter}
+          selectedId={selectedId('submitter')}
+          photos={photosFor(targetPhotos, 'submitter')}
+        />
       ),
-    },
-    addresses: {
-      addLabel: nls.t('features.tree.address.newAddress'),
-      onAdd: onNewAddress,
-      focusable: addresses.length > 0,
-      content: <AddressList addresses={addresses} onOpenAddress={onOpenAddress} selectedId={selectedId('address')} />,
     },
   } as const;
   const current = panels[segment];
@@ -368,7 +361,6 @@ function SourcesSidebar({
     { value: 'sources', label: nls.t('workbench.activityBar.sources') },
     { value: 'repositories', label: nls.t('workbench.activityBar.repositories') },
     { value: 'submitters', label: nls.t('workbench.activityBar.submitters') },
-    { value: 'addresses', label: nls.t('workbench.activityBar.addresses') },
   ] as const;
   const tabPrefix = 'sources-tab';
   const panelId = 'sources-panel';

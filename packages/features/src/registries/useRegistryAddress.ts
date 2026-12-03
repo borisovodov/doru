@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AddressRecord } from '@doru/core';
-import type { RegistriesEditorApi } from '../person/types';
 import {
   addressDraftEmpty,
+  addressDraftMatches,
   addressDraftToRecord,
   addressToDraft,
   emptyAddressDraft,
   type AddressDraft,
 } from '@doru/ui/domain';
+
+/** The address operations shared by the owner editors. */
+export interface RegistryAddressApi {
+  getAddress(id: string): Promise<AddressRecord | undefined>;
+  addAddress(address: AddressRecord): Promise<unknown>;
+  updateAddress(before: AddressRecord, after: AddressRecord): Promise<unknown>;
+  deleteAddress(address: AddressRecord): Promise<unknown>;
+}
 
 /** An empty address draft whose first line carries the tab's default title. */
 function emptyAddressDraftWithLine(line: string): AddressDraft {
@@ -19,14 +27,12 @@ function emptyAddressDraftWithLine(line: string): AddressDraft {
 }
 
 /**
- * The address sub-form state shared by the repository and submitter tabs.
- *
- * A linked address (`addressId` set) is read-only in these editors and is
- * loaded for the summary; a new address keeps its editable draft. Unlinking
- * only clears the draft/link — the AddressRecord itself is never deleted
- * here, because it may be shared with other records.
+ * The private address sub-form state shared by the owner editors. An
+ * `addressId` loads the owner's only address into an editable draft; an empty
+ * draft removes the stored record. Addresses are never shared between
+ * owners, so there is no picker and no unlink-only state.
  */
-export function useRegistryAddress(api: RegistriesEditorApi, addressId: string | undefined, defaultLine = '') {
+export function useRegistryAddress(api: RegistryAddressApi, addressId: string | undefined, defaultLine = '') {
   const defaultLineRef = useRef(defaultLine);
   const [address, setAddress] = useState<AddressDraft>(() => emptyAddressDraftWithLine(defaultLineRef.current));
   const [addressLoaded, setAddressLoaded] = useState(false);
@@ -86,17 +92,22 @@ export function useRegistryAddress(api: RegistriesEditorApi, addressId: string |
       return addressId;
     }
     if (addressDraftEmpty(address)) {
+      if (addressBefore !== undefined) {
+        try {
+          await api.deleteAddress(addressBefore);
+        } catch (error) {
+          setAddressSaveFailed(true);
+          throw error;
+        }
+      }
       setAddressBefore(undefined);
-      // The stored row still exists; drop every identity so a later save
-      // inserts a fresh address instead of colliding with it.
-      setAddress((current) => ({
-        ...current,
-        id: undefined,
-        lines: current.lines.map((line) => ({ ...line, id: undefined })),
-      }));
+      setAddress(emptyAddressDraftWithLine(defaultLineRef.current));
       return undefined;
     }
     const submitted = address;
+    if (addressBefore !== undefined && addressDraftMatches(submitted, addressBefore)) {
+      return addressBefore.id;
+    }
     const record = addressDraftToRecord(submitted);
     if (addressBefore) {
       try {
@@ -160,11 +171,21 @@ export function useRegistryAddress(api: RegistriesEditorApi, addressId: string |
     return record.id;
   };
 
-  /** Clears the local draft after the owner drops its address link. */
-  const unlinkAddress = () => {
-    setAddress(emptyAddressDraftWithLine(defaultLineRef.current));
+  /** Deletes the stored address and resets the editor to an empty draft. */
+  const deleteAddress = async (): Promise<void> => {
+    if (addressBefore === undefined) {
+      return;
+    }
+    try {
+      await api.deleteAddress(addressBefore);
+    } catch (error) {
+      setAddressSaveFailed(true);
+      throw error;
+    }
     setAddressBefore(undefined);
+    setAddress(emptyAddressDraftWithLine(defaultLineRef.current));
     setAddressLoaded(true);
+    setAddressSaveFailed(false);
   };
 
   const clearAddressSaveFailure = () => setAddressSaveFailed(false);
@@ -178,7 +199,7 @@ export function useRegistryAddress(api: RegistriesEditorApi, addressId: string |
     addressSaveFailed,
     retryLoad,
     saveAddress,
-    unlinkAddress,
+    deleteAddress,
     clearAddressSaveFailure,
   };
 }

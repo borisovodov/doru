@@ -48,7 +48,6 @@ describe('SubmitterTab', () => {
       <SubmitterTab
         entityId="SU1"
         submitters={[{ id: 'SU1', name: 'Ivan Petrov' }]}
-        addresses={[]}
         api={apiStub()}
         sources={[]}
         media={[]}
@@ -57,7 +56,6 @@ describe('SubmitterTab', () => {
         targetData={targetData}
         onOpenSource={vi.fn()}
         onOpenMedia={vi.fn()}
-        onOpenAddress={vi.fn()}
         onOpenTarget={vi.fn()}
         onClose={vi.fn()}
         onCreated={vi.fn()}

@@ -1,5 +1,5 @@
 ---
-source-hash: 7687863e47b7
+source-hash: b508b8e88ef4
 ---
 
 # A családfa használata
@@ -39,7 +39,7 @@ A teljes személyszerkesztőben adjon hozzá szülőket, partnert vagy gyermekek
 
 ## Címek
 
-A **Források** nézetben van egy **Címek** szakasz. Itt önálló címeket hozhat létre, szerkeszthet és törölhet. A tények, levéltárak vagy beküldők által használt címek mutatják a használati számukat; egy törlése leválasztja azokról a rekordokról. Egy tény címválasztójában **Új cím** és **Cím szerkesztése** műveletek is vannak a cím helyben történő szerkesztéséhez.
+Minden személynek, eseménynek, gyűjteménynek és beküldőnek egy privát címe van. A rekord Cím szakaszában szerkeszthető; a címhez tartozó jegyzetek, források, médiák és feladatok ott maradnak. Külön címlista vagy lap már nincs.
 
 ## Feladatok
 

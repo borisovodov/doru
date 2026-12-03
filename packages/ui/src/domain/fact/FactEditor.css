@@ -79,3 +79,9 @@
   align-items: center;
   gap: var(--doru-space-4);
 }
+
+.fact-address-summary {
+  margin: 0;
+  color: var(--doru-fg-muted);
+  white-space: pre-wrap;
+}

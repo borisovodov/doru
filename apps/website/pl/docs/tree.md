@@ -1,5 +1,5 @@
 ---
-source-hash: 7687863e47b7
+source-hash: b508b8e88ef4
 ---
 
 # Praca z drzewem
@@ -56,11 +56,7 @@ osoby z rodziny albo usunięcie rodziny to jedno kliknięcie.
 
 ## Adresy
 
-Widok **Źródła** ma sekcję **Adresy**. Użyj jej do tworzenia, edytowania i
-usuwania samodzielnych adresów. Adresy używane przez wydarzenia, repozytoria
-lub nadawców pokazują liczbę użyć; usunięcie adresu odłącza go od tych
-rekordów. Selektor adresu wydarzenia ma też akcje **Nowy adres** i **Edytuj
-adres** do edycji adresu na miejscu.
+Każda osoba, fakt, repozytorium i zgłaszający ma jeden prywatny adres. Edytuj go w sekcji Adres rekordu; notatki, źródła, media i zadania adresu pozostają tam. Nie ma już osobnej listy ani karty adresów.
 
 ## Zadania
 

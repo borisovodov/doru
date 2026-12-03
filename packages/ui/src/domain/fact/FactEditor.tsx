@@ -60,6 +60,9 @@ export function FactEditor({
   attachments,
   onAddAddress,
   onUpdateAddress,
+  onDeleteAddress,
+  renderAddressAttachments,
+  renderAddressLineAttachments,
   onSave,
   onCancel,
   onDelete,
@@ -72,6 +75,9 @@ export function FactEditor({
   attachments?: ReactNode;
   onAddAddress?: ((address: AddressRecord) => Promise<AddressRecord>) | undefined;
   onUpdateAddress?: ((before: AddressRecord, after: AddressRecord) => Promise<AddressRecord>) | undefined;
+  onDeleteAddress?: ((address: AddressRecord) => Promise<void>) | undefined;
+  renderAddressAttachments?: ((addressId: string) => ReactNode) | undefined;
+  renderAddressLineAttachments?: ((lineId: string) => ReactNode) | undefined;
   onSave: (fact: FactRecord) => Promise<void>;
   onCancel: () => void;
   onDelete: (fact: FactRecord) => Promise<void>;
@@ -79,6 +85,8 @@ export function FactEditor({
   const [draft, setDraft] = useState<FactDraft>(() => factToDraft(fact));
   const [addressDraft, setAddressDraft] = useState<AddressDraft | undefined>(undefined);
   const [saving, setSaving] = useState(false);
+  const linkedAddress =
+    draft.addressId === undefined ? undefined : addresses.find((address) => address.id === draft.addressId);
 
   const set = (patch: Partial<FactDraft>) => setDraft((current) => ({ ...current, ...patch }));
 
@@ -292,20 +300,11 @@ export function FactEditor({
           set({ place: value, placeId, placeIdTouched: placeIdSelected })
         }
       />
-      <label className="fact-field">
-        {nls.t('features.tree.fact.addressLink')}
-        <Select
-          value={draft.addressId ?? ''}
-          onChange={(event) => set({ addressId: event.target.value === '' ? undefined : event.target.value })}
-        >
-          <option value="">{nls.t('features.tree.fact.addressLink.none')}</option>
-          {addresses.map((address) => (
-            <option key={address.id} value={address.id}>
-              {formatAddress(address)}
-            </option>
-          ))}
-        </Select>
-      </label>
+      <Field label={nls.t('features.tree.fact.addressLink')}>
+        <p className="fact-address-summary">
+          {linkedAddress === undefined ? nls.t('features.tree.fact.addressLink.none') : formatAddress(linkedAddress)}
+        </p>
+      </Field>
       {(onAddAddress !== undefined || onUpdateAddress !== undefined) && (
         <div className="fact-editor-row">
           <Button size="sm" variant="secondary" onClick={() => setAddressDraft(emptyAddressDraft())}>
@@ -329,7 +328,12 @@ export function FactEditor({
       )}
       {addressDraft !== undefined && (
         <div className="fact-subsection">
-          <AddressFields address={addressDraft} onChange={setAddressDraft} />
+          <AddressFields
+            address={addressDraft}
+            onChange={setAddressDraft}
+            renderAttachments={renderAddressLineAttachments}
+          />
+          {addressDraft.id !== undefined && renderAddressAttachments?.(addressDraft.id)}
           <div className="fact-editor-row">
             <Button size="sm" variant="primary" onClick={() => void saveAddressDraft()}>
               {nls.t('features.tree.save')}
@@ -337,6 +341,25 @@ export function FactEditor({
             <Button size="sm" variant="secondary" onClick={() => setAddressDraft(undefined)}>
               {nls.t('features.tree.fact.cancel')}
             </Button>
+            {addressDraft.id !== undefined &&
+              onDeleteAddress !== undefined &&
+              linkedAddress !== undefined &&
+              addressDraft.id === linkedAddress.id && (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    void onDeleteAddress(linkedAddress)
+                      .then(() => {
+                        setAddressDraft(undefined);
+                        setDraft((current) => ({ ...current, addressId: undefined }));
+                      })
+                      .catch(() => undefined);
+                  }}
+                >
+                  {nls.t('features.tree.address.delete')}
+                </Button>
+              )}
           </div>
         </div>
       )}

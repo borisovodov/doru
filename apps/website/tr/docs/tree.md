@@ -1,5 +1,5 @@
 ---
-source-hash: 7687863e47b7
+source-hash: b508b8e88ef4
 ---
 
 # Ağaçla çalışma
@@ -39,7 +39,7 @@ Tam kişi düzenleyicisinde ebeveyn, partner veya çocuk ekleyin. Mevcut bir ki�
 
 ## Adresler
 
-**Kaynaklar** görünümünde bir **Adresler** bölümü vardır. Bağımsız adresleri oluşturmak, düzenlemek ve silmek için kullanın. Olgular, depolar veya gönderenler tarafından kullanılan adresler kullanım sayılarını gösterir; birini silmek onu bu kayıtlardan ayırır. Bir olgunun adres seçicisinde ayrıca adresi yerinde düzenlemek için **Yeni adres** ve **Adresi düzenle** eylemleri vardır.
+Her kişi, olay, arşiv ve gönderenin tek bir özel adresi vardır. Kaydın Adres bölümünde düzenleyin; adrese bağlı notlar, kaynaklar, medya ve görevler orada kalır. Ayrı bir adres listesi veya sekmesi artık yok.
 
 ## Görevler
 

@@ -12,11 +12,13 @@ export function SidebarSources({
   citations,
   onOpenSource,
   selectedId,
+  photos,
 }: {
   sources: SourceRecord[];
   citations: CitationRecord[];
   onOpenSource: (sourceId: string) => void;
   selectedId?: string | undefined;
+  photos?: ReadonlyMap<string, string> | undefined;
 }) {
   const counts = useMemo(() => {
     const bySource = new Map<string, number>();
@@ -33,11 +35,13 @@ export function SidebarSources({
           (part): part is string => part !== undefined && part !== '',
         );
         const count = counts.get(source.id) ?? 0;
+        const photo = photos?.get(source.id);
         return (
           <li key={source.id}>
             <EntityRow
               selected={source.id === selectedId}
               icon={<BookOpenText size={15} aria-hidden="true" />}
+              {...(photo !== undefined ? { thumbnail: { src: photo, alt: '' } } : {})}
               title={source.title}
               subtitle={details.length > 0 ? details.join(' · ') : null}
               meta={count > 0 ? count : null}

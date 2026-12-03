@@ -1,5 +1,5 @@
 ---
-source-hash: 7687863e47b7
+source-hash: b508b8e88ef4
 ---
 
 # Travailler avec l'arbre
@@ -58,12 +58,7 @@ famille se fait en un clic.
 
 ## Adresses
 
-La vue **Sources** comporte une section **Adresses**. Utilisez-la pour créer,
-modifier et supprimer des adresses autonomes. Les adresses utilisées par des
-faits, des dépôts ou des soumetteurs affichent leur nombre d'utilisations ; en
-supprimer une la détache de ces enregistrements. Le sélecteur d'adresse d'un fait
-propose aussi les actions **Nouvelle adresse** et **Modifier l'adresse** pour
-modifier une adresse sur place.
+Chaque personne, fait, dépôt et déclarant possède une adresse privée. Modifiez-la dans la section Adresse de la fiche ; les notes, sources, médias et tâches liés à l’adresse y restent. Il n’y a plus de liste ni d’onglet Adresses séparé.
 
 ## Tâches
 

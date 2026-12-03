@@ -6,7 +6,16 @@ import { nls } from '../nls';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { Button, DangerZone, InlineError, useAutoSaveOnBlur } from '@doru/ui';
-import { draftToRecord, newPersonDraft, personDraftMatches, personToDraft, type PersonDraft } from '@doru/ui/domain';
+import {
+  addressDraftEmpty,
+  addressDraftMatches,
+  draftToRecord,
+  newPersonDraft,
+  personDraftMatches,
+  personToDraft,
+  type PersonDraft,
+} from '@doru/ui/domain';
+import { useRegistryAddress } from '../registries/useRegistryAddress';
 
 const sameDraftValue = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 
@@ -125,6 +134,7 @@ function PersonTabBody({
   const submittedBaselineRef = useRef<PersonDraft | undefined>(undefined);
   const submittedRecordRef = useRef<PersonRecord | undefined>(undefined);
   const submissionTokenRef = useRef<object | undefined>(undefined);
+  const addressEditor = useRegistryAddress(api, record?.addressId);
 
   // Reset the draft only when it still equals the previously stored person
   // (no unsaved edits); unrelated tree reloads (a fact added elsewhere)
@@ -180,7 +190,8 @@ function PersonTabBody({
     try {
       const committedAtStart = committedRef.current;
       const before = committedAtStart ?? persons.find((entry) => entry.id === draft.id);
-      const next = draftToRecord(draft, before);
+      const addressId = await addressEditor.saveAddress();
+      const next = draftToRecord({ ...draft, addressId, addressTouched: true }, before);
       if (before === undefined) {
         await api.addPerson(next);
         setCreated(true);
@@ -226,6 +237,7 @@ function PersonTabBody({
         }
         throw error;
       }
+      addressEditor.clearAddressSaveFailure();
       const persisted = personToDraft(next);
       setDraft((current) => {
         const patch: Partial<PersonDraft> = {};
@@ -266,7 +278,11 @@ function PersonTabBody({
     enabled: !isNew,
     isDirty: () => {
       const persisted = committedRef.current ?? persons.find((entry) => entry.id === draft.id);
-      return persisted !== undefined && !personDraftMatches(draft, persisted);
+      const addressDirty =
+        addressEditor.addressBefore !== undefined
+          ? !addressDraftMatches(addressEditor.address, addressEditor.addressBefore)
+          : !addressDraftEmpty(addressEditor.address);
+      return (persisted !== undefined && !personDraftMatches(draft, persisted)) || addressDirty;
     },
     save,
   });
@@ -297,6 +313,21 @@ function PersonTabBody({
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
+      address={addressEditor.address}
+      addressBefore={addressEditor.addressBefore}
+      addressSaveFailed={addressEditor.addressSaveFailed}
+      addressLoadFailed={addressEditor.addressLoadFailed}
+      onRetryAddressLoad={addressEditor.retryLoad}
+      onAddressChange={(next) => {
+        setSaveError(false);
+        addressEditor.setAddress(next);
+      }}
+      onDeleteAddress={() => {
+        void addressEditor
+          .deleteAddress()
+          .then(() => setDraft((current) => ({ ...current, addressId: undefined, addressTouched: true })))
+          .catch(() => undefined);
+      }}
       notice={
         <>
           <AutoSaveError failed={autoSave.failed} retryDisabled={autoSave.pendingDelete} onRetry={autoSave.retry} />

@@ -15,6 +15,7 @@ const data: TargetData = {
         },
       ],
       sex: 'M',
+      addressId: 'A1',
       facts: [],
     },
   ],
@@ -107,9 +108,13 @@ describe('resolveTargetRecord', () => {
       targetType: 'place',
       targetId: 'PL1',
     });
+    expect(resolveTargetRecord({ targetType: 'address', targetId: 'A1' }, data)).toEqual({
+      targetType: 'person',
+      targetId: 'P1',
+    });
     expect(resolveTargetRecord({ targetType: 'address_line', targetId: 'AL1' }, data)).toEqual({
-      targetType: 'address',
-      targetId: 'A1',
+      targetType: 'person',
+      targetId: 'P1',
     });
     expect(resolveTargetRecord({ targetType: 'association', targetId: 'AS1' }, data)).toEqual({
       targetType: 'person',

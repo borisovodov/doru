@@ -3,5 +3,5 @@ export { SidebarPlaces } from './SidebarPlaces';
 export { SidebarMedia, type SidebarMediaItem } from './SidebarMedia';
 export { SidebarSources } from './SidebarSources';
 export { SidebarSearch } from './SidebarSearch';
-export { AddressList, RepositoryList, SubmitterList } from './RegistryLists';
+export { RepositoryList, SubmitterList } from './RegistryLists';
 export { EntityTab } from './EntityTab';

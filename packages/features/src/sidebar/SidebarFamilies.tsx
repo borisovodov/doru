@@ -16,12 +16,14 @@ export function SidebarFamilies({
   facts,
   onOpenFamily,
   selectedId,
+  photos,
 }: {
   families: FamilyRecord[];
   persons: PersonRecord[];
   facts: FactRecord[];
   onOpenFamily: (familyId: string) => void;
   selectedId?: string | undefined;
+  photos?: ReadonlyMap<string, string> | undefined;
 }) {
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
 
@@ -33,11 +35,13 @@ export function SidebarFamilies({
           nls.t('features.sidebar.children', family.children.length),
           marriage?.date ? `⚭ ${formatDate(marriage.date)}` : undefined,
         ].filter((part): part is string => part !== undefined);
+        const photo = photos?.get(family.id);
         return (
           <li key={family.id}>
             <EntityRow
               selected={family.id === selectedId}
               icon={<Users size={15} aria-hidden="true" />}
+              {...(photo !== undefined ? { thumbnail: { src: photo, alt: '' } } : {})}
               title={familyLabel(family, personById)}
               subtitle={details.length > 0 ? details.join(' · ') : null}
               meta={family.children.length > 0 ? family.children.length : null}

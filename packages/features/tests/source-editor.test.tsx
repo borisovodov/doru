@@ -66,6 +66,13 @@ describe('SourceEditor', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ author: 'St Mary' }));
   });
 
+  it('hides the repository picker when there is nothing to pick', () => {
+    renderEditor();
+
+    expect(screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository') })).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText(nls.t('features.tree.source.repository.new'))).toBeInTheDocument();
+  });
+
   it('edits the source text and repository', () => {
     const { onChange } = renderEditor({ repositories: [{ id: 'R1', name: 'Archive' }] });
 
