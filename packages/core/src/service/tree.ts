@@ -22,7 +22,6 @@ import type {
   TargetRef,
   TaskRecord,
   TaskTargetLink,
-  TitleRecord,
 } from '../model/types';
 import type { PersonQuery, TreeRepository } from '../db/repository';
 import { partsFromFlat } from '../db/nameRepo';
@@ -57,7 +56,6 @@ import {
   addSubmitterLinkOp,
   addTaskLinkOp,
   addTaskOp,
-  addTitleOp,
   attachCitationOp,
   attachCitationsOp,
   attachMediaLinksOp,
@@ -79,7 +77,6 @@ import {
   deleteSubmitterLinkOp,
   deleteTaskLinkOp,
   deleteTaskOp,
-  deleteTitleOp,
   detachCitationOp,
   detachMediaOp,
   updateAddressOp,
@@ -93,7 +90,6 @@ import {
   updateRepositoryOp,
   updateSourceOp,
   updateSubmitterOp,
-  updateTitleOp,
   updateTaskOp,
   type FactOwnerStamp,
   type FamilyLinkAttachments,
@@ -1211,16 +1207,13 @@ export class TreeService {
 
   deleteRepository(repository: RepositoryRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
-      // Snapshot the consumers inside the delete transaction so a title added
-      // just before deletion is still restored on undo.
       const current = this.repo.getRepository(repository.id);
       if (current === undefined) {
         return undefined;
       }
       const attachments = this.repo.listAttachmentsFor('repository', current.id);
       const consumers = {
-        sourceRepositories: this.repo.listSourceRepositoriesFor(current.id),
-        titles: this.repo.listTitles().filter((title) => title.repositoryId === current.id),
+        sources: this.repo.listSourcesForRepository(current.id),
       };
       return deleteRepositoryOp(current, attachments, consumers);
     });
@@ -1456,36 +1449,6 @@ export class TreeService {
       }
       const attachments = this.repo.listAttachmentsFor('task', current.id);
       return deleteTaskOp(current, attachments);
-    });
-  }
-
-  addTitle(title: TitleRecord): UndoRedoState {
-    return this.apply(addTitleOp(stampNewRecord(title, Date.now())));
-  }
-
-  listTitles(): TitleRecord[] {
-    return this.repo.listTitles();
-  }
-
-  updateTitle(before: TitleRecord, after: TitleRecord): UndoRedoState {
-    return this.applyAfterCommit(() => {
-      const current = this.repo.getTitle(before.id) ?? before;
-      if (sameRecordContent(current, after)) {
-        return undefined;
-      }
-      return updateTitleOp(current, stampRecordEdit(current, after, Date.now()));
-    });
-  }
-
-  deleteTitle(title: TitleRecord): UndoRedoState {
-    return this.applyAfterCommit(() => {
-      const current = this.repo.getTitle(title.id);
-      if (current === undefined) {
-        return undefined;
-      }
-      const attachments = this.repo.listAttachmentsFor('title', current.id);
-      const consumers = { sources: this.repo.listSourcesForTitle(current.id) };
-      return deleteTitleOp(current, attachments, consumers);
     });
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { SourceRecord } from '@doru/core';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { RepositoryRecord, SourceRecord } from '@doru/core';
 import { SourceTab } from '@doru/features/source';
 import type { MediaTargetApi, SourceEditorApi } from '@doru/features/person';
 import { TargetDirectoryProvider, type TaskTargetData } from '@doru/ui/domain';
@@ -13,7 +13,6 @@ const targetDirectory: TaskTargetData = {
   sources: [{ id: 'S1', title: 'Book' }],
   places: [{ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] }],
   repositories: [],
-  titles: [],
   facts: [],
   citations: [],
   media: [],
@@ -28,7 +27,6 @@ function renderTab(overrides: { entityId?: string; onCreated?: (realId: string) 
   const api = stubApi<SourceEditorApi>({
     addSource,
     getRepositories: async () => [],
-    getTitles: async () => [],
   });
   const mediaApi = stubApi<MediaTargetApi>({
     getMediaFor: async () => [],
@@ -56,7 +54,6 @@ describe('SourceTab', () => {
   it('renders Related to after every attachment section', () => {
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [],
-      getTitles: async () => [],
       attachSourceToTargets: async () => undefined,
     });
     const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
@@ -76,6 +73,46 @@ describe('SourceTab', () => {
 
     const regions = screen.getAllByRole('region');
     expect(regions[regions.length - 1]).toHaveAccessibleName(nls.t('features.tasks.target'));
+  });
+
+  it('clears a repository id that disappeared from the repository list', async () => {
+    let resolveRepositories!: (repositories: RepositoryRecord[]) => void;
+    const getRepositories = vi.fn(
+      () =>
+        new Promise<RepositoryRecord[]>((resolve) => {
+          resolveRepositories = resolve;
+        }),
+    );
+    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => {});
+    const api = stubApi<SourceEditorApi>({
+      getRepositories,
+      updateSource,
+      getNotes: async () => [],
+      getCitations: async () => [],
+      getContacts: async () => [],
+      getTasksFor: async () => [],
+      getAllTasks: async () => [],
+    });
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
+    renderUi(
+      <SourceTab
+        entityId="S1"
+        sources={[{ id: 'S1', title: 'Book', repositoryId: 'deleted' }]}
+        api={api}
+        citations={[]}
+        media={[]}
+        mediaApi={mediaApi}
+        onOpenMedia={vi.fn()}
+        onClose={vi.fn()}
+        onCreated={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(getRepositories).toHaveBeenCalled());
+    await act(async () => resolveRepositories([]));
+    fireEvent.blur(screen.getByDisplayValue('Book'), { relatedTarget: document.body });
+    await waitFor(() => expect(updateSource).toHaveBeenCalledTimes(1));
+    expect(updateSource.mock.calls[0]?.[1].repositoryId).toBeUndefined();
   });
 
   it('prefills the new-source title, focuses it and selects the text', () => {
@@ -109,7 +146,6 @@ describe('SourceTab', () => {
     const api = stubApi<SourceEditorApi>({
       addSource,
       getRepositories: async () => [],
-      getTitles: async () => [],
     });
     const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
     renderUi(
@@ -143,7 +179,6 @@ describe('SourceTab', () => {
     const api = stubApi<SourceEditorApi>({
       updateSource,
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -208,7 +243,6 @@ describe('SourceTab', () => {
     const api = stubApi<SourceEditorApi>({
       updateSource,
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -255,7 +289,6 @@ describe('SourceTab', () => {
     const api = stubApi<SourceEditorApi>({
       updateSource,
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -307,7 +340,6 @@ describe('SourceTab', () => {
     const api = stubApi<SourceEditorApi>({
       updateSource,
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -350,7 +382,6 @@ describe('SourceTab', () => {
     });
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -394,7 +425,6 @@ describe('SourceTab', () => {
     const detachCitation = vi.fn(async () => undefined);
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -435,7 +465,6 @@ describe('SourceTab', () => {
     });
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [],
-      getTitles: async () => [],
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],

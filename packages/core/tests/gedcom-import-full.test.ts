@@ -124,15 +124,12 @@ describe('importGedcomDataset (phase 4)', () => {
       // Registries.
       expect(repo.listSubmitters()).toEqual([expect.objectContaining({ name: 'Test Submitter' })]);
       expect(repo.listRepositories()).toEqual([expect.objectContaining({ name: 'State Archive' })]);
-      expect(repo.listTitles()).toEqual([expect.objectContaining({ name: 'Parish books of Tver' })]);
 
       // Source with the full model.
       const source = repo.listSources()[0]!;
       expect(source.title).toBe('Parish register 1897');
       expect(source.text).toBe('transcript text');
-      expect(source.repositories?.[0]?.callNumbers).toEqual([
-        expect.objectContaining({ value: 'F-123', medium: 'BOOK' }),
-      ]);
+      expect(source.repositoryId).toBe(repo.listRepositories()[0]!.id);
       expect(source.agency).toBe('the church');
 
       // Persons, names with parts and projections.

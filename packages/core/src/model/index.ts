@@ -38,7 +38,6 @@ export type {
   TaskRecord,
   TaskStatus,
   TaskTargetLink,
-  TitleRecord,
   TreeDocument,
 } from './types';
 export {

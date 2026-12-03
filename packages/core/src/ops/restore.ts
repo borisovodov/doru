@@ -9,7 +9,6 @@ import type {
   PlaceRecord,
   PersonRecord,
   SourceRecord,
-  TitleRecord,
   TaskRecord,
 } from '../model/types';
 import type { MutationContext } from './op';
@@ -151,16 +150,8 @@ export function restoreMedia(ctx: MutationContext, media: MediaRecord): void {
 
 export function restoreSource(ctx: MutationContext, source: SourceRecord): void {
   const clean: SourceRecord = { ...source };
-  if (clean.titleId !== undefined && ctx.repo.getTitle(clean.titleId) === undefined) {
-    delete clean.titleId;
-  }
-  if (clean.repositories !== undefined) {
-    const links = clean.repositories.filter((link) => ctx.repo.getRepository(link.repositoryId) !== undefined);
-    if (links.length > 0) {
-      clean.repositories = links;
-    } else {
-      delete clean.repositories;
-    }
+  if (clean.repositoryId !== undefined && ctx.repo.getRepository(clean.repositoryId) === undefined) {
+    delete clean.repositoryId;
   }
   ctx.repo.insertSource(clean);
 }
@@ -205,14 +196,6 @@ export function restoreTask(ctx: MutationContext, task: TaskRecord): void {
   });
 }
 
-export function restoreTitle(ctx: MutationContext, title: TitleRecord): void {
-  const clean: TitleRecord = { ...title };
-  if (clean.repositoryId !== undefined && ctx.repo.getRepository(clean.repositoryId) === undefined) {
-    delete clean.repositoryId;
-  }
-  ctx.repo.insertTitle(clean);
-}
-
 export function restoreSubmitterLink(
   ctx: MutationContext,
   link: {
@@ -230,22 +213,6 @@ export function restoreSubmitterLink(
     return false;
   }
   ctx.repo.insertSubmitterLink(link.id, link.submitterId, link.targetType, link.targetId, link.kind);
-  return true;
-}
-
-export function restoreSourceRepository(
-  ctx: MutationContext,
-  link: {
-    id: string;
-    sourceId: string;
-    repositoryId: string;
-    callNumbers?: Array<{ id: string; value: string; medium?: string }>;
-  },
-): boolean {
-  if (ctx.repo.getSource(link.sourceId) === undefined || ctx.repo.getRepository(link.repositoryId) === undefined) {
-    return false;
-  }
-  ctx.repo.restoreSourceRepository(link);
   return true;
 }
 
@@ -350,8 +317,6 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
       return ctx.repo.getAddress(targetId) !== undefined;
     case 'citation':
       return ctx.repo.getCitation(targetId) !== undefined;
-    case 'title':
-      return ctx.repo.getTitle(targetId) !== undefined;
     case 'name':
       return names().includes(targetId);
     case 'name_part':

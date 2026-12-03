@@ -1,8 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { TaskRecord, TaskTargetLink, TitleRecord } from '../model/types';
+import type { TaskRecord, TaskTargetLink } from '../model/types';
 import type { TransactionScope } from './transaction';
 
-/** The research layer: tasks and titles. */
+/** The research layer: tasks. */
 export class ResearchRepo {
   constructor(
     private readonly db: DatabaseSync,
@@ -132,58 +132,6 @@ export class ResearchRepo {
     }
     return byTask;
   }
-
-  // titles ---------------------------------------------------------------------------
-
-  insertTitle(title: TitleRecord): void {
-    this.db
-      .prepare(
-        `INSERT INTO title (id, name, author, publisher, series, abbreviation, repository_id, call_number, sequence,
-           created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(...titleParams(title));
-  }
-
-  updateTitle(title: TitleRecord): void {
-    if (this.db.prepare('SELECT 1 FROM title WHERE id = ?').get(title.id) === undefined) {
-      throw new Error(`title ${title.id} no longer exists`);
-    }
-    this.db
-      .prepare(
-        `UPDATE title SET name = ?, author = ?, publisher = ?, series = ?, abbreviation = ?,
-           repository_id = ?, call_number = ?, sequence = ?, created_at = ?, updated_at = ? WHERE id = ?`,
-      )
-      .run(...titleParams(title).slice(1), title.id);
-  }
-
-  setTitleRepositoryId(id: string, repositoryId: string | undefined): void {
-    this.db
-      .prepare('UPDATE title SET repository_id = ? WHERE id = ? AND repository_id IS NULL')
-      .run(repositoryId ?? null, id);
-  }
-
-  deleteTitle(id: string): boolean {
-    return this.db.prepare('DELETE FROM title WHERE id = ?').run(id).changes > 0;
-  }
-
-  getTitle(id: string): TitleRecord | undefined {
-    const row = this.db
-      .prepare(
-        'SELECT id, name, author, publisher, series, abbreviation, repository_id, call_number, sequence, created_at, updated_at FROM title WHERE id = ?',
-      )
-      .get(id) as TitleRow | undefined;
-    return row === undefined ? undefined : rowToTitle(row);
-  }
-
-  listTitles(): TitleRecord[] {
-    const rows = this.db
-      .prepare(
-        'SELECT id, name, author, publisher, series, abbreviation, repository_id, call_number, sequence, created_at, updated_at FROM title ORDER BY id',
-      )
-      .all() as unknown as TitleRow[];
-    return rows.map(rowToTitle);
-  }
 }
 
 interface TaskRow {
@@ -201,20 +149,6 @@ interface TaskLinkRow {
   task_id: string;
   target_type: string;
   target_id: string;
-}
-
-interface TitleRow {
-  id: string;
-  name: string | null;
-  author: string | null;
-  publisher: string | null;
-  series: string | null;
-  abbreviation: string | null;
-  repository_id: string | null;
-  call_number: string | null;
-  sequence: number | null;
-  created_at: number | null;
-  updated_at: number | null;
 }
 
 const taskSelect = `SELECT task.id, task.text, task.priority, task.status,
@@ -239,37 +173,5 @@ function rowToTaskLink(row: TaskLinkRow): TaskTargetLink {
     taskId: row.task_id,
     targetType: row.target_type,
     targetId: row.target_id,
-  };
-}
-
-function titleParams(title: TitleRecord): Array<string | number | null> {
-  return [
-    title.id,
-    title.name ?? null,
-    title.author ?? null,
-    title.publisher ?? null,
-    title.series ?? null,
-    title.abbreviation ?? null,
-    title.repositoryId ?? null,
-    title.callNumber ?? null,
-    title.sequence ?? null,
-    title.createdAt ?? null,
-    title.updatedAt ?? null,
-  ];
-}
-
-function rowToTitle(row: TitleRow): TitleRecord {
-  return {
-    id: row.id,
-    name: row.name ?? undefined,
-    author: row.author ?? undefined,
-    publisher: row.publisher ?? undefined,
-    series: row.series ?? undefined,
-    abbreviation: row.abbreviation ?? undefined,
-    repositoryId: row.repository_id ?? undefined,
-    callNumber: row.call_number ?? undefined,
-    sequence: row.sequence ?? undefined,
-    createdAt: row.created_at ?? undefined,
-    updatedAt: row.updated_at ?? undefined,
   };
 }

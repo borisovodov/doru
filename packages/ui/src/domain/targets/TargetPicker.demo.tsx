@@ -44,7 +44,6 @@ const data: TargetData = {
     },
   ],
   repositories: [{ id: 'R1', name: 'State Archive of Tula Oblast' }],
-  titles: [{ id: 'TIT1', name: 'Tula province parish registers' }],
   facts: [],
   citations: [],
   media: [

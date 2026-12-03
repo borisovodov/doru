@@ -10,7 +10,6 @@ import type {
   RepositoryRecord,
   SourceRecord,
   SubmitterRecord,
-  TitleRecord,
   TaskRecord,
 } from '@doru/core';
 import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/core/model';
@@ -34,7 +33,6 @@ export function TasksView({
   sources,
   places,
   repositories,
-  titles,
   facts,
   citations,
   media,
@@ -50,7 +48,6 @@ export function TasksView({
   onOpenSubmitter,
   onOpenAddress,
   onOpenMedia,
-  onOpenTitle,
   selectedId,
 }: {
   tasks: TaskRecord[];
@@ -59,7 +56,6 @@ export function TasksView({
   sources: SourceRecord[];
   places: PlaceRecord[];
   repositories: RepositoryRecord[];
-  titles: TitleRecord[];
   facts: FactRecord[];
   citations: CitationRecord[];
   media: MediaRecord[];
@@ -75,7 +71,6 @@ export function TasksView({
   onOpenSubmitter: (submitterId: string) => void;
   onOpenAddress: (addressId: string) => void;
   onOpenMedia: (mediaId: string) => void;
-  onOpenTitle: (titleId: string) => void;
   /** The task whose tab is active, highlighted as the current row. */
   selectedId?: string | undefined;
 }) {
@@ -85,7 +80,6 @@ export function TasksView({
     sources,
     places,
     repositories,
-    titles,
     facts,
     citations,
     media,
@@ -131,9 +125,6 @@ export function TasksView({
           break;
         case 'task':
           onOpenTask(resolved.targetId);
-          break;
-        case 'title':
-          onOpenTitle(resolved.targetId);
           break;
         default:
           break;

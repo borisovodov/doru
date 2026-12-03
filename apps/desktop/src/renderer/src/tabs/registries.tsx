@@ -1,12 +1,11 @@
 import { addressLabel } from '@doru/ui/domain';
 import { nls } from '@doru/workbench';
-import { AddressTab, RepositoryTab, SubmitterTab, TitleTab } from '@doru/features/registries';
+import { AddressTab, RepositoryTab, SubmitterTab } from '@doru/features/registries';
 import { ENTITY_TAB_PREFIX, entityTabId, type TabDescriptor } from './types';
 
 const repositoryPrefix = ENTITY_TAB_PREFIX.repository;
 const submitterPrefix = ENTITY_TAB_PREFIX.submitter;
 const addressPrefix = ENTITY_TAB_PREFIX.address;
-const titlePrefix = ENTITY_TAB_PREFIX.title;
 
 export const repositoryTab: TabDescriptor = {
   kind: 'repository',
@@ -27,11 +26,9 @@ export const repositoryTab: TabDescriptor = {
       addresses={context.tree.addresses}
       api={{ ...context.tree.registriesApi, openTask: context.tabs.open.task }}
       sources={context.tree.sources}
-      titles={context.tree.titles}
       media={context.tree.media}
       mediaApi={context.tree.mediaApi}
       onOpenSource={context.tabs.open.source}
-      onOpenTitle={context.tabs.open.title}
       onOpenMedia={context.tabs.open.media}
       onOpenAddress={context.tabs.open.address}
       onClose={() => context.tabs.closeTab(id)}
@@ -68,7 +65,6 @@ export const submitterTab: TabDescriptor = {
         sources: context.tree.sources,
         places: context.tree.places,
         repositories: context.tree.repositories,
-        titles: context.tree.titles,
         facts: context.tree.facts,
         citations: context.tree.citations,
         media: context.tree.media,
@@ -109,9 +105,6 @@ export const submitterTab: TabDescriptor = {
           case 'media':
             context.tabs.open.media(targetId);
             break;
-          case 'title':
-            context.tabs.open.title(targetId);
-            break;
           default:
             break;
         }
@@ -146,33 +139,6 @@ export const addressTab: TabDescriptor = {
       onClose={() => context.tabs.closeTab(id)}
       onOpenSource={context.tabs.open.source}
       onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('address', realId))}
-    />
-  ),
-};
-
-export const titleTab: TabDescriptor = {
-  kind: 'title',
-  prefix: titlePrefix,
-  newId: () => `new:${crypto.randomUUID()}`,
-  label: (id, context) => {
-    const titleId = id.slice(titlePrefix.length);
-    if (titleId.startsWith('new:')) {
-      return nls.t('features.tree.title.newTitle');
-    }
-    const title = context.titles.find((entry) => entry.id === titleId);
-    return title?.name || '—';
-  },
-  render: (id, context) => (
-    <TitleTab
-      entityId={id.slice(titlePrefix.length)}
-      titles={context.tree.titles}
-      sources={context.tree.sources}
-      repositories={context.tree.repositories}
-      api={{ ...context.tree.titlesApi, openTask: context.tabs.open.task }}
-      onClose={() => context.tabs.closeTab(id)}
-      onOpenSource={context.tabs.open.source}
-      onOpenMedia={context.tabs.open.media}
-      onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('title', realId))}
     />
   ),
 };

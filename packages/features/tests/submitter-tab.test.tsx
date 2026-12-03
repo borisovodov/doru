@@ -12,7 +12,6 @@ const targetData: TaskTargetData = {
   sources: [],
   places: [],
   repositories: [],
-  titles: [],
   facts: [],
   citations: [],
   media: [],

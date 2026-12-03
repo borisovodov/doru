@@ -19,7 +19,6 @@ import type {
   SourceRecord,
   SubmitterRecord,
   TargetRef,
-  TitleRecord,
   TaskRecord,
   TaskTargetLink,
   TreeStats,
@@ -158,10 +157,6 @@ declare global {
       addSubmitter(projectPath: string, submitter: SubmitterRecord): Promise<UndoRedoState>;
       updateSubmitter(projectPath: string, before: SubmitterRecord, after: SubmitterRecord): Promise<UndoRedoState>;
       deleteSubmitter(projectPath: string, submitter: SubmitterRecord): Promise<UndoRedoState>;
-      getTitles(projectPath: string): Promise<TitleRecord[]>;
-      addTitle(projectPath: string, title: TitleRecord): Promise<UndoRedoState>;
-      updateTitle(projectPath: string, before: TitleRecord, after: TitleRecord): Promise<UndoRedoState>;
-      deleteTitle(projectPath: string, title: TitleRecord): Promise<UndoRedoState>;
       getSubmitterLinks(projectPath: string, targetType: string, targetId: string): Promise<SubmitterLink[]>;
       getAllSubmitterLinks(projectPath: string): Promise<SubmitterLink[]>;
       addSubmitterLink(

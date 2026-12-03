@@ -364,6 +364,48 @@ registry entry defines a `DateExact`. The 5.5.1 writer still drops the date
 because its `PUBL` has no substructure slot. Re-adding coverage needs a
 deliberate schema and UI decision, not just an import mapping.
 
+## No bibliographic work entity
+
+GEDCOM 7 has no `TITL` record. `TITL` is a text substructure of a source
+(`SOUR.TITL`) and of a few other structures; a source title is not a shared,
+addressable work. Ancestris and TMG write the bibliography as vendor `TITL`
+records and point at them with `SOUR.TITL @T1@`, but that shape is not part
+of the standard.
+
+Dóru therefore stores no `title` table and no `source.title_id`. The source
+title is `source.title`; the source author, publication and abbreviation are
+the other bibliographic fields on the same row. On import a vendor `TITL`
+pointer is resolved and flattened into the citing source (the source's own
+values win; the vendor record only fills blanks). `SERS`, `NUMB` and TMG
+`PUBR`/`DATE` are dropped. Export writes an ordinary `SOUR.TITL` text and
+never emits `TITL` records. Dóru-only attachments on title rows in older
+projects are lost with the schema bump; there are no migrations before
+1.0.0.
+
+The separate work entity was removed because it duplicated source fields,
+created a second and inconsistent repository/call-number path
+(`title.repository_id`/`title.call_number` next to the source repository),
+and had no GEDCOM 7 representation. Re-adding it would be a deliberate Dóru
+extension with its own UI, flattening rules and delete/undo semantics.
+
+## One repository per source; call numbers are not stored
+
+GEDCOM 7 allows several `SOUR.REPO` citations per source, each with its own
+`CALN`/`MEDI` and `NOTE` children. Dóru deliberately follows the simpler
+MacFamilyTree-style model instead: a source has at most one repository
+through `source.repository_id`. Import keeps the first valid `SOUR.REPO`
+(falling back to the vendor `TITL.REPO` when the source has none); export
+writes that one repository and no `CALN`. Extra repositories, call numbers,
+media types and link-level notes are dropped without increasing
+`droppedStructures`.
+
+This is an explicit product simplification, not a GEDCOM 7 limitation. The
+corpus has 37 sources with more than one `SOUR.REPO` (38 extra links), 853
+`CALN` values, 418 `CALN.MEDI` values and 80 `SOUR.REPO.NOTE`/`SNOTE`
+structures, mostly in official fixtures and repeated sample files. None of
+them are stored. Re-adding multi-repository holdings or call numbers needs
+a deliberate schema, UI and import/export decision.
+
 ## Citation fields outside the simplified model
 
 The `citation` table stores one source pointer, the polymorphic target, `PAGE`,
@@ -416,7 +458,7 @@ the fallback above.
 ## Record timestamps are aggregate-level
 
 Top-level record roots (`person`, `family`, `source`, `media`, `place`,
-`repository`, `submitter`, `address`, `title`, plus `note` and `task`) keep
+`repository`, `submitter`, `address`, plus `note` and `task`) keep
 Dóru-local epoch-millisecond `created_at`/`updated_at` instants. They are
 operational provenance, not genealogical dates. `created_at` is set once;
 `updated_at` changes only when the aggregate's own content changes. Most

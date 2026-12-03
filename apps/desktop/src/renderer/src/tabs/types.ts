@@ -7,7 +7,6 @@ import type {
   RepositoryRecord,
   SourceRecord,
   SubmitterRecord,
-  TitleRecord,
   TaskRecord,
 } from '@doru/core';
 import type { MediaWithPath } from '@doru/ui/domain';
@@ -32,7 +31,6 @@ export const ENTITY_TAB_PREFIX = {
   address: 'address:',
   task: 'task:',
   media: 'media:',
-  title: 'title:',
 } as const;
 
 export type EntityTabKind = keyof typeof ENTITY_TAB_PREFIX;
@@ -43,15 +41,7 @@ export type EntityOpeners = { [K in EntityTabKind]: (entityId: string) => void }
 export type NewTabOpeners = { [K in NewEntityTabKind]: () => void };
 export type StaticOpeners = { [K in StaticTabKind]: () => void };
 
-export type NewEntityTabKind =
-  | 'person'
-  | 'source'
-  | 'place'
-  | 'repository'
-  | 'submitter'
-  | 'address'
-  | 'task'
-  | 'title';
+export type NewEntityTabKind = 'person' | 'source' | 'place' | 'repository' | 'submitter' | 'address' | 'task';
 
 export interface OpenTab {
   id: string;
@@ -87,7 +77,6 @@ export interface TabLabelContext {
   submitters: SubmitterRecord[];
   addresses: AddressRecord[];
   tasks: TaskRecord[];
-  titles: TitleRecord[];
   media: MediaWithPath[];
 }
 

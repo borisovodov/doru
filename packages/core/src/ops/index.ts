@@ -38,16 +38,13 @@ export {
 export {
   addAliasOp,
   addAssociationOp,
-  addTitleOp,
   addTaskLinkOp,
   addTaskOp,
   deleteAliasOp,
   deleteAssociationOp,
   deleteTaskLinkOp,
-  deleteTitleOp,
   deleteTaskOp,
   updateAssociationOp,
-  updateTitleOp,
   updateTaskOp,
 } from './research';
 export { OpQueue, type MutationContext, type Op, type OpChange } from './op';

@@ -69,7 +69,6 @@ export function App() {
     tree.submitters,
     tree.addresses,
     tree.tasks,
-    tree.titles,
     tree.media,
   );
   const suggestedTreeFocus = useMemo(
@@ -375,7 +374,6 @@ export function App() {
             repositories={tree.repositories}
             submitters={tree.submitters}
             addresses={tree.addresses}
-            titles={tree.titles}
             tasks={tree.tasks}
             associations={tree.associations}
             onOpenPerson={openPersonAndFocus}
@@ -386,8 +384,6 @@ export function App() {
             onOpenRepository={tabs.open.repository}
             onOpenSubmitter={tabs.open.submitter}
             onOpenAddress={tabs.open.address}
-            onOpenTitle={tabs.open.title}
-            onNewTitle={tabs.openNew.title}
             onNewPerson={tabs.openNew.person}
             onNewPlace={tabs.openNew.place}
             onNewMedia={() => void tree.addStandaloneMedia()}

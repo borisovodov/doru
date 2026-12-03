@@ -79,22 +79,6 @@ describe('Phase 3: research layer', () => {
     }
   });
 
-  it('round-trips titles', () => {
-    const fixture = makeRepo();
-    try {
-      const repo = fixture.repo;
-      repo.insertPerson(person('P1'));
-      repo.insertPerson(person('P2'));
-
-      repo.insertTitle({ id: 'T1', name: 'Parish books of Tver', publisher: 'Archive', callNumber: 'F-123' });
-      expect(repo.listTitles()).toEqual([
-        expect.objectContaining({ id: 'T1', name: 'Parish books of Tver', callNumber: 'F-123' }),
-      ]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('detaches tasks and record submitters from a deleted person and restores them on undo', () => {
     const fixture = makeRepo();
     try {

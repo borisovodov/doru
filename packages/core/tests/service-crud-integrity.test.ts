@@ -5,9 +5,7 @@ import type {
   NoteRecord,
   PersonRecord,
   PlaceRecord,
-  RepositoryRecord,
   SourceRecord,
-  TitleRecord,
 } from '../src/model/types';
 import { OpQueue } from '../src/ops/op';
 import { TreeService } from '../src/service/tree';
@@ -256,28 +254,6 @@ describe('TreeService CRUD integrity', () => {
       expect(repo.getPerson('P1')?.addressId).toBe('AD1');
       expect(repo.listNotesFor('address', 'AD1').map((entry) => entry.id)).toEqual(['N1']);
       expect(repo.listNotesFor('address_line', 'AL2').map((entry) => entry.id)).toEqual(['N2']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('restores title repository links on undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      const repository: RepositoryRecord = { id: 'RP1', name: 'State Archive' };
-      const title: TitleRecord = { id: 'TL1', name: 'The Parish Registers', repositoryId: 'RP1' };
-      service.addRepository(repository);
-      service.addTitle(title);
-
-      service.deleteRepository(repository);
-
-      expect(repo.getTitle('TL1')).toBeDefined();
-      expect(repo.listTitles().find((entry) => entry.id === 'TL1')?.repositoryId).toBeUndefined();
-
-      service.undo();
-
-      expect(repo.listTitles().find((entry) => entry.id === 'TL1')?.repositoryId).toBe('RP1');
     } finally {
       cleanupRepo(fixture);
     }
@@ -996,7 +972,7 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('does not overwrite a later assignment when undoing an address or title deletion', () => {
+  it('does not overwrite a later assignment when undoing an address deletion', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -1009,14 +985,23 @@ describe('TreeService CRUD integrity', () => {
       repo.setPersonAddressId('P1', 'A2');
       service.undo();
       expect(repo.getPerson('P1')?.addressId).toBe('A2');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
 
-      service.addRepository({ id: 'RP1', name: 'Archive' });
-      service.addTitle({ id: 'TI1', name: 'Register', repositoryId: 'RP1' });
-      service.deleteRepository(repo.getRepository('RP1')!);
-      repo.insertRepository({ id: 'RP2', name: 'Other archive' });
-      repo.setTitleRepositoryId('TI1', 'RP2');
+  it('does not overwrite a later repository assignment when undoing a repository deletion', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addRepository({ id: 'R1', name: 'Archive' });
+      service.addRepository({ id: 'R2', name: 'Library' });
+      service.addSource({ id: 'S1', title: 'Book', repositoryId: 'R1' });
+      service.deleteRepository(repo.getRepository('R1')!);
+      repo.setSourceRepository('S1', 'R2');
       service.undo();
-      expect(repo.getTitle('TI1')?.repositoryId).toBe('RP2');
+      expect(repo.getSource('S1')?.repositoryId).toBe('R2');
+      expect(repo.getRepository('R1')).toBeDefined();
     } finally {
       cleanupRepo(fixture);
     }

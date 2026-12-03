@@ -31,7 +31,6 @@ export const NOTE_TARGET_TYPES = [
   'address_line',
   'association',
   'task',
-  'title',
 ] as const;
 
 /** Targets a source citation may point at. A source, task and a citation are not assertions about themselves. */
@@ -53,7 +52,6 @@ export const CITATION_TARGET_TYPES = [
   'address',
   'address_line',
   'association',
-  'title',
 ] as const;
 
 /**
@@ -79,7 +77,6 @@ export const MEDIA_LINK_TARGET_TYPES = [
   'address_line',
   'association',
   'task',
-  'title',
 ] as const;
 
 /**
@@ -111,7 +108,6 @@ export const TASK_LINK_TARGET_TYPES = [
   'address',
   'address_line',
   'association',
-  'title',
 ] as const;
 
 /**

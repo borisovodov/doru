@@ -25,7 +25,6 @@ export const taskTab: TabDescriptor = {
       sources={context.tree.sources}
       places={context.tree.places}
       repositories={context.tree.repositories}
-      titles={context.tree.titles}
       facts={context.tree.facts}
       citations={context.tree.citations}
       media={context.tree.media}

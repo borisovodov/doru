@@ -6,7 +6,6 @@ import { usePersonEditorApi } from './tree/usePersonEditorApi';
 import { usePlaceEditorApi } from './tree/usePlaceEditorApi';
 import { useRegistriesEditorApi } from './tree/useRegistriesEditorApi';
 import { useSourceEditorApi } from './tree/useSourceEditorApi';
-import { useTitleEditorApi } from './tree/useTitleEditorApi';
 import { useTaskEditorApi } from './tree/useTaskEditorApi';
 import { useTreeHistory } from './tree/useTreeHistory';
 import { useTreeSnapshot } from './tree/useTreeSnapshot';
@@ -23,7 +22,6 @@ export function useTreeData(projectPath: string | null | undefined) {
   const placeApi = usePlaceEditorApi(projectPath, refreshTree, attachmentMethods);
   const familyApi = useFamilyEditorApi(projectPath, refreshTree, attachmentMethods);
   const registriesApi = useRegistriesEditorApi(projectPath, refreshTree, attachmentMethods);
-  const titlesApi = useTitleEditorApi(projectPath, refreshTree, attachmentMethods);
   const tasksApi = useTaskEditorApi(projectPath, refreshTree, attachmentMethods);
 
   return {
@@ -43,6 +41,5 @@ export function useTreeData(projectPath: string | null | undefined) {
     familyApi,
     registriesApi,
     tasksApi,
-    titlesApi,
   };
 }

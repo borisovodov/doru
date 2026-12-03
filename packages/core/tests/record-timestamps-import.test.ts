@@ -58,6 +58,9 @@ const GEDCOM = [
   '0 @S2@ SOUR',
   '1 TITL Compact source',
   '1 _UPD 20010101',
+  '0 @S3@ SOUR',
+  '1 TITL @T1@',
+  '1 _UPD 4 JUN 2024 08:12:27 GMT -0500',
   '0 @O1@ OBJE',
   '1 FILE photo.jpg',
   '2 FORM jpeg',
@@ -157,10 +160,12 @@ describe('GEDCOM import timestamps', () => {
       const sources = fixture.repo.listSources();
       const structured = sources.find((entry) => entry.title === 'Structured source')!;
       const compact = sources.find((entry) => entry.title === 'Compact source')!;
+      const vendored = sources.find((entry) => entry.title === 'Parish books')!;
       expect(structured.createdAt).toBe(local(2001, 1, 1));
       expect(structured.updatedAt).toBe(utc(2024, 6, 4, 13, 12, 27));
       expect(compact.createdAt).toBe(local(2001, 1, 1));
       expect(compact.updatedAt).toBe(local(2001, 1, 1));
+      expect(vendored.updatedAt).toBe(utc(2024, 6, 4, 13, 12, 27));
 
       expect(fixture.repo.listAllMedia()[0]).toMatchObject({
         createdAt: local(2020, 3, 5),
@@ -196,10 +201,6 @@ describe('GEDCOM import timestamps', () => {
       expect(place).toMatchObject({ createdAt: local(2015, 1, 1), updatedAt: local(2015, 1, 1) });
       const kazan = fixture.repo.listPlaces().find((entry) => entry.names.some((name) => name.value === 'Kazan'))!;
       expect(kazan).toMatchObject({ createdAt: local(2018, 1, 1), updatedAt: local(2018, 1, 1) });
-      expect(fixture.repo.listTitles()[0]).toMatchObject({
-        createdAt: local(2016, 1, 1),
-        updatedAt: local(2016, 1, 1),
-      });
       const task = fixture.repo.listTasks().find((entry) => entry.text === 'Task with change')!;
       expect(task).toMatchObject({
         createdAt: local(2010, 1, 1),

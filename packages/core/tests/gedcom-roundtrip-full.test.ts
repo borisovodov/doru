@@ -36,7 +36,7 @@ describe('buildGedcomDataset kitchen sink', () => {
       expect(tags).toContain('SOUR');
       expect(tags).toContain('REPO');
       expect(tags).toContain('SUBM');
-      expect(tags).toContain('TITL');
+      expect(tags).not.toContain('TITL');
       expect(tags).not.toContain('SNOTE');
       expect(tags).toContain('_TODO');
       // The evidence/research, census and event-definition records stay
@@ -102,7 +102,6 @@ describe('buildGedcomDataset kitchen sink', () => {
         ]);
         expect(target.repo.listRepositories()).toHaveLength(1);
         expect(target.repo.listSubmitters()).toHaveLength(1);
-        expect(target.repo.listTitles()).toHaveLength(1);
         expect(target.repo.listNotes()).toHaveLength(2);
         expect(target.repo.listAssociations().length).toBeGreaterThan(0);
       } finally {

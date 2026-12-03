@@ -54,10 +54,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 36, above every version written by an earlier build (the old model
+ * version 38, above every version written by an earlier build (the old model
  * reached 18), so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 36;
+export const SCHEMA_VERSION = 38;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -278,7 +278,7 @@ CREATE TABLE IF NOT EXISTS note (
   updated_at INTEGER
 );
 
--- Sources: the full source model plus its sub-rows.
+-- Sources: the source record and its single repository.
 
 CREATE TABLE IF NOT EXISTS source (
   id TEXT PRIMARY KEY,
@@ -289,24 +289,10 @@ CREATE TABLE IF NOT EXISTS source (
   publication_place TEXT,
   publication_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   agency TEXT,
-  title_id TEXT REFERENCES title(id) ON DELETE SET NULL,
+  repository_id TEXT REFERENCES repository(id) ON DELETE SET NULL,
   text TEXT,                -- GEDCOM TEXT; one text only
   created_at INTEGER,
   updated_at INTEGER
-);
-
-CREATE TABLE IF NOT EXISTS source_repository (
-  id TEXT PRIMARY KEY,
-  source_id TEXT NOT NULL REFERENCES source(id) ON DELETE CASCADE,
-  repository_id TEXT NOT NULL REFERENCES repository(id) ON DELETE CASCADE,
-  UNIQUE (source_id, repository_id)
-);
-
-CREATE TABLE IF NOT EXISTS call_number (
-  id TEXT PRIMARY KEY,
-  source_repository_id TEXT NOT NULL REFERENCES source_repository(id) ON DELETE CASCADE,
-  value TEXT NOT NULL,
-  medium TEXT
 );
 
 -- Citations: a source cited at some target, with its details. A task and a
@@ -494,16 +480,6 @@ CREATE TABLE IF NOT EXISTS task_link (
   UNIQUE (task_id, target_type, target_id)
 );
 
-CREATE TABLE IF NOT EXISTS title (
-  id TEXT PRIMARY KEY,
-  name TEXT,
-  author TEXT, publisher TEXT, series TEXT, abbreviation TEXT,
-  repository_id TEXT REFERENCES repository(id) ON DELETE SET NULL,
-  call_number TEXT, sequence INTEGER,
-  created_at INTEGER,
-  updated_at INTEGER
-);
-
 -- Regular lookup indexes only; search indexes are not part of the schema yet.
 
 CREATE INDEX IF NOT EXISTS idx_person_name_person ON person_name(person_id, position);
@@ -529,9 +505,6 @@ CREATE INDEX IF NOT EXISTS idx_fact_place_fact ON fact_place(fact_id);
 CREATE INDEX IF NOT EXISTS idx_fact_age_fact ON fact_age(fact_id);
 CREATE INDEX IF NOT EXISTS idx_fact_participant_fact ON fact_participant(fact_id, position);
 CREATE INDEX IF NOT EXISTS idx_note_target ON note(target_type, target_id);
-CREATE INDEX IF NOT EXISTS idx_source_repository_source ON source_repository(source_id);
-CREATE INDEX IF NOT EXISTS idx_source_repository_repo ON source_repository(repository_id);
-CREATE INDEX IF NOT EXISTS idx_call_number_link ON call_number(source_repository_id);
 CREATE INDEX IF NOT EXISTS idx_citation_source ON citation(source_id);
 CREATE INDEX IF NOT EXISTS idx_citation_target ON citation(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_media_link_media ON media_link(media_id);
@@ -573,8 +546,7 @@ CREATE INDEX IF NOT EXISTS idx_association_family ON association(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_participant_person ON fact_participant(person_id);
 CREATE INDEX IF NOT EXISTS idx_fact_place_place ON fact_place(place_id);
 CREATE INDEX IF NOT EXISTS idx_family_status_place ON family_marriage_status(place_id);
-CREATE INDEX IF NOT EXISTS idx_source_title ON source(title_id);
-CREATE INDEX IF NOT EXISTS idx_title_repository ON title(repository_id);
+CREATE INDEX IF NOT EXISTS idx_source_repository ON source(repository_id);
 
 -- Date rows have no delete triggers. Repositories delete the dates of a row
 -- explicitly, after the owner row is gone, so ON DELETE RESTRICT can catch

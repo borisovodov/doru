@@ -7,7 +7,6 @@ import type {
   RepositoryRecord,
   SourceRecord,
   SubmitterRecord,
-  TitleRecord,
   TaskRecord,
 } from '@doru/core';
 import { flushAllAutoSaves, flushAutoSaves, hasAutoSaves } from '@doru/ui';
@@ -45,7 +44,6 @@ export function useTabs(
   submitters: SubmitterRecord[],
   addresses: AddressRecord[],
   tasks: TaskRecord[],
-  titles: TitleRecord[],
   media: MediaWithPath[],
 ): TabsApi {
   const [state, setState] = useState<TabsState>(EMPTY_STATE);
@@ -176,7 +174,6 @@ export function useTabs(
     submitters,
     addresses,
     tasks,
-    titles,
     media,
   };
 

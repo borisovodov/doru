@@ -19,7 +19,6 @@ export function createTargetOpener(open: EntityOpeners, data: TargetData): (targ
       case 'address':
       case 'task':
       case 'media':
-      case 'title':
         open[resolved.targetType](resolved.targetId);
         return;
       default:

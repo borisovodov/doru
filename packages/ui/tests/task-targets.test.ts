@@ -37,7 +37,6 @@ const data: TargetData = {
     },
   ],
   repositories: [],
-  titles: [],
   facts: [{ id: 'FA1', personId: 'P1', tag: 'BIRT' }],
   citations: [],
   media: [],

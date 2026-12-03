@@ -23,7 +23,6 @@ const targetData = {
   sources: [],
   places: [],
   repositories: [],
-  titles: [],
   facts: [],
   citations: [],
   media: [],

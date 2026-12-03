@@ -110,7 +110,7 @@ describe('Phase 2: fact details', () => {
 });
 
 describe('Phase 2: sources and media', () => {
-  it('round-trips a full source with text and repositories', () => {
+  it('round-trips a full source with text and its repository', () => {
     const fixture = makeRepo();
     try {
       const repo = fixture.repo;
@@ -120,14 +120,13 @@ describe('Phase 2: sources and media', () => {
         title: 'Parish register',
         author: 'Church',
         text: 'transcript',
-        repositories: [{ id: 'SR1', repositoryId: 'R1', callNumbers: [{ id: 'C1', value: 'F-123', medium: 'film' }] }],
+        repositoryId: 'R1',
       });
 
       const read = repo.getSource('S1')!;
       expect(read.title).toBe('Parish register');
       expect(read.text).toBe('transcript');
-      expect(read.repositories?.[0]?.repositoryId).toBe('R1');
-      expect(read.repositories?.[0]?.callNumbers).toEqual([{ id: 'C1', value: 'F-123', medium: 'film' }]);
+      expect(read.repositoryId).toBe('R1');
     } finally {
       cleanupRepo(fixture);
     }

@@ -19,6 +19,42 @@ const maria: PersonRecord = {
 };
 
 describe('SqliteTreeRepository', () => {
+  it('stores one repository on the source and no link or call-number tables', () => {
+    const fixture = makeRepo();
+    try {
+      const tables = fixture.store.db
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('title', 'source_repository', 'call_number')",
+        )
+        .all() as Array<{ name: string }>;
+      expect(tables).toEqual([]);
+      const sourceColumns = fixture.store.db.prepare("PRAGMA table_info('source')").all() as Array<{ name: string }>;
+      const names = sourceColumns.map((column) => column.name);
+      expect(names).toContain('repository_id');
+      expect(names).not.toContain('title_id');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('updates and clears the source repository', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertRepository({ id: 'R1', name: 'Archive' });
+      repo.insertRepository({ id: 'R2', name: 'Library' });
+      repo.insertSource({ id: 'S1', title: 'Book', repositoryId: 'R1' });
+
+      repo.updateSource({ ...repo.getSource('S1')!, repositoryId: 'R2' });
+      expect(repo.getSource('S1')?.repositoryId).toBe('R2');
+
+      repo.updateSource({ ...repo.getSource('S1')!, repositoryId: undefined });
+      expect(repo.getSource('S1')?.repositoryId).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('round-trips persons including names and facts', () => {
     const fixture = makeRepo();
     try {

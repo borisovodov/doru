@@ -12,12 +12,6 @@
   min-width: 0;
 }
 
-.source-call-number {
-  margin-left: var(--doru-space-6);
-  padding-left: var(--doru-space-4);
-  border-left: 2px solid var(--doru-border);
-}
-
 .source-actions {
   display: flex;
   gap: var(--doru-space-4);

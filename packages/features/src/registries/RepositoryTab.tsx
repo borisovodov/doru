@@ -3,7 +3,7 @@ import { Input, useAutoFocusSelect } from '@doru/ui';
 import { SectionCard } from '@doru/ui';
 import { Field } from '@doru/ui';
 import { Archive } from 'lucide-react';
-import type { AddressRecord, RepositoryRecord, SourceRecord, TitleRecord } from '@doru/core';
+import type { AddressRecord, RepositoryRecord, SourceRecord } from '@doru/core';
 import { AttachmentsPanel, CitationAttachments, useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
@@ -33,11 +33,9 @@ export function RepositoryTab({
   addresses,
   api,
   sources,
-  titles,
   media,
   mediaApi,
   onOpenSource,
-  onOpenTitle,
   onOpenMedia,
   onOpenAddress,
   onClose,
@@ -48,11 +46,9 @@ export function RepositoryTab({
   addresses: AddressRecord[];
   api: RegistriesEditorApi;
   sources: SourceRecord[];
-  titles: TitleRecord[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenSource: (sourceId: string) => void;
-  onOpenTitle: (titleId: string) => void;
   onOpenMedia: (mediaId: string) => void;
   onOpenAddress: (addressId: string) => void;
   onClose: () => void;
@@ -71,11 +67,9 @@ export function RepositoryTab({
       isNew={isNew}
       api={api}
       sources={sources}
-      titles={titles}
       media={media}
       mediaApi={mediaApi}
       onOpenSource={onOpenSource}
-      onOpenTitle={onOpenTitle}
       onOpenMedia={onOpenMedia}
       onOpenAddress={onOpenAddress}
       onClose={onClose}
@@ -90,11 +84,9 @@ function RepositoryTabBody({
   isNew,
   api,
   sources,
-  titles,
   media,
   mediaApi,
   onOpenSource,
-  onOpenTitle,
   onOpenMedia,
   onOpenAddress,
   onClose,
@@ -105,11 +97,9 @@ function RepositoryTabBody({
   isNew: boolean;
   api: RegistriesEditorApi;
   sources: SourceRecord[];
-  titles: TitleRecord[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenSource: (sourceId: string) => void;
-  onOpenTitle: (titleId: string) => void;
   onOpenMedia: (mediaId: string) => void;
   onOpenAddress: (addressId: string) => void;
   onClose: () => void;
@@ -206,11 +196,7 @@ function RepositoryTabBody({
 
   const deletion = useEntityDelete(autoSave, remove, onClose);
 
-  const usedBySources =
-    targetId !== undefined
-      ? sources.filter((source) => (source.repositories ?? []).some((link) => link.repositoryId === targetId))
-      : [];
-  const usedByTitles = targetId !== undefined ? titles.filter((title) => title.repositoryId === targetId) : [];
+  const usedBySources = targetId !== undefined ? sources.filter((source) => source.repositoryId === targetId) : [];
 
   return (
     <EntityTab onBlur={autoSave.onBlur}>
@@ -285,22 +271,6 @@ function RepositoryTabBody({
                     <SourceLink
                       title={source.title || source.abbreviation || source.id}
                       onClick={() => onOpenSource(source.id)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SectionCard>
-          <SectionCard title={nls.t('features.tree.repository.usedByTitles')}>
-            {usedByTitles.length === 0 ? (
-              <p className="side-registries-note">{nls.t('features.tree.repository.usedByTitles.empty')}</p>
-            ) : (
-              <ul className="side-section-list">
-                {usedByTitles.map((title) => (
-                  <li key={title.id}>
-                    <SourceLink
-                      title={title.name || title.abbreviation || title.id}
-                      onClick={() => onOpenTitle(title.id)}
                     />
                   </li>
                 ))}

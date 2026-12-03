@@ -36,7 +36,6 @@ const ALL_TARGET_TYPES = [
   'address_line',
   'association',
   'task',
-  'title',
 ] as const;
 
 const FAMILIES: Array<[AttachmentTargetKind, readonly string[]]> = [

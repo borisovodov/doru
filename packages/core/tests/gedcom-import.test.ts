@@ -268,6 +268,164 @@ describe('imported source and citation subset', () => {
   });
 });
 
+describe('vendor TITL records', () => {
+  it('flattens an Ancestris title record into the citing source', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '0 @T1@ TITL Parish books of Tver',
+        '1 AUTH @I1@',
+        '1 PUBL Archive Press',
+        '1 ABBR PB',
+        '1 REPO @R1@',
+        '1 CALN F-123',
+        '0 @R1@ REPO',
+        '1 NAME State Archive',
+        '0 @I1@ INDI',
+        '1 NAME John /Doe/',
+        '0 @S1@ SOUR',
+        '1 TITL @T1@',
+        '1 TEXT source extract',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+
+      const source = fixture.repo.listSources()[0]!;
+      expect(source).toMatchObject({
+        title: 'Parish books of Tver',
+        author: 'John Doe',
+        publication: 'Archive Press',
+        abbreviation: 'PB',
+        text: 'source extract',
+      });
+      expect(source.repositoryId).toBe(fixture.repo.listRepositories()[0]!.id);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps the source own fields, text authors, and the first repository', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '0 @T1@ TITL Vendor title',
+        '1 AUTH Anne Author',
+        '1 PUBL Vendor Press',
+        '1 ABBR VT',
+        '0 @R1@ REPO',
+        '1 NAME State Archive',
+        '0 @R2@ REPO',
+        '1 NAME Other Archive',
+        '0 @S1@ SOUR',
+        '1 TITL Own title',
+        '1 AUTH Own Author',
+        '1 TITL @T1@',
+        '1 REPO @R1@',
+        '2 CALN A-1',
+        '1 REPO @R2@',
+        '2 CALN A-2',
+        '0 @S2@ SOUR',
+        '1 TITL @T1@',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+
+      const source = fixture.repo.listSources().find((entry) => entry.title === 'Own title')!;
+      expect(source).toMatchObject({ title: 'Own title', author: 'Own Author' });
+      expect(source.repositoryId).toBe(
+        fixture.repo.listRepositories().find((entry) => entry.name === 'State Archive')!.id,
+      );
+      expect(fixture.repo.listSources().find((entry) => entry.title === 'Vendor title')).toMatchObject({
+        title: 'Vendor title',
+        author: 'Anne Author',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('resolves a vendor author pointer whose person has only structured name pieces', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '0 @T1@ TITL Structured author',
+        '1 AUTH @I1@',
+        '0 @I1@ INDI',
+        '1 NAME',
+        '2 GIVN John',
+        '2 SPFX van',
+        '2 SURN Doe',
+        '0 @S1@ SOUR',
+        '1 TITL @T1@',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+
+      expect(fixture.repo.listSources()[0]?.author).toBe('John van Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('does not duplicate a surname prefix already present in the name payload', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '0 @T1@ TITL Prefix fallback',
+        '1 AUTH @I1@',
+        '0 @I1@ INDI',
+        '1 NAME John /van Doe/',
+        '2 SPFX van',
+        '0 @S1@ SOUR',
+        '1 TITL @T1@',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+
+      expect(fixture.repo.listSources()[0]?.author).toBe('John van Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('ignores unreferenced title records and dangling title repository pointers', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '0 @T1@ TITL Unreferenced title',
+        '0 @T2@ TITL Bad repository title',
+        '1 REPO @I1@',
+        '0 @I1@ INDI',
+        '1 NAME John /Doe/',
+        '0 @S1@ SOUR',
+        '1 TITL @T2@',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+
+      expect(fixture.repo.listSources()).toEqual([expect.objectContaining({ title: 'Bad repository title' })]);
+      expect(fixture.repo.listSources()[0]?.repositoryId).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+});
+
 describe('importGedcomDataset validation', () => {
   it('rolls the whole import back when the file contains a parent cycle', () => {
     const fixture = makeRepo();

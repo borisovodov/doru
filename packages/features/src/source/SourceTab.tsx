@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CitationRecord, RepositoryRecord, SourceRecord, TargetRef, TitleRecord } from '@doru/core';
+import type { CitationRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/core';
 import { CITATION_TARGET_TYPES } from '@doru/core/model';
 import { useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
@@ -97,7 +97,6 @@ function SourceTabBody({
   const [lastSaved, setLastSaved] = useState<SourceRecord | undefined>(record);
   const [saveError, setSaveError] = useState(false);
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
-  const [titles, setTitles] = useState<TitleRecord[]>([]);
   const [linkError, setLinkError] = useState(false);
   const [linkPending, setLinkPending] = useState(false);
   const recordRef = useRef(record);
@@ -186,22 +185,12 @@ function SourceTabBody({
         const editedSinceBaseline = (key: keyof SourceDraft): boolean =>
           JSON.stringify(draft[key]) !== JSON.stringify(baseline[key]);
         for (const key of Object.keys(refreshed) as Array<keyof SourceDraft>) {
-          if (key === 'id' || Array.isArray(refreshed[key])) {
+          if (key === 'id') {
             continue;
           }
           if (!changedInSubmission(key) && !editedSinceBaseline(key)) {
             (merged as unknown as Record<string, unknown>)[key] = refreshed[key];
             (nextBaseline as unknown as Record<string, unknown>)[key] = refreshed[key];
-          }
-        }
-        for (const key of ['repositories'] as const) {
-          if (!changedInSubmission(key) && !editedSinceBaseline(key)) {
-            (merged as unknown as Record<string, unknown>)[key] = refreshed[key];
-            (nextBaseline as unknown as Record<string, unknown>)[key] = refreshed[key];
-          } else {
-            (merged as unknown as Record<string, unknown>)[key] = mergeSourceDraft(draft, previousDraft, refreshed)[
-              key
-            ];
           }
         }
         refreshBaselineRef.current = nextBaseline;
@@ -219,10 +208,13 @@ function SourceTabBody({
   useEffect(() => {
     let cancelled = false;
     void api.getRepositories().then((loaded) => {
-      if (!cancelled) setRepositories(loaded);
-    });
-    void api.getTitles().then((loaded) => {
-      if (!cancelled) setTitles(loaded);
+      if (!cancelled) {
+        setRepositories(loaded);
+        const current = draftRef.current;
+        if (current.repositoryId !== '' && !loaded.some((repository) => repository.id === current.repositoryId)) {
+          setDraft({ ...current, repositoryId: '' });
+        }
+      }
     });
     return () => {
       cancelled = true;
@@ -355,7 +347,6 @@ function SourceTabBody({
           setDraft(next);
         }}
         repositories={repositories}
-        titles={titles}
         onAddRepository={async (repository) => {
           await api.addRepository(repository);
           setRepositories(await api.getRepositories());
