@@ -376,6 +376,30 @@ describe('vendor TITL records', () => {
     }
   });
 
+  it('does not duplicate a surname prefix already present in the name payload', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '0 @T1@ TITL Prefix fallback',
+        '1 AUTH @I1@',
+        '0 @I1@ INDI',
+        '1 NAME John /van Doe/',
+        '2 SPFX van',
+        '0 @S1@ SOUR',
+        '1 TITL @T1@',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+
+      expect(fixture.repo.listSources()[0]?.author).toBe('John van Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('ignores unreferenced title records and dangling title repository pointers', () => {
     const fixture = makeRepo();
     try {

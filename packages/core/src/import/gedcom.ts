@@ -450,10 +450,18 @@ function displayPersonName(name: PersonalName | undefined, pieces: PersonalNameP
   const given = pieces?.givenNames?.join(' ') || name?.given || '';
   const surnamePrefix = pieces?.surnamePrefixes?.join(' ') ?? '';
   const structuredSurname = pieces?.surnames?.join(' ') ?? '';
-  const surname =
-    surnamePrefix !== '' || structuredSurname !== ''
-      ? [surnamePrefix, structuredSurname || name?.surname || ''].filter((part) => part !== '').join(' ')
-      : (name?.surname ?? '');
+  let surname: string;
+  if (structuredSurname !== '') {
+    surname = [surnamePrefix, structuredSurname].filter((part) => part !== '').join(' ');
+  } else if (surnamePrefix !== '') {
+    const fallback = name?.surname ?? '';
+    surname =
+      fallback === surnamePrefix || fallback.startsWith(`${surnamePrefix} `)
+        ? fallback
+        : [surnamePrefix, fallback].filter((part) => part !== '').join(' ');
+  } else {
+    surname = name?.surname ?? '';
+  }
   const suffix = pieces?.nameSuffixes?.join(' ') || name?.suffix || '';
   return [prefix, given, surname, suffix]
     .filter((part) => part !== '')
