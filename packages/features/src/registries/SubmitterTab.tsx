@@ -4,7 +4,7 @@ import { Input } from '@doru/ui';
 import { SectionCard } from '@doru/ui';
 import { Field, FieldGrid, InlineForm } from '@doru/ui';
 import { Plus, User, X } from 'lucide-react';
-import type { SubmitterLink, SourceRecord, SubmitterRecord } from '@doru/core';
+import type { AddressRecord, SubmitterLink, SourceRecord, SubmitterRecord } from '@doru/core';
 import { AttachmentsPanel, CitationAttachments, useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
@@ -32,6 +32,7 @@ import { useRegistryAddress } from './useRegistryAddress';
 export function SubmitterTab({
   entityId,
   submitters,
+  addresses,
   api,
   sources,
   media,
@@ -46,6 +47,7 @@ export function SubmitterTab({
 }: {
   entityId: string;
   submitters: SubmitterRecord[];
+  addresses: AddressRecord[];
   api: RegistriesEditorApi;
   sources: SourceRecord[];
   media: MediaWithPath[];
@@ -67,6 +69,7 @@ export function SubmitterTab({
   return (
     <SubmitterTabBody
       record={record}
+      addresses={addresses}
       isNew={isNew}
       api={api}
       sources={sources}
@@ -85,6 +88,7 @@ export function SubmitterTab({
 
 function SubmitterTabBody({
   record,
+  addresses,
   isNew,
   api,
   sources,
@@ -99,6 +103,7 @@ function SubmitterTabBody({
   onCreated,
 }: {
   record: SubmitterRecord | undefined;
+  addresses: AddressRecord[];
   isNew: boolean;
   api: RegistriesEditorApi;
   sources: SourceRecord[];
@@ -130,7 +135,13 @@ function SubmitterTabBody({
     rollbackAddress,
     clearPendingAddress,
     clearAddressSaveFailure,
-  } = useRegistryAddress(api, base.addressId);
+  } = useRegistryAddress(
+    api,
+    base.addressId,
+    base.addressId === undefined
+      ? undefined
+      : JSON.stringify(addresses.find((entry) => entry.id === base.addressId) ?? null),
+  );
   const addressText = addressBefore !== undefined ? addressLabel(addressBefore) : '';
   const targetId = (lastSaved ?? record)?.id;
   const {
@@ -223,6 +234,9 @@ function SubmitterTabBody({
 
   const remove = async () => {
     const target = lastSaved ?? base;
+    if (pendingAddressId !== undefined) {
+      await rollbackAddress(pendingAddressId);
+    }
     await api.deleteSubmitter(target);
   };
 

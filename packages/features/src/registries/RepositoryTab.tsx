@@ -3,7 +3,7 @@ import { Input, useAutoFocusSelect } from '@doru/ui';
 import { SectionCard } from '@doru/ui';
 import { Field } from '@doru/ui';
 import { Archive } from 'lucide-react';
-import type { RepositoryRecord, SourceRecord, TargetRef } from '@doru/core';
+import type { AddressRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/core';
 import { AttachmentsPanel, CitationAttachments, useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
@@ -30,6 +30,7 @@ import { useRegistryAddress } from './useRegistryAddress';
 export function RepositoryTab({
   entityId,
   repositories,
+  addresses,
   api,
   sources,
   media,
@@ -41,6 +42,7 @@ export function RepositoryTab({
 }: {
   entityId: string;
   repositories: RepositoryRecord[];
+  addresses: AddressRecord[];
   api: RegistriesEditorApi;
   sources: SourceRecord[];
   media: MediaWithPath[];
@@ -59,6 +61,7 @@ export function RepositoryTab({
   return (
     <RepositoryTabBody
       record={record}
+      addresses={addresses}
       isNew={isNew}
       api={api}
       sources={sources}
@@ -74,6 +77,7 @@ export function RepositoryTab({
 
 function RepositoryTabBody({
   record,
+  addresses,
   isNew,
   api,
   sources,
@@ -85,6 +89,7 @@ function RepositoryTabBody({
   onCreated,
 }: {
   record: RepositoryRecord | undefined;
+  addresses: AddressRecord[];
   isNew: boolean;
   api: RegistriesEditorApi;
   sources: SourceRecord[];
@@ -112,7 +117,13 @@ function RepositoryTabBody({
     rollbackAddress,
     clearPendingAddress,
     clearAddressSaveFailure,
-  } = useRegistryAddress(api, base.addressId);
+  } = useRegistryAddress(
+    api,
+    base.addressId,
+    base.addressId === undefined
+      ? undefined
+      : JSON.stringify(addresses.find((entry) => entry.id === base.addressId) ?? null),
+  );
   const addressText = addressBefore !== undefined ? addressLabel(addressBefore) : '';
   const targetId = (lastSaved ?? record)?.id;
   const {
@@ -190,6 +201,9 @@ function RepositoryTabBody({
 
   const remove = async () => {
     const target = lastSaved ?? base;
+    if (pendingAddressId !== undefined) {
+      await rollbackAddress(pendingAddressId);
+    }
     await api.deleteRepository(target);
   };
 

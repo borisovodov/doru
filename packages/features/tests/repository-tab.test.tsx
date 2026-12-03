@@ -52,6 +52,7 @@ describe('RepositoryTab', () => {
         <RepositoryTab
           entityId="R1"
           repositories={[{ id: 'R1', name: 'State Archive' }]}
+          addresses={[]}
           api={apiStub({ updateSource })}
           sources={[{ id: 'S1', title: 'Book' }]}
           media={[]}
@@ -80,6 +81,7 @@ describe('RepositoryTab', () => {
         <RepositoryTab
           entityId="R1"
           repositories={[{ id: 'R1', name: 'State Archive', addressId: 'A1' }]}
+          addresses={[]}
           api={apiStub({
             getAddress: async () => ({ id: 'A1', lines: [{ id: 'AL1', value: '12 Archive Lane' }] }),
             deleteAddress,
@@ -115,6 +117,7 @@ describe('RepositoryTab', () => {
         <RepositoryTab
           entityId="new:1"
           repositories={[]}
+          addresses={[]}
           api={apiStub({ addAddress, getAddress, deleteAddress, addRepository })}
           sources={[]}
           media={[]}
@@ -144,6 +147,7 @@ describe('RepositoryTab', () => {
         <RepositoryTab
           entityId="R1"
           repositories={[{ id: 'R1', name: 'State Archive' }]}
+          addresses={[]}
           api={apiStub({ getSources, updateSource })}
           sources={[{ id: 'S1', title: 'Book', repositoryId: 'R1' }]}
           media={[]}
@@ -168,6 +172,7 @@ describe('RepositoryTab', () => {
         <RepositoryTab
           entityId="R1"
           repositories={[{ id: 'R1', name: 'State Archive' }]}
+          addresses={[]}
           api={apiStub({ updateSource })}
           sources={[{ id: 'S1', title: 'Book', repositoryId: 'R1' }]}
           media={[]}

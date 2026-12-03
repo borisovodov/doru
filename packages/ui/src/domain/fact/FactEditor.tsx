@@ -86,6 +86,7 @@ export function FactEditor({
   const [draft, setDraft] = useState<FactDraft>(() => factToDraft(fact));
   const [addressDraft, setAddressDraft] = useState<AddressDraft | undefined>(undefined);
   const [addressError, setAddressError] = useState(false);
+  const [deletingAddress, setDeletingAddress] = useState(false);
   const [saving, setSaving] = useState(false);
   const linkedAddress =
     draft.addressId === undefined ? undefined : addresses.find((address) => address.id === draft.addressId);
@@ -135,6 +136,9 @@ export function FactEditor({
   const ownerValue = owner === undefined ? '' : `${owner.kind}:${owner.id}`;
 
   const save = async () => {
+    if (deletingAddress) {
+      return;
+    }
     setSaving(true);
     try {
       await onSave(factDraftToRecord(draft, fact));
@@ -353,6 +357,7 @@ export function FactEditor({
                   variant="danger"
                   onClick={() => {
                     setAddressError(false);
+                    setDeletingAddress(true);
                     void onDeleteAddress(linkedAddress)
                       .then(() => {
                         setAddressDraft((current) => (current?.id === linkedAddress.id ? undefined : current));
@@ -360,8 +365,10 @@ export function FactEditor({
                           current.addressId === linkedAddress.id ? { ...current, addressId: undefined } : current,
                         );
                       })
-                      .catch(() => setAddressError(true));
+                      .catch(() => setAddressError(true))
+                      .finally(() => setDeletingAddress(false));
                   }}
+                  disabled={deletingAddress || saving}
                 >
                   {nls.t('features.tree.address.delete')}
                 </Button>
@@ -622,7 +629,7 @@ export function FactEditor({
       {attachments}
 
       <div className="fact-editor-actions">
-        <Button variant="primary" disabled={saving} onClick={() => void save()}>
+        <Button variant="primary" disabled={saving || deletingAddress} onClick={() => void save()}>
           {nls.t('features.tree.save')}
         </Button>
         <Button variant="secondary" onClick={onCancel}>

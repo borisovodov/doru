@@ -21,6 +21,7 @@ export const repositoryTab: TabDescriptor = {
     <RepositoryTab
       entityId={id.slice(repositoryPrefix.length)}
       repositories={context.tree.repositories}
+      addresses={context.tree.addresses}
       api={{ ...context.tree.registriesApi, openTask: context.tabs.open.task }}
       sources={context.tree.sources}
       media={context.tree.media}
@@ -49,6 +50,7 @@ export const submitterTab: TabDescriptor = {
     <SubmitterTab
       entityId={id.slice(submitterPrefix.length)}
       submitters={context.tree.submitters}
+      addresses={context.tree.addresses}
       api={{ ...context.tree.registriesApi, openTask: context.tabs.open.task }}
       sources={context.tree.sources}
       media={context.tree.media}

@@ -48,6 +48,7 @@ describe('SubmitterTab', () => {
       <SubmitterTab
         entityId="SU1"
         submitters={[{ id: 'SU1', name: 'Ivan Petrov' }]}
+        addresses={[]}
         api={apiStub()}
         sources={[]}
         media={[]}

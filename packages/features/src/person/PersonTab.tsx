@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PersonRecord } from '@doru/core';
+import type { AddressRecord, PersonRecord } from '@doru/core';
 import { PersonEditor } from './PersonEditor';
 import type { MediaTargetApi, PersonEditorApi } from './types';
 import { nls } from '../nls';
@@ -66,6 +66,7 @@ function mergePersonDraft(
 export function PersonTab({
   entityId,
   persons,
+  addresses,
   api,
   mediaApi,
   onOpenMedia,
@@ -75,6 +76,7 @@ export function PersonTab({
 }: {
   entityId: string;
   persons: PersonRecord[];
+  addresses: AddressRecord[];
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -93,6 +95,7 @@ export function PersonTab({
       personId={personId}
       isNew={isNew}
       persons={persons}
+      addresses={addresses}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
@@ -107,6 +110,7 @@ function PersonTabBody({
   personId,
   isNew,
   persons,
+  addresses,
   api,
   mediaApi,
   onOpenMedia,
@@ -117,6 +121,7 @@ function PersonTabBody({
   personId: string;
   isNew: boolean;
   persons: PersonRecord[];
+  addresses: AddressRecord[];
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -134,7 +139,13 @@ function PersonTabBody({
   const submittedBaselineRef = useRef<PersonDraft | undefined>(undefined);
   const submittedRecordRef = useRef<PersonRecord | undefined>(undefined);
   const submissionTokenRef = useRef<object | undefined>(undefined);
-  const addressEditor = useRegistryAddress(api, record?.addressId);
+  const addressRecord =
+    record?.addressId === undefined ? undefined : addresses.find((entry) => entry.id === record.addressId);
+  const addressEditor = useRegistryAddress(
+    api,
+    record?.addressId,
+    addressRecord === undefined ? undefined : JSON.stringify(addressRecord),
+  );
 
   // Reset the draft only when it still equals the previously stored person
   // (no unsaved edits); unrelated tree reloads (a fact added elsewhere)
@@ -304,6 +315,9 @@ function PersonTabBody({
   const deletion = useEntityDelete(
     autoSave,
     async () => {
+      if (addressEditor.pendingAddressId !== undefined) {
+        await addressEditor.rollbackAddress(addressEditor.pendingAddressId);
+      }
       if (record !== undefined) {
         await onDeletePerson(record);
       }

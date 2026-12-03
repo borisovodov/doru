@@ -3,6 +3,19 @@ import type { RegistriesEditorApi } from '@doru/features';
 import type { RefreshTree } from './types';
 import type { useAttachmentMethods } from './useAttachmentMethods';
 
+/**
+ * A committed write must not look failed when the subsequent tree reload is
+ * transiently unavailable. Retry once, then leave the next refresh to catch
+ * up; the op is already in the undo stack.
+ */
+async function refreshAfterWrite(refreshTree: RefreshTree): Promise<void> {
+  try {
+    await refreshTree();
+  } catch {
+    await refreshTree().catch(() => undefined);
+  }
+}
+
 export function useRegistriesEditorApi(
   projectPath: string | null | undefined,
   refreshTree: RefreshTree,
@@ -30,7 +43,7 @@ export function useRegistriesEditorApi(
       updateSource: async (before, after) => {
         if (!projectPath) return;
         await window.doru.updateSource(projectPath, before, after);
-        await refreshTree();
+        await refreshAfterWrite(refreshTree);
       },
       getSubmitters: () => (projectPath ? window.doru.getSubmitters(projectPath) : Promise.resolve([])),
       addSubmitter: async (submitter) => {
@@ -61,7 +74,7 @@ export function useRegistriesEditorApi(
       deleteAddress: async (address) => {
         if (!projectPath) return;
         await window.doru.deleteAddress(projectPath, address);
-        await refreshTree().catch(() => undefined);
+        await refreshAfterWrite(refreshTree);
       },
       getAddress: (id) => (projectPath ? window.doru.getAddress(projectPath, id) : Promise.resolve(undefined)),
     }),

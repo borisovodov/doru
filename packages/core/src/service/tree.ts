@@ -814,10 +814,22 @@ export class TreeService {
   updateSource(before: SourceRecord, after: SourceRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getSource(before.id) ?? before;
-      if (sameRecordContent(current, after)) {
+      // Merge only the fields this caller changed. A relation-only edit from
+      // the repository tab must not write stale title/author values over a
+      // concurrent source edit.
+      const merged: SourceRecord = { ...current };
+      for (const key of Object.keys(after) as Array<keyof SourceRecord>) {
+        if (key === 'id' || key === 'createdAt' || key === 'updatedAt') {
+          continue;
+        }
+        if (JSON.stringify(after[key]) !== JSON.stringify(before[key])) {
+          (merged as unknown as Record<string, unknown>)[key] = after[key];
+        }
+      }
+      if (sameRecordContent(current, merged)) {
         return undefined;
       }
-      return updateSourceOp(current, stampRecordEdit(current, after, Date.now()));
+      return updateSourceOp(current, stampRecordEdit(current, merged, Date.now()));
     });
   }
 
@@ -936,6 +948,9 @@ export class TreeService {
       const current = stored ?? before;
       if (sameRecord(current, after)) {
         return undefined;
+      }
+      if (after.addressId !== undefined && this.repo.getAddress(after.addressId) === undefined) {
+        throw new Error(`address ${after.addressId} no longer exists`);
       }
       const now = Date.now();
       return composeOps([
