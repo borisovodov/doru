@@ -1,4 +1,5 @@
 import { Button } from '../../atoms/button/Button';
+import { InlineError } from '../../atoms/feedback/InlineError';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { useState, type ReactNode } from 'react';
 import { Plus, Unlink, X } from 'lucide-react';
@@ -84,6 +85,7 @@ export function FactEditor({
 }) {
   const [draft, setDraft] = useState<FactDraft>(() => factToDraft(fact));
   const [addressDraft, setAddressDraft] = useState<AddressDraft | undefined>(undefined);
+  const [addressError, setAddressError] = useState(false);
   const [saving, setSaving] = useState(false);
   const linkedAddress =
     draft.addressId === undefined ? undefined : addresses.find((address) => address.id === draft.addressId);
@@ -142,6 +144,7 @@ export function FactEditor({
   };
 
   const saveAddressDraft = async () => {
+    setAddressError(false);
     if (addressDraft === undefined) {
       return;
     }
@@ -349,18 +352,20 @@ export function FactEditor({
                   size="sm"
                   variant="danger"
                   onClick={() => {
+                    setAddressError(false);
                     void onDeleteAddress(linkedAddress)
                       .then(() => {
                         setAddressDraft(undefined);
                         setDraft((current) => ({ ...current, addressId: undefined }));
                       })
-                      .catch(() => undefined);
+                      .catch(() => setAddressError(true));
                   }}
                 >
                   {nls.t('features.tree.address.delete')}
                 </Button>
               )}
           </div>
+          {addressError ? <InlineError>{nls.t('features.tree.deleteFailed')}</InlineError> : null}
         </div>
       )}
       <div className="fact-subsection">

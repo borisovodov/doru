@@ -126,6 +126,7 @@ function SubmitterTabBody({
     retryLoad,
     saveAddress,
     deleteAddress,
+    rollbackAddress,
     clearAddressSaveFailure,
   } = useRegistryAddress(api, base.addressId);
   const addressText = addressBefore !== undefined ? addressLabel(addressBefore) : '';
@@ -162,14 +163,23 @@ function SubmitterTabBody({
       throw new Error('A submitter name is required.');
     }
     try {
+      const addressWasLinked = addressBefore !== undefined;
       const next: SubmitterRecord = {
         id: base.id,
         name: name.trim(),
         languages: languages.map((language) => language.trim()).filter((language) => language !== ''),
       };
-      next.addressId = await saveAddress();
+      const addressId = await saveAddress();
+      next.addressId = addressId;
       if (creating) {
-        await api.addSubmitter(next);
+        try {
+          await api.addSubmitter(next);
+        } catch (error) {
+          if (!addressWasLinked && addressId !== undefined) {
+            await rollbackAddress(addressId).catch(() => undefined);
+          }
+          throw error;
+        }
         onCreated(next.id);
       } else {
         await api.updateSubmitter(lastSaved ?? base, next);

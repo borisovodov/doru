@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { RepositoryTab } from '@doru/features/registries';
-import type { SourceRecord } from '@doru/core';
+import type { AddressRecord, SourceRecord } from '@doru/core';
 import type { MediaTargetApi, RegistriesEditorApi } from '../src/person';
 import type { TaskTargetData } from '@doru/ui/domain';
 import { TargetDirectoryProvider } from '@doru/ui/domain';
@@ -97,6 +97,42 @@ describe('RepositoryTab', () => {
 
     expect(await screen.findByDisplayValue('12 Archive Lane')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.address.delete') }));
+    await waitFor(() => expect(deleteAddress).toHaveBeenCalledTimes(1));
+  });
+
+  it('rolls back a new address when creating the repository fails', async () => {
+    const addAddress = vi.fn(async (_address: AddressRecord) => undefined);
+    const getAddress = vi.fn(async (id: string): Promise<AddressRecord> => ({
+      id,
+      lines: [{ id: 'AL1', value: 'Moscow' }],
+    }));
+    const deleteAddress = vi.fn(async () => undefined);
+    const addRepository = vi.fn(async () => {
+      throw new Error('disk full');
+    });
+    renderUi(
+      <TargetDirectoryProvider data={targetData}>
+        <RepositoryTab
+          entityId="new:1"
+          repositories={[]}
+          api={apiStub({ addAddress, getAddress, deleteAddress, addRepository })}
+          sources={[]}
+          media={[]}
+          mediaApi={mediaApiStub()}
+          onOpenSource={vi.fn()}
+          onOpenMedia={vi.fn()}
+          onClose={vi.fn()}
+          onCreated={vi.fn()}
+        />
+      </TargetDirectoryProvider>,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tree.address.city')), {
+      target: { value: 'Moscow' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.create') }));
+
+    await waitFor(() => expect(addRepository).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(deleteAddress).toHaveBeenCalledTimes(1));
   });
 

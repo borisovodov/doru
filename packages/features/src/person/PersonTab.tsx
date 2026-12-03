@@ -190,10 +190,18 @@ function PersonTabBody({
     try {
       const committedAtStart = committedRef.current;
       const before = committedAtStart ?? persons.find((entry) => entry.id === draft.id);
+      const addressWasLinked = addressEditor.addressBefore !== undefined;
       const addressId = await addressEditor.saveAddress();
       const next = draftToRecord({ ...draft, addressId, addressTouched: true }, before);
       if (before === undefined) {
-        await api.addPerson(next);
+        try {
+          await api.addPerson(next);
+        } catch (error) {
+          if (!addressWasLinked && addressId !== undefined) {
+            await addressEditor.rollbackAddress(addressId).catch(() => undefined);
+          }
+          throw error;
+        }
         setCreated(true);
         onCreated(next.id);
         return;

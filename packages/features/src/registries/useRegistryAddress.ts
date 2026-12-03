@@ -188,6 +188,18 @@ export function useRegistryAddress(api: RegistryAddressApi, addressId: string | 
     setAddressSaveFailed(false);
   };
 
+  /** Removes a fresh address after the owner that would reference it failed to save. */
+  const rollbackAddress = async (id: string): Promise<void> => {
+    const record = await api.getAddress(id);
+    if (record !== undefined) {
+      await api.deleteAddress(record);
+    }
+    // Keep the edited draft so the user can retry against a fresh row.
+    setAddressBefore(undefined);
+    setAddressLoaded(true);
+    setAddressSaveFailed(false);
+  };
+
   const clearAddressSaveFailure = () => setAddressSaveFailed(false);
 
   return {
@@ -200,6 +212,7 @@ export function useRegistryAddress(api: RegistryAddressApi, addressId: string | 
     retryLoad,
     saveAddress,
     deleteAddress,
+    rollbackAddress,
     clearAddressSaveFailure,
   };
 }

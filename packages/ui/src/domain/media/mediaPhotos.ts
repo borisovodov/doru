@@ -1,4 +1,5 @@
 import type { MediaLinkRecord } from '@doru/core';
+import { isImagePath } from '@doru/core/model';
 
 /** Primary photo URLs grouped by target type, then target id. */
 export type TargetPhotos = ReadonlyMap<string, ReadonlyMap<string, string>>;
@@ -7,6 +8,7 @@ const EMPTY_BY_ID: ReadonlyMap<string, string> = new Map();
 
 /** Media files that can supply a sidebar or card thumbnail. */
 export interface MediaPhotoSource {
+  path: string;
   absolutePath: string;
   links?: readonly Pick<MediaLinkRecord, 'targetType' | 'targetId' | 'primary'>[] | undefined;
 }
@@ -19,7 +21,7 @@ export function buildTargetPhotos(media: readonly MediaPhotoSource[]): TargetPho
   const fallback = new Map<string, Map<string, string>>();
   const explicit = new Map<string, Map<string, string>>();
   for (const item of media) {
-    if (item.absolutePath === '') {
+    if (item.absolutePath === '' || !isImagePath(item.path)) {
       continue;
     }
     const url = `doru-media://local/?path=${encodeURIComponent(item.absolutePath)}`;

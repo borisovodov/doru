@@ -108,6 +108,7 @@ function RepositoryTabBody({
     retryLoad,
     saveAddress,
     deleteAddress,
+    rollbackAddress,
     clearAddressSaveFailure,
   } = useRegistryAddress(api, base.addressId);
   const addressText = addressBefore !== undefined ? addressLabel(addressBefore) : '';
@@ -141,10 +142,19 @@ function RepositoryTabBody({
       throw new Error('A repository name is required.');
     }
     try {
+      const addressWasLinked = addressBefore !== undefined;
       const next: RepositoryRecord = { id: base.id, name: name.trim() };
-      next.addressId = await saveAddress();
+      const addressId = await saveAddress();
+      next.addressId = addressId;
       if (creating) {
-        await api.addRepository(next);
+        try {
+          await api.addRepository(next);
+        } catch (error) {
+          if (!addressWasLinked && addressId !== undefined) {
+            await rollbackAddress(addressId).catch(() => undefined);
+          }
+          throw error;
+        }
         onCreated(next.id);
       } else {
         await api.updateRepository(lastSaved ?? base, next);
@@ -199,20 +209,26 @@ function RepositoryTabBody({
     if (added.length === 0 && removed.length === 0) {
       return;
     }
-    const sourceById = new Map(sources.map((source) => [source.id, source]));
-    const writes = [
-      ...added.flatMap((sourceId) => {
-        const source = sourceById.get(sourceId);
-        return source === undefined ? [] : [api.updateSource(source, { ...source, repositoryId: targetId })];
-      }),
-      ...removed.flatMap((sourceId) => {
-        const source = sourceById.get(sourceId);
-        return source === undefined ? [] : [api.updateSource(source, { ...source, repositoryId: undefined })];
-      }),
-    ];
     setLinkError(false);
     setLinkPending(true);
-    void Promise.all(writes)
+    void api
+      .getSources()
+      .then((latest) => {
+        // Re-read sources right before the write so a concurrent title/author
+        // edit is not reverted by this relation-only change.
+        const sourceById = new Map((Array.isArray(latest) ? latest : sources).map((source) => [source.id, source]));
+        const writes = [
+          ...added.flatMap((sourceId) => {
+            const source = sourceById.get(sourceId);
+            return source === undefined ? [] : [api.updateSource(source, { ...source, repositoryId: targetId })];
+          }),
+          ...removed.flatMap((sourceId) => {
+            const source = sourceById.get(sourceId);
+            return source === undefined ? [] : [api.updateSource(source, { ...source, repositoryId: undefined })];
+          }),
+        ];
+        return Promise.all(writes);
+      })
       .catch(() => setLinkError(true))
       .finally(() => setLinkPending(false));
   };
