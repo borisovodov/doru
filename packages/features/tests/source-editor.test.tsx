@@ -7,10 +7,16 @@ import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
 function renderEditor(
-  overrides: { onSave?: () => void; onCancel?: () => void; repositories?: RepositoryRecord[] } = {},
+  overrides: {
+    onSave?: () => void;
+    onCancel?: () => void;
+    repositories?: RepositoryRecord[];
+    draft?: ReturnType<typeof emptySourceDraft>;
+    onChange?: (draft: ReturnType<typeof emptySourceDraft>) => void;
+  } = {},
 ) {
-  const draft = emptySourceDraft();
-  const onChange = vi.fn();
+  const draft = overrides.draft ?? emptySourceDraft();
+  const onChange = overrides.onChange ?? vi.fn();
 
   renderUi(
     <SourceEditor

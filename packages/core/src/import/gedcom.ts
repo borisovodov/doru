@@ -435,9 +435,9 @@ function collectIndividualNames(records: GedcomRecord[], ctx: ImportContext): vo
     if (!isIndividualRecord(record) || record.xref === undefined) {
       continue;
     }
-    const name = record.names?.[0]?.payload;
+    const name = record.names?.[0];
     if (name !== undefined) {
-      const display = displayPersonName(name);
+      const display = displayPersonName(name.payload, name.pieces);
       if (display !== '') {
         ctx.individualNames.set(record.xref, display);
       }
@@ -445,11 +445,31 @@ function collectIndividualNames(records: GedcomRecord[], ctx: ImportContext): vo
   }
 }
 
-function displayPersonName(name: PersonalName): string {
-  return [name.given, name.surname, name.suffix]
-    .filter((part): part is string => part !== undefined && part !== '')
+function displayPersonName(name: PersonalName | undefined, pieces: PersonalNamePieces | undefined): string {
+  const prefix = pieces?.namePrefixes?.join(' ') ?? '';
+  const given = pieces?.givenNames?.join(' ') || name?.given || '';
+  const surname = pieces?.surnames?.join(' ') || name?.surname || '';
+  const suffix = pieces?.nameSuffixes?.join(' ') || name?.suffix || '';
+  return [prefix, given, surname, suffix]
+    .filter((part) => part !== '')
     .join(' ')
     .trim();
+}
+
+/**
+ * True when importedRecordTimes has any source-supplied timestamp to work
+ * with. The import instant alone is not timestamp metadata: if the source
+ * carries only that, a vendor TITL CHAN is a better fallback.
+ */
+function hasTimestampMetadata(sources: RecordTimestampSources): boolean {
+  return (
+    sources.creationDate !== undefined ||
+    sources.createdAt !== undefined ||
+    sources.changeDate !== undefined ||
+    sources.updatedAt !== undefined ||
+    extensionTimestamps(sources.extensions, CREATION_TIMESTAMP_TAGS).length > 0 ||
+    extensionTimestamps(sources.extensions, CHANGE_TIMESTAMP_TAGS).length > 0
+  );
 }
 
 function firstText(...values: Array<string | undefined>): string | undefined {
@@ -553,7 +573,7 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
     const vendorAuthor = vendor !== undefined ? vendorTitleAuthor(vendor, ctx) : undefined;
     const repositoryId = firstRepositoryId(source.repositoryCitations, vendor, ctx);
     const times = importedRecordTimes(source, ctx);
-    if (vendor !== undefined && source.creationDate === undefined && source.changeDate === undefined) {
+    if (vendor !== undefined && !hasTimestampMetadata(source)) {
       const titleTimes = importedRecordTimes(vendor, ctx);
       times.createdAt = titleTimes.createdAt;
       times.updatedAt = titleTimes.updatedAt;

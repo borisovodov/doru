@@ -350,6 +350,31 @@ describe('vendor TITL records', () => {
     }
   });
 
+  it('resolves a vendor author pointer whose person has only structured name pieces', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '0 @T1@ TITL Structured author',
+        '1 AUTH @I1@',
+        '0 @I1@ INDI',
+        '1 NAME',
+        '2 GIVN John',
+        '2 SURN Doe',
+        '0 @S1@ SOUR',
+        '1 TITL @T1@',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+
+      expect(fixture.repo.listSources()[0]?.author).toBe('John Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('ignores unreferenced title records and dangling title repository pointers', () => {
     const fixture = makeRepo();
     try {

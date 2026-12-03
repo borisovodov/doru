@@ -208,7 +208,13 @@ function SourceTabBody({
   useEffect(() => {
     let cancelled = false;
     void api.getRepositories().then((loaded) => {
-      if (!cancelled) setRepositories(loaded);
+      if (!cancelled) {
+        setRepositories(loaded);
+        const current = draftRef.current;
+        if (current.repositoryId !== '' && !loaded.some((repository) => repository.id === current.repositoryId)) {
+          setDraft({ ...current, repositoryId: '' });
+        }
+      }
     });
     return () => {
       cancelled = true;

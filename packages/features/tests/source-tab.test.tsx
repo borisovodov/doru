@@ -75,6 +75,35 @@ describe('SourceTab', () => {
     expect(regions[regions.length - 1]).toHaveAccessibleName(nls.t('features.tasks.target'));
   });
 
+  it('clears a repository id that disappeared from the repository list', async () => {
+    const api = stubApi<SourceEditorApi>({
+      getRepositories: async () => [],
+      getNotes: async () => [],
+      getCitations: async () => [],
+      getContacts: async () => [],
+      getTasksFor: async () => [],
+      getAllTasks: async () => [],
+    });
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
+    renderUi(
+      <SourceTab
+        entityId="S1"
+        sources={[{ id: 'S1', title: 'Book', repositoryId: 'deleted' }]}
+        api={api}
+        citations={[]}
+        media={[]}
+        mediaApi={mediaApi}
+        onOpenMedia={vi.fn()}
+        onClose={vi.fn()}
+        onCreated={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: nls.t('features.tree.source.repository') })).toHaveValue(''),
+    );
+  });
+
   it('prefills the new-source title, focuses it and selects the text', () => {
     renderTab();
     const title = nls.t('features.tree.source.newSource');
