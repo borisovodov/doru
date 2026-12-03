@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
-import { Check, ChevronDown, Globe } from 'lucide-react';
+import { Calendars, Check, ChevronDown } from 'lucide-react';
 import { cx } from '../../lib/cx';
 import { Button } from '../../atoms/button/Button';
 import { Tooltip } from '../../atoms/tooltip/Tooltip';
@@ -12,9 +12,9 @@ export interface CalendarSystemOption {
 }
 
 /**
- * The adaptive calendar-system trigger: a globe for Gregorian dates and a
- * compact code chip for every other calendar, plus a radio menu with all
- * available calendars.
+ * The adaptive calendar-system trigger: a stacked-calendars icon for Gregorian
+ * dates and a compact code chip for every other calendar, plus a radio menu
+ * with all available calendars.
  */
 export function CalendarSystemMenu({
   value,
@@ -126,7 +126,7 @@ export function CalendarSystemMenu({
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        icon={gregorian ? <Globe size={14} aria-hidden="true" /> : undefined}
+        icon={gregorian ? <Calendars size={14} aria-hidden="true" /> : undefined}
         onClick={() => setOpen((current) => !current)}
       >
         {gregorian ? undefined : (
