@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { SourceRecord } from '@doru/core';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { RepositoryRecord, SourceRecord } from '@doru/core';
 import { SourceTab } from '@doru/features/source';
 import type { MediaTargetApi, SourceEditorApi } from '@doru/features/person';
 import { TargetDirectoryProvider, type TaskTargetData } from '@doru/ui/domain';
@@ -76,8 +76,17 @@ describe('SourceTab', () => {
   });
 
   it('clears a repository id that disappeared from the repository list', async () => {
+    let resolveRepositories!: (repositories: RepositoryRecord[]) => void;
+    const getRepositories = vi.fn(
+      () =>
+        new Promise<RepositoryRecord[]>((resolve) => {
+          resolveRepositories = resolve;
+        }),
+    );
+    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => {});
     const api = stubApi<SourceEditorApi>({
-      getRepositories: async () => [],
+      getRepositories,
+      updateSource,
       getNotes: async () => [],
       getCitations: async () => [],
       getContacts: async () => [],
@@ -99,9 +108,11 @@ describe('SourceTab', () => {
       />,
     );
 
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: nls.t('features.tree.source.repository') })).toHaveValue(''),
-    );
+    await waitFor(() => expect(getRepositories).toHaveBeenCalled());
+    await act(async () => resolveRepositories([]));
+    fireEvent.blur(screen.getByDisplayValue('Book'), { relatedTarget: document.body });
+    await waitFor(() => expect(updateSource).toHaveBeenCalledTimes(1));
+    expect(updateSource.mock.calls[0]?.[1].repositoryId).toBeUndefined();
   });
 
   it('prefills the new-source title, focuses it and selects the text', () => {

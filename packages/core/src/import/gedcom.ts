@@ -448,7 +448,12 @@ function collectIndividualNames(records: GedcomRecord[], ctx: ImportContext): vo
 function displayPersonName(name: PersonalName | undefined, pieces: PersonalNamePieces | undefined): string {
   const prefix = pieces?.namePrefixes?.join(' ') ?? '';
   const given = pieces?.givenNames?.join(' ') || name?.given || '';
-  const surname = pieces?.surnames?.join(' ') || name?.surname || '';
+  const surnamePrefix = pieces?.surnamePrefixes?.join(' ') ?? '';
+  const structuredSurname = pieces?.surnames?.join(' ') ?? '';
+  const surname =
+    surnamePrefix !== '' || structuredSurname !== ''
+      ? [surnamePrefix, structuredSurname || name?.surname || ''].filter((part) => part !== '').join(' ')
+      : (name?.surname ?? '');
   const suffix = pieces?.nameSuffixes?.join(' ') || name?.suffix || '';
   return [prefix, given, surname, suffix]
     .filter((part) => part !== '')

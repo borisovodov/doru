@@ -362,6 +362,7 @@ describe('vendor TITL records', () => {
         '0 @I1@ INDI',
         '1 NAME',
         '2 GIVN John',
+        '2 SPFX van',
         '2 SURN Doe',
         '0 @S1@ SOUR',
         '1 TITL @T1@',
@@ -369,7 +370,7 @@ describe('vendor TITL records', () => {
       ].join('\n');
       importGedcomDataset(parseDataset(text), fixture.repo);
 
-      expect(fixture.repo.listSources()[0]?.author).toBe('John Doe');
+      expect(fixture.repo.listSources()[0]?.author).toBe('John van Doe');
     } finally {
       cleanupRepo(fixture);
     }
