@@ -1213,7 +1213,7 @@ export class TreeService {
       }
       const attachments = this.repo.listAttachmentsFor('repository', current.id);
       const consumers = {
-        sourceRepositories: this.repo.listSourceRepositoriesFor(current.id),
+        sources: this.repo.listSourcesForRepository(current.id),
       };
       return deleteRepositoryOp(current, attachments, consumers);
     });

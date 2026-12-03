@@ -150,13 +150,8 @@ export function restoreMedia(ctx: MutationContext, media: MediaRecord): void {
 
 export function restoreSource(ctx: MutationContext, source: SourceRecord): void {
   const clean: SourceRecord = { ...source };
-  if (clean.repositories !== undefined) {
-    const links = clean.repositories.filter((link) => ctx.repo.getRepository(link.repositoryId) !== undefined);
-    if (links.length > 0) {
-      clean.repositories = links;
-    } else {
-      delete clean.repositories;
-    }
+  if (clean.repositoryId !== undefined && ctx.repo.getRepository(clean.repositoryId) === undefined) {
+    delete clean.repositoryId;
   }
   ctx.repo.insertSource(clean);
 }
@@ -218,22 +213,6 @@ export function restoreSubmitterLink(
     return false;
   }
   ctx.repo.insertSubmitterLink(link.id, link.submitterId, link.targetType, link.targetId, link.kind);
-  return true;
-}
-
-export function restoreSourceRepository(
-  ctx: MutationContext,
-  link: {
-    id: string;
-    sourceId: string;
-    repositoryId: string;
-    callNumbers?: Array<{ id: string; value: string; medium?: string }>;
-  },
-): boolean {
-  if (ctx.repo.getSource(link.sourceId) === undefined || ctx.repo.getRepository(link.repositoryId) === undefined) {
-    return false;
-  }
-  ctx.repo.restoreSourceRepository(link);
   return true;
 }
 

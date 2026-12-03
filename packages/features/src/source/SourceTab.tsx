@@ -185,22 +185,12 @@ function SourceTabBody({
         const editedSinceBaseline = (key: keyof SourceDraft): boolean =>
           JSON.stringify(draft[key]) !== JSON.stringify(baseline[key]);
         for (const key of Object.keys(refreshed) as Array<keyof SourceDraft>) {
-          if (key === 'id' || Array.isArray(refreshed[key])) {
+          if (key === 'id') {
             continue;
           }
           if (!changedInSubmission(key) && !editedSinceBaseline(key)) {
             (merged as unknown as Record<string, unknown>)[key] = refreshed[key];
             (nextBaseline as unknown as Record<string, unknown>)[key] = refreshed[key];
-          }
-        }
-        for (const key of ['repositories'] as const) {
-          if (!changedInSubmission(key) && !editedSinceBaseline(key)) {
-            (merged as unknown as Record<string, unknown>)[key] = refreshed[key];
-            (nextBaseline as unknown as Record<string, unknown>)[key] = refreshed[key];
-          } else {
-            (merged as unknown as Record<string, unknown>)[key] = mergeSourceDraft(draft, previousDraft, refreshed)[
-              key
-            ];
           }
         }
         refreshBaselineRef.current = nextBaseline;

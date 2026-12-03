@@ -17,7 +17,6 @@ import {
   restoreCitation,
   restoreSubmitterLink,
   restoreSource,
-  restoreSourceRepository,
   sameRecord,
 } from './restore';
 import type { MutationContext, NestedAttachments, Op } from './op';
@@ -515,14 +514,9 @@ export function updateRepositoryOp(before: RepositoryRecord, after: RepositoryRe
   };
 }
 
-/** Source links and call numbers that the repository FK cascade removes. */
+/** Sources whose repository FK is cleared by the repository delete. */
 export interface RepositoryConsumers {
-  sourceRepositories?: Array<{
-    id: string;
-    sourceId: string;
-    repositoryId: string;
-    callNumbers?: Array<{ id: string; value: string; medium?: string }>;
-  }>;
+  sources?: Array<{ id: string; repositoryId: string }>;
 }
 
 export function deleteRepositoryOp(
@@ -530,7 +524,7 @@ export function deleteRepositoryOp(
   attachments: AttachmentsSnapshot,
   consumers: RepositoryConsumers = {},
 ): Op {
-  let baselineSources = consumers.sourceRepositories ?? [];
+  let baselineSources = consumers.sources ?? [];
   let baselineAttachments = attachments;
   return {
     ...op(
@@ -540,10 +534,10 @@ export function deleteRepositoryOp(
       (ctx) => {
         ctx.repo.insertRepository(repository);
         ctx.repo.restoreAttachments(attachments);
-        for (const link of consumers.sourceRepositories ?? []) {
-          restoreSourceRepository(ctx, link);
+        for (const source of consumers.sources ?? []) {
+          ctx.repo.setSourceRepository(source.id, source.repositoryId);
         }
-        baselineSources = ctx.repo.listSourceRepositoriesFor(repository.id);
+        baselineSources = ctx.repo.listSourcesForRepository(repository.id);
         baselineAttachments = ctx.repo.listAttachmentsFor('repository', repository.id);
       },
     ),
@@ -555,10 +549,10 @@ export function deleteRepositoryOp(
       if (!attachmentsMatch(ctx, 'repository', repository.id, baselineAttachments)) {
         return false;
       }
-      const capturedSources = baselineSources.map((link) => JSON.stringify(link)).sort();
+      const capturedSources = baselineSources.map((source) => source.id).sort();
       const liveSources = ctx.repo
-        .listSourceRepositoriesFor(repository.id)
-        .map((link) => JSON.stringify(link))
+        .listSourcesForRepository(repository.id)
+        .map((source) => source.id)
         .sort();
       return JSON.stringify(capturedSources) === JSON.stringify(liveSources);
     },

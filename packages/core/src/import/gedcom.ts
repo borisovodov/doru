@@ -452,73 +452,28 @@ function displayPersonName(name: PersonalName): string {
     .trim();
 }
 
-type ImportedSourceRepository = {
-  id: string;
-  repositoryId: string;
-  callNumbers?: Array<{ id: string; value: string; medium?: string }>;
-};
-
 function firstText(...values: Array<string | undefined>): string | undefined {
   return values.find((value) => value !== undefined && value !== '');
 }
 
-function sourceRepositoryLinks(
-  citations: GedcomSourceRecord['repositoryCitations'] | undefined,
-  ctx: ImportContext,
-): ImportedSourceRepository[] {
-  return (citations ?? []).flatMap((citation) => {
-    const repositoryId = ctx.repositoryIds.get(citation.repository);
-    if (repositoryId === undefined) {
-      return [];
-    }
-    return [
-      {
-        id: crypto.randomUUID(),
-        repositoryId,
-        callNumbers: (citation.callNumbers ?? []).map((callNumber) => ({
-          id: crypto.randomUUID(),
-          value: callNumber.payload,
-          ...(callNumber.medium?.payload !== undefined ? { medium: callNumber.medium.payload } : {}),
-        })),
-      },
-    ];
-  });
-}
-
-function vendorTitleRepositories(title: GedcomTitleRecord, ctx: ImportContext): ImportedSourceRepository[] {
-  if (title.repository === undefined) {
-    return [];
-  }
-  const repositoryId = ctx.repositoryIds.get(title.repository);
-  if (repositoryId === undefined) {
-    return [];
-  }
-  const callNumber = firstText(title.callNumber);
-  return [
-    {
-      id: crypto.randomUUID(),
-      repositoryId,
-      ...(callNumber !== undefined ? { callNumbers: [{ id: crypto.randomUUID(), value: callNumber }] } : {}),
-    },
-  ];
-}
-
 /**
- * One source_repository row per repository: GEDCOM allows several
- * SOURCE_REPOSITORY_CITATION rows for the same repository, but the Dóru link
- * is unique per pair, so merge their call numbers.
+ * Dóru stores one repository per source. Take the first source-owned
+ * SOUR.REPO that resolves to a REPO record, then fall back to the vendor
+ * TITL.REPO. Extra SOURCE_REPOSITORY_CITATIONs and their CALN/MEDI/NOTE
+ * children are deliberately dropped.
  */
-function mergeSourceRepositories(links: ImportedSourceRepository[]): ImportedSourceRepository[] {
-  const merged = new Map<string, ImportedSourceRepository>();
-  for (const link of links) {
-    const existing = merged.get(link.repositoryId);
-    if (existing === undefined) {
-      merged.set(link.repositoryId, { ...link, callNumbers: [...(link.callNumbers ?? [])] });
-    } else {
-      existing.callNumbers = [...(existing.callNumbers ?? []), ...(link.callNumbers ?? [])];
+function firstRepositoryId(
+  citations: GedcomSourceRecord['repositoryCitations'] | undefined,
+  vendor: GedcomTitleRecord | undefined,
+  ctx: ImportContext,
+): string | undefined {
+  for (const citation of citations ?? []) {
+    const repositoryId = ctx.repositoryIds.get(citation.repository);
+    if (repositoryId !== undefined) {
+      return repositoryId;
     }
   }
-  return [...merged.values()];
+  return vendor?.repository !== undefined ? ctx.repositoryIds.get(vendor.repository) : undefined;
 }
 
 function vendorTitleAuthor(title: GedcomTitleRecord, ctx: ImportContext): string | undefined {
@@ -596,12 +551,7 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
     }
     const vendor = source.titlRef !== undefined ? ctx.vendorTitles.get(source.titlRef) : undefined;
     const vendorAuthor = vendor !== undefined ? vendorTitleAuthor(vendor, ctx) : undefined;
-    // SOURCE_REPOSITORY_CITATION.NOTE is deliberately not stored; see
-    // docs/decisions.md "Repository-link notes are not stored".
-    const repositories = mergeSourceRepositories([
-      ...sourceRepositoryLinks(source.repositoryCitations, ctx),
-      ...(vendor !== undefined ? vendorTitleRepositories(vendor, ctx) : []),
-    ]);
+    const repositoryId = firstRepositoryId(source.repositoryCitations, vendor, ctx);
     const times = importedRecordTimes(source, ctx);
     if (vendor !== undefined && source.creationDate === undefined && source.changeDate === undefined) {
       const titleTimes = importedRecordTimes(vendor, ctx);
@@ -618,8 +568,8 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
       publicationDate: source.publicationDetails?.date ? mapDate(source.publicationDetails.date) : undefined,
       publicationPlace: source.publicationDetails?.place,
       agency: source.data?.agency,
+      repositoryId,
       text,
-      ...(repositories.length > 0 ? { repositories } : {}),
       ...times,
     });
     // SOUR.DATA.NOTE annotates the source content; Dóru keeps it as an ordinary

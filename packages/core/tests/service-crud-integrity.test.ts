@@ -990,6 +990,23 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('does not overwrite a later repository assignment when undoing a repository deletion', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addRepository({ id: 'R1', name: 'Archive' });
+      service.addRepository({ id: 'R2', name: 'Library' });
+      service.addSource({ id: 'S1', title: 'Book', repositoryId: 'R1' });
+      service.deleteRepository(repo.getRepository('R1')!);
+      repo.setSourceRepository('S1', 'R2');
+      service.undo();
+      expect(repo.getSource('S1')?.repositoryId).toBe('R2');
+      expect(repo.getRepository('R1')).toBeDefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('uses the persisted person for the delete and undo snapshot', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

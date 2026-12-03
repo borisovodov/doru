@@ -14,7 +14,6 @@ import {
   restorePlace,
   restoreSubmitterLink,
   restoreSource,
-  restoreSourceRepository,
   restoreTask,
   sameRecord,
 } from '../src/ops/restore';
@@ -126,10 +125,10 @@ describe('undo restore sanitizers', () => {
       restoreSource(ctx, {
         id: 'S1',
         title: 'Book',
-        repositories: [{ id: 'SR1', repositoryId: 'missing' }],
+        repositoryId: 'missing',
       });
       const source = repo.getSource('S1')!;
-      expect(source.repositories).toBeUndefined();
+      expect(source.repositoryId).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -145,9 +144,9 @@ describe('undo restore sanitizers', () => {
       restoreSource(ctx, {
         id: 'S1',
         title: 'Book',
-        repositories: [{ id: 'SR1', repositoryId: 'R1' }],
+        repositoryId: 'R1',
       });
-      expect(repo.getSource('S1')?.repositories?.[0]?.repositoryId).toBe('R1');
+      expect(repo.getSource('S1')?.repositoryId).toBe('R1');
 
       restoreMedia(ctx, { id: 'M1', path: 'media/m1.jpg', title: 'Photo' });
       expect(repo.getMedia('M1')?.title).toBe('Photo');
@@ -195,7 +194,7 @@ describe('undo restore sanitizers', () => {
     }
   });
 
-  it('restores tasks, submitters and source links with live targets', () => {
+  it('restores tasks and submitters with live targets', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -247,18 +246,6 @@ describe('undo restore sanitizers', () => {
           targetId: 'P1',
         }),
       ).toBe(true);
-
-      repo.insertSource({ id: 'S1', title: 'Book' });
-      expect(
-        restoreSourceRepository(ctx, {
-          id: 'SR1',
-          sourceId: 'S1',
-          repositoryId: 'R1',
-          callNumbers: [{ id: 'CN1', value: '1' }],
-        }),
-      ).toBe(true);
-      expect(restoreSourceRepository(ctx, { id: 'SR2', sourceId: 'missing', repositoryId: 'R1' })).toBe(false);
-      expect(restoreSourceRepository(ctx, { id: 'SR3', sourceId: 'S1', repositoryId: 'missing' })).toBe(false);
     } finally {
       cleanupRepo(fixture);
     }

@@ -19,15 +19,19 @@ const maria: PersonRecord = {
 };
 
 describe('SqliteTreeRepository', () => {
-  it('has no separate bibliographic work table', () => {
+  it('stores one repository on the source and no link or call-number tables', () => {
     const fixture = makeRepo();
     try {
-      const row = fixture.store.db
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'title'")
-        .get();
-      expect(row).toBeUndefined();
+      const tables = fixture.store.db
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('title', 'source_repository', 'call_number')",
+        )
+        .all() as Array<{ name: string }>;
+      expect(tables).toEqual([]);
       const sourceColumns = fixture.store.db.prepare("PRAGMA table_info('source')").all() as Array<{ name: string }>;
-      expect(sourceColumns.map((column) => column.name)).not.toContain('title_id');
+      const names = sourceColumns.map((column) => column.name);
+      expect(names).toContain('repository_id');
+      expect(names).not.toContain('title_id');
     } finally {
       cleanupRepo(fixture);
     }

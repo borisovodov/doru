@@ -895,27 +895,15 @@ describe('TreeService attachments', () => {
       service.addSubmitter(submitter());
       service.addSource(
         source({
-          repositories: [
-            {
-              id: 'SR1',
-              repositoryId: 'RP1',
-              callNumbers: [{ id: 'CN1', value: 'F.12', medium: 'film' }],
-            },
-          ],
+          repositoryId: 'RP1',
         }),
       );
       service.addSubmitterLink('SU1', 'person', 'P1');
 
       service.deleteRepository(repository());
-      expect(fixture.repo.getSource('S1')?.repositories).toBeUndefined();
+      expect(fixture.repo.getSource('S1')?.repositoryId).toBeUndefined();
       service.undo();
-      expect(fixture.repo.getSource('S1')?.repositories).toEqual([
-        expect.objectContaining({
-          id: 'SR1',
-          repositoryId: 'RP1',
-          callNumbers: [expect.objectContaining({ id: 'CN1', value: 'F.12', medium: 'film' })],
-        }),
-      ]);
+      expect(fixture.repo.getSource('S1')?.repositoryId).toBe('RP1');
 
       service.deleteSubmitter(submitter());
       expect(fixture.repo.listSubmitterLinksFor('person', 'P1')).toEqual([]);

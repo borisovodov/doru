@@ -1,10 +1,10 @@
-import { IconButton, InlineError, useAutoFocusSelect } from '@doru/ui';
+import { InlineError, useAutoFocusSelect } from '@doru/ui';
 import { useState, type ReactNode } from 'react';
 import { Input } from '@doru/ui';
 import { Select, Textarea } from '@doru/ui';
-import { SectionCard, Subcard } from '@doru/ui';
+import { SectionCard } from '@doru/ui';
 import { Field, FieldGrid } from '@doru/ui';
-import { BookOpenText, Plus, Unlink, X } from 'lucide-react';
+import { BookOpenText } from 'lucide-react';
 import type { RepositoryRecord } from '@doru/core';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
@@ -12,12 +12,12 @@ import './SourceEditor.css';
 import { DateEditor } from '@doru/ui/domain';
 import { Button } from '@doru/ui';
 import { EntityViewCard } from '@doru/ui';
-import { type CallNumberDraft, type SourceDraft, type SourceRepositoryDraft } from '@doru/ui/domain';
+import { type SourceDraft } from '@doru/ui/domain';
 
 /**
  * The full source form: bibliographic details, publication, the source text
- * and repository copies with call numbers. The save/cancel/delete actions
- * live on the card, like the person editor.
+ * and the one repository that holds it. The save/cancel/delete actions live
+ * on the card, like the person editor.
  */
 export function SourceEditor({
   draft,
@@ -42,42 +42,6 @@ export function SourceEditor({
 }) {
   const titleRef = useAutoFocusSelect<HTMLInputElement>(isNew);
   const set = (patch: Partial<SourceDraft>) => onChange({ ...draft, ...patch });
-
-  const patchRepository = (index: number, values: Partial<SourceRepositoryDraft>) =>
-    set({ repositories: draft.repositories.map((link, i) => (i === index ? { ...link, ...values } : link)) });
-  const addRepository = () =>
-    set({ repositories: [...draft.repositories, { id: crypto.randomUUID(), repositoryId: '', callNumbers: [] }] });
-  const removeRepository = (index: number) => set({ repositories: draft.repositories.filter((_, i) => i !== index) });
-
-  const patchCallNumber = (repositoryIndex: number, callNumberIndex: number, values: Partial<CallNumberDraft>) => {
-    const repository = draft.repositories[repositoryIndex];
-    if (repository === undefined) {
-      return;
-    }
-    patchRepository(repositoryIndex, {
-      callNumbers: repository.callNumbers.map((callNumber, i) =>
-        i === callNumberIndex ? { ...callNumber, ...values } : callNumber,
-      ),
-    });
-  };
-  const addCallNumber = (repositoryIndex: number) => {
-    const repository = draft.repositories[repositoryIndex];
-    if (repository === undefined) {
-      return;
-    }
-    patchRepository(repositoryIndex, {
-      callNumbers: [...repository.callNumbers, { id: crypto.randomUUID(), value: '', medium: '' }],
-    });
-  };
-  const removeCallNumber = (repositoryIndex: number, callNumberIndex: number) => {
-    const repository = draft.repositories[repositoryIndex];
-    if (repository === undefined) {
-      return;
-    }
-    patchRepository(repositoryIndex, {
-      callNumbers: repository.callNumbers.filter((_, i) => i !== callNumberIndex),
-    });
-  };
 
   const subtitle = [draft.author.trim(), draft.publication.trim()].filter((part) => part !== '').join(' · ');
   const displayTitle =
@@ -149,59 +113,20 @@ export function SourceEditor({
         />
       </SectionCard>
 
-      <SectionCard title={nls.t('features.tree.source.repositories')}>
-        {draft.repositories.map((link, index) => (
-          <Subcard key={link.id}>
-            <div className="source-sub-row">
-              <Select
-                value={link.repositoryId}
-                onChange={(event) => patchRepository(index, { repositoryId: event.target.value })}
-              >
-                <option value="">{nls.t('features.tree.source.repositories.none')}</option>
-                {repositories.map((repository) => (
-                  <option key={repository.id} value={repository.id}>
-                    {repository.name}
-                  </option>
-                ))}
-              </Select>
-              <IconButton
-                size="sm"
-                label={nls.t('features.tree.source.repositories.remove')}
-                icon={<Unlink size={13} aria-hidden="true" />}
-                onClick={() => removeRepository(index)}
-              />
-            </div>
-            {link.callNumbers.map((callNumber, callNumberIndex) => (
-              <div className="source-sub-row source-call-number" key={callNumber.id}>
-                <Input
-                  placeholder={nls.t('features.tree.source.repositories.callNumbers.value')}
-                  value={callNumber.value}
-                  onChange={(event) => patchCallNumber(index, callNumberIndex, { value: event.target.value })}
-                />
-                <Input
-                  placeholder={nls.t('features.tree.source.repositories.callNumbers.medium')}
-                  value={callNumber.medium}
-                  onChange={(event) => patchCallNumber(index, callNumberIndex, { medium: event.target.value })}
-                />
-                <IconButton
-                  size="sm"
-                  label={nls.t('features.tree.source.repositories.callNumbers.remove')}
-                  icon={<X size={13} aria-hidden="true" />}
-                  onClick={() => removeCallNumber(index, callNumberIndex)}
-                />
-              </div>
-            ))}
-            <Button variant="secondary" size="sm" onClick={() => addCallNumber(index)}>
-              <Plus size={13} aria-hidden="true" />
-              {nls.t('features.tree.source.repositories.callNumbers.add')}
-            </Button>
-          </Subcard>
-        ))}
+      <SectionCard title={nls.t('features.tree.source.repository')}>
+        <Select
+          aria-label={nls.t('features.tree.source.repository')}
+          value={draft.repositoryId}
+          onChange={(event) => set({ repositoryId: event.target.value })}
+        >
+          <option value="">{nls.t('features.tree.source.repository.none')}</option>
+          {repositories.map((repository) => (
+            <option key={repository.id} value={repository.id}>
+              {repository.name}
+            </option>
+          ))}
+        </Select>
         <div className="source-actions">
-          <Button variant="secondary" onClick={addRepository}>
-            <Plus size={13} aria-hidden="true" />
-            {nls.t('features.tree.source.repositories.add')}
-          </Button>
           <NewRepositoryInput onAddRepository={onAddRepository} />
         </div>
       </SectionCard>
@@ -229,7 +154,7 @@ function NewRepositoryInput({ onAddRepository }: { onAddRepository: (repository:
   return (
     <div className="source-sub-row new-repository">
       <Input
-        placeholder={nls.t('features.tree.source.repositories.new')}
+        placeholder={nls.t('features.tree.source.repository.new')}
         value={name}
         onChange={(event) => {
           setFailed(false);
@@ -237,7 +162,7 @@ function NewRepositoryInput({ onAddRepository }: { onAddRepository: (repository:
         }}
       />
       <Button variant="secondary" onClick={() => void create()}>
-        {nls.t('features.tree.source.repositories.create')}
+        {nls.t('features.tree.source.repository.create')}
       </Button>
       {failed ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
     </div>

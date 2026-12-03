@@ -384,25 +384,27 @@ projects are lost with the schema bump; there are no migrations before
 
 The separate work entity was removed because it duplicated source fields,
 created a second and inconsistent repository/call-number path
-(`title.repository_id`/`title.call_number` next to `source_repository`), and
-had no GEDCOM 7 representation. Re-adding it would be a deliberate Dóru
+(`title.repository_id`/`title.call_number` next to the source repository),
+and had no GEDCOM 7 representation. Re-adding it would be a deliberate Dóru
 extension with its own UI, flattening rules and delete/undo semantics.
 
-## Repository-link notes are not stored
+## One repository per source; call numbers are not stored
 
-`SOUR.REPO.NOTE`/`SNOTE` is a note on the source→repository link
-(`SOURCE_REPOSITORY_CITATION`), distinct from a note on the source
-(`SOUR.NOTE`) and from a note on the repository (`REPO.NOTE`). Dóru stores
-the first and the third, but not the link note: `source_repository` is a
-link row, not an attachment target, and adding it would require a third
-note surface plus delete/undo cleanup when a source or repository removes
-its links.
+GEDCOM 7 allows several `SOUR.REPO` citations per source, each with its own
+`CALN`/`MEDI` and `NOTE` children. Dóru deliberately follows the simpler
+MacFamilyTree-style model instead: a source has at most one repository
+through `source.repository_id`. Import keeps the first valid `SOUR.REPO`
+(falling back to the vendor `TITL.REPO` when the source has none); export
+writes that one repository and no `CALN`. Extra repositories, call numbers,
+media types and link-level notes are dropped without increasing
+`droppedStructures`.
 
-The corpus has 80 such note structures on 51 links in 49 source records,
-but most are copies of the official `maximal70.ged` and TGC551 torture-test
-fixtures; after deduplicating the copies only a handful of distinct cases
-remain. The field is deliberately dropped. Re-adding it needs a deliberate
-attachment-policy, UI and import/export decision.
+This is an explicit product simplification, not a GEDCOM 7 limitation. The
+corpus has 37 sources with more than one `SOUR.REPO` (38 extra links), 853
+`CALN` values, 418 `CALN.MEDI` values and 80 `SOUR.REPO.NOTE`/`SNOTE`
+structures, mostly in official fixtures and repeated sample files. None of
+them are stored. Re-adding multi-repository holdings or call numbers needs
+a deliberate schema, UI and import/export decision.
 
 ## Citation fields outside the simplified model
 

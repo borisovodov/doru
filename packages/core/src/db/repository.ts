@@ -111,19 +111,9 @@ export interface TreeRepository {
   getSource(id: string): SourceRecord | undefined;
   deleteSource(id: string): boolean;
   listSources(): SourceRecord[];
-  /** Source→repository links of one repository, with call numbers, for delete/undo snapshots. */
-  listSourceRepositoriesFor(repositoryId: string): Array<{
-    id: string;
-    sourceId: string;
-    repositoryId: string;
-    callNumbers: Array<{ id: string; value: string; medium?: string }>;
-  }>;
-  restoreSourceRepository(link: {
-    id: string;
-    sourceId: string;
-    repositoryId: string;
-    callNumbers?: Array<{ id: string; value: string; medium?: string }>;
-  }): void;
+  /** Sources held at one repository, for the repository delete/undo snapshot. */
+  listSourcesForRepository(repositoryId: string): Array<{ id: string; repositoryId: string }>;
+  setSourceRepository(sourceId: string, repositoryId: string | undefined): void;
   addSourceCitation(sourceId: string, targetType: string, targetId: string): void;
   insertCitation(citation: CitationRecord): void;
   updateCitation(citation: CitationRecord): void;
@@ -669,22 +659,12 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.sources.listSources();
   }
 
-  listSourceRepositoriesFor(repositoryId: string): Array<{
-    id: string;
-    sourceId: string;
-    repositoryId: string;
-    callNumbers: Array<{ id: string; value: string; medium?: string }>;
-  }> {
-    return this.sources.listSourceRepositoriesFor(repositoryId);
+  listSourcesForRepository(repositoryId: string): Array<{ id: string; repositoryId: string }> {
+    return this.sources.listSourcesForRepository(repositoryId);
   }
 
-  restoreSourceRepository(link: {
-    id: string;
-    sourceId: string;
-    repositoryId: string;
-    callNumbers?: Array<{ id: string; value: string; medium?: string }>;
-  }): void {
-    this.sources.restoreSourceRepository(link);
+  setSourceRepository(sourceId: string, repositoryId: string | undefined): void {
+    this.sources.setSourceRepository(sourceId, repositoryId);
   }
 
   addSourceCitation(sourceId: string, targetType: string, targetId: string): void {

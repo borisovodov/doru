@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
+import type { RepositoryRecord } from '@doru/core';
 import { emptySourceDraft } from '@doru/ui/domain';
 import { SourceEditor } from '@doru/features';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
-function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } = {}) {
+function renderEditor(
+  overrides: { onSave?: () => void; onCancel?: () => void; repositories?: RepositoryRecord[] } = {},
+) {
   const draft = emptySourceDraft();
   const onChange = vi.fn();
 
@@ -14,7 +17,7 @@ function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } 
       draft={draft}
       isNew
       onChange={onChange}
-      repositories={[]}
+      repositories={overrides.repositories ?? []}
       onAddRepository={async () => {}}
       onSave={overrides.onSave ?? vi.fn()}
       onCancel={overrides.onCancel}
@@ -57,15 +60,17 @@ describe('SourceEditor', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ author: 'St Mary' }));
   });
 
-  it('edits the source text and repository copies', () => {
-    const { onChange } = renderEditor();
+  it('edits the source text and repository', () => {
+    const { onChange } = renderEditor({ repositories: [{ id: 'R1', name: 'Archive' }] });
 
     fireEvent.change(screen.getByRole('textbox', { name: nls.t('features.tree.source.text') }), {
       target: { value: 'entry 14' },
     });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ text: 'entry 14' }));
 
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.source.repositories.add') }));
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ repositories: [expect.any(Object)] }));
+    fireEvent.change(screen.getByRole('combobox', { name: nls.t('features.tree.source.repository') }), {
+      target: { value: 'R1' },
+    });
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ repositoryId: 'R1' }));
   });
 });

@@ -196,10 +196,7 @@ function RepositoryTabBody({
 
   const deletion = useEntityDelete(autoSave, remove, onClose);
 
-  const usedBySources =
-    targetId !== undefined
-      ? sources.filter((source) => (source.repositories ?? []).some((link) => link.repositoryId === targetId))
-      : [];
+  const usedBySources = targetId !== undefined ? sources.filter((source) => source.repositoryId === targetId) : [];
 
   return (
     <EntityTab onBlur={autoSave.onBlur}>

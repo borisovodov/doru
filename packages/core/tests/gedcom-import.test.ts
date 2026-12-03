@@ -301,18 +301,13 @@ describe('vendor TITL records', () => {
         abbreviation: 'PB',
         text: 'source extract',
       });
-      expect(source.repositories).toEqual([
-        expect.objectContaining({
-          repositoryId: fixture.repo.listRepositories()[0]!.id,
-        }),
-      ]);
-      expect(source.repositories?.[0]?.callNumbers?.map((callNumber) => callNumber.value)).toEqual(['F-123']);
+      expect(source.repositoryId).toBe(fixture.repo.listRepositories()[0]!.id);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('keeps the source own fields, text authors, and merges duplicate repository links', () => {
+  it('keeps the source own fields, text authors, and the first repository', () => {
     const fixture = makeRepo();
     try {
       const text = [
@@ -325,13 +320,15 @@ describe('vendor TITL records', () => {
         '1 ABBR VT',
         '0 @R1@ REPO',
         '1 NAME State Archive',
+        '0 @R2@ REPO',
+        '1 NAME Other Archive',
         '0 @S1@ SOUR',
         '1 TITL Own title',
         '1 AUTH Own Author',
         '1 TITL @T1@',
         '1 REPO @R1@',
         '2 CALN A-1',
-        '1 REPO @R1@',
+        '1 REPO @R2@',
         '2 CALN A-2',
         '0 @S2@ SOUR',
         '1 TITL @T1@',
@@ -341,15 +338,9 @@ describe('vendor TITL records', () => {
 
       const source = fixture.repo.listSources().find((entry) => entry.title === 'Own title')!;
       expect(source).toMatchObject({ title: 'Own title', author: 'Own Author' });
-      expect(source.repositories).toEqual([
-        expect.objectContaining({
-          repositoryId: fixture.repo.listRepositories()[0]!.id,
-        }),
-      ]);
-      expect(source.repositories?.[0]?.callNumbers?.map((callNumber) => callNumber.value).sort()).toEqual([
-        'A-1',
-        'A-2',
-      ]);
+      expect(source.repositoryId).toBe(
+        fixture.repo.listRepositories().find((entry) => entry.name === 'State Archive')!.id,
+      );
       expect(fixture.repo.listSources().find((entry) => entry.title === 'Vendor title')).toMatchObject({
         title: 'Vendor title',
         author: 'Anne Author',
@@ -378,7 +369,7 @@ describe('vendor TITL records', () => {
       importGedcomDataset(parseDataset(text), fixture.repo);
 
       expect(fixture.repo.listSources()).toEqual([expect.objectContaining({ title: 'Bad repository title' })]);
-      expect(fixture.repo.listSources()[0]?.repositories).toBeUndefined();
+      expect(fixture.repo.listSources()[0]?.repositoryId).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

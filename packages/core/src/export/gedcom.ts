@@ -1105,23 +1105,14 @@ function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...(publicationDetails !== undefined ? { publicationDetails } : {}),
     ...(source.text !== undefined ? { texts: [{ payload: source.text }] } : {}),
     ...(Object.keys(data).length > 0 ? { data } : {}),
-    ...(source.repositories !== undefined && source.repositories.length > 0
+    ...(source.repositoryId !== undefined
       ? {
-          repositoryCitations: source.repositories.map((entry) => ({
-            tag: 'REPO' as const,
-            repository: xrefs.of(entry.repositoryId),
-            ...(entry.callNumbers !== undefined && entry.callNumbers.length > 0
-              ? {
-                  callNumbers: entry.callNumbers.map((callNumber) => ({
-                    tag: 'CALN' as const,
-                    payload: callNumber.value,
-                    ...(callNumber.medium !== undefined
-                      ? { medium: { payload: callNumber.medium.toUpperCase() as import('@doru/gedcom').MediaEnum } }
-                      : {}),
-                  })),
-                }
-              : {}),
-          })),
+          repositoryCitations: [
+            {
+              tag: 'REPO' as const,
+              repository: xrefs.of(source.repositoryId),
+            },
+          ],
         }
       : {}),
     ...withNoteList(repo, 'source', source.id),

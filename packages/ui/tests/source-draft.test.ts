@@ -27,8 +27,8 @@ describe('emptySourceDraft', () => {
       agency: '',
       publicationDate: emptyDate(),
       publicationPlace: '',
+      repositoryId: '',
       text: '',
-      repositories: [],
     });
   });
 
@@ -50,17 +50,8 @@ describe('sourceToDraft / sourceDraftToRecord', () => {
       agency: 'Archive',
       publicationDate: { kind: 'exact', component: { year: 1923 } },
       publicationPlace: 'Tula',
+      repositoryId: 'REP1',
       text: 'entry 14',
-      repositories: [
-        {
-          id: 'R1',
-          repositoryId: 'REP1',
-          callNumbers: [
-            { id: 'C1', value: '47-3-14', medium: 'paper' },
-            { id: 'C2', value: '47-3-15' },
-          ],
-        },
-      ],
     };
     const draft = sourceToDraft(stored);
     expect(draft).toMatchObject({
@@ -72,42 +63,30 @@ describe('sourceToDraft / sourceDraftToRecord', () => {
       agency: 'Archive',
       publicationDate: { ...emptyDate(), year: '1923' },
       publicationPlace: 'Tula',
+      repositoryId: 'REP1',
       text: 'entry 14',
     });
     expect(sourceDraftToRecord(draft)).toEqual(stored);
   });
 
-  it('drops empty sub-rows and empty fields', () => {
+  it('drops empty fields', () => {
     const draft = emptySourceDraft();
     const record = sourceDraftToRecord({
       ...draft,
       title: '  Title  ',
       text: '  real text  ',
-      repositories: [{ id: 'R1', repositoryId: '', callNumbers: [{ id: 'C1', value: '  ', medium: '' }] }],
     });
     expect(record.title).toBe('Title');
     expect(record.text).toBe('real text');
-    expect(record.repositories).toEqual([]);
+    expect(record.repositoryId).toBeUndefined();
   });
 
-  it('keeps repositories with only a call number value', () => {
-    const draft = emptySourceDraft();
+  it('keeps a repository id', () => {
     const record = sourceDraftToRecord({
-      ...draft,
-      repositories: [
-        {
-          id: 'R1',
-          repositoryId: 'REP1',
-          callNumbers: [
-            { id: 'C1', value: '  ', medium: '' },
-            { id: 'C2', value: ' 47-3-14 ', medium: 'paper' },
-          ],
-        },
-      ],
+      ...emptySourceDraft(),
+      repositoryId: 'REP1',
     });
-    expect(record.repositories).toEqual([
-      { id: 'R1', repositoryId: 'REP1', callNumbers: [{ id: 'C2', value: '47-3-14', medium: 'paper' }] },
-    ]);
+    expect(record.repositoryId).toBe('REP1');
   });
 });
 
@@ -120,11 +99,12 @@ describe('sourceDraftMatches', () => {
     expect(sourceDraftMatches(sourceToDraft(stored), stored)).toBe(true);
   });
 
-  it('detects field, sub-row and date changes', () => {
+  it('detects field, repository and date changes', () => {
     const stored = source({ author: 'A', text: 'entry' });
     const base = sourceToDraft(stored);
     expect(sourceDraftMatches({ ...base, author: 'B' }, stored)).toBe(false);
     expect(sourceDraftMatches({ ...base, publicationPlace: 'Tula' }, stored)).toBe(false);
+    expect(sourceDraftMatches({ ...base, repositoryId: 'R1' }, stored)).toBe(false);
     expect(sourceDraftMatches({ ...base, text: 'other' }, stored)).toBe(false);
     expect(sourceDraftMatches({ ...base, publicationDate: { ...emptyDate(), year: '1930' } }, stored)).toBe(false);
   });

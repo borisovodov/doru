@@ -11,6 +11,7 @@ interface SourceRow {
   publication: string | null;
   publication_place: string | null;
   agency: string | null;
+  repository_id: string | null;
   text: string | null;
   publication_date_id: string | null;
   created_at: number | null;
@@ -30,8 +31,8 @@ interface CitationRow {
 }
 
 /**
- * Sources (with their text, repository links and call numbers) and citations
- * (with their single source-extract text and timestamps).
+ * Sources (with their text and single repository) and citations (with their
+ * single source-extract text and timestamps).
  */
 export class SourceRepo {
   constructor(
@@ -46,12 +47,11 @@ export class SourceRepo {
       this.db
         .prepare(
           `INSERT INTO source (id, title, abbreviation, author, publication,
-             publication_place, agency, text,
+             publication_place, agency, repository_id, text,
              created_at, updated_at, publication_date_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(...sourceParams(source), publicationDateId);
-      this.replaceSourceDetails(source);
     });
   }
 
@@ -67,12 +67,11 @@ export class SourceRepo {
       this.db
         .prepare(
           `UPDATE source SET title = ?, abbreviation = ?, author = ?, publication = ?,
-             publication_place = ?, agency = ?, text = ?,
+             publication_place = ?, agency = ?, repository_id = ?, text = ?,
              created_at = ?, updated_at = ?, publication_date_id = ?
            WHERE id = ?`,
         )
         .run(...sourceParams(source).slice(1), prepared.ids[0] ?? null, source.id);
-      this.replaceSourceDetails(source);
       this.dates.deleteMany(prepared.obsolete);
     });
   }
@@ -102,54 +101,19 @@ export class SourceRepo {
     return rows.map((row) => this.hydrate(row));
   }
 
-  /**
-   * The source→repository links of one repository with their call numbers,
-   * for the delete/undo snapshot. The FK cascade removes them with the
-   * repository.
-   */
-  listSourceRepositoriesFor(repositoryId: string): Array<{
-    id: string;
-    sourceId: string;
-    repositoryId: string;
-    callNumbers: Array<{ id: string; value: string; medium?: string }>;
-  }> {
+  /** Sources held at one repository, for the repository delete/undo snapshot. */
+  listSourcesForRepository(repositoryId: string): Array<{ id: string; repositoryId: string }> {
     const rows = this.db
-      .prepare('SELECT id, source_id, repository_id FROM source_repository WHERE repository_id = ? ORDER BY id')
-      .all(repositoryId) as unknown as { id: string; source_id: string; repository_id: string }[];
-    const callNumbers = this.db.prepare(
-      'SELECT id, value, medium FROM call_number WHERE source_repository_id = ? ORDER BY id',
-    );
-    return rows.map((row) => {
-      const numbers = callNumbers.all(row.id) as unknown as { id: string; value: string; medium: string | null }[];
-      return {
-        id: row.id,
-        sourceId: row.source_id,
-        repositoryId: row.repository_id,
-        callNumbers: numbers.map((number) => ({
-          id: number.id,
-          value: number.value,
-          ...(number.medium !== null ? { medium: number.medium } : {}),
-        })),
-      };
-    });
+      .prepare('SELECT id, repository_id FROM source WHERE repository_id = ? ORDER BY id')
+      .all(repositoryId) as unknown as { id: string; repository_id: string }[];
+    return rows.map((row) => ({ id: row.id, repositoryId: row.repository_id }));
   }
 
-  /** Re-inserts a source→repository link and its call numbers after an undo. */
-  restoreSourceRepository(link: {
-    id: string;
-    sourceId: string;
-    repositoryId: string;
-    callNumbers?: Array<{ id: string; value: string; medium?: string }>;
-  }): void {
+  /** Reconnects a source to a repository after an undo, without overwriting a later move. */
+  setSourceRepository(sourceId: string, repositoryId: string | undefined): void {
     this.db
-      .prepare('INSERT INTO source_repository (id, source_id, repository_id) VALUES (?, ?, ?)')
-      .run(link.id, link.sourceId, link.repositoryId);
-    const insert = this.db.prepare(
-      'INSERT INTO call_number (id, source_repository_id, value, medium) VALUES (?, ?, ?, ?)',
-    );
-    for (const callNumber of link.callNumbers ?? []) {
-      insert.run(callNumber.id, link.id, callNumber.value, callNumber.medium ?? null);
-    }
+      .prepare('UPDATE source SET repository_id = ? WHERE id = ? AND repository_id IS NULL')
+      .run(repositoryId ?? null, sourceId);
   }
 
   addSourceCitation(sourceId: string, targetType: string, targetId: string): void {
@@ -228,46 +192,8 @@ export class SourceRepo {
     });
   }
 
-  private replaceSourceDetails(source: SourceRecord): void {
-    this.db.prepare('DELETE FROM source_repository WHERE source_id = ?').run(source.id);
-    const insertRepository = this.db.prepare(
-      'INSERT INTO source_repository (id, source_id, repository_id) VALUES (?, ?, ?)',
-    );
-    const insertCallNumber = this.db.prepare(
-      'INSERT INTO call_number (id, source_repository_id, value, medium) VALUES (?, ?, ?, ?)',
-    );
-    // GEDCOM allows several SOURCE_REPOSITORY_CITATION rows for one repository
-    // (different call numbers or notes). The link row is unique per pair, so
-    // merge them and keep every call number.
-    const merged = new Map<
-      string,
-      { id: string; callNumbers: NonNullable<SourceRecord['repositories']>[number]['callNumbers'] }
-    >();
-    for (const repository of source.repositories ?? []) {
-      const existing = merged.get(repository.repositoryId);
-      if (existing === undefined) {
-        merged.set(repository.repositoryId, {
-          id: repository.id,
-          callNumbers: [...(repository.callNumbers ?? [])],
-        });
-      } else {
-        existing.callNumbers = [...(existing.callNumbers ?? []), ...(repository.callNumbers ?? [])];
-      }
-    }
-    for (const [repositoryId, link] of merged) {
-      insertRepository.run(link.id, source.id, repositoryId);
-      for (const callNumber of link.callNumbers ?? []) {
-        insertCallNumber.run(callNumber.id, link.id, callNumber.value, callNumber.medium ?? null);
-      }
-    }
-  }
-
   private hydrate(row: SourceRow): SourceRecord {
-    const repositories = this.db
-      .prepare('SELECT id, repository_id FROM source_repository WHERE source_id = ? ORDER BY id')
-      .all(row.id) as unknown as { id: string; repository_id: string }[];
-
-    const source: SourceRecord = {
+    return {
       id: row.id,
       title: row.title ?? undefined,
       abbreviation: row.abbreviation ?? undefined,
@@ -276,27 +202,11 @@ export class SourceRepo {
       publicationDate: row.publication_date_id !== null ? this.dates.get(row.publication_date_id) : undefined,
       publicationPlace: row.publication_place ?? undefined,
       agency: row.agency ?? undefined,
+      repositoryId: row.repository_id ?? undefined,
       text: row.text ?? undefined,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     };
-    if (repositories.length > 0) {
-      source.repositories = repositories.map((repository) => {
-        const callNumbers = this.db
-          .prepare('SELECT id, value, medium FROM call_number WHERE source_repository_id = ? ORDER BY id')
-          .all(repository.id) as unknown as { id: string; value: string; medium: string | null }[];
-        return {
-          id: repository.id,
-          repositoryId: repository.repository_id,
-          callNumbers: callNumbers.map((callNumber) => ({
-            id: callNumber.id,
-            value: callNumber.value,
-            ...(callNumber.medium !== null ? { medium: callNumber.medium } : {}),
-          })),
-        };
-      });
-    }
-    return source;
   }
 
   private hydrateCitation(row: CitationRow): CitationRecord {
@@ -315,7 +225,7 @@ export class SourceRepo {
 }
 
 const sourceSelect = `SELECT id, title, abbreviation, author, publication,
-  publication_place, agency, text,
+  publication_place, agency, repository_id, text,
   created_at, updated_at, publication_date_id
   FROM source`;
 
@@ -332,6 +242,7 @@ function sourceParams(source: SourceRecord): Array<string | number | null> {
     source.publication ?? null,
     source.publicationPlace ?? null,
     source.agency ?? null,
+    source.repositoryId ?? null,
     source.text ?? null,
     source.createdAt ?? null,
     source.updatedAt ?? null,

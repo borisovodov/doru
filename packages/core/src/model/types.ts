@@ -606,11 +606,10 @@ export interface SourceRecord extends RecordTimestamps {
   publicationDate?: DateValue | undefined;
   publicationPlace?: string | undefined;
   agency?: string | undefined;
+  /** The one repository that holds this source (GEDCOM `SOUR.REPO`; first wins). */
+  repositoryId?: string | undefined;
   /** The verbatim source text (GEDCOM `TEXT`); one text only. */
   text?: string | undefined;
-  repositories?:
-    | Array<{ id: string; repositoryId: string; callNumbers?: Array<{ id: string; value: string; medium?: string }> }>
-    | undefined;
 }
 
 /**

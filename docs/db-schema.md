@@ -17,7 +17,7 @@ in its README; that guarantee does not extend to the tree database.
 
 ## At a glance
 
-- **37 tables**, **59 indexes**, and no date-delete triggers.
+- **35 tables**, **57 indexes**, and no date-delete triggers.
 - The core genealogy model is `person` → `person_name` / `fact`, with
   `family` joining people through `family_partner` and `family_child`.
 - Dates are normalized into one `date` value table; owner rows reference
@@ -556,21 +556,24 @@ erDiagram
     }
 ```
 
-## Sources, repositories and citation links
+## Sources and repositories
 
 A `source` is one GEDCOM `SOURCE_RECORD`; a `repository` is one
-`REPOSITORY_RECORD` (the archive or institution that holds it).
-`source_repository` is the `SOURCE_REPOSITORY_CITATION` link, and
-`call_number` belongs to that link rather than directly to either side.
+`REPOSITORY_RECORD` (the archive or institution that holds it). Dóru stores
+at most one repository per source through `source.repository_id`.
 There is no separate bibliographic-work entity: a source title is the plain
 `SOUR.TITL` text, and vendor `TITL` records are flattened into the source on
 import (see below).
 
+GEDCOM 7 allows several `SOUR.REPO` citations with their own `CALN`/`MEDI`
+and `NOTE`. Dóru deliberately simplifies this to one repository: import
+keeps the first valid `SOUR.REPO`, export writes that one, and call numbers
+and link-level notes are not stored. See
+[decisions.md](decisions.md#one-repository-per-source-call-numbers-are-not-stored).
+
 ```mermaid
 erDiagram
-    source ||--o{ source_repository : "held at"
-    repository ||--o{ source_repository : "sources"
-    source_repository ||--o{ call_number : "call numbers"
+    source }o--o| repository : "repository_id"
     repository }o--o| address : "address_id"
 
     source {
@@ -582,22 +585,10 @@ erDiagram
         TEXT publication_place
         TEXT publication_date_id FK "nullable, RESTRICT"
         TEXT agency
+        TEXT repository_id FK "nullable, SET NULL"
         TEXT text "GEDCOM TEXT; one text only"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
-    }
-
-    source_repository {
-        TEXT id PK
-        TEXT source_id FK "UNIQUE with repository_id"
-        TEXT repository_id FK "UNIQUE with source_id"
-    }
-
-    call_number {
-        TEXT id PK
-        TEXT source_repository_id FK
-        TEXT value "NOT NULL"
-        TEXT medium
     }
 
     repository {
@@ -625,9 +616,7 @@ Mapping to GEDCOM 7:
 | `source.publication_place` | `SOUR.PUBL.PLAC` (Ancestry extension) |
 | `source.agency` | `SOUR.DATA.AGNC` |
 | `source.text` | the first `SOUR.TEXT` |
-| `source_repository` | `SOUR.REPO` |
-| `call_number.value` | `SOUR.REPO.CALN` |
-| `call_number.medium` | `SOUR.REPO.CALN.MEDI` |
+| `source.repository_id` | the first `SOUR.REPO` |
 | `repository.name` | `REPO.NAME` |
 | `repository.address_id` | `REPO.ADDR` |
 | `contact` on a repository | `REPO.PHON`/`EMAIL`/`FAX`/`WWW` |
@@ -644,19 +633,15 @@ record-level `SOUR.NOTE`.
 
 Deliberately not stored:
 
+- extra `SOUR.REPO` citations beyond the first valid one;
+- `CALN`, `CALN.MEDI`, `CALN.MEDI.PHRASE`, `SOUR.REPO.MEDI` and
+  `SOUR.REPO.NOTE`/`SNOTE` (call numbers and link-level notes);
 - `SOUR.DATA.EVEN` (source coverage events) is parsed by `@doru/gedcom` but
   not imported; see
-  [decisions.md](decisions.md#source-coverage-events-are-not-stored).
-- A record-level `QUAY` under `SOUR` is a vendor extension; reliability is
-  stored on the citation (`citation.quality`).
-- `SOUR.TEXT.MIME`/`LANG`, extra `TEXT` values, source identifiers and
-  `SOUR.REPO.MEDI` are not stored.
-- `SOUR.REPO.NOTE`/`SNOTE` (a note on the source→repository link) is
-  deliberately not stored. `source_repository` is not an attachment target;
-  Dóru keeps source notes and repository notes, not link notes. See
-  [decisions.md](decisions.md#repository-link-notes-are-not-stored).
-- `CALN.MEDI.PHRASE` and a nonstandard `CALN` directly under `REPO` are
-  dropped.
+  [decisions.md](decisions.md#source-coverage-events-are-not-stored);
+- a record-level `QUAY` under `SOUR` is a vendor extension; reliability is
+  stored on the citation (`citation.quality`);
+- `SOUR.TEXT.MIME`/`LANG`, extra `TEXT` values and source identifiers.
 
 ### Vendor `TITL` records
 
@@ -672,14 +657,14 @@ resolved and the record is flattened into the citing source:
 | `AUTH @I…@` | the person's display name, if empty |
 | `PUBL` | `source.publication`, if empty |
 | `ABBR` | `source.abbreviation`, if empty |
-| `REPO` | `source_repository` |
-| `CALN` | `call_number` on that link |
+| `REPO` | `source.repository_id`, if the source has none |
 | `CHAN` | fallback `created_at`/`updated_at` |
 
 The source's own field always wins; a vendor title only fills blanks.
-Vendor `SERS`, `NUMB` and TMG `PUBR`/`DATE` are dropped. A vendor `TITL`
-record has no notes or media in GEDCOM; Dóru-only title attachments from
-pre-1.0 projects are not migrated (the schema bump refuses the old file).
+Vendor `SERS`, `NUMB`, TMG `PUBR`/`DATE` and `CALN` are dropped. A vendor
+`TITL` record has no notes or media in GEDCOM; Dóru-only title attachments
+from pre-1.0 projects are not migrated (the schema bump refuses the old
+file).
 
 ## Citations
 
@@ -1024,7 +1009,7 @@ Most child rows are removed with their parent:
   fact participants, aliases, associations.
 - `family` → partner/child links, marriage statuses, witnesses, facts,
   event-family links, associations.
-- `source` → source repositories and citations (its text is a column).
+- `source` → citations (its text is a column).
 - `citation` → no owned child rows; its text is a column.
 - `media` → media links.
 - `note` → none (a note is a leaf annotation).
@@ -1039,6 +1024,7 @@ References that are cleared instead of deleting the child use `SET NULL`:
 - `person.address_id`, `repository.address_id`, `submitter.address_id`
 - `fact.place_id`, `fact.address_id`
 - `family_marriage_status.place_id`
+- `source.repository_id`
 
 `date` rows are referenced by owner rows through forward foreign keys and
 are not cleaned up by triggers. The repositories create dates before the
@@ -1048,7 +1034,7 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 59 regular indexes:
+The schema has 57 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `name_part`, `family_partner`, `family_child`, `fact_*`, `place_*`,
@@ -1073,9 +1059,9 @@ edited inside a parent card or through an attachment section.
 |---|---|
 | `person:` | `person`, `person_name`, `name_part`, `fact` + fact children, `association`, `person_alias`, attachments |
 | `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `family_witness`, `fact` |
-| `source:` | `source`, `source_repository`, `call_number`, `citation` |
+| `source:` | `source`, `citation` |
 | `place:` | `place`, `place_name`, `place_hierarchy`, `place_postal_code` |
-| `repository:` | `repository`, `address`, `source_repository` |
+| `repository:` | `repository`, `address` |
 | `submitter:` | `submitter`, `submitter_language`, `submitter_link` |
 | `address:` | `address`, `address_line` |
 | `task:` | `task`, `task_link` |
@@ -1125,8 +1111,9 @@ When adding a table or column, keep the following checklist:
 - There is no HEAD/header table. GEDCOM metadata is not persisted.
 - There is no search index or FTS table; search is in memory.
 - `family_witness` is intentionally not an attachment target.
-- `source_repository` is intentionally not an attachment target; link-level
-  `SOUR.REPO.NOTE`/`SNOTE` is dropped (see decisions.md).
+- A source keeps only its first valid `SOUR.REPO`; extra repository links,
+  `CALN`/`MEDI` and link-level `SOUR.REPO.NOTE`/`SNOTE` are dropped
+  (see decisions.md).
 - Vendor `TITL` records are flattened into `source`; their `SERS`, `NUMB`
   and TMG `PUBR`/`DATE` are dropped.
 - UI presentation (colors, card layout, ordering in the sidebar) is not part

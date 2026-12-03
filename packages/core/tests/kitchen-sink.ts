@@ -178,8 +178,8 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     publicationDate: { kind: 'exact', component: { year: 1920 } },
     publicationPlace: 'Moscow',
     agency: 'state',
+    repositoryId: 'RP1',
     text: 'A note about the source',
-    repositories: [{ id: 'SR1', repositoryId: 'RP1', callNumbers: [{ id: 'SC1', value: 'VII-12', medium: 'book' }] }],
   });
 
   // Citations with every detail.

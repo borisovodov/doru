@@ -129,9 +129,7 @@ describe('importGedcomDataset (phase 4)', () => {
       const source = repo.listSources()[0]!;
       expect(source.title).toBe('Parish register 1897');
       expect(source.text).toBe('transcript text');
-      expect(source.repositories?.[0]?.callNumbers).toEqual([
-        expect.objectContaining({ value: 'F-123', medium: 'BOOK' }),
-      ]);
+      expect(source.repositoryId).toBe(repo.listRepositories()[0]!.id);
       expect(source.agency).toBe('the church');
 
       // Persons, names with parts and projections.
