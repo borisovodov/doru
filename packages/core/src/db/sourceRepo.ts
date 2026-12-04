@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { isCitationQuality } from '../model/types';
 import type { CitationRecord, SourceRecord } from '../model/types';
 import type { DateRepo } from './dateRepo';
 import type { TransactionScope } from './transaction';
@@ -25,7 +26,7 @@ interface CitationRow {
   target_id: string;
   page: string | null;
   text: string | null;
-  quality: string | null;
+  quality: number | null;
   created_at: number | null;
   updated_at: number | null;
 }
@@ -217,7 +218,7 @@ export class SourceRepo {
       targetId: row.target_id,
       page: row.page ?? undefined,
       text: row.text ?? undefined,
-      quality: row.quality ?? undefined,
+      quality: isCitationQuality(row.quality) ? row.quality : undefined,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     };

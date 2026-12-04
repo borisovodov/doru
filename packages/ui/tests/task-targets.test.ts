@@ -58,6 +58,7 @@ describe('TASK_TARGET_TYPES', () => {
     expect(TASK_TARGET_TYPES).not.toContain('note');
     expect(TASK_TARGET_TYPES).toContain('person');
     expect(TASK_TARGET_TYPES).not.toContain('citation');
+    expect(TASK_TARGET_TYPES).not.toContain('repository');
   });
 });
 
