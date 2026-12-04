@@ -25,6 +25,7 @@ import {
 import { nls } from '../nls';
 import { Button, DangerZone, InlineError, useAutoSaveOnBlur } from '@doru/ui';
 import { EntityCard, EntityViewCard } from '@doru/ui';
+import '../sidebar/sidebar.css';
 import { useRegistryAddress } from './useRegistryAddress';
 
 /* oxlint-disable react/no-array-index-key -- lists without stable ids use their position as identity */

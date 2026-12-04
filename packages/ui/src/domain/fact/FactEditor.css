@@ -17,6 +17,13 @@
   gap: var(--doru-space-2);
 }
 
+.fact-editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--doru-space-4);
+}
+
 .fact-kind-row {
   display: flex;
   align-items: flex-end;

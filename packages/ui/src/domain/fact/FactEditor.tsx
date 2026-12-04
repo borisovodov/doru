@@ -305,22 +305,24 @@ export function FactEditor({
           set({ place: value, placeId, placeIdTouched: placeIdSelected })
         }
       />
-      <Field label={nls.t('features.tree.fact.addressLink')}>
-        <p className="fact-address-summary">
-          {linkedAddress === undefined ? nls.t('features.tree.fact.addressLink.none') : formatAddress(linkedAddress)}
-        </p>
-      </Field>
-      {(onAddAddress !== undefined || onUpdateAddress !== undefined) && (
+      {linkedAddress !== undefined && (
+        <Field label={nls.t('features.tree.fact.addressLink')}>
+          <p className="fact-address-summary">{formatAddress(linkedAddress)}</p>
+        </Field>
+      )}
+      {(onAddAddress !== undefined || (linkedAddress !== undefined && onUpdateAddress !== undefined)) && (
         <div className="fact-editor-row">
-          <Button size="sm" variant="secondary" onClick={() => setAddressDraft(emptyAddressDraft())}>
-            {nls.t('features.tree.address.newAddress')}
-          </Button>
-          {draft.addressId !== undefined && onUpdateAddress !== undefined && (
+          {onAddAddress !== undefined && (
+            <Button size="sm" variant="secondary" onClick={() => setAddressDraft(emptyAddressDraft())}>
+              {nls.t('features.tree.address.newAddress')}
+            </Button>
+          )}
+          {linkedAddress !== undefined && onUpdateAddress !== undefined && (
             <Button
               size="sm"
               variant="secondary"
               onClick={() => {
-                const address = addresses.find((entry) => entry.id === draft.addressId);
+                const address = addresses.find((entry) => entry.id === linkedAddress.id);
                 if (address !== undefined) {
                   setAddressDraft(addressToDraft(address));
                 }
