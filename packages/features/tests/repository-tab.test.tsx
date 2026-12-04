@@ -49,7 +49,6 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ getNotes, getCitations })}
           sources={[{ id: 'S1', title: 'Book' }]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -73,7 +72,6 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ updateSource })}
           sources={[{ id: 'S1', title: 'Book' }]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -102,7 +100,6 @@ describe('RepositoryTab', () => {
             deleteAddress,
           })}
           sources={[]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -132,7 +129,6 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ addAddress, getAddress, deleteAddress, addRepository })}
           sources={[]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -159,7 +155,6 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ getSources, updateSource })}
           sources={[{ id: 'S1', title: 'Book', repositoryId: 'R1' }]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -181,7 +176,6 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ updateSource })}
           sources={[{ id: 'S1', title: 'Book', repositoryId: 'R1' }]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
