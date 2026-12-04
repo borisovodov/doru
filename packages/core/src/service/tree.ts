@@ -26,6 +26,7 @@ import { partsFromFlat } from '../db/nameRepo';
 import {
   collectNameIds,
   collectNamePartIds,
+  isCitationQuality,
   isVisibleMedia,
   normalizeTaskPriority,
   normalizeTaskStatus,
@@ -135,6 +136,13 @@ export class ParentCycleError extends Error {
 function assertTargetAllowed(kind: AttachmentTargetKind, targetType: string): void {
   if (!isAttachmentTargetAllowed(kind, targetType)) {
     throw new Error(`A ${kind} cannot target a ${targetType}.`);
+  }
+}
+
+/** The stored quality is a closed 0–3 scale; reject non-standard values at the IPC boundary. */
+function assertCitationQuality(quality: number | undefined): void {
+  if (quality !== undefined && !isCitationQuality(quality)) {
+    throw new Error(`Citation quality must be one of 0, 1, 2, 3; got ${quality}.`);
   }
 }
 
@@ -785,6 +793,7 @@ export class TreeService {
     if (targetType !== undefined && targetId !== undefined) {
       assertTargetAllowed('citation', targetType);
     }
+    assertCitationQuality(details?.quality);
     const now = Date.now();
     const citation: CitationRecord | undefined =
       targetType && targetId
@@ -844,6 +853,7 @@ export class TreeService {
 
   attachSource(sourceId: string, targetType: string, targetId: string, details?: CitationDetails): UndoRedoState {
     assertTargetAllowed('citation', targetType);
+    assertCitationQuality(details?.quality);
     return this.applyAfterCommit(() => {
       if (this.repo.listCitationRecordsFor(targetType, targetId).some((citation) => citation.sourceId === sourceId)) {
         return undefined;
@@ -902,6 +912,7 @@ export class TreeService {
 
   updateCitation(before: CitationRecord, after: CitationRecord): UndoRedoState {
     assertTargetAllowed('citation', after.targetType);
+    assertCitationQuality(after.quality);
     return this.applyAfterCommit(() => {
       const current = this.repo.getCitation(before.id) ?? before;
       if (sameRecordContent(current, after)) {

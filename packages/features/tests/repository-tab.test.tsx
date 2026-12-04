@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { RepositoryTab } from '@doru/features/registries';
 import type { AddressRecord, SourceRecord } from '@doru/core';
-import type { MediaTargetApi, RegistriesEditorApi } from '../src/person';
+import type { RegistriesEditorApi } from '../src/person';
 import type { TaskTargetData } from '@doru/ui/domain';
 import { TargetDirectoryProvider } from '@doru/ui/domain';
 import { nls } from '../src/nls';
@@ -37,11 +37,32 @@ function apiStub(overrides: Partial<RegistriesEditorApi> = {}): RegistriesEditor
   });
 }
 
-function mediaApiStub(): MediaTargetApi {
-  return stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
-}
-
 describe('RepositoryTab', () => {
+  it('offers no source citations and skips the citation read', async () => {
+    const getNotes = vi.fn(async () => []);
+    const getCitations = vi.fn(async () => []);
+    renderUi(
+      <TargetDirectoryProvider data={targetData}>
+        <RepositoryTab
+          entityId="R1"
+          repositories={[{ id: 'R1', name: 'State Archive' }]}
+          addresses={[]}
+          api={apiStub({ getNotes, getCitations })}
+          sources={[{ id: 'S1', title: 'Book' }]}
+          onOpenSource={vi.fn()}
+          onClose={vi.fn()}
+          onCreated={vi.fn()}
+        />
+      </TargetDirectoryProvider>,
+    );
+
+    await waitFor(() => expect(getNotes).toHaveBeenCalled());
+    expect(getCitations).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('region', { name: nls.t('features.tree.sources.citationsTitle') }),
+    ).not.toBeInTheDocument();
+  });
+
   it('moves a source into the repository from Related to', async () => {
     const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => undefined);
     renderUi(
@@ -52,10 +73,7 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ updateSource })}
           sources={[{ id: 'S1', title: 'Book' }]}
-          media={[]}
-          mediaApi={mediaApiStub()}
           onOpenSource={vi.fn()}
-          onOpenMedia={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -84,10 +102,7 @@ describe('RepositoryTab', () => {
             deleteAddress,
           })}
           sources={[]}
-          media={[]}
-          mediaApi={mediaApiStub()}
           onOpenSource={vi.fn()}
-          onOpenMedia={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -117,10 +132,7 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ addAddress, getAddress, deleteAddress, addRepository })}
           sources={[]}
-          media={[]}
-          mediaApi={mediaApiStub()}
           onOpenSource={vi.fn()}
-          onOpenMedia={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -147,10 +159,7 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ getSources, updateSource })}
           sources={[{ id: 'S1', title: 'Book', repositoryId: 'R1' }]}
-          media={[]}
-          mediaApi={mediaApiStub()}
           onOpenSource={vi.fn()}
-          onOpenMedia={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -172,10 +181,7 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ updateSource })}
           sources={[{ id: 'S1', title: 'Book', repositoryId: 'R1' }]}
-          media={[]}
-          mediaApi={mediaApiStub()}
           onOpenSource={vi.fn()}
-          onOpenMedia={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />

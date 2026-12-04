@@ -1,3 +1,4 @@
+import type { CitationQuality } from '@doru/core';
 import { Field } from '../../atoms/field/Field';
 import { FieldGrid } from '../../atoms/field-grid/FieldGrid';
 import { Input } from '../../atoms/form/Input';
@@ -10,7 +11,7 @@ import { CITATION_QUALITY_OPTIONS } from './quality';
 export interface CitationFieldValues {
   page: string;
   text: string;
-  quality: string;
+  quality: CitationQuality | '';
 }
 
 /** Page, quality and citation text of one citation. */
@@ -28,16 +29,20 @@ export function CitationFields({
           <Input value={value.page} onChange={(event) => onChange({ page: event.target.value })} />
         </Field>
         <Field label={nls.t('features.tree.citation.quality')}>
-          <Select value={value.quality} onChange={(event) => onChange({ quality: event.target.value })}>
+          <Select
+            value={value.quality}
+            onChange={(event) =>
+              onChange({
+                quality: event.target.value === '' ? '' : (Number(event.target.value) as CitationQuality),
+              })
+            }
+          >
             <option value="">{nls.t('features.tree.citation.quality.unset')}</option>
             {CITATION_QUALITY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {nls.t(option.labelKey)}
               </option>
             ))}
-            {value.quality !== '' && !CITATION_QUALITY_OPTIONS.some((option) => option.value === value.quality) && (
-              <option value={value.quality}>{value.quality}</option>
-            )}
           </Select>
         </Field>
       </FieldGrid>

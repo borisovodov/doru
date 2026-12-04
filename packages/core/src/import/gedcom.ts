@@ -48,6 +48,7 @@ import {
 import { detectParentCycles } from '../validate/validator';
 import type {
   AssociationRecord,
+  CitationQuality,
   CitationRecord,
   ContactRecord,
   DateComponent,
@@ -1404,31 +1405,14 @@ function importResearchRecords(records: GedcomRecord[], ctx: ImportContext): voi
   }
 }
 
-/** Resolves a `_TODO.REPO` pointer to a repository target link, when it exists. */
-function taskRepositoryTarget(
-  taskId: string,
-  repository: string | undefined,
-  ctx: ImportContext,
-): TaskRecord['targets'][number] | undefined {
-  if (repository === undefined) {
-    return undefined;
-  }
-  const repositoryId = ctx.repositoryIds.get(repository);
-  if (repositoryId === undefined) {
-    return undefined;
-  }
-  return { id: crypto.randomUUID(), taskId, targetType: 'repository', targetId: repositoryId };
-}
-
 function importGedcomTodoRecord(record: GedcomTodoRecord, ctx: ImportContext): void {
-  // _TODO.REPO becomes an ordinary repository target link: a task has no
-  // direct repository field. _TODO._CAT (category), _TODO._LOCL (locality),
-  // and _TODO._TTIL (title) are deliberately ignored. `_TODO._UID` is parsed
-  // by `@doru/gedcom` but dropped here: Dóru stores no GEDCOM identifiers at
-  // all. Status and priority are normalized immediately; unknown values become
-  // open and medium rather than lingering in the database.
+  // _TODO.REPO, _TODO._CAT (category), _TODO._LOCL (locality), and
+  // _TODO._TTIL (title) are deliberately ignored: Dóru has no
+  // task-to-repository link and no task taxonomy. `_TODO._UID` is parsed by
+  // `@doru/gedcom` but dropped here: Dóru stores no GEDCOM identifiers at
+  // all. Status and priority are normalized immediately; unknown values
+  // become open and medium rather than lingering in the database.
   const id = crypto.randomUUID();
-  const repository = taskRepositoryTarget(id, record.repository, ctx);
   const times = importedTaskTimes(
     parseTaskTextDate(record.createdDate),
     [exactDateToTimestamp(record.changed)],
@@ -1438,7 +1422,7 @@ function importGedcomTodoRecord(record: GedcomTodoRecord, ctx: ImportContext): v
   ctx.repo.insertTask({
     id,
     text: record.payload || '',
-    targets: repository === undefined ? [] : [repository],
+    targets: [],
     priority: normalizeTaskPriority(record.priority),
     status: normalizeTaskStatus(record.status),
     ...times,
@@ -1812,17 +1796,13 @@ function importGedcomTodoStructure(
   targetId: string,
   ctx: ImportContext,
 ): void {
-  // _TODO.REPO becomes an extra repository target alongside the enclosing
-  // person/family target. _TODO._CAT, _TODO._LOCL, _TODO.TYPE, and _TODO.DATA
-  // are deliberately ignored: see importGedcomTodoRecord. Dóru has no
-  // task-type taxonomy or separate task-result field. GEDCOM-L DATE is the
-  // creation date; the reminder date is the only future date a task carries.
+  // _TODO.REPO is ignored; repository is not a task target. _TODO._CAT,
+  // _TODO._LOCL, _TODO.TYPE, and _TODO.DATA are deliberately ignored too: see
+  // importGedcomTodoRecord. Dóru has no task-type taxonomy or separate
+  // task-result field. GEDCOM-L DATE is the creation date; the reminder date
+  // is the only future date a task carries.
   const id = crypto.randomUUID();
   const targets: TaskRecord['targets'] = [{ id: crypto.randomUUID(), taskId: id, targetType, targetId }];
-  const repository = taskRepositoryTarget(id, structure.repository, ctx);
-  if (repository !== undefined) {
-    targets.push(repository);
-  }
   const times = importedTaskTimes(
     parseTaskTextDate(structure.createdDate) ??
       dateValueToTimestamp(mapDate(structure.date), structure.date?.time, structure.date?.interpreted),
@@ -1886,6 +1866,26 @@ function importOccurrence(record: GedcomOccurrenceRecord, ctx: ImportContext): v
 // Shared mapping helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * Maps a GEDCOM QUAY payload onto the four standard levels. The parser keeps
+ * the non-standard GEDBAS level 4 and `_`-prefixed extension values so that
+ * their files still parse; the tree stores only 0–3 and drops the rest.
+ */
+function mapCitationQuality(quality: string | undefined): CitationQuality | undefined {
+  switch (quality) {
+    case '0':
+      return 0;
+    case '1':
+      return 1;
+    case '2':
+      return 2;
+    case '3':
+      return 3;
+    default:
+      return undefined;
+  }
+}
+
 function importCitation(citation: SourceCitation, targetType: string, targetId: string, ctx: ImportContext): void {
   if (!ctx.sourceIdsReady) {
     // Sources are registered after places, notes and media records; defer the
@@ -1899,7 +1899,7 @@ function importCitation(citation: SourceCitation, targetType: string, targetId: 
     return;
   }
   // Only the simplified core is mapped: PAGE, the first non-empty DATA.TEXT
-  // and QUAY.
+  // and the standard QUAY levels.
   // Standard GEDCOM 7 DATA.DATE, SOUR-EVEN (EVEN/PHRASE/ROLE) and citation
   // OBJE links, extra DATA.TEXT values, SOUR @VOID@ and citations on notes are
   // deliberately not stored; see docs/decisions.md.
@@ -1910,7 +1910,7 @@ function importCitation(citation: SourceCitation, targetType: string, targetId: 
     targetId,
     page: citation.page?.payload,
     text: (citation.data?.texts ?? []).find((text) => text.payload !== '')?.payload,
-    quality: citation.quality,
+    quality: mapCitationQuality(citation.quality),
     createdAt: ctx.importedAt,
     updatedAt: ctx.importedAt,
   };

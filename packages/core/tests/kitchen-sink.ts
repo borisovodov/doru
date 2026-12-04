@@ -185,7 +185,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     targetType: 'person',
     targetId: 'P1',
     page: 'p. 5',
-    quality: '3',
+    quality: 3,
     text: 'citation text',
   });
 

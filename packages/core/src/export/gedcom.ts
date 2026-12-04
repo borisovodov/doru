@@ -138,9 +138,9 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
   const media = repo.listAllMedia().filter((entry) => entry.path !== '');
   // Only free-standing tasks become top-level `_TODO` records. Person and
   // family targets carry embedded structures; tasks whose targets have no
-  // GEDCOM embedding slot (repository, source, place, …) are deliberately
-  // omitted. In particular, Dóru does not write `_TODO.REPO`, so a task whose
-  // only target is a repository disappears from the export.
+  // GEDCOM embedding slot (source, place, …) are deliberately omitted. A
+  // `_TODO.REPO` link is never imported, so a task imported with only that
+  // slot is free-standing and exports here without a repository pointer.
   const tasks = repo.listTasks().filter((task) => task.targets.length === 0);
 
   for (const person of persons) {
@@ -609,11 +609,9 @@ function gedcomTaskStatus(status: string | undefined): string {
 }
 
 function buildGedcomTodoRecord(task: TaskRecord, repo: TreeRepository): GedcomRecord {
-  // _TODO.REPO is deliberately not written: Dóru stores repository targets in
-  // task_link, and a task whose only target is a repository is not exported
-  // (see buildGedcomDataset). _TODO._CAT, _TODO._LOCL, _TODO._TTIL,
-  // _TODO.TYPE, and _TODO.DATA have no Dóru fields; _TODO._UID is parsed by
-  // @doru/gedcom but never written.
+  // _TODO.REPO is deliberately not written: repository is not a task target.
+  // _TODO._CAT, _TODO._LOCL, _TODO._TTIL, _TODO.TYPE, and _TODO.DATA have no
+  // Dóru fields; _TODO._UID is parsed by @doru/gedcom but never written.
   const createdDate = formatTaskTimestamp(task.createdAt);
   const reminderDate = formatTaskTimestamp(task.remindAt);
   return {
@@ -943,7 +941,7 @@ function buildCitation(
     tag: 'SOUR',
     source: xrefs.of(row.sourceId),
     ...(row.page !== undefined ? { page: { tag: 'PAGE', payload: row.page } } : {}),
-    ...(row.quality !== undefined ? { quality: row.quality as QualityEnum } : {}),
+    ...(row.quality !== undefined ? { quality: String(row.quality) as QualityEnum } : {}),
     ...(row.text !== undefined
       ? {
           data: {
@@ -1003,8 +1001,8 @@ function withGedcomTodoStructures(
   targetType: string,
   targetId: string,
 ): { todos?: Array<import('@doru/gedcom').TodoStructure> } {
-  // _TODO.REPO is deliberately not written: repository targets stay in
-  // task_link. _TODO._CAT and _TODO._LOCL are also not written; see
+  // _TODO.REPO is deliberately not written: repository is not a task target.
+  // _TODO._CAT and _TODO._LOCL are also not written; see
   // buildGedcomTodoRecord.
   const structures = repo.listTasksFor(targetType, targetId).map((task): import('@doru/gedcom').TodoStructure => {
     const createdDate = formatTaskTimestamp(task.createdAt);
