@@ -1,5 +1,5 @@
 ---
-source-hash: b508b8e88ef4
+source-hash: 7803a4ed6043
 ---
 
 # Praca z drzewem
@@ -56,17 +56,17 @@ osoby z rodziny albo usunięcie rodziny to jedno kliknięcie.
 
 ## Adresy
 
-Każda osoba, fakt, repozytorium i zgłaszający ma jeden prywatny adres. Edytuj go w sekcji Adres rekordu; notatki, źródła, media i zadania adresu pozostają tam. Nie ma już osobnej listy ani karty adresów.
+Każda osoba, fakt i repozytorium ma jeden prywatny adres. Edytuj go w sekcji Adres rekordu; notatki, źródła, media i zadania adresu pozostają tam. Nie ma już osobnej listy ani karty adresów.
 
 ## Zadania
 
-Zadania mają datę utworzenia i datę przypomnienia. Zamknięcie zadania zmienia tylko jego status; osobna data ukończenia nie jest zapisywana. Większość edytorów ma sekcję **Zadania**: dodaj tam zadanie, a zostanie automatycznie powiązane z tym rekordem. Wyjątkami są edytor zadania i edytor nadawcy: karta zadania zachowuje Notatki i Multimedia, karta nadawcy nie ma sekcji Zadania, a powiązanie multimedialne nie jest celem zadań. Wydarzenia i imiona mają własną sekcję Zadania w swoim panelu załączników. Cytat ma tylko Notatki, więc zadania dotyczące dowodów dołączaj do jego źródła. **Powiązane z** łączy zadanie z jednym lub kilkoma rekordami w drzewie — osobą, rodziną, wydarzeniem, imieniem, źródłem, multimediami, miejscem, repozytorium, adresem lub dziełem, ale nie z innym zadaniem, nadawcą, cytatem ani powiązaniem multimedialnym; pozostaw puste dla samodzielnego zadania. Zadanie jest współdzielone: edycja w dowolnym miejscu aktualizuje ten sam rekord, a usunięcie powiązanego rekordu pozostawia zadanie na miejscu. Użyj **Dołącz istniejące zadanie**, aby ponownie wykorzystać współdzielone zadanie zamiast tworzyć nowe.
+Zadania mają datę utworzenia i datę przypomnienia. Zamknięcie zadania zmienia tylko jego status; osobna data ukończenia nie jest zapisywana. Większość edytorów ma sekcję **Zadania**: dodaj tam zadanie, a zostanie automatycznie powiązane z tym rekordem. Wyjątkiem jest edytor zadania: karta zadania zachowuje Notatki i Multimedia, a powiązanie multimedialne nie jest celem zadań. Wydarzenia i imiona mają własną sekcję Zadania w swoim panelu załączników. Cytat ma tylko Notatki, więc zadania dotyczące dowodów dołączaj do jego źródła. **Powiązane z** łączy zadanie z jednym lub kilkoma rekordami w drzewie — osobą, rodziną, wydarzeniem, imieniem, źródłem, multimediami, miejscem, repozytorium, adresem lub dziełem, ale nie z innym zadaniem, cytatem ani powiązaniem multimedialnym; pozostaw puste dla samodzielnego zadania. Zadanie jest współdzielone: edycja w dowolnym miejscu aktualizuje ten sam rekord, a usunięcie powiązanego rekordu pozostawia zadanie na miejscu. Użyj **Dołącz istniejące zadanie**, aby ponownie wykorzystać współdzielone zadanie zamiast tworzyć nowe.
 
-Dzieła, adresy, powiązania i relacje partner/dziecko w rodzinach mają te same sekcje Notatki, Źródła i Zadania co karty głównych encji. Kontakty należą do osoby, faktu, repozytorium lub nadawcy, których opisują, a nie do adresu. Zadania zachowują Notatki i Multimedia, ale nie mają Źródeł, Kontaktów, Współtwórców ani Zadań. Powiązanie multimedialne nie jest celem załączników. Współtwórcy są dostępni tylko na kartach osoby i rodziny.
+Dzieła, adresy, powiązania i relacje partner/dziecko w rodzinach mają te same sekcje Notatki, Źródła i Zadania co karty głównych encji. Kontakty należą do osoby, faktu lub repozytorium, które opisują, a nie do adresu. Zadania zachowują Notatki i Multimedia, ale nie mają Źródeł, Kontaktów ani Zadań. Powiązanie multimedialne nie jest celem załączników.
 
 ## Multimedia
 
-Zdjęcia to zwykłe pliki w folderze `media/` obok projektu. Dodawaj je z osoby, rodziny, źródła, miejsca, archiwum, zgłaszającego, dzieła, zadania lub adresu; sekcja **Powiązane z** na karcie multimediów zarządza rekordami, do których to multimedia jest dołączone. Każda karta multimediów zawiera dokładnie jeden plik. Kliknij podgląd, aby otworzyć kartę multimediów, gdzie możesz edytować tytuł i datę. Użyj gwiazdki w sekcji Multimedia na karcie celu, aby wybrać jego główne zdjęcie.
+Zdjęcia to zwykłe pliki w folderze `media/` obok projektu. Dodawaj je z osoby, rodziny, źródła, miejsca, archiwum, dzieła, zadania lub adresu; sekcja **Powiązane z** na karcie multimediów zarządza rekordami, do których to multimedia jest dołączone. Każda karta multimediów zawiera dokładnie jeden plik. Kliknij podgląd, aby otworzyć kartę multimediów, gdzie możesz edytować tytuł i datę. Użyj gwiazdki w sekcji Multimedia na karcie celu, aby wybrać jego główne zdjęcie.
 
 Rekord multimediów można powiązać z kilkoma celami albo z żadnym. **Odłącz od tego rekordu** usuwa jedno powiązanie i jest dostępne dla każdego powiązania, także ostatniego; multimedia pozostają w bibliotece. **Usuń multimedia** usuwa rekord i kopię jego pliku. Usunięcie rekordu docelowego usuwa tylko jego powiązania, więc rekord multimediów może pozostać bez powiązań. Multimedia zaimportowane z GEDCOM `OBJE` z kilkoma plikami stają się osobną kartą dla każdego pliku; alternatywne formaty `TRAN` nie są importowane.
 

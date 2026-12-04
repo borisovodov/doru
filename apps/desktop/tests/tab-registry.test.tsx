@@ -9,7 +9,6 @@ const context: TabLabelContext = {
   sources: [{ id: 's1', title: 'Parish register' }],
   places: [],
   repositories: [],
-  submitters: [],
   tasks: [{ id: 't1', text: 'Check the census', targets: [] }],
   media: [
     { id: 'm1', title: 'Portrait', path: 'media/portrait.jpg', absolutePath: '/tmp/portrait.jpg' },

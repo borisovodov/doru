@@ -55,19 +55,18 @@ Removing a person from a family or deleting a family is one click.
 
 ## Addresses
 
-Each person, fact, repository and submitter has one private address. Edit it in the address section of that record; notes, sources, media and tasks attached to the address stay there too. There is no separate address list or tab.
+Each person, fact and repository has one private address. Edit it in the address section of that record; notes, sources, media and tasks attached to the address stay there too. There is no separate address list or tab.
 
 ## Tasks
 
 Tasks have a creation date and a reminder date. Closing a task only changes its status; no separate completion date is stored. Most editors have a **Tasks** section: add a task there and it
-is linked to that record automatically. Task editors and submitter editors are
-the exceptions: a task card keeps
-Notes and Media, a submitter card has no Tasks section, and a media link is not
-an attachment target for tasks. Facts and names carry their own Tasks section
+is linked to that record automatically. Task editors are the exception: a task
+card keeps Notes and Media, and a media link is not an attachment target for
+tasks. Facts and names carry their own Tasks section
 in their attachment panel; a citation has only Notes, so attach evidence-related
 tasks to its source. **Related to** links a task to one or more records in the
 tree — a person, family, event, name, source, media, place, repository, address
-or title, but not another task, a submitter, a citation or a media link; leave
+or title, but not another task, a citation or a media link; leave
 it empty for a free-standing task. A task is shared: editing it anywhere updates the same
 record, and deleting one related record leaves the task in place. Use
 **Attach an existing task** to reuse a shared task instead of creating a new
@@ -75,14 +74,13 @@ one.
 
 Titles, addresses, associations and family partner/child links have the same
 Notes, Sources and Tasks sections as the main entity
-tabs. Contributors are available only on person and family cards. Contacts
-belong to the person, fact, repository or submitter they describe, not to an
-address. Tasks keep Notes and Media, but have no Sources, Contacts,
-Contributors or Tasks sections. A media link is not an attachment target.
+tabs. Contacts belong to the person, fact or repository they describe, not to an
+address. Tasks keep Notes and Media, but have no Sources, Contacts or Tasks
+sections. A media link is not an attachment target.
 
 ## Media
 
-Photos are ordinary files in the `media/` folder next to the project. Add them from a person, family, source, place, repository, submitter, title, task or address; the media tab's **Related to** section manages the records this media is attached to. Each media card holds exactly one file. Click a preview to open the media tab, where you can edit the title and date. Use the star on a target's Media section to choose its main photo.
+Photos are ordinary files in the `media/` folder next to the project. Add them from a person, family, source, place, repository, title, task or address; the media tab's **Related to** section manages the records this media is attached to. Each media card holds exactly one file. Click a preview to open the media tab, where you can edit the title and date. Use the star on a target's Media section to choose its main photo.
 
 A media record can be linked to several targets, or to none. **Detach from this record** removes one link and is available for every link, including the last one; the media stays in the library. **Delete media** removes the record and its file copy. Deleting a target record removes only its links, so a media record can remain without links. Media imported from a GEDCOM `OBJE` with several files becomes one card per file; `TRAN` alternative formats are not imported.
 

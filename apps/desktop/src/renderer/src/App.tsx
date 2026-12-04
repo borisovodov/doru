@@ -47,7 +47,6 @@ export function App() {
     tree.sources,
     tree.places,
     tree.repositories,
-    tree.submitters,
     tree.tasks,
     tree.media,
   );
@@ -352,7 +351,6 @@ export function App() {
             citations={tree.citations}
             places={tree.places}
             repositories={tree.repositories}
-            submitters={tree.submitters}
             addresses={tree.addresses}
             tasks={tree.tasks}
             associations={tree.associations}
@@ -363,14 +361,12 @@ export function App() {
             onOpenSource={tabs.open.source}
             onOpenPlace={tabs.open.place}
             onOpenRepository={tabs.open.repository}
-            onOpenSubmitter={tabs.open.submitter}
             onNewPerson={tabs.openNew.person}
             onNewPlace={tabs.openNew.place}
             onNewMedia={() => void tree.addStandaloneMedia()}
             onNewMediaUrl={tree.addStandaloneMediaUrl}
             onNewSource={tabs.openNew.source}
             onNewRepository={tabs.openNew.repository}
-            onNewSubmitter={tabs.openNew.submitter}
             onOpenTask={tabs.open.task}
             onNewTask={tabs.openNew.task}
           />

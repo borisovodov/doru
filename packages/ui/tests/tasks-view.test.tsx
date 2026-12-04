@@ -21,7 +21,6 @@ const collections = {
   facts: [],
   citations: [],
   media: [],
-  submitters: [],
   addresses: [],
   associations: [],
 };

@@ -51,22 +51,6 @@ export function useRegistriesEditorApi(
         await window.doru.updateSource(projectPath, before, after);
         await refreshAfterWrite(refreshTree);
       },
-      getSubmitters: () => (projectPath ? window.doru.getSubmitters(projectPath) : Promise.resolve([])),
-      addSubmitter: async (submitter) => {
-        if (!projectPath) return;
-        await window.doru.addSubmitter(projectPath, submitter);
-        await refreshTree();
-      },
-      updateSubmitter: async (before, after) => {
-        if (!projectPath) return;
-        await window.doru.updateSubmitter(projectPath, before, after);
-        await refreshTree();
-      },
-      deleteSubmitter: async (submitter) => {
-        if (!projectPath) return;
-        await window.doru.deleteSubmitter(projectPath, submitter);
-        await refreshTree();
-      },
       addAddress: async (address) => {
         if (!projectPath) return;
         await window.doru.addAddress(projectPath, address);

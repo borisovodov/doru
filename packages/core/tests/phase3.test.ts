@@ -79,7 +79,7 @@ describe('Phase 3: research layer', () => {
     }
   });
 
-  it('detaches tasks and record submitters from a deleted person and restores them on undo', () => {
+  it('detaches tasks from a deleted person and restores them on undo', () => {
     const fixture = makeRepo();
     try {
       const svc = service(fixture);
@@ -92,19 +92,13 @@ describe('Phase 3: research layer', () => {
         text: 'task',
         targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],
       });
-      repo.insertSubmitter({ id: 'S1', name: 'Sub' });
-      repo.insertSubmitterLink('RS1', 'S1', 'person', 'P1');
 
       svc.deletePerson(p);
       expect(repo.listTasksFor('person', 'P1')).toEqual([]);
       expect(repo.getTask('T1')?.targets).toEqual([]);
-      expect(repo.listSubmittersFor('person', 'P1')).toEqual([]);
-      // The submitter survives; only the record link goes.
-      expect(repo.getSubmitter('S1')).toBeDefined();
 
       svc.undo();
       expect(repo.listTasksFor('person', 'P1').map((entry) => entry.id)).toEqual(['T1']);
-      expect(repo.listSubmittersFor('person', 'P1')).toEqual(['S1']);
     } finally {
       cleanupRepo(fixture);
     }

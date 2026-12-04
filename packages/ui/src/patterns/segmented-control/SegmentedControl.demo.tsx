@@ -26,7 +26,7 @@ function DefaultStory() {
 }
 
 function GridStory() {
-  const [value, setValue] = useState<'sources' | 'titles' | 'repositories' | 'submitters' | 'addresses'>('sources');
+  const [value, setValue] = useState<'sources' | 'titles' | 'repositories' | 'citations' | 'addresses'>('sources');
   return (
     <div style={{ width: 260 }}>
       <SegmentedControl
@@ -38,7 +38,7 @@ function GridStory() {
           { value: 'sources', label: 'Sources' },
           { value: 'titles', label: 'Titles' },
           { value: 'repositories', label: 'Repositories' },
-          { value: 'submitters', label: 'Submitters' },
+          { value: 'citations', label: 'Citations' },
           { value: 'addresses', label: 'Addresses' },
         ]}
       />

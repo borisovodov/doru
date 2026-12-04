@@ -10,16 +10,14 @@ import type {
   FactRecord,
   FamilyRecord,
   PersonRecord,
-  SubmitterLink,
   PlaceRecord,
   SourceRecord,
-  SubmitterRecord,
 } from '@doru/core';
 import { placeName } from '@doru/core/model';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './FamilyEditor.css';
-import { AssociationsSection, ContributorsSection, DateEditor, FactsSection, displayName } from '@doru/ui/domain';
+import { AssociationsSection, DateEditor, FactsSection, displayName } from '@doru/ui/domain';
 import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { CitationAttachments } from '../attachments/TargetAttachments';
 import { Button, EntityViewCard } from '@doru/ui';
@@ -76,8 +74,6 @@ export function FamilyEditor({
   const [facts, setFacts] = useState<FactRecord[]>([]);
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
-  const [submitters, setSubmitters] = useState<SubmitterRecord[]>([]);
-  const [contributors, setContributors] = useState<SubmitterLink[]>([]);
   const [newPartnerId, setNewPartnerId] = useState('');
   const [newChildId, setNewChildId] = useState('');
   const [expandedLinkId, setExpandedLinkId] = useState<string | null>(null);
@@ -92,11 +88,6 @@ export function FamilyEditor({
   ]);
   const candidates = persons.filter((person) => !memberIds.has(person.id));
 
-  const refreshContributors = async () => {
-    setSubmitters(await api.getSubmitters());
-    setContributors(await api.getSubmitterLinks('family', draft.id));
-  };
-
   useEffect(() => {
     let cancelled = false;
     void api.getFacts(undefined, draft.id).then((loaded) => {
@@ -108,14 +99,6 @@ export function FamilyEditor({
     void api.getAddresses().then((loaded) => {
       if (!cancelled) setAddresses(loaded);
     });
-    void Promise.all([api.getSubmitters(), api.getSubmitterLinks('family', draft.id)]).then(
-      ([loadedSubmitters, loadedContributors]) => {
-        if (!cancelled) {
-          setSubmitters(loadedSubmitters);
-          setContributors(loadedContributors);
-        }
-      },
-    );
     return () => {
       cancelled = true;
     };
@@ -567,27 +550,12 @@ export function FamilyEditor({
             api={api}
             sources={sources}
             onOpenSource={onOpenSource}
-            sections={['notes', 'sources', 'media', 'contacts', 'contributors', 'tasks']}
+            sections={['notes', 'sources', 'media', 'contacts', 'tasks']}
             renderCitationAttachments={(citation) => (
               <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={onOpenSource} />
             )}
           />
         )}
-      />
-
-      <ContributorsSection
-        targetType="family"
-        targetId={draft.id}
-        submitters={submitters}
-        links={contributors}
-        onAdd={async (submitterId, targetType, targetId, kind) => {
-          await api.addSubmitterLink(submitterId, targetType, targetId, kind);
-          await refreshContributors();
-        }}
-        onDelete={async (id, submitterId, targetType, targetId, kind) => {
-          await api.deleteSubmitterLink(id, submitterId, targetType, targetId, kind);
-          await refreshContributors();
-        }}
       />
     </>
   );

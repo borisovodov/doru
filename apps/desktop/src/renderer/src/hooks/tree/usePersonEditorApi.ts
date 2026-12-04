@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { CitationDetails, SubmitterLink, TargetRef, TaskRecord, TaskTargetLink } from '@doru/core';
+import type { CitationDetails, TargetRef, TaskRecord, TaskTargetLink } from '@doru/core';
 import type { MediaTargetApi, PersonEditorApi } from '@doru/features';
 import type { RefreshTree } from './types';
 
@@ -237,33 +237,6 @@ export function usePersonEditorApi(
         await window.doru.deleteAlias(projectPath, id, personId, aliasId);
         await refreshTree().catch(() => undefined);
       },
-      getSubmitterLinks: (targetType, targetId): Promise<SubmitterLink[]> =>
-        projectPath ? window.doru.getSubmitterLinks(projectPath, targetType, targetId) : Promise.resolve([]),
-      addSubmitterLink: async (
-        submitterId,
-        targetType,
-        targetId,
-        kind: NonNullable<SubmitterLink['kind']> = 'contributor',
-      ) => {
-        if (!projectPath) {
-          return;
-        }
-        await window.doru.addSubmitterLink(projectPath, submitterId, targetType, targetId, kind);
-        await refreshTree().catch(() => undefined);
-      },
-      deleteSubmitterLink: async (
-        id,
-        submitterId,
-        targetType,
-        targetId,
-        kind: NonNullable<SubmitterLink['kind']> = 'contributor',
-      ) => {
-        if (!projectPath) {
-          return;
-        }
-        await window.doru.deleteSubmitterLink(projectPath, id, submitterId, targetType, targetId, kind);
-        await refreshTree().catch(() => undefined);
-      },
       getPlaces: () => (projectPath ? window.doru.getPlaces(projectPath) : Promise.resolve([])),
       getAddresses: () => (projectPath ? window.doru.listAddresses(projectPath) : Promise.resolve([])),
       getAddress: (id) => (projectPath ? window.doru.getAddress(projectPath, id) : Promise.resolve(undefined)),
@@ -287,7 +260,6 @@ export function usePersonEditorApi(
           await refreshTree().catch(() => undefined);
         }
       },
-      getSubmitters: () => (projectPath ? window.doru.getSubmitters(projectPath) : Promise.resolve([])),
     }),
     [projectPath, refreshTree, mediaApi],
   );

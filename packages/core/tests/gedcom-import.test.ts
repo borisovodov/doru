@@ -911,70 +911,6 @@ describe('importGedcomDataset', () => {
     }
   });
 
-  it('drops citations and submitters on shared notes', () => {
-    const gedcom = [
-      '0 HEAD',
-      '1 GEDC',
-      '2 VERS 7.0',
-      '0 @N1@ SNOTE Shared note text',
-      '1 SOUR @S1@',
-      '1 UID 4b4f6e2e-0000-4000-8000-000000000001',
-      '1 REFN note-ref',
-      '1 _SUBM @U1@',
-      '0 @S1@ SOUR',
-      '1 TITL Parish register',
-      '0 @U1@ SUBM',
-      '1 NAME Ivan Petrov',
-      '0 @I1@ INDI',
-      '1 NAME Ivan /Petrov/',
-      '1 SNOTE @N1@',
-      '0 TRLR',
-    ].join('\n');
-    const result = parse(new TextEncoder().encode(gedcom));
-    if (!result.ok || result.value.kind !== 'dataset') {
-      throw new Error('fixture failed to parse');
-    }
-    const fixture = makeRepo();
-    try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
-      const note = fixture.repo.listNotes().find((entry) => entry.text === 'Shared note text')!;
-      expect(fixture.repo.listCitationRecordsFor('note', note.id)).toEqual([]);
-      expect(fixture.repo.listSubmitterLinksFor('note', note.id)).toEqual([]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('drops vendor submitter links on source and media records', () => {
-    const gedcom = [
-      '0 HEAD',
-      '1 GEDC',
-      '2 VERS 7.0',
-      '0 @U1@ SUBM',
-      '1 NAME Ivan Petrov',
-      '0 @S1@ SOUR',
-      '1 TITL Parish register',
-      '1 _SUBM @U1@',
-      '0 @O1@ OBJE',
-      '1 FILE https://example.com/photo.jpg',
-      '1 _SUBM @U1@',
-    ].join('\n');
-    const result = parse(new TextEncoder().encode(gedcom));
-    if (!result.ok || result.value.kind !== 'dataset') {
-      throw new Error('fixture failed to parse');
-    }
-    const fixture = makeRepo();
-    try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
-      const source = fixture.repo.listSources()[0]!;
-      const media = fixture.repo.listAllMedia()[0]!;
-      expect(fixture.repo.listSubmitterLinksFor('source', source.id)).toEqual([]);
-      expect(fixture.repo.listSubmitterLinksFor('media', media.id)).toEqual([]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('keeps place-card citations that point at a later source and drops note citations', () => {
     const gedcom = [
       '0 HEAD',
@@ -1211,30 +1147,6 @@ describe('importGedcomDataset', () => {
       const service = new TreeService(fixture.repo, new OpQueue());
       const parentFamily = fixture.repo.listFamilies().find((entry) => entry.partners.includes(p1.id))!;
       expect(() => service.updateFamily(parentFamily, { ...parentFamily, preferred: true })).not.toThrow();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('does not create a submitter for a nameless SUBM record', () => {
-    const gedcom = [
-      '0 HEAD',
-      '1 GEDC',
-      '2 VERS 7.0',
-      '1 SUBM @U1@',
-      '0 @U1@ SUBM',
-      '0 @U2@ SUBM',
-      '1 NAME Test Submitter',
-      '0 TRLR',
-    ].join('\n');
-    const result = parse(new TextEncoder().encode(gedcom));
-    if (!result.ok || result.value.kind !== 'dataset') {
-      throw new Error('fixture failed to parse');
-    }
-    const fixture = makeRepo();
-    try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
-      expect(fixture.repo.listSubmitters()).toEqual([expect.objectContaining({ name: 'Test Submitter' })]);
     } finally {
       cleanupRepo(fixture);
     }

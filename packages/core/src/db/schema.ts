@@ -54,10 +54,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 38, above every version written by an earlier build (the old model
- * reached 18), so the open guard cannot mistake an old file for this one.
+ * version 39; the previous release wrote 38 and the old model reached 18,
+ * so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 38;
+export const SCHEMA_VERSION = 39;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -345,7 +345,7 @@ CREATE TABLE IF NOT EXISTS media_link (
   updated_at INTEGER
 );
 
--- Repositories, submitters, addresses.
+-- Repositories and addresses.
 
 CREATE TABLE IF NOT EXISTS repository (
   id TEXT PRIMARY KEY,
@@ -353,28 +353,6 @@ CREATE TABLE IF NOT EXISTS repository (
   address_id TEXT REFERENCES address(id) ON DELETE SET NULL,
   created_at INTEGER,
   updated_at INTEGER
-);
-
-CREATE TABLE IF NOT EXISTS submitter (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  address_id TEXT REFERENCES address(id) ON DELETE SET NULL,
-  created_at INTEGER,
-  updated_at INTEGER
-);
-
-CREATE TABLE IF NOT EXISTS submitter_language (
-  submitter_id TEXT NOT NULL REFERENCES submitter(id) ON DELETE CASCADE,
-  language TEXT NOT NULL,
-  PRIMARY KEY (submitter_id, language)
-);
-
-CREATE TABLE IF NOT EXISTS submitter_link (
-  id TEXT PRIMARY KEY,
-  submitter_id TEXT NOT NULL REFERENCES submitter(id) ON DELETE CASCADE,
-  target_type TEXT NOT NULL,
-  target_id TEXT NOT NULL,
-  kind TEXT NOT NULL DEFAULT 'contributor' -- contributor | ancestor_interest | descendant_interest
 );
 
 CREATE TABLE IF NOT EXISTS address (
@@ -393,10 +371,10 @@ CREATE TABLE IF NOT EXISTS address_line (
 
 -- Contacts: the universal polymorphic attachment table.
 
--- Contacts target only person, fact, repository and submitter. GEDCOM keeps
--- PHON/EMAIL/FAX/WWW on event details and those records in 7.0; 5.5.x address
--- contacts are hoisted onto the owning record. The rule lives in TreeService
--- because target_type is polymorphic.
+-- Contacts target only person, fact and repository. GEDCOM keeps
+-- PHON/EMAIL/FAX/WWW on event details and the REPO record in 7.0; 5.5.x
+-- address contacts are hoisted onto the owning record. The rule lives in
+-- TreeService because target_type is polymorphic.
 CREATE TABLE IF NOT EXISTS contact (
   id TEXT PRIMARY KEY,
   target_type TEXT NOT NULL,
@@ -509,9 +487,6 @@ CREATE INDEX IF NOT EXISTS idx_citation_source ON citation(source_id);
 CREATE INDEX IF NOT EXISTS idx_citation_target ON citation(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_media_link_media ON media_link(media_id);
 CREATE INDEX IF NOT EXISTS idx_media_link_target ON media_link(target_type, target_id);
-CREATE INDEX IF NOT EXISTS idx_submitter_language ON submitter_language(submitter_id);
-CREATE INDEX IF NOT EXISTS idx_submitter_link_submitter ON submitter_link(submitter_id);
-CREATE INDEX IF NOT EXISTS idx_submitter_link_target ON submitter_link(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_address_line_address ON address_line(address_id);
 CREATE INDEX IF NOT EXISTS idx_contact_target ON contact(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_association_person ON association(person_id);
@@ -541,7 +516,6 @@ CREATE INDEX IF NOT EXISTS idx_association_period_date ON association(period_dat
 -- deleting or updating a parent would otherwise scan the child table.
 CREATE INDEX IF NOT EXISTS idx_person_address ON person(address_id);
 CREATE INDEX IF NOT EXISTS idx_repository_address ON repository(address_id);
-CREATE INDEX IF NOT EXISTS idx_submitter_address ON submitter(address_id);
 CREATE INDEX IF NOT EXISTS idx_association_family ON association(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_participant_person ON fact_participant(person_id);
 CREATE INDEX IF NOT EXISTS idx_fact_place_place ON fact_place(place_id);

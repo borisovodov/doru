@@ -12,7 +12,6 @@ import {
   restoreMedia,
   restorePerson,
   restorePlace,
-  restoreSubmitterLink,
   restoreSource,
   restoreTask,
   sameRecord,
@@ -194,7 +193,7 @@ describe('undo restore sanitizers', () => {
     }
   });
 
-  it('restores tasks and submitters with live targets', () => {
+  it('restores tasks with live targets', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -217,35 +216,6 @@ describe('undo restore sanitizers', () => {
       ]);
       expect(repo.getTask('T2')?.id).toBe('T2');
       expect(repo.getTask('T2')?.targets).toEqual([]);
-
-      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-
-      repo.insertSubmitter({ id: 'SU1', name: 'Submitter' });
-      expect(
-        restoreSubmitterLink(ctx, {
-          id: 'RS1',
-          submitterId: 'SU1',
-          targetType: 'person',
-          targetId: 'P1',
-          kind: 'contributor',
-        }),
-      ).toBe(true);
-      expect(
-        restoreSubmitterLink(ctx, {
-          id: 'RS2',
-          submitterId: 'missing',
-          targetType: 'person',
-          targetId: 'P1',
-        }),
-      ).toBe(false);
-      expect(
-        restoreSubmitterLink(ctx, {
-          id: 'RS3',
-          submitterId: 'SU1',
-          targetType: 'person',
-          targetId: 'P1',
-        }),
-      ).toBe(true);
     } finally {
       cleanupRepo(fixture);
     }
@@ -283,25 +253,6 @@ describe('undo restore sanitizers', () => {
       });
       expect(repo.getTask('T1')?.id).toBe('T1');
       expect(repo.getTask('T1')?.targets).toEqual([]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('skips submitter links whose targets vanished', () => {
-    const fixture = makeRepo();
-    try {
-      const { repo } = fixture;
-      const ctx = context(fixture);
-      repo.insertSubmitter({ id: 'SU1', name: 'Submitter' });
-      expect(
-        restoreSubmitterLink(ctx, {
-          id: 'RS1',
-          submitterId: 'SU1',
-          targetType: 'person',
-          targetId: 'missing',
-        }),
-      ).toBe(false);
     } finally {
       cleanupRepo(fixture);
     }
@@ -360,7 +311,6 @@ describe('undo restore sanitizers', () => {
       repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
       repo.insertSource({ id: 'S1', title: 'Book' });
       repo.insertRepository({ id: 'R1', name: 'Archive' });
-      repo.insertSubmitter({ id: 'SU1', name: 'Person' });
       repo.insertAddress({ id: 'A1', lines: [] });
       repo.insertTask({ id: 'T1', text: 'Task', targets: [] });
       repo.insertFact({ id: 'FACT1', personId: 'P1', tag: 'BIRT' });
@@ -377,7 +327,6 @@ describe('undo restore sanitizers', () => {
         ['task', 'T1'],
         ['source', 'S1'],
         ['repository', 'R1'],
-        ['submitter', 'SU1'],
         ['address', 'A1'],
       ] as const) {
         expect(attachmentTargetExists(ctx, type, id)).toBe(true);
@@ -416,8 +365,6 @@ describe('undo restore sanitizers', () => {
       repo.insertCitation({ id: 'C1', sourceId: 'S1', targetType: 'person', targetId: 'P1', page: '1' });
       repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', title: 'Photo', targetType: 'person', targetId: 'P1' });
       repo.insertContact({ id: 'CT1', targetType: 'person', targetId: 'P1', kind: 'email', value: 'a@b.c' });
-      repo.insertSubmitter({ id: 'SU1', name: 'Submitter' });
-      repo.insertSubmitterLink('RS1', 'SU1', 'person', 'P1', 'contributor');
       const rich = repo.listAttachmentsFor('person', 'P1');
       expect(attachmentsMatch(ctx, 'person', 'P1', rich)).toBe(true);
       repo.updateCitation({ ...rich.citations[0]!, page: '2' });

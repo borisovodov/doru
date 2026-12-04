@@ -166,9 +166,8 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
   repo.insertFact({ id: 'FAM1', familyId: 'F1', tag: 'FACT', type: 'story', value: 'Met at the factory' });
   repo.insertFact({ id: 'FAM2', familyId: 'F1', tag: 'DIV', negation: true });
 
-  // Sources, repositories, submitters.
+  // Sources and repositories.
   repo.insertRepository({ id: 'RP1', name: 'State Archive', addressId: 'AD1' });
-  repo.insertSubmitter({ id: 'SU1', name: 'Ivan Petrov', addressId: 'AD1', languages: ['ru', 'en'] });
   repo.insertSource({
     id: 'S1',
     title: 'Parish register',
@@ -254,7 +253,4 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     text: 'Visit the cemetery',
     targets: [{ id: 'TL2', taskId: 'TD2', targetType: 'person', targetId: 'P1' }],
   });
-
-  // Submitter links on a person.
-  repo.insertSubmitterLink('RS1', 'SU1', 'person', 'P1');
 }

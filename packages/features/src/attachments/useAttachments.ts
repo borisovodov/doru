@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CitationRecord, ContactRecord, NoteRecord, SubmitterLink, SubmitterRecord } from '@doru/core';
+import type { CitationRecord, ContactRecord, NoteRecord } from '@doru/core';
 
 /** The read methods every entity editor needs for its attachment sections. */
 export interface AttachmentApi {
@@ -8,42 +8,16 @@ export interface AttachmentApi {
   getContacts(targetType: string, targetId: string): Promise<ContactRecord[]>;
 }
 
-/** The read and write contract every editor with contributors shares. */
-export interface ContributorApi {
-  getSubmitters(): Promise<SubmitterRecord[]>;
-  getSubmitterLinks(targetType: string, targetId: string): Promise<SubmitterLink[]>;
-  addSubmitterLink(
-    submitterId: string,
-    targetType: string,
-    targetId: string,
-    kind?: SubmitterLink['kind'],
-  ): Promise<void>;
-  deleteSubmitterLink(
-    id: string,
-    submitterId: string,
-    targetType: string,
-    targetId: string,
-    kind?: SubmitterLink['kind'],
-  ): Promise<void>;
-}
-
-/** The extra methods needed by tabs that render the contributors section. */
-export interface SubmitterAttachmentApi extends AttachmentApi, ContributorApi {}
-
 export interface AttachmentData {
   notes: NoteRecord[];
   citations: CitationRecord[];
   contacts: ContactRecord[];
-  submitters: SubmitterRecord[];
-  contributors: SubmitterLink[];
 }
 
 const emptyAttachments = (): AttachmentData => ({
   notes: [],
   citations: [],
   contacts: [],
-  submitters: [],
-  contributors: [],
 });
 
 /**
@@ -55,20 +29,7 @@ const emptyAttachments = (): AttachmentData => ({
 export function useAttachments(
   targetType: string,
   targetId: string | undefined,
-  api: SubmitterAttachmentApi,
-  withSubmitters: true,
-): AttachmentData & { refresh: () => Promise<void> };
-export function useAttachments(
-  targetType: string,
-  targetId: string | undefined,
   api: AttachmentApi,
-  withSubmitters?: false,
-): AttachmentData & { refresh: () => Promise<void> };
-export function useAttachments(
-  targetType: string,
-  targetId: string | undefined,
-  api: AttachmentApi,
-  withSubmitters = false,
 ): AttachmentData & { refresh: () => Promise<void> } {
   const [data, setData] = useState<AttachmentData>(emptyAttachments);
 
@@ -81,27 +42,8 @@ export function useAttachments(
       api.getCitations(targetType, targetId),
       api.getContacts(targetType, targetId),
     ]);
-    if (!withSubmitters) {
-      return {
-        ...emptyAttachments(),
-        notes,
-        citations,
-        contacts,
-      };
-    }
-    const submitterApi = api as SubmitterAttachmentApi;
-    const [submitters, contributors] = await Promise.all([
-      submitterApi.getSubmitters(),
-      submitterApi.getSubmitterLinks(targetType, targetId),
-    ]);
-    return {
-      notes,
-      citations,
-      contacts,
-      submitters,
-      contributors,
-    };
-  }, [targetType, targetId, api, withSubmitters]);
+    return { notes, citations, contacts };
+  }, [targetType, targetId, api]);
 
   useEffect(() => {
     let cancelled = false;

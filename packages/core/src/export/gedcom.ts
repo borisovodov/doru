@@ -134,10 +134,8 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
   const families = repo.listFamilies();
   const sources = repo.listSources();
   const repositories = repo.listRepositories();
-  const submitters = repo.listSubmitters();
   const places = repo.listPlaces();
   const media = repo.listAllMedia().filter((entry) => entry.path !== '');
-  const firstSubmitter = submitters[0];
   // Only free-standing tasks become top-level `_TODO` records. Person and
   // family targets carry embedded structures; tasks whose targets have no
   // GEDCOM embedding slot (repository, source, place, …) are deliberately
@@ -157,9 +155,6 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
   for (const repository of repositories) {
     xrefs.assign('R', repository.id);
   }
-  for (const submitter of submitters) {
-    xrefs.assign('U', submitter.id);
-  }
   for (const place of places) {
     xrefs.assign('P', place.id);
   }
@@ -170,7 +165,6 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
   const records: GedcomRecord[] = [
     ...places.map((place) => buildPlaceRecord(place, repo, xrefs)),
     ...media.map((entry) => buildMediaRecord(entry, repo, xrefs)),
-    ...submitters.map((submitter) => buildSubmitter(submitter, repo, xrefs)),
     ...repositories.map((repository) => buildRepository(repository, repo, xrefs)),
     ...sources.map((source) => buildSource(source, repo, xrefs)),
     ...persons.map((person) => buildPerson(person, repo, xrefs)),
@@ -185,7 +179,6 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
       tag: 'HEAD',
       gedcom: { version: '7.0' },
       source: { payload: 'DORU' },
-      ...(firstSubmitter !== undefined ? { submitter: xrefs.of(firstSubmitter.id) } : {}),
     },
     records,
     trailer: { tag: 'TRLR' },
@@ -221,13 +214,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
   }
   const { www: websites, ...contacts } = withContacts(repo, 'person', person.id);
   const addressRecord = person.addressId !== undefined ? repo.getAddress(person.addressId) : undefined;
-  const submitterLinks = repo.listSubmitterLinksFor('person', person.id);
-  const ancestorInterests = submitterLinks
-    .filter((link) => link.kind === 'ancestor_interest')
-    .map((link) => xrefs.of(link.submitterId));
-  const descendantInterests = submitterLinks
-    .filter((link) => link.kind === 'descendant_interest')
-    .map((link) => xrefs.of(link.submitterId));
   return {
     tag: 'INDI',
     xref: xrefs.of(person.id),
@@ -244,9 +230,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...withCitationList(repo, 'person', person.id, xrefs),
     ...withNoteList(repo, 'person', person.id),
     ...withMediaLinks(repo, 'person', person.id, xrefs),
-    ...withSubmitterLinks(repo, 'person', person.id, xrefs),
-    ...(ancestorInterests.length > 0 ? { ancestorInterests } : {}),
-    ...(descendantInterests.length > 0 ? { descendantInterests } : {}),
     ...withGedcomTodoStructures(repo, 'person', person.id),
     ...withAssociations(repo, person.id, xrefs),
     ...withAliases(repo, person.id, xrefs),
@@ -548,7 +531,6 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...withCitationList(repo, 'family', family.id, xrefs),
     ...withNoteList(repo, 'family', family.id),
     ...withMediaLinks(repo, 'family', family.id, xrefs),
-    ...withSubmitterLinks(repo, 'family', family.id, xrefs),
     ...withGedcomTodoStructures(repo, 'family', family.id),
     ...withFamilyAssociations(repo, family.id, xrefs),
   };
@@ -618,32 +600,8 @@ function buildRepository(
     ...(address !== undefined ? { address: buildAddress(address, repo) } : {}),
     ...withContacts(repo, 'repository', repository.id),
     ...withNoteList(repo, 'repository', repository.id),
-    ...withSubmitterLinks(repo, 'repository', repository.id, xrefs),
   } as GedcomRecord;
   return record;
-}
-
-function buildSubmitter(
-  submitter: import('../model/types').SubmitterRecord,
-  repo: TreeRepository,
-  xrefs: Xrefs,
-): GedcomRecord {
-  const address = submitter.addressId !== undefined ? repo.getAddress(submitter.addressId) : undefined;
-  const handles = repo.listContactsFor('submitter', submitter.id);
-  const skype = handles.find((contact) => contact.kind === 'skype')?.value;
-  const jabber = handles.find((contact) => contact.kind === 'jabber')?.value;
-  return {
-    tag: 'SUBM',
-    xref: xrefs.of(submitter.id),
-    name: submitter.name,
-    ...(address !== undefined ? { address: buildAddress(address, repo) } : {}),
-    ...(submitter.languages !== undefined && submitter.languages.length > 0 ? { languages: submitter.languages } : {}),
-    ...withContacts(repo, 'submitter', submitter.id),
-    ...(skype !== undefined ? { skypeId: skype } : {}),
-    ...(jabber !== undefined ? { jabberId: jabber } : {}),
-    ...withNoteList(repo, 'submitter', submitter.id),
-    ...withMediaLinks(repo, 'submitter', submitter.id, xrefs),
-  };
 }
 
 /** Both GEDCOM-L `STAT` and Legacy `_TSTS` are text slots, so Waiting survives. */
@@ -910,7 +868,6 @@ function buildMediaRecord(media: MediaRecord, repo: TreeRepository, xrefs: Xrefs
     ],
     ...withCitationList(repo, 'media', media.id, xrefs),
     ...withNoteTargets(repo, [{ targetType: 'media', targetId: media.id }]),
-    ...withSubmitterLinks(repo, 'media', media.id, xrefs),
   };
 }
 
@@ -1046,16 +1003,6 @@ function addressNoteTargets(address: AddressRecord): NoteTarget[] {
   ];
 }
 
-function withSubmitterLinks(
-  repo: TreeRepository,
-  targetType: string,
-  targetId: string,
-  xrefs: Xrefs,
-): { submitters?: string[] } {
-  const submitters = repo.listSubmittersFor(targetType, targetId).map((submitterId) => xrefs.of(submitterId));
-  return submitters.length > 0 ? { submitters } : {};
-}
-
 function withGedcomTodoStructures(
   repo: TreeRepository,
   targetType: string,
@@ -1117,7 +1064,6 @@ function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): 
       : {}),
     ...withNoteList(repo, 'source', source.id),
     ...withMediaLinks(repo, 'source', source.id, xrefs),
-    ...withSubmitterLinks(repo, 'source', source.id, xrefs),
   };
 }
 

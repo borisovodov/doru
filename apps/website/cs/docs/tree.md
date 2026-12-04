@@ -1,5 +1,5 @@
 ---
-source-hash: b508b8e88ef4
+source-hash: 7803a4ed6043
 ---
 
 # Práce se stromem
@@ -54,17 +54,17 @@ rodiny nebo smazání rodiny je jeden klik.
 
 ## Adresy
 
-Každá osoba, událost, úložiště a přispěvatel má jednu soukromou adresu. Upravte ji v části Adresa daného záznamu; poznámky, prameny, média a úkoly adresy zůstávají tam. Samostatný seznam ani karta adres už neexistuje.
+Každá osoba, událost a úložiště má jednu soukromou adresu. Upravte ji v části Adresa daného záznamu; poznámky, prameny, média a úkoly adresy zůstávají tam. Samostatný seznam ani karta adres už neexistuje.
 
 ## Úkoly
 
-Úkoly mají datum vytvoření a datum připomenutí. Uzavření úkolu mění pouze jeho stav; samostatné datum dokončení se neukládá. Většina editorů má sekci **Úkoly**: přidejte tam úkol a automaticky se propojí s daným záznamem. Výjimkou jsou editor úkolu a editor odesílatele: karta úkolu si ponechává Poznámky a Média, karta odesílatele nemá sekci Úkoly a mediální vazba není cílem úkolů. Události a jména mají vlastní sekci Úkoly ve svém panelu příloh. Citace má pouze Poznámky, proto úkoly týkající se důkazů připojujte k jejímu prameni. **Související s** propojí úkol s jedním nebo několika záznamy ve stromu — osobou, rodinou, událostí, jménem, zdrojem, médiem, místem, archivem, adresou nebo dílem, ale ne s dalším úkolem, odesílatelem, citací nebo mediální vazbou; ponechte prázdné pro samostatný úkol. Úkol je sdílený: úprava kdekoli aktualizuje stejný záznam a smazání souvisejícího záznamu úkol ponechá na místě. Pomocí **Připojit existující úkol** můžete znovu použít sdílený úkol místo vytvoření nového.
+Úkoly mají datum vytvoření a datum připomenutí. Uzavření úkolu mění pouze jeho stav; samostatné datum dokončení se neukládá. Většina editorů má sekci **Úkoly**: přidejte tam úkol a automaticky se propojí s daným záznamem. Výjimkou je editor úkolu: karta úkolu si ponechává Poznámky a Média a mediální vazba není cílem úkolů. Události a jména mají vlastní sekci Úkoly ve svém panelu příloh. Citace má pouze Poznámky, proto úkoly týkající se důkazů připojujte k jejímu prameni. **Související s** propojí úkol s jedním nebo několika záznamy ve stromu — osobou, rodinou, událostí, jménem, zdrojem, médiem, místem, archivem, adresou nebo dílem, ale ne s dalším úkolem, citací nebo mediální vazbou; ponechte prázdné pro samostatný úkol. Úkol je sdílený: úprava kdekoli aktualizuje stejný záznam a smazání souvisejícího záznamu úkol ponechá na místě. Pomocí **Připojit existující úkol** můžete znovu použít sdílený úkol místo vytvoření nového.
 
-Díla, adresy, spojení a vazby partnera/dítěte v rodinách mají stejné sekce Poznámky, Prameny a Úkoly jako karty hlavních entit. Kontakty patří osobě, události, archivu nebo odesílateli, který je popisuje, ne adrese. Úkoly si zachovávají Poznámky a Média, ale nemají Prameny, Kontakty, Přispěvatele ani Úkoly. Mediální vazba není cílem příloh. Přispěvatelé jsou dostupní pouze na kartách osoby a rodiny.
+Díla, adresy, spojení a vazby partnera/dítěte v rodinách mají stejné sekce Poznámky, Prameny a Úkoly jako karty hlavních entit. Kontakty patří osobě, události nebo archivu, které je popisují, ne adrese. Úkoly si zachovávají Poznámky a Média, ale nemají Prameny, Kontakty ani Úkoly. Mediální vazba není cílem příloh.
 
 ## Média
 
-Fotografie jsou obyčejné soubory ve složce `media/` vedle projektu. Přidejte je z osoby, rodiny, pramene, místa, archivu, odesílatele, díla, úkolu nebo adresy; sekce **Související s** na kartě médií spravuje záznamy, ke kterým je toto médium připojeno. Každá karta média obsahuje právě jeden soubor. Kliknutím na náhled otevřete kartu médií, kde můžete upravit název a datum. Hvězdičkou v sekci Média na kartě cíle zvolte jeho hlavní fotografii.
+Fotografie jsou obyčejné soubory ve složce `media/` vedle projektu. Přidejte je z osoby, rodiny, pramene, místa, archivu, díla, úkolu nebo adresy; sekce **Související s** na kartě médií spravuje záznamy, ke kterým je toto médium připojeno. Každá karta média obsahuje právě jeden soubor. Kliknutím na náhled otevřete kartu médií, kde můžete upravit název a datum. Hvězdičkou v sekci Média na kartě cíle zvolte jeho hlavní fotografii.
 
 Mediální záznam lze propojit s několika cíli nebo s žádným. **Odpojit od tohoto záznamu** odebere jedno propojení a je dostupné pro každé propojení, včetně posledního; médium zůstane v knihovně. **Smazat médium** odstraní záznam a kopii jeho souboru. Smazání cílového záznamu odstraní pouze jeho propojení, takže mediální záznam může zůstat bez propojení. Médium importované z GEDCOM `OBJE` s několika soubory se změní na kartu pro každý soubor; alternativní formáty `TRAN` se neimportují.
 

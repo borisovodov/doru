@@ -1,5 +1,5 @@
 import type { MediaWithPath } from '@doru/ui/domain';
-import type { AttachmentApi, ContributorApi } from '../attachments/useAttachments';
+import type { AttachmentApi } from '../attachments/useAttachments';
 import type {
   AddressRecord,
   AssociationRecord,
@@ -15,7 +15,6 @@ import type {
   PlaceRecord,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
   TargetRef,
   TaskRecord,
   TaskTargetLink,
@@ -73,7 +72,7 @@ export interface AttachmentsApi extends AttachmentApi, MediaTargetApi {
  * Grouping the callbacks into one object keeps component props small and
  * makes the wiring explicit in the app layer.
  */
-export interface PersonEditorApi extends AttachmentsApi, ContributorApi {
+export interface PersonEditorApi extends AttachmentsApi {
   addPerson(person: PersonRecord): Promise<void>;
   updatePerson(before: PersonRecord, after: PersonRecord): Promise<void>;
   getFamilies(): Promise<FamilyRecord[]>;
@@ -105,7 +104,7 @@ export interface PersonEditorApi extends AttachmentsApi, ContributorApi {
 }
 
 /** The service surface the source tab needs from its host application. */
-export interface SourceEditorApi extends AttachmentsApi, ContributorApi {
+export interface SourceEditorApi extends AttachmentsApi {
   updateSource(before: SourceRecord, after: SourceRecord): Promise<void>;
   deleteSource(source: SourceRecord): Promise<void>;
   getRepositories(): Promise<RepositoryRecord[]>;
@@ -113,7 +112,7 @@ export interface SourceEditorApi extends AttachmentsApi, ContributorApi {
 }
 
 /** The service surface the place tab needs from its host application. */
-export interface PlaceEditorApi extends AttachmentsApi, ContributorApi {
+export interface PlaceEditorApi extends AttachmentsApi {
   getPlaces(): Promise<PlaceRecord[]>;
   addPlace(place: PlaceRecord): Promise<void>;
   updatePlace(before: PlaceRecord, after: PlaceRecord): Promise<void>;
@@ -121,15 +120,12 @@ export interface PlaceEditorApi extends AttachmentsApi, ContributorApi {
 }
 
 /** The service surface the registries view needs from its host application. */
-export interface RegistriesEditorApi extends AttachmentsApi, ContributorApi {
+export interface RegistriesEditorApi extends AttachmentsApi {
   getRepositories(): Promise<RepositoryRecord[]>;
   addRepository(repository: RepositoryRecord): Promise<void>;
   updateRepository(before: RepositoryRecord, after: RepositoryRecord): Promise<void>;
   deleteRepository(repository: RepositoryRecord): Promise<void>;
   updateSource(before: SourceRecord, after: SourceRecord): Promise<void>;
-  addSubmitter(submitter: SubmitterRecord): Promise<void>;
-  updateSubmitter(before: SubmitterRecord, after: SubmitterRecord): Promise<void>;
-  deleteSubmitter(submitter: SubmitterRecord): Promise<void>;
   addAddress(address: AddressRecord): Promise<void>;
   updateAddress(before: AddressRecord, after: AddressRecord): Promise<void>;
   deleteAddress(address: AddressRecord): Promise<void>;
@@ -137,10 +133,10 @@ export interface RegistriesEditorApi extends AttachmentsApi, ContributorApi {
 }
 
 /** The service surface the task tab needs from its host application. */
-export interface TaskEditorApi extends AttachmentsApi, ContributorApi {}
+export interface TaskEditorApi extends AttachmentsApi {}
 
 /** The service surface the family tab needs from its host application. */
-export interface FamilyEditorApi extends AttachmentsApi, ContributorApi {
+export interface FamilyEditorApi extends AttachmentsApi {
   getAssociationsForFamily(familyId: string): Promise<AssociationRecord[]>;
   addAssociation(association: AssociationRecord): Promise<void>;
   updateAssociation(before: AssociationRecord, after: AssociationRecord): Promise<void>;

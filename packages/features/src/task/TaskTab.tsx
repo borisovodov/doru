@@ -14,7 +14,6 @@ import type {
   PlaceRecord,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
   TaskRecord,
   TaskTargetLink,
   TargetRef,
@@ -47,7 +46,6 @@ export function TaskTab({
   facts,
   citations,
   media,
-  submitters,
   addresses,
   associations,
   api,
@@ -66,7 +64,6 @@ export function TaskTab({
   facts: FactRecord[];
   citations: CitationRecord[];
   media: MediaRecord[];
-  submitters: SubmitterRecord[];
   addresses: AddressRecord[];
   associations: AssociationRecord[];
   api: TaskEditorApi;
@@ -94,7 +91,6 @@ export function TaskTab({
       facts={facts}
       citations={citations}
       media={media}
-      submitters={submitters}
       addresses={addresses}
       associations={associations}
       api={api}
@@ -118,7 +114,6 @@ function TaskTabBody({
   facts,
   citations,
   media,
-  submitters,
   addresses,
   associations,
   api,
@@ -138,7 +133,6 @@ function TaskTabBody({
   facts: FactRecord[];
   citations: CitationRecord[];
   media: MediaRecord[];
-  submitters: SubmitterRecord[];
   addresses: AddressRecord[];
   associations: AssociationRecord[];
   api: TaskEditorApi;
@@ -260,25 +254,11 @@ function TaskTabBody({
       facts,
       citations,
       media,
-      submitters,
       addresses,
       associations,
       tasks,
     }),
-    [
-      persons,
-      families,
-      sources,
-      places,
-      repositories,
-      facts,
-      citations,
-      media,
-      submitters,
-      addresses,
-      associations,
-      tasks,
-    ],
+    [persons, families, sources, places, repositories, facts, citations, media, addresses, associations, tasks],
   );
 
   const subtitleParts = targets.map((target) => taskTargetLabel(target.targetType, target.targetId, targetData));
