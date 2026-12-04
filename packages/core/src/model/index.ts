@@ -3,6 +3,7 @@ export type {
   AssociationRecord,
   AttachmentsSnapshot,
   CitationDetails,
+  CitationQuality,
   CitationRecord,
   ContactRecord,
   DateCalendarHint,
@@ -39,6 +40,7 @@ export type {
   TreeDocument,
 } from './types';
 export {
+  CITATION_QUALITY_VALUES,
   FACT_FLAGS,
   IMAGE_EXTENSIONS,
   MEDIA_INGEST_EXTENSIONS,
@@ -51,6 +53,7 @@ export {
   emptyDocument,
   factOf,
   factYear,
+  isCitationQuality,
   isExternalMediaPath,
   isImagePath,
   isIngestMediaPath,

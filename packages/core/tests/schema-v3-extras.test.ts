@@ -157,7 +157,7 @@ describe('schema v3 extra structures', () => {
         targetType: 'person',
         targetId: 'P1',
         page: 'p. 1',
-        quality: '3',
+        quality: 3,
         text: 'extract',
       });
 
@@ -192,7 +192,7 @@ describe('schema v3 extra structures', () => {
       });
       expect(repo.getCitation('C1')).toMatchObject({
         page: 'p. 1',
-        quality: '3',
+        quality: 3,
         text: 'extract',
       });
     } finally {

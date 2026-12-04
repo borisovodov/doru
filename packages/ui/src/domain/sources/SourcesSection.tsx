@@ -43,7 +43,7 @@ function citationDetails(fields: CitationFieldValues): CitationDetails | undefin
   const details: CitationDetails = {
     page: fields.page.trim() || undefined,
     text: fields.text.trim() || undefined,
-    quality: fields.quality.trim() || undefined,
+    quality: fields.quality === '' ? undefined : fields.quality,
   };
   return details.page === undefined && details.text === undefined && details.quality === undefined
     ? undefined

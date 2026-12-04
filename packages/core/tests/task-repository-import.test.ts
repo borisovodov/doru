@@ -30,7 +30,7 @@ function parseDataset(text: string): GedcomDataset {
 }
 
 describe('GEDCOM task repository import', () => {
-  it('turns _TODO.REPO into a repository target', () => {
+  it('ignores _TODO.REPO and keeps the task free-standing', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -39,40 +39,27 @@ describe('GEDCOM task repository import', () => {
       const repository = repo.listRepositories()[0]!;
       const tasks = repo.listTasks();
 
-      // The record form becomes a repository-only task.
+      // The record form has no supported target after REPO is ignored.
       const recordTask = tasks.find((task) => task.text === 'Check the archive')!;
-      expect(recordTask.targets).toEqual([
-        expect.objectContaining({ targetType: 'repository', targetId: repository.id }),
-      ]);
+      expect(recordTask.targets).toEqual([]);
 
-      // An unresolved pointer does not create a dangling target.
+      // An unresolved pointer does not create a dangling target either.
       const unresolved = tasks.find((task) => task.text === 'Unresolved repository')!;
       expect(unresolved.targets).toEqual([]);
 
-      // The INDI structure keeps its person target and gains the repository.
+      // The INDI structure keeps its person target and gains no repository.
       const person = repo.listAllPersons()[0]!;
       const personTask = tasks.find((task) => task.text === 'Person task')!;
-      expect(personTask.targets).toHaveLength(2);
-      expect(personTask.targets).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ targetType: 'person', targetId: person.id }),
-          expect.objectContaining({ targetType: 'repository', targetId: repository.id }),
-        ]),
-      );
+      expect(personTask.targets).toEqual([expect.objectContaining({ targetType: 'person', targetId: person.id })]);
 
       expect(repo.listTasksFor('person', person.id)).toEqual([expect.objectContaining({ id: personTask.id })]);
-      expect(repo.listTasksFor('repository', repository.id)).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ id: recordTask.id }),
-          expect.objectContaining({ id: personTask.id }),
-        ]),
-      );
+      expect(repo.listTasksFor('repository', repository.id)).toEqual([]);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('deliberately omits repository-only tasks from export', () => {
+  it('exports the previously repository-only task without a repository pointer', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -84,13 +71,12 @@ describe('GEDCOM task repository import', () => {
         return;
       }
 
-      // The record-form task has only a repository target, and Dóru does not
-      // write _TODO.REPO, so the task disappears from the export.
-      expect(serialized.value).not.toContain('Check the archive');
-      // The unresolved task is free-standing and still exports as a record.
+      // The ignored REPO link leaves a free-standing task, so it exports as a
+      // top-level _TODO record.
+      expect(serialized.value).toContain('Check the archive');
       expect(serialized.value).toContain('Unresolved repository');
-      // The person task is embedded under its person and survives.
       expect(serialized.value).toContain('Person task');
+      expect(serialized.value).not.toMatch(/^\d+ REPO /m);
     } finally {
       cleanupRepo(fixture);
     }

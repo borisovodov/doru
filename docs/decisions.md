@@ -106,17 +106,16 @@ storage-free by design.
 
 ## GEDCOM task repositories, categories, localities, titles, and types
 
-The GEDCOM-L `_TODO` `REPO` slot is parsed by `@doru/gedcom` and imported as
-an ordinary polymorphic task target: a `task_link` row with `target_type =
-'repository'`. A task still has no direct repository field: an archive is
-chosen either as the task's target or through the source it concerns, and a
-second, narrower task-to-repository column would duplicate those paths.
+The GEDCOM-L `_TODO` `REPO` slot is parsed by `@doru/gedcom` but ignored on
+import: repository is not a task target. A task whose only `_TODO.REPO` link
+is dropped this way becomes free-standing and therefore exports as a top-level
+`_TODO` record without a repository pointer. The `_CAT`, `_LOCL`, `_TTIL`,
+`TYPE`, and `DATA` slots are also parsed but deliberately ignored on import
+and not written on export.
 
-Export does not write `_TODO.REPO`. A task whose only target is a repository
-is therefore omitted from the exported file: unlike a person or family, a
-repository has no GEDCOM slot for an embedded `_TODO` structure. This is a
-deliberate loss; the task remains in the tree after import but does not
-round-trip through GEDCOM.
+Export does not write `_TODO.REPO`. Tasks linked to a person or family are
+written under those records; tasks whose remaining targets have no GEDCOM
+embedding slot (source, place, …) are omitted.
 
 The `_TODO` `_CAT` category and `_LOCL` locality are dropped: they have no
 shared vocabulary, no dictionary table, and no UI contract beyond free-text
@@ -138,7 +137,7 @@ cannot express this: `_TODO` is embedded in a record, so a multi-target task is
 written under every person/family target on export and a round trip produces
 separate tasks. Sources are valid targets (a task can be about checking or
 acquiring one), but tasks linked only to targets without a GEDCOM embedding
-slot (places, sources, repositories, …) are dropped on export.
+slot (places, sources, …) are dropped on export.
 
 ## Attachment target policy
 
@@ -150,16 +149,17 @@ those sets; there is no global runtime target list and no second UI list.
 | Family | Allowed targets |
 |---|---|
 | Note | Every target type except `media_link`. A note record is never a target. |
-| Citation | Every target type except `source`, `task`, `citation`, and `media_link`. |
-| Media link | Every target type except `citation`, `media`, and `media_link`; a task is a valid media target. |
+| Citation | Every target type except `source`, `repository`, `task`, `citation`, and `media_link`. |
+| Media link | Every target type except `repository`, `citation`, `media`, and `media_link`; a task is a valid media target. |
 | Contact | `person`, `fact`, `repository`. |
-| Task link | Every target type except `citation`, `task`, and `media_link`; `source` is valid. |
+| Task link | Every target type except `repository`, `citation`, `task`, and `media_link`; `source` is valid. |
 
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
 a task card keeps Notes and Media only, a citation card keeps Notes only
-(media and tasks attach to the source), and a media link carries no
-attachments at all. Vendor `_SUBM` links from GEDCOM records are dropped on
-import and are not offered by the UI.
+(media and tasks attach to the source), a repository card keeps Notes and
+Contacts only (sources point at it through `SOUR.REPO`), and a media link
+carries no attachments at all. Vendor `_SUBM` links from GEDCOM records are
+dropped on import and are not offered by the UI.
 `TreeService` rejects every
 disallowed pair with one shared guard, so agents and IPC callers follow the
 same matrix as the UI.
@@ -406,9 +406,10 @@ a deliberate schema, UI and import/export decision.
 ## Citation fields outside the simplified model
 
 The `citation` table stores one source pointer, the polymorphic target, `PAGE`,
-one `DATA.TEXT` extract, `QUAY` and the row timestamps. Several standard
-GEDCOM 7 citation fields are parsed by `@doru/gedcom` but deliberately not
-stored:
+one `DATA.TEXT` extract, `QUAY` and the row timestamps. `QUAY` is stored as
+the standard 0–3 integer; the non-standard GEDBAS level 4 and `_`-prefixed
+extension values are parsed but dropped on import. Several standard GEDCOM 7
+citation fields are parsed by `@doru/gedcom` but deliberately not stored:
 
 - `DATA.DATE` — the date the source data was entered;
 - `SOUR-EVEN` (`EVEN` plus `PHRASE` and `ROLE`) — the event that caused the

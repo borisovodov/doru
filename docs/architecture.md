@@ -116,11 +116,11 @@ decisions about what we deliberately do **not** build, see
   contacts, media links) are polymorphic and
   keyed by UUID. Every op that deletes or removes a target cleans its
   attachment rows; the matching inverse restores the captured snapshot.
-  A citation never targets a task or another source: a source backs a
-  genealogical assertion, a task is a work item that asserts nothing, and a
-  source is a record rather than an assertion. Contacts are likewise
-  limited to the targets GEDCOM carries them for: person, fact and
-  repository. Address contacts are hoisted onto their owner, because an address
+  A citation never targets a task, another source, or a repository: a source
+  backs a genealogical assertion, a task is a work item that asserts nothing,
+  and a source or repository is a record rather than an assertion. Contacts
+  are likewise limited to the targets GEDCOM carries them for: person, fact
+  and repository. Address contacts are hoisted onto their owner, because an address
   is a postal container rather than a contact owner. A note is a leaf
   annotation owned by exactly one record, so citations, media links,
   and tasks may not point at one. GEDCOM shared notes are copied

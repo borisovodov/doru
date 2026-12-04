@@ -209,7 +209,7 @@ describe('AttachmentsPanel contacts', () => {
         'S1',
         'person',
         'P1',
-        expect.objectContaining({ text: 'entry 14', quality: '3' }),
+        expect.objectContaining({ text: 'entry 14', quality: 3 }),
       ),
     );
   });

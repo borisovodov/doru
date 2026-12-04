@@ -191,7 +191,7 @@ describe('imported source and citation subset', () => {
       ).toEqual(['data note one', 'data note two', 'shared data note']);
 
       const citation = fixture.repo.listAllCitations()[0]!;
-      expect(citation).toMatchObject({ page: 'p. 5', quality: '2', text: 'citation extract' });
+      expect(citation).toMatchObject({ page: 'p. 5', quality: 2, text: 'citation extract' });
       // `event`, `role`, `phrase` and `date` are standard GEDCOM 7 fields, not
       // vendor fields; `description` is the 5.5.1 free-text form. They are
       // deliberately outside the simplified citation table.
@@ -744,6 +744,39 @@ describe('importGedcomDataset', () => {
       // link is dropped, so it stays as an unattached card.
       expect(repo.listAllMedia()).toHaveLength(1);
       expect(repo.listAllMedia()[0]?.links).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('drops non-standard and extension QUAY values but keeps the citations', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 SOUR @S1@',
+        '3 PAGE p. 4',
+        '3 QUAY 4',
+        '2 SOUR @S1@',
+        '3 PAGE p. 5',
+        '3 QUAY _HIGH',
+        '0 @S1@ SOUR',
+        '1 TITL Parish register',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(gedcom), repo);
+
+      const person = repo.listAllPersons()[0]!;
+      const birth = repo.listFactsForPerson(person.id).find((fact) => fact.tag === 'BIRT')!;
+      const citations = repo.listCitationRecordsFor('fact', birth.id);
+      expect(citations).toHaveLength(2);
+      expect(citations.map((citation) => citation.quality)).toEqual([undefined, undefined]);
     } finally {
       cleanupRepo(fixture);
     }

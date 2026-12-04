@@ -198,7 +198,7 @@ describe('undo restore sanitizers', () => {
     try {
       const { repo } = fixture;
       const ctx = context(fixture);
-      repo.insertRepository({ id: 'R1', name: 'Archive' });
+      repo.insertSource({ id: 'S1' });
       restoreTask(ctx, { id: 'T1', text: 'Task', targets: [] });
       restoreTask(ctx, {
         id: 'T2',
@@ -208,12 +208,10 @@ describe('undo restore sanitizers', () => {
       restoreTask(ctx, {
         id: 'T3',
         text: 'Linked task',
-        targets: [{ id: 'TL3', taskId: 'T3', targetType: 'repository', targetId: 'R1' }],
+        targets: [{ id: 'TL3', taskId: 'T3', targetType: 'source', targetId: 'S1' }],
       });
       expect(repo.getTask('T1')?.id).toBe('T1');
-      expect(repo.getTask('T3')?.targets).toEqual([
-        expect.objectContaining({ targetType: 'repository', targetId: 'R1' }),
-      ]);
+      expect(repo.getTask('T3')?.targets).toEqual([expect.objectContaining({ targetType: 'source', targetId: 'S1' })]);
       expect(repo.getTask('T2')?.id).toBe('T2');
       expect(repo.getTask('T2')?.targets).toEqual([]);
     } finally {
