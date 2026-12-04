@@ -80,7 +80,7 @@ describe('undo restore sanitizers', () => {
     }
   });
 
-  it('restores a person without dangling address or fact references', () => {
+  it('restores a person without dangling fact references', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -88,7 +88,6 @@ describe('undo restore sanitizers', () => {
       restorePerson(ctx, {
         id: 'P1',
         sex: 'U',
-        addressId: 'missing',
         names: [{ id: 'N1', given: 'Ada', variants: [{ id: 'N2', given: 'Ada', language: 'ru' }] }],
         facts: [
           { id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'missing' },
@@ -96,7 +95,6 @@ describe('undo restore sanitizers', () => {
         ],
       });
       const stored = repo.getPerson('P1')!;
-      expect(stored.addressId).toBeUndefined();
       expect(stored.names[0]?.variants?.[0]?.id).toBe('N2');
       expect(stored.facts.map((fact) => fact.id)).toEqual(['F1']);
     } finally {

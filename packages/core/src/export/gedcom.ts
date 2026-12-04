@@ -220,7 +220,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     }
   }
   const { www: websites, ...contacts } = withContacts(repo, 'person', person.id);
-  const addressRecord = person.addressId !== undefined ? repo.getAddress(person.addressId) : undefined;
   const submitterLinks = repo.listSubmitterLinksFor('person', person.id);
   const ancestorInterests = submitterLinks
     .filter((link) => link.kind === 'ancestor_interest')
@@ -240,7 +239,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...contacts,
     ...(websites?.[0] !== undefined ? { url: websites[0] } : {}),
     ...(websites !== undefined && websites.length > 1 ? { www: websites.slice(1) } : {}),
-    ...(addressRecord !== undefined ? { address: buildAddress(addressRecord, repo) } : {}),
     ...withCitationList(repo, 'person', person.id, xrefs),
     ...withNoteList(repo, 'person', person.id),
     ...withMediaLinks(repo, 'person', person.id, xrefs),

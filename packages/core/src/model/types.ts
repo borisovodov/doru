@@ -446,8 +446,6 @@ export interface PersonRecord extends RecordTimestamps {
   sex: Sex;
   /** The parser's ISDEAD vital flag: alive | dead; undefined = unknown. */
   deathStatus?: 'alive' | 'dead' | undefined;
-  /** The person's own address (GEDCOM INDI.ADDR), shared with other records. */
-  addressId?: string | undefined;
   names: PersonName[];
   /** The person's facts (events and attributes), including birth and death. */
   facts: FactRecord[];

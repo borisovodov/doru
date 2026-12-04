@@ -367,8 +367,7 @@ export class TreeService {
         }
       }
       const nextFacts = new Map(merged.facts.map((fact) => [fact.id, fact]));
-      const removedAddresses: Array<string | undefined> =
-        current.addressId === merged.addressId ? [] : [current.addressId];
+      const removedAddresses: Array<string | undefined> = [];
       for (const fact of current.facts) {
         const nextFact = nextFacts.get(fact.id);
         if (nextFact === undefined) {
@@ -449,7 +448,7 @@ export class TreeService {
       const linkAttachments = links.flatMap(({ before, after }) => this.removedLinkAttachments(before, after));
       return composeOps([
         deletePersonOp(current, links, attachments, nested, linkAttachments, associations, aliases, participants),
-        ...this.addressDeletionOps([current.addressId, ...current.facts.map((fact) => fact.addressId)]),
+        ...this.addressDeletionOps(current.facts.map((fact) => fact.addressId)),
       ]);
     });
   }
@@ -1373,7 +1372,6 @@ export class TreeService {
         repositories: this.repo.listRepositories().filter((entry) => entry.addressId === current.id),
         submitters: this.repo.listSubmitters().filter((entry) => entry.addressId === current.id),
         factIds: this.repo.listFactIdsForAddress(current.id),
-        personIds: this.repo.listPersonIdsForAddress(current.id),
       };
       return deleteAddressOp(current, attachments, consumers);
     });
@@ -1519,7 +1517,6 @@ export class TreeService {
         repositories: this.repo.listRepositories().filter((entry) => entry.addressId === address.id),
         submitters: this.repo.listSubmitters().filter((entry) => entry.addressId === address.id),
         factIds: this.repo.listFactIdsForAddress(address.id),
-        personIds: this.repo.listPersonIdsForAddress(address.id),
       };
       ops.push(deleteAddressOp(address, attachments, consumers));
     }
@@ -1893,7 +1890,6 @@ export class TreeService {
       id: current.id,
       sex: after.sex === before.sex ? current.sex : after.sex,
       deathStatus: after.deathStatus === before.deathStatus ? current.deathStatus : after.deathStatus,
-      addressId: after.addressId === before.addressId ? current.addressId : after.addressId,
       names,
       facts,
     };

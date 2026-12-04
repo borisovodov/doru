@@ -223,7 +223,7 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('restores a person address attachment on undo', () => {
+  it('restores a fact address attachment on undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -233,20 +233,20 @@ describe('TreeService CRUD integrity', () => {
         city: 'Moscow',
       };
       service.addAddress(address);
-      service.addPerson(person('P1', { addressId: 'AD1' }));
+      service.addPerson(person('P1', { facts: [{ id: 'F1', personId: 'P1', tag: 'RESI', addressId: 'AD1' }] }));
       service.addNote(note('N1', 'address', 'AD1'));
 
       service.deleteAddress(repo.getAddress('AD1')!);
 
       expect(repo.getAddress('AD1')).toBeUndefined();
       expect(repo.getPerson('P1')).toBeDefined();
-      expect(repo.getPerson('P1')?.addressId).toBeUndefined();
+      expect(repo.getFact('F1')?.addressId).toBeUndefined();
       expect(repo.listNotesFor('address', 'AD1')).toEqual([]);
 
       service.undo();
 
       expect(repo.getAddress('AD1')?.address).toBe('12 Archive Lane\nBuilding 3');
-      expect(repo.getPerson('P1')?.addressId).toBe('AD1');
+      expect(repo.getFact('F1')?.addressId).toBe('AD1');
       expect(repo.listNotesFor('address', 'AD1').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
@@ -944,13 +944,12 @@ describe('TreeService CRUD integrity', () => {
     try {
       service.addPerson(person('P1'));
       service.addAddress({ id: 'AD1', city: 'Tula' });
-      const p1 = repo.getPerson('P1')!;
-      service.updatePerson(p1, { ...p1, addressId: 'AD1' });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'RESI', addressId: 'AD1' });
       service.deleteAddress(repo.getAddress('AD1')!);
       repo.insertAddress({ id: 'A2', city: 'Moscow' });
-      repo.setPersonAddressId('P1', 'A2');
+      repo.setFactAddressId('F1', 'A2');
       service.undo();
-      expect(repo.getPerson('P1')?.addressId).toBe('A2');
+      expect(repo.getFact('F1')?.addressId).toBe('A2');
     } finally {
       cleanupRepo(fixture);
     }

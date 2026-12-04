@@ -1,5 +1,5 @@
 ---
-source-hash: 37ca421e42d2
+source-hash: d0fa50539d67
 ---
 
 # Ağaçla çalışma
@@ -39,7 +39,7 @@ Tam kişi düzenleyicisinde ebeveyn, partner veya çocuk ekleyin. Mevcut bir ki�
 
 ## Adresler
 
-Her kişi, olay, arşiv ve gönderenin tek bir özel adresi vardır. Kaydın Adres bölümünde düzenleyin; adrese bağlı notlar, kaynaklar, medya ve görevler orada kalır. Ayrı bir adres listesi veya sekmesi artık yok.
+Her olay, arşiv ve gönderenin tek bir özel adresi vardır. Kişinin adresi bir ikamet olgusudur; bu nedenle diğer olgular gibi tarih ve kaynak taşıyabilir. Kaydın Adres bölümünde düzenleyin; adrese bağlı notlar, kaynaklar, medya ve görevler orada kalır. Ayrı bir adres listesi veya sekmesi artık yok.
 
 ## Görevler
 

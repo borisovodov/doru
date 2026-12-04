@@ -706,14 +706,12 @@ export function deleteAddressOp(
     repositories?: RepositoryRecord[];
     submitters?: SubmitterRecord[];
     factIds?: string[];
-    personIds?: string[];
   } = {},
 ): Op {
   let baselineConsumers = {
     repositories: consumers.repositories ?? [],
     submitters: consumers.submitters ?? [],
     factIds: consumers.factIds ?? [],
-    personIds: consumers.personIds ?? [],
   };
   let attachmentBaseline = attachments;
   const snapshotBaselines = (ctx: MutationContext): void => {
@@ -721,7 +719,6 @@ export function deleteAddressOp(
       repositories: ctx.repo.listRepositories().filter((entry) => entry.addressId === address.id),
       submitters: ctx.repo.listSubmitters().filter((entry) => entry.addressId === address.id),
       factIds: ctx.repo.listFactIdsForAddress(address.id),
-      personIds: ctx.repo.listPersonIdsForAddress(address.id),
     };
     attachmentBaseline = ctx.repo.listAttachmentsFor('address', address.id);
   };
@@ -742,9 +739,6 @@ export function deleteAddressOp(
         for (const factId of consumers.factIds ?? []) {
           ctx.repo.setFactAddressId(factId, address.id);
         }
-        for (const personId of consumers.personIds ?? []) {
-          ctx.repo.setPersonAddressId(personId, address.id);
-        }
         snapshotBaselines(ctx);
       },
     ),
@@ -762,7 +756,6 @@ export function deleteAddressOp(
       const repositories = new Set(baselineConsumers.repositories.map((entry) => entry.id));
       const submitters = new Set(baselineConsumers.submitters.map((entry) => entry.id));
       const facts = new Set(baselineConsumers.factIds);
-      const persons = new Set(baselineConsumers.personIds);
       const liveRepositories = ctx.repo
         .listRepositories()
         .filter((entry) => entry.addressId === address.id)
@@ -776,8 +769,7 @@ export function deleteAddressOp(
       return (
         JSON.stringify(liveRepositories) === JSON.stringify([...repositories].sort()) &&
         JSON.stringify(liveSubmitters) === JSON.stringify([...submitters].sort()) &&
-        JSON.stringify(ctx.repo.listFactIdsForAddress(address.id).sort()) === JSON.stringify([...facts].sort()) &&
-        JSON.stringify(ctx.repo.listPersonIdsForAddress(address.id).sort()) === JSON.stringify([...persons].sort())
+        JSON.stringify(ctx.repo.listFactIdsForAddress(address.id).sort()) === JSON.stringify([...facts].sort())
       );
     },
   };

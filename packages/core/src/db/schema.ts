@@ -54,17 +54,16 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 39, above every version written by an earlier build (the old model
+ * version 40, above every version written by an earlier build (the old model
  * reached 18), so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 39;
+export const SCHEMA_VERSION = 40;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
   id TEXT PRIMARY KEY,
   sex TEXT,
   death_status TEXT,    -- alive | dead
-  address_id TEXT REFERENCES address(id) ON DELETE SET NULL,
   created_at INTEGER,
   updated_at INTEGER
 );
@@ -532,7 +531,6 @@ CREATE INDEX IF NOT EXISTS idx_association_period_date ON association(period_dat
 
 -- Foreign-key child columns. SQLite does not index these automatically, so
 -- deleting or updating a parent would otherwise scan the child table.
-CREATE INDEX IF NOT EXISTS idx_person_address ON person(address_id);
 CREATE INDEX IF NOT EXISTS idx_repository_address ON repository(address_id);
 CREATE INDEX IF NOT EXISTS idx_submitter_address ON submitter(address_id);
 CREATE INDEX IF NOT EXISTS idx_association_family ON association(family_id);

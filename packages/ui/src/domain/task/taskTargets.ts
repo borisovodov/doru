@@ -209,10 +209,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
       if (address === undefined) {
         return undefined;
       }
-      const person = data.persons.find((entry) => entry.addressId === address.id);
-      if (person !== undefined) {
-        return ref('person', person.id);
-      }
       const repository = data.repositories.find((entry) => entry.addressId === address.id);
       if (repository !== undefined) {
         return ref('repository', repository.id);

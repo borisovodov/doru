@@ -1,5 +1,5 @@
 ---
-source-hash: 37ca421e42d2
+source-hash: d0fa50539d67
 ---
 
 # Travailler avec l'arbre
@@ -58,7 +58,7 @@ famille se fait en un clic.
 
 ## Adresses
 
-Chaque personne, fait, dépôt et déclarant possède une adresse privée. Modifiez-la dans la section Adresse de la fiche ; les notes, sources, médias et tâches liés à l’adresse y restent. Il n’y a plus de liste ni d’onglet Adresses séparé.
+Chaque fait, dépôt et déclarant possède une adresse privée. L’adresse d’une personne est un fait de résidence et peut donc porter une date et des sources comme tout autre fait. Modifiez-la dans la section Adresse de la fiche ; les notes, sources, médias et tâches liés à l’adresse y restent. Il n’y a plus de liste ni d’onglet Adresses séparé.
 
 ## Tâches
 

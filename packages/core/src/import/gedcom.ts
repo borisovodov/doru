@@ -520,6 +520,22 @@ function vendorTitleAuthor(title: GedcomTitleRecord, ctx: ImportContext): string
   return author;
 }
 
+/** True when an ADDR block carries address data rather than only contacts. */
+function addressStructureHasData(address: AddressStructure): boolean {
+  return (
+    [
+      address.payload,
+      address.line1,
+      address.line2,
+      address.line3,
+      address.city,
+      address.state,
+      address.postalCode,
+      address.country,
+    ].some((value) => value !== undefined && value.trim() !== '') || (address.notes?.length ?? 0) > 0
+  );
+}
+
 /**
  * GEDCOM 7 keeps the full address in the ADDR payload; the ADR1-3 copies are
  * deprecated. Store the payload as the address and never keep the line copies
@@ -706,6 +722,17 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
       date: mapDatePeriod(nonEvent.date),
     });
   }
+  // PAF and similar exporters put the person's postal address directly under
+  // INDI. GEDCOM 7 has no such slot: the standard carrier is a RESI attribute
+  // with ADDR. Preserve the vendor data as a synthetic residence fact.
+  if (record.address !== undefined && addressStructureHasData(record.address)) {
+    facts.push({
+      id: crypto.randomUUID(),
+      personId: id,
+      tag: 'RESI',
+      addressId: importAddress(record.address, ctx),
+    });
+  }
   const factChanges = factStructures.map((structure) => exactDateToTimestamp(structure.detail?.changeDate));
   ctx.repo.insertPerson({
     id,
@@ -715,7 +742,6 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
       : record.deceased === false
         ? { deathStatus: 'alive' as const }
         : {}),
-    ...(record.address !== undefined ? { addressId: importAddress(record.address, ctx) } : {}),
     ...importedRecordTimes(record, ctx, factChanges),
     names,
     facts,

@@ -105,9 +105,6 @@ export function restoreFact(ctx: MutationContext, fact: FactRecord, owner: Resto
 
 export function restorePerson(ctx: MutationContext, person: PersonRecord): void {
   const clean: PersonRecord = { ...person, names: sanitizeNames(person.names) };
-  if (clean.addressId !== undefined && ctx.repo.getAddress(clean.addressId) === undefined) {
-    delete clean.addressId;
-  }
   clean.facts = person.facts.flatMap((fact) => {
     const restored = sanitizeFactForRestore(ctx, fact, { personId: person.id });
     return restored === undefined ? [] : [restored];

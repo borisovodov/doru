@@ -1,5 +1,5 @@
 ---
-source-hash: 37ca421e42d2
+source-hash: d0fa50539d67
 ---
 
 # Lavorare con l'albero
@@ -57,7 +57,7 @@ famiglia è un clic.
 
 ## Indirizzi
 
-Ogni persona, evento, archivio e mittente ha un indirizzo privato. Modificalo nella sezione Indirizzo della scheda; note, fonti, media e attività dell’indirizzo restano lì. Non esiste più un elenco o una scheda Indirizzi separata.
+Ogni evento, archivio e mittente ha un indirizzo privato. L’indirizzo di una persona è un fatto di residenza, quindi può avere una data e delle fonti come qualsiasi altro fatto. Modificalo nella sezione Indirizzo della scheda; note, fonti, media e attività dell’indirizzo restano lì. Non esiste più un elenco o una scheda Indirizzi separata.
 
 ## Attività
 

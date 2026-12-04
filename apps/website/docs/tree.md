@@ -55,7 +55,7 @@ Removing a person from a family or deleting a family is one click.
 
 ## Addresses
 
-Each person, fact, repository and submitter has one private address. Edit it in the address section of that record; notes, sources, media and tasks attached to the address stay there too. There is no separate address list or tab.
+Each fact, repository and submitter has one private address. A person's address is a residence fact, so it can carry a date and sources like any other fact. Edit it in the address section of that record; notes, sources, media and tasks attached to the address stay there too. There is no separate address list or tab.
 
 ## Tasks
 

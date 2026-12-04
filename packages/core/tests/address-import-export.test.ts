@@ -85,6 +85,42 @@ describe('GEDCOM 7 address mapping', () => {
     }
   });
 
+  it('turns a direct INDI.ADDR vendor address into a RESI fact', () => {
+    const fixture = importLines([...HEADER, ...PERSON, '1 ADDR 3 Person Lane', '2 CONT Apt 2', '2 CITY Springfield']);
+    try {
+      const person = fixture.repo.listAllPersons()[0]!;
+      expect(person.facts).toHaveLength(1);
+      const fact = person.facts[0]!;
+      expect(fact).toMatchObject({ tag: 'RESI', personId: person.id });
+      expect(fixture.repo.getAddress(fact.addressId!)?.address).toBe('3 Person Lane\nApt 2');
+
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).toContain('1 RESI');
+      expect(serialized.value).toContain('2 ADDR 3 Person Lane');
+      expect(serialized.value).not.toMatch(/^1 ADDR /m);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('does not create a RESI fact for an ADDR that holds only contacts', () => {
+    const fixture = importLines([...HEADER, ...PERSON, '1 ADDR', '2 EMAIL person@example.org']);
+    try {
+      const person = fixture.repo.listAllPersons()[0]!;
+      expect(person.facts).toEqual([]);
+      expect(fixture.repo.listAddresses()).toEqual([]);
+      expect(fixture.repo.listContactsFor('person', person.id)).toMatchObject([
+        { kind: 'email', value: 'person@example.org' },
+      ]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('never writes ADR1-3 back on export', () => {
     const fixture = importLines([
       ...HEADER,

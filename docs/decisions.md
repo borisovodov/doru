@@ -97,6 +97,12 @@ text. Address lines are not addressable rows: notes, sources, media and tasks
 attach to the address as a whole. There is no migration from the previous
 line-row schema — the project database is pre-1.0 and changes freely.
 
+A person has no address column. GEDCOM 7 carries a person's address as a `RESI`
+attribute with `ADDR`, so Dóru imports a vendor direct `INDI.ADDR` as a
+synthetic `RESI` fact. The synthetic fact has no date or place unless the
+source supplies them; it is a normal fact that can be edited, sourced and
+deleted like any other. Direct `FAM.ADDR` is not standard and is ignored.
+
 ## GEDCOM FAMC/FAMS vendor details
 
 The vendor FAMC/FAMS link fields `_HUSB`, `_WIFE`, `MTYP`,

@@ -1,5 +1,5 @@
 ---
-source-hash: 37ca421e42d2
+source-hash: d0fa50539d67
 ---
 
 # Trabalhando com a árvore
@@ -56,7 +56,7 @@ clique.
 
 ## Endereços
 
-Cada pessoa, fato, repositório e remetente tem um endereço privado. Edite-o na seção Endereço do registro; notas, fontes, mídias e tarefas do endereço ficam ali. Não há mais uma lista ou aba de endereços separada.
+Cada fato, repositório e remetente tem um endereço privado. O endereço de uma pessoa é um fato de residência, então pode ter data e fontes como qualquer outro fato. Edite-o na seção Endereço do registro; notas, fontes, mídias e tarefas do endereço ficam ali. Não há mais uma lista ou aba de endereços separada.
 
 ## Tarefas
 

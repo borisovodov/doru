@@ -1,5 +1,5 @@
 ---
-source-hash: 37ca421e42d2
+source-hash: d0fa50539d67
 ---
 
 # Praca z drzewem
@@ -56,7 +56,7 @@ osoby z rodziny albo usunięcie rodziny to jedno kliknięcie.
 
 ## Adresy
 
-Każda osoba, fakt, repozytorium i zgłaszający ma jeden prywatny adres. Edytuj go w sekcji Adres rekordu; notatki, źródła, media i zadania adresu pozostają tam. Nie ma już osobnej listy ani karty adresów.
+Każdy fakt, repozytorium i zgłaszający ma jeden prywatny adres. Adres osoby to fakt zamieszkania, więc może mieć datę i źródła jak każdy inny fakt. Edytuj go w sekcji Adres rekordu; notatki, źródła, media i zadania adresu pozostają tam. Nie ma już osobnej listy ani karty adresów.
 
 ## Zadania
 

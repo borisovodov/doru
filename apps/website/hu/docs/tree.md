@@ -1,5 +1,5 @@
 ---
-source-hash: 37ca421e42d2
+source-hash: d0fa50539d67
 ---
 
 # A családfa használata
@@ -39,7 +39,7 @@ A teljes személyszerkesztőben adjon hozzá szülőket, partnert vagy gyermekek
 
 ## Címek
 
-Minden személynek, eseménynek, levéltárnak és beküldőnek egy privát címe van. A rekord Cím szakaszában szerkeszthető; a címhez tartozó jegyzetek, források, médiák és feladatok ott maradnak. Külön címlista vagy lap már nincs.
+Minden eseménynek, levéltárnak és beküldőnek egy privát címe van. A személy címe lakóhely-tény, ezért más tényekhez hasonlóan lehet dátuma és forrásai. A rekord Cím szakaszában szerkeszthető; a címhez tartozó jegyzetek, források, médiák és feladatok ott maradnak. Külön címlista vagy lap már nincs.
 
 ## Feladatok
 

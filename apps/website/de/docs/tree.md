@@ -1,5 +1,5 @@
 ---
-source-hash: 37ca421e42d2
+source-hash: d0fa50539d67
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -57,7 +57,7 @@ oder eine Familie zu löschen ist ein Klick.
 
 ## Adressen
 
-Jede Person, jedes Ereignis, Repository und jeder Einreicher hat eine private Adresse. Bearbeiten Sie sie im Adressbereich des Datensatzes; Notizen, Quellen, Medien und Aufgaben zur Adresse bleiben dort. Eine separate Adressliste oder Registerkarte gibt es nicht mehr.
+Jedes Ereignis, Repository und jeder Einreicher hat eine private Adresse. Die Adresse einer Person ist ein Wohnsitz-Fakt und kann daher wie jeder andere Fakt ein Datum und Quellen tragen. Bearbeiten Sie sie im Adressbereich des Datensatzes; Notizen, Quellen, Medien und Aufgaben zur Adresse bleiben dort. Eine separate Adressliste oder Registerkarte gibt es nicht mehr.
 
 ## Aufgaben
 

@@ -105,9 +105,6 @@ export interface PersonDraft {
   deathStatus?: 'alive' | 'dead' | undefined;
   /** True after the death-status select was changed or cleared explicitly. */
   deathStatusTouched?: boolean | undefined;
-  addressId?: string | undefined;
-  /** True after the address select was changed or cleared explicitly. */
-  addressTouched?: boolean | undefined;
   birth: DateDraft;
   birthPlace: string;
   /** True after the birth date/place was changed. */
@@ -327,7 +324,6 @@ export function newPersonDraft(defaultName = ''): PersonDraft {
     sexTouched: false,
     deathStatus: undefined,
     deathStatusTouched: false,
-    addressTouched: false,
     birth: emptyDate(),
     birthPlace: '',
     birthTouched: false,
@@ -419,8 +415,6 @@ export function personToDraft(person: PersonRecord): PersonDraft {
     sexTouched: false,
     deathStatus: person.deathStatus,
     deathStatusTouched: false,
-    ...(person.addressId !== undefined ? { addressId: person.addressId } : {}),
-    addressTouched: false,
     birth: toDateDraft(birth?.date),
     birthPlace: birth?.place ?? '',
     birthTouched: false,
@@ -436,7 +430,6 @@ export function personDraftMatches(draft: PersonDraft, person: PersonRecord): bo
   return (
     (draft.sexTouched !== true || draft.sex === other.sex) &&
     (draft.deathStatusTouched !== true || draft.deathStatus === other.deathStatus) &&
-    (draft.addressTouched !== true || draft.addressId === other.addressId) &&
     (draft.namesTouched !== true ||
       (draft.names.length === other.names.length &&
         draft.names.every((name, index) => {
@@ -633,12 +626,10 @@ export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): Pers
       facts.push(death);
     }
   }
-  const addressId = draft.addressTouched === true ? draft.addressId : existing?.addressId;
   const deathStatus = draft.deathStatusTouched === true ? draft.deathStatus : existing?.deathStatus;
   const sex = draft.sexTouched === true || existing === undefined ? draft.sex : existing.sex;
   return {
     id: draft.id,
-    ...(addressId !== undefined ? { addressId } : {}),
     sex,
     ...(deathStatus !== undefined ? { deathStatus } : {}),
     names,

@@ -103,8 +103,8 @@ does not synthesize `CHAN` or `CREA`.
 
 ## Persons, names, and aliases
 
-A person row is intentionally thin: names, facts, addresses, aliases, and
-associations are separate rows. A person may have several names; each name
+A person row is intentionally thin: names, facts, aliases, and associations
+are separate rows. A person may have several names; each name
 may have several ordered parts and any number of nested translation,
 phonetic, or romanized variants.
 
@@ -115,13 +115,11 @@ erDiagram
     person_name |o--o{ person_name : "variant of"
     person ||--o{ person_alias : "person_id"
     person ||--o{ person_alias : "alias_id"
-    person }o--o| address : "address_id"
 
     person {
         TEXT id PK
         TEXT sex "M, F, X, U"
         TEXT death_status "alive or dead"
-        TEXT address_id FK "nullable, SET NULL"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
     }
@@ -789,18 +787,19 @@ erDiagram
 
 ## Addresses and submitters
 
-The app treats an address as private to its owner: `person`, `repository`
-and `submitter` rows each carry one optional `address_id`, and a fact can own
-an address too. The address row is created and deleted together with that
-owner; it is never shared through the UI. An address is one multiline
-`ADDR` payload text plus the optional `CITY`/`STAE`/`POST`/`CTRY` pieces; the
-deprecated `ADR1`–`ADR3` line copies are not stored. A submitter is a
-contributor record with languages and links to persons and families;
-`ANCI`/`DESI` research interests are person links with a different kind.
+The app treats an address as private to its owner: `repository` and
+`submitter` rows each carry one optional `address_id`, and a fact can own an
+address too. The address row is created and deleted together with that owner;
+it is never shared through the UI. A person has no address column: the standard
+carrier is a `RESI` fact, and a vendor direct `INDI.ADDR` is imported as a
+synthetic `RESI` fact. An address is one multiline `ADDR` payload text plus the
+optional `CITY`/`STAE`/`POST`/`CTRY` pieces; the deprecated `ADR1`–`ADR3` line
+copies are not stored. A submitter is a contributor record with languages and
+links to persons and families; `ANCI`/`DESI` research interests are person
+links with a different kind.
 
 ```mermaid
 erDiagram
-    person }o--o| address : "address_id"
     repository }o--o| address : "address_id"
     submitter }o--o| address : "address_id"
     submitter ||--o{ submitter_language : "languages"
@@ -1016,7 +1015,7 @@ Most child rows are removed with their parent:
 
 References that are cleared instead of deleting the child use `SET NULL`:
 
-- `person.address_id`, `repository.address_id`, `submitter.address_id`
+- `repository.address_id`, `submitter.address_id`
 - `fact.place_id`, `fact.address_id`
 - `family_marriage_status.place_id`
 - `source.repository_id`
@@ -1029,7 +1028,7 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 56 regular indexes:
+The schema has 55 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `name_part`, `family_partner`, `family_child`, `fact_*`, `place_*`,

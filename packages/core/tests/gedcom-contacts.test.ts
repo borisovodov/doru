@@ -79,7 +79,7 @@ describe('contact ownership', () => {
         ['phone', '444'],
       ]);
 
-      for (const addressId of [repository.addressId, submitter.addressId, person.addressId, birth.addressId]) {
+      for (const addressId of [repository.addressId, submitter.addressId, birth.addressId]) {
         if (addressId !== undefined) {
           expect(fixture.repo.listContactsFor('address', addressId)).toEqual([]);
         }
@@ -89,7 +89,7 @@ describe('contact ownership', () => {
     }
   });
 
-  it('writes owner contacts inside ADDRESS for 5.5.1 and at the owner for 7.0', () => {
+  it('keeps repository and submitter contacts in ADDRESS and person contacts at the owner', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(parseDataset(ADDRESS_CONTACTS_551), fixture.repo);
@@ -107,16 +107,18 @@ describe('contact ownership', () => {
       expect(repo551?.email).toBeUndefined();
       expect(repo551?.address?.email).toEqual(['repo@example.org']);
       expect(repo551?.address?.phone).toEqual(['111']);
-      // The contacts stay in the address block: 5.5.1 writes the
-      // ADDRESS_STRUCTURE contacts as siblings of ADDR, not as INDI-level
-      // vendor `_EMAIL` tags. The serializer escapes `@` in 5.5.1 values.
-      expect(serialized551.value).toContain('1 ADDR 3 Person Lane');
+      // The direct person address became a RESI fact. Repository and submitter
+      // contacts stay inside their ADDRESS blocks; person contacts have no
+      // ADDRESS block of their own, so 5.5.1 spells the email as a vendor
+      // `_EMAIL` tag. The serializer escapes `@` in 5.5.1 values.
+      expect(serialized551.value).toContain('1 RESI');
+      expect(serialized551.value).toContain('2 ADDR 3 Person Lane');
       expect(serialized551.value).toContain('1 PHON 333');
-      expect(serialized551.value).toContain('1 EMAIL person@@example.org');
-      expect(serialized551.value).toContain('1 WWW https://person-one.example');
-      expect(serialized551.value).toContain('1 WWW https://person-two.example');
-      expect(serialized551.value).toContain('1 WWW https://person-three.example');
-      expect(serialized551.value).not.toContain('1 _EMAIL person@@example.org');
+      expect(serialized551.value).toContain('1 _EMAIL person@@example.org');
+      for (const url of ['https://person-one.example', 'https://person-two.example', 'https://person-three.example']) {
+        expect(serialized551.value).toContain(url);
+      }
+      expect(serialized551.value).not.toContain('1 EMAIL person@@example.org');
       const person551 = round551.records.find((record) => record.tag === 'INDI')!;
       expect(person551.email).toEqual(['person@example.org']);
       expect(person551.address?.email).toBeUndefined();

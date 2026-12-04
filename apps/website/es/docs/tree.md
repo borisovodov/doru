@@ -1,5 +1,5 @@
 ---
-source-hash: 37ca421e42d2
+source-hash: d0fa50539d67
 ---
 
 # Trabajar con el árbol
@@ -58,7 +58,7 @@ familia es un clic.
 
 ## Direcciones
 
-Cada persona, hecho, repositorio y remitente tiene una dirección privada. Edítala en la sección Dirección de ese registro; las notas, fuentes, medios y tareas de la dirección permanecen allí. Ya no hay una lista ni una pestaña de direcciones separada.
+Cada hecho, repositorio y remitente tiene una dirección privada. La dirección de una persona es un hecho de residencia, así que puede tener fecha y fuentes como cualquier otro hecho. Edítala en la sección Dirección de ese registro; las notas, fuentes, medios y tareas de la dirección permanecen allí. Ya no hay una lista ni una pestaña de direcciones separada.
 
 ## Tareas
 

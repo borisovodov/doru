@@ -1,5 +1,5 @@
 ---
-source-hash: 37ca421e42d2
+source-hash: d0fa50539d67
 ---
 
 # Práce se stromem
@@ -54,7 +54,7 @@ rodiny nebo smazání rodiny je jeden klik.
 
 ## Adresy
 
-Každá osoba, událost, úložiště a přispěvatel má jednu soukromou adresu. Upravte ji v části Adresa daného záznamu; poznámky, prameny, média a úkoly adresy zůstávají tam. Samostatný seznam ani karta adres už neexistuje.
+Každý fakt, úložiště a přispěvatel má jednu soukromou adresu. Adresa osoby je fakt o bydlišti, takže může mít datum a prameny jako každý jiný fakt. Upravte ji v části Adresa daného záznamu; poznámky, prameny, média a úkoly adresy zůstávají tam. Samostatný seznam ani karta adres už neexistuje.
 
 ## Úkoly
 
