@@ -171,12 +171,23 @@ function normalizeAddressFragment(value: string): string {
     .trim();
 }
 
-/** The comma- or newline-delimited components of an address payload. */
+/**
+ * The comma- or newline-delimited components of an address payload, plus
+ * every consecutive join of those components. Joins matter when a structured
+ * value itself contains a comma, as in `Washington, D.C.`.
+ */
 function addressComponents(payload: string): string[] {
-  return payload
+  const parts = payload
     .split(/[,\n]+/)
     .map(normalizeAddressFragment)
     .filter((part) => part !== '');
+  const components = new Set<string>();
+  for (let start = 0; start < parts.length; start += 1) {
+    for (let end = start + 1; end <= parts.length; end += 1) {
+      components.add(parts.slice(start, end).join(' '));
+    }
+  }
+  return [...components];
 }
 
 function permutations<T>(items: readonly T[]): T[][] {

@@ -312,6 +312,17 @@ describe('formatAddress', () => {
     ).toBe('Salt Lake City, UT 84150 USA');
   });
 
+  it('matches a structured value containing commas across components', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        address: 'Washington, D.C., USA',
+        city: 'Washington, D.C.',
+        country: 'USA',
+      }),
+    ).toBe('Washington, D.C., USA');
+  });
+
   it('falls back to the structured parts', () => {
     expect(
       formatAddress({
