@@ -12,34 +12,6 @@ function service(fixture: ReturnType<typeof makeRepo>): TreeService {
 }
 
 describe('Phase 3: relations', () => {
-  it('round-trips associations with a period and undo', () => {
-    const fixture = makeRepo();
-    try {
-      const svc = service(fixture);
-      const repo = fixture.repo;
-      repo.insertPerson(person('P1'));
-      repo.insertPerson(person('P2'));
-
-      svc.addAssociation({
-        id: 'A1',
-        personId: 'P1',
-        otherPersonId: 'P2',
-        role: 'GODP',
-        relationship: 'godparent',
-        period: { kind: 'range', component: { year: 1900 }, end: { year: 1905 } },
-      });
-      expect(repo.listAssociationsFor('P1')).toEqual([
-        expect.objectContaining({ id: 'A1', otherPersonId: 'P2', relationship: 'godparent' }),
-      ]);
-      expect(repo.listAssociationsFor('P2')).toHaveLength(1);
-
-      svc.undo();
-      expect(repo.listAssociationsFor('P1')).toEqual([]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('round-trips aliases', () => {
     const fixture = makeRepo();
     try {

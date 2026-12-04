@@ -1,6 +1,5 @@
 import type {
   AddressRecord,
-  AssociationRecord,
   CitationDetails,
   CitationRecord,
   ContactRecord,
@@ -36,7 +35,6 @@ import { isAttachmentTargetAllowed, type AttachmentTargetKind } from '../model/t
 import {
   addAddressOp,
   addAliasOp,
-  addAssociationOp,
   addContactOp,
   addFactOp,
   addFamilyOp,
@@ -59,7 +57,6 @@ import {
   composeOps,
   deleteAddressOp,
   deleteAliasOp,
-  deleteAssociationOp,
   deleteContactOp,
   updateContactOp,
   deleteFactOp,
@@ -75,7 +72,6 @@ import {
   detachCitationOp,
   detachMediaOp,
   updateAddressOp,
-  updateAssociationOp,
   updateCitationOp,
   updateFactOp,
   updateFamilyOp,
@@ -426,14 +422,6 @@ export class TreeService {
           attachments: this.repo.listAttachmentsFor('fact', fact.id),
         });
       }
-      const associations = this.repo.listAssociationsFor(current.id);
-      for (const association of associations) {
-        nested.push({
-          targetType: 'association',
-          targetId: association.id,
-          attachments: this.repo.listAttachmentsFor('association', association.id),
-        });
-      }
       const aliases = this.repo.listAliasRowsFor(current.id);
       const ownFactIds = new Set(this.repo.listFactsForPerson(current.id).map((fact) => fact.id));
       const participants = this.repo
@@ -441,7 +429,7 @@ export class TreeService {
         .filter((entry) => !ownFactIds.has(entry.factId));
       const linkAttachments = links.flatMap(({ before, after }) => this.removedLinkAttachments(before, after));
       return composeOps([
-        deletePersonOp(current, links, attachments, nested, linkAttachments, associations, aliases, participants),
+        deletePersonOp(current, links, attachments, nested, linkAttachments, aliases, participants),
         ...this.addressDeletionOps([current.addressId, ...current.facts.map((fact) => fact.addressId)]),
       ]);
     });
@@ -662,21 +650,13 @@ export class TreeService {
       }
       const facts = this.repo.listFactsForFamily(current.id);
       const linkedFacts = this.repo.listFactsLinkedToFamily(current.id);
-      const associations = this.repo.listAssociationsForFamily(current.id);
-      const nested: NestedAttachments[] = [
-        ...facts.map((fact) => ({
-          targetType: 'fact',
-          targetId: fact.id,
-          attachments: this.repo.listAttachmentsFor('fact', fact.id),
-        })),
-        ...associations.map((association) => ({
-          targetType: 'association',
-          targetId: association.id,
-          attachments: this.repo.listAttachmentsFor('association', association.id),
-        })),
-      ];
+      const nested: NestedAttachments[] = facts.map((fact) => ({
+        targetType: 'fact',
+        targetId: fact.id,
+        attachments: this.repo.listAttachmentsFor('fact', fact.id),
+      }));
       return composeOps([
-        deleteFamilyOp(current, attachments, linkAttachments, nested, facts, associations, linkedFacts),
+        deleteFamilyOp(current, attachments, linkAttachments, nested, facts, linkedFacts),
         ...this.addressDeletionOps(facts.map((fact) => fact.addressId)),
       ]);
     });
@@ -1293,33 +1273,6 @@ export class TreeService {
       };
       return deleteAddressOp(current, attachments, consumers, nested);
     });
-  }
-
-  addAssociation(association: AssociationRecord): UndoRedoState {
-    return this.apply(addAssociationOp(association));
-  }
-
-  updateAssociation(before: AssociationRecord, after: AssociationRecord): UndoRedoState {
-    return this.apply(updateAssociationOp(before, after));
-  }
-
-  deleteAssociation(association: AssociationRecord): UndoRedoState {
-    return this.applyAfterCommit(() => {
-      const stored = this.repo.listAssociations().find((entry) => entry.id === association.id);
-      if (stored === undefined) {
-        return undefined;
-      }
-      const attachments = this.repo.listAttachmentsFor('association', stored.id);
-      return deleteAssociationOp(stored, attachments);
-    });
-  }
-
-  listAssociations(): AssociationRecord[] {
-    return this.repo.listAssociations();
-  }
-
-  listAssociationsFor(personId: string): AssociationRecord[] {
-    return this.repo.listAssociationsFor(personId);
   }
 
   addAlias(personId: string, aliasId: string): UndoRedoState {

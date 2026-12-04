@@ -29,12 +29,12 @@ export const WithActions: DemoCase = {
 
 export const EmptyWithAction: DemoCase = {
   args: {
-    title: 'Associations',
+    title: 'Citations',
     children: (
       <>
-        <EmptyText>No associations yet.</EmptyText>
+        <EmptyText>No citations yet.</EmptyText>
         <Button variant="primary" size="sm">
-          Add association
+          Add citation
         </Button>
       </>
     ),

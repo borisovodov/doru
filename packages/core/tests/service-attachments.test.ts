@@ -721,23 +721,18 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('restores associations, aliases and their attachments after a person delete', () => {
+  it('restores aliases after a person delete', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson({ id: 'P1', names: [{ id: 'N1', given: 'Ivan' }], sex: 'M', facts: [] });
       service.addPerson({ id: 'P2', names: [{ id: 'N2', given: 'Maria' }], sex: 'F', facts: [] });
-      service.addAssociation({ id: 'A1', personId: 'P1', otherPersonId: 'P2' });
-      service.addNote(note({ id: 'N1', targetType: 'association', targetId: 'A1' }));
       service.addAlias('P1', 'P2');
 
       service.deletePerson(fixture.repo.getPerson('P1')!);
-      expect(fixture.repo.listAssociationsFor('P1')).toEqual([]);
       expect(fixture.repo.listAliasesFor('P1')).toEqual([]);
 
       service.undo();
-      expect(fixture.repo.listAssociationsFor('P1').map((entry) => entry.id)).toEqual(['A1']);
       expect(fixture.repo.listAliasesFor('P1')).toHaveLength(1);
-      expect(fixture.repo.listNotesFor('association', 'A1').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }

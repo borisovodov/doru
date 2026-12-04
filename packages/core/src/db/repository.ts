@@ -1,7 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type {
   AddressRecord,
-  AssociationRecord,
   AttachmentsSnapshot,
   CitationRecord,
   ContactRecord,
@@ -156,12 +155,6 @@ export interface TreeRepository {
   deleteContact(id: string): boolean;
   updateContact(contact: ContactRecord): void;
   listContactsFor(targetType: string, targetId: string): ContactRecord[];
-  insertAssociation(association: AssociationRecord): void;
-  updateAssociation(association: AssociationRecord): void;
-  deleteAssociation(id: string): boolean;
-  listAssociations(): AssociationRecord[];
-  listAssociationsFor(personId: string): AssociationRecord[];
-  listAssociationsForFamily(familyId: string): AssociationRecord[];
   insertAlias(id: string, personId: string, aliasId: string): void;
   deleteAlias(id: string): boolean;
   listAliasesFor(personId: string): Array<{ id: string; aliasId: string }>;
@@ -228,7 +221,7 @@ export class SqliteTreeRepository implements TreeRepository {
     this.media = new MediaRepo(db, dates, this.transactions);
     this.attachments = new AttachmentRepo(db);
     this.repositories = new RepositoryRepo(db);
-    this.relations = new RelationRepo(db, dates, this.transactions);
+    this.relations = new RelationRepo(db);
     this.research = new ResearchRepo(db, this.transactions);
     this.addresses = new AddressRepo(db);
   }
@@ -329,13 +322,9 @@ export class SqliteTreeRepository implements TreeRepository {
       for (const fact of this.facts.listFactsForPerson(id)) {
         this.deleteAttachmentsFor('fact', fact.id);
       }
-      for (const association of this.relations.listAssociationsFor(id)) {
-        this.deleteAttachmentsFor('association', association.id);
-      }
       this.deleteAttachmentsFor('person', id);
       this.names.deleteNamesForPerson(id);
       this.facts.deleteFactsForPerson(id);
-      this.relations.deleteAssociationsForPerson(id);
       this.relations.deleteAliasesForPerson(id);
       for (const family of this.families.listFamiliesForPerson(id)) {
         this.updateFamily({
@@ -449,15 +438,11 @@ export class SqliteTreeRepository implements TreeRepository {
       for (const status of family?.marriageStatuses ?? []) {
         this.deleteAttachmentsFor('family_marriage_status', status.id);
       }
-      for (const association of this.relations.listAssociationsForFamily(id)) {
-        this.deleteAttachmentsFor('association', association.id);
-      }
       for (const fact of this.facts.listFactsForFamily(id)) {
         this.deleteAttachmentsFor('fact', fact.id);
       }
       this.deleteAttachmentsFor('family', id);
       this.facts.deleteFactsForFamily(id);
-      this.relations.deleteAssociationsForFamily(id);
       return this.families.deleteFamily(id);
     });
   }
@@ -834,35 +819,6 @@ export class SqliteTreeRepository implements TreeRepository {
 
   listContactsFor(targetType: string, targetId: string): ContactRecord[] {
     return this.attachments.listContactsFor(targetType, targetId);
-  }
-
-  insertAssociation(association: AssociationRecord): void {
-    this.relations.insertAssociation(association);
-  }
-
-  updateAssociation(association: AssociationRecord): void {
-    this.transactions.run(() => {
-      this.relations.updateAssociation(association);
-    });
-  }
-
-  deleteAssociation(id: string): boolean {
-    return this.transactions.run(() => {
-      this.deleteAttachmentsFor('association', id);
-      return this.relations.deleteAssociation(id);
-    });
-  }
-
-  listAssociations(): AssociationRecord[] {
-    return this.relations.listAssociations();
-  }
-
-  listAssociationsFor(personId: string): AssociationRecord[] {
-    return this.relations.listAssociationsFor(personId);
-  }
-
-  listAssociationsForFamily(familyId: string): AssociationRecord[] {
-    return this.relations.listAssociationsForFamily(familyId);
   }
 
   insertAlias(id: string, personId: string, aliasId: string): void {

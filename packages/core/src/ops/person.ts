@@ -1,21 +1,8 @@
-import type {
-  AssociationRecord,
-  AttachmentsSnapshot,
-  FactParticipant,
-  FamilyRecord,
-  PersonRecord,
-} from '../model/types';
+import type { AttachmentsSnapshot, FactParticipant, FamilyRecord, PersonRecord } from '../model/types';
 import { emptyAttachments } from '../model/types';
 import type { FamilyLinkAttachments } from './family';
 import type { NestedAttachments, Op } from './op';
-import {
-  attachmentTargetExists,
-  attachmentsMatch,
-  restoreAlias,
-  restoreAssociation,
-  restorePerson,
-  sameRecord,
-} from './restore';
+import { attachmentTargetExists, attachmentsMatch, restoreAlias, restorePerson, sameRecord } from './restore';
 
 export function updatePersonOp(
   before: PersonRecord,
@@ -66,13 +53,11 @@ export function deletePersonOp(
   attachments: AttachmentsSnapshot = emptyAttachments(),
   nestedAttachments: NestedAttachments[] = [],
   linkAttachments: FamilyLinkAttachments[] = [],
-  associations: AssociationRecord[] = [],
   aliases: Array<{ id: string; personId: string; aliasId: string }> = [],
   participants: Array<{ factId: string; participant: FactParticipant }> = [],
 ): Op {
   let baselinePerson = person;
   let attachmentBaseline = attachments;
-  let baselineAssociations = associations;
   let baselineParticipants = participants;
   let baselineNestedAttachments = nestedAttachments;
   return {
@@ -135,17 +120,6 @@ export function deletePersonOp(
           return false;
         }
       }
-      const capturedAssociationById = new Map(baselineAssociations.map((association) => [association.id, association]));
-      for (const association of ctx.repo.listAssociationsFor(person.id)) {
-        const captured = capturedAssociationById.get(association.id);
-        if (captured === undefined || !sameRecord(captured, association)) {
-          return false;
-        }
-        capturedAssociationById.delete(association.id);
-      }
-      if (capturedAssociationById.size > 0) {
-        return false;
-      }
       const capturedAliases = new Set(aliases.map((alias) => alias.id));
       for (const alias of ctx.repo.listAliasRowsFor(person.id)) {
         if (!capturedAliases.has(alias.id)) {
@@ -176,12 +150,6 @@ export function deletePersonOp(
     },
     inverse(ctx) {
       restorePerson(ctx, person);
-      const restoredAssociations = new Set<string>();
-      for (const association of associations) {
-        if (restoreAssociation(ctx, association)) {
-          restoredAssociations.add(association.id);
-        }
-      }
       for (const alias of aliases) {
         restoreAlias(ctx, alias.id, alias.personId, alias.aliasId);
       }
@@ -203,9 +171,6 @@ export function deletePersonOp(
       }
       ctx.repo.restoreAttachments(attachments);
       for (const nested of nestedAttachments) {
-        if (nested.targetType === 'association' && !restoredAssociations.has(nested.targetId)) {
-          continue;
-        }
         ctx.repo.restoreAttachments(nested.attachments);
       }
       for (const link of linkAttachments) {
@@ -213,7 +178,6 @@ export function deletePersonOp(
       }
       baselinePerson = ctx.repo.getPerson(person.id) ?? person;
       attachmentBaseline = ctx.repo.listAttachmentsFor('person', person.id);
-      baselineAssociations = ctx.repo.listAssociationsFor(person.id);
       baselineParticipants = ctx.repo.listParticipantsForPerson(person.id);
       baselineNestedAttachments = nestedAttachments
         .filter((nested) => attachmentTargetExists(ctx, nested.targetType, nested.targetId))

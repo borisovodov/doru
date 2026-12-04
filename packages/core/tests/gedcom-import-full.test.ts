@@ -176,11 +176,8 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(notes).toContain('inline note about Ivan');
       expect(notes).toContain('shared note text');
 
-      // Associations and tasks.
+      // Tasks.
       const maria = persons.find((person) => person.names[0]?.given === 'Maria')!;
-      expect(repo.listAssociationsFor(ivan.id)).toEqual([
-        expect.objectContaining({ otherPersonId: maria.id, relationship: 'godfather' }),
-      ]);
       expect(repo.listTasksFor('person', ivan.id)).toEqual([expect.objectContaining({ text: 'check the archive' })]);
 
       // Family with link details and a marriage fact with partner ages.

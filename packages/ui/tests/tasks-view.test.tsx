@@ -22,7 +22,6 @@ const collections = {
   citations: [],
   media: [],
   addresses: [],
-  associations: [],
 };
 
 describe('TasksView', () => {

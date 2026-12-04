@@ -1,7 +1,7 @@
-import type { AssociationRecord, AttachmentsSnapshot, TaskRecord, TaskTargetLink } from '../model/types';
+import type { AttachmentsSnapshot, TaskRecord, TaskTargetLink } from '../model/types';
 import { emptyAttachments } from '../model/types';
 import type { Op } from './op';
-import { attachmentsMatch, restoreAlias, restoreAssociation, restoreTask, sameRecord } from './restore';
+import { attachmentsMatch, restoreAlias, restoreTask, sameRecord } from './restore';
 
 function op(
   id: string,
@@ -22,78 +22,6 @@ function op(
     apply,
     inverse,
   };
-}
-
-export function addAssociationOp(association: AssociationRecord): Op {
-  return {
-    ...op(
-      crypto.randomUUID(),
-      'association.add',
-      (ctx) => ctx.repo.insertAssociation(association),
-      (ctx) => ctx.repo.deleteAssociation(association.id),
-      { targetType: 'association', targetId: association.id, kind: 'created' },
-    ),
-    dependsOn: [association.personId, association.familyId, association.otherPersonId].filter(
-      (id): id is string => id !== undefined,
-    ),
-  };
-}
-
-export function updateAssociationOp(before: AssociationRecord, after: AssociationRecord): Op {
-  return op(
-    crypto.randomUUID(),
-    'association.update',
-    (ctx) => ctx.repo.updateAssociation(after),
-    (ctx) => ctx.repo.updateAssociation(before),
-    { targetType: 'association', targetId: before.id, kind: 'changed' },
-    (ctx) => {
-      const current = ctx.repo.listAssociations().find((entry) => entry.id === before.id);
-      if (current === undefined || !sameRecord(current, before)) {
-        return false;
-      }
-      if (ctx.repo.getPerson(after.otherPersonId) === undefined) {
-        return false;
-      }
-      if (
-        (after.personId !== undefined && ctx.repo.getPerson(after.personId) === undefined) ||
-        (after.familyId !== undefined && ctx.repo.getFamily(after.familyId) === undefined)
-      ) {
-        return false;
-      }
-      return true;
-    },
-  );
-}
-
-export function deleteAssociationOp(
-  association: AssociationRecord,
-  attachments: AttachmentsSnapshot = emptyAttachments(),
-): Op {
-  return op(
-    crypto.randomUUID(),
-    'association.delete',
-    (ctx) => ctx.repo.deleteAssociation(association.id),
-    (ctx) => {
-      if (restoreAssociation(ctx, association)) {
-        ctx.repo.restoreAttachments(attachments);
-      }
-    },
-    { targetType: 'association', targetId: association.id, kind: 'changed' },
-    (ctx) => {
-      const current =
-        association.personId !== undefined
-          ? ctx.repo.listAssociationsFor(association.personId).find((entry) => entry.id === association.id)
-          : association.familyId !== undefined
-            ? ctx.repo.listAssociationsForFamily(association.familyId).find((entry) => entry.id === association.id)
-            : undefined;
-      return (
-        current !== undefined &&
-        sameRecord(current, association) &&
-        attachmentsMatch(ctx, 'association', association.id, attachments)
-      );
-    },
-    [attachments],
-  );
 }
 
 export function addAliasOp(id: string, personId: string, aliasId: string): Op {

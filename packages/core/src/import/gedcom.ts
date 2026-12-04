@@ -47,7 +47,6 @@ import {
 } from '../model/types';
 import { detectParentCycles } from '../validate/validator';
 import type {
-  AssociationRecord,
   CitationRecord,
   ContactRecord,
   DateComponent,
@@ -694,8 +693,8 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   for (const structure of record.todos ?? []) {
     importGedcomTodoStructure(structure, 'person', id, ctx);
   }
-  // Associations and aliases need the other persons — deferred
-  // to importPersonRelations, resolved after every person and family exists.
+  // Aliases need the other persons — deferred to importPersonRelations,
+  // resolved after every person and family exists.
 }
 
 interface EventFamilyRef {
@@ -1192,35 +1191,6 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
   for (const structure of record.todos ?? []) {
     importGedcomTodoStructure(structure, 'family', id, ctx);
   }
-  for (const association of record.associations ?? []) {
-    const otherPersonId = ctx.personIds.get(association.individual);
-    if (otherPersonId === undefined) {
-      continue;
-    }
-    const associationId = crypto.randomUUID();
-    ctx.repo.insertAssociation({
-      id: associationId,
-      familyId: id,
-      otherPersonId,
-      role: association.role?.payload,
-      relationship: association.relationship,
-      phrase: association.phrase,
-      primary: association.primary,
-      specificType: association.specificType,
-      confidence: association.confidence,
-      period:
-        dateStructureHasEpoch(association.period?.start) || dateStructureHasEpoch(association.period?.end)
-          ? undefined
-          : mergeDateBounds(
-              mapDate(association.period?.start),
-              mapDate(association.period?.end),
-              'period',
-              calendarHintOfStructures(association.period?.start, association.period?.end),
-            ),
-    });
-    importCitations(association.citations, 'association', associationId, ctx);
-    importNotes(association.notes, 'association', associationId, ctx);
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1271,36 +1241,6 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
         childLinks: [...(family.childLinks ?? []), link],
       });
       importNotes(details.notes, 'family_child', link.id, ctx);
-    }
-    for (const association of record.associations ?? []) {
-      const otherId = association.individual === '@VOID@' ? undefined : ctx.personIds.get(association.individual);
-      if (otherId === undefined) {
-        continue;
-      }
-      const mapped: AssociationRecord = {
-        id: crypto.randomUUID(),
-        personId,
-        otherPersonId: otherId,
-        role: association.role?.payload,
-        // 5.5.1 RELA lands in the 7.0 parser as a free-form ROLE phrase.
-        relationship: association.relationship ?? association.role?.phrase,
-        phrase: association.phrase,
-        primary: association.primary,
-        specificType: association.specificType,
-        confidence: association.confidence,
-        period:
-          dateStructureHasEpoch(association.period?.start) || dateStructureHasEpoch(association.period?.end)
-            ? undefined
-            : mergeDateBounds(
-                mapDate(association.period?.start),
-                mapDate(association.period?.end),
-                'period',
-                calendarHintOfStructures(association.period?.start, association.period?.end),
-              ),
-      };
-      ctx.repo.insertAssociation(mapped);
-      importCitations(association.citations, 'association', mapped.id, ctx);
-      importNotes(association.notes, 'association', mapped.id, ctx);
     }
     for (const alias of record.aliases ?? []) {
       const aliasId = ctx.personIds.get(alias.individual);

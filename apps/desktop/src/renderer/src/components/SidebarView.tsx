@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import type {
   AddressRecord,
-  AssociationRecord,
   CitationRecord,
   FactRecord,
   FamilyRecord,
@@ -45,7 +44,6 @@ export function SidebarView({
   repositories,
   addresses,
   tasks,
-  associations,
   targetPhotos,
   onOpenPerson,
   onOpenMedia,
@@ -79,7 +77,6 @@ export function SidebarView({
   repositories: RepositoryRecord[];
   addresses: AddressRecord[];
   tasks: TaskRecord[];
-  associations: AssociationRecord[];
   /** Primary media URLs grouped by target type. */
   targetPhotos: TargetPhotos;
   onOpenPerson: (personId: string) => void;
@@ -225,7 +222,6 @@ export function SidebarView({
             citations={citations}
             media={media}
             addresses={addresses}
-            associations={associations}
             onOpenTask={onOpenTask}
             selectedId={selectedId('task')}
           />

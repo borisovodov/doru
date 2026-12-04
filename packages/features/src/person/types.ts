@@ -2,7 +2,6 @@ import type { MediaWithPath } from '@doru/ui/domain';
 import type { AttachmentApi } from '../attachments/useAttachments';
 import type {
   AddressRecord,
-  AssociationRecord,
   CitationDetails,
   CitationRecord,
   ContactRecord,
@@ -79,10 +78,6 @@ export interface PersonEditorApi extends AttachmentsApi {
   addFamily(family: FamilyRecord): Promise<void>;
   updateFamily(before: FamilyRecord, after: FamilyRecord): Promise<void>;
   deleteFamily(family: FamilyRecord): Promise<void>;
-  getAssociations(personId: string): Promise<AssociationRecord[]>;
-  addAssociation(association: AssociationRecord): Promise<void>;
-  updateAssociation(before: AssociationRecord, after: AssociationRecord): Promise<void>;
-  deleteAssociation(association: AssociationRecord): Promise<void>;
   /** Opens the source tab of the app (host-level navigation). */
   openSource?: ((sourceId: string) => void) | undefined;
   getFacts(personId?: string, familyId?: string): Promise<FactRecord[]>;
@@ -137,10 +132,6 @@ export interface TaskEditorApi extends AttachmentsApi {}
 
 /** The service surface the family tab needs from its host application. */
 export interface FamilyEditorApi extends AttachmentsApi {
-  getAssociationsForFamily(familyId: string): Promise<AssociationRecord[]>;
-  addAssociation(association: AssociationRecord): Promise<void>;
-  updateAssociation(before: AssociationRecord, after: AssociationRecord): Promise<void>;
-  deleteAssociation(association: AssociationRecord): Promise<void>;
   getFacts(personId?: string, familyId?: string): Promise<FactRecord[]>;
   addFact(fact: FactRecord): Promise<void>;
   updateFact(before: FactRecord, after: FactRecord): Promise<void>;

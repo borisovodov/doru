@@ -233,7 +233,7 @@ deliberately.
 
 A date is a value row in `date`, not a child row with a polymorphic owner.
 Each owner row has one column per date slot (`fact.date_id`,
-`association.period_date_id`, …) pointing at the value with
+`source.publication_date_id`, …) pointing at the value with
 `ON DELETE RESTRICT`. The column name is the role; there is no
 `owner_type`/`role` vocabulary.
 
@@ -497,9 +497,7 @@ history feature.
 
 `family_witness` preserves the vendor `_WITN` and `_GODT` family witnesses
 verbatim as text. They are names, not person pointers, and are deliberately
-not an attachment target: notes, sources, tasks and media belong on a
-standard GEDCOM `ASSO` association row (`association`), which points at a
-person and carries a role. Giving the free-text rows stable ids and
+not an attachment target: giving the free-text rows stable ids and
 attachment panels would make them look like first-class entities that Dóru
 does not model.
 

@@ -1,6 +1,5 @@
 import type {
   AddressRecord,
-  AssociationRecord,
   CitationRecord,
   FactRecord,
   FamilyRecord,
@@ -33,7 +32,6 @@ export interface TaskTargetData {
   citations: CitationRecord[];
   media: MediaRecord[];
   addresses: AddressRecord[];
-  associations: AssociationRecord[];
   tasks: TaskRecord[];
 }
 
@@ -158,26 +156,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
           label: [formatAddress(address), line.value].filter((part) => part !== '').join(' · '),
         })),
       );
-    case 'association':
-      return data.associations.map((association) => {
-        const family = association.familyId !== undefined ? familyById.get(association.familyId) : undefined;
-        const owner =
-          association.personId !== undefined
-            ? displayName(personById.get(association.personId))
-            : family !== undefined
-              ? familyLabel(family, personById)
-              : (association.familyId ?? '');
-        return {
-          id: association.id,
-          label: [
-            `${owner} ↔ ${displayName(personById.get(association.otherPersonId))}`,
-            association.role ?? '',
-            association.relationship ?? '',
-          ]
-            .filter((part) => part !== '')
-            .join(' · '),
-        };
-      });
     case 'task':
       return data.tasks.map((task) => ({ id: task.id, label: truncate(task.text) }));
     default:
@@ -266,13 +244,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
     case 'address_line': {
       const address = data.addresses.find((entry) => entry.lines.some((line) => line.id === target.targetId));
       return address === undefined ? undefined : resolveTargetRecord(ref('address', address.id), data);
-    }
-    case 'association': {
-      const association = data.associations.find((entry) => entry.id === target.targetId);
-      if (association?.personId !== undefined) {
-        return ref('person', association.personId);
-      }
-      return association?.familyId !== undefined ? ref('family', association.familyId) : undefined;
     }
     case 'citation': {
       const citation = data.citations.find((entry) => entry.id === target.targetId);

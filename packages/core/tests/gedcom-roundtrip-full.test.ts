@@ -102,7 +102,6 @@ describe('buildGedcomDataset kitchen sink', () => {
         ]);
         expect(target.repo.listRepositories()).toHaveLength(1);
         expect(target.repo.listNotes()).toHaveLength(2);
-        expect(target.repo.listAssociations().length).toBeGreaterThan(0);
       } finally {
         cleanupRepo(target);
       }

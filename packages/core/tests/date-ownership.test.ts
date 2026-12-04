@@ -27,7 +27,6 @@ function expectNoOrphanDates(fixture: RepoFixture): void {
          UNION ALL SELECT date_id FROM place_postal_code WHERE date_id IS NOT NULL
          UNION ALL SELECT publication_date_id FROM source WHERE publication_date_id IS NOT NULL
          UNION ALL SELECT date_id FROM media WHERE date_id IS NOT NULL
-         UNION ALL SELECT period_date_id FROM association WHERE period_date_id IS NOT NULL
        )`,
     )
     .all() as unknown as Array<{ id: string }>;
@@ -46,7 +45,6 @@ function expectNoOrphanDates(fixture: RepoFixture): void {
          UNION ALL SELECT date_id FROM place_postal_code WHERE date_id IS NOT NULL
          UNION ALL SELECT publication_date_id FROM source WHERE publication_date_id IS NOT NULL
          UNION ALL SELECT date_id FROM media WHERE date_id IS NOT NULL
-         UNION ALL SELECT period_date_id FROM association WHERE period_date_id IS NOT NULL
        ) GROUP BY date_id HAVING n > 1`,
     )
     .all() as unknown as Array<{ date_id: string; n: number }>;
@@ -161,7 +159,6 @@ describe('date ownership', () => {
     const fixture = makeRepo();
     try {
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'M', facts: [] });
-      fixture.repo.insertPerson({ id: 'P2', names: [], sex: 'F', facts: [] });
       fixture.repo.insertPlace({ id: 'PL2', names: [] });
       fixture.repo.insertPlace({
         id: 'PL1',
@@ -169,21 +166,14 @@ describe('date ownership', () => {
         hierarchy: [{ id: 'H1', parentId: 'PL2', date: exact(1901) }],
         postalCodes: [{ id: 'PC1', code: '101000', date: exact(1902) }],
       });
-      fixture.repo.insertAssociation({
-        id: 'AS1',
-        personId: 'P1',
-        otherPersonId: 'P2',
-        period: { kind: 'range', component: { year: 1907 }, end: { year: 1908 } },
-      });
       fixture.repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', date: exact(1909) });
       fixture.repo.insertSource({
         id: 'S1',
         publicationDate: exact(1910),
       });
-      expect(dateCount(fixture)).toBe(6);
+      expect(dateCount(fixture)).toBe(5);
       expectNoOrphanDates(fixture);
 
-      fixture.repo.deleteAssociation('AS1');
       fixture.repo.deleteMedia('M1');
       fixture.repo.deleteSource('S1');
       fixture.repo.deletePlace('PL1');
@@ -252,19 +242,12 @@ describe('date ownership', () => {
     const fixture = makeRepo();
     try {
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'M', facts: [] });
-      fixture.repo.insertPerson({ id: 'P2', names: [], sex: 'F', facts: [] });
       fixture.repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', date: exact(1903) });
       fixture.repo.insertSource({
         id: 'S1',
         publicationDate: exact(1904),
       });
-      fixture.repo.insertAssociation({
-        id: 'AS1',
-        personId: 'P1',
-        otherPersonId: 'P2',
-        period: exact(1907),
-      });
-      expect(dateCount(fixture)).toBe(3);
+      expect(dateCount(fixture)).toBe(2);
 
       const media = fixture.repo.getMedia('M1')!;
       delete media.date;
@@ -272,9 +255,6 @@ describe('date ownership', () => {
       const source = fixture.repo.getSource('S1')!;
       delete source.publicationDate;
       fixture.repo.updateSource(source);
-      const association = fixture.repo.listAssociations().find((entry) => entry.id === 'AS1')!;
-      delete association.period;
-      fixture.repo.updateAssociation(association);
       expect(dateCount(fixture)).toBe(0);
       expectNoOrphanDates(fixture);
     } finally {

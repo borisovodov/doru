@@ -7,14 +7,6 @@ import { cleanupRepo, makeRepo } from './helpers';
 
 const exact = (year: number): DateValue => ({ kind: 'exact', component: { year } });
 
-function parseDataset(text: string) {
-  const result = parse(new TextEncoder().encode(text));
-  if (!result.ok || result.value.kind !== 'dataset') {
-    throw new Error('fixture failed to parse');
-  }
-  return result.value.dataset;
-}
-
 describe('mergeDateBounds / splitDateBounds', () => {
   it('folds two bounds into one range', () => {
     expect(mergeDateBounds(exact(1900), exact(1910), 'range')).toEqual({
@@ -213,44 +205,6 @@ describe('GEDCOM date-slot folding', () => {
     }
   });
 
-  it('keeps a start-only association period open-ended on export', () => {
-    const fixture = makeRepo();
-    try {
-      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      fixture.repo.insertPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
-      fixture.repo.insertAssociation({
-        id: 'A1',
-        personId: 'P1',
-        otherPersonId: 'P2',
-        role: 'witness',
-        relationship: 'friend',
-        period: { kind: 'period', component: { year: 1900 } },
-      });
-
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
-      expect(serialized.ok).toBe(true);
-      if (!serialized.ok) {
-        return;
-      }
-      expect(serialized.value).toContain('3 _START FROM 1900');
-      expect(serialized.value).not.toContain('3 _END');
-
-      const target = makeRepo();
-      try {
-        importGedcomDataset(parseDataset(serialized.value), target.repo);
-        expect(target.repo.listAssociations()[0]?.period).toMatchObject({
-          kind: 'period',
-          component: { year: 1900 },
-        });
-        expect(target.repo.listAssociations()[0]?.period?.end).toBeUndefined();
-      } finally {
-        cleanupRepo(target);
-      }
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('keeps the dated bound of a period whose other bound has no year', () => {
     const fixture = makeRepo();
     try {
@@ -287,7 +241,7 @@ describe('GEDCOM date-slot folding', () => {
     }
   });
 
-  it('imports _DATE2 as a range and _PERIOD as a period', () => {
+  it('imports _DATE2 as a range and ignores association periods', () => {
     const fixture = makeRepo();
     try {
       const parsed = parse(new TextEncoder().encode(GEDCOM));
@@ -302,12 +256,6 @@ describe('GEDCOM date-slot folding', () => {
         component: { year: 1900 },
         end: { year: 1910 },
       });
-      expect(fixture.repo.listAssociations().find((entry) => entry.personId === person?.id)?.period).toMatchObject({
-        kind: 'period',
-        component: { year: 1920 },
-        end: { year: 1930 },
-      });
-
       const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
@@ -315,8 +263,8 @@ describe('GEDCOM date-slot folding', () => {
       }
       expect(serialized.value).not.toContain('_DATE2');
       expect(serialized.value).toMatch(/2 DATE (BET 1900 AND 1910|FROM 1900 TO 1910)/);
-      expect(serialized.value).toContain('3 _START 1920');
-      expect(serialized.value).toContain('3 _END 1930');
+      expect(serialized.value).not.toContain('_START 1920');
+      expect(serialized.value).not.toContain('_END 1930');
     } finally {
       cleanupRepo(fixture);
     }

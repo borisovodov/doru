@@ -72,7 +72,7 @@ record, and deleting one related record leaves the task in place. Use
 **Attach an existing task** to reuse a shared task instead of creating a new
 one.
 
-Titles, addresses, associations and family partner/child links have the same
+Titles, addresses and family partner/child links have the same
 Notes, Sources and Tasks sections as the main entity
 tabs. Contacts belong to the person, fact or repository they describe, not to an
 address. Tasks keep Notes and Media, but have no Sources, Contacts or Tasks

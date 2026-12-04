@@ -116,10 +116,6 @@ test('attachments, addresses and task fields round-trip through the desktop IPC'
       if (personTasks.length !== 1 || personTasks[0]?.id !== 'AT2') {
         throw new Error('per-target task query missing');
       }
-      const associations = await window.doru.getAllAssociations(project);
-      if (!Array.isArray(associations)) {
-        throw new Error('association query missing');
-      }
     },
     { project },
   );

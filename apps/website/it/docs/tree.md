@@ -1,5 +1,5 @@
 ---
-source-hash: 7803a4ed6043
+source-hash: 33cbf2e0dd98
 ---
 
 # Lavorare con l'albero
@@ -63,7 +63,7 @@ Ogni persona, evento e archivio ha un indirizzo privato. Modificalo nella sezion
 
 Le attività hanno una data di creazione e una data di promemoria. Chiudere un'attività cambia solo il suo stato; non viene salvata una data di completamento separata. La maggior parte degli editor ha una sezione **Attività**: aggiungi un'attività lì e viene collegata automaticamente a quel record. Fa eccezione l'editor delle attività: la scheda di un'attività conserva Note e Media, e un collegamento multimediale non è una destinazione per le attività. Eventi e nomi hanno la propria sezione Attività nel loro pannello degli allegati. Una citazione ha solo Note, quindi allega le attività relative alle prove alla sua fonte. **Collegato a** collega un'attività a uno o più record dell'albero — una persona, famiglia, evento, nome, fonte, media, luogo, archivio, indirizzo o opera, ma non un'altra attività, una citazione o un collegamento multimediale; lascialo vuoto per un'attività indipendente. Un'attività è condivisa: modificarla ovunque aggiorna lo stesso record e l'eliminazione di un record collegato lascia l'attività al suo posto. Usa **Allega un'attività esistente** per riutilizzare un'attività condivisa invece di crearne una nuova.
 
-Opere, indirizzi, associazioni e collegamenti partner/figlio delle famiglie hanno le stesse sezioni Note, Fonti e Attività delle schede delle entità principali. I contatti appartengono alla persona, all'evento o all'archivio che descrivono, non a un indirizzo. Le attività mantengono Note e Media, ma non hanno Fonti, Contatti o Attività. Un collegamento multimediale non è una destinazione di allegati.
+Opere, indirizzi e collegamenti partner/figlio delle famiglie hanno le stesse sezioni Note, Fonti e Attività delle schede delle entità principali. I contatti appartengono alla persona, all'evento o all'archivio che descrivono, non a un indirizzo. Le attività mantengono Note e Media, ma non hanno Fonti, Contatti o Attività. Un collegamento multimediale non è una destinazione di allegati.
 
 ## Media
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AssociationRecord, TaskRecord } from '../src/model/types';
+import type { TaskRecord } from '../src/model/types';
 import { OpQueue } from '../src/ops/op';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
@@ -14,14 +14,6 @@ function makeService() {
   return { fixture, service };
 }
 
-const association = (overrides: Partial<AssociationRecord> = {}): AssociationRecord => ({
-  id: 'A1',
-  personId: 'P1',
-  otherPersonId: 'P2',
-  role: 'witness',
-  ...overrides,
-});
-
 const task = (overrides: Partial<TaskRecord> = {}): TaskRecord => ({
   id: 'T1',
   text: 'Order the birth record',
@@ -33,30 +25,6 @@ const task = (overrides: Partial<TaskRecord> = {}): TaskRecord => ({
 });
 
 describe('TreeService research layer', () => {
-  it('adds, updates, deletes and restores an association', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addAssociation(association());
-      expect(fixture.repo.listAssociations()).toEqual([association()]);
-      expect(fixture.repo.listAssociationsFor('P1')).toEqual([association()]);
-      expect(fixture.repo.listAssociationsFor('P9')).toEqual([]);
-
-      const after = association({ role: 'godparent', phrase: 'sponsored' });
-      service.updateAssociation(association(), after);
-      expect(fixture.repo.listAssociations()).toEqual([after]);
-
-      service.deleteAssociation(after);
-      expect(fixture.repo.listAssociations()).toEqual([]);
-
-      service.undo();
-      expect(fixture.repo.listAssociations()).toEqual([after]);
-      service.undo();
-      expect(fixture.repo.listAssociations()).toEqual([association()]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('links and unlinks an alias', () => {
     const { fixture, service } = makeService();
     try {

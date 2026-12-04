@@ -185,8 +185,7 @@ describe('importGedcomDataset edge coverage', () => {
       // Name phonetic/romanized variants survive.
       expect(ivan.names[0]?.variants?.map((variant) => variant.kind)).toEqual(['phonetic', 'romanized']);
 
-      // Associations (the @VOID@ one is skipped) and aliases.
-      expect(repo.listAssociationsFor(ivan.id)).toHaveLength(1);
+      // Associations are dropped; aliases survive.
       expect(repo.listAliasesFor(ivan.id)).toHaveLength(1);
 
       // Free-standing task with fields. The parser keeps `_UID`, but the tree
