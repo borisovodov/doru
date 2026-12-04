@@ -38,14 +38,16 @@ function apiStub(overrides: Partial<RegistriesEditorApi> = {}): RegistriesEditor
 }
 
 describe('RepositoryTab', () => {
-  it('offers no source citations on a repository', () => {
+  it('offers no source citations and skips the citation read', async () => {
+    const getNotes = vi.fn(async () => []);
+    const getCitations = vi.fn(async () => []);
     renderUi(
       <TargetDirectoryProvider data={targetData}>
         <RepositoryTab
           entityId="R1"
           repositories={[{ id: 'R1', name: 'State Archive' }]}
           addresses={[]}
-          api={apiStub()}
+          api={apiStub({ getNotes, getCitations })}
           sources={[{ id: 'S1', title: 'Book' }]}
           onOpenSource={vi.fn()}
           onClose={vi.fn()}
@@ -54,6 +56,8 @@ describe('RepositoryTab', () => {
       </TargetDirectoryProvider>,
     );
 
+    await waitFor(() => expect(getNotes).toHaveBeenCalled());
+    expect(getCitations).not.toHaveBeenCalled();
     expect(
       screen.queryByRole('region', { name: nls.t('features.tree.sources.citationsTitle') }),
     ).not.toBeInTheDocument();

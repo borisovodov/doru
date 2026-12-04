@@ -156,9 +156,10 @@ those sets; there is no global runtime target list and no second UI list.
 
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
 a task card keeps Notes and Media only, a citation card keeps Notes only
-(media and tasks attach to the source), a repository card keeps Notes and
-Contacts only (sources point at it through `SOUR.REPO`), and a media link
-carries no attachments at all. Vendor `_SUBM` links from GEDCOM records are
+(media and tasks attach to the source), a repository card keeps only Notes and
+Contacts as attachment sections (its address and related-sources picker
+remain; sources point at it through `SOUR.REPO`), and a media link carries no
+attachments at all. Vendor `_SUBM` links from GEDCOM records are
 dropped on import and are not offered by the UI.
 `TreeService` rejects every
 disallowed pair with one shared guard, so agents and IPC callers follow the

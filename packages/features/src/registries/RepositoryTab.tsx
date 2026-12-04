@@ -107,7 +107,11 @@ function RepositoryTabBody({
   );
   const addressText = addressBefore !== undefined ? addressLabel(addressBefore) : '';
   const targetId = (lastSaved ?? record)?.id;
-  const { notes: repositoryNotes, contacts, refresh: refreshAttachments } = useAttachments('repository', targetId, api);
+  const {
+    notes: repositoryNotes,
+    contacts,
+    refresh: refreshAttachments,
+  } = useAttachments('repository', targetId, api, { includeCitations: false });
 
   const [saveError, setSaveError] = useState(false);
   const [linkError, setLinkError] = useState(false);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parse, type IndividualRecord } from '@doru/gedcom';
+import { parse, serializeGedcom70, type IndividualRecord } from '@doru/gedcom';
+import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
 import { OpQueue } from '../src/ops/op';
 import { TreeService } from '../src/service/tree';
@@ -777,6 +778,13 @@ describe('importGedcomDataset', () => {
       const citations = repo.listCitationRecordsFor('fact', birth.id);
       expect(citations).toHaveLength(2);
       expect(citations.map((citation) => citation.quality)).toEqual([undefined, undefined]);
+
+      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value.split('\n').filter((line) => /^\d+ QUAY /.test(line))).toEqual([]);
     } finally {
       cleanupRepo(fixture);
     }
