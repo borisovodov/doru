@@ -12,7 +12,6 @@ import type {
 } from '@doru/core';
 import { ListTodo } from 'lucide-react';
 import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/core/model';
-import { formatTimestamp } from '../format/format';
 import { Chip } from '../../atoms/display/Chip';
 import { cx } from '../../lib/cx';
 import { EntityRow } from '../../patterns/entity-row/EntityRow';
@@ -95,7 +94,6 @@ export function TasksView({
                   meta={
                     <span className={styles['taskRowMeta']}>
                       <Chip variant="neutral">{priorityLabel(task.priority)}</Chip>
-                      {task.remindAt !== undefined && <Chip variant="neutral">{formatTimestamp(task.remindAt)}</Chip>}
                     </span>
                   }
                   onClick={() => onOpenTask(task.id)}

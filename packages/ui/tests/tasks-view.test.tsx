@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
+import { formatTimestamp } from '../src/domain/format/format';
 import { TasksView } from '../src/domain/task/TasksView';
 import { renderUi } from '../../../test/ui/harness';
 
@@ -37,5 +38,13 @@ describe('TasksView', () => {
     expect(screen.getByRole('button', { name: /Find the parish register/ })).toBeInTheDocument();
     expect(screen.getByText('Ivan Petrov')).toBeInTheDocument();
     expect(container.querySelector('img')?.getAttribute('src')).toBe('doru-media://local/?path=%2Fmedia%2Ftask.jpg');
+  });
+
+  it('shows only the priority label, not the reminder date', () => {
+    const remindAt = new Date(2026, 10, 22, 18, 30).getTime();
+    renderUi(<TasksView {...collections} tasks={[{ ...task, remindAt }]} onOpenTask={vi.fn()} />);
+
+    expect(screen.getByText('High')).toBeInTheDocument();
+    expect(screen.queryByText(formatTimestamp(remindAt))).not.toBeInTheDocument();
   });
 });
