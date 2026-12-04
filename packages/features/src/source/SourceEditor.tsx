@@ -1,10 +1,11 @@
 import { InlineError, useAutoFocusSelect } from '@doru/ui';
 import { useState, type ReactNode } from 'react';
 import { Input } from '@doru/ui';
-import { Select, Textarea } from '@doru/ui';
+import { Textarea } from '@doru/ui';
 import { SectionCard } from '@doru/ui';
 import { Field, FieldGrid } from '@doru/ui';
-import { BookOpenText } from 'lucide-react';
+import { AttachExisting, AttachmentRow, IconButton, RowList } from '@doru/ui';
+import { BookOpenText, Unlink } from 'lucide-react';
 import type { RepositoryRecord } from '@doru/core';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
@@ -25,6 +26,7 @@ export function SourceEditor({
   onChange,
   repositories,
   onAddRepository,
+  onOpenRepository,
   onSave,
   onCancel,
   notice,
@@ -35,6 +37,8 @@ export function SourceEditor({
   onChange: (draft: SourceDraft) => void;
   repositories: RepositoryRecord[];
   onAddRepository: (repository: RepositoryRecord) => Promise<void>;
+  /** Opens the linked repository tab when the host wires it. */
+  onOpenRepository?: ((repositoryId: string) => void) | undefined;
   onSave: () => void;
   onCancel?: (() => void) | undefined;
   /** Inline notice rendered under the header (autosave failure). */
@@ -46,6 +50,7 @@ export function SourceEditor({
   const subtitle = [draft.author.trim(), draft.publication.trim()].filter((part) => part !== '').join(' · ');
   const displayTitle =
     draft.title.trim() !== '' ? draft.title.trim() : isNew ? nls.t('features.tree.source.newSource') : '—';
+  const selectedRepository = repositories.find((repository) => repository.id === draft.repositoryId);
 
   return (
     <>
@@ -114,23 +119,49 @@ export function SourceEditor({
       </SectionCard>
 
       <SectionCard title={nls.t('features.tree.source.repository')}>
-        {repositories.length > 0 ? (
-          <Select
-            aria-label={nls.t('features.tree.source.repository')}
-            value={draft.repositoryId}
-            onChange={(event) => set({ repositoryId: event.target.value })}
-          >
-            <option value="">{nls.t('features.tree.source.repository.none')}</option>
-            {repositories.map((repository) => (
-              <option key={repository.id} value={repository.id}>
-                {repository.name}
-              </option>
-            ))}
-          </Select>
-        ) : null}
-        <div className="source-actions">
-          <NewRepositoryInput onAddRepository={onAddRepository} />
-        </div>
+        {selectedRepository !== undefined ? (
+          <RowList>
+            <AttachmentRow
+              value={
+                onOpenRepository === undefined ? (
+                  selectedRepository.name || '—'
+                ) : (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="source-repository-link"
+                    aria-label={nls.t('features.tree.source.repository.open', selectedRepository.name || '—')}
+                    onClick={() => onOpenRepository(selectedRepository.id)}
+                  >
+                    {selectedRepository.name || '—'}
+                  </Button>
+                )
+              }
+              actions={
+                <IconButton
+                  size="sm"
+                  label={nls.t('features.tree.source.repository.unlink')}
+                  icon={<Unlink size={13} aria-hidden="true" />}
+                  onClick={() => set({ repositoryId: '' })}
+                />
+              }
+            />
+          </RowList>
+        ) : (
+          <>
+            <div className="source-actions">
+              <NewRepositoryInput onAddRepository={onAddRepository} />
+            </div>
+            <AttachExisting
+              label={nls.t('features.tree.source.repository.attachExisting')}
+              actionLabel={nls.t('features.tree.source.repository.attach')}
+              options={repositories.map((repository) => ({ id: repository.id, label: repository.name }))}
+              onAttach={async (repositoryId) => {
+                set({ repositoryId });
+              }}
+            />
+          </>
+        )}
       </SectionCard>
     </>
   );
@@ -156,7 +187,7 @@ function NewRepositoryInput({ onAddRepository }: { onAddRepository: (repository:
   return (
     <div className="source-sub-row new-repository">
       <Input
-        placeholder={nls.t('features.tree.source.repository.new')}
+        placeholder={nls.t('features.tree.repository.newRepository')}
         value={name}
         onChange={(event) => {
           setFailed(false);
@@ -164,7 +195,7 @@ function NewRepositoryInput({ onAddRepository }: { onAddRepository: (repository:
         }}
       />
       <Button variant="secondary" onClick={() => void create()}>
-        {nls.t('features.tree.source.repository.create')}
+        {nls.t('features.tree.repository.add')}
       </Button>
       {failed ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
     </div>

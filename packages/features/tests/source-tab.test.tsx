@@ -509,15 +509,83 @@ describe('SourceTab', () => {
       />,
     );
 
-    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tree.source.repository.new')), {
+    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tree.repository.newRepository')), {
       target: { value: 'Archive' },
     });
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.source.repository.create') }));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.repository.add') }));
 
     await waitFor(() => expect(addRepository).toHaveBeenCalledTimes(1));
     const created = addRepository.mock.calls[0]?.[0];
     await waitFor(() => expect(updateSource).toHaveBeenCalledTimes(1));
     expect(updateSource.mock.calls[0]?.[1]).toMatchObject({ id: 'S1', repositoryId: created?.id });
+  });
+
+  it('saves an attached existing repository without waiting for a blur', async () => {
+    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => undefined);
+    const api = stubApi<SourceEditorApi>({
+      getRepositories: async () => [{ id: 'R1', name: 'Archive' }],
+      updateSource,
+      getNotes: async () => [],
+      getCitations: async () => [],
+      getContacts: async () => [],
+      getTasksFor: async () => [],
+      getAllTasks: async () => [],
+    });
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
+    renderUi(
+      <SourceTab
+        entityId="S1"
+        sources={[{ id: 'S1', title: 'Book' }]}
+        api={api}
+        citations={[]}
+        media={[]}
+        mediaApi={mediaApi}
+        onOpenMedia={vi.fn()}
+        onClose={vi.fn()}
+        onCreated={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(
+      await screen.findByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }),
+      { target: { value: 'R1' } },
+    );
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.source.repository.attach') }));
+
+    await waitFor(() => expect(updateSource).toHaveBeenCalledTimes(1));
+    expect(updateSource.mock.calls[0]?.[1]).toMatchObject({ id: 'S1', repositoryId: 'R1' });
+  });
+
+  it('opens the linked repository from the source section', async () => {
+    const onOpenRepository = vi.fn();
+    const api = stubApi<SourceEditorApi>({
+      getRepositories: async () => [{ id: 'R1', name: 'Archive' }],
+      getNotes: async () => [],
+      getCitations: async () => [],
+      getContacts: async () => [],
+      getTasksFor: async () => [],
+      getAllTasks: async () => [],
+    });
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
+    renderUi(
+      <SourceTab
+        entityId="S1"
+        sources={[{ id: 'S1', title: 'Book', repositoryId: 'R1' }]}
+        api={api}
+        citations={[]}
+        media={[]}
+        mediaApi={mediaApi}
+        onOpenMedia={vi.fn()}
+        onOpenRepository={onOpenRepository}
+        onClose={vi.fn()}
+        onCreated={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: nls.t('features.tree.source.repository.open', 'Archive') }),
+    );
+    expect(onOpenRepository).toHaveBeenCalledWith('R1');
   });
 
   it('shows a missing-source message for an unknown id', () => {

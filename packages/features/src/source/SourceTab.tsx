@@ -36,6 +36,7 @@ export function SourceTab({
   media,
   mediaApi,
   onOpenMedia,
+  onOpenRepository,
   onClose,
   onCreated,
 }: {
@@ -45,6 +46,7 @@ export function SourceTab({
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
+  onOpenRepository?: ((repositoryId: string) => void) | undefined;
   citations: CitationRecord[];
   onClose: () => void;
   onCreated: (realId: string) => void;
@@ -64,6 +66,7 @@ export function SourceTab({
       media={media}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
+      onOpenRepository={onOpenRepository}
       onClose={onClose}
       onCreated={onCreated}
     />
@@ -77,6 +80,7 @@ function SourceTabBody({
   media,
   mediaApi,
   onOpenMedia,
+  onOpenRepository,
   citations,
   onClose,
   onCreated,
@@ -88,6 +92,7 @@ function SourceTabBody({
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
+  onOpenRepository?: ((repositoryId: string) => void) | undefined;
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -345,7 +350,13 @@ function SourceTabBody({
         }
         onChange={(next) => {
           setSaveError(false);
+          const repositoryChanged = next.repositoryId !== draftRef.current.repositoryId;
           setDraft(next);
+          if (repositoryChanged) {
+            // Attach and unlink replace the focused control with the linked
+            // row (or back), so there is no blur to save the link.
+            autoSave.saveSoon();
+          }
         }}
         repositories={repositories}
         onAddRepository={async (repository) => {
@@ -354,6 +365,7 @@ function SourceTabBody({
           setDraft({ ...draftRef.current, repositoryId: repository.id });
           autoSave.saveSoon();
         }}
+        onOpenRepository={onOpenRepository}
         onSave={() => void save().catch(() => undefined)}
       />
       {currentSource !== undefined && (
