@@ -323,15 +323,6 @@ function SubmitterTabBody({
             setAddress(next);
           }}
           onDelete={() => void deleteAddress().catch(() => undefined)}
-          renderAttachments={(lineId) => (
-            <AttachmentsPanel
-              targetType="address_line"
-              targetId={lineId}
-              api={api}
-              sources={sources}
-              onOpenSource={onOpenSource}
-            />
-          )}
           addressAttachments={
             addressBefore === undefined ? null : (
               <AttachmentsPanel targetType="address" targetId={addressBefore.id} api={api} sources={sources} />

@@ -520,14 +520,22 @@ function vendorTitleAuthor(title: GedcomTitleRecord, ctx: ImportContext): string
   return author;
 }
 
+/**
+ * GEDCOM 7 keeps the full address in the ADDR payload; the ADR1-3 copies are
+ * deprecated. Store the payload as the address and never keep the line copies
+ * beside it: when the payload exists it wins, and a legacy structured-only
+ * address (5.5.5, or ADR without a payload) is folded into the text.
+ */
 function importAddress(address: AddressStructure, ctx: ImportContext): string {
   const id = crypto.randomUUID();
-  const values = address.payload
-    ? address.payload.split('\n')
-    : [address.line1, address.line2, address.line3].filter((line): line is string => line !== undefined);
+  const payload = address.payload?.trim() === '' ? undefined : address.payload;
+  const legacyLines = [address.line1, address.line2, address.line3].filter(
+    (line): line is string => line !== undefined && line.trim() !== '',
+  );
+  const text = (payload ?? legacyLines.join('\n')).replace(/\r\n?/g, '\n').trim();
   ctx.repo.insertAddress({
     id,
-    lines: values.map((value) => ({ id: crypto.randomUUID(), value })),
+    ...(text !== '' ? { address: text } : {}),
     city: address.city,
     state: address.state,
     postalCode: address.postalCode,

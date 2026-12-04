@@ -346,15 +346,6 @@ export function PersonEditor({
           addressId={addressBefore?.id}
           onChange={onAddressChange}
           onDelete={onDeleteAddress}
-          renderAttachments={(lineId) => (
-            <AttachmentsPanel
-              targetType="address_line"
-              targetId={lineId}
-              api={api}
-              sources={sources}
-              onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-            />
-          )}
           addressAttachments={
             addressBefore === undefined ? null : (
               <AttachmentsPanel
@@ -479,15 +470,6 @@ export function PersonEditor({
               return updated;
             }}
             onDeleteAddress={api.deleteAddress}
-            renderAddressLineAttachments={(lineId) => (
-              <AttachmentsPanel
-                targetType="address_line"
-                targetId={lineId}
-                api={api}
-                sources={sources}
-                onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-              />
-            )}
             renderAddressAttachments={(addressId) => (
               <AttachmentsPanel
                 targetType="address"

@@ -83,7 +83,7 @@ describe('RepositoryTab', () => {
           repositories={[{ id: 'R1', name: 'State Archive', addressId: 'A1' }]}
           addresses={[]}
           api={apiStub({
-            getAddress: async () => ({ id: 'A1', lines: [{ id: 'AL1', value: '12 Archive Lane' }] }),
+            getAddress: async () => ({ id: 'A1', address: '12 Archive Lane' }),
             deleteAddress,
           })}
           sources={[]}
@@ -106,7 +106,7 @@ describe('RepositoryTab', () => {
     const addAddress = vi.fn(async (_address: AddressRecord) => undefined);
     const getAddress = vi.fn(async (id: string): Promise<AddressRecord> => ({
       id,
-      lines: [{ id: 'AL1', value: 'Moscow' }],
+      address: 'Moscow',
     }));
     const deleteAddress = vi.fn(async () => undefined);
     const addRepository = vi.fn(async () => {

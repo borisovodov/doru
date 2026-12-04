@@ -108,7 +108,7 @@ export function useRegistryAddress(
   };
 
   /** Resets only the draft that was submitted for deletion. */
-  const resetAfterDelete = (submitted: AddressDraft, deleted: AddressRecord | undefined): void => {
+  const resetAfterDelete = (submitted: AddressDraft): void => {
     setAddressBefore(undefined);
     setPendingAddressId(undefined);
     setAddress((current) => {
@@ -117,14 +117,7 @@ export function useRegistryAddress(
       }
       // Keep edits typed while the delete request was pending, but drop the
       // identity of the removed row so the next save creates a fresh address.
-      const deletedLineIds = new Set(deleted?.lines.map((line) => line.id) ?? []);
-      return {
-        ...current,
-        id: undefined,
-        lines: current.lines.map((line) =>
-          line.id !== undefined && deletedLineIds.has(line.id) ? { ...line, id: undefined } : line,
-        ),
-      };
+      return { ...current, id: undefined };
     });
   };
 
@@ -148,7 +141,7 @@ export function useRegistryAddress(
           throw error;
         }
       }
-      resetAfterDelete(submitted, addressBefore);
+      resetAfterDelete(submitted);
       return undefined;
     }
     const submitted = address;
@@ -185,36 +178,7 @@ export function useRegistryAddress(
       setPendingAddressId(record.id);
     }
     setAddressSaveFailed(false);
-    const idBySubmittedIndex = new Map<number, string>();
-    let storedIndex = 0;
-    submitted.lines.forEach((line, index) => {
-      if (line.value.trim() === '') {
-        return;
-      }
-      const stored = record.lines[storedIndex];
-      storedIndex += 1;
-      if (stored !== undefined) {
-        idBySubmittedIndex.set(index, stored.id);
-      }
-    });
-    setAddress((current) => {
-      const linesUnchanged =
-        current.lines.length === submitted.lines.length &&
-        current.lines.every((line, index) => {
-          const submittedLine = submitted.lines[index];
-          return submittedLine !== undefined && line.id === submittedLine.id && line.value === submittedLine.value;
-        });
-      return {
-        ...current,
-        id: record.id,
-        lines: linesUnchanged
-          ? current.lines.map((line, index) => {
-              const id = idBySubmittedIndex.get(index);
-              return id === undefined ? line : { ...line, id };
-            })
-          : current.lines,
-      };
-    });
+    setAddress((current) => (addressDraftMatches(current, record) ? { ...current, id: record.id } : current));
     setAddressBefore(record);
     return record.id;
   };
@@ -231,7 +195,7 @@ export function useRegistryAddress(
       setAddressSaveFailed(true);
       throw error;
     }
-    resetAfterDelete(submitted, addressBefore);
+    resetAfterDelete(submitted);
     setAddressLoaded(true);
     setAddressSaveFailed(false);
   };

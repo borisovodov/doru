@@ -56,7 +56,7 @@ in its README; that guarantee does not extend to the tree database.
   pointers, and export generates fresh `@…@` identifiers for every record.
 - `position` preserves user-visible order in names, name parts, family
   partners/children, marriage statuses, family witnesses, place names,
-  event-family links, additional places, participants, and address lines.
+  event-family links, additional places, and participants.
 - Boolean-like columns are `INTEGER` with `0`/`1`; flags are stored in
   lowercase where they have a textual form.
 - Enum-like columns have no `CHECK` constraint. The only structural checks are
@@ -77,7 +77,7 @@ two addressable exceptions.
 `created_at` is the first write of the row: the application clock for a record
 created in Dóru, the import instant for an unparseable GEDCOM stamp. `updated_at`
 is the last edit of the aggregate's own content. Editing names, facts,
-partner/child links, files, place names or address lines moves the root's
+partner/child links, files or place names moves the root's
 instant; adding or removing notes, citations, media links, task links,
 contacts or contributors does not. Deleting a place, address or repository
 and detaching dangling references does not move the consumer's instant
@@ -792,14 +792,14 @@ erDiagram
 The app treats an address as private to its owner: `person`, `repository`
 and `submitter` rows each carry one optional `address_id`, and a fact can own
 an address too. The address row is created and deleted together with that
-owner; it is never shared through the UI. Address lines are separate ordered
-rows. A submitter is a contributor record with languages and links to persons
-and families; `ANCI`/`DESI` research interests are person links with a
-different kind.
+owner; it is never shared through the UI. An address is one multiline
+`ADDR` payload text plus the optional `CITY`/`STAE`/`POST`/`CTRY` pieces; the
+deprecated `ADR1`–`ADR3` line copies are not stored. A submitter is a
+contributor record with languages and links to persons and families;
+`ANCI`/`DESI` research interests are person links with a different kind.
 
 ```mermaid
 erDiagram
-    address ||--o{ address_line : "lines"
     person }o--o| address : "address_id"
     repository }o--o| address : "address_id"
     submitter }o--o| address : "address_id"
@@ -808,19 +808,13 @@ erDiagram
 
     address {
         TEXT id PK
+        TEXT address "ADDR payload, newline-separated"
         TEXT city
         TEXT state
         TEXT postal_code
         TEXT country
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
-    }
-
-    address_line {
-        TEXT id PK
-        TEXT address_id FK
-        INTEGER position "NOT NULL"
-        TEXT value "NOT NULL"
     }
 
     submitter {
@@ -946,11 +940,11 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, repository, submitter, address, address_line, association |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, repository, submitter, address, address_line, association, task |
+| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, submitter, address, association, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, repository, submitter, address, association |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, repository, submitter, address, association, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository, submitter |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, repository, address, address_line, association |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, repository, address, association |
 | `submitter_link` | `SUBMITTER_LINK_TARGET_TYPES` | person, family |
 
 `name` refers to the `person_name` table. `family_witness` is deliberately
@@ -1016,7 +1010,6 @@ Most child rows are removed with their parent:
 - `media` → media links.
 - `note` → none (a note is a leaf annotation).
 - Every target → its notes (notes are owned by one target).
-- `address` → address lines.
 - `submitter` → languages and record-submitter links.
 - `task` → task links (the task itself survives a target deletion).
 - `fact` → ages, participants, flags, event-family links, additional places.
@@ -1036,11 +1029,11 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 57 regular indexes:
+The schema has 56 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `name_part`, `family_partner`, `family_child`, `fact_*`, `place_*`,
-  `source_*`, `citation_*`, `media_*`, `address_line`,
+  `source_*`, `citation_*`, `media_*`,
   `submitter_language`, `submitter_link`, and the rest.
 - Ordered child lists use `(parent_id, position)`.
 - Polymorphic attachment tables use `(target_type, target_id)`.
@@ -1065,7 +1058,7 @@ edited inside a parent card or through an attachment section.
 | `place:` | `place`, `place_name`, `place_hierarchy`, `place_postal_code` |
 | `repository:` | `repository`, `address` |
 | `submitter:` | `submitter`, `submitter_language`, `submitter_link` |
-| `address:` | `address`, `address_line` |
+| `address:` | `address` |
 | `task:` | `task`, `task_link` |
 | `media:` | `media`, `media_link` |
 

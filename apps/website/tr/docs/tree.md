@@ -1,5 +1,5 @@
 ---
-source-hash: b508b8e88ef4
+source-hash: 37ca421e42d2
 ---
 
 # Ağaçla çalışma
@@ -55,4 +55,4 @@ Bir medya kaydı birkaç hedefe veya hiçbirine bağlanabilir. **Bu kayıttan ay
 
 ## Sıralama
 
-Sırası önemli olan listeler — adlar, aile partnerleri ve çocukları, yer adları, adres satırları ve olgu katılımcıları — yukarı/aşağı kontrollerine sahiptir. Sıra, satır konumu olarak saklanır.
+Sırası önemli olan listeler — adlar, aile partnerleri ve çocukları, yer adları ve olgu katılımcıları — yukarı/aşağı kontrollerine sahiptir. Sıra, satır konumu olarak saklanır.

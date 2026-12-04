@@ -57,7 +57,7 @@ const data: TargetData = {
   addresses: [
     {
       id: 'A1',
-      lines: [{ id: 'AL1', value: '3 Sadovaya Street' }],
+      address: '3 Sadovaya Street',
       city: 'Tula',
       country: 'Russia',
     },

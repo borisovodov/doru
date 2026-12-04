@@ -41,7 +41,7 @@ describe('redo guards for nested attachment targets', () => {
     try {
       service.addPerson(person('P1'));
       service.addPerson(person('P2'));
-      service.addAddress({ id: 'A1', lines: [] });
+      service.addAddress({ id: 'A1' });
       service.deleteAddress(repo.getAddress('A1')!);
       service.undo();
       repo.updatePerson({ ...repo.getPerson('P2')!, addressId: 'A1' });
@@ -404,8 +404,8 @@ describe('redo guards for nested attachment targets', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
-      service.addAddress({ id: 'A1', lines: [] });
-      service.addAddress({ id: 'A2', lines: [] });
+      service.addAddress({ id: 'A1' });
+      service.addAddress({ id: 'A2' });
       service.addRepository({ id: 'R1', name: 'Archive', addressId: 'A1' });
       service.deleteAddress(repo.getAddress('A1')!);
       repo.updateRepository({ ...repo.getRepository('R1')!, addressId: 'A2' });

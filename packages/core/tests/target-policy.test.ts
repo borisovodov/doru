@@ -33,7 +33,6 @@ const ALL_TARGET_TYPES = [
   'repository',
   'submitter',
   'address',
-  'address_line',
   'association',
   'task',
 ] as const;

@@ -874,19 +874,7 @@ export class SqliteTreeRepository implements TreeRepository {
   }
 
   updateAddress(address: AddressRecord): void {
-    this.transactions.run(() => {
-      const before = this.addresses.getAddress(address.id);
-      this.addresses.updateAddress(address);
-      if (!before) {
-        return;
-      }
-      const nextLines = new Set(address.lines.map((line) => line.id));
-      for (const line of before.lines) {
-        if (!nextLines.has(line.id)) {
-          this.deleteAttachmentsFor('address_line', line.id);
-        }
-      }
-    });
+    this.addresses.updateAddress(address);
   }
 
   getAddress(id: string): AddressRecord | undefined {
@@ -899,11 +887,7 @@ export class SqliteTreeRepository implements TreeRepository {
 
   deleteAddress(id: string): boolean {
     return this.transactions.run(() => {
-      const address = this.addresses.getAddress(id);
       this.deleteAttachmentsFor('address', id);
-      for (const line of address?.lines ?? []) {
-        this.deleteAttachmentsFor('address_line', line.id);
-      }
       return this.addresses.deleteAddress(id);
     });
   }

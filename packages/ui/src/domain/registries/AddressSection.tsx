@@ -15,7 +15,6 @@ export function AddressSection({
   addressId,
   onChange,
   onDelete,
-  renderAttachments,
   addressAttachments,
   autoFocus = false,
 }: {
@@ -24,19 +23,13 @@ export function AddressSection({
   addressId?: string | undefined;
   onChange: (draft: AddressDraft) => void;
   onDelete?: (() => void) | undefined;
-  renderAttachments?: ((lineId: string) => ReactNode) | undefined;
   /** Address-level attachment sections, rendered after the fields. */
   addressAttachments?: ReactNode;
   autoFocus?: boolean | undefined;
 }) {
   return (
     <div className={styles['section']}>
-      <AddressFields
-        address={address}
-        onChange={onChange}
-        renderAttachments={renderAttachments}
-        autoFocus={autoFocus}
-      />
+      <AddressFields address={address} onChange={onChange} autoFocus={autoFocus} />
       {addressId !== undefined && addressAttachments}
       {addressId !== undefined && onDelete !== undefined && (
         <div className={styles['actions']}>

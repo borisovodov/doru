@@ -838,15 +838,14 @@ export function isVisibleMedia(media: Pick<MediaRecord, 'path'>): boolean {
 // Repositories, submitters, addresses, header
 // ---------------------------------------------------------------------------
 
-/** One address line. The id makes the row a stable attachment target. */
-export interface AddressLine {
-  id: string;
-  value: string;
-}
-
+/**
+ * A postal address: the GEDCOM 7 ADDR payload as one multiline text, plus the
+ * optional CITY/STAE/POST/CTRY pieces used for indexing and sorting. The
+ * deprecated ADR1-3 line copies are not stored.
+ */
 export interface AddressRecord extends RecordTimestamps {
   id: string;
-  lines: AddressLine[];
+  address?: string | undefined;
   city?: string | undefined;
   state?: string | undefined;
   postalCode?: string | undefined;

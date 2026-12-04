@@ -28,7 +28,6 @@ export const NOTE_TARGET_TYPES = [
   'repository',
   'submitter',
   'address',
-  'address_line',
   'association',
   'task',
 ] as const;
@@ -50,7 +49,6 @@ export const CITATION_TARGET_TYPES = [
   'repository',
   'submitter',
   'address',
-  'address_line',
   'association',
 ] as const;
 
@@ -74,7 +72,6 @@ export const MEDIA_LINK_TARGET_TYPES = [
   'repository',
   'submitter',
   'address',
-  'address_line',
   'association',
   'task',
 ] as const;
@@ -106,7 +103,6 @@ export const TASK_LINK_TARGET_TYPES = [
   'place_hierarchy',
   'repository',
   'address',
-  'address_line',
   'association',
 ] as const;
 

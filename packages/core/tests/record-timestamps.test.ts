@@ -58,7 +58,7 @@ const submitter = (id: string): SubmitterRecord => ({ id, name: 'Submitter' });
 
 const address = (id: string): AddressRecord => ({
   id,
-  lines: [{ id: `${id}-line`, value: '12 Archive Lane' }],
+  address: '12 Archive Lane',
 });
 
 function makeService() {

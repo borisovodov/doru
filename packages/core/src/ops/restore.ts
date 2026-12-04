@@ -340,8 +340,6 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
         .some((place) =>
           [...place.names.map((name) => name.id), ...(place.hierarchy ?? []).map((link) => link.id)].includes(targetId),
         );
-    case 'address_line':
-      return ctx.repo.listAddresses().some((address) => address.lines.some((line) => line.id === targetId));
     case 'association':
       return ctx.repo.listAssociations().some((entry) => entry.id === targetId);
     default:

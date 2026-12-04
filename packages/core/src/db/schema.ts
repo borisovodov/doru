@@ -54,10 +54,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 38, above every version written by an earlier build (the old model
+ * version 39, above every version written by an earlier build (the old model
  * reached 18), so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 38;
+export const SCHEMA_VERSION = 39;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -379,16 +379,10 @@ CREATE TABLE IF NOT EXISTS submitter_link (
 
 CREATE TABLE IF NOT EXISTS address (
   id TEXT PRIMARY KEY,
+  address TEXT,
   city TEXT, state TEXT, postal_code TEXT, country TEXT,
   created_at INTEGER,
   updated_at INTEGER
-);
-
-CREATE TABLE IF NOT EXISTS address_line (
-  id TEXT PRIMARY KEY,
-  address_id TEXT NOT NULL REFERENCES address(id) ON DELETE CASCADE,
-  position INTEGER NOT NULL,
-  value TEXT NOT NULL
 );
 
 -- Contacts: the universal polymorphic attachment table.
@@ -512,7 +506,6 @@ CREATE INDEX IF NOT EXISTS idx_media_link_target ON media_link(target_type, targ
 CREATE INDEX IF NOT EXISTS idx_submitter_language ON submitter_language(submitter_id);
 CREATE INDEX IF NOT EXISTS idx_submitter_link_submitter ON submitter_link(submitter_id);
 CREATE INDEX IF NOT EXISTS idx_submitter_link_target ON submitter_link(target_type, target_id);
-CREATE INDEX IF NOT EXISTS idx_address_line_address ON address_line(address_id);
 CREATE INDEX IF NOT EXISTS idx_contact_target ON contact(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_association_person ON association(person_id);
 CREATE INDEX IF NOT EXISTS idx_association_other ON association(other_person_id);

@@ -6,7 +6,7 @@ describe('schema v3 extra structures', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      repo.insertAddress({ id: 'A1', lines: [{ id: 'AL1', value: '1 Main Street' }], city: 'Tula' });
+      repo.insertAddress({ id: 'A1', address: '1 Main Street', city: 'Tula' });
       repo.insertPerson({
         id: 'P1',
         sex: 'F',

@@ -1,5 +1,5 @@
 ---
-source-hash: b508b8e88ef4
+source-hash: 37ca421e42d2
 ---
 
 # Travailler avec l'arbre
@@ -75,5 +75,5 @@ Un enregistrement média peut être lié à plusieurs cibles, ou à aucune. **D�
 ## Ordre
 
 Les listes dont l'ordre importe — noms, partenaires et enfants d'une famille, noms
-de lieux, lignes d'adresse et participants d'un fait — ont des
+de lieux et participants d'un fait — ont des
 contrôles haut/bas. L'ordre est stocké comme position de ligne.

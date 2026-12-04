@@ -223,22 +223,18 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('restores a person address and address-line attachment on undo', () => {
+  it('restores a person address attachment on undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
       const address: AddressRecord = {
         id: 'AD1',
-        lines: [
-          { id: 'AL1', value: '12 Archive Lane' },
-          { id: 'AL2', value: 'Building 3' },
-        ],
+        address: '12 Archive Lane\nBuilding 3',
         city: 'Moscow',
       };
       service.addAddress(address);
       service.addPerson(person('P1', { addressId: 'AD1' }));
       service.addNote(note('N1', 'address', 'AD1'));
-      service.addNote(note('N2', 'address_line', 'AL2'));
 
       service.deleteAddress(repo.getAddress('AD1')!);
 
@@ -246,14 +242,12 @@ describe('TreeService CRUD integrity', () => {
       expect(repo.getPerson('P1')).toBeDefined();
       expect(repo.getPerson('P1')?.addressId).toBeUndefined();
       expect(repo.listNotesFor('address', 'AD1')).toEqual([]);
-      expect(repo.listNotesFor('address_line', 'AL2')).toEqual([]);
 
       service.undo();
 
-      expect(repo.getAddress('AD1')?.lines.map((line) => line.value)).toEqual(['12 Archive Lane', 'Building 3']);
+      expect(repo.getAddress('AD1')?.address).toBe('12 Archive Lane\nBuilding 3');
       expect(repo.getPerson('P1')?.addressId).toBe('AD1');
       expect(repo.listNotesFor('address', 'AD1').map((entry) => entry.id)).toEqual(['N1']);
-      expect(repo.listNotesFor('address_line', 'AL2').map((entry) => entry.id)).toEqual(['N2']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -427,34 +421,6 @@ describe('TreeService CRUD integrity', () => {
 
       expect(repo.getFamily('F1')?.marriageStatuses?.map((status) => status.id)).toEqual(['MS1', 'MS2']);
       expect(repo.listNotesFor('family_marriage_status', 'MS2').map((entry) => entry.id)).toEqual(['N1']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('cleans and restores address-line attachments on update', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addAddress({
-        id: 'AD1',
-        lines: [
-          { id: 'AL1', value: '12 Archive Lane' },
-          { id: 'AL2', value: 'Building 3' },
-        ],
-      });
-      service.addNote(note('N1', 'address_line', 'AL2'));
-
-      const before = repo.getAddress('AD1')!;
-      service.updateAddress(before, { ...before, lines: before.lines.filter((line) => line.id === 'AL1') });
-
-      expect(repo.getAddress('AD1')?.lines.map((line) => line.id)).toEqual(['AL1']);
-      expect(repo.listNotesFor('address_line', 'AL2')).toEqual([]);
-
-      service.undo();
-
-      expect(repo.getAddress('AD1')?.lines.map((line) => line.id)).toEqual(['AL1', 'AL2']);
-      expect(repo.listNotesFor('address_line', 'AL2').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -977,11 +943,11 @@ describe('TreeService CRUD integrity', () => {
     const { repo } = fixture;
     try {
       service.addPerson(person('P1'));
-      service.addAddress({ id: 'AD1', city: 'Tula', lines: [] });
+      service.addAddress({ id: 'AD1', city: 'Tula' });
       const p1 = repo.getPerson('P1')!;
       service.updatePerson(p1, { ...p1, addressId: 'AD1' });
       service.deleteAddress(repo.getAddress('AD1')!);
-      repo.insertAddress({ id: 'A2', city: 'Moscow', lines: [] });
+      repo.insertAddress({ id: 'A2', city: 'Moscow' });
       repo.setPersonAddressId('P1', 'A2');
       service.undo();
       expect(repo.getPerson('P1')?.addressId).toBe('A2');

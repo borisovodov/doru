@@ -542,15 +542,6 @@ export function FamilyEditor({
           return updated;
         }}
         onDeleteAddress={api.deleteAddress}
-        renderAddressLineAttachments={(lineId) => (
-          <AttachmentsPanel
-            targetType="address_line"
-            targetId={lineId}
-            api={api}
-            sources={sources}
-            onOpenSource={onOpenSource}
-          />
-        )}
         renderAddressAttachments={(addressId) => (
           <AttachmentsPanel
             targetType="address"

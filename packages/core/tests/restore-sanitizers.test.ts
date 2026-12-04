@@ -331,7 +331,7 @@ describe('undo restore sanitizers', () => {
         names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
         hierarchy: [{ id: 'PH1', parentId: 'PL1' }],
       });
-      repo.insertAddress({ id: 'A1', lines: [{ id: 'AL1', value: 'Line' }] });
+      repo.insertAddress({ id: 'A1', address: 'Line' });
 
       for (const [type, id] of [
         ['family_partner', 'FP1'],
@@ -339,7 +339,7 @@ describe('undo restore sanitizers', () => {
         ['family_marriage_status', 'MS1'],
         ['place_name', 'PN1'],
         ['place_hierarchy', 'PH1'],
-        ['address_line', 'AL1'],
+        ['address', 'A1'],
         ['name', 'N1'],
         ['name_part', 'NP1'],
       ] as const) {
@@ -361,7 +361,7 @@ describe('undo restore sanitizers', () => {
       repo.insertSource({ id: 'S1', title: 'Book' });
       repo.insertRepository({ id: 'R1', name: 'Archive' });
       repo.insertSubmitter({ id: 'SU1', name: 'Person' });
-      repo.insertAddress({ id: 'A1', lines: [] });
+      repo.insertAddress({ id: 'A1' });
       repo.insertTask({ id: 'T1', text: 'Task', targets: [] });
       repo.insertFact({ id: 'FACT1', personId: 'P1', tag: 'BIRT' });
       repo.insertAssociation({ id: 'AS1', personId: 'P1', otherPersonId: 'P1' });

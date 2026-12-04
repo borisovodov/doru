@@ -1358,8 +1358,7 @@ export class TreeService {
       if (sameRecordContent(current, after)) {
         return undefined;
       }
-      const removed = this.removedAddressLineAttachments(current, after);
-      return updateAddressOp(current, stampRecordEdit(current, after, Date.now()), removed);
+      return updateAddressOp(current, stampRecordEdit(current, after, Date.now()));
     });
   }
 
@@ -1370,18 +1369,13 @@ export class TreeService {
         return undefined;
       }
       const attachments = this.repo.listAttachmentsFor('address', current.id);
-      const nested: NestedAttachments[] = current.lines.map((line) => ({
-        targetType: 'address_line',
-        targetId: line.id,
-        attachments: this.repo.listAttachmentsFor('address_line', line.id),
-      }));
       const consumers = {
         repositories: this.repo.listRepositories().filter((entry) => entry.addressId === current.id),
         submitters: this.repo.listSubmitters().filter((entry) => entry.addressId === current.id),
         factIds: this.repo.listFactIdsForAddress(current.id),
         personIds: this.repo.listPersonIdsForAddress(current.id),
       };
-      return deleteAddressOp(current, attachments, consumers, nested);
+      return deleteAddressOp(current, attachments, consumers);
     });
   }
 
@@ -1521,18 +1515,13 @@ export class TreeService {
         continue;
       }
       const attachments = this.repo.listAttachmentsFor('address', address.id);
-      const nested = address.lines.map((line) => ({
-        targetType: 'address_line',
-        targetId: line.id,
-        attachments: this.repo.listAttachmentsFor('address_line', line.id),
-      }));
       const consumers = {
         repositories: this.repo.listRepositories().filter((entry) => entry.addressId === address.id),
         submitters: this.repo.listSubmitters().filter((entry) => entry.addressId === address.id),
         factIds: this.repo.listFactIdsForAddress(address.id),
         personIds: this.repo.listPersonIdsForAddress(address.id),
       };
-      ops.push(deleteAddressOp(address, attachments, consumers, nested));
+      ops.push(deleteAddressOp(address, attachments, consumers));
     }
     return ops;
   }
@@ -1919,22 +1908,6 @@ export class TreeService {
     return family.childLinks !== undefined
       ? family.childLinks.filter((link) => link.status !== 'disproven').map((link) => link.childId)
       : family.children;
-  }
-
-  /** Attachments of address-line rows that an update removes. */
-  private removedAddressLineAttachments(before: AddressRecord, after: AddressRecord): NestedAttachments[] {
-    const removed: NestedAttachments[] = [];
-    const nextLines = new Set(after.lines.map((line) => line.id));
-    for (const line of before.lines) {
-      if (!nextLines.has(line.id)) {
-        removed.push({
-          targetType: 'address_line',
-          targetId: line.id,
-          attachments: this.repo.listAttachmentsFor('address_line', line.id),
-        });
-      }
-    }
-    return removed;
   }
 
   /** Attachments of place-name and place-hierarchy rows that an update removes. */

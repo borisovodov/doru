@@ -1,5 +1,5 @@
 ---
-source-hash: b508b8e88ef4
+source-hash: 37ca421e42d2
 ---
 
 # Trabajar con el árbol
@@ -75,5 +75,5 @@ Un registro multimedia puede estar vinculado a varios destinos o a ninguno. **De
 ## Orden
 
 Las listas cuyo orden importa — nombres, parejas e hijos de una familia, nombres de
-lugares, líneas de dirección y participantes de un hecho —
+lugares y participantes de un hecho —
 tienen controles arriba/abajo. El orden se guarda como la posición de la fila.

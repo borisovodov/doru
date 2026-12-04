@@ -1015,9 +1015,9 @@ interface NoteTarget {
 
 /**
  * Notes on targets that have no GEDCOM note slot of their own (name parts and
- * variants, place names and hierarchy links, address lines) are emitted on the
- * nearest enclosing standard NOTE slot. Import attaches them back to that
- * parent, so the note text round-trips but the fine-grained target does not.
+ * variants, place names and hierarchy links) are emitted on the nearest
+ * enclosing standard NOTE slot. Import attaches them back to that parent, so
+ * the note text round-trips but the fine-grained target does not.
  */
 function withNoteTargets(repo: TreeRepository, targets: readonly NoteTarget[]): { notes: NoteStructure[] } {
   return { notes: targets.flatMap((target) => withNoteList(repo, target.targetType, target.targetId).notes) };
@@ -1040,10 +1040,7 @@ function placeNoteTargets(place: PlaceRecord): NoteTarget[] {
 }
 
 function addressNoteTargets(address: AddressRecord): NoteTarget[] {
-  return [
-    { targetType: 'address', targetId: address.id },
-    ...address.lines.map((line) => ({ targetType: 'address_line', targetId: line.id })),
-  ];
+  return [{ targetType: 'address', targetId: address.id }];
 }
 
 function withSubmitterLinks(
@@ -1286,7 +1283,7 @@ function buildAddress(
   repo: TreeRepository,
 ): import('@doru/gedcom').AddressStructure {
   return {
-    ...(address.lines.length > 0 ? { payload: address.lines.map((line) => line.value).join('\n') } : {}),
+    ...(address.address !== undefined && address.address.trim() !== '' ? { payload: address.address } : {}),
     ...(address.city !== undefined ? { city: address.city } : {}),
     ...(address.state !== undefined ? { state: address.state } : {}),
     ...(address.postalCode !== undefined ? { postalCode: address.postalCode } : {}),

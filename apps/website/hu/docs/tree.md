@@ -1,5 +1,5 @@
 ---
-source-hash: b508b8e88ef4
+source-hash: 37ca421e42d2
 ---
 
 # A családfa használata
@@ -55,4 +55,4 @@ Egy médiarekord több célhoz vagy egyhez sem kapcsolható. A **Leválasztás e
 
 ## Sorrendezés
 
-Azok a listák, amelyeknél a sorrend számít — nevek, családi partnerek és gyermekek, helynevek, címsorok és tényrésztvevők — fel/le vezérlőkkel rendelkeznek. A sorrend sorpozícióként tárolódik.
+Azok a listák, amelyeknél a sorrend számít — nevek, családi partnerek és gyermekek, helynevek és tényrésztvevők — fel/le vezérlőkkel rendelkeznek. A sorrend sorpozícióként tárolódik.

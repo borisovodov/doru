@@ -83,6 +83,20 @@ Schema and UI decisions should stand on the app's own domain needs. Do not
 justify a decision by GEDCOM round-trip fidelity alone: wire-format fidelity
 belongs to the format package, not to the application.
 
+## Addresses use the GEDCOM 7 ADDR payload
+
+An address is the full formatted `ADDR` payload as one multiline text, plus the
+optional `CITY`/`STAE`/`POST`/`CTRY` pieces for indexing and sorting. The
+`ADR1`–`ADR3` structures are deprecated line copies: GEDCOM 7 says they should
+not be added to new files, and keeping them beside the payload invites
+contradictions. Dóru therefore does not store them and never writes them.
+
+The parser still reads `ADR1`–`ADR3` for old files. When a file has a payload,
+it wins; when it has only legacy `ADR` lines, import folds them into the address
+text. Address lines are not addressable rows: notes, sources, media and tasks
+attach to the address as a whole. There is no migration from the previous
+line-row schema — the project database is pre-1.0 and changes freely.
+
 ## GEDCOM FAMC/FAMS vendor details
 
 The vendor FAMC/FAMS link fields `_HUSB`, `_WIFE`, `MTYP`,
@@ -195,8 +209,8 @@ writes inline `NOTE` structures and never emits `SNOTE` records or pointers.
 The note-link table and the split/attach/detach operations are gone.
 
 Some note targets have no GEDCOM note slot of their own: name parts and name
-variants, place names and hierarchy links, and address lines. Their notes are
-emitted on the nearest enclosing standard NOTE slot (`NAME`, `_PLAC`, `ADDR`).
+variants, and place names and hierarchy links. Their notes are emitted on the
+nearest enclosing standard NOTE slot (`NAME`, `_PLAC`).
 Import attaches them back to that parent, so the text round-trips but the
 fine-grained target does not.
 

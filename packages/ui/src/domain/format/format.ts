@@ -163,17 +163,16 @@ export function kindMark(kind: DateKind): string {
   }
 }
 
-/** The one-line display form of an address: lines joined, then city/state/postal/country. */
+/** The one-line display form of an address: the payload, or the structured parts. */
 export function formatAddress(address: AddressRecord | undefined): string {
   if (!address) {
     return '';
   }
-  return [
-    ...address.lines.map((line) => line.value),
-    [address.city, address.state].filter((part) => part !== undefined && part !== '').join(', '),
-    address.postalCode,
-    address.country,
-  ]
+  const text = address.address?.trim();
+  if (text !== undefined && text !== '') {
+    return text.replace(/\n+/g, ', ');
+  }
+  return [address.city, address.state, address.postalCode, address.country]
     .filter((part) => part !== undefined && part !== '')
     .join(', ');
 }

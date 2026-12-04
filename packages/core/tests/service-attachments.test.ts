@@ -63,7 +63,7 @@ const submitter = (overrides: Partial<SubmitterRecord> = {}): SubmitterRecord =>
 
 const address = (overrides: Partial<AddressRecord> = {}): AddressRecord => ({
   id: 'AD1',
-  lines: [{ id: 'AL1', value: '12 Archive Lane' }],
+  address: '12 Archive Lane',
   city: 'Moscow',
   ...overrides,
 });
@@ -828,7 +828,7 @@ describe('TreeService attachments', () => {
   it('deletes a fact address with the fact and restores it on undo', () => {
     const { fixture, service } = makeService();
     try {
-      service.addAddress(address({ id: 'AF1', lines: [{ id: 'AF1L', value: '5 Church Street' }] }));
+      service.addAddress(address({ id: 'AF1', address: '5 Church Street' }));
       service.addPerson({
         id: 'P1',
         names: [],
@@ -864,7 +864,7 @@ describe('TreeService attachments', () => {
       expect(fixture.repo.getRepository('RP1')).toBeUndefined();
       expect(fixture.repo.getAddress('AD1')).toBeUndefined();
 
-      service.addAddress(address({ id: 'AD2', lines: [{ id: 'AL2', value: '5 Church Street' }] }));
+      service.addAddress(address({ id: 'AD2', address: '5 Church Street' }));
       service.addSubmitter({ id: 'SU1', name: 'Ivan', addressId: 'AD2' });
       service.deleteSubmitter(fixture.repo.getSubmitter('SU1')!);
       expect(fixture.repo.getAddress('AD2')).toBeUndefined();
@@ -897,8 +897,8 @@ describe('TreeService attachments', () => {
   it('deletes a former fact address when a retained fact is reassigned', () => {
     const { fixture, service } = makeService();
     try {
-      service.addAddress(address({ id: 'AF1', lines: [{ id: 'AF1L', value: '5 Church Street' }] }));
-      service.addAddress(address({ id: 'AF2', lines: [{ id: 'AF2L', value: '6 Church Street' }] }));
+      service.addAddress(address({ id: 'AF1', address: '5 Church Street' }));
+      service.addAddress(address({ id: 'AF2', address: '6 Church Street' }));
       service.addPerson({
         id: 'P1',
         names: [],

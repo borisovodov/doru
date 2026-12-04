@@ -63,7 +63,6 @@ export function FactEditor({
   onUpdateAddress,
   onDeleteAddress,
   renderAddressAttachments,
-  renderAddressLineAttachments,
   onSave,
   onCancel,
   onDelete,
@@ -78,7 +77,6 @@ export function FactEditor({
   onUpdateAddress?: ((before: AddressRecord, after: AddressRecord) => Promise<AddressRecord>) | undefined;
   onDeleteAddress?: ((address: AddressRecord) => Promise<void>) | undefined;
   renderAddressAttachments?: ((addressId: string) => ReactNode) | undefined;
-  renderAddressLineAttachments?: ((lineId: string) => ReactNode) | undefined;
   onSave: (fact: FactRecord) => Promise<void>;
   onCancel: () => void;
   onDelete: (fact: FactRecord) => Promise<void>;
@@ -335,11 +333,7 @@ export function FactEditor({
       )}
       {addressDraft !== undefined && (
         <div className="fact-subsection">
-          <AddressFields
-            address={addressDraft}
-            onChange={setAddressDraft}
-            renderAttachments={renderAddressLineAttachments}
-          />
+          <AddressFields address={addressDraft} onChange={setAddressDraft} />
           {addressDraft.id !== undefined && renderAddressAttachments?.(addressDraft.id)}
           <div className="fact-editor-row">
             <Button size="sm" variant="primary" onClick={() => void saveAddressDraft()}>

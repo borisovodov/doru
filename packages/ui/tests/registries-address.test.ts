@@ -9,13 +9,10 @@ import {
 } from '../src/domain/registries/address';
 
 describe('address draft helpers', () => {
-  it('round-trips an address record and keeps line ids stable', () => {
+  it('round-trips an address record', () => {
     const stored = {
       id: 'A1',
-      lines: [
-        { id: 'L1', value: 'State Archive' },
-        { id: 'L2', value: 'Building 3' },
-      ],
+      address: 'State Archive\nBuilding 3',
       city: 'Tula',
       state: 'Tula Oblast',
       postalCode: '300000',
@@ -24,10 +21,7 @@ describe('address draft helpers', () => {
     const draft = addressToDraft(stored);
     expect(draft).toEqual({
       id: 'A1',
-      lines: [
-        { id: 'L1', value: 'State Archive' },
-        { id: 'L2', value: 'Building 3' },
-      ],
+      address: 'State Archive\nBuilding 3',
       city: 'Tula',
       state: 'Tula Oblast',
       postalCode: '300000',
@@ -36,56 +30,50 @@ describe('address draft helpers', () => {
     expect(addressDraftToRecord(draft)).toEqual(stored);
   });
 
-  it('drops empty lines and fields; keeps at least one empty line in the draft', () => {
+  it('normalizes the address text and drops empty fields', () => {
     const draft = emptyAddressDraft();
-    expect(draft.lines).toEqual([{ id: undefined, value: '' }]);
+    expect(draft.address).toBe('');
     const record = addressDraftToRecord({
       ...draft,
-      lines: [
-        { id: 'L1', value: '  Main street ' },
-        { id: undefined, value: '   ' },
-        { id: 'L2', value: 'Second line' },
-      ],
+      address: '  Main street\r\nBuilding 3  ',
       city: '  Tula ',
+      state: '   ',
     });
-    expect(record.lines).toEqual([
-      { id: 'L1', value: 'Main street' },
-      { id: 'L2', value: 'Second line' },
-    ]);
+    expect(record.address).toBe('Main street\nBuilding 3');
     expect(record.city).toBe('Tula');
     expect(record.state).toBeUndefined();
   });
 
-  it('detects reordered lines with identical text', () => {
-    const stored = {
-      id: 'A1',
-      lines: [
-        { id: 'L1', value: 'Same' },
-        { id: 'L2', value: 'Same' },
-      ],
-    };
-    const reordered = addressToDraft(stored);
-    reordered.lines = [reordered.lines[1]!, reordered.lines[0]!];
-    expect(addressDraftMatches(reordered, stored)).toBe(false);
+  it('detects changed address text', () => {
+    const stored = { id: 'A1', address: 'Main street' };
     expect(addressDraftMatches(addressToDraft(stored), stored)).toBe(true);
+    expect(addressDraftMatches({ ...addressToDraft(stored), address: 'Main Street' }, stored)).toBe(false);
   });
 
   it('detects emptiness', () => {
     expect(addressDraftEmpty(emptyAddressDraft())).toBe(true);
     expect(addressDraftEmpty({ ...emptyAddressDraft(), city: 'Tula' })).toBe(false);
-    expect(addressDraftEmpty({ ...emptyAddressDraft(), lines: [{ id: undefined, value: 'x' }] })).toBe(false);
+    expect(addressDraftEmpty({ ...emptyAddressDraft(), address: 'Main street' })).toBe(false);
   });
 
   it('formats the display label', () => {
     expect(
       addressLabel({
         id: 'A1',
-        lines: [{ id: 'L1', value: 'Building 3' }],
+        address: 'Building 3\nMain street',
         city: 'Tula',
         postalCode: '300000',
         country: 'Russia',
       }),
-    ).toBe('Building 3, Tula 300000, Russia');
+    ).toBe('Building 3, Main street');
+    expect(
+      addressLabel({
+        id: 'A1',
+        city: 'Tula',
+        postalCode: '300000',
+        country: 'Russia',
+      }),
+    ).toBe('Tula, 300000, Russia');
     expect(addressLabel(undefined)).toBe('');
   });
 });

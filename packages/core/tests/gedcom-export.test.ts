@@ -127,7 +127,7 @@ describe('buildGedcomDataset', () => {
         names: [{ id: 'PN1', value: 'Moscow', position: 0 }],
         hierarchy: [{ id: 'PH1', parentId: 'PL2' }],
       });
-      repo.insertAddress({ id: 'AD1', lines: [{ id: 'AL1', value: '1 Main Street' }] });
+      repo.insertAddress({ id: 'AD1', address: '1 Main Street' });
       repo.insertPerson({
         id: 'P1',
         sex: 'U',
@@ -156,7 +156,7 @@ describe('buildGedcomDataset', () => {
         { targetType: 'name', targetId: 'NV1', text: 'name variant note' },
         { targetType: 'place_name', targetId: 'PN1', text: 'place name note' },
         { targetType: 'place_hierarchy', targetId: 'PH1', text: 'place hierarchy note' },
-        { targetType: 'address_line', targetId: 'AL1', text: 'address line note' },
+        { targetType: 'address', targetId: 'AD1', text: 'address note' },
         { targetType: 'media', targetId: 'M1', text: 'media note' },
       ];
       for (const note of notes) {
