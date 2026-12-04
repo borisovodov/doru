@@ -40,32 +40,16 @@ export function AddressFields({
         />
         <FieldGrid columns={2}>
           <Field label={nls.t('features.tree.address.city')}>
-            <Input
-              placeholder={nls.t('features.tree.address.city')}
-              value={address.city}
-              onChange={(event) => set({ city: event.target.value })}
-            />
+            <Input value={address.city} onChange={(event) => set({ city: event.target.value })} />
           </Field>
           <Field label={nls.t('features.tree.address.state')}>
-            <Input
-              placeholder={nls.t('features.tree.address.state')}
-              value={address.state}
-              onChange={(event) => set({ state: event.target.value })}
-            />
+            <Input value={address.state} onChange={(event) => set({ state: event.target.value })} />
           </Field>
           <Field label={nls.t('features.tree.address.postalCode')}>
-            <Input
-              placeholder={nls.t('features.tree.address.postalCode')}
-              value={address.postalCode}
-              onChange={(event) => set({ postalCode: event.target.value })}
-            />
+            <Input value={address.postalCode} onChange={(event) => set({ postalCode: event.target.value })} />
           </Field>
           <Field label={nls.t('features.tree.address.country')}>
-            <Input
-              placeholder={nls.t('features.tree.address.country')}
-              value={address.country}
-              onChange={(event) => set({ country: event.target.value })}
-            />
+            <Input value={address.country} onChange={(event) => set({ country: event.target.value })} />
           </Field>
         </FieldGrid>
       </div>

@@ -130,7 +130,7 @@ describe('RepositoryTab', () => {
       </TargetDirectoryProvider>,
     );
 
-    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tree.address.city')), {
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.address.city')), {
       target: { value: 'Moscow' },
     });
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.create') }));
