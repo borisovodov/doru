@@ -163,16 +163,41 @@ export function kindMark(kind: DateKind): string {
   }
 }
 
-/** The one-line display form of an address: the payload, or the structured parts. */
+/** Normalize an address fragment for whole-token containment checks. */
+function normalizeAddressFragment(value: string): string {
+  return ` ${value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()} `;
+}
+
+/** True when a structured part is already represented in the payload text. */
+function payloadContainsPart(payload: string, part: string | undefined): boolean {
+  if (part === undefined || part.trim() === '') {
+    return true;
+  }
+  return normalizeAddressFragment(payload).includes(normalizeAddressFragment(part));
+}
+
+/**
+ * The one-line display form of an address: the formatted payload plus any
+ * structured parts the payload does not already contain. Real GEDCOM files
+ * often carry only the street in ADDR and put the city/country in CITY/CTRY,
+ * so the structured pieces must not be dropped just because a payload exists.
+ */
 export function formatAddress(address: AddressRecord | undefined): string {
   if (!address) {
     return '';
   }
-  const text = address.address?.trim();
-  if (text !== undefined && text !== '') {
-    return text.replace(/\n+/g, ', ');
+  const payload = address.address?.trim();
+  if (payload === undefined || payload === '') {
+    return [address.city, address.state, address.postalCode, address.country]
+      .filter((part) => part !== undefined && part !== '')
+      .join(', ');
   }
-  return [address.city, address.state, address.postalCode, address.country]
-    .filter((part) => part !== undefined && part !== '')
-    .join(', ');
+  const base = payload.replace(/\n+/g, ', ');
+  const missing = [address.city, address.state, address.postalCode, address.country].filter(
+    (part) => part !== undefined && part !== '' && !payloadContainsPart(base, part),
+  );
+  return [base, ...missing].join(', ');
 }

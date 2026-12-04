@@ -1,4 +1,5 @@
 import type { AddressRecord } from '@doru/core';
+import { formatAddress } from '../format/format';
 
 /** An editable address: the ADDR payload text plus the structured fields. */
 export interface AddressDraft {
@@ -64,16 +65,7 @@ export function addressDraftToRecord(draft: AddressDraft): AddressRecord {
   };
 }
 
-/** The display form of an address: the payload, or the structured parts. */
+/** The display form of an address. */
 export function addressLabel(address: AddressRecord | undefined): string {
-  if (!address) {
-    return '';
-  }
-  const text = address.address?.trim();
-  if (text !== undefined && text !== '') {
-    return text.replace(/\n+/g, ', ');
-  }
-  return [address.city, address.state, address.postalCode, address.country]
-    .filter((part) => part !== undefined && part !== '')
-    .join(', ');
+  return formatAddress(address);
 }

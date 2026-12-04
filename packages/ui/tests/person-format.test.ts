@@ -263,7 +263,7 @@ describe('kindMark', () => {
 });
 
 describe('formatAddress', () => {
-  it('shows the payload and ignores the structured duplicates', () => {
+  it('shows the payload and appends structured parts it does not contain', () => {
     expect(
       formatAddress({
         id: 'A1',
@@ -273,7 +273,20 @@ describe('formatAddress', () => {
         postalCode: '123456',
         country: 'RU',
       }),
-    ).toBe('12 Archive Lane, Building 3');
+    ).toBe('12 Archive Lane, Building 3, Moscow, MO, 123456, RU');
+  });
+
+  it('does not duplicate structured parts already present in the payload', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        address: '12 Archive Lane, Moscow, MO, 123456, RU',
+        city: 'Moscow',
+        state: 'MO',
+        postalCode: '123456',
+        country: 'RU',
+      }),
+    ).toBe('12 Archive Lane, Moscow, MO, 123456, RU');
   });
 
   it('falls back to the structured parts', () => {

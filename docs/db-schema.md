@@ -939,8 +939,10 @@ A `contact` row exists only on a target GEDCOM can carry contact details for:
 `person`, `fact`, or `repository`. Event details and the `REPO` record carry
 `PHON`/`EMAIL`/`FAX`/`WWW` in 7.0; 5.5.x keeps them inside the address block,
 so the importer hoists those rows onto the address owner and the 5.5.1
-serializer merges them back into the address. Direct `INDI` contact spellings
-are a vendor extension Dóru keeps on a person. `kind` stays open (`email`,
+serializer merges them back into the owner's address when one exists. A person
+has no address row, so direct person contacts are written as the existing
+vendor direct tags on 5.5.1 export. Direct `INDI` contact spellings are a
+vendor extension Dóru keeps on a person. `kind` stays open (`email`,
 `phone`, `fax`, `www`, `skype`, `jabber`, an unknown value, or the legacy `url`
 alias for `www`), and the same kinds are offered on every supported target.
 `TreeService` rejects a contact on any other target; the table itself remains

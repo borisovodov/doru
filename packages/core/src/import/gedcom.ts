@@ -475,7 +475,10 @@ function addressStructureHasData(address: AddressStructure): boolean {
  * beside it: when the payload exists it wins, and a legacy structured-only
  * address (5.5.5, or ADR without a payload) is folded into the text.
  */
-function importAddress(address: AddressStructure, ctx: ImportContext): string {
+function importAddress(address: AddressStructure, ctx: ImportContext): string | undefined {
+  if (!addressStructureHasData(address)) {
+    return undefined;
+  }
   const id = crypto.randomUUID();
   const payload = address.payload?.trim() === '' ? undefined : address.payload;
   const legacyLines = [address.line1, address.line2, address.line3].filter(
@@ -657,13 +660,16 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   // PAF and similar exporters put the person's postal address directly under
   // INDI. GEDCOM 7 has no such slot: the standard carrier is a RESI attribute
   // with ADDR. Preserve the vendor data as a synthetic residence fact.
-  if (record.address !== undefined && addressStructureHasData(record.address)) {
-    facts.push({
-      id: crypto.randomUUID(),
-      personId: id,
-      tag: 'RESI',
-      addressId: importAddress(record.address, ctx),
-    });
+  if (record.address !== undefined) {
+    const addressId = importAddress(record.address, ctx);
+    if (addressId !== undefined) {
+      facts.push({
+        id: crypto.randomUUID(),
+        personId: id,
+        tag: 'RESI',
+        addressId,
+      });
+    }
   }
   const factChanges = factStructures.map((structure) => exactDateToTimestamp(structure.detail?.changeDate));
   ctx.repo.insertPerson({

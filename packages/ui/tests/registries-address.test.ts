@@ -65,7 +65,7 @@ describe('address draft helpers', () => {
         postalCode: '300000',
         country: 'Russia',
       }),
-    ).toBe('Building 3, Main street');
+    ).toBe('Building 3, Main street, Tula, 300000, Russia');
     expect(
       addressLabel({
         id: 'A1',
@@ -74,6 +74,15 @@ describe('address draft helpers', () => {
         country: 'Russia',
       }),
     ).toBe('Tula, 300000, Russia');
+    expect(
+      addressLabel({
+        id: 'A1',
+        address: 'Building 3, Main street, Tula, 300000, Russia',
+        city: 'Tula',
+        postalCode: '300000',
+        country: 'Russia',
+      }),
+    ).toBe('Building 3, Main street, Tula, 300000, Russia');
     expect(addressLabel(undefined)).toBe('');
   });
 });

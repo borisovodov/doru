@@ -7,6 +7,6 @@
 .title {
   margin: 0;
   font-size: var(--doru-font-size-sm);
-  font-weight: 600;
+  font-weight: 400;
   color: var(--doru-fg-muted);
 }

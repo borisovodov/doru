@@ -229,8 +229,15 @@ no import or export path, and a contact there would be dead data.
 An address is a postal container, not a contact owner. The parser canonicalizes
 5.5.x contacts into the address block, so the importer hoists them onto the
 owning person, fact or repository; the 5.5.1 serializer merges them
-back into the address block on export. This keeps one row per contact instead
-of duplicating it on both the address and its owner.
+back into the owner's address block when one exists. This keeps one row per
+contact instead of duplicating it on both the address and its owner.
+
+A person has no address row, so direct person contacts have no
+`ADDRESS_STRUCTURE` to sit in on 5.5.1 export. They are written as the
+existing vendor direct tags (`PHON`, `_EMAIL`, `_URL`, `WWW`) instead. GEDCOM
+7 output keeps them at the person where the standard allows direct contact
+tags. This is an accepted compromise: GEDCOM 7 fidelity takes priority over
+placing every 5.5.1 person contact inside an address.
 
 The website kind is `www` (the GEDCOM tag); `url` survives only as a legacy
 alias and is normalized to `www` when edited. `skype` and `jabber` are accepted

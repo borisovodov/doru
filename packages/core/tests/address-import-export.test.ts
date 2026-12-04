@@ -107,6 +107,36 @@ describe('GEDCOM 7 address mapping', () => {
     }
   });
 
+  it('does not create empty addresses for contact-only fact and repository blocks', () => {
+    const fixture = importLines([
+      ...HEADER,
+      '0 @R1@ REPO',
+      '1 NAME Archive',
+      '1 ADDR',
+      '2 EMAIL repo@example.org',
+      ...PERSON,
+      '1 BIRT',
+      '2 ADDR',
+      '3 EMAIL fact@example.org',
+    ]);
+    try {
+      const person = fixture.repo.listAllPersons()[0]!;
+      const fact = person.facts.find((entry) => entry.tag === 'BIRT')!;
+      const repository = fixture.repo.listRepositories()[0]!;
+      expect(fixture.repo.listAddresses()).toEqual([]);
+      expect(repository.addressId).toBeUndefined();
+      expect(fact.addressId).toBeUndefined();
+      expect(fixture.repo.listContactsFor('repository', repository.id)).toMatchObject([
+        { kind: 'email', value: 'repo@example.org' },
+      ]);
+      expect(fixture.repo.listContactsFor('fact', fact.id)).toMatchObject([
+        { kind: 'email', value: 'fact@example.org' },
+      ]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('does not create a RESI fact for an ADDR that holds only contacts', () => {
     const fixture = importLines([...HEADER, ...PERSON, '1 ADDR', '2 EMAIL person@example.org']);
     try {

@@ -6,9 +6,9 @@ import type { AddressDraft } from './address';
 import styles from './AddressSection.module.css';
 
 /**
- * The editable address block of a person, repository or fact.
- * Addresses are private to their owner, so there is no picker: the fields
- * below always edit the owner's only address.
+ * The editable address block used by the repository editor. Addresses are
+ * private to their owner, so there is no picker: the fields below always edit
+ * the owner's only address.
  */
 export function AddressSection({
   address,
