@@ -1,5 +1,5 @@
 ---
-source-hash: 7687863e47b7
+source-hash: b508b8e88ef4
 ---
 
 # Lavorare con l'albero
@@ -57,11 +57,7 @@ famiglia è un clic.
 
 ## Indirizzi
 
-La vista **Fonti** ha una sezione **Indirizzi**. Usala per creare, modificare
-ed eliminare indirizzi autonomi. Gli indirizzi usati da eventi, archivi o
-mittenti mostrano il numero di utilizzi; eliminarne uno lo scollega da quei
-record. Il selettore di indirizzo di un evento ha anche le azioni **Nuovo
-indirizzo** e **Modifica indirizzo** per modificare un indirizzo sul posto.
+Ogni persona, evento, archivio e mittente ha un indirizzo privato. Modificalo nella sezione Indirizzo della scheda; note, fonti, media e attività dell’indirizzo restano lì. Non esiste più un elenco o una scheda Indirizzi separata.
 
 ## Attività
 

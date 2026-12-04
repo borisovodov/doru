@@ -1,11 +1,9 @@
-import { addressLabel } from '@doru/ui/domain';
 import { nls } from '@doru/workbench';
-import { AddressTab, RepositoryTab, SubmitterTab } from '@doru/features/registries';
+import { RepositoryTab, SubmitterTab } from '@doru/features/registries';
 import { ENTITY_TAB_PREFIX, entityTabId, type TabDescriptor } from './types';
 
 const repositoryPrefix = ENTITY_TAB_PREFIX.repository;
 const submitterPrefix = ENTITY_TAB_PREFIX.submitter;
-const addressPrefix = ENTITY_TAB_PREFIX.address;
 
 export const repositoryTab: TabDescriptor = {
   kind: 'repository',
@@ -30,7 +28,6 @@ export const repositoryTab: TabDescriptor = {
       mediaApi={context.tree.mediaApi}
       onOpenSource={context.tabs.open.source}
       onOpenMedia={context.tabs.open.media}
-      onOpenAddress={context.tabs.open.address}
       onClose={() => context.tabs.closeTab(id)}
       onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('repository', realId))}
     />
@@ -75,7 +72,6 @@ export const submitterTab: TabDescriptor = {
       }}
       onOpenSource={context.tabs.open.source}
       onOpenMedia={context.tabs.open.media}
-      onOpenAddress={context.tabs.open.address}
       onOpenTarget={(targetType, targetId) => {
         switch (targetType) {
           case 'person':
@@ -96,9 +92,6 @@ export const submitterTab: TabDescriptor = {
           case 'submitter':
             context.tabs.open.submitter(targetId);
             break;
-          case 'address':
-            context.tabs.open.address(targetId);
-            break;
           case 'task':
             context.tabs.open.task(targetId);
             break;
@@ -111,34 +104,6 @@ export const submitterTab: TabDescriptor = {
       }}
       onClose={() => context.tabs.closeTab(id)}
       onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('submitter', realId))}
-    />
-  ),
-};
-
-export const addressTab: TabDescriptor = {
-  kind: 'address',
-  prefix: addressPrefix,
-  newId: () => `new:${crypto.randomUUID()}`,
-  label: (id, context) => {
-    const addressId = id.slice(addressPrefix.length);
-    if (addressId.startsWith('new:')) {
-      return nls.t('features.tree.address.newAddress');
-    }
-    const address = context.addresses.find((entry) => entry.id === addressId);
-    return address ? addressLabel(address) || '—' : '—';
-  },
-  render: (id, context) => (
-    <AddressTab
-      entityId={id.slice(addressPrefix.length)}
-      addresses={context.tree.addresses}
-      facts={context.tree.facts}
-      repositories={context.tree.repositories}
-      submitters={context.tree.submitters}
-      sources={context.tree.sources}
-      api={{ ...context.tree.registriesApi, openTask: context.tabs.open.task }}
-      onClose={() => context.tabs.closeTab(id)}
-      onOpenSource={context.tabs.open.source}
-      onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('address', realId))}
     />
   ),
 };

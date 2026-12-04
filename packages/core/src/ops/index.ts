@@ -47,4 +47,4 @@ export {
   updateAssociationOp,
   updateTaskOp,
 } from './research';
-export { OpQueue, type MutationContext, type Op, type OpChange } from './op';
+export { OpQueue, composeOps, type MutationContext, type Op, type OpChange } from './op';

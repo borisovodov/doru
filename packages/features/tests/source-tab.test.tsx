@@ -497,6 +497,47 @@ describe('SourceTab', () => {
     expect(await screen.findByText(nls.t('features.tree.autosaveFailed'))).toBeInTheDocument();
   });
 
+  it('links a newly created repository to the source', async () => {
+    const addRepository = vi.fn(async (_repository: RepositoryRecord) => undefined);
+    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => undefined);
+    const api = stubApi<SourceEditorApi>({
+      getRepositories: async () => [],
+      addRepository,
+      updateSource,
+      getNotes: async () => [],
+      getCitations: async () => [],
+      getContacts: async () => [],
+      getSubmitters: async () => [],
+      getSubmitterLinks: async () => [],
+      getTasksFor: async () => [],
+      getAllTasks: async () => [],
+    });
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
+    renderUi(
+      <SourceTab
+        entityId="S1"
+        sources={[{ id: 'S1', title: 'Book' }]}
+        api={api}
+        citations={[]}
+        media={[]}
+        mediaApi={mediaApi}
+        onOpenMedia={vi.fn()}
+        onClose={vi.fn()}
+        onCreated={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tree.source.repository.new')), {
+      target: { value: 'Archive' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.source.repository.create') }));
+
+    await waitFor(() => expect(addRepository).toHaveBeenCalledTimes(1));
+    const created = addRepository.mock.calls[0]?.[0];
+    await waitFor(() => expect(updateSource).toHaveBeenCalledTimes(1));
+    expect(updateSource.mock.calls[0]?.[1]).toMatchObject({ id: 'S1', repositoryId: created?.id });
+  });
+
   it('shows a missing-source message for an unknown id', () => {
     renderTab({ entityId: 'missing' });
     expect(screen.getByText(nls.t('features.sources.notFound'))).toBeInTheDocument();

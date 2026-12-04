@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
-import { newPersonDraft } from '@doru/ui/domain';
+import { emptyAddressDraft, newPersonDraft } from '@doru/ui/domain';
 import { PersonEditor, type MediaTargetApi, type PersonEditorApi } from '@doru/features';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -27,6 +27,8 @@ function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } 
       onCancel={overrides.onCancel}
       api={api}
       mediaApi={mediaApi}
+      address={emptyAddressDraft()}
+      onAddressChange={vi.fn()}
     />,
   );
 

@@ -57,7 +57,6 @@ describe('SubmitterTab', () => {
         targetData={targetData}
         onOpenSource={vi.fn()}
         onOpenMedia={vi.fn()}
-        onOpenAddress={vi.fn()}
         onOpenTarget={vi.fn()}
         onClose={vi.fn()}
         onCreated={vi.fn()}

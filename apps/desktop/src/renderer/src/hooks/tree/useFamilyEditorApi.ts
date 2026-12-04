@@ -71,6 +71,12 @@ export function useFamilyEditorApi(
         }
         return after;
       },
+      deleteAddress: async (address) => {
+        if (projectPath) {
+          await window.doru.deleteAddress(projectPath, address);
+          await refreshTree().catch(() => undefined);
+        }
+      },
       updateFamily: async (before, after) => {
         if (!projectPath) {
           return;

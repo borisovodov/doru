@@ -1,5 +1,5 @@
 ---
-source-hash: 7687863e47b7
+source-hash: b508b8e88ef4
 ---
 
 # Trabalhando com a árvore
@@ -56,11 +56,7 @@ clique.
 
 ## Endereços
 
-A visão **Fontes** tem uma seção **Endereços**. Use-a para criar, editar e
-excluir endereços independentes. Endereços usados por eventos, repositórios ou
-submetedores mostram sua contagem de usos; excluir um o desvincula desses
-registros. O seletor de endereço de um evento também tem as ações **Novo
-endereço** e **Editar endereço** para editar um endereço no próprio local.
+Cada pessoa, fato, repositório e remetente tem um endereço privado. Edite-o na seção Endereço do registro; notas, fontes, mídias e tarefas do endereço ficam ali. Não há mais uma lista ou aba de endereços separada.
 
 ## Tarefas
 

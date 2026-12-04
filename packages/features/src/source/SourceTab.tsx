@@ -278,8 +278,9 @@ function SourceTabBody({
         return false;
       }
       // Compare stored values, not raw input: trailing spaces must not trigger
-      // an autosave when the saved record would be unchanged.
-      const normalized = sourceToDraft(sourceDraftToRecord(draft, persisted));
+      // an autosave when the saved record would be unchanged. Read the ref so
+      // a repository link set right before a flush is part of the comparison.
+      const normalized = sourceToDraft(sourceDraftToRecord(draftRef.current, persisted));
       return !sourceDraftMatches(normalized, persisted);
     },
     save,
@@ -350,6 +351,8 @@ function SourceTabBody({
         onAddRepository={async (repository) => {
           await api.addRepository(repository);
           setRepositories(await api.getRepositories());
+          setDraft({ ...draftRef.current, repositoryId: repository.id });
+          autoSave.saveSoon();
         }}
         onSave={() => void save().catch(() => undefined)}
       />

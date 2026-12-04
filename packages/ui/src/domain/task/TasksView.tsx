@@ -12,14 +12,16 @@ import type {
   SubmitterRecord,
   TaskRecord,
 } from '@doru/core';
+import { ListTodo } from 'lucide-react';
 import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/core/model';
 import { formatTimestamp } from '../format/format';
 import { Chip } from '../../atoms/display/Chip';
 import { cx } from '../../lib/cx';
+import { EntityRow } from '../../patterns/entity-row/EntityRow';
 import { SideBarEmpty } from '../../patterns/side-bar-empty/SideBarEmpty';
 import { SideBarList } from '../../patterns/side-bar-list/SideBarList';
 import { nls } from '../../nls';
-import { createTaskTargetLabeler, resolveTargetRecord, type TaskTargetData } from './taskTargets';
+import { createTaskTargetLabeler, type TaskTargetData } from './taskTargets';
 import styles from './TasksView.module.css';
 
 /**
@@ -39,15 +41,8 @@ export function TasksView({
   submitters,
   addresses,
   associations,
+  photos,
   onOpenTask,
-  onOpenPerson,
-  onOpenFamily,
-  onOpenSource,
-  onOpenPlace,
-  onOpenRepository,
-  onOpenSubmitter,
-  onOpenAddress,
-  onOpenMedia,
   selectedId,
 }: {
   tasks: TaskRecord[];
@@ -62,15 +57,9 @@ export function TasksView({
   submitters: SubmitterRecord[];
   addresses: AddressRecord[];
   associations: AssociationRecord[];
+  /** Task id → primary media URL, when the task has attached media. */
+  photos?: ReadonlyMap<string, string> | undefined;
   onOpenTask: (taskId: string) => void;
-  onOpenPerson: (personId: string) => void;
-  onOpenFamily: (familyId: string) => void;
-  onOpenSource: (sourceId: string) => void;
-  onOpenPlace: (placeId: string) => void;
-  onOpenRepository: (repositoryId: string) => void;
-  onOpenSubmitter: (submitterId: string) => void;
-  onOpenAddress: (addressId: string) => void;
-  onOpenMedia: (mediaId: string) => void;
   /** The task whose tab is active, highlighted as the current row. */
   selectedId?: string | undefined;
 }) {
@@ -92,47 +81,6 @@ export function TasksView({
   const isClosed = (task: TaskRecord) => normalizeTaskStatus(task.status) === 'closed';
   const sorted = [...tasks].sort((a, b) => Number(isClosed(a)) - Number(isClosed(b)));
 
-  const target = (targetType: string, id: string): { label: string; open: (() => void) | undefined } => {
-    const resolved = resolveTargetRecord({ targetType, targetId: id }, targetData);
-    if (resolved === undefined) {
-      return { label: targetLabel(targetType, id), open: undefined };
-    }
-    const open = (): void => {
-      switch (resolved.targetType) {
-        case 'person':
-          onOpenPerson(resolved.targetId);
-          break;
-        case 'family':
-          onOpenFamily(resolved.targetId);
-          break;
-        case 'source':
-          onOpenSource(resolved.targetId);
-          break;
-        case 'media':
-          onOpenMedia(resolved.targetId);
-          break;
-        case 'place':
-          onOpenPlace(resolved.targetId);
-          break;
-        case 'repository':
-          onOpenRepository(resolved.targetId);
-          break;
-        case 'submitter':
-          onOpenSubmitter(resolved.targetId);
-          break;
-        case 'address':
-          onOpenAddress(resolved.targetId);
-          break;
-        case 'task':
-          onOpenTask(resolved.targetId);
-          break;
-        default:
-          break;
-      }
-    };
-    return { label: targetLabel(targetType, id), open };
-  };
-
   return (
     <div className={styles['tasksView']}>
       {sorted.length === 0 ? (
@@ -140,42 +88,26 @@ export function TasksView({
       ) : (
         <SideBarList>
           {sorted.map((task) => {
-            const related = task.targets.map((link) => ({
-              key: `${link.targetType}:${link.targetId}`,
-              ...target(link.targetType, link.targetId),
-            }));
+            const related = task.targets.map((link) => targetLabel(link.targetType, link.targetId));
+            const photo = photos?.get(task.id);
             return (
-              <li key={task.id} className={cx(styles['taskItem'], task.id === selectedId && styles['selected'])}>
-                <div className={styles['taskRow']}>
-                  <button
-                    type="button"
-                    className={styles['taskOpen']}
-                    aria-current={task.id === selectedId ? 'true' : undefined}
-                    onClick={() => onOpenTask(task.id)}
-                  >
+              <li key={task.id}>
+                <EntityRow
+                  selected={task.id === selectedId}
+                  icon={<ListTodo size={15} aria-hidden="true" />}
+                  {...(photo !== undefined ? { thumbnail: { src: photo, alt: '' } } : {})}
+                  title={
                     <span className={cx(styles['taskRowText'], isClosed(task) && styles['closed'])}>{task.text}</span>
+                  }
+                  subtitle={related.length > 0 ? related.join(' · ') : null}
+                  meta={
                     <span className={styles['taskRowMeta']}>
                       <Chip variant="neutral">{priorityLabel(task.priority)}</Chip>
                       {task.remindAt !== undefined && <Chip variant="neutral">{formatTimestamp(task.remindAt)}</Chip>}
                     </span>
-                  </button>
-                  {related.map((entry) =>
-                    entry.open === undefined ? (
-                      <Chip key={entry.key} variant="neutral">
-                        {entry.label}
-                      </Chip>
-                    ) : (
-                      <button
-                        key={entry.key}
-                        type="button"
-                        className={cx(styles['taskChip'], styles['taskChipLink'])}
-                        onClick={entry.open}
-                      >
-                        {entry.label}
-                      </button>
-                    ),
-                  )}
-                </div>
+                  }
+                  onClick={() => onOpenTask(task.id)}
+                />
               </li>
             );
           })}

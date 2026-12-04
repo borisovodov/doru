@@ -60,6 +60,7 @@ import {
   attachCitationsOp,
   attachMediaLinksOp,
   attachMediaOp,
+  composeOps,
   deleteAddressOp,
   deleteAliasOp,
   deleteAssociationOp,
@@ -365,17 +366,26 @@ export class TreeService {
           });
         }
       }
-      const nextFacts = new Set(merged.facts.map((fact) => fact.id));
+      const nextFacts = new Map(merged.facts.map((fact) => [fact.id, fact]));
+      const removedAddresses: Array<string | undefined> =
+        current.addressId === merged.addressId ? [] : [current.addressId];
       for (const fact of current.facts) {
-        if (!nextFacts.has(fact.id)) {
+        const nextFact = nextFacts.get(fact.id);
+        if (nextFact === undefined) {
           removed.push({
             targetType: 'fact',
             targetId: fact.id,
             attachments: this.repo.listAttachmentsFor('fact', fact.id),
           });
+          removedAddresses.push(fact.addressId);
+        } else if (nextFact.addressId !== fact.addressId) {
+          removedAddresses.push(fact.addressId);
         }
       }
-      return updatePersonOp(current, stampRecordEdit(current, merged, now), removed);
+      return composeOps([
+        updatePersonOp(current, stampRecordEdit(current, merged, now), removed),
+        ...this.addressDeletionOps(removedAddresses),
+      ]);
     });
   }
 
@@ -437,7 +447,10 @@ export class TreeService {
         .listParticipantsForPerson(current.id)
         .filter((entry) => !ownFactIds.has(entry.factId));
       const linkAttachments = links.flatMap(({ before, after }) => this.removedLinkAttachments(before, after));
-      return deletePersonOp(current, links, attachments, nested, linkAttachments, associations, aliases, participants);
+      return composeOps([
+        deletePersonOp(current, links, attachments, nested, linkAttachments, associations, aliases, participants),
+        ...this.addressDeletionOps([current.addressId, ...current.facts.map((fact) => fact.addressId)]),
+      ]);
     });
   }
 
@@ -669,7 +682,10 @@ export class TreeService {
           attachments: this.repo.listAttachmentsFor('association', association.id),
         })),
       ];
-      return deleteFamilyOp(current, attachments, linkAttachments, nested, facts, associations, linkedFacts);
+      return composeOps([
+        deleteFamilyOp(current, attachments, linkAttachments, nested, facts, associations, linkedFacts),
+        ...this.addressDeletionOps(facts.map((fact) => fact.addressId)),
+      ]);
     });
   }
 
@@ -798,10 +814,22 @@ export class TreeService {
   updateSource(before: SourceRecord, after: SourceRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getSource(before.id) ?? before;
-      if (sameRecordContent(current, after)) {
+      // Merge only the fields this caller changed. A relation-only edit from
+      // the repository tab must not write stale title/author values over a
+      // concurrent source edit.
+      const merged: SourceRecord = { ...current };
+      for (const key of Object.keys(after) as Array<keyof SourceRecord>) {
+        if (key === 'id' || key === 'createdAt' || key === 'updatedAt') {
+          continue;
+        }
+        if (JSON.stringify(after[key]) !== JSON.stringify(before[key])) {
+          (merged as unknown as Record<string, unknown>)[key] = after[key];
+        }
+      }
+      if (sameRecordContent(current, merged)) {
         return undefined;
       }
-      return updateSourceOp(current, stampRecordEdit(current, after, Date.now()));
+      return updateSourceOp(current, stampRecordEdit(current, merged, Date.now()));
     });
   }
 
@@ -921,8 +949,14 @@ export class TreeService {
       if (sameRecord(current, after)) {
         return undefined;
       }
+      if (after.addressId !== undefined && this.repo.getAddress(after.addressId) === undefined) {
+        throw new Error(`address ${after.addressId} no longer exists`);
+      }
       const now = Date.now();
-      return updateFactOp(current, after, this.factOwnerStamps([current, after], now));
+      return composeOps([
+        updateFactOp(current, after, this.factOwnerStamps([current, after], now)),
+        ...this.addressDeletionOps(current.addressId === after.addressId ? [] : [current.addressId]),
+      ]);
     });
   }
 
@@ -933,7 +967,10 @@ export class TreeService {
         return undefined;
       }
       const attachments = this.repo.listAttachmentsFor('fact', current.id);
-      return deleteFactOp(current, attachments, this.factOwnerStamps([current], Date.now()));
+      return composeOps([
+        deleteFactOp(current, attachments, this.factOwnerStamps([current], Date.now())),
+        ...this.addressDeletionOps([current.addressId]),
+      ]);
     });
   }
 
@@ -1201,7 +1238,10 @@ export class TreeService {
       if (sameRecordContent(current, after)) {
         return undefined;
       }
-      return updateRepositoryOp(current, stampRecordEdit(current, after, Date.now()));
+      return composeOps([
+        updateRepositoryOp(current, stampRecordEdit(current, after, Date.now())),
+        ...this.addressDeletionOps(current.addressId === after.addressId ? [] : [current.addressId]),
+      ]);
     });
   }
 
@@ -1215,7 +1255,10 @@ export class TreeService {
       const consumers = {
         sources: this.repo.listSourcesForRepository(current.id),
       };
-      return deleteRepositoryOp(current, attachments, consumers);
+      return composeOps([
+        deleteRepositoryOp(current, attachments, consumers),
+        ...this.addressDeletionOps([current.addressId]),
+      ]);
     });
   }
 
@@ -1229,7 +1272,10 @@ export class TreeService {
       if (sameRecordContent(current, after)) {
         return undefined;
       }
-      return updateSubmitterOp(current, stampRecordEdit(current, after, Date.now()));
+      return composeOps([
+        updateSubmitterOp(current, stampRecordEdit(current, after, Date.now())),
+        ...this.addressDeletionOps(current.addressId === after.addressId ? [] : [current.addressId]),
+      ]);
     });
   }
 
@@ -1241,7 +1287,10 @@ export class TreeService {
       }
       const attachments = this.repo.listAttachmentsFor('submitter', current.id);
       const consumers = { submitterLinks: this.repo.listSubmitterLinksForSubmitter(current.id) };
-      return deleteSubmitterOp(current, attachments, consumers);
+      return composeOps([
+        deleteSubmitterOp(current, attachments, consumers),
+        ...this.addressDeletionOps([current.addressId]),
+      ]);
     });
   }
 
@@ -1453,6 +1502,40 @@ export class TreeService {
   }
 
   // --- plumbing -------------------------------------------------------------
+
+  /**
+   * Deletes the private addresses owned by rows that are about to disappear.
+   * Compose the returned ops before the owner delete: the inverse restores the
+   * owner first, then its address and attachments.
+   */
+  private addressDeletionOps(addressIds: readonly (string | undefined)[]): Op[] {
+    const ops: Op[] = [];
+    const seen = new Set<string>();
+    for (const id of addressIds) {
+      if (id === undefined || seen.has(id)) {
+        continue;
+      }
+      seen.add(id);
+      const address = this.repo.getAddress(id);
+      if (address === undefined) {
+        continue;
+      }
+      const attachments = this.repo.listAttachmentsFor('address', address.id);
+      const nested = address.lines.map((line) => ({
+        targetType: 'address_line',
+        targetId: line.id,
+        attachments: this.repo.listAttachmentsFor('address_line', line.id),
+      }));
+      const consumers = {
+        repositories: this.repo.listRepositories().filter((entry) => entry.addressId === address.id),
+        submitters: this.repo.listSubmitters().filter((entry) => entry.addressId === address.id),
+        factIds: this.repo.listFactIdsForAddress(address.id),
+        personIds: this.repo.listPersonIdsForAddress(address.id),
+      };
+      ops.push(deleteAddressOp(address, attachments, consumers, nested));
+    }
+    return ops;
+  }
 
   /**
    * Rejects a family whose partner/child links would close a parent cycle.

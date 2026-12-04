@@ -1,5 +1,5 @@
 ---
-source-hash: 7687863e47b7
+source-hash: b508b8e88ef4
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -57,12 +57,7 @@ oder eine Familie zu löschen ist ein Klick.
 
 ## Adressen
 
-Die Ansicht **Quellen** hat einen Abschnitt **Adressen**. Verwenden Sie ihn, um
-eigenständige Adressen zu erstellen, zu bearbeiten und zu löschen. Adressen, die
-von Fakten, Archiven oder Einsendern verwendet werden, zeigen ihre
-Verwendungszahl; beim Löschen wird eine Adresse von diesen Datensätzen gelöst. Die
-Adressauswahl eines Fakts bietet außerdem die Aktionen **Neue Adresse** und
-**Adresse bearbeiten**, um eine Adresse direkt zu bearbeiten.
+Jede Person, jedes Ereignis, Repository und jeder Einreicher hat eine private Adresse. Bearbeiten Sie sie im Adressbereich des Datensatzes; Notizen, Quellen, Medien und Aufgaben zur Adresse bleiben dort. Eine separate Adressliste oder Registerkarte gibt es nicht mehr.
 
 ## Aufgaben
 

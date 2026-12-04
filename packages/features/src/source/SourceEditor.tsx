@@ -114,18 +114,20 @@ export function SourceEditor({
       </SectionCard>
 
       <SectionCard title={nls.t('features.tree.source.repository')}>
-        <Select
-          aria-label={nls.t('features.tree.source.repository')}
-          value={draft.repositoryId}
-          onChange={(event) => set({ repositoryId: event.target.value })}
-        >
-          <option value="">{nls.t('features.tree.source.repository.none')}</option>
-          {repositories.map((repository) => (
-            <option key={repository.id} value={repository.id}>
-              {repository.name}
-            </option>
-          ))}
-        </Select>
+        {repositories.length > 0 ? (
+          <Select
+            aria-label={nls.t('features.tree.source.repository')}
+            value={draft.repositoryId}
+            onChange={(event) => set({ repositoryId: event.target.value })}
+          >
+            <option value="">{nls.t('features.tree.source.repository.none')}</option>
+            {repositories.map((repository) => (
+              <option key={repository.id} value={repository.id}>
+                {repository.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
         <div className="source-actions">
           <NewRepositoryInput onAddRepository={onAddRepository} />
         </div>

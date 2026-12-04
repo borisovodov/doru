@@ -38,6 +38,12 @@ export interface Op {
   redoSafe?(ctx: MutationContext): boolean;
   /** Snapshot trees that a successful apply should bind to its removal set. */
   snapshots?: AttachmentsSnapshot[];
+  /**
+   * Re-captures guards that can only be observed after a composed inverse has
+   * restored all the rows referring to this op's target (private addresses
+   * are restored before their owner).
+   */
+  refreshUndoBaseline?(ctx: MutationContext): void;
   /** Entity ids this op cannot replay without (dropped redo cascades to them). */
   dependsOn?: string[];
 }
@@ -45,6 +51,47 @@ export interface Op {
 /** Attaches a redo-safety check to an op without repeating its shape. */
 export function withRedoSafe(op: Op, redoSafe: NonNullable<Op['redoSafe']>): Op {
   return { ...op, redoSafe };
+}
+
+/**
+ * Runs several ops as one undo step. The last op owns the reported change;
+ * the inverse replays in reverse order so restored owners see their restored
+ * child rows (used for private addresses deleted with their owner).
+ */
+export function composeOps(ops: readonly Op[]): Op | undefined {
+  if (ops.length === 0) {
+    return undefined;
+  }
+  if (ops.length === 1) {
+    return ops[0];
+  }
+  const primary = ops[0];
+  const snapshots = ops.flatMap((op) => op.snapshots ?? []);
+  const dependsOn = [...new Set(ops.flatMap((op) => op.dependsOn ?? []))];
+  return {
+    id: crypto.randomUUID(),
+    kind: ops.map((op) => op.kind).join('+'),
+    timestamp: new Date().toISOString(),
+    ...(primary?.change !== undefined ? { change: primary.change } : {}),
+    apply(ctx) {
+      for (const op of ops) {
+        op.apply(ctx);
+      }
+    },
+    inverse(ctx) {
+      for (let index = ops.length - 1; index >= 0; index -= 1) {
+        ops[index]?.inverse(ctx);
+      }
+      for (const op of ops) {
+        op.refreshUndoBaseline?.(ctx);
+      }
+    },
+    redoSafe(ctx) {
+      return ops.every((op) => op.redoSafe === undefined || op.redoSafe(ctx));
+    },
+    ...(snapshots.length > 0 ? { snapshots } : {}),
+    ...(dependsOn.length > 0 ? { dependsOn } : {}),
+  };
 }
 
 export class OpQueue {

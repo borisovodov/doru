@@ -23,7 +23,7 @@ export function AddressFields({
   address: AddressDraft;
   onChange: (draft: AddressDraft) => void;
   renderAttachments?: ((lineId: string) => ReactNode) | undefined;
-  /** Focuses the first address line when a new address tab opens. */
+  /** Focuses the first address line when an owner creates a new address. */
   autoFocus?: boolean;
 }) {
   const firstLineRef = useAutoFocusSelect<HTMLInputElement>(autoFocus);

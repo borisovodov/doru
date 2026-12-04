@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PersonRecord } from '@doru/core';
+import type { AddressRecord, PersonRecord } from '@doru/core';
 import { PersonEditor } from './PersonEditor';
 import type { MediaTargetApi, PersonEditorApi } from './types';
 import { nls } from '../nls';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { Button, DangerZone, InlineError, useAutoSaveOnBlur } from '@doru/ui';
-import { draftToRecord, newPersonDraft, personDraftMatches, personToDraft, type PersonDraft } from '@doru/ui/domain';
+import {
+  addressDraftEmpty,
+  addressDraftMatches,
+  draftToRecord,
+  newPersonDraft,
+  personDraftMatches,
+  personToDraft,
+  type PersonDraft,
+} from '@doru/ui/domain';
+import { useRegistryAddress } from '../registries/useRegistryAddress';
 
 const sameDraftValue = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 
@@ -57,6 +66,7 @@ function mergePersonDraft(
 export function PersonTab({
   entityId,
   persons,
+  addresses,
   api,
   mediaApi,
   onOpenMedia,
@@ -66,6 +76,7 @@ export function PersonTab({
 }: {
   entityId: string;
   persons: PersonRecord[];
+  addresses: AddressRecord[];
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -84,6 +95,7 @@ export function PersonTab({
       personId={personId}
       isNew={isNew}
       persons={persons}
+      addresses={addresses}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
@@ -98,6 +110,7 @@ function PersonTabBody({
   personId,
   isNew,
   persons,
+  addresses,
   api,
   mediaApi,
   onOpenMedia,
@@ -108,6 +121,7 @@ function PersonTabBody({
   personId: string;
   isNew: boolean;
   persons: PersonRecord[];
+  addresses: AddressRecord[];
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -125,6 +139,13 @@ function PersonTabBody({
   const submittedBaselineRef = useRef<PersonDraft | undefined>(undefined);
   const submittedRecordRef = useRef<PersonRecord | undefined>(undefined);
   const submissionTokenRef = useRef<object | undefined>(undefined);
+  const addressRecord =
+    record?.addressId === undefined ? undefined : addresses.find((entry) => entry.id === record.addressId);
+  const addressEditor = useRegistryAddress(
+    api,
+    record?.addressId,
+    addressRecord === undefined ? undefined : JSON.stringify(addressRecord),
+  );
 
   // Reset the draft only when it still equals the previously stored person
   // (no unsaved edits); unrelated tree reloads (a fact added elsewhere)
@@ -180,9 +201,19 @@ function PersonTabBody({
     try {
       const committedAtStart = committedRef.current;
       const before = committedAtStart ?? persons.find((entry) => entry.id === draft.id);
-      const next = draftToRecord(draft, before);
+      const addressWasLinked = addressEditor.addressBefore !== undefined;
+      const addressId = await addressEditor.saveAddress();
+      const next = draftToRecord({ ...draft, addressId, addressTouched: true }, before);
       if (before === undefined) {
-        await api.addPerson(next);
+        try {
+          await api.addPerson(next);
+        } catch (error) {
+          if (!addressWasLinked && addressId !== undefined) {
+            await addressEditor.rollbackAddress(addressId).catch(() => undefined);
+          }
+          throw error;
+        }
+        addressEditor.clearPendingAddress();
         setCreated(true);
         onCreated(next.id);
         return;
@@ -197,6 +228,7 @@ function PersonTabBody({
       submittedRecordRef.current = undefined;
       try {
         await api.updatePerson(before, next);
+        addressEditor.clearPendingAddress();
         if (submissionTokenRef.current === token) {
           const current = committedRef.current;
           if (
@@ -226,6 +258,7 @@ function PersonTabBody({
         }
         throw error;
       }
+      addressEditor.clearAddressSaveFailure();
       const persisted = personToDraft(next);
       setDraft((current) => {
         const patch: Partial<PersonDraft> = {};
@@ -266,7 +299,15 @@ function PersonTabBody({
     enabled: !isNew,
     isDirty: () => {
       const persisted = committedRef.current ?? persons.find((entry) => entry.id === draft.id);
-      return persisted !== undefined && !personDraftMatches(draft, persisted);
+      const addressDirty =
+        addressEditor.addressBefore !== undefined
+          ? !addressDraftMatches(addressEditor.address, addressEditor.addressBefore)
+          : !addressDraftEmpty(addressEditor.address);
+      return (
+        (persisted !== undefined && !personDraftMatches(draft, persisted)) ||
+        addressDirty ||
+        addressEditor.pendingAddressId !== undefined
+      );
     },
     save,
   });
@@ -274,6 +315,9 @@ function PersonTabBody({
   const deletion = useEntityDelete(
     autoSave,
     async () => {
+      if (addressEditor.pendingAddressId !== undefined) {
+        await addressEditor.rollbackAddress(addressEditor.pendingAddressId);
+      }
       if (record !== undefined) {
         await onDeletePerson(record);
       }
@@ -297,6 +341,21 @@ function PersonTabBody({
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
+      address={addressEditor.address}
+      addressBefore={addressEditor.addressBefore}
+      addressSaveFailed={addressEditor.addressSaveFailed}
+      addressLoadFailed={addressEditor.addressLoadFailed}
+      onRetryAddressLoad={addressEditor.retryLoad}
+      onAddressChange={(next) => {
+        setSaveError(false);
+        addressEditor.setAddress(next);
+      }}
+      onDeleteAddress={() => {
+        void addressEditor
+          .deleteAddress()
+          .then(() => setDraft((current) => ({ ...current, addressId: undefined, addressTouched: true })))
+          .catch(() => undefined);
+      }}
       notice={
         <>
           <AutoSaveError failed={autoSave.failed} retryDisabled={autoSave.pendingDelete} onRetry={autoSave.retry} />

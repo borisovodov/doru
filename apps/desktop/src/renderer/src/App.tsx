@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Save } from 'lucide-react';
 import { AppMenu, AutoSaveTabProvider, IconButton, flushAllAutoSaves } from '@doru/ui';
+import { buildTargetPhotos, photosFor } from '@doru/ui/domain';
 import { TargetDirectoryProvider, TargetNavigationProvider } from '@doru/ui/domain/targets';
 import { ChatPanel, ChatSetupPlaceholder, EmptyEditorPage, WelcomePage } from '@doru/features';
 import { Workbench, nls, type ActivityViewId } from '@doru/workbench';
@@ -33,31 +34,11 @@ export function App() {
 
   const tree = useTreeData(projectPath);
 
-  // The primary media link supplies the read-only avatar on the tree cards.
-  // A project saved before the primary invariant existed may have no explicit
-  // flag; the first linked photo is the effective main photo there.
-  const personPhotos = useMemo(() => {
-    const fallback = new Map<string, string>();
-    const explicit = new Map<string, string>();
-    for (const media of tree.media) {
-      if (media.absolutePath === '') {
-        continue;
-      }
-      for (const link of media.links ?? []) {
-        if (link.targetType !== 'person') {
-          continue;
-        }
-        const url = `doru-media://local/?path=${encodeURIComponent(media.absolutePath)}`;
-        if (!fallback.has(link.targetId)) {
-          fallback.set(link.targetId, url);
-        }
-        if (link.primary === true && !explicit.has(link.targetId)) {
-          explicit.set(link.targetId, url);
-        }
-      }
-    }
-    return new Map([...fallback, ...explicit]);
-  }, [tree.media]);
+  // The primary media link supplies the read-only avatar on the tree cards
+  // and the thumbnails in sidebar lists. An explicit primary link wins; the
+  // first linked photo is the effective main photo otherwise.
+  const targetPhotos = useMemo(() => buildTargetPhotos(tree.media), [tree.media]);
+  const personPhotos = useMemo(() => photosFor(targetPhotos, 'person'), [targetPhotos]);
   const chat = useChat(projectPath, tree.refreshTree);
   const ai = useAiSettings();
   const tabs = useTabs(
@@ -67,7 +48,6 @@ export function App() {
     tree.places,
     tree.repositories,
     tree.submitters,
-    tree.addresses,
     tree.tasks,
     tree.media,
   );
@@ -376,6 +356,7 @@ export function App() {
             addresses={tree.addresses}
             tasks={tree.tasks}
             associations={tree.associations}
+            targetPhotos={targetPhotos}
             onOpenPerson={openPersonAndFocus}
             onOpenMedia={tabs.open.media}
             onOpenFamily={tabs.open.family}
@@ -383,7 +364,6 @@ export function App() {
             onOpenPlace={tabs.open.place}
             onOpenRepository={tabs.open.repository}
             onOpenSubmitter={tabs.open.submitter}
-            onOpenAddress={tabs.open.address}
             onNewPerson={tabs.openNew.person}
             onNewPlace={tabs.openNew.place}
             onNewMedia={() => void tree.addStandaloneMedia()}
@@ -391,7 +371,6 @@ export function App() {
             onNewSource={tabs.openNew.source}
             onNewRepository={tabs.openNew.repository}
             onNewSubmitter={tabs.openNew.submitter}
-            onNewAddress={tabs.openNew.address}
             onOpenTask={tabs.open.task}
             onNewTask={tabs.openNew.task}
           />

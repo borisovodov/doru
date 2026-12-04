@@ -50,14 +50,6 @@ const meta = {
     addresses: [],
     associations: [],
     onOpenTask: () => undefined,
-    onOpenPerson: () => undefined,
-    onOpenFamily: () => undefined,
-    onOpenSource: () => undefined,
-    onOpenPlace: () => undefined,
-    onOpenRepository: () => undefined,
-    onOpenSubmitter: () => undefined,
-    onOpenAddress: () => undefined,
-    onOpenMedia: () => undefined,
   },
   decorators: [
     (Story) => (

@@ -266,6 +266,7 @@ export function usePersonEditorApi(
       },
       getPlaces: () => (projectPath ? window.doru.getPlaces(projectPath) : Promise.resolve([])),
       getAddresses: () => (projectPath ? window.doru.listAddresses(projectPath) : Promise.resolve([])),
+      getAddress: (id) => (projectPath ? window.doru.getAddress(projectPath, id) : Promise.resolve(undefined)),
       addAddress: async (address) => {
         if (projectPath) {
           await window.doru.addAddress(projectPath, address);
@@ -279,6 +280,12 @@ export function usePersonEditorApi(
           await refreshTree().catch(() => undefined);
         }
         return after;
+      },
+      deleteAddress: async (address) => {
+        if (projectPath) {
+          await window.doru.deleteAddress(projectPath, address);
+          await refreshTree().catch(() => undefined);
+        }
       },
       getSubmitters: () => (projectPath ? window.doru.getSubmitters(projectPath) : Promise.resolve([])),
     }),

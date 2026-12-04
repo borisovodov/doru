@@ -800,6 +800,129 @@ describe('TreeService attachments', () => {
     }
   });
 
+  it('deletes a private person address with the person and restores both on undo', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addAddress(address());
+      service.addPerson({ id: 'P1', names: [], sex: 'U', addressId: 'AD1', facts: [] });
+      service.addNote(note({ targetType: 'address', targetId: 'AD1' }));
+
+      service.deletePerson(fixture.repo.getPerson('P1')!);
+      expect(fixture.repo.getPerson('P1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
+      expect(fixture.repo.listNotesFor('address', 'AD1')).toEqual([]);
+
+      service.undo();
+      expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
+      expect(fixture.repo.getAddress('AD1')).toBeDefined();
+      expect(fixture.repo.listNotesFor('address', 'AD1').map((entry) => entry.id)).toEqual(['N1']);
+
+      service.redo();
+      expect(fixture.repo.getPerson('P1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('deletes a fact address with the fact and restores it on undo', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addAddress(address({ id: 'AF1', lines: [{ id: 'AF1L', value: '5 Church Street' }] }));
+      service.addPerson({
+        id: 'P1',
+        names: [],
+        sex: 'U',
+        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', addressId: 'AF1' }],
+      });
+
+      service.deleteFact(fixture.repo.getFact('F1')!);
+      expect(fixture.repo.getAddress('AF1')).toBeUndefined();
+
+      service.undo();
+      expect(fixture.repo.getFact('F1')?.addressId).toBe('AF1');
+      expect(fixture.repo.getAddress('AF1')).toBeDefined();
+
+      service.redo();
+      expect(fixture.repo.getFact('F1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AF1')).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('deletes repository and submitter addresses with their owner', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addAddress(address());
+      service.addRepository({ id: 'RP1', name: 'Archive', addressId: 'AD1' });
+      service.deleteRepository(fixture.repo.getRepository('RP1')!);
+      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
+      service.undo();
+      expect(fixture.repo.getRepository('RP1')?.addressId).toBe('AD1');
+      service.redo();
+      expect(fixture.repo.getRepository('RP1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
+
+      service.addAddress(address({ id: 'AD2', lines: [{ id: 'AL2', value: '5 Church Street' }] }));
+      service.addSubmitter({ id: 'SU1', name: 'Ivan', addressId: 'AD2' });
+      service.deleteSubmitter(fixture.repo.getSubmitter('SU1')!);
+      expect(fixture.repo.getAddress('AD2')).toBeUndefined();
+      service.undo();
+      expect(fixture.repo.getSubmitter('SU1')?.addressId).toBe('AD2');
+      service.redo();
+      expect(fixture.repo.getSubmitter('SU1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AD2')).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('deletes a replaced person address on update and restores it on undo', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addAddress(address());
+      service.addPerson({ id: 'P1', names: [], sex: 'U', addressId: 'AD1', facts: [] });
+      const before = fixture.repo.getPerson('P1')!;
+      service.updatePerson(before, { ...before, addressId: undefined });
+      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
+      service.undo();
+      expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
+      expect(fixture.repo.getAddress('AD1')).toBeDefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('deletes a former fact address when a retained fact is reassigned', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addAddress(address({ id: 'AF1', lines: [{ id: 'AF1L', value: '5 Church Street' }] }));
+      service.addAddress(address({ id: 'AF2', lines: [{ id: 'AF2L', value: '6 Church Street' }] }));
+      service.addPerson({
+        id: 'P1',
+        names: [],
+        sex: 'U',
+        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', addressId: 'AF1' }],
+      });
+      const before = fixture.repo.getPerson('P1')!;
+      service.updatePerson(before, {
+        ...before,
+        facts: before.facts.map((fact) => ({ ...fact, addressId: 'AF2' })),
+      });
+
+      expect(fixture.repo.getFact('F1')?.addressId).toBe('AF2');
+      expect(fixture.repo.getAddress('AF1')).toBeUndefined();
+      expect(fixture.repo.getAddress('AF2')).toBeDefined();
+
+      service.undo();
+      expect(fixture.repo.getFact('F1')?.addressId).toBe('AF1');
+      expect(fixture.repo.getAddress('AF1')).toBeDefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('restores address references without overwriting later edits', () => {
     const { fixture, service } = makeService();
     try {

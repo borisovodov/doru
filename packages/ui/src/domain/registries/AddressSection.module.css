@@ -1,0 +1,10 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--doru-space-4);
+}
+
+.actions {
+  display: flex;
+  gap: var(--doru-space-3);
+}

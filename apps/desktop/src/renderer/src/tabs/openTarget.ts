@@ -16,7 +16,6 @@ export function createTargetOpener(open: EntityOpeners, data: TargetData): (targ
       case 'place':
       case 'repository':
       case 'submitter':
-      case 'address':
       case 'task':
       case 'media':
         open[resolved.targetType](resolved.targetId);

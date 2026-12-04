@@ -209,9 +209,28 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
     case 'place':
     case 'repository':
     case 'submitter':
-    case 'address':
     case 'task':
       return target;
+    case 'address': {
+      const address = data.addresses.find((entry) => entry.id === target.targetId);
+      if (address === undefined) {
+        return undefined;
+      }
+      const person = data.persons.find((entry) => entry.addressId === address.id);
+      if (person !== undefined) {
+        return ref('person', person.id);
+      }
+      const repository = data.repositories.find((entry) => entry.addressId === address.id);
+      if (repository !== undefined) {
+        return ref('repository', repository.id);
+      }
+      const submitter = data.submitters.find((entry) => entry.addressId === address.id);
+      if (submitter !== undefined) {
+        return ref('submitter', submitter.id);
+      }
+      const fact = data.facts.find((entry) => entry.addressId === address.id);
+      return fact === undefined ? undefined : resolveTargetRecord(ref('fact', fact.id), data);
+    }
     case 'fact': {
       const fact = data.facts.find((entry) => entry.id === target.targetId);
       if (fact?.personId !== undefined) {
@@ -255,7 +274,7 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
     }
     case 'address_line': {
       const address = data.addresses.find((entry) => entry.lines.some((line) => line.id === target.targetId));
-      return address === undefined ? undefined : ref('address', address.id);
+      return address === undefined ? undefined : resolveTargetRecord(ref('address', address.id), data);
     }
     case 'association': {
       const association = data.associations.find((entry) => entry.id === target.targetId);

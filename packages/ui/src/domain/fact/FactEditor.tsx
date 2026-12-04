@@ -1,4 +1,5 @@
 import { Button } from '../../atoms/button/Button';
+import { InlineError } from '../../atoms/feedback/InlineError';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { useState, type ReactNode } from 'react';
 import { Plus, Unlink, X } from 'lucide-react';
@@ -60,6 +61,9 @@ export function FactEditor({
   attachments,
   onAddAddress,
   onUpdateAddress,
+  onDeleteAddress,
+  renderAddressAttachments,
+  renderAddressLineAttachments,
   onSave,
   onCancel,
   onDelete,
@@ -72,13 +76,20 @@ export function FactEditor({
   attachments?: ReactNode;
   onAddAddress?: ((address: AddressRecord) => Promise<AddressRecord>) | undefined;
   onUpdateAddress?: ((before: AddressRecord, after: AddressRecord) => Promise<AddressRecord>) | undefined;
+  onDeleteAddress?: ((address: AddressRecord) => Promise<void>) | undefined;
+  renderAddressAttachments?: ((addressId: string) => ReactNode) | undefined;
+  renderAddressLineAttachments?: ((lineId: string) => ReactNode) | undefined;
   onSave: (fact: FactRecord) => Promise<void>;
   onCancel: () => void;
   onDelete: (fact: FactRecord) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<FactDraft>(() => factToDraft(fact));
   const [addressDraft, setAddressDraft] = useState<AddressDraft | undefined>(undefined);
+  const [addressError, setAddressError] = useState(false);
+  const [deletingAddress, setDeletingAddress] = useState(false);
   const [saving, setSaving] = useState(false);
+  const linkedAddress =
+    draft.addressId === undefined ? undefined : addresses.find((address) => address.id === draft.addressId);
 
   const set = (patch: Partial<FactDraft>) => setDraft((current) => ({ ...current, ...patch }));
 
@@ -125,6 +136,9 @@ export function FactEditor({
   const ownerValue = owner === undefined ? '' : `${owner.kind}:${owner.id}`;
 
   const save = async () => {
+    if (deletingAddress) {
+      return;
+    }
     setSaving(true);
     try {
       await onSave(factDraftToRecord(draft, fact));
@@ -134,6 +148,7 @@ export function FactEditor({
   };
 
   const saveAddressDraft = async () => {
+    setAddressError(false);
     if (addressDraft === undefined) {
       return;
     }
@@ -292,20 +307,11 @@ export function FactEditor({
           set({ place: value, placeId, placeIdTouched: placeIdSelected })
         }
       />
-      <label className="fact-field">
-        {nls.t('features.tree.fact.addressLink')}
-        <Select
-          value={draft.addressId ?? ''}
-          onChange={(event) => set({ addressId: event.target.value === '' ? undefined : event.target.value })}
-        >
-          <option value="">{nls.t('features.tree.fact.addressLink.none')}</option>
-          {addresses.map((address) => (
-            <option key={address.id} value={address.id}>
-              {formatAddress(address)}
-            </option>
-          ))}
-        </Select>
-      </label>
+      <Field label={nls.t('features.tree.fact.addressLink')}>
+        <p className="fact-address-summary">
+          {linkedAddress === undefined ? nls.t('features.tree.fact.addressLink.none') : formatAddress(linkedAddress)}
+        </p>
+      </Field>
       {(onAddAddress !== undefined || onUpdateAddress !== undefined) && (
         <div className="fact-editor-row">
           <Button size="sm" variant="secondary" onClick={() => setAddressDraft(emptyAddressDraft())}>
@@ -329,7 +335,12 @@ export function FactEditor({
       )}
       {addressDraft !== undefined && (
         <div className="fact-subsection">
-          <AddressFields address={addressDraft} onChange={setAddressDraft} />
+          <AddressFields
+            address={addressDraft}
+            onChange={setAddressDraft}
+            renderAttachments={renderAddressLineAttachments}
+          />
+          {addressDraft.id !== undefined && renderAddressAttachments?.(addressDraft.id)}
           <div className="fact-editor-row">
             <Button size="sm" variant="primary" onClick={() => void saveAddressDraft()}>
               {nls.t('features.tree.save')}
@@ -337,7 +348,33 @@ export function FactEditor({
             <Button size="sm" variant="secondary" onClick={() => setAddressDraft(undefined)}>
               {nls.t('features.tree.fact.cancel')}
             </Button>
+            {addressDraft.id !== undefined &&
+              onDeleteAddress !== undefined &&
+              linkedAddress !== undefined &&
+              addressDraft.id === linkedAddress.id && (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    setAddressError(false);
+                    setDeletingAddress(true);
+                    void onDeleteAddress(linkedAddress)
+                      .then(() => {
+                        setAddressDraft((current) => (current?.id === linkedAddress.id ? undefined : current));
+                        setDraft((current) =>
+                          current.addressId === linkedAddress.id ? { ...current, addressId: undefined } : current,
+                        );
+                      })
+                      .catch(() => setAddressError(true))
+                      .finally(() => setDeletingAddress(false));
+                  }}
+                  disabled={deletingAddress || saving}
+                >
+                  {nls.t('features.tree.address.delete')}
+                </Button>
+              )}
           </div>
+          {addressError ? <InlineError>{nls.t('features.tree.deleteFailed')}</InlineError> : null}
         </div>
       )}
       <div className="fact-subsection">
@@ -592,7 +629,7 @@ export function FactEditor({
       {attachments}
 
       <div className="fact-editor-actions">
-        <Button variant="primary" disabled={saving} onClick={() => void save()}>
+        <Button variant="primary" disabled={saving || deletingAddress} onClick={() => void save()}>
           {nls.t('features.tree.save')}
         </Button>
         <Button variant="secondary" onClick={onCancel}>

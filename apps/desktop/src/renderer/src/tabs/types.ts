@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type {
-  AddressRecord,
   FamilyRecord,
   PersonRecord,
   PlaceRecord,
@@ -28,7 +27,6 @@ export const ENTITY_TAB_PREFIX = {
   place: 'place:',
   repository: 'repository:',
   submitter: 'submitter:',
-  address: 'address:',
   task: 'task:',
   media: 'media:',
 } as const;
@@ -41,7 +39,7 @@ export type EntityOpeners = { [K in EntityTabKind]: (entityId: string) => void }
 export type NewTabOpeners = { [K in NewEntityTabKind]: () => void };
 export type StaticOpeners = { [K in StaticTabKind]: () => void };
 
-export type NewEntityTabKind = 'person' | 'source' | 'place' | 'repository' | 'submitter' | 'address' | 'task';
+export type NewEntityTabKind = 'person' | 'source' | 'place' | 'repository' | 'submitter' | 'task';
 
 export interface OpenTab {
   id: string;
@@ -75,7 +73,6 @@ export interface TabLabelContext {
   places: PlaceRecord[];
   repositories: RepositoryRecord[];
   submitters: SubmitterRecord[];
-  addresses: AddressRecord[];
   tasks: TaskRecord[];
   media: MediaWithPath[];
 }

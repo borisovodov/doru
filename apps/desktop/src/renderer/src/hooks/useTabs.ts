@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type {
-  AddressRecord,
   FamilyRecord,
   PersonRecord,
   PlaceRecord,
@@ -42,7 +41,6 @@ export function useTabs(
   places: PlaceRecord[],
   repositories: RepositoryRecord[],
   submitters: SubmitterRecord[],
-  addresses: AddressRecord[],
   tasks: TaskRecord[],
   media: MediaWithPath[],
 ): TabsApi {
@@ -172,7 +170,6 @@ export function useTabs(
     places,
     repositories,
     submitters,
-    addresses,
     tasks,
     media,
   };

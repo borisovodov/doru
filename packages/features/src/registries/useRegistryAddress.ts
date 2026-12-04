@@ -1,41 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AddressRecord } from '@doru/core';
-import type { RegistriesEditorApi } from '../person/types';
 import {
   addressDraftEmpty,
+  addressDraftMatches,
   addressDraftToRecord,
   addressToDraft,
   emptyAddressDraft,
   type AddressDraft,
 } from '@doru/ui/domain';
 
-/** An empty address draft whose first line carries the tab's default title. */
-function emptyAddressDraftWithLine(line: string): AddressDraft {
-  const draft = emptyAddressDraft();
-  const first = draft.lines[0];
-  return first === undefined || line === ''
-    ? draft
-    : { ...draft, lines: [{ ...first, value: line }, ...draft.lines.slice(1)] };
+/** The address operations shared by the owner editors. */
+export interface RegistryAddressApi {
+  getAddress(id: string): Promise<AddressRecord | undefined>;
+  addAddress(address: AddressRecord): Promise<unknown>;
+  updateAddress(before: AddressRecord, after: AddressRecord): Promise<unknown>;
+  deleteAddress(address: AddressRecord): Promise<unknown>;
 }
 
 /**
- * The address sub-form state shared by the repository and submitter tabs.
+ * The private address sub-form state shared by the owner editors. An
+ * `addressId` loads the owner's only address into an editable draft; an empty
+ * draft removes the stored record. Addresses are never shared between
+ * owners, so there is no picker and no unlink-only state.
  *
- * A linked address (`addressId` set) is read-only in these editors and is
- * loaded for the summary; a new address keeps its editable draft. Unlinking
- * only clears the draft/link — the AddressRecord itself is never deleted
- * here, because it may be shared with other records.
+ * `refreshKey` changes whenever the stored address row changes. Same-id undo
+ * and redo therefore reload the editor while a draft with unsaved edits is
+ * kept as-is.
  */
-export function useRegistryAddress(api: RegistriesEditorApi, addressId: string | undefined, defaultLine = '') {
-  const defaultLineRef = useRef(defaultLine);
-  const [address, setAddress] = useState<AddressDraft>(() => emptyAddressDraftWithLine(defaultLineRef.current));
+export function useRegistryAddress(
+  api: RegistryAddressApi,
+  addressId: string | undefined,
+  refreshKey?: string | number,
+) {
+  const [address, setAddress] = useState<AddressDraft>(() => emptyAddressDraft());
   const [addressLoaded, setAddressLoaded] = useState(false);
   const [addressLoadFailed, setAddressLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [addressBefore, setAddressBefore] = useState<AddressRecord | undefined>(undefined);
+  const [pendingAddressId, setPendingAddressId] = useState<string | undefined>(undefined);
   const [addressSaveFailed, setAddressSaveFailed] = useState(false);
   const apiRef = useRef(api);
   apiRef.current = api;
+  const addressRef = useRef(address);
+  addressRef.current = address;
+  const addressBeforeRef = useRef(addressBefore);
+  addressBeforeRef.current = addressBefore;
 
   useEffect(() => {
     let cancelled = false;
@@ -49,10 +58,24 @@ export function useRegistryAddress(api: RegistriesEditorApi, addressId: string |
             return;
           }
           if (loaded) {
-            setAddress(addressToDraft(loaded));
+            // The owner refresh after a successful save can arrive while the
+            // user is already editing the address again. Keep that newer
+            // draft; only replace it when it still matches the saved row.
+            const previous = addressBeforeRef.current;
+            if (
+              previous === undefined ||
+              previous.id !== loaded.id ||
+              addressDraftMatches(addressRef.current, previous)
+            ) {
+              setAddress(addressToDraft(loaded));
+            }
             setAddressBefore(loaded);
           } else {
-            setAddress(emptyAddressDraftWithLine(defaultLineRef.current));
+            const previous = addressBeforeRef.current;
+            const current = addressRef.current;
+            if (previous === undefined ? addressDraftEmpty(current) : addressDraftMatches(current, previous)) {
+              setAddress(emptyAddressDraft());
+            }
             setAddressBefore(undefined);
           }
           setAddressLoaded(true);
@@ -64,7 +87,11 @@ export function useRegistryAddress(api: RegistriesEditorApi, addressId: string |
           }
         });
     } else {
-      setAddress(emptyAddressDraftWithLine(defaultLineRef.current));
+      const previous = addressBeforeRef.current;
+      const current = addressRef.current;
+      if (previous === undefined ? addressDraftEmpty(current) : addressDraftMatches(current, previous)) {
+        setAddress(emptyAddressDraft());
+      }
       setAddressBefore(undefined);
       setAddressLoaded(true);
     }
@@ -72,7 +99,7 @@ export function useRegistryAddress(api: RegistriesEditorApi, addressId: string |
     return () => {
       cancelled = true;
     };
-  }, [addressId, loadAttempt]);
+  }, [addressId, loadAttempt, refreshKey]);
 
   const retryLoad = () => {
     setAddressLoadFailed(false);
@@ -80,23 +107,54 @@ export function useRegistryAddress(api: RegistriesEditorApi, addressId: string |
     setLoadAttempt((current) => current + 1);
   };
 
+  /** Resets only the draft that was submitted for deletion. */
+  const resetAfterDelete = (submitted: AddressDraft, deleted: AddressRecord | undefined): void => {
+    setAddressBefore(undefined);
+    setPendingAddressId(undefined);
+    setAddress((current) => {
+      if (current === submitted) {
+        return emptyAddressDraft();
+      }
+      // Keep edits typed while the delete request was pending, but drop the
+      // identity of the removed row so the next save creates a fresh address.
+      const deletedLineIds = new Set(deleted?.lines.map((line) => line.id) ?? []);
+      return {
+        ...current,
+        id: undefined,
+        lines: current.lines.map((line) =>
+          line.id !== undefined && deletedLineIds.has(line.id) ? { ...line, id: undefined } : line,
+        ),
+      };
+    });
+  };
+
   /** Persists a new/edited private address and returns the id to store. */
   const saveAddress = async (): Promise<string | undefined> => {
     if (!addressLoaded) {
+      const hasUnpersistedDraft =
+        addressBefore === undefined ? !addressDraftEmpty(address) : !addressDraftMatches(address, addressBefore);
+      if (hasUnpersistedDraft) {
+        throw new Error('The address is still loading.');
+      }
       return addressId;
     }
     if (addressDraftEmpty(address)) {
-      setAddressBefore(undefined);
-      // The stored row still exists; drop every identity so a later save
-      // inserts a fresh address instead of colliding with it.
-      setAddress((current) => ({
-        ...current,
-        id: undefined,
-        lines: current.lines.map((line) => ({ ...line, id: undefined })),
-      }));
+      const submitted = address;
+      if (addressBefore !== undefined) {
+        try {
+          await api.deleteAddress(addressBefore);
+        } catch (error) {
+          setAddressSaveFailed(true);
+          throw error;
+        }
+      }
+      resetAfterDelete(submitted, addressBefore);
       return undefined;
     }
     const submitted = address;
+    if (addressBefore !== undefined && addressDraftMatches(submitted, addressBefore)) {
+      return addressBefore.id;
+    }
     const record = addressDraftToRecord(submitted);
     if (addressBefore) {
       try {
@@ -124,6 +182,7 @@ export function useRegistryAddress(api: RegistriesEditorApi, addressId: string |
         setAddressSaveFailed(true);
         throw error;
       }
+      setPendingAddressId(record.id);
     }
     setAddressSaveFailed(false);
     const idBySubmittedIndex = new Map<number, string>();
@@ -160,13 +219,37 @@ export function useRegistryAddress(api: RegistriesEditorApi, addressId: string |
     return record.id;
   };
 
-  /** Clears the local draft after the owner drops its address link. */
-  const unlinkAddress = () => {
-    setAddress(emptyAddressDraftWithLine(defaultLineRef.current));
-    setAddressBefore(undefined);
+  /** Deletes the stored address and resets the editor to an empty draft. */
+  const deleteAddress = async (): Promise<void> => {
+    if (addressBefore === undefined) {
+      return;
+    }
+    const submitted = address;
+    try {
+      await api.deleteAddress(addressBefore);
+    } catch (error) {
+      setAddressSaveFailed(true);
+      throw error;
+    }
+    resetAfterDelete(submitted, addressBefore);
     setAddressLoaded(true);
+    setAddressSaveFailed(false);
   };
 
+  /** Removes a fresh address after the owner that would reference it failed to save. */
+  const rollbackAddress = async (id: string): Promise<void> => {
+    const record = await api.getAddress(id);
+    if (record !== undefined) {
+      await api.deleteAddress(record);
+    }
+    // Keep the edited draft so the user can retry against a fresh row.
+    setAddressBefore(undefined);
+    setPendingAddressId(undefined);
+    setAddressLoaded(true);
+    setAddressSaveFailed(false);
+  };
+
+  const clearPendingAddress = () => setPendingAddressId(undefined);
   const clearAddressSaveFailure = () => setAddressSaveFailed(false);
 
   return {
@@ -175,10 +258,13 @@ export function useRegistryAddress(api: RegistriesEditorApi, addressId: string |
     addressLoaded,
     addressLoadFailed,
     addressBefore,
+    pendingAddressId,
     addressSaveFailed,
     retryLoad,
     saveAddress,
-    unlinkAddress,
+    deleteAddress,
+    rollbackAddress,
+    clearPendingAddress,
     clearAddressSaveFailure,
   };
 }

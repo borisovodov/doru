@@ -1540,6 +1540,25 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('merges only the source fields changed by an update', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addRepository({ id: 'R1', name: 'Archive' });
+      service.addSource({ id: 'S1', title: 'Old title' });
+      const stale = repo.getSource('S1')!;
+      repo.updateSource({ ...stale, title: 'External title' });
+
+      service.updateSource(stale, { ...stale, repositoryId: 'R1' });
+      expect(repo.getSource('S1')).toMatchObject({ title: 'External title', repositoryId: 'R1' });
+
+      service.undo();
+      expect(repo.getSource('S1')).toMatchObject({ title: 'External title', repositoryId: undefined });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('uses the persisted source for the delete and undo snapshot', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

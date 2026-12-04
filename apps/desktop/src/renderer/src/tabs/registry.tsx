@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { addressTab, repositoryTab, submitterTab } from './registries';
+import { repositoryTab, submitterTab } from './registries';
 import { familyTab } from './family';
 import { mediaTab } from './media';
 import { personTab } from './person';
@@ -20,7 +20,6 @@ export const tabDescriptors: readonly TabDescriptor[] = [
   placeTab,
   repositoryTab,
   submitterTab,
-  addressTab,
   taskTab,
   mediaTab,
 ];

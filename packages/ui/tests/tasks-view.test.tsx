@@ -1,0 +1,43 @@
+import { describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { TasksView } from '../src/domain/task/TasksView';
+import { renderUi } from '../../../test/ui/harness';
+
+const task = {
+  id: 'T1',
+  text: 'Find the parish register',
+  status: 'open',
+  priority: 'high',
+  targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],
+};
+
+const collections = {
+  tasks: [task],
+  persons: [{ id: 'P1', names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }], sex: 'M' as const, facts: [] }],
+  families: [],
+  sources: [],
+  places: [],
+  repositories: [],
+  facts: [],
+  citations: [],
+  media: [],
+  submitters: [],
+  addresses: [],
+  associations: [],
+};
+
+describe('TasksView', () => {
+  it('renders task rows with the shared entity row and primary media', () => {
+    const { container } = renderUi(
+      <TasksView
+        {...collections}
+        photos={new Map([['T1', 'doru-media://local/?path=%2Fmedia%2Ftask.jpg']])}
+        onOpenTask={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /Find the parish register/ })).toBeInTheDocument();
+    expect(screen.getByText('Ivan Petrov')).toBeInTheDocument();
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('doru-media://local/?path=%2Fmedia%2Ftask.jpg');
+  });
+});

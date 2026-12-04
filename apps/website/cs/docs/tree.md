@@ -1,5 +1,5 @@
 ---
-source-hash: 7687863e47b7
+source-hash: b508b8e88ef4
 ---
 
 # Práce se stromem
@@ -54,11 +54,7 @@ rodiny nebo smazání rodiny je jeden klik.
 
 ## Adresy
 
-Pohled **Prameny** má sekci **Adresy**. Použijte ji k vytváření, úpravám a
-mazání samostatných adres. Adresy používané událostmi, archivy nebo odesílateli
-zobrazují počet použití; smazáním adresy ji odpojíte od těchto záznamů. Výběr
-adresy u události má také akce **Nová adresa** a **Upravit adresu** pro úpravu
-adresy přímo na místě.
+Každá osoba, událost, úložiště a přispěvatel má jednu soukromou adresu. Upravte ji v části Adresa daného záznamu; poznámky, prameny, média a úkoly adresy zůstávají tam. Samostatný seznam ani karta adres už neexistuje.
 
 ## Úkoly
 

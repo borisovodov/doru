@@ -13,7 +13,7 @@ import { EntityTab } from '../sidebar';
 import type { MediaTargetApi, RegistriesEditorApi } from '../person/types';
 import type { MediaWithPath, TaskTargetData } from '@doru/ui/domain';
 import {
-  AddressLinkField,
+  AddressSection,
   ContactsSection,
   NotesSection,
   SourcesSection,
@@ -41,7 +41,6 @@ export function SubmitterTab({
   targetData,
   onOpenSource,
   onOpenMedia,
-  onOpenAddress,
   onOpenTarget,
   onClose,
   onCreated,
@@ -57,7 +56,6 @@ export function SubmitterTab({
   targetData: TaskTargetData;
   onOpenSource: (sourceId: string) => void;
   onOpenMedia: (mediaId: string) => void;
-  onOpenAddress: (addressId: string) => void;
   onOpenTarget: (targetType: string, targetId: string) => void;
   onClose: () => void;
   onCreated: (realId: string) => void;
@@ -81,7 +79,6 @@ export function SubmitterTab({
       targetData={targetData}
       onOpenSource={onOpenSource}
       onOpenMedia={onOpenMedia}
-      onOpenAddress={onOpenAddress}
       onOpenTarget={onOpenTarget}
       onClose={onClose}
       onCreated={onCreated}
@@ -101,7 +98,6 @@ function SubmitterTabBody({
   targetData,
   onOpenSource,
   onOpenMedia,
-  onOpenAddress,
   onOpenTarget,
   onClose,
   onCreated,
@@ -117,7 +113,6 @@ function SubmitterTabBody({
   targetData: TaskTargetData;
   onOpenSource: (sourceId: string) => void;
   onOpenMedia: (mediaId: string) => void;
-  onOpenAddress: (addressId: string) => void;
   onOpenTarget: (targetType: string, targetId: string) => void;
   onClose: () => void;
   onCreated: (realId: string) => void;
@@ -127,9 +122,26 @@ function SubmitterTabBody({
   const [lastSaved, setLastSaved] = useState<SubmitterRecord | undefined>(record);
   const [name, setName] = useState(isNew ? nls.t('features.tree.submitter.newSubmitter') : base.name);
   const [languages, setLanguages] = useState<string[]>([...(base.languages ?? [])]);
-  const [linkedAddressId, setLinkedAddressId] = useState<string | undefined>(base.addressId);
-  const { address, setAddress, addressBefore, addressSaveFailed, saveAddress, unlinkAddress, clearAddressSaveFailure } =
-    useRegistryAddress(api, linkedAddressId);
+  const {
+    address,
+    setAddress,
+    addressBefore,
+    pendingAddressId,
+    addressLoadFailed,
+    addressSaveFailed,
+    retryLoad,
+    saveAddress,
+    deleteAddress,
+    rollbackAddress,
+    clearPendingAddress,
+    clearAddressSaveFailure,
+  } = useRegistryAddress(
+    api,
+    base.addressId,
+    base.addressId === undefined
+      ? undefined
+      : JSON.stringify(addresses.find((entry) => entry.id === base.addressId) ?? null),
+  );
   const addressText = addressBefore !== undefined ? addressLabel(addressBefore) : '';
   const targetId = (lastSaved ?? record)?.id;
   const {
@@ -141,14 +153,6 @@ function SubmitterTabBody({
 
   const [saveError, setSaveError] = useState(false);
   const creatingRef = useRef(false);
-
-  const selectAddress = (addressId: string | undefined) => {
-    setSaveError(false);
-    setLinkedAddressId(addressId);
-    if (addressId === undefined) {
-      unlinkAddress();
-    }
-  };
 
   const patchLanguage = (index: number, value: string) => {
     setSaveError(false);
@@ -172,22 +176,28 @@ function SubmitterTabBody({
       throw new Error('A submitter name is required.');
     }
     try {
+      const addressWasLinked = addressBefore !== undefined;
       const next: SubmitterRecord = {
         id: base.id,
         name: name.trim(),
         languages: languages.map((language) => language.trim()).filter((language) => language !== ''),
       };
-      if (linkedAddressId === undefined) {
-        next.addressId = await saveAddress();
-      } else {
-        next.addressId = linkedAddressId;
-      }
+      const addressId = await saveAddress();
+      next.addressId = addressId;
       if (creating) {
-        await api.addSubmitter(next);
+        try {
+          await api.addSubmitter(next);
+        } catch (error) {
+          if (!addressWasLinked && addressId !== undefined) {
+            await rollbackAddress(addressId).catch(() => undefined);
+          }
+          throw error;
+        }
         onCreated(next.id);
       } else {
         await api.updateSubmitter(lastSaved ?? base, next);
       }
+      clearPendingAddress();
       clearAddressSaveFailure();
       setLastSaved(next);
     } catch (error) {
@@ -210,13 +220,11 @@ function SubmitterTabBody({
       const currentLanguages = languages.map((language) => language.trim()).filter((language) => language !== '');
       const storedLanguages = persisted.languages ?? [];
       const addressDirty =
-        linkedAddressId === undefined &&
-        (addressBefore !== undefined ? !addressDraftMatches(address, addressBefore) : !addressDraftEmpty(address));
-      const effectiveAddressId = linkedAddressId ?? addressBefore?.id;
+        addressBefore !== undefined ? !addressDraftMatches(address, addressBefore) : !addressDraftEmpty(address);
       return (
         name.trim() !== persisted.name ||
-        effectiveAddressId !== persisted.addressId ||
         addressDirty ||
+        pendingAddressId !== undefined ||
         currentLanguages.length !== storedLanguages.length ||
         currentLanguages.some((language, index) => language !== storedLanguages[index])
       );
@@ -226,6 +234,9 @@ function SubmitterTabBody({
 
   const remove = async () => {
     const target = lastSaved ?? base;
+    if (pendingAddressId !== undefined) {
+      await rollbackAddress(pendingAddressId);
+    }
     await api.deleteSubmitter(target);
   };
 
@@ -246,9 +257,7 @@ function SubmitterTabBody({
     return labels;
   }, [referencedBy, targetData]);
   const openableTarget = (targetType: string): boolean =>
-    ['person', 'family', 'source', 'place', 'repository', 'submitter', 'address', 'task', 'media', 'title'].includes(
-      targetType,
-    );
+    ['person', 'family', 'source', 'place', 'repository', 'submitter', 'task', 'media', 'title'].includes(targetType);
 
   return (
     <EntityTab onBlur={autoSave.onBlur}>
@@ -306,16 +315,14 @@ function SubmitterTabBody({
           <Plus size={13} aria-hidden="true" />
           {nls.t('features.tree.submitter.languages.add')}
         </Button>
-        <AddressLinkField
-          addresses={addresses}
-          addressId={linkedAddressId}
+        <AddressSection
           address={address}
-          onSelect={selectAddress}
+          addressId={addressBefore?.id}
           onChange={(next) => {
             setSaveError(false);
             setAddress(next);
           }}
-          onOpen={onOpenAddress}
+          onDelete={() => void deleteAddress().catch(() => undefined)}
           renderAttachments={(lineId) => (
             <AttachmentsPanel
               targetType="address_line"
@@ -325,7 +332,20 @@ function SubmitterTabBody({
               onOpenSource={onOpenSource}
             />
           )}
+          addressAttachments={
+            addressBefore === undefined ? null : (
+              <AttachmentsPanel targetType="address" targetId={addressBefore.id} api={api} sources={sources} />
+            )
+          }
         />
+        {addressLoadFailed ? (
+          <InlineError>
+            {nls.t('features.tree.address.loadFailed')}{' '}
+            <Button variant="link" size="sm" onClick={retryLoad}>
+              {nls.t('features.tree.retry')}
+            </Button>
+          </InlineError>
+        ) : null}
         {addressSaveFailed && (
           <p className="side-registries-note" role="alert">
             {nls.t('features.tree.address.saveFailed')}

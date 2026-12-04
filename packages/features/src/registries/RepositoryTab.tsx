@@ -3,7 +3,7 @@ import { Input, useAutoFocusSelect } from '@doru/ui';
 import { SectionCard } from '@doru/ui';
 import { Field } from '@doru/ui';
 import { Archive } from 'lucide-react';
-import type { AddressRecord, RepositoryRecord, SourceRecord } from '@doru/core';
+import type { AddressRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/core';
 import { AttachmentsPanel, CitationAttachments, useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
@@ -12,12 +12,12 @@ import { EntityTab } from '../sidebar';
 import type { MediaTargetApi, RegistriesEditorApi } from '../person/types';
 import type { MediaWithPath } from '@doru/ui/domain';
 import {
-  AddressLinkField,
+  AddressSection,
   ContactsSection,
   NotesSection,
   SourcesSection,
+  TargetPicker,
   TasksSection,
-  SourceLink,
   addressDraftEmpty,
   addressDraftMatches,
   addressLabel,
@@ -37,7 +37,6 @@ export function RepositoryTab({
   mediaApi,
   onOpenSource,
   onOpenMedia,
-  onOpenAddress,
   onClose,
   onCreated,
 }: {
@@ -50,7 +49,6 @@ export function RepositoryTab({
   mediaApi: MediaTargetApi;
   onOpenSource: (sourceId: string) => void;
   onOpenMedia: (mediaId: string) => void;
-  onOpenAddress: (addressId: string) => void;
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -71,7 +69,6 @@ export function RepositoryTab({
       mediaApi={mediaApi}
       onOpenSource={onOpenSource}
       onOpenMedia={onOpenMedia}
-      onOpenAddress={onOpenAddress}
       onClose={onClose}
       onCreated={onCreated}
     />
@@ -88,7 +85,6 @@ function RepositoryTabBody({
   mediaApi,
   onOpenSource,
   onOpenMedia,
-  onOpenAddress,
   onClose,
   onCreated,
 }: {
@@ -101,7 +97,6 @@ function RepositoryTabBody({
   mediaApi: MediaTargetApi;
   onOpenSource: (sourceId: string) => void;
   onOpenMedia: (mediaId: string) => void;
-  onOpenAddress: (addressId: string) => void;
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -109,9 +104,26 @@ function RepositoryTabBody({
   const nameRef = useAutoFocusSelect<HTMLInputElement>(isNew);
   const [lastSaved, setLastSaved] = useState<RepositoryRecord | undefined>(record);
   const [name, setName] = useState(isNew ? nls.t('features.tree.repository.newRepository') : base.name);
-  const [linkedAddressId, setLinkedAddressId] = useState<string | undefined>(base.addressId);
-  const { address, setAddress, addressBefore, addressSaveFailed, saveAddress, unlinkAddress, clearAddressSaveFailure } =
-    useRegistryAddress(api, linkedAddressId);
+  const {
+    address,
+    setAddress,
+    addressBefore,
+    pendingAddressId,
+    addressLoadFailed,
+    addressSaveFailed,
+    retryLoad,
+    saveAddress,
+    deleteAddress,
+    rollbackAddress,
+    clearPendingAddress,
+    clearAddressSaveFailure,
+  } = useRegistryAddress(
+    api,
+    base.addressId,
+    base.addressId === undefined
+      ? undefined
+      : JSON.stringify(addresses.find((entry) => entry.id === base.addressId) ?? null),
+  );
   const addressText = addressBefore !== undefined ? addressLabel(addressBefore) : '';
   const targetId = (lastSaved ?? record)?.id;
   const {
@@ -122,15 +134,9 @@ function RepositoryTabBody({
   } = useAttachments('repository', targetId, api);
 
   const [saveError, setSaveError] = useState(false);
+  const [linkError, setLinkError] = useState(false);
+  const [linkPending, setLinkPending] = useState(false);
   const creatingRef = useRef(false);
-
-  const selectAddress = (addressId: string | undefined) => {
-    setSaveError(false);
-    setLinkedAddressId(addressId);
-    if (addressId === undefined) {
-      unlinkAddress();
-    }
-  };
 
   const save = async () => {
     const creating = isNew && lastSaved === undefined;
@@ -149,18 +155,24 @@ function RepositoryTabBody({
       throw new Error('A repository name is required.');
     }
     try {
+      const addressWasLinked = addressBefore !== undefined;
       const next: RepositoryRecord = { id: base.id, name: name.trim() };
-      if (linkedAddressId === undefined) {
-        next.addressId = await saveAddress();
-      } else {
-        next.addressId = linkedAddressId;
-      }
+      const addressId = await saveAddress();
+      next.addressId = addressId;
       if (creating) {
-        await api.addRepository(next);
+        try {
+          await api.addRepository(next);
+        } catch (error) {
+          if (!addressWasLinked && addressId !== undefined) {
+            await rollbackAddress(addressId).catch(() => undefined);
+          }
+          throw error;
+        }
         onCreated(next.id);
       } else {
         await api.updateRepository(lastSaved ?? base, next);
       }
+      clearPendingAddress();
       clearAddressSaveFailure();
       setLastSaved(next);
     } catch (error) {
@@ -181,22 +193,64 @@ function RepositoryTabBody({
         return false;
       }
       const addressDirty =
-        linkedAddressId === undefined &&
-        (addressBefore !== undefined ? !addressDraftMatches(address, addressBefore) : !addressDraftEmpty(address));
-      const effectiveAddressId = linkedAddressId ?? addressBefore?.id;
-      return name.trim() !== persisted.name || effectiveAddressId !== persisted.addressId || addressDirty;
+        addressBefore !== undefined ? !addressDraftMatches(address, addressBefore) : !addressDraftEmpty(address);
+      return name.trim() !== persisted.name || addressDirty || pendingAddressId !== undefined;
     },
     save,
   });
 
   const remove = async () => {
     const target = lastSaved ?? base;
+    if (pendingAddressId !== undefined) {
+      await rollbackAddress(pendingAddressId);
+    }
     await api.deleteRepository(target);
   };
 
   const deletion = useEntityDelete(autoSave, remove, onClose);
 
-  const usedBySources = targetId !== undefined ? sources.filter((source) => source.repositoryId === targetId) : [];
+  const relatedSources = targetId !== undefined ? sources.filter((source) => source.repositoryId === targetId) : [];
+  const relatedTargets: TargetRef[] = relatedSources.map((source) => ({
+    targetType: 'source',
+    targetId: source.id,
+  }));
+
+  const updateRelatedSources = (next: TargetRef[]) => {
+    if (targetId === undefined || linkPending) {
+      return;
+    }
+    const currentIds = new Set(relatedSources.map((source) => source.id));
+    const nextIds = new Set(next.map((target) => target.targetId));
+    const added = [...nextIds].filter((sourceId) => !currentIds.has(sourceId));
+    const removed = [...currentIds].filter((sourceId) => !nextIds.has(sourceId));
+    if (added.length === 0 && removed.length === 0) {
+      return;
+    }
+    setLinkError(false);
+    setLinkPending(true);
+    void api
+      .getSources()
+      .then((latest) => {
+        // Re-read sources right before the write so a concurrent title/author
+        // edit is not reverted by this relation-only change.
+        const sourceById = new Map((Array.isArray(latest) ? latest : sources).map((source) => [source.id, source]));
+        const writes = [
+          ...added.flatMap((sourceId) => {
+            const source = sourceById.get(sourceId);
+            return source === undefined ? [] : [api.updateSource(source, { ...source, repositoryId: targetId })];
+          }),
+          ...removed.flatMap((sourceId) => {
+            const source = sourceById.get(sourceId);
+            return source === undefined || source.repositoryId !== targetId
+              ? []
+              : [api.updateSource(source, { ...source, repositoryId: undefined })];
+          }),
+        ];
+        return Promise.all(writes);
+      })
+      .catch(() => setLinkError(true))
+      .finally(() => setLinkPending(false));
+  };
 
   return (
     <EntityTab onBlur={autoSave.onBlur}>
@@ -233,16 +287,14 @@ function RepositoryTabBody({
             }}
           />
         </Field>
-        <AddressLinkField
-          addresses={addresses}
-          addressId={linkedAddressId}
+        <AddressSection
           address={address}
-          onSelect={selectAddress}
+          addressId={addressBefore?.id}
           onChange={(next) => {
             setSaveError(false);
             setAddress(next);
           }}
-          onOpen={onOpenAddress}
+          onDelete={() => void deleteAddress().catch(() => undefined)}
           renderAttachments={(lineId) => (
             <AttachmentsPanel
               targetType="address_line"
@@ -252,7 +304,20 @@ function RepositoryTabBody({
               onOpenSource={onOpenSource}
             />
           )}
+          addressAttachments={
+            addressBefore === undefined ? null : (
+              <AttachmentsPanel targetType="address" targetId={addressBefore.id} api={api} sources={sources} />
+            )
+          }
         />
+        {addressLoadFailed ? (
+          <InlineError>
+            {nls.t('features.tree.address.loadFailed')}{' '}
+            <Button variant="link" size="sm" onClick={retryLoad}>
+              {nls.t('features.tree.retry')}
+            </Button>
+          </InlineError>
+        ) : null}
         {addressSaveFailed && (
           <p className="side-registries-note" role="alert">
             {nls.t('features.tree.address.saveFailed')}
@@ -261,22 +326,6 @@ function RepositoryTabBody({
       </SectionCard>
       {targetId !== undefined && (
         <>
-          <SectionCard title={nls.t('features.tree.repository.usedBySources')}>
-            {usedBySources.length === 0 ? (
-              <p className="side-registries-note">{nls.t('features.tree.repository.usedBySources.empty')}</p>
-            ) : (
-              <ul className="side-section-list">
-                {usedBySources.map((source) => (
-                  <li key={source.id}>
-                    <SourceLink
-                      title={source.title || source.abbreviation || source.id}
-                      onClick={() => onOpenSource(source.id)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SectionCard>
           <SourcesSection
             targetType="repository"
             targetId={targetId}
@@ -335,6 +384,16 @@ function RepositoryTabBody({
             onOpenMedia={onOpenMedia}
           />
           <TasksSection targetType="repository" targetId={targetId} api={api} />
+          <SectionCard title={nls.t('features.tasks.target')}>
+            <TargetPicker
+              allowedTypes={['source']}
+              value={relatedTargets}
+              onChange={updateRelatedSources}
+              disabled={linkPending}
+              ariaLabel={nls.t('features.tasks.target')}
+            />
+            {linkError ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
+          </SectionCard>
         </>
       )}
       {(!isNew || lastSaved !== undefined) && (

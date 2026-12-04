@@ -98,8 +98,10 @@ export interface PersonEditorApi extends AttachmentsApi, ContributorApi {
   deleteAlias(id: string, personId: string, aliasId: string): Promise<void>;
   getPlaces(): Promise<PlaceRecord[]>;
   getAddresses(): Promise<AddressRecord[]>;
+  getAddress(id: string): Promise<AddressRecord | undefined>;
   addAddress(address: AddressRecord): Promise<AddressRecord>;
   updateAddress(before: AddressRecord, after: AddressRecord): Promise<AddressRecord>;
+  deleteAddress(address: AddressRecord): Promise<void>;
 }
 
 /** The service surface the source tab needs from its host application. */
@@ -124,6 +126,7 @@ export interface RegistriesEditorApi extends AttachmentsApi, ContributorApi {
   addRepository(repository: RepositoryRecord): Promise<void>;
   updateRepository(before: RepositoryRecord, after: RepositoryRecord): Promise<void>;
   deleteRepository(repository: RepositoryRecord): Promise<void>;
+  updateSource(before: SourceRecord, after: SourceRecord): Promise<void>;
   addSubmitter(submitter: SubmitterRecord): Promise<void>;
   updateSubmitter(before: SubmitterRecord, after: SubmitterRecord): Promise<void>;
   deleteSubmitter(submitter: SubmitterRecord): Promise<void>;
@@ -150,6 +153,7 @@ export interface FamilyEditorApi extends AttachmentsApi, ContributorApi {
   getAddresses(): Promise<AddressRecord[]>;
   addAddress(address: AddressRecord): Promise<AddressRecord>;
   updateAddress(before: AddressRecord, after: AddressRecord): Promise<AddressRecord>;
+  deleteAddress(address: AddressRecord): Promise<void>;
   updateFamily(before: FamilyRecord, after: FamilyRecord): Promise<void>;
   deleteFamily(family: FamilyRecord): Promise<void>;
 }

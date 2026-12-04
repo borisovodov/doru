@@ -789,8 +789,10 @@ erDiagram
 
 ## Addresses and submitters
 
-An address is shared: `person`, `repository`, and `submitter` all point at the
-same address row through `address_id`. Address lines are separate ordered
+The app treats an address as private to its owner: `person`, `repository`
+and `submitter` rows each carry one optional `address_id`, and a fact can own
+an address too. The address row is created and deleted together with that
+owner; it is never shared through the UI. Address lines are separate ordered
 rows. A submitter is a contributor record with languages and links to persons
 and families; `ANCI`/`DESI` research interests are person links with a
 different kind.
