@@ -53,8 +53,8 @@
 
 .fact-subsection h4 {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--doru-font-size-sm);
+  font-weight: 400;
   color: var(--doru-fg-muted);
 }
 
