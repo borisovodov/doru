@@ -262,6 +262,7 @@ function RepositoryTabBody({
         >
           <Input
             ref={nameRef}
+            invalid={nameMissing && nameTouched}
             value={name}
             onChange={(event) => {
               setSaveError(false);

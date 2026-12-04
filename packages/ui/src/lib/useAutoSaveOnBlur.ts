@@ -78,8 +78,10 @@ export function useAutoSaveOnBlur({ enabled, isDirty, isValid, save }: AutoSaveO
         const valid = validRef.current;
         if (valid !== undefined && !valid()) {
           // The editor owns the field error; a validation failure is not a
-          // write failure and must never reach the database.
+          // write failure and must never reach the database. The discarded
+          // draft also makes any queued close successful.
           queuedRef.current = false;
+          success = true;
           setFailure(false);
           break;
         }

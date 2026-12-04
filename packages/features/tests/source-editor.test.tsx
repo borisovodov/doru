@@ -95,6 +95,21 @@ describe('SourceEditor', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps an unresolved repository link distinct from an empty one', () => {
+    renderEditor({
+      draft: { ...emptySourceDraft(), repositoryId: 'R1' },
+      repositories: [],
+      repositoriesLoaded: true,
+    });
+
+    expect(screen.getByText(nls.t('features.tree.repository.notFound'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: nls.t('features.tree.source.repository.unlink') })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(nls.t('features.tree.repository.newRepository'))).not.toBeInTheDocument();
+  });
+
   it('disables repository creation until a name is entered', () => {
     renderEditor();
 

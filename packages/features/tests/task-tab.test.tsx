@@ -117,12 +117,14 @@ describe('TaskTab', () => {
     fireEvent.blur(text, { relatedTarget: document.body });
 
     expect(screen.getByText(nls.t('features.tree.field.required'))).toBeInTheDocument();
+    expect(text).toHaveAttribute('aria-invalid', 'true');
     await act(async () => undefined);
     expect(updateTask).not.toHaveBeenCalled();
     expect(screen.queryByText(nls.t('features.tree.autosaveFailed'))).not.toBeInTheDocument();
 
     fireEvent.change(text, { target: { value: 'Find the record' } });
     expect(screen.queryByText(nls.t('features.tree.field.required'))).not.toBeInTheDocument();
+    expect(text).not.toHaveAttribute('aria-invalid');
 
     fireEvent.change(text, { target: { value: '   ' } });
     expect(screen.queryByText(nls.t('features.tree.field.required'))).not.toBeInTheDocument();

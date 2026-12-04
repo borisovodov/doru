@@ -51,6 +51,7 @@ export function TaskEditorFields({
       >
         <Textarea
           ref={textRef}
+          invalid={textMissing && textTouched}
           rows={3}
           value={edit.text}
           placeholder={nls.t('features.tasks.text')}

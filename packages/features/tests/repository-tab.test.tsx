@@ -83,12 +83,14 @@ describe('RepositoryTab', () => {
     fireEvent.blur(name, { relatedTarget: document.body });
 
     expect(screen.getByText(nls.t('features.tree.field.required'))).toBeInTheDocument();
+    expect(name).toHaveAttribute('aria-invalid', 'true');
     await act(async () => undefined);
     expect(updateRepository).not.toHaveBeenCalled();
     expect(screen.queryByText(nls.t('features.tree.autosaveFailed'))).not.toBeInTheDocument();
 
     fireEvent.change(name, { target: { value: 'State Archive' } });
     expect(screen.queryByText(nls.t('features.tree.field.required'))).not.toBeInTheDocument();
+    expect(name).not.toHaveAttribute('aria-invalid');
     fireEvent.change(name, { target: { value: '   ' } });
     expect(screen.queryByText(nls.t('features.tree.field.required'))).not.toBeInTheDocument();
     fireEvent.blur(name, { relatedTarget: document.body });

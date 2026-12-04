@@ -54,7 +54,8 @@ export function SourceEditor({
   const displayTitle =
     draft.title.trim() !== '' ? draft.title.trim() : isNew ? nls.t('features.tree.source.newSource') : '—';
   const selectedRepository = repositories.find((repository) => repository.id === draft.repositoryId);
-  const repositoryPending = draft.repositoryId !== '' && selectedRepository === undefined && !repositoriesLoaded;
+  const repositoryUnresolved = draft.repositoryId !== '' && selectedRepository === undefined;
+  const repositoryPending = repositoryUnresolved && !repositoriesLoaded;
 
   return (
     <>
@@ -151,7 +152,21 @@ export function SourceEditor({
               }
             />
           </RowList>
-        ) : repositoryPending ? null : (
+        ) : repositoryPending ? null : repositoryUnresolved ? (
+          <RowList>
+            <AttachmentRow
+              value={nls.t('features.tree.repository.notFound')}
+              actions={
+                <IconButton
+                  size="sm"
+                  label={nls.t('features.tree.source.repository.unlink')}
+                  icon={<Unlink size={13} aria-hidden="true" />}
+                  onClick={() => set({ repositoryId: '' })}
+                />
+              }
+            />
+          </RowList>
+        ) : (
           <>
             <div className="source-actions">
               <NewRepositoryInput onAddRepository={onAddRepository} />
