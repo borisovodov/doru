@@ -335,6 +335,18 @@ describe('formatAddress', () => {
     ).toBe('Moscow, MO, 123456, RU');
   });
 
+  it('omits whitespace-only structured parts', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        city: 'Tula',
+        state: '   ',
+        postalCode: '',
+        country: 'Russia',
+      }),
+    ).toBe('Tula, Russia');
+  });
+
   it('omits the missing parts', () => {
     expect(formatAddress({ id: 'A1', address: '5 Main St' })).toBe('5 Main St');
     expect(formatAddress({ id: 'A1' })).toBe('');

@@ -253,7 +253,7 @@ export function formatAddress(address: AddressRecord | undefined): string {
   const payload = address.address?.trim();
   if (payload === undefined || payload === '') {
     return [address.city, address.state, address.postalCode, address.country]
-      .filter((part) => part !== undefined && part !== '')
+      .filter((part) => part !== undefined && part.trim() !== '')
       .join(', ');
   }
   const base = payload.replace(/\n+/g, ', ');
