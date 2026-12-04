@@ -1,4 +1,5 @@
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './button/Button';
+export { CompactMenuButton, type CompactMenuButtonProps } from './compact-menu-button/CompactMenuButton';
 export {
   IconButton,
   type IconButtonProps,
