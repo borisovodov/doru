@@ -36,9 +36,8 @@ import type {
   PedigreeEnum,
 } from '@doru/gedcom';
 import type { TreeRepository } from '../db/repository';
-import { normalizeTaskPriority, normalizeTaskStatus, splitDateBounds } from '../model/types';
+import { normalizeTaskPriority, normalizeTaskStatus } from '../model/types';
 import type {
-  AssociationRecord,
   DateComponent,
   DateValue,
   FactFlag,
@@ -170,7 +169,6 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
     ...persons.map((person) => buildPerson(person, repo, xrefs)),
     ...families.map((family) => buildFamily(family, repo, xrefs)),
     ...tasks.map((task) => buildGedcomTodoRecord(task, repo)),
-    ...buildAssociations(),
   ];
   // The schema keeps no header table: the export synthesizes a fresh
   // GEDCOM header naming this app as the source.
@@ -229,7 +227,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...withNoteList(repo, 'person', person.id),
     ...withMediaLinks(repo, 'person', person.id, xrefs),
     ...withGedcomTodoStructures(repo, 'person', person.id),
-    ...withAssociations(repo, person.id, xrefs),
     ...withAliases(repo, person.id, xrefs),
     ...withChildFamilies(repo, person.id, xrefs),
     ...withSpouseFamilies(repo, person.id, xrefs),
@@ -530,7 +527,6 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...withNoteList(repo, 'family', family.id),
     ...withMediaLinks(repo, 'family', family.id, xrefs),
     ...withGedcomTodoStructures(repo, 'family', family.id),
-    ...withFamilyAssociations(repo, family.id, xrefs),
   };
 }
 
@@ -672,67 +668,6 @@ function taskTimestampToDateStructure(value: number | undefined): DateStructure 
 // ---------------------------------------------------------------------------
 // Relations exported as records
 // ---------------------------------------------------------------------------
-
-function buildAssociations(): GedcomRecord[] {
-  // Associations live under INDI; nothing to export at the top level.
-  return [];
-}
-
-function withAssociations(
-  repo: TreeRepository,
-  personId: string,
-  xrefs: Xrefs,
-): { associations?: import('@doru/gedcom').AssociationStructure[] } {
-  const associations = repo
-    .listAssociationsFor(personId)
-    .filter((association) => association.personId === personId)
-    .map((association) => buildAssociation(association, repo, xrefs));
-  return associations.length > 0 ? { associations } : {};
-}
-
-function withFamilyAssociations(
-  repo: TreeRepository,
-  familyId: string,
-  xrefs: Xrefs,
-): { associations?: import('@doru/gedcom').AssociationStructure[] } {
-  const associations = repo
-    .listAssociationsForFamily(familyId)
-    .map((association) => buildAssociation(association, repo, xrefs));
-  return associations.length > 0 ? { associations } : {};
-}
-
-function buildAssociation(
-  association: AssociationRecord,
-  repo: TreeRepository,
-  xrefs: Xrefs,
-): import('@doru/gedcom').AssociationStructure {
-  const bounds = association.period !== undefined ? splitDateBounds(association.period) : undefined;
-  const periodStart = bounds?.start !== undefined ? buildDate(bounds.start) : undefined;
-  const periodEnd = bounds?.end !== undefined ? buildDate(bounds.end) : undefined;
-  return {
-    tag: 'ASSO',
-    individual: xrefs.of(association.otherPersonId),
-    ...(association.role !== undefined
-      ? { role: { payload: association.role.toUpperCase() as import('@doru/gedcom').RoleEnum } }
-      : {}),
-    ...(association.relationship !== undefined ? { relationship: association.relationship } : {}),
-    ...(association.phrase !== undefined ? { phrase: association.phrase } : {}),
-    ...(association.primary === true ? { primary: true } : {}),
-    ...(association.specificType !== undefined ? { specificType: association.specificType } : {}),
-    ...(association.confidence !== undefined ? { confidence: association.confidence } : {}),
-    ...(periodStart !== undefined || periodEnd !== undefined
-      ? {
-          period: {
-            tag: '_PERIOD',
-            ...(periodStart !== undefined ? { start: periodStart } : {}),
-            ...(periodEnd !== undefined ? { end: periodEnd } : {}),
-          },
-        }
-      : {}),
-    ...withCitationList(repo, 'association', association.id, xrefs),
-    ...withNoteList(repo, 'association', association.id),
-  };
-}
 
 function withAliases(
   repo: TreeRepository,

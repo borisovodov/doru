@@ -155,8 +155,7 @@ CREATE TABLE IF NOT EXISTS family_marriage_status (
 );
 
 -- Free-text vendor witnesses (_WITN/_GODT), names rather than person
--- pointers. Deliberately not an attachment target: evidence belongs on a
--- standard ASSO association row, not on a text witness.
+-- pointers. Deliberately not an attachment target.
 CREATE TABLE IF NOT EXISTS family_witness (
   id TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
@@ -409,21 +408,6 @@ CREATE TABLE IF NOT EXISTS fact_flag (
 
 -- Relations between persons, and the research layer.
 
-CREATE TABLE IF NOT EXISTS association (
-  id TEXT PRIMARY KEY,
-  -- Exactly one owner: a person association or a family association. The
-  -- other side is always a person (GEDCOM INDI.ASSO / FAM.ASSO).
-  person_id TEXT REFERENCES person(id) ON DELETE CASCADE,
-  family_id TEXT REFERENCES family(id) ON DELETE CASCADE,
-  other_person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  role TEXT, relationship TEXT, phrase TEXT,
-  primary_flag INTEGER NOT NULL DEFAULT 0,
-  specific_type TEXT,
-  confidence TEXT,
-  period_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
-  CHECK ((person_id IS NULL) + (family_id IS NULL) = 1)
-);
-
 CREATE TABLE IF NOT EXISTS person_alias (
   id TEXT PRIMARY KEY,
   person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
@@ -486,8 +470,6 @@ CREATE INDEX IF NOT EXISTS idx_citation_target ON citation(target_type, target_i
 CREATE INDEX IF NOT EXISTS idx_media_link_media ON media_link(media_id);
 CREATE INDEX IF NOT EXISTS idx_media_link_target ON media_link(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_contact_target ON contact(target_type, target_id);
-CREATE INDEX IF NOT EXISTS idx_association_person ON association(person_id);
-CREATE INDEX IF NOT EXISTS idx_association_other ON association(other_person_id);
 CREATE INDEX IF NOT EXISTS idx_person_alias_person ON person_alias(person_id);
 CREATE INDEX IF NOT EXISTS idx_person_alias_alias ON person_alias(alias_id);
 CREATE INDEX IF NOT EXISTS idx_task_link_target ON task_link(target_type, target_id);
@@ -507,12 +489,10 @@ CREATE INDEX IF NOT EXISTS idx_place_postal_code_date ON place_postal_code(date_
 CREATE INDEX IF NOT EXISTS idx_source_publication_date ON source(publication_date_id);
 CREATE INDEX IF NOT EXISTS idx_media_date ON media(date_id);
 CREATE INDEX IF NOT EXISTS idx_task_remind_at ON task(remind_at);
-CREATE INDEX IF NOT EXISTS idx_association_period_date ON association(period_date_id);
 
 -- Foreign-key child columns. SQLite does not index these automatically, so
 -- deleting or updating a parent would otherwise scan the child table.
 CREATE INDEX IF NOT EXISTS idx_repository_address ON repository(address_id);
-CREATE INDEX IF NOT EXISTS idx_association_family ON association(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_participant_person ON fact_participant(person_id);
 CREATE INDEX IF NOT EXISTS idx_fact_place_place ON fact_place(place_id);
 CREATE INDEX IF NOT EXISTS idx_family_status_place ON family_marriage_status(place_id);

@@ -219,20 +219,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
   repo.insertContact({ id: 'CT4', targetType: 'person', targetId: 'P1', kind: 'url', value: 'https://ivan.example' });
   repo.insertContact({ id: 'CT5', targetType: 'person', targetId: 'P1', kind: 'other', value: 'unused' });
 
-  // Associations and aliases.
-  repo.insertAssociation({
-    id: 'AS1',
-    personId: 'P1',
-    otherPersonId: 'P2',
-    role: 'witness',
-    relationship: 'friend',
-    phrase: 'knew him well',
-    primary: true,
-    specificType: 'comrade',
-    confidence: 'high',
-    period: { kind: 'range', component: { year: 1940 }, end: { year: 1950 } },
-  });
-  repo.insertAssociation({ id: 'AS2', personId: 'P2', otherPersonId: 'P1', role: 'witness' });
+  // Aliases.
   repo.insertAlias('AL1', 'P1', 'P3');
 
   // Tasks: free-standing and attached.

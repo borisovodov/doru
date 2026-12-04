@@ -35,7 +35,6 @@ async function renderEditor(draft = emptyFamilyDraft()) {
       onChange={onChange}
       persons={[ada, grace]}
       families={[]}
-      associations={[]}
       sources={[]}
       api={api}
       onOpenSource={vi.fn()}

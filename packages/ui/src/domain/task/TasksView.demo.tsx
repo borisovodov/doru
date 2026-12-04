@@ -47,7 +47,6 @@ const meta = {
     citations: [],
     media: [],
     addresses: [],
-    associations: [],
     onOpenTask: () => undefined,
   },
   decorators: [

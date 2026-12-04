@@ -32,14 +32,11 @@ export {
 } from './attachments';
 export {
   addAliasOp,
-  addAssociationOp,
   addTaskLinkOp,
   addTaskOp,
   deleteAliasOp,
-  deleteAssociationOp,
   deleteTaskLinkOp,
   deleteTaskOp,
-  updateAssociationOp,
   updateTaskOp,
 } from './research';
 export { OpQueue, composeOps, type MutationContext, type Op, type OpChange } from './op';

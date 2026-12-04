@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AddressRecord,
-  AssociationRecord,
   CitationRecord,
   FactRecord,
   FamilyRecord,
@@ -26,7 +25,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
-  const [associations, setAssociations] = useState<AssociationRecord[]>([]);
   const requestRef = useRef(0);
   const publishedRef = useRef(0);
   const activeProjectPathRef = useRef(projectPath);
@@ -47,7 +45,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       allRepositories,
       allAddresses,
       allTasks,
-      allAssociations,
     ] = await Promise.all([
       window.doru.all(path),
       window.doru.getAllFacts(path),
@@ -59,7 +56,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       window.doru.getRepositories(path),
       window.doru.listAddresses(path),
       window.doru.getTasks(path),
-      window.doru.getAllAssociations(path),
     ]);
     if (path !== activeProjectPathRef.current || request < publishedRef.current) {
       return;
@@ -76,7 +72,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     setRepositories(allRepositories);
     setAddresses(allAddresses);
     setTasks(allTasks);
-    setAssociations(allAssociations);
   }, []);
 
   useEffect(() => {
@@ -94,7 +89,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       setRepositories([]);
       setAddresses([]);
       setTasks([]);
-      setAssociations([]);
       return;
     }
     void reloadTree(projectPath);
@@ -130,7 +124,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     repositories,
     addresses,
     tasks,
-    associations,
     refreshTree,
   };
 }

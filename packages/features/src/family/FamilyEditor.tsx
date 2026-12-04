@@ -4,20 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Checkbox, Field, FieldGrid, InlineForm, Input, ReorderButtons, Select, SectionCard, Subcard } from '@doru/ui';
 import { Paperclip, Plus, Trash2, Unlink, Users, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type {
-  AddressRecord,
-  AssociationRecord,
-  FactRecord,
-  FamilyRecord,
-  PersonRecord,
-  PlaceRecord,
-  SourceRecord,
-} from '@doru/core';
+import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/core';
 import { placeName } from '@doru/core/model';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './FamilyEditor.css';
-import { AssociationsSection, DateEditor, FactsSection, displayName } from '@doru/ui/domain';
+import { DateEditor, FactsSection, displayName } from '@doru/ui/domain';
 import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { CitationAttachments } from '../attachments/TargetAttachments';
 import { Button, EntityViewCard } from '@doru/ui';
@@ -45,7 +37,6 @@ export function FamilyEditor({
   onChange,
   persons,
   families,
-  associations,
   sources,
   api,
   savedLinkIds,
@@ -62,7 +53,6 @@ export function FamilyEditor({
   onChange: (draft: FamilyDraft) => void;
   persons: PersonRecord[];
   families: FamilyRecord[];
-  associations: AssociationRecord[];
   sources: SourceRecord[];
   api: FamilyEditorApi;
   /** Inline notice rendered under the header (autosave failure). */
@@ -484,24 +474,6 @@ export function FamilyEditor({
           </Button>
         </InlineForm>
       </SectionCard>
-
-      <AssociationsSection
-        owner={{ kind: 'family', id: draft.id }}
-        associations={associations}
-        persons={persons}
-        onAdd={api.addAssociation}
-        onUpdate={api.updateAssociation}
-        onDelete={api.deleteAssociation}
-        renderAttachments={(association) => (
-          <AttachmentsPanel
-            targetType="association"
-            targetId={association.id}
-            api={api}
-            sources={sources}
-            onOpenSource={onOpenSource}
-          />
-        )}
-      />
 
       <FactsSection
         owner={{ familyId: draft.id }}

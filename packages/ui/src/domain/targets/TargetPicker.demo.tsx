@@ -61,7 +61,6 @@ const data: TargetData = {
       country: 'Russia',
     },
   ],
-  associations: [],
   tasks: [{ id: 'TASK1', text: 'Find the parish register', targets: [] }],
 };
 

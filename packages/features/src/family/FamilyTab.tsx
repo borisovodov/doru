@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { AssociationRecord, FamilyRecord, PersonRecord, SourceRecord } from '@doru/core';
+import { useEffect, useRef, useState } from 'react';
+import type { FamilyRecord, PersonRecord, SourceRecord } from '@doru/core';
 import { AttachmentsPanel, CitationAttachments, useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
 import { EntityTab } from '../sidebar';
@@ -206,7 +206,6 @@ export function FamilyTab({
   families,
   api,
   persons,
-  associations,
   sources,
   media,
   mediaApi,
@@ -218,7 +217,6 @@ export function FamilyTab({
   families: FamilyRecord[];
   api: FamilyEditorApi;
   persons: PersonRecord[];
-  associations: AssociationRecord[];
   sources: SourceRecord[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
@@ -237,7 +235,6 @@ export function FamilyTab({
       families={families}
       api={api}
       persons={persons}
-      associations={associations}
       sources={sources}
       media={media}
       mediaApi={mediaApi}
@@ -253,7 +250,6 @@ function FamilyTabBody({
   families,
   api,
   persons,
-  associations,
   sources,
   media,
   mediaApi,
@@ -265,7 +261,6 @@ function FamilyTabBody({
   families: FamilyRecord[];
   api: FamilyEditorApi;
   persons: PersonRecord[];
-  associations: AssociationRecord[];
   sources: SourceRecord[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
@@ -274,10 +269,6 @@ function FamilyTabBody({
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<FamilyDraft>(() => familyToDraft(record));
-  const familyAssociations = useMemo(
-    () => associations.filter((association) => association.familyId === record.id),
-    [associations, record.id],
-  );
   const {
     notes: familyNotes,
     citations: familyCitations,
@@ -370,7 +361,6 @@ function FamilyTabBody({
         onRowsChanged={autoSave.saveSoon}
         persons={persons}
         families={families}
-        associations={familyAssociations}
         sources={sources}
         api={api}
         savedLinkIds={

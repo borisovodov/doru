@@ -521,8 +521,7 @@ export interface FamilyRecord extends RecordTimestamps {
   /**
    * Free-text family witnesses (vendor `_WITN`/`_GODT`). These are names,
    * not person pointers, and deliberately have no stable row identity in
-   * the model: they are not attachment targets. Use `association` for
-   * witnesses that need notes, sources or tasks.
+   * the model: they are not attachment targets.
    */
   witnesses?: string[] | undefined;
 }
@@ -925,24 +924,6 @@ export function emptyAttachments(): AttachmentsSnapshot {
 // ---------------------------------------------------------------------------
 // Relations and the research layer
 // ---------------------------------------------------------------------------
-
-/** A GEDCOM ASSO: a person association or a family↔person association. */
-export interface AssociationRecord {
-  id: string;
-  /** The owning person (INDI.ASSO); exactly one of personId/familyId is set. */
-  personId?: string | undefined;
-  /** The owning family (FAM.ASSO); exactly one of personId/familyId is set. */
-  familyId?: string | undefined;
-  otherPersonId: string;
-  role?: string | undefined;
-  relationship?: string | undefined;
-  phrase?: string | undefined;
-  primary?: boolean | undefined;
-  specificType?: string | undefined;
-  confidence?: string | undefined;
-  /** The period of the association; a range value when both bounds are known. */
-  period?: DateValue | undefined;
-}
 
 /** The canonical task statuses, in UI order. */
 export const TASK_STATUSES = ['open', 'waiting', 'in-progress', 'closed'] as const;

@@ -1,14 +1,7 @@
-import type { AssociationRecord, AttachmentsSnapshot, FactRecord, FamilyRecord } from '../model/types';
+import type { AttachmentsSnapshot, FactRecord, FamilyRecord } from '../model/types';
 import { emptyAttachments } from '../model/types';
 import type { MutationContext, NestedAttachments, Op } from './op';
-import {
-  attachmentTargetExists,
-  attachmentsMatch,
-  restoreAssociation,
-  restoreFact,
-  restoreFamily,
-  sameRecord,
-} from './restore';
+import { attachmentTargetExists, attachmentsMatch, restoreFact, restoreFamily, sameRecord } from './restore';
 
 export function addFamilyOp(family: FamilyRecord, redoSafe?: NonNullable<Op['redoSafe']>): Op {
   return {
@@ -95,13 +88,11 @@ export function deleteFamilyOp(
   linkAttachments: FamilyLinkAttachments[] = [],
   nestedAttachments: NestedAttachments[] = [],
   facts: FactRecord[] = [],
-  associations: AssociationRecord[] = [],
   linkedFacts: FactRecord[] = [],
 ): Op {
   let baselineFamily = family;
   let baselineFacts = facts;
   let baselineLinkedFacts = linkedFacts;
-  let baselineAssociations = associations;
   let baselineLinkAttachments = linkAttachments;
   let baselineNestedAttachments = nestedAttachments;
   return {
@@ -122,8 +113,8 @@ export function deleteFamilyOp(
       if (current === undefined || !sameRecord(current, baselineFamily)) {
         return false;
       }
-      // New facts or associations pointing at the family since the undo
-      // would disappear with the redo and are missing from the snapshot.
+      // New facts pointing at the family since the undo would disappear with
+      // the redo and are missing from the snapshot.
       if (!attachmentsMatch(ctx, 'family', family.id, attachments)) {
         return false;
       }
@@ -132,15 +123,11 @@ export function deleteFamilyOp(
           return false;
         }
       }
-      const liveAssociations = ctx.repo.listAssociationsForFamily(family.id);
-      const liveAssociationById = new Map(liveAssociations.map((association) => [association.id, association]));
       for (const nested of baselineNestedAttachments) {
         const exists =
           nested.targetType === 'fact'
             ? ctx.repo.getFact(nested.targetId) !== undefined
-            : nested.targetType === 'association'
-              ? liveAssociationById.has(nested.targetId)
-              : attachmentTargetExists(ctx, nested.targetType, nested.targetId);
+            : attachmentTargetExists(ctx, nested.targetType, nested.targetId);
         if (exists && !attachmentsMatch(ctx, nested.targetType, nested.targetId, nested.attachments)) {
           return false;
         }
@@ -169,31 +156,12 @@ export function deleteFamilyOp(
         }
         capturedLinked.delete(fact.id);
       }
-      if (capturedLinked.size > 0) {
-        return false;
-      }
-      const capturedAssociations = new Map(baselineAssociations.map((association) => [association.id, association]));
-      for (const association of liveAssociations) {
-        const captured = capturedAssociations.get(association.id);
-        if (captured === undefined || !sameRecord(captured, association)) {
-          return false;
-        }
-        capturedAssociations.delete(association.id);
-      }
-      return capturedAssociations.size === 0;
+      return capturedLinked.size === 0;
     },
     inverse(ctx) {
       restoreFamily(ctx, family);
       for (const fact of facts) {
         restoreFact(ctx, fact);
-      }
-      const restoredAssociations = new Set<string>();
-      for (const association of associations) {
-        // The other person may have been deleted by another writer; the
-        // association FK would abort the rest of the inverse.
-        if (restoreAssociation(ctx, association)) {
-          restoredAssociations.add(association.id);
-        }
       }
       // Facts owned by the family were re-inserted with their links above.
       // Surviving facts may have been edited since the delete, so restore
@@ -227,15 +195,11 @@ export function deleteFamilyOp(
         }
       }
       for (const nested of nestedAttachments) {
-        if (nested.targetType === 'association' && !restoredAssociations.has(nested.targetId)) {
-          continue;
-        }
         ctx.repo.restoreAttachments(nested.attachments);
       }
       baselineFamily = ctx.repo.getFamily(family.id) ?? family;
       baselineFacts = ctx.repo.listFactsForFamily(family.id);
       baselineLinkedFacts = ctx.repo.listFactsLinkedToFamily(family.id);
-      baselineAssociations = ctx.repo.listAssociationsForFamily(family.id);
       const restoredLinks = new Set([
         ...(baselineFamily.partnerLinks ?? []).map((link) => link.id),
         ...(baselineFamily.childLinks ?? []).map((link) => link.id),
@@ -248,12 +212,7 @@ export function deleteFamilyOp(
           attachments: ctx.repo.listAttachmentsFor(link.targetType, link.targetId),
         }));
       baselineNestedAttachments = nestedAttachments
-        .filter((nested) => {
-          if (nested.targetType === 'association') {
-            return ctx.repo.listAssociations().some((entry) => entry.id === nested.targetId);
-          }
-          return ctx.repo.getFact(nested.targetId) !== undefined;
-        })
+        .filter((nested) => ctx.repo.getFact(nested.targetId) !== undefined)
         .map((nested) => ({
           ...nested,
           attachments: ctx.repo.listAttachmentsFor(nested.targetType, nested.targetId),

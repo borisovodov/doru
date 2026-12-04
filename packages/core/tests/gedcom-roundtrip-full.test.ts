@@ -101,7 +101,6 @@ describe('buildGedcomDataset kitchen sink', () => {
         expect(target.repo.listAddresses()[0]?.address).toBe('12 Archive Lane\nBuilding 3');
         expect(target.repo.listRepositories()).toHaveLength(1);
         expect(target.repo.listNotes()).toHaveLength(2);
-        expect(target.repo.listAssociations().length).toBeGreaterThan(0);
       } finally {
         cleanupRepo(target);
       }

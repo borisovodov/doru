@@ -1,6 +1,5 @@
 import type {
   AddressRecord,
-  AssociationRecord,
   CitationDetails,
   CitationRecord,
   ContactRecord,
@@ -116,15 +115,6 @@ declare global {
       addFamily(projectPath: string, family: FamilyRecord): Promise<UndoRedoState>;
       updateFamily(projectPath: string, before: FamilyRecord, after: FamilyRecord): Promise<UndoRedoState>;
       deleteFamily(projectPath: string, family: FamilyRecord): Promise<UndoRedoState>;
-      getAssociations(projectPath: string, personId: string): Promise<AssociationRecord[]>;
-      getAllAssociations(projectPath: string): Promise<AssociationRecord[]>;
-      addAssociation(projectPath: string, association: AssociationRecord): Promise<UndoRedoState>;
-      updateAssociation(
-        projectPath: string,
-        before: AssociationRecord,
-        after: AssociationRecord,
-      ): Promise<UndoRedoState>;
-      deleteAssociation(projectPath: string, association: AssociationRecord): Promise<UndoRedoState>;
       getContacts(projectPath: string, targetType: string, targetId: string): Promise<ContactRecord[]>;
       addContact(projectPath: string, contact: ContactRecord): Promise<UndoRedoState>;
       deleteContact(projectPath: string, contact: ContactRecord): Promise<UndoRedoState>;

@@ -223,7 +223,7 @@ describe('db cleanup paths', () => {
 });
 
 describe('date cleanup on delete/update', () => {
-  it('deletes name and association dates with the person', () => {
+  it('deletes name dates with the person', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -238,13 +238,6 @@ describe('date cleanup on delete/update', () => {
         ],
         sex: 'M',
         facts: [],
-      });
-      repo.insertPerson({ id: 'P2', names: [], sex: 'F', facts: [] });
-      repo.insertAssociation({
-        id: 'A1',
-        personId: 'P1',
-        otherPersonId: 'P2',
-        period: { kind: 'range', component: { year: 1920 }, end: { year: 1930 } },
       });
       repo.deletePerson('P1');
       const count = (fixture.store.db.prepare('SELECT COUNT(*) AS n FROM date').get() as { n: number }).n;

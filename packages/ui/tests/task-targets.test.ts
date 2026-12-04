@@ -41,7 +41,6 @@ const data: TargetData = {
   citations: [],
   media: [],
   addresses: [{ id: 'A1', address: '3 Sadovaya Street' }],
-  associations: [{ id: 'AS1', personId: 'P1', otherPersonId: 'P1' }],
   tasks: [],
 };
 
@@ -107,10 +106,6 @@ describe('resolveTargetRecord', () => {
       targetId: 'PL1',
     });
     expect(resolveTargetRecord({ targetType: 'address', targetId: 'A1' }, data)).toEqual({
-      targetType: 'person',
-      targetId: 'P1',
-    });
-    expect(resolveTargetRecord({ targetType: 'association', targetId: 'AS1' }, data)).toEqual({
       targetType: 'person',
       targetId: 'P1',
     });

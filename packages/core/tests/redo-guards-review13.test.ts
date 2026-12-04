@@ -35,25 +35,16 @@ describe('redo guards for nested attachment targets', () => {
     }
   });
 
-  it('blocks family redo when an owned fact or association changed', () => {
+  it('blocks family redo when an owned fact changed', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
       service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
       service.addFamily(family('F1', { partners: ['P1'] }));
       service.addFact({ id: 'FM1', familyId: 'F1', tag: 'MARR', value: 'Draft' });
-      service.addAssociation({ id: 'A1', familyId: 'F1', otherPersonId: 'P2', role: 'witness' });
       service.deleteFamily(repo.getFamily('F1')!);
       service.undo();
       repo.updateFact({ ...repo.getFact('FM1')!, value: 'Reviewed' });
-      expect(service.redo().redoBlocked).toBe(true);
-
-      // A second cycle checks the association record.
-      service.deleteFamily(repo.getFamily('F1')!);
-      service.undo();
-      const association = repo.listAssociationsForFamily('F1')[0]!;
-      repo.updateAssociation({ ...association, role: 'godparent' });
       expect(service.redo().redoBlocked).toBe(true);
     } finally {
       cleanupRepo(fixture);
@@ -80,23 +71,6 @@ describe('redo guards for nested attachment targets', () => {
     }
   });
 
-  it('blocks person redo when an association changed', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addAssociation({ id: 'A1', personId: 'P1', otherPersonId: 'P2', role: 'witness' });
-      service.deletePerson(repo.getPerson('P1')!);
-      service.undo();
-      const association = repo.listAssociationsFor('P1')[0]!;
-      repo.updateAssociation({ ...association, role: 'godparent' });
-      expect(service.redo().redoBlocked).toBe(true);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('blocks update redo when the edited row or an endpoint is gone', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -111,18 +85,6 @@ describe('redo guards for nested attachment targets', () => {
       service.updateSource(repo.getSource('S1')!, { ...repo.getSource('S1')!, title: 'B' });
       service.undo();
       repo.deleteSource('S1');
-      expect(service.redo().redoBlocked).toBe(true);
-
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addPerson(person('P3'));
-      service.addAssociation({ id: 'A1', personId: 'P1', otherPersonId: 'P2', role: 'witness' });
-      service.updateAssociation(repo.listAssociationsFor('P1')[0]!, {
-        ...repo.listAssociationsFor('P1')[0]!,
-        otherPersonId: 'P3',
-      });
-      service.undo();
-      repo.deletePerson('P3');
       expect(service.redo().redoBlocked).toBe(true);
     } finally {
       cleanupRepo(fixture);
@@ -194,7 +156,6 @@ describe('redo guards for nested attachment targets', () => {
     try {
       service.addPerson(person('P1'));
       service.addPerson(person('P2'));
-      service.addAssociation({ id: 'A1', personId: 'P1', otherPersonId: 'P2', role: 'witness' });
       service.addFact({
         id: 'F1',
         personId: 'P2',

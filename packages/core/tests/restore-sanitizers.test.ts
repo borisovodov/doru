@@ -4,7 +4,6 @@ import type { MutationContext } from '../src/ops/op';
 import {
   attachmentsMatch,
   restoreAlias,
-  restoreAssociation,
   restoreCitation,
   restoreFact,
   restoreFamily,
@@ -161,7 +160,7 @@ describe('undo restore sanitizers', () => {
     }
   });
 
-  it('skips citations, associations and aliases whose targets vanished', () => {
+  it('skips citations and aliases whose targets vanished', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -177,11 +176,6 @@ describe('undo restore sanitizers', () => {
       repo.insertPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
       repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
       expect(restoreCitation(ctx, { id: 'C3', sourceId: 'S1', targetType: 'family', targetId: 'F1' })).toBe(true);
-      expect(restoreAssociation(ctx, { id: 'A1', personId: 'P1', otherPersonId: 'P2', role: 'witness' })).toBe(true);
-      expect(restoreAssociation(ctx, { id: 'A2', personId: 'P1', otherPersonId: 'missing' })).toBe(false);
-      expect(restoreAssociation(ctx, { id: 'A3', personId: 'missing', otherPersonId: 'P2' })).toBe(false);
-      expect(restoreAssociation(ctx, { id: 'A4', familyId: 'missing', otherPersonId: 'P2' })).toBe(false);
-      expect(restoreAssociation(ctx, { id: 'A5', familyId: 'F1', otherPersonId: 'P2' })).toBe(true);
 
       expect(restoreAlias(ctx, 'AL1', 'P1', 'P2')).toBe(true);
       expect(restoreAlias(ctx, 'AL2', 'P1', 'missing')).toBe(false);
@@ -310,13 +304,11 @@ describe('undo restore sanitizers', () => {
       repo.insertAddress({ id: 'A1' });
       repo.insertTask({ id: 'T1', text: 'Task', targets: [] });
       repo.insertFact({ id: 'FACT1', personId: 'P1', tag: 'BIRT' });
-      repo.insertAssociation({ id: 'AS1', personId: 'P1', otherPersonId: 'P1' });
       repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', targetType: 'person', targetId: 'P1' });
       repo.insertPlace({ id: 'PL1', names: [] });
 
       for (const [type, id] of [
         ['fact', 'FACT1'],
-        ['association', 'AS1'],
         ['person', 'P1'],
         ['place', 'PL1'],
         ['media', 'M1'],

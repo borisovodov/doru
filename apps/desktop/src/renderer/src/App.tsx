@@ -353,7 +353,6 @@ export function App() {
             repositories={tree.repositories}
             addresses={tree.addresses}
             tasks={tree.tasks}
-            associations={tree.associations}
             targetPhotos={targetPhotos}
             onOpenPerson={openPersonAndFocus}
             onOpenMedia={tabs.open.media}

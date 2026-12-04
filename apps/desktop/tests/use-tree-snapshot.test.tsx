@@ -51,7 +51,6 @@ function installDoru(all?: () => Promise<TreeData>) {
     getRepositories: empty,
     listAddresses: empty,
     getTasks: empty,
-    getAllAssociations: empty,
     onTreeExternalChange: (callback: () => void) => {
       callbacks.add(callback);
       return () => callbacks.delete(callback);

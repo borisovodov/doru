@@ -27,7 +27,6 @@ export const NOTE_TARGET_TYPES = [
   'place_hierarchy',
   'repository',
   'address',
-  'association',
   'task',
 ] as const;
 
@@ -50,7 +49,6 @@ export const CITATION_TARGET_TYPES = [
   'place_name',
   'place_hierarchy',
   'address',
-  'association',
 ] as const;
 
 /**
@@ -72,7 +70,6 @@ export const MEDIA_LINK_TARGET_TYPES = [
   'place_name',
   'place_hierarchy',
   'address',
-  'association',
   'task',
 ] as const;
 
@@ -102,7 +99,6 @@ export const TASK_LINK_TARGET_TYPES = [
   'place_name',
   'place_hierarchy',
   'address',
-  'association',
 ] as const;
 
 /** Every polymorphic attachment family, keyed by its link kind. */

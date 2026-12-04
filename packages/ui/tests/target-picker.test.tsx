@@ -21,7 +21,6 @@ const data: TargetData = {
   citations: [],
   media: [],
   addresses: [],
-  associations: [],
   tasks: [],
 };
 

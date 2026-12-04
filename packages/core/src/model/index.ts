@@ -1,6 +1,5 @@
 export type {
   AddressRecord,
-  AssociationRecord,
   AttachmentsSnapshot,
   CitationDetails,
   CitationQuality,

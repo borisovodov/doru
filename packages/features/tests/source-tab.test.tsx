@@ -17,7 +17,6 @@ const targetDirectory: TaskTargetData = {
   citations: [],
   media: [],
   addresses: [],
-  associations: [],
   tasks: [],
 };
 

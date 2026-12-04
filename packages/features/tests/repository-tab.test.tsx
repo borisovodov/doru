@@ -18,7 +18,6 @@ const targetData: TaskTargetData = {
   citations: [],
   media: [],
   addresses: [],
-  associations: [],
   tasks: [],
 };
 

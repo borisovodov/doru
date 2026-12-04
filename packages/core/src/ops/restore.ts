@@ -1,5 +1,4 @@
 import type {
-  AssociationRecord,
   AttachmentsSnapshot,
   CitationRecord,
   FactRecord,
@@ -164,20 +163,6 @@ export function restoreCitation(ctx: MutationContext, citation: CitationRecord):
   return true;
 }
 
-export function restoreAssociation(ctx: MutationContext, association: AssociationRecord): boolean {
-  if (ctx.repo.getPerson(association.otherPersonId) === undefined) {
-    return false;
-  }
-  if (association.personId !== undefined && ctx.repo.getPerson(association.personId) === undefined) {
-    return false;
-  }
-  if (association.familyId !== undefined && ctx.repo.getFamily(association.familyId) === undefined) {
-    return false;
-  }
-  ctx.repo.insertAssociation(association);
-  return true;
-}
-
 export function restoreAlias(ctx: MutationContext, id: string, personId: string, aliasId: string): boolean {
   if (ctx.repo.getPerson(personId) === undefined || ctx.repo.getPerson(aliasId) === undefined) {
     return false;
@@ -314,8 +299,6 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
         .some((place) =>
           [...place.names.map((name) => name.id), ...(place.hierarchy ?? []).map((link) => link.id)].includes(targetId),
         );
-    case 'association':
-      return ctx.repo.listAssociations().some((entry) => entry.id === targetId);
     default:
       return false;
   }

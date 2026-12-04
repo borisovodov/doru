@@ -5,7 +5,6 @@ import { useEntityDelete } from '../entityDelete';
 import { ListTodo } from 'lucide-react';
 import type {
   AddressRecord,
-  AssociationRecord,
   CitationRecord,
   FactRecord,
   FamilyRecord,
@@ -47,7 +46,6 @@ export function TaskTab({
   citations,
   media,
   addresses,
-  associations,
   api,
   onClose,
   onOpenMedia,
@@ -65,7 +63,6 @@ export function TaskTab({
   citations: CitationRecord[];
   media: MediaRecord[];
   addresses: AddressRecord[];
-  associations: AssociationRecord[];
   api: TaskEditorApi;
   onClose: () => void;
   onOpenMedia: (mediaId: string) => void;
@@ -92,7 +89,6 @@ export function TaskTab({
       citations={citations}
       media={media}
       addresses={addresses}
-      associations={associations}
       api={api}
       onClose={onClose}
       onOpenMedia={onOpenMedia}
@@ -115,7 +111,6 @@ function TaskTabBody({
   citations,
   media,
   addresses,
-  associations,
   api,
   onClose,
   onOpenMedia,
@@ -134,7 +129,6 @@ function TaskTabBody({
   citations: CitationRecord[];
   media: MediaRecord[];
   addresses: AddressRecord[];
-  associations: AssociationRecord[];
   api: TaskEditorApi;
   onClose: () => void;
   onOpenMedia: (mediaId: string) => void;
@@ -255,10 +249,9 @@ function TaskTabBody({
       citations,
       media,
       addresses,
-      associations,
       tasks,
     }),
-    [persons, families, sources, places, repositories, facts, citations, media, addresses, associations, tasks],
+    [persons, families, sources, places, repositories, facts, citations, media, addresses, tasks],
   );
 
   const subtitleParts = targets.map((target) => taskTargetLabel(target.targetType, target.targetId, targetData));

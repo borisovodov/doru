@@ -6,7 +6,6 @@ import { isVisibleMedia } from '@doru/core/model';
 import { collectNameIds } from '@doru/core/model';
 import type {
   AddressRecord,
-  AssociationRecord,
   CitationRecord,
   ContactRecord,
   FactRecord,
@@ -19,7 +18,6 @@ import type {
 } from '@doru/core';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
-import { AssociationsSection } from '@doru/ui/domain';
 import { AliasesSection } from '@doru/ui/domain';
 import { ContactsSection } from '@doru/ui/domain';
 import { DateEditor } from '@doru/ui/domain';
@@ -75,7 +73,6 @@ export function PersonEditor({
 }: PersonEditorProps) {
   const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [families, setFamilies] = useState<FamilyRecord[]>([]);
-  const [associations, setAssociations] = useState<AssociationRecord[]>([]);
   const [aliases, setAliases] = useState<Array<{ id: string; aliasId: string }>>([]);
   const [sources, setSources] = useState<SourceRecord[]>([]);
   const [citations, setCitations] = useState<CitationRecord[]>([]);
@@ -89,8 +86,7 @@ export function PersonEditor({
     setFamilies(await api.getFamilies());
   };
 
-  const refreshAssociations = async () => {
-    setAssociations(await api.getAssociations(draft.id));
+  const refreshAliases = async () => {
     setAliases(await api.getAliases(draft.id));
   };
 
@@ -126,6 +122,9 @@ export function PersonEditor({
         setNotes(loadedNotes);
       }
     });
+    void api.getAliases(draft.id).then((loadedAliases) => {
+      if (!cancelled) setAliases(loadedAliases);
+    });
     void api.getFamilies().then((loaded) => {
       if (!cancelled) setFamilies(loaded);
     });
@@ -137,9 +136,6 @@ export function PersonEditor({
         }
       },
     );
-    void api.getAssociations(draft.id).then((loaded) => {
-      if (!cancelled) setAssociations(loaded);
-    });
     void api.getFacts(draft.id).then((loaded) => {
       if (!cancelled) setFacts(loaded);
     });
@@ -338,43 +334,17 @@ export function PersonEditor({
             onAddFact={api.addFact}
             onDeleteFact={api.deleteFact}
           />
-          <AssociationsSection
-            owner={{ kind: 'person', id: draft.id }}
-            associations={associations}
-            persons={persons}
-            onAdd={async (association) => {
-              await api.addAssociation(association);
-              await refreshAssociations();
-            }}
-            onUpdate={async (before, after) => {
-              await api.updateAssociation(before, after);
-              await refreshAssociations();
-            }}
-            onDelete={async (association) => {
-              await api.deleteAssociation(association);
-              await refreshAssociations();
-            }}
-            renderAttachments={(association) => (
-              <AttachmentsPanel
-                targetType="association"
-                targetId={association.id}
-                api={api}
-                sources={sources}
-                onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-              />
-            )}
-          />
           <AliasesSection
             personId={draft.id}
             aliases={aliases}
             persons={persons}
             onAdd={async (personId, aliasId) => {
               await api.addAlias(personId, aliasId);
-              await refreshAssociations();
+              await refreshAliases();
             }}
             onDelete={async (id, personId, aliasId) => {
               await api.deleteAlias(id, personId, aliasId);
-              await refreshAssociations();
+              await refreshAliases();
             }}
           />
           <FactsSection

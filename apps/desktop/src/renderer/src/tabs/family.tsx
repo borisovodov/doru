@@ -28,7 +28,6 @@ export const familyTab: TabDescriptor = {
         families={context.tree.families}
         api={{ ...context.tree.familyApi, openTask: context.tabs.open.task }}
         persons={context.tree.persons}
-        associations={context.tree.associations}
         sources={context.tree.sources}
         media={context.tree.media}
         mediaApi={context.tree.mediaApi}

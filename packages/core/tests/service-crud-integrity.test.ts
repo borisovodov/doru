@@ -253,7 +253,7 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('restores family associations, marriage-status attachments and dates on undo', () => {
+  it('restores family marriage-status attachments and dates on undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -271,8 +271,6 @@ describe('TreeService CRUD integrity', () => {
           },
         ],
       });
-      service.addAssociation({ id: 'A1', familyId: 'F1', otherPersonId: 'P2', role: 'witness' });
-      service.addNote(note('N1', 'association', 'A1'));
       service.addNote(note('N2', 'family_marriage_status', 'MS1'));
       const personBefore = repo.getPerson('P1')!;
       service.updatePerson(personBefore, {
@@ -292,22 +290,18 @@ describe('TreeService CRUD integrity', () => {
       expect(dateRow(fixture, statusDateId)).toBeDefined();
       service.deleteFamily(repo.getFamily('F1')!);
 
-      expect(repo.listAssociationsForFamily('F1')).toEqual([]);
-      expect(repo.listNotesFor('association', 'A1')).toEqual([]);
       expect(repo.listNotesFor('family_marriage_status', 'MS1')).toEqual([]);
       expect(repo.getPerson('P1')?.facts[0]?.familyLinks).toBeUndefined();
       expect(dateRow(fixture, statusDateId)).toBeUndefined();
 
       service.undo();
 
-      expect(repo.listAssociationsForFamily('F1').map((entry) => entry.id)).toEqual(['A1']);
       expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.id).toBe('MS1');
       expect(repo.getPerson('P1')?.facts[0]?.familyLinks?.[0]).toMatchObject({
         id: 'FF1',
         familyId: 'F1',
         adoptedBy: 'BOTH',
       });
-      expect(repo.listNotesFor('association', 'A1').map((entry) => entry.id)).toEqual(['N1']);
       expect(repo.listNotesFor('family_marriage_status', 'MS1').map((entry) => entry.id)).toEqual(['N2']);
       expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.date?.component?.year).toBe(1920);
     } finally {
@@ -886,28 +880,6 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('skips a family association whose other person disappeared before undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
-      service.addAssociation({ id: 'A1', familyId: 'F1', otherPersonId: 'P2', role: 'witness' });
-      service.addNote(note('N1', 'association', 'A1'));
-
-      service.deleteFamily(repo.getFamily('F1')!);
-      repo.deletePerson('P2');
-      service.undo();
-
-      expect(repo.getFamily('F1')).toBeDefined();
-      expect(repo.listAssociationsForFamily('F1')).toEqual([]);
-      expect(repo.listNotesFor('association', 'A1')).toEqual([]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('skips a participant whose fact disappeared before undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -1210,7 +1182,7 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('checks family link, fact and association attachments before redo', () => {
+  it('checks family link and fact attachments before redo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -1227,13 +1199,6 @@ describe('TreeService CRUD integrity', () => {
       service.deleteFamily(repo.getFamily('F2')!);
       service.undo();
       repo.insertNote({ id: 'NF', text: 'fact note', targetType: 'fact', targetId: 'FM1' });
-      expect(service.redo().redoBlocked).toBe(true);
-
-      service.addFamily({ id: 'F3', partners: ['P1'], children: [] });
-      service.addAssociation({ id: 'A1', familyId: 'F3', otherPersonId: 'P1', role: 'witness' });
-      service.deleteFamily(repo.getFamily('F3')!);
-      service.undo();
-      repo.insertNote({ id: 'NA', text: 'association note', targetType: 'association', targetId: 'A1' });
       expect(service.redo().redoBlocked).toBe(true);
     } finally {
       cleanupRepo(fixture);

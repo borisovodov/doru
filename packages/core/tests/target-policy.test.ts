@@ -31,7 +31,6 @@ const ALL_TARGET_TYPES = [
   'place_hierarchy',
   'repository',
   'address',
-  'association',
   'task',
 ] as const;
 

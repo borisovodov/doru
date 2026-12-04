@@ -59,10 +59,10 @@ in its README; that guarantee does not extend to the tree database.
   event-family links, additional places, and participants.
 - Boolean-like columns are `INTEGER` with `0`/`1`; flags are stored in
   lowercase where they have a textual form.
-- Tag-like enum columns have no `CHECK` constraint. The only structural checks
-  are the "exactly one owner" checks on `fact` and `association`. Citation
-  quality is the one ordered enum stored as `INTEGER`: it is a closed 0–3
-  scale, and non-standard values are dropped on import.
+- Tag-like enum columns have no `CHECK` constraint. The only structural check
+  is the "exactly one owner" check on `fact`. Citation quality is the one
+  ordered enum stored as `INTEGER`: it is a closed 0–3 scale, and non-standard
+  values are dropped on import.
 - `target_type` values come from the per-family sets in
   `packages/core/src/model/targetPolicy.ts`. Date slots are plain `*_date_id`
   columns on the owner table; the role is the column name.
@@ -105,8 +105,8 @@ does not synthesize `CHAN` or `CREA`.
 
 ## Persons, names, and aliases
 
-A person row is intentionally thin: names, facts, aliases, and associations
-are separate rows. A person may have several names; each name
+A person row is intentionally thin: names, facts, and aliases are separate
+rows. A person may have several names; each name
 may have several ordered parts and any number of nested translation,
 phonetic, or romanized variants.
 
@@ -255,8 +255,7 @@ erDiagram
 ```
 
 `family_witness` is deliberately not an attachment target: it is a name
-written into the record, not a person with stable identity. Use `association`
-when a witness needs notes, sources, or tasks.
+written into the record, not a person with stable identity.
 
 ## Facts and events
 
@@ -378,45 +377,6 @@ a usable date, otherwise by `date_id`; the comparison uses year, month and
 day, with `BEF` before and `AFT` after the component and unknown dates last.
 See [Dates](#dates).
 
-## Associations
-
-A GEDCOM `ASSO` is either a person association or a family association. The
-other side is always a person. The row can carry a role, a relationship, a
-free-text phrase, a confidence, and a period.
-
-```mermaid
-erDiagram
-    person |o--o{ association : "owner person"
-    family |o--o{ association : "owner family"
-    person ||--o{ association : "other person"
-
-    association {
-        TEXT id PK
-        TEXT person_id FK "nullable; exactly one of person_id or family_id"
-        TEXT family_id FK "nullable; exactly one of person_id or family_id"
-        TEXT other_person_id FK "NOT NULL"
-        TEXT role
-        TEXT relationship
-        TEXT phrase
-        INTEGER primary_flag "NOT NULL, default 0"
-        TEXT specific_type
-        TEXT confidence
-        TEXT period_date_id FK
-    }
-
-    person {
-        TEXT id PK
-    }
-
-    family {
-        TEXT id PK
-    }
-```
-
-`association.period_date_id` stores the whole period as one `range` value. The
-import layer folds `_PERIOD/_START` and `_PERIOD/_END` into that range; export
-splits the range back into the two extension slots.
-
 ## Dates
 
 `date` is a value table: each row holds one complete date value and has no
@@ -470,7 +430,6 @@ The role of a date is the name of the column that references it:
 | `place_postal_code` | `date_id` |
 | `source` | `publication_date_id` |
 | `media` | `date_id` |
-| `association` | `period_date_id` |
 
 A column is nullable and each slot holds at most one date. The foreign keys
 use `ON DELETE RESTRICT`: deleting a date row that is still referenced by any
@@ -908,11 +867,11 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, address, association, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, address, association |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, address, association, task |
+| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, address, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, address |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, address, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, address, association |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, address |
 
 `name` refers to the `person_name` table. `family_witness` is deliberately
 absent from every set: it is free text without stable identity. A note record
@@ -974,9 +933,9 @@ snapshot.
 Most child rows are removed with their parent:
 
 - `person` → names, name parts, family partner/child links, facts,
-  fact participants, aliases, associations.
+  fact participants, aliases.
 - `family` → partner/child links, marriage statuses, witnesses, facts,
-  event-family links, associations.
+  event-family links.
 - `source` → citations (its text is a column).
 - `citation` → no owned child rows; its text is a column.
 - `media` → media links.
@@ -1000,7 +959,7 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 51 regular indexes:
+The schema has 47 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `name_part`, `family_partner`, `family_child`, `fact_*`, `place_*`,
@@ -1008,8 +967,7 @@ The schema has 51 regular indexes:
 - Ordered child lists use `(parent_id, position)`.
 - Polymorphic attachment tables use `(target_type, target_id)`.
 - Every date slot has its own index (`person_name.period_date_id`,
-  `fact.date_id`, `association.period_date_id`, …) so the `RESTRICT` check
-  does not scan owner tables.
+  `fact.date_id`, …) so the `RESTRICT` check does not scan owner tables.
 - `task.remind_at` is indexed for reminder lists and ordering;
   `task_link.target_type/target_id` is indexed for target lookups.
 - No search index or FTS table exists yet. Person search is an in-memory
@@ -1022,7 +980,7 @@ edited inside a parent card or through an attachment section.
 
 | Tab prefix | Main tables |
 |---|---|
-| `person:` | `person`, `person_name`, `name_part`, `fact` + fact children, `association`, `person_alias`, attachments |
+| `person:` | `person`, `person_name`, `name_part`, `fact` + fact children, `person_alias`, attachments |
 | `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `family_witness`, `fact` |
 | `source:` | `source`, `citation` |
 | `place:` | `place`, `place_name`, `place_hierarchy`, `place_postal_code` |
@@ -1033,7 +991,7 @@ edited inside a parent card or through an attachment section.
 
 The compact list card is `EntityCard`; the shared editor header is
 `EntityViewCard`; the canvas has its own `PersonCardView`. `Note`,
-`citation`, `association`, `fact`, `date`, person/place name rows,
+`citation`, `fact`, `date`, person/place name rows,
 family link rows, source child rows, media links, and contacts
 do not have their own tabs.
 
