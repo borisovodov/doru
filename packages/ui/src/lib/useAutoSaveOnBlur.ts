@@ -6,6 +6,8 @@ export interface AutoSaveOnBlurOptions {
   enabled: boolean;
   /** True when the current draft differs from the persisted record. */
   isDirty: () => boolean;
+  /** False while the draft has a validation error; the write is skipped. */
+  isValid?: () => boolean;
   save: () => void | Promise<void>;
 }
 
@@ -19,11 +21,15 @@ export interface AutoSaveOnBlurOptions {
  * A pending save is flushed when the editor unmounts unless `cancel` was
  * called first (the tab is deleting the entity); `cancel` also blocks closing
  * until the delete settles.
+ *
+ * A draft that fails `isValid` is never written: the editor shows the field
+ * error, and closing the tab discards the invalid draft instead of blocking.
  */
-export function useAutoSaveOnBlur({ enabled, isDirty, save }: AutoSaveOnBlurOptions) {
+export function useAutoSaveOnBlur({ enabled, isDirty, isValid, save }: AutoSaveOnBlurOptions) {
   const tabId = useAutoSaveTabId();
   const saveRef = useRef(save);
   const dirtyRef = useRef(isDirty);
+  const validRef = useRef(isValid);
   const cancelledRef = useRef<boolean>(false);
   const closeBlockedRef = useRef<boolean>(false);
   const mountedRef = useRef<boolean>(true);
@@ -38,7 +44,8 @@ export function useAutoSaveOnBlur({ enabled, isDirty, save }: AutoSaveOnBlurOpti
   useEffect(() => {
     saveRef.current = save;
     dirtyRef.current = isDirty;
-  }, [save, isDirty]);
+    validRef.current = isValid;
+  }, [save, isDirty, isValid]);
 
   const setFailure = useCallback((value: boolean) => {
     if (mountedRef.current) {
@@ -66,6 +73,14 @@ export function useAutoSaveOnBlur({ enabled, isDirty, save }: AutoSaveOnBlurOpti
       while (again) {
         again = false;
         if (cancelledRef.current) {
+          break;
+        }
+        const valid = validRef.current;
+        if (valid !== undefined && !valid()) {
+          // The editor owns the field error; a validation failure is not a
+          // write failure and must never reach the database.
+          queuedRef.current = false;
+          setFailure(false);
           break;
         }
         if (!forceSave && !dirtyRef.current()) {
@@ -194,8 +209,9 @@ export function useAutoSaveOnBlur({ enabled, isDirty, save }: AutoSaveOnBlurOpti
     return registerAutoSaveFlush(tabId, {
       flush: flushForClose,
       // A pending delete keeps the editor registered and dirty; only a
-      // successful release (the entity is gone) makes the draft clean.
-      isDirty: () => !deletedRef.current && dirtyRef.current(),
+      // successful release (the entity is gone) makes the draft clean. An
+      // invalid draft is discarded on close, so it never blocks the tab.
+      isDirty: () => !deletedRef.current && validRef.current?.() !== false && dirtyRef.current(),
       isSaving: () => flushPromiseRef.current !== null || queuedRef.current,
     });
   }, [enabled, flushForClose, tabId]);

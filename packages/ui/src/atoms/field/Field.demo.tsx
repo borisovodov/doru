@@ -32,13 +32,6 @@ export const AllStates: DemoCase = {
       </section>
 
       <section>
-        <h3 style={heading}>Required</h3>
-        <Field label="Surname" required>
-          <Input defaultValue="Ivanov" />
-        </Field>
-      </section>
-
-      <section>
         <h3 style={heading}>With error</h3>
         <Field label="Given name" error="This field cannot be empty.">
           <Input invalid />

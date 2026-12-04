@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/core/model';
 import { nls } from '../../nls';
 import { Field } from '../../atoms/field/Field';
@@ -35,17 +36,29 @@ export function TaskEditorFields({
     clear: nls.t('ui.date.clear'),
   };
   const invalidTimestamp = nls.t('features.tasks.invalidTimestamp');
+  const requiredMessage = nls.t('features.tree.field.required');
   const reminderInvalid = edit.remindAt.trim() !== '' && inputToTimestamp(edit.remindAt) === undefined;
+  const textMissing = edit.text.trim() === '';
+  const [textTouched, setTextTouched] = useState(false);
+  const [reminderTouched, setReminderTouched] = useState(false);
 
   return (
     <>
-      <Field label={nls.t('features.tasks.text')}>
+      <Field
+        label={nls.t('features.tasks.text')}
+        required
+        {...(textMissing && textTouched ? { error: requiredMessage } : {})}
+      >
         <Textarea
           ref={textRef}
           rows={3}
           value={edit.text}
           placeholder={nls.t('features.tasks.text')}
-          onChange={(event) => onChange({ text: event.target.value })}
+          onChange={(event) => {
+            setTextTouched(false);
+            onChange({ text: event.target.value });
+          }}
+          onBlur={() => setTextTouched(true)}
         />
       </Field>
       <FieldGrid columns={2}>
@@ -71,10 +84,17 @@ export function TaskEditorFields({
           </Select>
         </Field>
       </FieldGrid>
-      <Field label={nls.t('features.tasks.reminder')} {...(reminderInvalid ? { error: invalidTimestamp } : {})}>
+      <Field
+        label={nls.t('features.tasks.reminder')}
+        {...(reminderInvalid && reminderTouched ? { error: invalidTimestamp } : {})}
+      >
         <DateTimePicker
           value={edit.remindAt}
-          onChange={(value) => onChange({ remindAt: value })}
+          onChange={(value) => {
+            setReminderTouched(false);
+            onChange({ remindAt: value });
+          }}
+          onBlur={() => setReminderTouched(true)}
           locale={nls.locale}
           labels={dateTimeLabels}
         />

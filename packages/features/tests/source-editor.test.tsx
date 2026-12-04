@@ -77,6 +77,17 @@ describe('SourceEditor', () => {
     expect(screen.getByPlaceholderText(nls.t('features.tree.repository.newRepository'))).toBeInTheDocument();
   });
 
+  it('disables repository creation until a name is entered', () => {
+    renderEditor();
+
+    const add = screen.getByRole('button', { name: nls.t('features.tree.repository.add') });
+    expect(add).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tree.repository.newRepository')), {
+      target: { value: 'Archive' },
+    });
+    expect(add).toBeEnabled();
+  });
+
   it('edits the source text and attaches a repository in two steps', async () => {
     const { onChange } = renderEditor({ repositories: [{ id: 'R1', name: 'Archive' }] });
 

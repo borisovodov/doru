@@ -60,6 +60,30 @@ describe('ContactsSection', () => {
     expect(screen.queryByRole('option', { name: nls.t('features.tree.contacts.kind.url') })).not.toBeInTheDocument();
   });
 
+  it('disables adding and editing while the required value is empty', () => {
+    const contact = {
+      id: 'C1',
+      targetType: 'person',
+      targetId: 'X1',
+      kind: 'email',
+      value: 'anna@example.org',
+    };
+    renderUi(section('person', [contact]));
+
+    const add = screen.getByRole('button', { name: nls.t('features.tree.contacts.add') });
+    expect(add).toBeDisabled();
+    const addValue = screen.getByPlaceholderText(nls.t('features.tree.contacts.value'));
+    fireEvent.change(addValue, { target: { value: 'boris@example.org' } });
+    expect(add).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.contacts.edit') }));
+    const editValue = screen.getByDisplayValue(contact.value);
+    fireEvent.change(editValue, { target: { value: '   ' } });
+    expect(screen.getByRole('button', { name: nls.t('features.tree.save') })).toBeDisabled();
+    fireEvent.change(editValue, { target: { value: 'new@example.org' } });
+    expect(screen.getByRole('button', { name: nls.t('features.tree.save') })).toBeEnabled();
+  });
+
   it('deletes a contact from the target', () => {
     const onDelete = vi.fn(async () => {});
     const contact = {

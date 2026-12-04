@@ -97,7 +97,7 @@ export function AliasesSection({
             </Select>
           </Field>
           <ActionBar>
-            <Button variant="primary" onClick={() => void save()}>
+            <Button variant="primary" disabled={selected === ''} onClick={() => void save()}>
               {nls.t('features.tree.save')}
             </Button>
             <Button variant="secondary" onClick={() => setAdding(false)}>

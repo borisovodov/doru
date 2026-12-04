@@ -293,6 +293,7 @@
   "features.tree.field.given": "Имя",
   "features.tree.field.place": "Место",
   "features.tree.field.quality": "Точность",
+  "features.tree.field.required": "Это обязательное поле.",
   "features.tree.field.sex": "Пол",
   "features.tree.field.surname": "Фамилия",
   "features.tree.media.add": "Добавить медиа",

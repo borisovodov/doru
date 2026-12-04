@@ -185,6 +185,17 @@ describe('TasksSection', () => {
     await waitFor(() => expect(screen.queryByText(nls.t('features.tree.autosaveFailed'))).not.toBeInTheDocument());
   });
 
+  it('disables the add button until the task text is entered', () => {
+    renderUi(<TasksSection targetType="person" targetId="P1" api={api} />);
+
+    const add = screen.getByRole('button', { name: nls.t('features.tasks.add') });
+    expect(add).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tasks.newTask')), {
+      target: { value: 'Find the parish register' },
+    });
+    expect(add).toBeEnabled();
+  });
+
   it('adds a task from the button, not on Enter', async () => {
     const addTask = vi.fn(async () => undefined);
     renderUi(<TasksSection targetType="person" targetId="P1" api={{ ...api, addTask }} />);

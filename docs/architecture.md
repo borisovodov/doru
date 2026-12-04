@@ -62,7 +62,9 @@ decisions about what we deliberately do **not** build, see
   compares the draft with the persisted record, coalesces field-to-field
   movement, and skips the explicit Create/Delete controls. There is no Save
   button once an entity exists. A new entity is never autosaved — it is
-  written only when the user presses **Create**.
+  written only when the user presses **Create**. A draft that fails
+  required-field validation is never written: the field shows the error, and
+  closing the tab discards the invalid draft instead of blocking.
 - Repository transactions are **reentrant** (SQLite cannot nest `BEGIN`):
   outer op transactions can freely call repository methods that use their own
   transaction.

@@ -293,6 +293,7 @@
   "features.tree.field.given": "이름",
   "features.tree.field.place": "장소",
   "features.tree.field.quality": "정확도",
+  "features.tree.field.required": "필수 입력 항목입니다.",
   "features.tree.field.sex": "성별",
   "features.tree.field.surname": "성",
   "features.tree.media.add": "미디어 추가",

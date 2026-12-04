@@ -293,6 +293,7 @@
   "features.tree.field.given": "Nombre",
   "features.tree.field.place": "Lugar",
   "features.tree.field.quality": "Precisión",
+  "features.tree.field.required": "Este campo es obligatorio.",
   "features.tree.field.sex": "Sexo",
   "features.tree.field.surname": "Apellido",
   "features.tree.media.add": "Añadir medios",

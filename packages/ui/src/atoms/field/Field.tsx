@@ -6,6 +6,7 @@ export interface FieldProps {
   label: string;
   hint?: string;
   error?: string;
+  /** Marks the control required for assistive technology; the error text carries the validation. */
   required?: boolean;
   className?: string;
   /** A single form control; Field wires its id and aria descriptions. */
@@ -16,6 +17,7 @@ type ControlProps = {
   id?: string;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean;
+  'aria-required'?: boolean;
 };
 
 /**
@@ -40,6 +42,7 @@ export function Field({ label, hint, error, required = false, className, childre
       id: controlId,
       ...(describedBy !== undefined ? { 'aria-describedby': describedBy } : {}),
       ...(error !== undefined ? { 'aria-invalid': true } : {}),
+      ...(required ? { 'aria-required': true } : {}),
     });
   }
 
@@ -47,12 +50,6 @@ export function Field({ label, hint, error, required = false, className, childre
     <div className={cx(styles['field'], className)}>
       <label className={styles['label']} htmlFor={controlId}>
         {label}
-        {required ? (
-          <span className={styles['required']} aria-hidden="true">
-            {' '}
-            *
-          </span>
-        ) : null}
       </label>
       {control}
       {hint ? (

@@ -82,6 +82,33 @@ describe('autosave lifecycle', () => {
     unmount();
   });
 
+  it('discards an invalid draft without saving and lets the tab close', async () => {
+    const dirty = { value: true };
+    const valid = { value: false };
+    const save = vi.fn(async () => {
+      dirty.value = false;
+    });
+    const { result, unmount } = renderHook(
+      () =>
+        useAutoSaveOnBlur({
+          enabled: true,
+          isDirty: () => dirty.value,
+          isValid: () => valid.value,
+          save,
+        }),
+      { wrapper: provider('task:t1') },
+    );
+
+    expect(await flushAutoSaves('task:t1')).toBe(true);
+    expect(save).not.toHaveBeenCalled();
+    expect(result.current.failed).toBe(false);
+
+    valid.value = true;
+    expect(await flushAutoSaves('task:t1')).toBe(true);
+    expect(save).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
   it('rechecks tabs that became dirty while another tab was still saving', async () => {
     let releaseSlow!: () => void;
     const slow = new Promise<void>((resolve) => {

@@ -293,6 +293,7 @@
   "features.tree.field.given": "Ad",
   "features.tree.field.place": "Yer",
   "features.tree.field.quality": "Hassasiyet",
+  "features.tree.field.required": "Bu alan zorunludur.",
   "features.tree.field.sex": "Cinsiyet",
   "features.tree.field.surname": "Soyad",
   "features.tree.media.add": "Medya ekle",

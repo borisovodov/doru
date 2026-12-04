@@ -293,6 +293,7 @@
   "features.tree.field.given": "名前",
   "features.tree.field.place": "場所",
   "features.tree.field.quality": "精度",
+  "features.tree.field.required": "この項目は必須です。",
   "features.tree.field.sex": "性別",
   "features.tree.field.surname": "姓",
   "features.tree.media.add": "メディアを追加",

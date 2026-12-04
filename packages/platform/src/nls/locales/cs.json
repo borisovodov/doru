@@ -293,6 +293,7 @@
   "features.tree.field.given": "Jméno",
   "features.tree.field.place": "Místo",
   "features.tree.field.quality": "Přesnost",
+  "features.tree.field.required": "Toto pole je povinné.",
   "features.tree.field.sex": "Pohlaví",
   "features.tree.field.surname": "Příjmení",
   "features.tree.media.add": "Přidat média",

@@ -293,6 +293,7 @@
   "features.tree.field.given": "名字",
   "features.tree.field.place": "地点",
   "features.tree.field.quality": "精度",
+  "features.tree.field.required": "此字段为必填项。",
   "features.tree.field.sex": "性别",
   "features.tree.field.surname": "姓氏",
   "features.tree.media.add": "添加媒体",

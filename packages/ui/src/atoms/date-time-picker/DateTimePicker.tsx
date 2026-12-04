@@ -26,6 +26,8 @@ export interface DateTimePickerProps {
   nullable?: boolean;
   id?: string;
   invalid?: boolean;
+  /** Called when the manual input loses focus; used to defer validation errors. */
+  onBlur?: (() => void) | undefined;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean;
   className?: string;
@@ -44,6 +46,7 @@ export function DateTimePicker({
   nullable = true,
   id,
   invalid = false,
+  onBlur,
   'aria-describedby': describedBy,
   'aria-invalid': ariaInvalid,
   className,
@@ -64,6 +67,7 @@ export function DateTimePicker({
         value={value}
         invalid={invalid || ariaInvalid === true}
         aria-describedby={describedBy}
+        onBlur={() => onBlur?.()}
         onChange={(event) => {
           onChange(event.target.value);
           // Manual entry can move the date to another month; close the

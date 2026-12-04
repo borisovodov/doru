@@ -194,7 +194,7 @@ function NewRepositoryInput({ onAddRepository }: { onAddRepository: (repository:
           setName(event.target.value);
         }}
       />
-      <Button variant="secondary" onClick={() => void create()}>
+      <Button variant="secondary" disabled={name.trim() === ''} onClick={() => void create()}>
         {nls.t('features.tree.repository.add')}
       </Button>
       {failed ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}

@@ -35,6 +35,25 @@ describe('NotesSection', () => {
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith(note));
   });
 
+  it('disables adding and editing while the required text is empty', () => {
+    renderUi(<NotesSection notes={[note]} onAdd={noop} onUpdate={noop} onDelete={noop} />);
+
+    const add = screen.getByRole('button', { name: nls.t('features.tree.notes.add') });
+    expect(add).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tree.notes.placeholder')), {
+      target: { value: 'New note' },
+    });
+    expect(add).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.notes.edit') }));
+    const edit = screen.getByDisplayValue(note.text);
+    fireEvent.change(edit, { target: { value: '   ' } });
+    const save = screen.getByRole('button', { name: nls.t('features.tree.save') });
+    expect(save).toBeDisabled();
+    fireEvent.change(edit, { target: { value: 'Updated note' } });
+    expect(save).toBeEnabled();
+  });
+
   it('adds a note from the button, not on Enter', async () => {
     const onAdd = vi.fn(async () => undefined);
     renderUi(<NotesSection notes={[]} onAdd={onAdd} onUpdate={noop} onDelete={noop} />);

@@ -293,6 +293,7 @@
   "features.tree.field.given": "Given name",
   "features.tree.field.place": "Place",
   "features.tree.field.quality": "Quality",
+  "features.tree.field.required": "This field is required.",
   "features.tree.field.sex": "Sex",
   "features.tree.field.surname": "Surname",
   "features.tree.media.add": "Add media",

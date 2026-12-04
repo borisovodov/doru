@@ -293,6 +293,7 @@
   "features.tree.field.given": "Imię",
   "features.tree.field.place": "Miejsce",
   "features.tree.field.quality": "Precyzja",
+  "features.tree.field.required": "To pole jest wymagane.",
   "features.tree.field.sex": "Płeć",
   "features.tree.field.surname": "Nazwisko",
   "features.tree.media.add": "Dodaj multimedia",

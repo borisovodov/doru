@@ -357,7 +357,7 @@ export function FamilyEditor({
               </option>
             ))}
           </Select>
-          <Button variant="secondary" onClick={addPartner}>
+          <Button variant="secondary" disabled={newPartnerId === ''} onClick={addPartner}>
             <Plus size={13} aria-hidden="true" />
             {nls.t('features.tree.families.addPartner')}
           </Button>
@@ -468,7 +468,7 @@ export function FamilyEditor({
               </option>
             ))}
           </Select>
-          <Button variant="secondary" onClick={addChild}>
+          <Button variant="secondary" disabled={newChildId === ''} onClick={addChild}>
             <Plus size={13} aria-hidden="true" />
             {nls.t('features.tree.families.addChild')}
           </Button>

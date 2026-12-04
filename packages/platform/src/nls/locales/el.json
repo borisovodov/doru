@@ -293,6 +293,7 @@
   "features.tree.field.given": "Όνομα",
   "features.tree.field.place": "Τόπος",
   "features.tree.field.quality": "Ακρίβεια",
+  "features.tree.field.required": "Το πεδίο είναι υποχρεωτικό.",
   "features.tree.field.sex": "Φύλο",
   "features.tree.field.surname": "Επώνυμο",
   "features.tree.media.add": "Προσθήκη μέσων",

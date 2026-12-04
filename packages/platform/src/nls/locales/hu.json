@@ -293,6 +293,7 @@
   "features.tree.field.given": "Utónév",
   "features.tree.field.place": "Hely",
   "features.tree.field.quality": "Pontosság",
+  "features.tree.field.required": "Ez a mező kötelező.",
   "features.tree.field.sex": "Nem",
   "features.tree.field.surname": "Vezetéknév",
   "features.tree.media.add": "Média hozzáadása",
