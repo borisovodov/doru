@@ -178,7 +178,10 @@ export function useRegistryAddress(
       setPendingAddressId(record.id);
     }
     setAddressSaveFailed(false);
-    setAddress((current) => (addressDraftMatches(current, record) ? { ...current, id: record.id } : current));
+    // Attach the created row id even when the user kept editing while the
+    // first save was in flight; the next save must update this row instead of
+    // creating another one.
+    setAddress((current) => ({ ...current, id: record.id }));
     setAddressBefore(record);
     return record.id;
   };

@@ -163,20 +163,70 @@ export function kindMark(kind: DateKind): string {
   }
 }
 
-/** Normalize an address fragment for whole-token containment checks. */
+/** Normalize an address fragment for component comparisons. */
 function normalizeAddressFragment(value: string): string {
-  return ` ${value
+  return value
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()} `;
+    .trim();
 }
 
-/** True when a structured part is already represented in the payload text. */
-function payloadContainsPart(payload: string, part: string | undefined): boolean {
+/** The comma- or newline-delimited components of an address payload. */
+function addressComponents(payload: string): string[] {
+  return payload
+    .split(/[,\n]+/)
+    .map(normalizeAddressFragment)
+    .filter((part) => part !== '');
+}
+
+function permutations<T>(items: readonly T[]): T[][] {
+  if (items.length <= 1) {
+    return [items.slice()];
+  }
+  return items.flatMap((item, index) =>
+    permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]),
+  );
+}
+
+/**
+ * True when a structured part is already represented by a whole payload
+ * component. Components may combine several structured parts, as in
+ * `UT 84150 USA`, so permutations of the other parts are checked too. Matching
+ * whole components keeps a street `12 New York Avenue` from suppressing the
+ * separate `New York` city.
+ */
+function payloadContainsPart(
+  payload: string,
+  part: string | undefined,
+  structuredParts: ReadonlyArray<string | undefined>,
+): boolean {
   if (part === undefined || part.trim() === '') {
     return true;
   }
-  return normalizeAddressFragment(payload).includes(normalizeAddressFragment(part));
+  const components = new Set(addressComponents(payload));
+  const normalizedPart = normalizeAddressFragment(part);
+  if (components.has(normalizedPart)) {
+    return true;
+  }
+  const parts = [
+    ...new Set(
+      structuredParts
+        .map((value) => (value === undefined ? '' : normalizeAddressFragment(value)))
+        .filter((value) => value !== ''),
+    ),
+  ];
+  for (let mask = 1; mask < 1 << parts.length; mask += 1) {
+    const subset = parts.filter((_, index) => (mask & (1 << index)) !== 0);
+    for (const permutation of permutations(subset)) {
+      if (!permutation.includes(normalizedPart)) {
+        continue;
+      }
+      if (components.has(permutation.join(' '))) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /**
@@ -196,8 +246,9 @@ export function formatAddress(address: AddressRecord | undefined): string {
       .join(', ');
   }
   const base = payload.replace(/\n+/g, ', ');
-  const missing = [address.city, address.state, address.postalCode, address.country].filter(
-    (part) => part !== undefined && part !== '' && !payloadContainsPart(base, part),
+  const structured = [address.city, address.state, address.postalCode, address.country];
+  const missing = structured.filter(
+    (part) => part !== undefined && part !== '' && !payloadContainsPart(base, part, structured),
   );
   return [base, ...missing].join(', ');
 }

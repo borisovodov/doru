@@ -289,6 +289,29 @@ describe('formatAddress', () => {
     ).toBe('12 Archive Lane, Moscow, MO, 123456, RU');
   });
 
+  it('keeps a city that only appears inside a street name', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        address: '12 New York Avenue',
+        city: 'New York',
+      }),
+    ).toBe('12 New York Avenue, New York');
+  });
+
+  it('suppresses structured parts already combined in one payload component', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        address: 'Salt Lake City, UT 84150 USA',
+        city: 'Salt Lake City',
+        state: 'UT',
+        postalCode: '84150',
+        country: 'USA',
+      }),
+    ).toBe('Salt Lake City, UT 84150 USA');
+  });
+
   it('falls back to the structured parts', () => {
     expect(
       formatAddress({
