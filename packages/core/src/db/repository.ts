@@ -16,10 +16,8 @@ import type {
   PersonName,
   PersonRecord,
   PlaceRecord,
-  SubmitterLink,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
   TaskRecord,
   TaskTargetLink,
   TreeDocument,
@@ -39,7 +37,6 @@ import { RelationRepo } from './relationRepo';
 import { RepositoryRepo } from './repositoryRepo';
 import { ResearchRepo } from './researchRepo';
 import { SourceRepo } from './sourceRepo';
-import { SubmitterRepo } from './submitterRepo';
 import { TransactionScope } from './transaction';
 
 export type { PersonQuery } from './personRepo';
@@ -147,28 +144,6 @@ export interface TreeRepository {
   getRepository(id: string): RepositoryRecord | undefined;
   deleteRepository(id: string): boolean;
   listRepositories(): RepositoryRecord[];
-  insertSubmitter(submitter: SubmitterRecord): void;
-  updateSubmitter(submitter: SubmitterRecord): void;
-  /** Reconnects a submitter to an address without rewriting their other fields. */
-  setSubmitterAddressId(submitterId: string, addressId: string | undefined): void;
-  getSubmitter(id: string): SubmitterRecord | undefined;
-  deleteSubmitter(id: string): boolean;
-  listSubmitters(): SubmitterRecord[];
-  insertSubmitterLink(
-    id: string,
-    submitterId: string,
-    targetType: string,
-    targetId: string,
-    kind?: SubmitterLink['kind'],
-  ): void;
-  listSubmittersFor(targetType: string, targetId: string): string[];
-  getSubmitterLink(id: string): SubmitterLink | undefined;
-  listSubmitterLinksFor(targetType: string, targetId: string): SubmitterLink[];
-  /** Every record a submitter contributes to, for the delete/undo snapshot. */
-  listSubmitterLinksForSubmitter(submitterId: string): SubmitterLink[];
-  /** Every submitter link in the tree, for the global registries. */
-  listAllSubmitterLinks(): SubmitterLink[];
-  deleteSubmitterLink(id: string): boolean;
   insertAddress(address: AddressRecord): void;
   updateAddress(address: AddressRecord): void;
   getAddress(id: string): AddressRecord | undefined;
@@ -235,7 +210,6 @@ export class SqliteTreeRepository implements TreeRepository {
   private readonly repositories: RepositoryRepo;
   private readonly relations: RelationRepo;
   private readonly research: ResearchRepo;
-  private readonly submitters: SubmitterRepo;
   private readonly addresses: AddressRepo;
 
   constructor(db: DatabaseSync) {
@@ -253,7 +227,6 @@ export class SqliteTreeRepository implements TreeRepository {
     this.repositories = new RepositoryRepo(db);
     this.relations = new RelationRepo(db, dates, this.transactions);
     this.research = new ResearchRepo(db, this.transactions);
-    this.submitters = new SubmitterRepo(db);
     this.addresses = new AddressRepo(db);
   }
 
@@ -795,67 +768,6 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.repositories.listRepositories();
   }
 
-  insertSubmitter(submitter: SubmitterRecord): void {
-    this.submitters.insertSubmitter(submitter);
-  }
-
-  updateSubmitter(submitter: SubmitterRecord): void {
-    this.submitters.updateSubmitter(submitter);
-  }
-
-  setSubmitterAddressId(submitterId: string, addressId: string | undefined): void {
-    this.submitters.setAddressId(submitterId, addressId);
-  }
-
-  getSubmitter(id: string): SubmitterRecord | undefined {
-    return this.submitters.getSubmitter(id);
-  }
-
-  deleteSubmitter(id: string): boolean {
-    return this.transactions.run(() => {
-      this.deleteAttachmentsFor('submitter', id);
-      return this.submitters.deleteSubmitter(id);
-    });
-  }
-
-  listSubmitters(): SubmitterRecord[] {
-    return this.submitters.listSubmitters();
-  }
-
-  insertSubmitterLink(
-    id: string,
-    submitterId: string,
-    targetType: string,
-    targetId: string,
-    kind: SubmitterLink['kind'] = 'contributor',
-  ): void {
-    this.submitters.insertSubmitterLink(id, submitterId, targetType, targetId, kind);
-  }
-
-  listSubmittersFor(targetType: string, targetId: string): string[] {
-    return this.submitters.listSubmittersFor(targetType, targetId);
-  }
-
-  getSubmitterLink(id: string): SubmitterLink | undefined {
-    return this.submitters.getSubmitterLink(id);
-  }
-
-  listSubmitterLinksFor(targetType: string, targetId: string): SubmitterLink[] {
-    return this.submitters.listSubmitterLinksFor(targetType, targetId);
-  }
-
-  listSubmitterLinksForSubmitter(submitterId: string): SubmitterLink[] {
-    return this.submitters.listSubmitterLinksForSubmitter(submitterId);
-  }
-
-  listAllSubmitterLinks(): SubmitterLink[] {
-    return this.submitters.listAllSubmitterLinks();
-  }
-
-  deleteSubmitterLink(id: string): boolean {
-    return this.submitters.deleteSubmitterLink(id);
-  }
-
   insertAddress(address: AddressRecord): void {
     this.addresses.insertAddress(address);
   }
@@ -1029,7 +941,6 @@ export class SqliteTreeRepository implements TreeRepository {
       })),
       contacts: this.attachments.listContactsFor(targetType, targetId),
       taskLinks,
-      submitterLinks: this.submitters.listSubmitterLinksFor(targetType, targetId),
     };
     state.visiting.delete(key);
     state.cache.set(key, snapshot);
@@ -1065,7 +976,6 @@ export class SqliteTreeRepository implements TreeRepository {
     // Tasks are shared: drop only their link to this target and keep the task
     // (and its own attachments) alive as a free-standing record when needed.
     this.research.deleteTaskLinksFor(targetType, targetId);
-    this.submitters.deleteSubmitterLinksFor(targetType, targetId);
   }
 
   restoreAttachments(snapshot: AttachmentsSnapshot): void {
@@ -1140,16 +1050,6 @@ export class SqliteTreeRepository implements TreeRepository {
         !this.research.listTaskLinksFor(link.targetType, link.targetId).some((existing) => existing.id === link.id)
       ) {
         this.research.insertTaskLink(link);
-      }
-    }
-    for (const entry of snapshot.submitterLinks) {
-      if (
-        this.getSubmitter(entry.submitterId) !== undefined &&
-        !this.submitters
-          .listSubmitterLinksFor(entry.targetType, entry.targetId)
-          .some((existing) => existing.id === entry.id)
-      ) {
-        this.submitters.insertSubmitterLink(entry.id, entry.submitterId, entry.targetType, entry.targetId, entry.kind);
       }
     }
   }

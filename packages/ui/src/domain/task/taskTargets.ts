@@ -10,7 +10,6 @@ import type {
   PlaceRecord,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
   TaskRecord,
 } from '@doru/core';
 import { mediaDisplayName, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/core/model';
@@ -19,7 +18,7 @@ import { displayName, factOwnerName, familyLabel, formatAddress, formatDate } fr
 /**
  * The target types a task can be linked to. The core policy is the single
  * source of truth: tasks may point at sources but not at other tasks,
- * submitters, or media links.
+ * media links, or notes.
  */
 export const TASK_TARGET_TYPES = TASK_LINK_TARGET_TYPES;
 
@@ -33,7 +32,6 @@ export interface TaskTargetData {
   facts: FactRecord[];
   citations: CitationRecord[];
   media: MediaRecord[];
-  submitters: SubmitterRecord[];
   addresses: AddressRecord[];
   associations: AssociationRecord[];
   tasks: TaskRecord[];
@@ -151,8 +149,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       );
     case 'repository':
       return data.repositories.map((repository) => ({ id: repository.id, label: repository.name }));
-    case 'submitter':
-      return data.submitters.map((submitter) => ({ id: submitter.id, label: submitter.name }));
     case 'address':
       return data.addresses.map((address) => ({ id: address.id, label: formatAddress(address) || address.id }));
     case 'association':
@@ -201,7 +197,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
     case 'media':
     case 'place':
     case 'repository':
-    case 'submitter':
     case 'task':
       return target;
     case 'address': {
@@ -212,10 +207,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
       const repository = data.repositories.find((entry) => entry.addressId === address.id);
       if (repository !== undefined) {
         return ref('repository', repository.id);
-      }
-      const submitter = data.submitters.find((entry) => entry.addressId === address.id);
-      if (submitter !== undefined) {
-        return ref('submitter', submitter.id);
       }
       const fact = data.facts.find((entry) => entry.addressId === address.id);
       return fact === undefined ? undefined : resolveTargetRecord(ref('fact', fact.id), data);

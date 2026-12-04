@@ -1,7 +1,4 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { SubmitterLink } from '@doru/core';
-
-type SubmitterKind = NonNullable<SubmitterLink['kind']>;
 
 const api = {
   platform: process.platform,
@@ -187,41 +184,6 @@ const api = {
     ipcRenderer.invoke('tree:updateRepository', { projectPath, before, after }),
   deleteRepository: (projectPath: string, repository: unknown): Promise<unknown> =>
     ipcRenderer.invoke('tree:deleteRepository', { projectPath, repository }),
-  getSubmitters: (projectPath: string): Promise<unknown> => ipcRenderer.invoke('tree:submitters', { projectPath }),
-  addSubmitter: (projectPath: string, submitter: unknown): Promise<unknown> =>
-    ipcRenderer.invoke('tree:addSubmitter', { projectPath, submitter }),
-  updateSubmitter: (projectPath: string, before: unknown, after: unknown): Promise<unknown> =>
-    ipcRenderer.invoke('tree:updateSubmitter', { projectPath, before, after }),
-  deleteSubmitter: (projectPath: string, submitter: unknown): Promise<unknown> =>
-    ipcRenderer.invoke('tree:deleteSubmitter', { projectPath, submitter }),
-  getSubmitterLinks: (projectPath: string, targetType: string, targetId: string): Promise<SubmitterLink[]> =>
-    ipcRenderer.invoke('tree:submitterLinks', { projectPath, targetType, targetId }),
-  getAllSubmitterLinks: (projectPath: string): Promise<SubmitterLink[]> =>
-    ipcRenderer.invoke('tree:allSubmitterLinks', { projectPath }),
-  addSubmitterLink: (
-    projectPath: string,
-    submitterId: string,
-    targetType: string,
-    targetId: string,
-    kind?: SubmitterKind,
-  ): Promise<unknown> =>
-    ipcRenderer.invoke('tree:addSubmitterLink', { projectPath, submitterId, targetType, targetId, kind }),
-  deleteSubmitterLink: (
-    projectPath: string,
-    id: string,
-    submitterId: string,
-    targetType: string,
-    targetId: string,
-    kind?: SubmitterKind,
-  ): Promise<unknown> =>
-    ipcRenderer.invoke('tree:deleteSubmitterLink', {
-      projectPath,
-      id,
-      submitterId,
-      targetType,
-      targetId,
-      kind,
-    }),
   addAddress: (projectPath: string, address: unknown): Promise<unknown> =>
     ipcRenderer.invoke('tree:addAddress', { projectPath, address }),
   updateAddress: (projectPath: string, before: unknown, after: unknown): Promise<unknown> =>

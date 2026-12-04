@@ -14,10 +14,8 @@ import type {
   ProjectBinding,
   ProjectSummary,
   RecentProject,
-  SubmitterLink,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
   TargetRef,
   TaskRecord,
   TaskTargetLink,
@@ -153,27 +151,6 @@ declare global {
       addRepository(projectPath: string, repository: RepositoryRecord): Promise<UndoRedoState>;
       updateRepository(projectPath: string, before: RepositoryRecord, after: RepositoryRecord): Promise<UndoRedoState>;
       deleteRepository(projectPath: string, repository: RepositoryRecord): Promise<UndoRedoState>;
-      getSubmitters(projectPath: string): Promise<SubmitterRecord[]>;
-      addSubmitter(projectPath: string, submitter: SubmitterRecord): Promise<UndoRedoState>;
-      updateSubmitter(projectPath: string, before: SubmitterRecord, after: SubmitterRecord): Promise<UndoRedoState>;
-      deleteSubmitter(projectPath: string, submitter: SubmitterRecord): Promise<UndoRedoState>;
-      getSubmitterLinks(projectPath: string, targetType: string, targetId: string): Promise<SubmitterLink[]>;
-      getAllSubmitterLinks(projectPath: string): Promise<SubmitterLink[]>;
-      addSubmitterLink(
-        projectPath: string,
-        submitterId: string,
-        targetType: string,
-        targetId: string,
-        kind?: NonNullable<SubmitterLink['kind']>,
-      ): Promise<UndoRedoState>;
-      deleteSubmitterLink(
-        projectPath: string,
-        id: string,
-        submitterId: string,
-        targetType: string,
-        targetId: string,
-        kind?: NonNullable<SubmitterLink['kind']>,
-      ): Promise<UndoRedoState>;
       addAddress(projectPath: string, address: AddressRecord): Promise<UndoRedoState>;
       updateAddress(projectPath: string, before: AddressRecord, after: AddressRecord): Promise<UndoRedoState>;
       deleteAddress(projectPath: string, address: AddressRecord): Promise<UndoRedoState>;

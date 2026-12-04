@@ -40,7 +40,6 @@ const data: TargetData = {
   facts: [{ id: 'FA1', personId: 'P1', tag: 'BIRT', addressId: 'A1' }],
   citations: [],
   media: [],
-  submitters: [],
   addresses: [{ id: 'A1', address: '3 Sadovaya Street' }],
   associations: [{ id: 'AS1', personId: 'P1', otherPersonId: 'P1' }],
   tasks: [],
@@ -51,10 +50,9 @@ describe('TASK_TARGET_TYPES', () => {
     expect(TASK_TARGET_TYPES).toBe(TASK_LINK_TARGET_TYPES);
   });
 
-  it('offers sources but not other tasks, submitters, or notes', () => {
+  it('offers sources but not other tasks, media links, or notes', () => {
     expect(TASK_TARGET_TYPES).toContain('source');
     expect(TASK_TARGET_TYPES).not.toContain('task');
-    expect(TASK_TARGET_TYPES).not.toContain('submitter');
     expect(TASK_TARGET_TYPES).not.toContain('media_link');
     expect(TASK_TARGET_TYPES).not.toContain('note');
     expect(TASK_TARGET_TYPES).toContain('person');

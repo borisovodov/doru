@@ -35,7 +35,7 @@ describe('buildGedcomDataset kitchen sink', () => {
       expect(tags).toContain('FAM');
       expect(tags).toContain('SOUR');
       expect(tags).toContain('REPO');
-      expect(tags).toContain('SUBM');
+      expect(tags).not.toContain('SUBM');
       expect(tags).not.toContain('TITL');
       expect(tags).not.toContain('SNOTE');
       expect(tags).toContain('_TODO');
@@ -98,7 +98,6 @@ describe('buildGedcomDataset kitchen sink', () => {
         expect(target.repo.listSources()[0]?.text).toBe('A note about the source');
         expect(target.repo.listAddresses()[0]?.address).toBe('12 Archive Lane\nBuilding 3');
         expect(target.repo.listRepositories()).toHaveLength(1);
-        expect(target.repo.listSubmitters()).toHaveLength(1);
         expect(target.repo.listNotes()).toHaveLength(2);
         expect(target.repo.listAssociations().length).toBeGreaterThan(0);
       } finally {

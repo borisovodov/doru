@@ -12,7 +12,6 @@ import type {
   PlaceRecord,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
   TaskRecord,
 } from '@doru/core';
 import { MediaAddControl, PersonList, TasksView, photosFor, type TargetPhotos } from '@doru/ui/domain';
@@ -23,7 +22,6 @@ import {
   SidebarPlaces,
   SidebarSearch,
   SidebarSources,
-  SubmitterList,
   type SidebarMediaItem,
 } from '@doru/features';
 import { nls, type ActivityViewId } from '@doru/workbench';
@@ -45,7 +43,6 @@ export function SidebarView({
   citations,
   places,
   repositories,
-  submitters,
   addresses,
   tasks,
   associations,
@@ -56,14 +53,12 @@ export function SidebarView({
   onOpenSource,
   onOpenPlace,
   onOpenRepository,
-  onOpenSubmitter,
   onNewPerson,
   onNewPlace,
   onNewMedia,
   onNewMediaUrl,
   onNewSource,
   onNewRepository,
-  onNewSubmitter,
   onOpenTask,
   onNewTask,
 }: {
@@ -82,7 +77,6 @@ export function SidebarView({
   citations: CitationRecord[];
   places: PlaceRecord[];
   repositories: RepositoryRecord[];
-  submitters: SubmitterRecord[];
   addresses: AddressRecord[];
   tasks: TaskRecord[];
   associations: AssociationRecord[];
@@ -94,14 +88,12 @@ export function SidebarView({
   onOpenSource: (sourceId: string) => void;
   onOpenPlace: (placeId: string) => void;
   onOpenRepository: (repositoryId: string) => void;
-  onOpenSubmitter: (submitterId: string) => void;
   onNewPerson: () => void;
   onNewPlace: () => void;
   onNewMedia: () => void;
   onNewMediaUrl: (url: string) => Promise<void>;
   onNewSource: () => void;
   onNewRepository: () => void;
-  onNewSubmitter: () => void;
   onOpenTask: (taskId: string) => void;
   onNewTask: () => void;
 }) {
@@ -208,14 +200,11 @@ export function SidebarView({
           sources={sources}
           citations={citations}
           repositories={repositories}
-          submitters={submitters}
           targetPhotos={targetPhotos}
           onOpenSource={onOpenSource}
           onOpenRepository={onOpenRepository}
-          onOpenSubmitter={onOpenSubmitter}
           onNewSource={onNewSource}
           onNewRepository={onNewRepository}
-          onNewSubmitter={onNewSubmitter}
         />
       );
     case 'tasks':
@@ -235,7 +224,6 @@ export function SidebarView({
             facts={facts}
             citations={citations}
             media={media}
-            submitters={submitters}
             addresses={addresses}
             associations={associations}
             onOpenTask={onOpenTask}
@@ -279,37 +267,31 @@ function AddButton({ label, onClick, disabled }: { label: string; onClick: () =>
   );
 }
 
-/** The Sources sidebar: a segmented picker over sources, repositories, submitters and addresses. */
+/** The Sources sidebar: a segmented picker over sources and repositories. */
 function SourcesSidebar({
   canCreate,
   selectedId,
   sources,
   citations,
   repositories,
-  submitters,
   targetPhotos,
   onOpenSource,
   onOpenRepository,
-  onOpenSubmitter,
   onNewSource,
   onNewRepository,
-  onNewSubmitter,
 }: {
   canCreate: boolean;
   selectedId: (kind: EntityTabKind) => string | undefined;
   sources: SourceRecord[];
   citations: CitationRecord[];
   repositories: RepositoryRecord[];
-  submitters: SubmitterRecord[];
   targetPhotos: TargetPhotos;
   onOpenSource: (sourceId: string) => void;
   onOpenRepository: (repositoryId: string) => void;
-  onOpenSubmitter: (submitterId: string) => void;
   onNewSource: () => void;
   onNewRepository: () => void;
-  onNewSubmitter: () => void;
 }) {
-  const [segment, setSegment] = useState<'sources' | 'repositories' | 'submitters'>('sources');
+  const [segment, setSegment] = useState<'sources' | 'repositories'>('sources');
 
   const panels = {
     sources: {
@@ -342,25 +324,11 @@ function SourcesSidebar({
         />
       ),
     },
-    submitters: {
-      addLabel: nls.t('features.tree.submitter.add'),
-      onAdd: onNewSubmitter,
-      focusable: submitters.length > 0,
-      content: (
-        <SubmitterList
-          submitters={submitters}
-          onOpenSubmitter={onOpenSubmitter}
-          selectedId={selectedId('submitter')}
-          photos={photosFor(targetPhotos, 'submitter')}
-        />
-      ),
-    },
   } as const;
   const current = panels[segment];
   const segments = [
     { value: 'sources', label: nls.t('workbench.activityBar.sources') },
     { value: 'repositories', label: nls.t('workbench.activityBar.repositories') },
-    { value: 'submitters', label: nls.t('workbench.activityBar.submitters') },
   ] as const;
   const tabPrefix = 'sources-tab';
   const panelId = 'sources-panel';

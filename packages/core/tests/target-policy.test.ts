@@ -5,7 +5,6 @@ import {
   CONTACT_TARGET_TYPES,
   MEDIA_LINK_TARGET_TYPES,
   NOTE_TARGET_TYPES,
-  SUBMITTER_LINK_TARGET_TYPES,
   TASK_LINK_TARGET_TYPES,
   isAttachmentTargetAllowed,
   type AttachmentTargetKind,
@@ -31,7 +30,6 @@ const ALL_TARGET_TYPES = [
   'place_name',
   'place_hierarchy',
   'repository',
-  'submitter',
   'address',
   'association',
   'task',
@@ -43,7 +41,6 @@ const FAMILIES: Array<[AttachmentTargetKind, readonly string[]]> = [
   ['mediaLink', MEDIA_LINK_TARGET_TYPES],
   ['contact', CONTACT_TARGET_TYPES],
   ['taskLink', TASK_LINK_TARGET_TYPES],
-  ['submitterLink', SUBMITTER_LINK_TARGET_TYPES],
 ];
 
 describe('attachment target policy', () => {
@@ -63,7 +60,6 @@ describe('attachment target policy', () => {
     ['note', 'media_link', false],
     ['note', 'note', false],
     ['citation', 'media', true],
-    ['citation', 'submitter', true],
     ['citation', 'citation', false],
     ['citation', 'media_link', false],
     ['citation', 'source', false],
@@ -77,23 +73,13 @@ describe('attachment target policy', () => {
     ['contact', 'person', true],
     ['contact', 'fact', true],
     ['contact', 'repository', true],
-    ['contact', 'submitter', true],
     ['contact', 'address', false],
     ['contact', 'task', false],
     ['contact', 'family', false],
     ['taskLink', 'source', true],
     ['taskLink', 'citation', false],
     ['taskLink', 'task', false],
-    ['taskLink', 'submitter', false],
     ['taskLink', 'media_link', false],
-    ['submitterLink', 'person', true],
-    ['submitterLink', 'family', true],
-    ['submitterLink', 'source', false],
-    ['submitterLink', 'media', false],
-    ['submitterLink', 'place', false],
-    ['submitterLink', 'submitter', false],
-    ['submitterLink', 'task', false],
-    ['submitterLink', 'media_link', false],
   ] satisfies Array<[AttachmentTargetKind, string, boolean]>)('allows %s → %s: %s', (kind, targetType, allowed) => {
     expect(isAttachmentTargetAllowed(kind, targetType)).toBe(allowed);
   });

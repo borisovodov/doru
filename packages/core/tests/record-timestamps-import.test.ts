@@ -77,12 +77,6 @@ const GEDCOM = [
   '1 NAME Legacy archive',
   '1 _CREAT 2 MAR 2003',
   '1 _UPD 3 APR 2013',
-  '0 @U1@ SUBM',
-  '1 NAME Submitter',
-  '1 CREA',
-  '2 DATE 1 JAN 2003',
-  '1 CHAN',
-  '2 DATE 1 JAN 2013',
   '0 @N1@ SNOTE Shared note',
   '1 CREA',
   '2 DATE 1 JAN 2004',
@@ -181,10 +175,6 @@ describe('GEDCOM import timestamps', () => {
       expect(legacy).toMatchObject({
         createdAt: local(2003, 3, 2),
         updatedAt: local(2013, 4, 3),
-      });
-      expect(fixture.repo.listSubmitters()[0]).toMatchObject({
-        createdAt: local(2003, 1, 1),
-        updatedAt: local(2013, 1, 1),
       });
       const notes = fixture.repo.listNotes();
       expect(notes.find((entry) => entry.text === 'Shared note')).toMatchObject({

@@ -55,17 +55,12 @@ describe('contact ownership', () => {
       importGedcomDataset(parseDataset(ADDRESS_CONTACTS_551), fixture.repo);
 
       const repository = fixture.repo.listRepositories()[0]!;
-      const submitter = fixture.repo.listSubmitters()[0]!;
       const person = fixture.repo.listAllPersons()[0]!;
       const birth = person.facts.find((fact) => fact.tag === 'BIRT')!;
 
       expect(contactPairs(fixture.repo.listContactsFor('repository', repository.id))).toEqual([
         ['email', 'repo@example.org'],
         ['phone', '111'],
-      ]);
-      expect(contactPairs(fixture.repo.listContactsFor('submitter', submitter.id))).toEqual([
-        ['email', 'submitter@example.org'],
-        ['phone', '222'],
       ]);
       expect(contactPairs(fixture.repo.listContactsFor('person', person.id))).toEqual([
         ['email', 'person@example.org'],
@@ -79,7 +74,7 @@ describe('contact ownership', () => {
         ['phone', '444'],
       ]);
 
-      for (const addressId of [repository.addressId, submitter.addressId, birth.addressId]) {
+      for (const addressId of [repository.addressId, birth.addressId]) {
         if (addressId !== undefined) {
           expect(fixture.repo.listContactsFor('address', addressId)).toEqual([]);
         }
@@ -89,7 +84,7 @@ describe('contact ownership', () => {
     }
   });
 
-  it('keeps repository and submitter contacts in ADDRESS and person contacts at the owner', () => {
+  it('keeps repository contacts in ADDRESS and person contacts at the owner', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(parseDataset(ADDRESS_CONTACTS_551), fixture.repo);
@@ -107,10 +102,10 @@ describe('contact ownership', () => {
       expect(repo551?.email).toBeUndefined();
       expect(repo551?.address?.email).toEqual(['repo@example.org']);
       expect(repo551?.address?.phone).toEqual(['111']);
-      // The direct person address became a RESI fact. Repository and submitter
-      // contacts stay inside their ADDRESS blocks; person contacts have no
-      // ADDRESS block of their own, so 5.5.1 spells the email as a vendor
-      // `_EMAIL` tag. The serializer escapes `@` in 5.5.1 values.
+      // The direct person address became a RESI fact. Repository contacts stay
+      // inside their ADDRESS block; person contacts have no ADDRESS block of
+      // their own, so 5.5.1 spells the email as a vendor `_EMAIL` tag. The
+      // serializer escapes `@` in 5.5.1 values.
       expect(serialized551.value).toContain('1 RESI');
       expect(serialized551.value).toContain('2 ADDR 3 Person Lane');
       expect(serialized551.value).toContain('1 PHON 333');
@@ -138,8 +133,6 @@ describe('contact ownership', () => {
       expect(serialized70.value).toContain('https://person-three.example');
       expect(serialized70.value).toContain('1 EMAIL repo@example.org');
       expect(serialized70.value).not.toContain('2 EMAIL repo@example.org');
-      expect(serialized70.value).toContain('1 EMAIL submitter@example.org');
-      expect(serialized70.value).not.toContain('2 EMAIL submitter@example.org');
       expect(serialized70.value).toContain('2 EMAIL fact@example.org');
       expect(serialized70.value).not.toContain('3 EMAIL fact@example.org');
       const round70 = parseDataset(serialized70.value);
@@ -171,13 +164,12 @@ const DIRECT_CONTACTS = [
 ].join('\n');
 
 describe('canonical website and handles', () => {
-  it('imports direct websites as www and keeps submitter handles', () => {
+  it('imports direct websites as www and ignores submitter handles', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(parseDataset(DIRECT_CONTACTS), fixture.repo);
       const person = fixture.repo.listAllPersons()[0]!;
       const repository = fixture.repo.listRepositories()[0]!;
-      const submitter = fixture.repo.listSubmitters()[0]!;
 
       expect(contactPairs(fixture.repo.listContactsFor('person', person.id))).toEqual([
         ['www', 'https://person-two.example'],
@@ -186,17 +178,12 @@ describe('canonical website and handles', () => {
       expect(contactPairs(fixture.repo.listContactsFor('repository', repository.id))).toEqual([
         ['www', 'https://repo.example'],
       ]);
-      expect(contactPairs(fixture.repo.listContactsFor('submitter', submitter.id))).toEqual([
-        ['jabber', 'ivan@jabber.example'],
-        ['skype', 'ivan.skype'],
-        ['www', 'https://submitter.example'],
-      ]);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('exports a person website as _URL and a submitter handle as _SKYPEID/_JABBERID', () => {
+  it('exports a person website as _URL without submitter handles', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(parseDataset(DIRECT_CONTACTS), fixture.repo);
@@ -209,8 +196,9 @@ describe('canonical website and handles', () => {
       expect(serialized.value).toContain('https://person-two.example');
       expect(serialized.value).toContain('1 _URL https://person');
       expect(serialized.value).toContain('1 WWW https://person');
-      expect(serialized.value).toContain('1 _SKYPEID ivan.skype');
-      expect(serialized.value).toContain('1 _JABBERID ivan@jabber.example');
+      expect(serialized.value).not.toContain('https://submitter.example');
+      expect(serialized.value).not.toContain('_SKYPEID');
+      expect(serialized.value).not.toContain('_JABBERID');
     } finally {
       cleanupRepo(fixture);
     }

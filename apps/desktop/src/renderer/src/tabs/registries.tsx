@@ -1,9 +1,8 @@
 import { nls } from '@doru/workbench';
-import { RepositoryTab, SubmitterTab } from '@doru/features/registries';
+import { RepositoryTab } from '@doru/features/registries';
 import { ENTITY_TAB_PREFIX, entityTabId, type TabDescriptor } from './types';
 
 const repositoryPrefix = ENTITY_TAB_PREFIX.repository;
-const submitterPrefix = ENTITY_TAB_PREFIX.submitter;
 
 export const repositoryTab: TabDescriptor = {
   kind: 'repository',
@@ -30,80 +29,6 @@ export const repositoryTab: TabDescriptor = {
       onOpenMedia={context.tabs.open.media}
       onClose={() => context.tabs.closeTab(id)}
       onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('repository', realId))}
-    />
-  ),
-};
-
-export const submitterTab: TabDescriptor = {
-  kind: 'submitter',
-  prefix: submitterPrefix,
-  newId: () => `new:${crypto.randomUUID()}`,
-  label: (id, context) => {
-    const submitterId = id.slice(submitterPrefix.length);
-    if (submitterId.startsWith('new:')) {
-      return nls.t('features.tree.submitter.newSubmitter');
-    }
-    const submitter = context.submitters.find((entry) => entry.id === submitterId);
-    return submitter?.name || '—';
-  },
-  render: (id, context) => (
-    <SubmitterTab
-      entityId={id.slice(submitterPrefix.length)}
-      submitters={context.tree.submitters}
-      addresses={context.tree.addresses}
-      api={{ ...context.tree.registriesApi, openTask: context.tabs.open.task }}
-      sources={context.tree.sources}
-      media={context.tree.media}
-      mediaApi={context.tree.mediaApi}
-      submitterLinks={context.tree.submitterLinks}
-      targetData={{
-        persons: context.tree.persons,
-        families: context.tree.families,
-        sources: context.tree.sources,
-        places: context.tree.places,
-        repositories: context.tree.repositories,
-        facts: context.tree.facts,
-        citations: context.tree.citations,
-        media: context.tree.media,
-        submitters: context.tree.submitters,
-        addresses: context.tree.addresses,
-        associations: context.tree.associations,
-        tasks: context.tree.tasks,
-      }}
-      onOpenSource={context.tabs.open.source}
-      onOpenMedia={context.tabs.open.media}
-      onOpenTarget={(targetType, targetId) => {
-        switch (targetType) {
-          case 'person':
-            context.tabs.open.person(targetId);
-            break;
-          case 'family':
-            context.tabs.open.family(targetId);
-            break;
-          case 'source':
-            context.tabs.open.source(targetId);
-            break;
-          case 'place':
-            context.tabs.open.place(targetId);
-            break;
-          case 'repository':
-            context.tabs.open.repository(targetId);
-            break;
-          case 'submitter':
-            context.tabs.open.submitter(targetId);
-            break;
-          case 'task':
-            context.tabs.open.task(targetId);
-            break;
-          case 'media':
-            context.tabs.open.media(targetId);
-            break;
-          default:
-            break;
-        }
-      }}
-      onClose={() => context.tabs.closeTab(id)}
-      onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('submitter', realId))}
     />
   ),
 };

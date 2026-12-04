@@ -28,7 +28,6 @@ export const taskTab: TabDescriptor = {
       facts={context.tree.facts}
       citations={context.tree.citations}
       media={context.tree.media}
-      submitters={context.tree.submitters}
       addresses={context.tree.addresses}
       associations={context.tree.associations}
       api={{ ...context.tree.tasksApi, openTask: context.tabs.open.task }}

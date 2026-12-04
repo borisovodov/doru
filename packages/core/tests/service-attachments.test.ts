@@ -6,7 +6,6 @@ import type {
   NoteRecord,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
 } from '../src/model/types';
 import { OpQueue } from '../src/ops/op';
 import { TreeService } from '../src/service/tree';
@@ -52,12 +51,6 @@ const contact = (overrides: Partial<ContactRecord> = {}): ContactRecord => ({
 const repository = (overrides: Partial<RepositoryRecord> = {}): RepositoryRecord => ({
   id: 'RP1',
   name: 'State Archive',
-  ...overrides,
-});
-
-const submitter = (overrides: Partial<SubmitterRecord> = {}): SubmitterRecord => ({
-  id: 'SU1',
-  name: 'Ivan Petrov',
   ...overrides,
 });
 
@@ -216,14 +209,10 @@ describe('TreeService attachments', () => {
           targets: [{ id: 'TL1', taskId: 'T2', targetType: 'task', targetId: 'T1' }],
         }),
       ).toThrow('A taskLink cannot target a task.');
-      expect(() => service.addTaskLink({ id: 'TL2', taskId: 'T1', targetType: 'submitter', targetId: 'SU1' })).toThrow(
-        'A taskLink cannot target a submitter.',
-      );
       expect(() => service.addTaskLink({ id: 'TL3', taskId: 'T1', targetType: 'media_link', targetId: 'ML1' })).toThrow(
         'A taskLink cannot target a media_link.',
       );
       expect(fixture.repo.listTaskLinksFor('task', 'T1')).toEqual([]);
-      expect(fixture.repo.listTaskLinksFor('submitter', 'SU1')).toEqual([]);
       expect(fixture.repo.listTaskLinksFor('media_link', 'ML1')).toEqual([]);
 
       service.addTaskLink({ id: 'TL4', taskId: 'T1', targetType: 'person', targetId: 'P1' });
@@ -313,29 +302,6 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('enforces contributor target policies', () => {
-    const { fixture, service } = makeService();
-    try {
-      expect(() => service.addSubmitterLink('SU1', 'task', 'T1')).toThrow('A submitterLink cannot target a task.');
-      expect(() => service.addSubmitterLink('SU1', 'source', 'S1')).toThrow('A submitterLink cannot target a source.');
-      expect(() => service.addSubmitterLink('SU1', 'media', 'M1')).toThrow('A submitterLink cannot target a media.');
-      expect(() => service.addSubmitterLink('SU1', 'place', 'PL1')).toThrow('A submitterLink cannot target a place.');
-      expect(() => service.addSubmitterLink('SU1', 'family', 'F1', 'ancestor_interest')).toThrow(
-        'A submitterLink cannot target a family for ancestor_interest.',
-      );
-      expect(() => service.addSubmitterLink('SU1', 'media_link', 'ML1')).toThrow(
-        'A submitterLink cannot target a media_link.',
-      );
-      expect(fixture.repo.listSubmitterLinksFor('task', 'T1')).toEqual([]);
-      expect(fixture.repo.listSubmitterLinksFor('source', 'S1')).toEqual([]);
-      expect(fixture.repo.listSubmitterLinksFor('media', 'M1')).toEqual([]);
-      expect(fixture.repo.listSubmitterLinksFor('place', 'PL1')).toEqual([]);
-      expect(fixture.repo.listSubmitterLinksFor('media_link', 'ML1')).toEqual([]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('refuses citations and every other target link on a note', () => {
     const { fixture, service } = makeService();
     try {
@@ -381,13 +347,10 @@ describe('TreeService attachments', () => {
         'A mediaLink cannot target a note.',
       );
 
-      expect(() => service.addSubmitterLink('SU1', 'note', 'N1')).toThrow('A submitterLink cannot target a note.');
-
       // The failed attempts left no rows behind.
       expect(fixture.repo.listCitationRecordsFor('note', 'N1')).toEqual([]);
       expect(fixture.repo.listTaskLinksFor('note', 'N1')).toEqual([]);
       expect(fixture.repo.listMediaLinksFor('note', 'N1')).toEqual([]);
-      expect(fixture.repo.listSubmitterLinksFor('note', 'N1')).toEqual([]);
       expect(fixture.repo.listNotesFor('note', 'N1')).toEqual([]);
     } finally {
       cleanupRepo(fixture);
@@ -826,7 +789,7 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('deletes repository and submitter addresses with their owner', () => {
+  it('deletes repository addresses with their owner', () => {
     const { fixture, service } = makeService();
     try {
       service.addAddress(address());
@@ -838,16 +801,6 @@ describe('TreeService attachments', () => {
       service.redo();
       expect(fixture.repo.getRepository('RP1')).toBeUndefined();
       expect(fixture.repo.getAddress('AD1')).toBeUndefined();
-
-      service.addAddress(address({ id: 'AD2', address: '5 Church Street' }));
-      service.addSubmitter({ id: 'SU1', name: 'Ivan', addressId: 'AD2' });
-      service.deleteSubmitter(fixture.repo.getSubmitter('SU1')!);
-      expect(fixture.repo.getAddress('AD2')).toBeUndefined();
-      service.undo();
-      expect(fixture.repo.getSubmitter('SU1')?.addressId).toBe('AD2');
-      service.redo();
-      expect(fixture.repo.getSubmitter('SU1')).toBeUndefined();
-      expect(fixture.repo.getAddress('AD2')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -882,34 +835,7 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('restores submitter links and contributor rows exactly once on undo', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      service.addSubmitter(submitter());
-      service.addMedia({ id: 'M1', path: 'media/scan.jpg', title: 'Scan' });
-      service.attachMedia({ id: 'ML1', mediaId: 'M1', targetType: 'submitter', targetId: 'SU1' });
-      service.addSubmitterLink('SU1', 'person', 'P1');
-      const link = fixture.repo.listSubmitterLinksFor('person', 'P1')[0]!;
-
-      service.deleteSubmitter(submitter());
-      expect(fixture.repo.getSubmitter('SU1')).toBeUndefined();
-      expect(fixture.repo.getMedia('M1')?.links).toEqual([]);
-      expect(fixture.repo.listSubmitterLinksFor('person', 'P1')).toEqual([]);
-
-      service.undo();
-
-      expect(fixture.repo.getSubmitter('SU1')).toBeDefined();
-      expect(fixture.repo.getMedia('M1')?.links).toEqual([
-        expect.objectContaining({ id: 'ML1', targetType: 'submitter', targetId: 'SU1' }),
-      ]);
-      expect(fixture.repo.listSubmitterLinksFor('person', 'P1')).toEqual([link]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('manages repositories, submitters and addresses', () => {
+  it('manages repositories and addresses', () => {
     const { fixture, service } = makeService();
     try {
       service.addRepository(repository());
@@ -921,16 +847,6 @@ describe('TreeService attachments', () => {
       expect(fixture.repo.listRepositories()).toEqual([]);
       service.undo();
       expect(fixture.repo.listRepositories()).toMatchObject([afterRepo]);
-
-      service.addSubmitter(submitter());
-      expect(fixture.repo.listSubmitters()).toMatchObject([submitter()]);
-      const afterSubmitter = submitter({ name: 'Maria Ivanova' });
-      service.updateSubmitter(submitter(), afterSubmitter);
-      expect(fixture.repo.getSubmitter('SU1')?.name).toBe('Maria Ivanova');
-      service.deleteSubmitter(afterSubmitter);
-      expect(fixture.repo.listSubmitters()).toEqual([]);
-      service.undo();
-      expect(fixture.repo.listSubmitters()).toMatchObject([afterSubmitter]);
 
       service.addAddress(address());
       expect(fixture.repo.getAddress('AD1')).toMatchObject(address());
@@ -948,78 +864,21 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('restores repository and submitter consumers on undo', () => {
+  it('restores repository consumers on undo', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addRepository(repository());
-      service.addSubmitter(submitter());
       service.addSource(
         source({
           repositoryId: 'RP1',
         }),
       );
-      service.addSubmitterLink('SU1', 'person', 'P1');
 
       service.deleteRepository(repository());
       expect(fixture.repo.getSource('S1')?.repositoryId).toBeUndefined();
       service.undo();
       expect(fixture.repo.getSource('S1')?.repositoryId).toBe('RP1');
-
-      service.deleteSubmitter(submitter());
-      expect(fixture.repo.listSubmitterLinksFor('person', 'P1')).toEqual([]);
-      service.undo();
-      expect(fixture.repo.listSubmitterLinksFor('person', 'P1')).toEqual([
-        expect.objectContaining({ submitterId: 'SU1', targetType: 'person', targetId: 'P1' }),
-      ]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('stores submitter link kinds and restores them on undo', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      service.addSubmitter(submitter());
-      service.addSubmitterLink('SU1', 'person', 'P1', 'contributor');
-      service.addSubmitterLink('SU1', 'person', 'P1', 'ancestor_interest');
-      service.addSubmitterLink('SU1', 'person', 'P1', 'descendant_interest');
-      expect(new Set(fixture.repo.listSubmitterLinksFor('person', 'P1').map((link) => link.kind))).toEqual(
-        new Set(['ancestor_interest', 'contributor', 'descendant_interest']),
-      );
-
-      const link = fixture.repo
-        .listSubmitterLinksFor('person', 'P1')
-        .find((entry) => entry.kind === 'ancestor_interest')!;
-      service.deleteSubmitterLink(link.id, 'SU1', 'person', 'P1', 'ancestor_interest');
-      expect(new Set(fixture.repo.listSubmitterLinksFor('person', 'P1').map((entry) => entry.kind))).toEqual(
-        new Set(['contributor', 'descendant_interest']),
-      );
-      service.undo();
-      expect(new Set(fixture.repo.listSubmitterLinksFor('person', 'P1').map((entry) => entry.kind))).toEqual(
-        new Set(['ancestor_interest', 'contributor', 'descendant_interest']),
-      );
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('links and unlinks record contributors with undo', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      service.addSubmitter(submitter());
-      service.addSubmitterLink('SU1', 'person', 'P1');
-      expect(fixture.repo.listSubmitterLinksFor('person', 'P1').map((entry) => entry.submitterId)).toEqual(['SU1']);
-      expect(fixture.repo.listSubmittersFor('person', 'P1')).toEqual(['SU1']);
-
-      const [link] = fixture.repo.listSubmitterLinksFor('person', 'P1');
-      service.deleteSubmitterLink(link!.id, link!.submitterId, link!.targetType, link!.targetId);
-      expect(fixture.repo.listSubmitterLinksFor('person', 'P1')).toEqual([]);
-
-      service.undo();
-      expect(fixture.repo.listSubmittersFor('person', 'P1')).toEqual(['SU1']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -1043,25 +902,6 @@ describe('TreeService attachments', () => {
       service.undo();
       expect(fixture.repo.getCitation(citation!.id)).toBeDefined();
       expect(fixture.repo.listNotesFor('citation', citation!.id).map((entry) => entry.id)).toEqual(['N1']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('lists every submitter link for the global registry', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      service.addSubmitter(submitter());
-      service.addSubmitterLink('SU1', 'person', 'P1', 'ancestor_interest');
-      expect(fixture.repo.listAllSubmitterLinks()).toEqual([
-        expect.objectContaining({
-          submitterId: 'SU1',
-          targetType: 'person',
-          targetId: 'P1',
-          kind: 'ancestor_interest',
-        }),
-      ]);
     } finally {
       cleanupRepo(fixture);
     }

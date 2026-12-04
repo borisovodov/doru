@@ -9,7 +9,6 @@ import type {
   PlaceRecord,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
   TaskRecord,
 } from '@doru/core';
 import { ListTodo } from 'lucide-react';
@@ -38,7 +37,6 @@ export function TasksView({
   facts,
   citations,
   media,
-  submitters,
   addresses,
   associations,
   photos,
@@ -54,7 +52,6 @@ export function TasksView({
   facts: FactRecord[];
   citations: CitationRecord[];
   media: MediaRecord[];
-  submitters: SubmitterRecord[];
   addresses: AddressRecord[];
   associations: AssociationRecord[];
   /** Task id → primary media URL, when the task has attached media. */
@@ -72,7 +69,6 @@ export function TasksView({
     facts,
     citations,
     media,
-    submitters,
     addresses,
     associations,
     tasks,

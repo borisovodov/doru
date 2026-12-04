@@ -122,7 +122,6 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(result.droppedStructures).toBe(0);
 
       // Registries.
-      expect(repo.listSubmitters()).toEqual([expect.objectContaining({ name: 'Test Submitter' })]);
       expect(repo.listRepositories()).toEqual([expect.objectContaining({ name: 'State Archive' })]);
 
       // Source with the full model.

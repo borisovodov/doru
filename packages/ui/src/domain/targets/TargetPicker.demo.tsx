@@ -53,7 +53,6 @@ const data: TargetData = {
       path: 'media/ivanova-1908.jpg',
     },
   ],
-  submitters: [{ id: 'SUB1', name: 'Boris Ovodov' }],
   addresses: [
     {
       id: 'A1',

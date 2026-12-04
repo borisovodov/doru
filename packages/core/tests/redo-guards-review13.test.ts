@@ -18,23 +18,6 @@ function makeService() {
 }
 
 describe('redo guards for nested attachment targets', () => {
-  it('blocks submitter redo when a new record link appeared', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addSubmitter({ id: 'SU1', name: 'Researcher' });
-      service.addSubmitterLink('SU1', 'person', 'P1');
-      service.deleteSubmitter(repo.getSubmitter('SU1')!);
-      service.undo();
-      repo.insertSubmitterLink('RS2', 'SU1', 'person', 'P2', 'ancestor_interest');
-      expect(service.redo().redoBlocked).toBe(true);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('blocks source redo when a citation changed', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -341,25 +324,6 @@ describe('redo guards for nested attachment targets', () => {
       service.undo();
       expect(repo.getFamily('F1')?.partners).toEqual(['A', 'B']);
       expect(repo.getFact('ADOP1')?.familyLinks?.[0]?.adoptedBy).toBe('WIFE');
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('allows submitter redo when a linked person vanished before undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addSubmitter({ id: 'SU1', name: 'Researcher' });
-      service.addSubmitterLink('SU1', 'person', 'P1');
-      service.deleteSubmitter(repo.getSubmitter('SU1')!);
-      repo.deletePerson('P1');
-      service.undo();
-      expect(repo.getSubmitter('SU1')?.id).toBe('SU1');
-      expect(repo.listSubmitterLinksForSubmitter('SU1')).toEqual([]);
-      expect(service.redo().redoBlocked).toBeUndefined();
-      expect(repo.getSubmitter('SU1')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

@@ -202,11 +202,11 @@ describe('TasksSection', () => {
     );
   });
 
-  it('does not offer an existing task on a submitter', async () => {
+  it('does not offer an existing task on a media link', async () => {
     renderUi(
       <TasksSection
-        targetType="submitter"
-        targetId="SU1"
+        targetType="media_link"
+        targetId="ML1"
         api={{ ...api, getAllTasks: async () => [{ id: 'T2', text: 'Translate the 1890 census', targets: [] }] }}
       />,
     );

@@ -71,21 +71,13 @@ const GEDCOM = [
 ].join('\n');
 
 describe('P1 schema v5 GEDCOM structures', () => {
-  it('imports and round-trips submitter kinds, death status, person citations, link details, event families and will text', () => {
+  it('imports and round-trips death status, person citations, link details, event families and will text', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
       const person = fixture.repo.listAllPersons().find((entry) => entry.names[0]?.given === 'Child')!;
       expect(person.deathStatus).toBe('dead');
 
-      const submitterLinks = fixture.repo.listSubmitterLinksFor('person', person.id);
-      expect(submitterLinks).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ kind: 'contributor' }),
-          expect.objectContaining({ kind: 'ancestor_interest' }),
-          expect.objectContaining({ kind: 'descendant_interest' }),
-        ]),
-      );
       expect(fixture.repo.listCitationRecordsFor('person', person.id)).toHaveLength(1);
 
       const families = fixture.repo.listFamilies();
@@ -128,11 +120,11 @@ describe('P1 schema v5 GEDCOM structures', () => {
         }
         const text = serialized.value;
         expect(text).toContain('1 ISDEAD Y');
-        const ancestorInterest = text.match(/^1 ANCI (@U\d+@)$/m)?.[1];
-        const descendantInterest = text.match(/^1 DESI (@U\d+@)$/m)?.[1];
-        expect(ancestorInterest).toBeDefined();
-        expect(descendantInterest).toBeDefined();
-        expect(ancestorInterest).not.toBe(descendantInterest);
+        expect(text).not.toContain('1 ANCI');
+        expect(text).not.toContain('1 DESI');
+        if (is70) {
+          expect(text).not.toContain('1 SUBM');
+        }
         expect(text).toContain('1 SEX F');
         expect(text).toContain('1 SOUR @S1@');
         expect(text).toContain('2 PAGE Sex evidence');
@@ -150,17 +142,6 @@ describe('P1 schema v5 GEDCOM structures', () => {
           importGedcomDataset(parseDataset(text), target.repo);
           const imported = target.repo.listAllPersons().find((entry) => entry.names[0]?.given === 'Child')!;
           expect(imported.deathStatus).toBe('dead');
-          const links = target.repo.listSubmitterLinksFor('person', imported.id);
-          const submitterLabel = new Map(
-            target.repo
-              .listSubmitters()
-              .map((submitter) => [submitter.id, submitter.name === 'Researcher One' ? 'U1' : 'U2']),
-          );
-          expect(links.map((link) => `${link.kind}:${submitterLabel.get(link.submitterId)}`).sort()).toEqual([
-            'ancestor_interest:U1',
-            'contributor:U1',
-            'descendant_interest:U2',
-          ]);
           expect(target.repo.listCitationRecordsFor('person', imported.id)).toHaveLength(1);
           expect(imported.facts.find((fact) => fact.tag === 'ADOP')?.familyLinks?.[0]).toMatchObject({
             adoptedBy: 'BOTH',

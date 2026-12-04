@@ -11,8 +11,6 @@ function apiStub(overrides: Partial<TaskEditorApi> = {}): TaskEditorApi {
     getNotes: async () => [],
     getCitations: async () => [],
     getContacts: async () => [],
-    getSubmitters: async () => [],
-    getSubmitterLinks: async () => [],
     getMediaFor: async () => [],
     getAllMedia: async () => [],
     getTasksFor: async () => [],
@@ -31,7 +29,6 @@ const emptyTargetData = {
   facts: [],
   citations: [],
   media: [],
-  submitters: [],
   addresses: [],
   associations: [],
 };
@@ -51,13 +48,12 @@ function taskElement(entityId: string, tasks: TaskRecord[], api: TaskEditorApi) 
 }
 
 describe('TaskTab', () => {
-  it('does not offer source, contributor, contact, or task attachments', () => {
+  it('does not offer source, contact, or task attachments', () => {
     const task: TaskRecord = { id: 'T1', text: 'Find the record', targets: [] };
     renderUi(taskElement(task.id, [task], apiStub()));
 
     expect(screen.queryByText(nls.t('features.tree.sources.citationsTitle'))).not.toBeInTheDocument();
     expect(screen.queryByText(nls.t('features.tree.contacts.title'))).not.toBeInTheDocument();
-    expect(screen.queryByText(nls.t('features.tree.contributors.title'))).not.toBeInTheDocument();
     expect(screen.queryByText(nls.t('features.tasks.title'))).not.toBeInTheDocument();
     expect(screen.getByText(nls.t('features.tree.notes.title'))).toBeInTheDocument();
   });

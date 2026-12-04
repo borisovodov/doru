@@ -1,5 +1,5 @@
 ---
-source-hash: d0fa50539d67
+source-hash: f10d1ce86168
 ---
 
 # Trabalhando com a árvore
@@ -56,17 +56,17 @@ clique.
 
 ## Endereços
 
-Cada fato, repositório e remetente tem um endereço privado. O endereço de uma pessoa é um fato de residência, então pode ter data e fontes como qualquer outro fato. Edite-o na seção Endereço do registro; notas, fontes, mídias e tarefas do endereço ficam ali. Não há mais uma lista ou aba de endereços separada.
+Cada fato e repositório tem um endereço privado. O endereço de uma pessoa é um fato de residência, então pode ter data e fontes como qualquer outro fato. Edite-o na seção Endereço do registro; notas, fontes, mídias e tarefas do endereço ficam ali. Não há mais uma lista ou aba de endereços separada.
 
 ## Tarefas
 
-As tarefas têm uma data de criação e uma data de lembrete. Concluir uma tarefa apenas altera seu status; nenhuma data de conclusão separada é armazenada. A maioria dos editores tem uma seção **Tarefas**: adicione uma tarefa ali e ela é vinculada automaticamente àquele registro. As exceções são o editor de tarefas e o editor de submetedores: o cartão de uma tarefa mantém Notas e Mídia, o de um submetedor não tem seção Tarefas, e um vínculo de mídia não é alvo de tarefas. Eventos e nomes têm sua própria seção Tarefas no painel de anexos. Uma citação tem apenas Notas, então anexe tarefas relacionadas a evidências à sua fonte. **Relacionado a** vincula uma tarefa a um ou mais registros da árvore — uma pessoa, família, evento, nome, fonte, mídia, lugar, repositório, endereço ou obra, mas não outra tarefa, um submetedor, uma citação ou um vínculo de mídia; deixe vazio para uma tarefa independente. Uma tarefa é compartilhada: editá-la em qualquer lugar atualiza o mesmo registro, e excluir um registro relacionado mantém a tarefa. Use **Anexar uma tarefa existente** para reutilizar uma tarefa compartilhada em vez de criar uma nova.
+As tarefas têm uma data de criação e uma data de lembrete. Concluir uma tarefa apenas altera seu status; nenhuma data de conclusão separada é armazenada. A maioria dos editores tem uma seção **Tarefas**: adicione uma tarefa ali e ela é vinculada automaticamente àquele registro. A exceção é o editor de tarefas: o cartão de uma tarefa mantém Notas e Mídia, e um vínculo de mídia não é alvo de tarefas. Eventos e nomes têm sua própria seção Tarefas no painel de anexos. Uma citação tem apenas Notas, então anexe tarefas relacionadas a evidências à sua fonte. **Relacionado a** vincula uma tarefa a um ou mais registros da árvore — uma pessoa, família, evento, nome, fonte, mídia, lugar, repositório, endereço ou obra, mas não outra tarefa, uma citação ou um vínculo de mídia; deixe vazio para uma tarefa independente. Uma tarefa é compartilhada: editá-la em qualquer lugar atualiza o mesmo registro, e excluir um registro relacionado mantém a tarefa. Use **Anexar uma tarefa existente** para reutilizar uma tarefa compartilhada em vez de criar uma nova.
 
-Obras, endereços, associações e vínculos de parceiro/filho das famílias têm as mesmas seções Notas, Fontes e Tarefas das abas das entidades principais. Os contatos pertencem à pessoa, ao evento, ao repositório ou ao submetedor que descrevem, não a um endereço. As tarefas mantêm Notas e Mídia, mas não têm Fontes, Contatos, Colaboradores nem Tarefas. Um vínculo de mídia não é um destino de anexos. Os colaboradores estão disponíveis apenas nos cartões de pessoa e família.
+Obras, endereços, associações e vínculos de parceiro/filho das famílias têm as mesmas seções Notas, Fontes e Tarefas das abas das entidades principais. Os contatos pertencem à pessoa, ao evento ou ao repositório que descrevem, não a um endereço. As tarefas mantêm Notas e Mídia, mas não têm Fontes, Contatos nem Tarefas. Um vínculo de mídia não é um destino de anexos.
 
 ## Mídia
 
-As fotos são arquivos comuns na pasta `media/` ao lado do projeto. Adicione-as a partir de uma pessoa, família, fonte, lugar, repositório, submetedor, obra, tarefa ou endereço; a seção **Relacionado a** da aba de mídia gerencia os registros aos quais esta mídia está vinculada. Cada cartão de mídia contém exatamente um arquivo. Clique em uma prévia para abrir a aba de mídia, onde você pode editar o título e a data. Use a estrela na seção Mídia de um destino para escolher sua foto principal.
+As fotos são arquivos comuns na pasta `media/` ao lado do projeto. Adicione-as a partir de uma pessoa, família, fonte, lugar, repositório, obra, tarefa ou endereço; a seção **Relacionado a** da aba de mídia gerencia os registros aos quais esta mídia está vinculada. Cada cartão de mídia contém exatamente um arquivo. Clique em uma prévia para abrir a aba de mídia, onde você pode editar o título e a data. Use a estrela na seção Mídia de um destino para escolher sua foto principal.
 
 Um registro de mídia pode ser vinculado a vários destinos ou a nenhum. **Desvincular deste registro** remove um vínculo e está disponível para cada vínculo, inclusive o último; a mídia permanece na biblioteca. **Excluir mídia** remove o registro e a cópia do seu arquivo. Excluir um registro de destino remove apenas seus vínculos, então um registro de mídia pode permanecer sem vínculos. Uma mídia importada de um `OBJE` GEDCOM com vários arquivos se torna um cartão por arquivo; formatos alternativos `TRAN` não são importados.
 

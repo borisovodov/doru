@@ -1,24 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { CitationRecord, SourceRecord } from '@doru/core';
 import { isAttachmentTargetAllowed, type AttachmentTargetKind } from '@doru/core/model';
-import {
-  ContactsSection,
-  ContributorsSection,
-  NotesSection,
-  SourcesSection,
-  TasksSection,
-  type MediaWithPath,
-} from '@doru/ui/domain';
+import { ContactsSection, NotesSection, SourcesSection, TasksSection, type MediaWithPath } from '@doru/ui/domain';
 import { MediaSection } from '../media/MediaSection';
 import type { AttachmentsApi } from '../person/types';
-import { useAttachments, type ContributorApi } from './useAttachments';
+import { useAttachments } from './useAttachments';
 import { nls } from '../nls';
 
-export type AttachmentSection = 'notes' | 'sources' | 'media' | 'contacts' | 'contributors' | 'tasks';
+export type AttachmentSection = 'notes' | 'sources' | 'media' | 'contacts' | 'tasks';
 
-export type AttachmentsPanelApi = AttachmentsApi & ContributorApi;
+export type AttachmentsPanelApi = AttachmentsApi;
 
-const ALL_SECTIONS: readonly AttachmentSection[] = ['notes', 'sources', 'media', 'contacts', 'contributors', 'tasks'];
+const ALL_SECTIONS: readonly AttachmentSection[] = ['notes', 'sources', 'media', 'contacts', 'tasks'];
 
 /** The attachment family that governs each panel section. */
 const SECTION_TARGET_KIND: Readonly<Record<AttachmentSection, AttachmentTargetKind>> = {
@@ -26,7 +19,6 @@ const SECTION_TARGET_KIND: Readonly<Record<AttachmentSection, AttachmentTargetKi
   sources: 'citation',
   media: 'mediaLink',
   contacts: 'contact',
-  contributors: 'submitterLink',
   tasks: 'taskLink',
 };
 
@@ -54,12 +46,7 @@ export function AttachmentsPanel({
   onOpenMedia?: ((mediaId: string) => void) | undefined;
   renderCitationAttachments?: ((citation: CitationRecord) => ReactNode) | undefined;
 }) {
-  const { notes, citations, contacts, submitters, contributors, refresh } = useAttachments(
-    targetType,
-    targetId,
-    api,
-    true,
-  );
+  const { notes, citations, contacts, refresh } = useAttachments(targetType, targetId, api);
 
   if (targetId === undefined) {
     return null;
@@ -72,7 +59,6 @@ export function AttachmentsPanel({
     isAttachmentTargetAllowed(SECTION_TARGET_KIND[section], targetType),
   );
   const include = new Set(availableSections);
-  const canAddContributor = isAttachmentTargetAllowed('submitterLink', targetType);
   const canAddTask = isAttachmentTargetAllowed('taskLink', targetType);
   // A citation editor always carries its own notes. Panels nested inside a
   // target editor (media, title, name part, association…) inherit this
@@ -148,23 +134,6 @@ export function AttachmentsPanel({
           }}
           onDelete={async (contact) => {
             await api.deleteContact(contact);
-            await refresh();
-          }}
-        />
-      )}
-      {include.has('contributors') && (
-        <ContributorsSection
-          targetType={targetType}
-          targetId={targetId}
-          submitters={submitters}
-          links={contributors}
-          canAdd={canAddContributor}
-          onAdd={async (submitterId, type, id, kind) => {
-            await api.addSubmitterLink(submitterId, type, id, kind);
-            await refresh();
-          }}
-          onDelete={async (id, submitterId, type, target, kind) => {
-            await api.deleteSubmitterLink(id, submitterId, type, target, kind);
             await refresh();
           }}
         />

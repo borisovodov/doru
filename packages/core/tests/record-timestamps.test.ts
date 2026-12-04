@@ -10,7 +10,6 @@ import type {
   PlaceRecord,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
 } from '../src/model/types';
 import { cleanupRepo, makeRepo } from './helpers';
 
@@ -54,8 +53,6 @@ const place = (id: string, overrides: Partial<PlaceRecord> = {}): PlaceRecord =>
 
 const repository = (id: string): RepositoryRecord => ({ id, name: 'Archive' });
 
-const submitter = (id: string): SubmitterRecord => ({ id, name: 'Submitter' });
-
 const address = (id: string): AddressRecord => ({
   id,
   address: '12 Archive Lane',
@@ -84,7 +81,6 @@ describe('record timestamps', () => {
       service.addMedia(media('M1'));
       service.addPlace(place('PL1'));
       service.addRepository(repository('R1'));
-      service.addSubmitter(submitter('U1'));
       service.addAddress(address('A1'));
 
       for (const record of [
@@ -94,7 +90,6 @@ describe('record timestamps', () => {
         service.getMedia('M1'),
         service.getPlace('PL1'),
         fixture.repo.getRepository('R1'),
-        fixture.repo.getSubmitter('U1'),
         service.getAddress('A1'),
       ]) {
         expect(record).toMatchObject({ createdAt: FIRST, updatedAt: FIRST });
@@ -116,10 +111,6 @@ describe('record timestamps', () => {
         ...fixture.repo.getRepository('R1')!,
         name: 'Edited',
       });
-      service.updateSubmitter(fixture.repo.getSubmitter('U1')!, {
-        ...fixture.repo.getSubmitter('U1')!,
-        name: 'Edited',
-      });
       service.updateAddress(service.getAddress('A1')!, { ...service.getAddress('A1')!, city: 'Tver' });
 
       for (const record of [
@@ -129,7 +120,6 @@ describe('record timestamps', () => {
         service.getMedia('M1'),
         service.getPlace('PL1'),
         fixture.repo.getRepository('R1'),
-        fixture.repo.getSubmitter('U1'),
         service.getAddress('A1'),
       ]) {
         expect(record).toMatchObject({ createdAt: FIRST, updatedAt: SECOND });

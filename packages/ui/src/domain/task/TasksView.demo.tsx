@@ -46,7 +46,6 @@ const meta = {
     facts: [],
     citations: [],
     media: [],
-    submitters: [],
     addresses: [],
     associations: [],
     onOpenTask: () => undefined,

@@ -1,5 +1,5 @@
 ---
-source-hash: d0fa50539d67
+source-hash: f10d1ce86168
 ---
 
 # Ağaçla çalışma
@@ -39,17 +39,17 @@ Tam kişi düzenleyicisinde ebeveyn, partner veya çocuk ekleyin. Mevcut bir ki�
 
 ## Adresler
 
-Her olay, arşiv ve gönderenin tek bir özel adresi vardır. Kişinin adresi bir ikamet olgusudur; bu nedenle diğer olgular gibi tarih ve kaynak taşıyabilir. Kaydın Adres bölümünde düzenleyin; adrese bağlı notlar, kaynaklar, medya ve görevler orada kalır. Ayrı bir adres listesi veya sekmesi artık yok.
+Her olay ve arşivin tek bir özel adresi vardır. Kişinin adresi bir ikamet olgusudur; bu nedenle diğer olgular gibi tarih ve kaynak taşıyabilir. Kaydın Adres bölümünde düzenleyin; adrese bağlı notlar, kaynaklar, medya ve görevler orada kalır. Ayrı bir adres listesi veya sekmesi artık yok.
 
 ## Görevler
 
-Görevlerin bir oluşturma tarihi ve bir hatırlatma tarihi vardır. Bir görevi kapatmak yalnızca durumunu değiştirir; ayrı bir tamamlanma tarihi saklanmaz. Çoğu düzenleyicide bir **Görevler** bölümü vardır: oraya bir görev ekleyin, otomatik olarak o kayda bağlanır. Görev ve gönderen düzenleyicileri istisnadır: görev kartı Notlar ve Medya'yı korur, gönderen kartında Görevler bölümü yoktur ve medya bağlantısı görevlerin hedefi değildir. Olgular ve adlar, ekleme panellerinde kendi Görevler bölümlerine sahiptir. Atıf kartında yalnızca Notlar bulunur; kanıtlarla ilgili görevleri kaynağına ekleyin. **İlgili** bir görevi ağaçtaki bir veya daha fazla kayda bağlar — bir kişi, aile, olay, ad, kaynak, medya, yer, depo, adres veya eser, ancak başka bir görev, gönderen, atıf veya medya bağlantısı değil; bağımsız bir görev için boş bırakın. Görev paylaşılır: herhangi bir yerde düzenlemek aynı kaydı günceller ve ilişkili bir kaydı silmek görevi yerinde bırakır. Yeni bir görev oluşturmak yerine paylaşılan bir görevi yeniden kullanmak için **Mevcut bir görevi ekle**'yi kullanın.
+Görevlerin bir oluşturma tarihi ve bir hatırlatma tarihi vardır. Bir görevi kapatmak yalnızca durumunu değiştirir; ayrı bir tamamlanma tarihi saklanmaz. Çoğu düzenleyicide bir **Görevler** bölümü vardır: oraya bir görev ekleyin, otomatik olarak o kayda bağlanır. Görev düzenleyicisi istisnadır: görev kartı Notlar ve Medya'yı korur ve medya bağlantısı görevlerin hedefi değildir. Olgular ve adlar, ekleme panellerinde kendi Görevler bölümlerine sahiptir. Atıf kartında yalnızca Notlar bulunur; kanıtlarla ilgili görevleri kaynağına ekleyin. **İlgili** bir görevi ağaçtaki bir veya daha fazla kayda bağlar — bir kişi, aile, olay, ad, kaynak, medya, yer, depo, adres veya eser, ancak başka bir görev, atıf veya medya bağlantısı değil; bağımsız bir görev için boş bırakın. Görev paylaşılır: herhangi bir yerde düzenlemek aynı kaydı günceller ve ilişkili bir kaydı silmek görevi yerinde bırakır. Yeni bir görev oluşturmak yerine paylaşılan bir görevi yeniden kullanmak için **Mevcut bir görevi ekle**'yi kullanın.
 
-Eserler, adresler, ilişkilendirmeler ve aile partner/çocuk bağlantıları, ana varlık sekmeleriyle aynı Notlar, Kaynaklar ve Görevler bölümlerine sahiptir. İletişim bilgileri, tanımladıkları kişiye, olaya, depoya veya gönderene aittir; bir adrese ait değildir. Görevler Notlar ve Medya'yı korur, ancak Kaynaklar, İletişim, Katkıda bulunanlar veya Görevler bölümleri yoktur. Bir medya bağlantısı ek hedefi değildir. Katkıda bulunanlar yalnızca kişi ve aile kartlarında kullanılabilir.
+Eserler, adresler, ilişkilendirmeler ve aile partner/çocuk bağlantıları, ana varlık sekmeleriyle aynı Notlar, Kaynaklar ve Görevler bölümlerine sahiptir. İletişim bilgileri, tanımladıkları kişiye, olaya veya depoya aittir; bir adrese ait değildir. Görevler Notlar ve Medya'yı korur, ancak Kaynaklar, İletişim veya Görevler bölümleri yoktur. Bir medya bağlantısı ek hedefi değildir.
 
 ## Medya
 
-Fotoğraflar, projenin yanındaki `media/` klasöründeki sıradan dosyalardır. Bunları bir kişi, aile, kaynak, yer, depo, gönderen, eser, görev veya adresten ekleyin; medya sekmesindeki **İlgili** bölümü bu medyanın bağlı olduğu kayıtları yönetir. Her medya kartı tam olarak bir dosya içerir. Medya sekmesini açmak için bir önizlemeye tıklayın; burada başlığı ve tarihi düzenleyebilirsiniz. Bir hedefin Medya bölümündeki yıldızı kullanarak ana fotoğrafını seçin.
+Fotoğraflar, projenin yanındaki `media/` klasöründeki sıradan dosyalardır. Bunları bir kişi, aile, kaynak, yer, depo, eser, görev veya adresten ekleyin; medya sekmesindeki **İlgili** bölümü bu medyanın bağlı olduğu kayıtları yönetir. Her medya kartı tam olarak bir dosya içerir. Medya sekmesini açmak için bir önizlemeye tıklayın; burada başlığı ve tarihi düzenleyebilirsiniz. Bir hedefin Medya bölümündeki yıldızı kullanarak ana fotoğrafını seçin.
 
 Bir medya kaydı birkaç hedefe veya hiçbirine bağlanabilir. **Bu kayıttan ayır** bir bağlantıyı kaldırır ve son bağlantı dahil her bağlantı için kullanılabilir; medya kitaplıkta kalır. **Medyayı sil** kaydı ve dosya kopyasını kaldırır. Bir hedef kaydı silmek yalnızca bağlantılarını kaldırır, bu nedenle bir medya kaydı bağlantısız kalabilir. Birden çok dosyalı bir GEDCOM `OBJE` kaydından içe aktarılan medya, her dosya için bir kart olur; alternatif `TRAN` biçimleri içe aktarılmaz.
 

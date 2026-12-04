@@ -13,18 +13,15 @@ import type {
   FamilyRecord,
   NoteRecord,
   PersonRecord,
-  SubmitterLink,
   PlaceRecord,
   Sex,
   SourceRecord,
-  SubmitterRecord,
 } from '@doru/core';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import { AssociationsSection } from '@doru/ui/domain';
 import { AliasesSection } from '@doru/ui/domain';
 import { ContactsSection } from '@doru/ui/domain';
-import { ContributorsSection, ResearchInterestsSection } from '@doru/ui/domain';
 import { DateEditor } from '@doru/ui/domain';
 import { PlaceField } from '@doru/ui/domain';
 import { FactsSection } from '@doru/ui/domain';
@@ -87,8 +84,6 @@ export function PersonEditor({
   const [contacts, setContacts] = useState<ContactRecord[]>([]);
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
-  const [submitters, setSubmitters] = useState<SubmitterRecord[]>([]);
-  const [contributors, setContributors] = useState<SubmitterLink[]>([]);
 
   const refreshFamilies = async () => {
     setFamilies(await api.getFamilies());
@@ -97,11 +92,6 @@ export function PersonEditor({
   const refreshAssociations = async () => {
     setAssociations(await api.getAssociations(draft.id));
     setAliases(await api.getAliases(draft.id));
-  };
-
-  const refreshContributors = async () => {
-    setSubmitters(await api.getSubmitters());
-    setContributors(await api.getSubmitterLinks('person', draft.id));
   };
 
   /** Reloads the universal contact list of the person. */
@@ -161,14 +151,6 @@ export function PersonEditor({
         setContacts(loadedContacts);
       }
     });
-    void Promise.all([api.getSubmitters(), api.getSubmitterLinks('person', draft.id)]).then(
-      ([loadedSubmitters, loadedContributors]) => {
-        if (!cancelled) {
-          setSubmitters(loadedSubmitters);
-          setContributors(loadedContributors);
-        }
-      },
-    );
     void api.getPlaces().then((loaded) => {
       if (!cancelled) setPlaces(loaded);
     });
@@ -209,11 +191,6 @@ export function PersonEditor({
           title: nls.t('features.tree.media.title'),
         },
       ];
-
-  const contributorLinks = contributors.filter((link) => (link.kind ?? 'contributor') === 'contributor');
-  const researchInterestLinks = contributors.filter(
-    (link) => link.kind === 'ancestor_interest' || link.kind === 'descendant_interest',
-  );
 
   return (
     <EditorPage label={nls.t('features.personEditor.title')} className="person-editor" onBlur={onBlur}>
@@ -277,7 +254,7 @@ export function PersonEditor({
                 api={api}
                 sources={sources}
                 onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-                sections={['notes', 'sources', 'media', 'contacts', 'contributors', 'tasks']}
+                sections={['notes', 'sources', 'media', 'contacts', 'tasks']}
                 renderCitationAttachments={(citation) => (
                   <CitationAttachments
                     citation={citation}
@@ -438,7 +415,7 @@ export function PersonEditor({
                 api={api}
                 sources={sources}
                 onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-                sections={['notes', 'sources', 'media', 'contacts', 'contributors', 'tasks']}
+                sections={['notes', 'sources', 'media', 'contacts', 'tasks']}
                 renderCitationAttachments={(citation) => (
                   <CitationAttachments
                     citation={citation}
@@ -517,34 +494,6 @@ export function PersonEditor({
             onDelete={async (contact) => {
               await api.deleteContact(contact);
               await refreshContacts();
-            }}
-          />
-          <ContributorsSection
-            targetType="person"
-            targetId={draft.id}
-            submitters={submitters}
-            links={contributorLinks}
-            onAdd={async (submitterId, targetType, targetId, kind) => {
-              await api.addSubmitterLink(submitterId, targetType, targetId, kind);
-              await refreshContributors();
-            }}
-            onDelete={async (id, submitterId, targetType, targetId, kind) => {
-              await api.deleteSubmitterLink(id, submitterId, targetType, targetId, kind);
-              await refreshContributors();
-            }}
-          />
-          <ResearchInterestsSection
-            targetType="person"
-            targetId={draft.id}
-            submitters={submitters}
-            links={researchInterestLinks}
-            onAdd={async (submitterId, targetType, targetId, kind) => {
-              await api.addSubmitterLink(submitterId, targetType, targetId, kind);
-              await refreshContributors();
-            }}
-            onDelete={async (id, submitterId, targetType, targetId, kind) => {
-              await api.deleteSubmitterLink(id, submitterId, targetType, targetId, kind);
-              await refreshContributors();
             }}
           />
           <TasksSection targetType="person" targetId={draft.id} api={api} />

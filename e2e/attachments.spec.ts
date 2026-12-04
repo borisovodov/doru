@@ -158,6 +158,5 @@ test('attachments, addresses and task fields round-trip through the desktop IPC'
   await expect(targetOptions.getByRole('group', { name: 'Media link' })).toHaveCount(0);
   await expect(targetOptions.getByRole('group', { name: 'Source' })).toHaveCount(0);
   await expect(targetOptions.getByRole('group', { name: 'Task' })).toHaveCount(0);
-  await expect(targetOptions.getByRole('group', { name: 'Submitter' })).toHaveCount(0);
   await expect(targetOptions.getByRole('group', { name: 'Sex sources' })).toHaveCount(0);
 });

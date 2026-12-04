@@ -20,7 +20,6 @@ import type {
   GedcomDataset,
   GedcomRecord,
   IndividualRecord as GedcomIndividualRecord,
-  MultimediaLink,
   NoteStructure,
   PersonalNamePieces,
   PersonalNameStructure,
@@ -39,7 +38,6 @@ import type {
   TodoStructure,
 } from '@doru/gedcom';
 import type { TreeRepository } from '../db/repository';
-import { isAttachmentTargetAllowed } from '../model/targetPolicy';
 import {
   isImagePath,
   mediaTitleFromPath,
@@ -99,8 +97,8 @@ import type {
  * exact date. Typed fields win; the same tags left in generic extensions are
  * read as a fallback. The values stay Dóru-local and are never written back.
  * Whole dropped vendor record types are counted into `droppedStructures`;
- * HEAD/SUBN, SCHMA and raw extension/unknown structures are wire metadata
- * and are not counted.
+ * HEAD/SUBN/SUBM, SCHMA and raw extension/unknown structures are wire
+ * metadata and are not counted.
  */
 
 export interface GedcomImportResult {
@@ -112,8 +110,8 @@ export interface GedcomImportResult {
   totalPersons: number;
   /**
    * Whole vendor record families that were deliberately not imported.
-   * HEAD/SUBN, SCHMA and raw extension/unknown structures are wire metadata
-   * and are not counted.
+   * HEAD/SUBN/SUBM, SCHMA and raw extension/unknown structures are wire
+   * metadata and are not counted.
    */
   droppedStructures: number;
 }
@@ -147,7 +145,6 @@ interface ImportContext {
   /** Every citation imported before the SOUR pass, with its target. */
   pendingCitations: Array<{ citation: SourceCitation; targetType: string; targetId: string }>;
   repositoryIds: Map<string, string>;
-  submitterIds: Map<string, string>;
   /** Vendor Ancestris/TMG TITL records, keyed by xref; flattened into sources. */
   vendorTitles: Map<string, GedcomTitleRecord>;
   /** Individual xref → display name, for TITL.AUTH pointer authors. */
@@ -230,7 +227,6 @@ export function importGedcomDataset(
     sourceIdsReady: false,
     pendingCitations: [],
     repositoryIds: new Map(),
-    submitterIds: new Map(),
     vendorTitles: new Map(),
     individualNames: new Map(),
     noteTexts: new Map(),
@@ -258,10 +254,7 @@ export function importGedcomDataset(
     collectIndividualNames(dataset.records, ctx);
     collectVendorTitles(dataset.records, ctx);
     importRepositories(dataset.records, ctx);
-    // Media records come first: submitter media links resolve their xrefs
-    // through ctx.mediaIds.
     importMediaRecords(dataset.records, ctx);
-    importSubmitters(dataset.records, ctx);
     importPlaceRecords(dataset.records, ctx);
     importedSources = importSources(dataset.records, ctx);
     ctx.sourceIdsReady = true;
@@ -319,7 +312,6 @@ function importRepositories(records: GedcomRecord[], ctx: ImportContext): void {
       email?: string[];
       fax?: string[];
       www?: string[];
-      submitters?: string[];
       creationDate?: CreationDate;
       changeDate?: ChangeDate;
       extensions?: ExtensionStructure[];
@@ -348,65 +340,6 @@ function importRepositories(records: GedcomRecord[], ctx: ImportContext): void {
         ...(repository.fax ?? []).map((value) => ({ kind: 'fax', value })),
         ...(repository.www ?? []).map((value) => ({ kind: 'www', value })),
         ...addressContacts(repository.address),
-      ],
-      ctx,
-    );
-    importSubmitterLinks(repository.submitters, 'repository', id, ctx);
-  }
-}
-
-function importSubmitters(records: GedcomRecord[], ctx: ImportContext): void {
-  for (const record of records) {
-    if (record.tag !== 'SUBM') {
-      continue;
-    }
-    const submitter = record as unknown as {
-      xref?: string;
-      name: string;
-      address?: AddressStructure;
-      languages?: string[];
-      automatedRecordId?: string;
-      notes?: NoteStructure[];
-      phone?: string[];
-      email?: string[];
-      fax?: string[];
-      www?: string[];
-      skypeId?: string;
-      jabberId?: string;
-      media?: MultimediaLink[];
-      submitters?: string[];
-      creationDate?: CreationDate;
-      changeDate?: ChangeDate;
-      extensions?: ExtensionStructure[];
-    };
-    const id = crypto.randomUUID();
-    if (submitter.xref !== undefined) {
-      ctx.submitterIds.set(submitter.xref, id);
-    }
-    let addressId: string | undefined;
-    if (submitter.address) {
-      addressId = importAddress(submitter.address, ctx);
-    }
-    ctx.repo.insertSubmitter({
-      id,
-      name: submitter.name,
-      addressId,
-      languages: submitter.languages,
-      ...importedRecordTimes(submitter, ctx),
-    });
-    importNotes(submitter.notes, 'submitter', id, ctx);
-    importMediaLinks(submitter.media, 'submitter', id, ctx);
-    importContacts(
-      'submitter',
-      id,
-      [
-        ...(submitter.email ?? []).map((value) => ({ kind: 'email', value })),
-        ...(submitter.phone ?? []).map((value) => ({ kind: 'phone', value })),
-        ...(submitter.fax ?? []).map((value) => ({ kind: 'fax', value })),
-        ...(submitter.www ?? []).map((value) => ({ kind: 'www', value })),
-        ...(submitter.skypeId !== undefined ? [{ kind: 'skype', value: submitter.skypeId }] : []),
-        ...(submitter.jabberId !== undefined ? [{ kind: 'jabber', value: submitter.jabberId }] : []),
-        ...addressContacts(submitter.address),
       ],
       ctx,
     );
@@ -633,7 +566,6 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
     // source note, together with the record-level SOUR.NOTE structures.
     importNotes([...(source.data?.notes ?? []), ...(source.notes ?? [])], 'source', id, ctx);
     importMediaLinks(source.media, 'source', id, ctx);
-    importSubmitterLinks(source.submitters, 'source', id, ctx);
     imported += 1;
   }
   return imported;
@@ -793,9 +725,6 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
     ],
     ctx,
   );
-  importSubmitterLinks(record.submitters, 'person', id, ctx);
-  importSubmitterLinks(record.ancestorInterests, 'person', id, ctx, 'ancestor_interest');
-  importSubmitterLinks(record.descendantInterests, 'person', id, ctx, 'descendant_interest');
   for (const structure of record.todos ?? []) {
     importGedcomTodoStructure(structure, 'person', id, ctx);
   }
@@ -1294,7 +1223,6 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
   importCitations(record.citations, 'family', id, ctx);
   importNotes(record.notes, 'family', id, ctx);
   importMediaLinks(record.media, 'family', id, ctx);
-  importSubmitterLinks(record.submitters, 'family', id, ctx);
   for (const structure of record.todos ?? []) {
     importGedcomTodoStructure(structure, 'family', id, ctx);
   }
@@ -2073,28 +2001,6 @@ function importContacts(
   }
 }
 
-function importSubmitterLinks(
-  submitters: string[] | undefined,
-  targetType: string,
-  targetId: string,
-  ctx: ImportContext,
-  kind: 'contributor' | 'ancestor_interest' | 'descendant_interest' = 'contributor',
-): void {
-  for (const submitter of submitters ?? []) {
-    if (
-      !isAttachmentTargetAllowed('submitterLink', targetType) ||
-      (kind !== 'contributor' && targetType !== 'person')
-    ) {
-      ctx.dropped += 1;
-      continue;
-    }
-    const submitterId = ctx.submitterIds.get(submitter);
-    if (submitterId !== undefined) {
-      ctx.repo.insertSubmitterLink(crypto.randomUUID(), submitterId, targetType, targetId, kind);
-    }
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Dates and places
 // ---------------------------------------------------------------------------
@@ -2406,7 +2312,6 @@ function importMediaRecords(records: GedcomRecord[], ctx: ImportContext): void {
       ctx.mediaCreated += 1;
       importCitations(record.citations, 'media', id, ctx);
       importNotes(record.notes, 'media', id, ctx);
-      importSubmitterLinks(record.submitters, 'media', id, ctx);
       if (record.xref !== undefined) {
         const ids = ctx.mediaIds.get(record.xref) ?? [];
         ids.push({ id, image: isImagePath(preparedPath ?? file.payload) });

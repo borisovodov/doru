@@ -9,10 +9,10 @@ import type { AddressDraft } from './address';
 import styles from './AddressFields.module.css';
 
 /**
- * The address sub-form shared by the person, repository, submitter and fact
- * editors. The ADDR payload is one multiline text; city/state/postal/country
- * are optional structured pieces for indexing. There are no address-line rows
- * and no per-line attachments.
+ * The address sub-form shared by the repository and fact editors. The ADDR
+ * payload is one multiline text; city/state/postal/country are optional
+ * structured pieces for indexing. There are no address-line rows and no
+ * per-line attachments.
  */
 export function AddressFields({
   address,
