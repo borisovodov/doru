@@ -27,8 +27,6 @@ async function renderEditor(draft = emptyFamilyDraft()) {
     getFacts: async () => [],
     getPlaces: async () => [],
     getAddresses: async () => [],
-    getSubmitters: async () => [],
-    getSubmitterLinks: async () => [],
   });
 
   renderUi(

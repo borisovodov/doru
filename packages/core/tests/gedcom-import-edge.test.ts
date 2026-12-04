@@ -178,9 +178,6 @@ describe('importGedcomDataset edge coverage', () => {
         expect(repo.listContactsFor('address', birth.addressId)).toEqual([]);
       }
 
-      // Submitter links.
-      expect(repo.listSubmittersFor('person', ivan.id)).toHaveLength(1);
-
       // The negated fact keeps its citations and notes.
       const negation = ivan.facts.find((fact) => fact.tag === 'MARR')!;
       expect(negation.negation).toBe(true);
@@ -191,16 +188,6 @@ describe('importGedcomDataset edge coverage', () => {
       // Associations (the @VOID@ one is skipped) and aliases.
       expect(repo.listAssociationsFor(ivan.id)).toHaveLength(1);
       expect(repo.listAliasesFor(ivan.id)).toHaveLength(1);
-
-      // Submitter notes: RIN is ignored, only notes survive.
-      const submitter = repo.listSubmitters()[0]!;
-      expect(repo.listNotesFor('submitter', submitter.id)).toHaveLength(1);
-      expect(
-        repo
-          .listContactsFor('submitter', submitter.id)
-          .map((contact) => contact.kind)
-          .sort(),
-      ).toEqual(['jabber', 'skype']);
 
       // Free-standing task with fields. The parser keeps `_UID`, but the tree
       // drops it.

@@ -835,7 +835,7 @@ export function isVisibleMedia(media: Pick<MediaRecord, 'path'>): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Repositories, submitters, addresses, header
+// Repositories, addresses, header
 // ---------------------------------------------------------------------------
 
 /** One address line. The id makes the row a stable attachment target. */
@@ -859,13 +859,6 @@ export interface RepositoryRecord extends RecordTimestamps {
   addressId?: string | undefined;
 }
 
-export interface SubmitterRecord extends RecordTimestamps {
-  id: string;
-  name: string;
-  addressId?: string | undefined;
-  languages?: string[] | undefined;
-}
-
 // ---------------------------------------------------------------------------
 // Attachments
 // ---------------------------------------------------------------------------
@@ -882,16 +875,6 @@ export interface ContactRecord {
   targetId: string;
   kind: string;
   value: string;
-}
-
-/** A submitter link: contributor or an ANCI/DESI research interest. */
-export interface SubmitterLink {
-  id: string;
-  submitterId: string;
-  targetType: string;
-  targetId: string;
-  /** Missing on legacy/caller snapshots means an ordinary contributor. */
-  kind?: 'contributor' | 'ancestor_interest' | 'descendant_interest' | undefined;
 }
 
 /** Attachments of a target nested inside a larger snapshot (e.g. a media record). */
@@ -913,7 +896,6 @@ export interface AttachmentsSnapshot {
   contacts: ContactRecord[];
   /** Task links targeting this record; the tasks themselves survive. */
   taskLinks: TaskTargetLink[];
-  submitterLinks: SubmitterLink[];
 }
 
 export function emptyAttachments(): AttachmentsSnapshot {
@@ -925,7 +907,6 @@ export function emptyAttachments(): AttachmentsSnapshot {
     mediaAttachments: [],
     contacts: [],
     taskLinks: [],
-    submitterLinks: [],
   };
 }
 

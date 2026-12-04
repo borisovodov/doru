@@ -10,7 +10,6 @@
     "./domain": "./src/domain/index.ts",
     "./domain/attachments": "./src/domain/attachments/index.ts",
     "./domain/citation": "./src/domain/citation/index.ts",
-    "./domain/contributors": "./src/domain/contributors/index.ts",
     "./domain/date": "./src/domain/date/index.ts",
     "./domain/fact": "./src/domain/fact/index.ts",
     "./domain/family": "./src/domain/family/index.ts",

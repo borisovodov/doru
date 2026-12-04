@@ -41,7 +41,7 @@ export function TasksSection({
   targetType: string;
   targetId: string;
   api: TasksSectionApi;
-  /** False when the target cannot own task links (a task, submitter, or media link). */
+  /** False when the target cannot own task links (a task or media link). */
   canAdd?: boolean;
 }) {
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
@@ -142,7 +142,7 @@ export function TasksSection({
     .sort(
       (a, b) => Number(normalizeTaskStatus(a.status) === 'closed') - Number(normalizeTaskStatus(b.status) === 'closed'),
     );
-  // A target that cannot own tasks (a task, submitter, or media link) hides
+  // A target that cannot own tasks (a task or media link) hides
   // the empty section; legacy links stay visible.
   if (!canAdd && sorted.length === 0) {
     return null;

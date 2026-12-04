@@ -12,10 +12,8 @@ import type {
   NoteRecord,
   PersonRecord,
   PlaceRecord,
-  SubmitterLink,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
   TargetRef,
   TaskRecord,
   TaskTargetLink,
@@ -340,90 +338,6 @@ export function registerTreeIpc(): void {
     async (_event, options: { projectPath: string; repository: RepositoryRecord }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
       return runtime.service.deleteRepository(options.repository);
-    },
-  );
-
-  ipcMain.handle('tree:submitters', async (_event, options: { projectPath: string }) => {
-    const { runtime } = await ensureRuntime(options.projectPath);
-    return runtime.service.listSubmitters();
-  });
-
-  ipcMain.handle('tree:addSubmitter', async (_event, options: { projectPath: string; submitter: SubmitterRecord }) => {
-    const { runtime } = await ensureRuntime(options.projectPath);
-    return runtime.service.addSubmitter(options.submitter);
-  });
-
-  ipcMain.handle(
-    'tree:updateSubmitter',
-    async (_event, options: { projectPath: string; before: SubmitterRecord; after: SubmitterRecord }) => {
-      const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.updateSubmitter(options.before, options.after);
-    },
-  );
-
-  ipcMain.handle(
-    'tree:deleteSubmitter',
-    async (_event, options: { projectPath: string; submitter: SubmitterRecord }) => {
-      const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.deleteSubmitter(options.submitter);
-    },
-  );
-
-  ipcMain.handle(
-    'tree:submitterLinks',
-    async (_event, options: { projectPath: string; targetType: string; targetId: string }) => {
-      const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.listSubmitterLinksFor(options.targetType, options.targetId);
-    },
-  );
-
-  ipcMain.handle('tree:allSubmitterLinks', async (_event, options: { projectPath: string }) => {
-    const { runtime } = await ensureRuntime(options.projectPath);
-    return runtime.service.listAllSubmitterLinks();
-  });
-
-  ipcMain.handle(
-    'tree:addSubmitterLink',
-    async (
-      _event,
-      options: {
-        projectPath: string;
-        submitterId: string;
-        targetType: string;
-        targetId: string;
-        kind?: NonNullable<SubmitterLink['kind']>;
-      },
-    ) => {
-      const kind = options.kind ?? 'contributor';
-      if (!['contributor', 'ancestor_interest', 'descendant_interest'].includes(kind)) {
-        throw new Error(`unsupported submitter kind: ${kind}`);
-      }
-      const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.addSubmitterLink(options.submitterId, options.targetType, options.targetId, kind);
-    },
-  );
-
-  ipcMain.handle(
-    'tree:deleteSubmitterLink',
-    async (
-      _event,
-      options: {
-        projectPath: string;
-        id: string;
-        submitterId: string;
-        targetType: string;
-        targetId: string;
-        kind?: NonNullable<SubmitterLink['kind']>;
-      },
-    ) => {
-      const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.deleteSubmitterLink(
-        options.id,
-        options.submitterId,
-        options.targetType,
-        options.targetId,
-        options.kind ?? 'contributor',
-      );
     },
   );
 

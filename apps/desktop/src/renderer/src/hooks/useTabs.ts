@@ -1,13 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type {
-  FamilyRecord,
-  PersonRecord,
-  PlaceRecord,
-  RepositoryRecord,
-  SourceRecord,
-  SubmitterRecord,
-  TaskRecord,
-} from '@doru/core';
+import type { FamilyRecord, PersonRecord, PlaceRecord, RepositoryRecord, SourceRecord, TaskRecord } from '@doru/core';
 import { flushAllAutoSaves, flushAutoSaves, hasAutoSaves } from '@doru/ui';
 import type { MediaWithPath } from '@doru/ui/domain';
 import type { TabInfo } from '@doru/workbench';
@@ -40,7 +32,6 @@ export function useTabs(
   sources: SourceRecord[],
   places: PlaceRecord[],
   repositories: RepositoryRecord[],
-  submitters: SubmitterRecord[],
   tasks: TaskRecord[],
   media: MediaWithPath[],
 ): TabsApi {
@@ -169,7 +160,6 @@ export function useTabs(
     sources,
     places,
     repositories,
-    submitters,
     tasks,
     media,
   };

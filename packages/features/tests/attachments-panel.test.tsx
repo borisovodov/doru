@@ -11,8 +11,6 @@ function apiStub(overrides: Partial<AttachmentsPanelApi> = {}): AttachmentsPanel
     getNotes: async () => [],
     getCitations: async () => [],
     getContacts: async () => [],
-    getSubmitters: async () => [],
-    getSubmitterLinks: async () => [],
     getMediaFor: async () => [],
     getAllMedia: async () => [],
     getTasksFor: async () => [],
@@ -38,7 +36,6 @@ describe('AttachmentsPanel target policy', () => {
     expect(sectionVisible(nls.t('features.tree.notes.title'))).toBe(true);
     expect(sectionVisible(nls.t('features.tree.sources.citationsTitle'))).toBe(false);
     expect(sectionVisible(nls.t('features.tree.contacts.title'))).toBe(false);
-    expect(sectionVisible(nls.t('features.tree.contributors.title'))).toBe(false);
     expect(sectionVisible(nls.t('features.tasks.title'))).toBe(false);
   });
 
@@ -48,7 +45,6 @@ describe('AttachmentsPanel target policy', () => {
     expect(sectionVisible(nls.t('features.tree.sources.citationsTitle'))).toBe(false);
     expect(sectionVisible(nls.t('features.tree.notes.title'))).toBe(false);
     expect(sectionVisible(nls.t('features.tree.contacts.title'))).toBe(false);
-    expect(sectionVisible(nls.t('features.tree.contributors.title'))).toBe(false);
     expect(sectionVisible(nls.t('features.tasks.title'))).toBe(false);
   });
 
@@ -68,10 +64,9 @@ describe('AttachmentsPanel target policy', () => {
     expect(sectionVisible(nls.t('features.tasks.title'))).toBe(false);
   });
 
-  it('hides tasks and contributors on a submitter', () => {
-    renderUi(panel('submitter'));
+  it('hides tasks on a citation', () => {
+    renderUi(panel('citation'));
 
-    expect(sectionVisible(nls.t('features.tree.contributors.title'))).toBe(false);
     expect(sectionVisible(nls.t('features.tasks.title'))).toBe(false);
   });
 
@@ -86,19 +81,6 @@ describe('AttachmentsPanel target policy', () => {
 
     expect(sectionVisible(nls.t('features.tree.citation.notes'))).toBe(true);
     expect(sectionVisible(nls.t('features.tree.notes.title'))).toBe(false);
-  });
-
-  it('shows contributors on persons and families only', () => {
-    const views = renderUi(
-      <div>
-        {(['person', 'family', 'source', 'citation', 'media'] as const).map((type) => (
-          <div key={type}>{panel(type)}</div>
-        ))}
-      </div>,
-    );
-
-    expect(screen.getAllByText(nls.t('features.tree.contributors.title'))).toHaveLength(2);
-    views.unmount();
   });
 });
 

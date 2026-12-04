@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { FamilyRecord, PersonRecord, SubmitterLink } from '@doru/core';
+import type { FamilyRecord, PersonRecord } from '@doru/core';
 import { useTreeSnapshot } from '../src/renderer/src/hooks/tree/useTreeSnapshot';
 
 const ada: PersonRecord = {
@@ -17,9 +17,6 @@ const grace: PersonRecord = {
   facts: [],
 };
 
-const submitterLinks: SubmitterLink[] = [
-  { id: 'rs1', submitterId: 'su1', targetType: 'person', targetId: 'p1', kind: 'contributor' },
-];
 type TreeData = { persons: PersonRecord[]; families: FamilyRecord[] };
 
 const originalDoru = window.doru;
@@ -52,8 +49,6 @@ function installDoru(all?: () => Promise<TreeData>) {
     listNotes: empty,
     getPlaces: empty,
     getRepositories: empty,
-    getSubmitters: empty,
-    getAllSubmitterLinks: async () => submitterLinks,
     listAddresses: empty,
     getTasks: empty,
     getAllAssociations: empty,
@@ -75,7 +70,6 @@ describe('useTreeSnapshot', () => {
     const { result } = renderHook(() => useTreeSnapshot('tree.doru'));
 
     await waitFor(() => expect(result.current.persons).toEqual([ada]));
-    expect(result.current.submitterLinks).toEqual(submitterLinks);
     expect(doru.loadCount()).toBe(1);
 
     await act(async () => result.current.refreshTree());
@@ -97,12 +91,10 @@ describe('useTreeSnapshot', () => {
     );
 
     await waitFor(() => expect(result.current.persons).toEqual([ada]));
-    expect(result.current.submitterLinks).toEqual(submitterLinks);
 
     rerender({ path: null });
     expect(result.current.persons).toEqual([]);
     expect(result.current.families).toEqual([]);
-    expect(result.current.submitterLinks).toEqual([]);
   });
 
   it('ignores an older reload that resolves after a newer one', async () => {

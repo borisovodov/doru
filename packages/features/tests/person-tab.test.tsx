@@ -29,13 +29,11 @@ function renderTab(
     getTasksFor: async () => [],
     getAllTasks: async () => [],
     getSources: async () => [],
-    getSubmitterLinks: async () => [],
     getAssociations: async () => [],
     getFacts: async () => [],
     getMedia: async () => [],
     getMediaFor: async () => [],
     getAllMedia: async () => [],
-    getSubmitters: async () => [],
   });
   const mediaApi = stubApi<MediaTargetApi>({
     getMediaFor: async () => [],

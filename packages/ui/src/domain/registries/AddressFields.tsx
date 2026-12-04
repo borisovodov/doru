@@ -13,7 +13,7 @@ import { moveItem } from '../reorder';
 import type { AddressDraft } from './address';
 import styles from './AddressFields.module.css';
 
-/** The address sub-form shared by the repository and submitter editors. */
+/** The address sub-form shared by the person, repository and fact editors. */
 export function AddressFields({
   address,
   onChange,

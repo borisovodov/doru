@@ -10,7 +10,6 @@ export {
   addNoteOp,
   addRepositoryOp,
   addSourceOp,
-  addSubmitterOp,
   attachCitationOp,
   attachCitationsOp,
   attachMediaLinksOp,
@@ -21,9 +20,6 @@ export {
   deleteNoteOp,
   deleteRepositoryOp,
   deleteSourceOp,
-  deleteSubmitterOp,
-  addSubmitterLinkOp,
-  deleteSubmitterLinkOp,
   detachCitationOp,
   detachMediaOp,
   updateMediaLinkOp,
@@ -33,7 +29,6 @@ export {
   updateNoteOp,
   updateRepositoryOp,
   updateSourceOp,
-  updateSubmitterOp,
 } from './attachments';
 export {
   addAliasOp,

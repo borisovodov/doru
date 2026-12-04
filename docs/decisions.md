@@ -152,17 +152,14 @@ those sets; there is no global runtime target list and no second UI list.
 | Note | Every target type except `media_link`. A note record is never a target. |
 | Citation | Every target type except `source`, `task`, `citation`, and `media_link`. |
 | Media link | Every target type except `citation`, `media`, and `media_link`; a task is a valid media target. |
-| Contact | `person`, `fact`, `repository`, `submitter`. |
-| Task link | Every target type except `citation`, `task`, `submitter`, and `media_link`; `source` is valid. |
-| Submitter link (`contributor`, ANCI/DESI) | `person`, `family`. GEDCOM has standard `SUBM` pointers only on individuals and families; `ANCI`/`DESI` research interests are also individual-only. |
+| Contact | `person`, `fact`, `repository`. |
+| Task link | Every target type except `citation`, `task`, and `media_link`; `source` is valid. |
 
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
 a task card keeps Notes and Media only, a citation card keeps Notes only
-(media and tasks attach to the source), a submitter card has no Tasks or
-Contributors section, a media link carries no attachments at all, and
-contributors are absent from task cards. Contributor and research-interest
-links are exposed only on person and family cards; vendor `_SUBM` links from
-other GEDCOM records are dropped on import and are not offered by the UI.
+(media and tasks attach to the source), and a media link carries no
+attachments at all. Vendor `_SUBM` links from GEDCOM records are dropped on
+import and are not offered by the UI.
 `TreeService` rejects every
 disallowed pair with one shared guard, so agents and IPC callers follow the
 same matrix as the UI.
@@ -204,21 +201,21 @@ fine-grained target does not.
 
 `PHON`, `EMAIL`, `FAX` and `WWW` are not universal record fields. GEDCOM
 5.5.x keeps them inside `ADDRESS_STRUCTURE`; 7.0 moves them to event details
-and to the `REPO` and `SUBM` records. A direct `INDI` contact is a vendor
+and to the `REPO` record. A direct `INDI` contact is a vendor
 extension, which Dóru keeps on a person. Dóru therefore accepts contact rows
-only for `person`, `fact`, `repository` and `submitter`; every other target has
+only for `person`, `fact` and `repository`; every other target has
 no import or export path, and a contact there would be dead data.
 
 An address is a postal container, not a contact owner. The parser canonicalizes
 5.5.x contacts into the address block, so the importer hoists them onto the
-owning person, fact, repository or submitter; the 5.5.1 serializer merges them
+owning person, fact or repository; the 5.5.1 serializer merges them
 back into the address block on export. This keeps one row per contact instead
 of duplicating it on both the address and its owner.
 
 The website kind is `www` (the GEDCOM tag); `url` survives only as a legacy
 alias and is normalized to `www` when edited. `skype` and `jabber` are accepted
-vendor handles: the parser and exporter support them on `submitter`; on other
-targets they are stored and shown but have no GEDCOM output path. The kind list
+vendor handles: on every supported target they are stored and shown but have
+no GEDCOM output path. The kind list
 is deliberately open, so unknown and future spellings survive a round trip.
 
 ## Privacy restrictions are out of scope
@@ -458,7 +455,7 @@ the fallback above.
 ## Record timestamps are aggregate-level
 
 Top-level record roots (`person`, `family`, `source`, `media`, `place`,
-`repository`, `submitter`, `address`, plus `note` and `task`) keep
+`repository`, `address`, plus `note` and `task`) keep
 Dóru-local epoch-millisecond `created_at`/`updated_at` instants. They are
 operational provenance, not genealogical dates. `created_at` is set once;
 `updated_at` changes only when the aggregate's own content changes. Most
@@ -468,7 +465,7 @@ of their own; `citation` and `media_link` are the addressable exceptions.
 Editing a person's names or facts moves the person's instant even when the
 fact is saved through its own operation. Family partner/child links, media
 files, place names/hierarchy and the source text belong to their roots. Adding
-a note, citation, media link, task link, contact or contributor does not move
+a note, citation, media link, task link, or contact does not move
 the host's instant, and neither does the reference cleanup performed when
 another record is deleted. A citation edit moves only the citation's instant;
 a media-link edit moves only that link's instant, not its siblings whose
@@ -523,11 +520,9 @@ Dóru models one media card as exactly one file. A GEDCOM `OBJE` with several
 `FILE` rows is split into one card per file on import; the record notes,
 citations and links are duplicated onto every card. A link-level `CROP`
 applies to the first image card of a split record; the other cards carry no
-crop.
-Media attached to a submitter (`SUBM.OBJE`) is imported and exported with
-GEDCOM 7.0; GEDCOM 5.5.1 has no such slot, so the link is dropped from 5.5.1
-output. The GDO submitter links on media (`_SUBM` under `OBJE`) are dropped
-by the current target policy. The imported xref is not stored; every card
+crop. Media attached to a GEDCOM submitter (`SUBM.OBJE`) and vendor submitter
+links on media (`_SUBM` under `OBJE`) are ignored together with the rest of
+the submitter metadata. The imported xref is not stored; every card
 receives a fresh export identifier. GEDZIP bytes and reachable local `FILE`
 paths are copied into the project's `media/` folder. Plain `http(s)`
 URLs are downloaded silently with protocol, size, timeout and private-address
@@ -562,6 +557,22 @@ exclusion is modeled separately. The GEDCOM parser still reads the link-level
 display fields (`CROP`, `_PRIM`, `_SCBK`, `_SSHOW`, `_THUM`, `_SEQ`, `_EXCL`,
 `_CAPT`) so `@doru/gedcom` stays faithful, but the tree keeps only `crop` and
 `primary`.
+
+## Submitters are not stored
+
+GEDCOM `SUBM` records, `HEAD.SUBM`, `INDI`/`FAM`.`SUBM`, `ANCI`/`DESI` and the
+obsolete `SUBN` submission record are parsed by `@doru/gedcom`, but the tree
+does not model them. The format package keeps full support for callers that
+need it; the Dóru importer ignores these structures and the exporter writes
+none of them. GEDCOM 7.0 makes `HEAD.SUBM` optional, so the output remains
+valid.
+
+The corpus showed that real exports almost always carry a single
+document-level submitter, most often an archive's boilerplate name and URL;
+per-record submitter links and `ANCI`/`DESI` research interests are
+essentially absent outside test files. A separate registry, editor and link
+table for that data was not justified. Submitter metadata is wire provenance,
+not a research entity, and is dropped rather than half-preserved.
 
 ## API stability before 1.0.0
 

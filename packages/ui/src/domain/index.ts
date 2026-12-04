@@ -11,7 +11,6 @@ export * from './registries';
 export * from './family';
 export * from './notes';
 export * from './attachments';
-export * from './contributors';
 export * from './date';
 export * from './place';
 export * from './media';

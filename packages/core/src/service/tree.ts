@@ -14,11 +14,9 @@ import type {
   PersonName,
   PersonRecord,
   PlaceRecord,
-  SubmitterLink,
   RecordTimestamps,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
   TargetRef,
   TaskRecord,
   TaskTargetLink,
@@ -52,8 +50,6 @@ import {
   addRelativeOp,
   addRepositoryOp,
   addSourceOp,
-  addSubmitterOp,
-  addSubmitterLinkOp,
   addTaskLinkOp,
   addTaskOp,
   attachCitationOp,
@@ -74,8 +70,6 @@ import {
   deletePlaceOp,
   deleteRepositoryOp,
   deleteSourceOp,
-  deleteSubmitterOp,
-  deleteSubmitterLinkOp,
   deleteTaskLinkOp,
   deleteTaskOp,
   detachCitationOp,
@@ -90,7 +84,6 @@ import {
   updatePlaceOp,
   updateRepositoryOp,
   updateSourceOp,
-  updateSubmitterOp,
   updateTaskOp,
   type FactOwnerStamp,
   type FamilyLinkAttachments,
@@ -1218,7 +1211,7 @@ export class TreeService {
     return this.apply(updateContactOp(before, after));
   }
 
-  // --- registries: repositories, submitters, addresses, fact types, header ------
+  // --- registries: repositories, addresses, fact types, header -----------------
 
   listRepositories(): RepositoryRecord[] {
     return this.repo.listRepositories();
@@ -1226,10 +1219,6 @@ export class TreeService {
 
   addRepository(repository: RepositoryRecord): UndoRedoState {
     return this.apply(addRepositoryOp(stampNewRecord(repository, Date.now())));
-  }
-
-  listSubmitters(): SubmitterRecord[] {
-    return this.repo.listSubmitters();
   }
 
   updateRepository(before: RepositoryRecord, after: RepositoryRecord): UndoRedoState {
@@ -1259,84 +1248,6 @@ export class TreeService {
         deleteRepositoryOp(current, attachments, consumers),
         ...this.addressDeletionOps([current.addressId]),
       ]);
-    });
-  }
-
-  addSubmitter(submitter: SubmitterRecord): UndoRedoState {
-    return this.apply(addSubmitterOp(stampNewRecord(submitter, Date.now())));
-  }
-
-  updateSubmitter(before: SubmitterRecord, after: SubmitterRecord): UndoRedoState {
-    return this.applyAfterCommit(() => {
-      const current = this.repo.getSubmitter(before.id) ?? before;
-      if (sameRecordContent(current, after)) {
-        return undefined;
-      }
-      return composeOps([
-        updateSubmitterOp(current, stampRecordEdit(current, after, Date.now())),
-        ...this.addressDeletionOps(current.addressId === after.addressId ? [] : [current.addressId]),
-      ]);
-    });
-  }
-
-  deleteSubmitter(submitter: SubmitterRecord): UndoRedoState {
-    return this.applyAfterCommit(() => {
-      const current = this.repo.getSubmitter(submitter.id);
-      if (current === undefined) {
-        return undefined;
-      }
-      const attachments = this.repo.listAttachmentsFor('submitter', current.id);
-      const consumers = { submitterLinks: this.repo.listSubmitterLinksForSubmitter(current.id) };
-      return composeOps([
-        deleteSubmitterOp(current, attachments, consumers),
-        ...this.addressDeletionOps([current.addressId]),
-      ]);
-    });
-  }
-
-  /** The submitters linked as contributors of a record (GEDCOM SUBM on INDI/FAM). */
-  listSubmitterLinksFor(targetType: string, targetId: string): SubmitterLink[] {
-    return this.repo.listSubmitterLinksFor(targetType, targetId);
-  }
-
-  /** Every submitter link in the tree, for the global registries. */
-  listAllSubmitterLinks(): SubmitterLink[] {
-    return this.repo.listAllSubmitterLinks();
-  }
-
-  addSubmitterLink(
-    submitterId: string,
-    targetType: string,
-    targetId: string,
-    kind: SubmitterLink['kind'] = 'contributor',
-  ): UndoRedoState {
-    assertTargetAllowed('submitterLink', targetType);
-    if (kind !== 'contributor' && targetType !== 'person') {
-      throw new Error(`A submitterLink cannot target a ${targetType} for ${kind}.`);
-    }
-    return this.apply(addSubmitterLinkOp(submitterId, targetType, targetId, kind));
-  }
-
-  deleteSubmitterLink(
-    id: string,
-    _submitterId: string,
-    _targetType: string,
-    _targetId: string,
-    _kind: SubmitterLink['kind'] = 'contributor',
-  ): UndoRedoState {
-    return this.applyAfterCommit(() => {
-      // The caller may omit the kind; the inverse must preserve the stored one.
-      const current = this.repo.getSubmitterLink(id);
-      if (current === undefined) {
-        return undefined;
-      }
-      return deleteSubmitterLinkOp(
-        current.id,
-        current.submitterId,
-        current.targetType,
-        current.targetId,
-        current.kind ?? 'contributor',
-      );
     });
   }
 
@@ -1377,7 +1288,6 @@ export class TreeService {
       }));
       const consumers = {
         repositories: this.repo.listRepositories().filter((entry) => entry.addressId === current.id),
-        submitters: this.repo.listSubmitters().filter((entry) => entry.addressId === current.id),
         factIds: this.repo.listFactIdsForAddress(current.id),
         personIds: this.repo.listPersonIdsForAddress(current.id),
       };
@@ -1528,7 +1438,6 @@ export class TreeService {
       }));
       const consumers = {
         repositories: this.repo.listRepositories().filter((entry) => entry.addressId === address.id),
-        submitters: this.repo.listSubmitters().filter((entry) => entry.addressId === address.id),
         factIds: this.repo.listFactIdsForAddress(address.id),
         personIds: this.repo.listPersonIdsForAddress(address.id),
       };

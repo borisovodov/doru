@@ -1,13 +1,5 @@
 import type { ReactNode } from 'react';
-import type {
-  FamilyRecord,
-  PersonRecord,
-  PlaceRecord,
-  RepositoryRecord,
-  SourceRecord,
-  SubmitterRecord,
-  TaskRecord,
-} from '@doru/core';
+import type { FamilyRecord, PersonRecord, PlaceRecord, RepositoryRecord, SourceRecord, TaskRecord } from '@doru/core';
 import type { MediaWithPath } from '@doru/ui/domain';
 import type { TabInfo } from '@doru/workbench';
 import type { useAiSettings } from '../hooks/useAiSettings';
@@ -26,7 +18,6 @@ export const ENTITY_TAB_PREFIX = {
   source: 'source:',
   place: 'place:',
   repository: 'repository:',
-  submitter: 'submitter:',
   task: 'task:',
   media: 'media:',
 } as const;
@@ -39,7 +30,7 @@ export type EntityOpeners = { [K in EntityTabKind]: (entityId: string) => void }
 export type NewTabOpeners = { [K in NewEntityTabKind]: () => void };
 export type StaticOpeners = { [K in StaticTabKind]: () => void };
 
-export type NewEntityTabKind = 'person' | 'source' | 'place' | 'repository' | 'submitter' | 'task';
+export type NewEntityTabKind = 'person' | 'source' | 'place' | 'repository' | 'task';
 
 export interface OpenTab {
   id: string;
@@ -72,7 +63,6 @@ export interface TabLabelContext {
   sources: SourceRecord[];
   places: PlaceRecord[];
   repositories: RepositoryRecord[];
-  submitters: SubmitterRecord[];
   tasks: TaskRecord[];
   media: MediaWithPath[];
 }

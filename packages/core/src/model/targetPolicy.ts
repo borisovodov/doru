@@ -26,7 +26,6 @@ export const NOTE_TARGET_TYPES = [
   'place_name',
   'place_hierarchy',
   'repository',
-  'submitter',
   'address',
   'address_line',
   'association',
@@ -48,7 +47,6 @@ export const CITATION_TARGET_TYPES = [
   'place_name',
   'place_hierarchy',
   'repository',
-  'submitter',
   'address',
   'address_line',
   'association',
@@ -72,7 +70,6 @@ export const MEDIA_LINK_TARGET_TYPES = [
   'place_name',
   'place_hierarchy',
   'repository',
-  'submitter',
   'address',
   'address_line',
   'association',
@@ -81,13 +78,13 @@ export const MEDIA_LINK_TARGET_TYPES = [
 
 /**
  * Targets that can own contact details. GEDCOM keeps PHON, EMAIL, FAX and WWW
- * inside addresses (5.5.x), on event details and on the REPO and SUBM records
- * (7.0); direct INDI contacts are a vendor extension Dóru keeps on a person.
+ * inside addresses (5.5.x) and on event details and the REPO record (7.0);
+ * direct INDI contacts are a vendor extension Dóru keeps on a person.
  * An address is not a target: its 5.5.x contacts are hoisted to the owning
- * person, fact, repository or submitter on import and merged back into the
- * address block when a 5.5.1 file is exported.
+ * person, fact or repository on import and merged back into the address block
+ * when a 5.5.1 file is exported.
  */
-export const CONTACT_TARGET_TYPES = ['person', 'fact', 'repository', 'submitter'] as const;
+export const CONTACT_TARGET_TYPES = ['person', 'fact', 'repository'] as const;
 
 /** Targets a task link may point at. Tasks attach to a source, not to one citation. */
 export const TASK_LINK_TARGET_TYPES = [
@@ -110,14 +107,6 @@ export const TASK_LINK_TARGET_TYPES = [
   'association',
 ] as const;
 
-/**
- * Targets a contributor or research-interest link may point at. GEDCOM has
- * standard SUBM pointers only on individuals and families (plus ANCI/DESI on
- * individuals); the UI deliberately does not expose vendor `_SUBM` links on
- * other record types.
- */
-export const SUBMITTER_LINK_TARGET_TYPES = ['person', 'family'] as const;
-
 /** Every polymorphic attachment family, keyed by its link kind. */
 export const ATTACHMENT_TARGET_TYPES = {
   note: NOTE_TARGET_TYPES,
@@ -125,7 +114,6 @@ export const ATTACHMENT_TARGET_TYPES = {
   mediaLink: MEDIA_LINK_TARGET_TYPES,
   contact: CONTACT_TARGET_TYPES,
   taskLink: TASK_LINK_TARGET_TYPES,
-  submitterLink: SUBMITTER_LINK_TARGET_TYPES,
 } as const;
 
 /** The polymorphic attachment families. */

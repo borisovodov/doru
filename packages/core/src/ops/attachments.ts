@@ -6,19 +6,10 @@ import type {
   MediaLinkRecord,
   NoteRecord,
   RepositoryRecord,
-  SubmitterLink,
   SourceRecord,
-  SubmitterRecord,
 } from '../model/types';
 import { emptyAttachments } from '../model/types';
-import {
-  attachmentTargetExists,
-  attachmentsMatch,
-  restoreCitation,
-  restoreSubmitterLink,
-  restoreSource,
-  sameRecord,
-} from './restore';
+import { attachmentTargetExists, attachmentsMatch, restoreCitation, restoreSource, sameRecord } from './restore';
 import type { MutationContext, NestedAttachments, Op } from './op';
 
 function op(
@@ -488,7 +479,7 @@ export function updateContactOp(before: ContactRecord, after: ContactRecord): Op
   };
 }
 
-// --- registries: repositories, submitters, addresses, fact types, header -------
+// --- registries: repositories, addresses, fact types, header -----------------
 
 export function addRepositoryOp(repository: RepositoryRecord): Op {
   return {
@@ -560,117 +551,6 @@ export function deleteRepositoryOp(
   };
 }
 
-export function addSubmitterOp(submitter: SubmitterRecord): Op {
-  return {
-    ...op(
-      crypto.randomUUID(),
-      'submitter.add',
-      (ctx) => ctx.repo.insertSubmitter(submitter),
-      (ctx) => ctx.repo.deleteSubmitter(submitter.id),
-    ),
-    change: { targetType: 'submitter', targetId: submitter.id, kind: 'created' },
-  };
-}
-
-export function updateSubmitterOp(before: SubmitterRecord, after: SubmitterRecord): Op {
-  return {
-    ...op(
-      crypto.randomUUID(),
-      'submitter.update',
-      (ctx) => ctx.repo.updateSubmitter(after),
-      (ctx) => ctx.repo.updateSubmitter(before),
-    ),
-    change: { targetType: 'submitter', targetId: before.id, kind: 'changed' },
-  };
-}
-
-/** Record links that the submitter FK cascade removes. */
-export interface SubmitterConsumers {
-  submitterLinks?: SubmitterLink[];
-}
-
-export function deleteSubmitterOp(
-  submitter: SubmitterRecord,
-  attachments: AttachmentsSnapshot,
-  consumers: SubmitterConsumers = {},
-): Op {
-  let baselineSubmitterLinks = consumers.submitterLinks ?? [];
-  let attachmentBaseline = attachments;
-  return {
-    ...op(
-      crypto.randomUUID(),
-      'submitter.delete',
-      (ctx) => ctx.repo.deleteSubmitter(submitter.id),
-      (ctx) => {
-        ctx.repo.insertSubmitter(submitter);
-        ctx.repo.restoreAttachments(attachments);
-        for (const link of consumers.submitterLinks ?? []) {
-          // restoreAttachments may already have restored the same link when
-          // it belongs to a media link's attachment snapshot.
-          if (
-            !ctx.repo.listSubmitterLinksFor(link.targetType, link.targetId).some((existing) => existing.id === link.id)
-          ) {
-            restoreSubmitterLink(ctx, link);
-          }
-        }
-        baselineSubmitterLinks = ctx.repo.listSubmitterLinksForSubmitter(submitter.id);
-        attachmentBaseline = ctx.repo.listAttachmentsFor('submitter', submitter.id);
-      },
-    ),
-    change: { targetType: 'submitter', targetId: submitter.id, kind: 'changed' },
-    snapshots: [attachments],
-    redoSafe(ctx) {
-      const current = ctx.repo.getSubmitter(submitter.id);
-      if (current === undefined || !sameRecord(current, submitter)) {
-        return false;
-      }
-      if (!attachmentsMatch(ctx, 'submitter', submitter.id, attachmentBaseline)) {
-        return false;
-      }
-      const captured = baselineSubmitterLinks.map((link) => JSON.stringify(link)).sort();
-      const live = ctx.repo
-        .listSubmitterLinksForSubmitter(submitter.id)
-        .map((link) => JSON.stringify(link))
-        .sort();
-      return JSON.stringify(captured) === JSON.stringify(live);
-    },
-  };
-}
-
-/** Links a submitter as the contributor of a record (GEDCOM SUBM on INDI/FAM). */
-export function addSubmitterLinkOp(
-  submitterId: string,
-  targetType: string,
-  targetId: string,
-  kind: SubmitterLink['kind'] = 'contributor',
-): Op {
-  const id = crypto.randomUUID();
-  const created = op(
-    id,
-    'submitter_link.add',
-    (ctx) => ctx.repo.insertSubmitterLink(id, submitterId, targetType, targetId, kind),
-    (ctx) => ctx.repo.deleteSubmitterLink(id),
-    { targetType, targetId, kind: 'changed' },
-  );
-  return { ...created, dependsOn: [targetId] };
-}
-
-export function deleteSubmitterLinkOp(
-  id: string,
-  submitterId: string,
-  targetType: string,
-  targetId: string,
-  kind: SubmitterLink['kind'] = 'contributor',
-): Op {
-  return op(
-    crypto.randomUUID(),
-    'submitter_link.delete',
-    (ctx) => ctx.repo.deleteSubmitterLink(id),
-    (ctx) => restoreSubmitterLink(ctx, { id, submitterId, targetType, targetId, kind }),
-    { targetType, targetId, kind: 'changed' },
-  );
-}
-
 export function addAddressOp(address: AddressRecord): Op {
   return {
     ...op(
@@ -721,7 +601,6 @@ export function deleteAddressOp(
   attachments: AttachmentsSnapshot = emptyAttachments(),
   consumers: {
     repositories?: RepositoryRecord[];
-    submitters?: SubmitterRecord[];
     factIds?: string[];
     personIds?: string[];
   } = {},
@@ -729,7 +608,6 @@ export function deleteAddressOp(
 ): Op {
   let baselineConsumers = {
     repositories: consumers.repositories ?? [],
-    submitters: consumers.submitters ?? [],
     factIds: consumers.factIds ?? [],
     personIds: consumers.personIds ?? [],
   };
@@ -738,7 +616,6 @@ export function deleteAddressOp(
   const snapshotBaselines = (ctx: MutationContext): void => {
     baselineConsumers = {
       repositories: ctx.repo.listRepositories().filter((entry) => entry.addressId === address.id),
-      submitters: ctx.repo.listSubmitters().filter((entry) => entry.addressId === address.id),
       factIds: ctx.repo.listFactIdsForAddress(address.id),
       personIds: ctx.repo.listPersonIdsForAddress(address.id),
     };
@@ -763,9 +640,6 @@ export function deleteAddressOp(
         }
         for (const repository of consumers.repositories ?? []) {
           ctx.repo.setRepositoryAddressId(repository.id, address.id);
-        }
-        for (const submitter of consumers.submitters ?? []) {
-          ctx.repo.setSubmitterAddressId(submitter.id, address.id);
         }
         for (const factId of consumers.factIds ?? []) {
           ctx.repo.setFactAddressId(factId, address.id);
@@ -795,7 +669,6 @@ export function deleteAddressOp(
         }
       }
       const repositories = new Set(baselineConsumers.repositories.map((entry) => entry.id));
-      const submitters = new Set(baselineConsumers.submitters.map((entry) => entry.id));
       const facts = new Set(baselineConsumers.factIds);
       const persons = new Set(baselineConsumers.personIds);
       const liveRepositories = ctx.repo
@@ -803,14 +676,8 @@ export function deleteAddressOp(
         .filter((entry) => entry.addressId === address.id)
         .map((entry) => entry.id)
         .sort();
-      const liveSubmitters = ctx.repo
-        .listSubmitters()
-        .filter((entry) => entry.addressId === address.id)
-        .map((entry) => entry.id)
-        .sort();
       return (
         JSON.stringify(liveRepositories) === JSON.stringify([...repositories].sort()) &&
-        JSON.stringify(liveSubmitters) === JSON.stringify([...submitters].sort()) &&
         JSON.stringify(ctx.repo.listFactIdsForAddress(address.id).sort()) === JSON.stringify([...facts].sort()) &&
         JSON.stringify(ctx.repo.listPersonIdsForAddress(address.id).sort()) === JSON.stringify([...persons].sort())
       );

@@ -196,26 +196,6 @@ export function restoreTask(ctx: MutationContext, task: TaskRecord): void {
   });
 }
 
-export function restoreSubmitterLink(
-  ctx: MutationContext,
-  link: {
-    id: string;
-    submitterId: string;
-    targetType: string;
-    targetId: string;
-    kind?: 'contributor' | 'ancestor_interest' | 'descendant_interest' | undefined;
-  },
-): boolean {
-  if (
-    ctx.repo.getSubmitter(link.submitterId) === undefined ||
-    !attachmentTargetExists(ctx, link.targetType, link.targetId)
-  ) {
-    return false;
-  }
-  ctx.repo.insertSubmitterLink(link.id, link.submitterId, link.targetType, link.targetId, link.kind);
-  return true;
-}
-
 /** True when the target carries exactly the attachments captured before its delete. */
 export function attachmentsMatch(
   ctx: MutationContext,
@@ -234,7 +214,6 @@ export function attachmentsMatch(
       .sort(),
     contacts: snapshot.contacts.map((entry) => JSON.stringify(entry)).sort(),
     taskLinks: snapshot.taskLinks.map((entry) => JSON.stringify(entry)).sort(),
-    submitterLinks: snapshot.submitterLinks.map((entry) => JSON.stringify(entry)).sort(),
   });
   const flatten = (snapshot: AttachmentsSnapshot, rootKey: string): string => {
     const records = new Map<string, string>();
@@ -311,8 +290,6 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
       return ctx.repo.getSource(targetId) !== undefined;
     case 'repository':
       return ctx.repo.getRepository(targetId) !== undefined;
-    case 'submitter':
-      return ctx.repo.getSubmitter(targetId) !== undefined;
     case 'address':
       return ctx.repo.getAddress(targetId) !== undefined;
     case 'citation':

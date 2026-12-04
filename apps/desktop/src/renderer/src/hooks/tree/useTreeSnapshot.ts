@@ -8,10 +8,8 @@ import type {
   NoteRecord,
   PersonRecord,
   PlaceRecord,
-  SubmitterLink,
   RepositoryRecord,
   SourceRecord,
-  SubmitterRecord,
   TaskRecord,
 } from '@doru/core';
 import type { MediaWithPath } from '@doru/ui/domain';
@@ -26,8 +24,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
-  const [submitters, setSubmitters] = useState<SubmitterRecord[]>([]);
-  const [submitterLinks, setSubmitterLinks] = useState<SubmitterLink[]>([]);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [associations, setAssociations] = useState<AssociationRecord[]>([]);
@@ -49,8 +45,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       allNotes,
       allPlaces,
       allRepositories,
-      allSubmitters,
-      allSubmitterLinks,
       allAddresses,
       allTasks,
       allAssociations,
@@ -63,8 +57,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       window.doru.listNotes(path),
       window.doru.getPlaces(path),
       window.doru.getRepositories(path),
-      window.doru.getSubmitters(path),
-      window.doru.getAllSubmitterLinks(path),
       window.doru.listAddresses(path),
       window.doru.getTasks(path),
       window.doru.getAllAssociations(path),
@@ -82,8 +74,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     setNotes(allNotes);
     setPlaces(allPlaces);
     setRepositories(allRepositories);
-    setSubmitters(allSubmitters);
-    setSubmitterLinks(allSubmitterLinks);
     setAddresses(allAddresses);
     setTasks(allTasks);
     setAssociations(allAssociations);
@@ -102,8 +92,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       setNotes([]);
       setPlaces([]);
       setRepositories([]);
-      setSubmitters([]);
-      setSubmitterLinks([]);
       setAddresses([]);
       setTasks([]);
       setAssociations([]);
@@ -140,8 +128,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     notes,
     places,
     repositories,
-    submitters,
-    submitterLinks,
     addresses,
     tasks,
     associations,
