@@ -305,11 +305,9 @@ export function FactEditor({
           set({ place: value, placeId, placeIdTouched: placeIdSelected })
         }
       />
-      {linkedAddress !== undefined && (
-        <Field label={nls.t('features.tree.fact.addressLink')}>
-          <p className="fact-address-summary">{formatAddress(linkedAddress)}</p>
-        </Field>
-      )}
+      <Field label={nls.t('features.tree.fact.addressLink')}>
+        <p className="fact-address-summary">{linkedAddress !== undefined ? formatAddress(linkedAddress) : null}</p>
+      </Field>
       {(onAddAddress !== undefined || (linkedAddress !== undefined && onUpdateAddress !== undefined)) && (
         <div className="fact-editor-row">
           {onAddAddress !== undefined && (

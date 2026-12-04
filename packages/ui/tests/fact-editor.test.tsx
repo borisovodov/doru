@@ -58,7 +58,8 @@ describe('FactEditor', () => {
       />,
     );
 
-    expect(document.querySelector('.fact-address-summary')).toBeNull();
+    expect(document.querySelector('.fact-address-summary')?.textContent).toBe('');
+    expect(screen.getByText(nls.t('features.tree.fact.addressLink'))).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.address.newAddress') }));
     expect(screen.getByLabelText(nls.t('features.tree.address.title')).tagName).toBe('TEXTAREA');
   });
