@@ -5,14 +5,20 @@ import type { useAttachmentMethods } from './useAttachmentMethods';
 
 /**
  * A committed write must not look failed when the subsequent tree reload is
- * transiently unavailable. Retry once, then leave the next refresh to catch
- * up; the op is already in the undo stack.
+ * transiently unavailable. Retry a few times with a short backoff; the op is
+ * already in the undo stack and any later refresh can still catch up.
  */
 async function refreshAfterWrite(refreshTree: RefreshTree): Promise<void> {
-  try {
-    await refreshTree();
-  } catch {
-    await refreshTree().catch(() => undefined);
+  for (const delay of [0, 200, 800]) {
+    if (delay > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+    try {
+      await refreshTree();
+      return;
+    } catch {
+      // Try the next delay.
+    }
   }
 }
 
