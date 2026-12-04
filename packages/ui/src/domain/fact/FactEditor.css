@@ -17,6 +17,13 @@
   gap: var(--doru-space-2);
 }
 
+.fact-editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--doru-space-4);
+}
+
 .fact-kind-row {
   display: flex;
   align-items: flex-end;
@@ -46,8 +53,8 @@
 
 .fact-subsection h4 {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--doru-font-size-sm);
+  font-weight: 400;
   color: var(--doru-fg-muted);
 }
 

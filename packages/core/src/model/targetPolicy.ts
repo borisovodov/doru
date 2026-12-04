@@ -27,11 +27,14 @@ export const NOTE_TARGET_TYPES = [
   'place_hierarchy',
   'repository',
   'address',
-  'address_line',
   'task',
 ] as const;
 
-/** Targets a source citation may point at. A source, task and a citation are not assertions about themselves. */
+/**
+ * Targets a source citation may point at. A source, task and citation are not
+ * assertions about themselves; a repository is not an assertion either and is
+ * reached from a source through `SOURCE_REPOSITORY_CITATION` (`SOUR.REPO`).
+ */
 export const CITATION_TARGET_TYPES = [
   'person',
   'family',
@@ -45,14 +48,13 @@ export const CITATION_TARGET_TYPES = [
   'place',
   'place_name',
   'place_hierarchy',
-  'repository',
   'address',
-  'address_line',
 ] as const;
 
 /**
  * Targets a media link may point at. A media card is not attached to another
- * media card, and media attaches to a source rather than to one citation.
+ * media card, media attaches to a source rather than to one citation, and a
+ * repository holds sources, not media.
  */
 export const MEDIA_LINK_TARGET_TYPES = [
   'person',
@@ -67,9 +69,7 @@ export const MEDIA_LINK_TARGET_TYPES = [
   'place',
   'place_name',
   'place_hierarchy',
-  'repository',
   'address',
-  'address_line',
   'task',
 ] as const;
 
@@ -83,7 +83,7 @@ export const MEDIA_LINK_TARGET_TYPES = [
  */
 export const CONTACT_TARGET_TYPES = ['person', 'fact', 'repository'] as const;
 
-/** Targets a task link may point at. Tasks attach to a source, not to one citation. */
+/** Targets a task link may point at. Tasks attach to a source, not to one citation or repository. */
 export const TASK_LINK_TARGET_TYPES = [
   'person',
   'family',
@@ -98,9 +98,7 @@ export const TASK_LINK_TARGET_TYPES = [
   'place',
   'place_name',
   'place_hierarchy',
-  'repository',
   'address',
-  'address_line',
 ] as const;
 
 /** Every polymorphic attachment family, keyed by its link kind. */

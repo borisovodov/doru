@@ -167,7 +167,7 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(citations).toHaveLength(1);
       expect(citations[0]?.source.title).toBe('Parish register 1897');
       const records = repo.listCitationRecordsFor('fact', birth.id);
-      expect(records[0]).toEqual(expect.objectContaining({ page: 'p. 12', quality: '2' }));
+      expect(records[0]).toEqual(expect.objectContaining({ page: 'p. 12', quality: 2 }));
       expect(records[0]).not.toHaveProperty('event');
       expect(records[0]).not.toHaveProperty('role');
 

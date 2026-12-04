@@ -56,11 +56,13 @@ in its README; that guarantee does not extend to the tree database.
   pointers, and export generates fresh `@…@` identifiers for every record.
 - `position` preserves user-visible order in names, name parts, family
   partners/children, marriage statuses, family witnesses, place names,
-  event-family links, additional places, participants, and address lines.
+  event-family links, additional places, and participants.
 - Boolean-like columns are `INTEGER` with `0`/`1`; flags are stored in
   lowercase where they have a textual form.
-- Enum-like columns have no `CHECK` constraint. The only structural check is
-  the "exactly one owner" check on `fact`.
+- Tag-like enum columns have no `CHECK` constraint. The only structural check
+  is the "exactly one owner" check on `fact`. Citation quality is the one
+  ordered enum stored as `INTEGER`: it is a closed 0–3 scale, and non-standard
+  values are dropped on import.
 - `target_type` values come from the per-family sets in
   `packages/core/src/model/targetPolicy.ts`. Date slots are plain `*_date_id`
   columns on the owner table; the role is the column name.
@@ -77,7 +79,7 @@ two addressable exceptions.
 `created_at` is the first write of the row: the application clock for a record
 created in Dóru, the import instant for an unparseable GEDCOM stamp. `updated_at`
 is the last edit of the aggregate's own content. Editing names, facts,
-partner/child links, files, place names or address lines moves the root's
+partner/child links, files or place names moves the root's
 instant; adding or removing notes, citations, media links, task links,
 or contacts does not. Deleting a place, address or repository
 and detaching dangling references does not move the consumer's instant
@@ -103,8 +105,8 @@ does not synthesize `CHAN` or `CREA`.
 
 ## Persons, names, and aliases
 
-A person row is intentionally thin: names, facts, addresses, and aliases are
-separate rows. A person may have several names; each name
+A person row is intentionally thin: names, facts, and aliases are separate
+rows. A person may have several names; each name
 may have several ordered parts and any number of nested translation,
 phonetic, or romanized variants.
 
@@ -115,13 +117,11 @@ erDiagram
     person_name |o--o{ person_name : "variant of"
     person ||--o{ person_alias : "person_id"
     person ||--o{ person_alias : "alias_id"
-    person }o--o| address : "address_id"
 
     person {
         TEXT id PK
         TEXT sex "M, F, X, U"
         TEXT death_status "alive or dead"
-        TEXT address_id FK "nullable, SET NULL"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
     }
@@ -630,7 +630,9 @@ file).
 A citation is a source cited at a specific target. It always belongs to one
 source; the target is polymorphic. A citation stores one optional source-extract
 text inline (GEDCOM `DATA.TEXT`; additional texts, MIME and language are
-dropped) and its own creation/edit instants. It has no owned child rows.
+dropped), a `QUAY` assessment and its own creation/edit instants. Quality is
+stored as `INTEGER` 0–3; the non-standard GEDBAS level 4 and `_`-prefixed
+extension values are dropped on import. It has no owned child rows.
 
 The table is the simplified citation core. Standard GEDCOM 7 fields `DATA.DATE`,
 `SOUR-EVEN` (`EVEN`/`PHRASE`/`ROLE`) and citation-level `MULTIMEDIA_LINK` are
@@ -650,7 +652,7 @@ erDiagram
         TEXT target_id "NOT NULL, UUID"
         TEXT page
         TEXT text "GEDCOM DATA.TEXT; one text only"
-        TEXT quality
+        INTEGER quality "GEDCOM QUAY 0–3; NULL = unset"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
     }
@@ -747,32 +749,28 @@ erDiagram
 
 ## Addresses
 
-The app treats an address as private to its owner: `person` and `repository`
-rows each carry one optional `address_id`, and a fact can own an address too.
-The address row is created and deleted together with that owner; it is never
-shared through the UI. Address lines are separate ordered rows.
+The app treats an address as private to its owner: `repository` rows carry
+one optional `address_id`, and a fact can own an address too. The address row
+is created and deleted together with that owner; it is never shared through
+the UI. A person has no address column: the standard carrier is a `RESI` fact,
+and a vendor direct `INDI.ADDR` is imported as a synthetic `RESI` fact. An
+address is one multiline `ADDR` payload text plus the optional
+`CITY`/`STAE`/`POST`/`CTRY` pieces; the deprecated `ADR1`–`ADR3` line copies
+are not stored.
 
 ```mermaid
 erDiagram
-    address ||--o{ address_line : "lines"
-    person }o--o| address : "address_id"
     repository }o--o| address : "address_id"
 
     address {
         TEXT id PK
+        TEXT address "ADDR payload, newline-separated"
         TEXT city
         TEXT state
         TEXT postal_code
         TEXT country
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
-    }
-
-    address_line {
-        TEXT id PK
-        TEXT address_id FK
-        INTEGER position "NOT NULL"
-        TEXT value "NOT NULL"
     }
 
     person {
@@ -839,17 +837,17 @@ otherwise unparseable values are not used as task dates. Without a usable
 creation date, `created_at` is the import instant; a usable `CHAN` sets
 `updated_at` but never moves it before `created_at`.
 
-The GEDCOM `TODO` `REPO` slot is parsed by `@doru/gedcom` and imported as a
-repository target (`task_link`), not as a direct column. The `_CAT`, `_LOCL`,
-`_TTIL`, `TYPE`, and `DATA` slots are still parsed but deliberately ignored on
-import and not written on export. Dóru stores no direct task-to-repository
-column, task category, task locality, task title, task type, or task-result
-text.
+The GEDCOM `TODO` `REPO` slot is parsed by `@doru/gedcom` but ignored on
+import: repository is not a task target. A task whose only `_TODO.REPO` link
+is dropped this way becomes free-standing and therefore exports as a top-level
+`_TODO` record without a repository pointer. The `_CAT`, `_LOCL`, `_TTIL`,
+`TYPE`, and `DATA` slots are also parsed but deliberately ignored on import and
+not written on export. Dóru stores no task-to-repository link, task category,
+task locality, task title, task type, or task-result text.
 
-`REPO` is not written on export. Because a repository has no GEDCOM slot for an
-embedded `_TODO` structure, a task whose only target is a repository is dropped
-from the exported file; tasks linked to a person or family are still written
-under those records. Task statuses use the canonical `open`, `waiting`,
+`REPO` is not written on export. Tasks linked to a person or family are still
+written under those records; tasks whose targets have no GEDCOM embedding slot
+(source, place, …) are omitted. Task statuses use the canonical `open`, `waiting`,
 `in-progress`, and `closed` values. GEDCOM spellings are normalized on import
 (`Open` → open, `Completed` → closed,
 `INPROGRESS`/`InProgress` → in-progress); empty, missing, and unknown statuses
@@ -869,11 +867,11 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, address, address_line, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, repository, address, address_line |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, repository, address, address_line, task |
+| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, address, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, address |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, address, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, repository, address, address_line |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, address |
 
 `name` refers to the `person_name` table. `family_witness` is deliberately
 absent from every set: it is free text without stable identity. A note record
@@ -882,30 +880,39 @@ point at a note.
 
 `task_link` stores one task's links to any number of targets. A task may point
 at a source (for example, "check this source"), the records the work concerns,
-and media, but not at another `task`, a `citation`, or a `media_link`. Tasks
-attach to the source, not to a specific citation. Task-to-task chains duplicate
-the research log, and a task is not a citation of a link row. Notes and media
-may still target a task, but citations may not. A task without a person or
-family target has no GEDCOM embedding slot and is dropped on export.
+and media, but not at another `task`, a `citation`, a `media_link`, or a
+`repository`. Tasks attach to the source, not to a specific citation.
+Task-to-task chains duplicate the research log, and a task is not a citation of
+a link row. Notes and media may still target a task, but citations may not. A
+free-standing task exports as a top-level `_TODO` record; a task whose only
+targets are source, place, or another structure without a GEDCOM embedding
+slot is dropped on export.
 
 A `citation` never targets a task: a source is evidence for a genealogical
 assertion, while a task is a work item that asserts nothing. A citation also
-never targets another source, citation, or media link: a source is a record,
-not an assertion, and citing it from another source would only duplicate the
-original citation. The task tab therefore has no sources section, and
-`TreeService` rejects a citation whose target type is `source`, `task`,
-`citation`, or `media_link`.
+never targets another source, citation, media link, or repository: a source
+and a repository are records, not assertions, and citing either from another
+source would only duplicate the original citation. The task tab therefore has
+no sources section, and `TreeService` rejects a citation whose target type is
+`source`, `task`, `citation`, `media_link`, or `repository`.
 
 A citation is itself a target only for notes. Media and tasks attach to its
 source: the citation editor shows the Notes section, while the source card owns
 the media and task sections.
 
+A repository is a target only for notes and contacts, matching the GEDCOM 7
+`REPO` record. Sources point at it through `source.repository_id` (GEDCOM
+`SOUR.REPO`); the repository card keeps Notes, Contacts, its address, and the
+related-sources picker, but has no citation, media, or task sections.
+
 A `contact` row exists only on a target GEDCOM can carry contact details for:
 `person`, `fact`, or `repository`. Event details and the `REPO` record carry
 `PHON`/`EMAIL`/`FAX`/`WWW` in 7.0; 5.5.x keeps them inside the address block,
 so the importer hoists those rows onto the address owner and the 5.5.1
-serializer merges them back into the address. Direct `INDI` contact spellings
-are a vendor extension Dóru keeps on a person. `kind` stays open (`email`,
+serializer merges them back into the owner's address when one exists. A person
+has no address row, so direct person contacts are written as the existing
+vendor direct tags on 5.5.1 export. Direct `INDI` contact spellings are a
+vendor extension Dóru keeps on a person. `kind` stays open (`email`,
 `phone`, `fax`, `www`, `skype`, `jabber`, an unknown value, or the legacy `url`
 alias for `www`), and the same kinds are offered on every supported target.
 `TreeService` rejects a contact on any other target; the table itself remains
@@ -934,13 +941,12 @@ Most child rows are removed with their parent:
 - `media` → media links.
 - `note` → none (a note is a leaf annotation).
 - Every target → its notes (notes are owned by one target).
-- `address` → address lines.
 - `task` → task links (the task itself survives a target deletion).
 - `fact` → ages, participants, flags, event-family links, additional places.
 
 References that are cleared instead of deleting the child use `SET NULL`:
 
-- `person.address_id`, `repository.address_id`
+- `repository.address_id`
 - `fact.place_id`, `fact.address_id`
 - `family_marriage_status.place_id`
 - `source.repository_id`
@@ -953,11 +959,11 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 49 regular indexes:
+The schema has 47 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `name_part`, `family_partner`, `family_child`, `fact_*`, `place_*`,
-  `source_*`, `citation_*`, `media_*`, `address_line`, and the rest.
+  `source_*`, `citation_*`, `media_*`, and the rest.
 - Ordered child lists use `(parent_id, position)`.
 - Polymorphic attachment tables use `(target_type, target_id)`.
 - Every date slot has its own index (`person_name.period_date_id`,
@@ -979,7 +985,7 @@ edited inside a parent card or through an attachment section.
 | `source:` | `source`, `citation` |
 | `place:` | `place`, `place_name`, `place_hierarchy`, `place_postal_code` |
 | `repository:` | `repository`, `address` |
-| `address:` | `address`, `address_line` |
+| `address:` | `address` |
 | `task:` | `task`, `task_link` |
 | `media:` | `media`, `media_link` |
 
@@ -1016,8 +1022,9 @@ When adding a table or column, keep the following checklist:
 6. If the new row can own dates, add its `*_date_id` columns (with
    `ON DELETE RESTRICT`), indexes, and repository delete cleanup.
 7. Add indexes for every foreign-key child column and for ordered lists.
-8. Keep enum-like columns as plain `TEXT`; do not add a `CHECK` that would
-   reject a future value.
+8. Keep tag-like enum columns as plain `TEXT`; do not add a `CHECK` that would
+   reject a future value. Citation quality is the one ordered `INTEGER` enum
+   (0–3), and it also has no `CHECK`.
 9. Add repository/op tests for create, delete, attachment snapshot, and undo.
 
 ## Known gaps

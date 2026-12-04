@@ -6,7 +6,7 @@ import { addressToDraft, emptyAddressDraft } from './address';
 
 const record: AddressRecord = {
   id: 'A1',
-  lines: [{ id: 'L1', value: '12 Archive Lane' }],
+  address: '12 Archive Lane\nBuilding 3',
   city: 'Moscow',
   postalCode: '101000',
   country: 'Russia',

@@ -15,7 +15,7 @@ describe('buildTargetPhotos', () => {
       {
         path: 'media/first.jpg',
         absolutePath: '/media/first.jpg',
-        links: [link('person', 'P1'), link('repository', 'R1')],
+        links: [link('person', 'P1'), link('source', 'S1')],
       },
       { path: 'media/main.jpg', absolutePath: '/media/main.jpg', links: [link('person', 'P1', true)] },
       { path: 'media/other.jpg', absolutePath: '/media/other.jpg', links: [link('person', 'P2')] },
@@ -23,7 +23,7 @@ describe('buildTargetPhotos', () => {
 
     expect(photosFor(photos, 'person').get('P1')).toBe('doru-media://local/?path=%2Fmedia%2Fmain.jpg');
     expect(photosFor(photos, 'person').get('P2')).toBe('doru-media://local/?path=%2Fmedia%2Fother.jpg');
-    expect(photosFor(photos, 'repository').get('R1')).toBe('doru-media://local/?path=%2Fmedia%2Ffirst.jpg');
+    expect(photosFor(photos, 'source').get('S1')).toBe('doru-media://local/?path=%2Fmedia%2Ffirst.jpg');
   });
 
   it('ignores external media and keeps target types separate', () => {

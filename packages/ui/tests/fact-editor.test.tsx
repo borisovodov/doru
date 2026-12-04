@@ -43,6 +43,27 @@ describe('FactEditor', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
+  it('shows only the add button when the fact has no address', () => {
+    renderUi(
+      <FactEditor
+        fact={makeFact()}
+        persons={[]}
+        families={[]}
+        places={[]}
+        addresses={[]}
+        onAddAddress={async (address) => address}
+        onSave={async () => {}}
+        onCancel={vi.fn()}
+        onDelete={async () => {}}
+      />,
+    );
+
+    expect(document.querySelector('.fact-address-summary')).toBeNull();
+    expect(screen.getByText(nls.t('features.tree.fact.addressLink'))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.address.newAddress') }));
+    expect(screen.getByLabelText(nls.t('features.tree.address.title')).tagName).toBe('TEXTAREA');
+  });
+
   it('uppercases the event tag and keeps the fact owner', async () => {
     const fact = makeFact();
     const onSave = vi.fn(async () => {});

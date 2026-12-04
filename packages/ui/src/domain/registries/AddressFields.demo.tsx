@@ -12,7 +12,7 @@ const meta = {
   title: 'Domain/AddressFields',
   component: AddressFields,
   args: {
-    address: { ...emptyAddressDraft(), city: 'Ivanovka', country: 'Russia' },
+    address: { ...emptyAddressDraft(), address: 'Main street 1', city: 'Ivanovka', country: 'Russia' },
     onChange: () => undefined,
   },
   render: (args) => <StatefulAddressFields {...(args as ComponentProps<typeof StatefulAddressFields>)} />,

@@ -14,6 +14,11 @@ export interface AttachmentData {
   contacts: ContactRecord[];
 }
 
+export interface UseAttachmentsOptions {
+  /** Load citations. Repository cards no longer show them and skip the read. */
+  includeCitations?: boolean;
+}
+
 const emptyAttachments = (): AttachmentData => ({
   notes: [],
   citations: [],
@@ -30,6 +35,7 @@ export function useAttachments(
   targetType: string,
   targetId: string | undefined,
   api: AttachmentApi,
+  { includeCitations = true }: UseAttachmentsOptions = {},
 ): AttachmentData & { refresh: () => Promise<void> } {
   const [data, setData] = useState<AttachmentData>(emptyAttachments);
 
@@ -37,13 +43,13 @@ export function useAttachments(
     if (targetId === undefined) {
       return emptyAttachments();
     }
-    const [notes, citations, contacts] = await Promise.all([
+    const [notes, contacts, citations] = await Promise.all([
       api.getNotes(targetType, targetId),
-      api.getCitations(targetType, targetId),
       api.getContacts(targetType, targetId),
+      includeCitations ? api.getCitations(targetType, targetId) : Promise.resolve([] as CitationRecord[]),
     ]);
     return { notes, citations, contacts };
-  }, [targetType, targetId, api]);
+  }, [targetType, targetId, api, includeCitations]);
 
   useEffect(() => {
     let cancelled = false;

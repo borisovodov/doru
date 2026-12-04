@@ -2,15 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { cleanupRepo, makeRepo } from './helpers';
 
 describe('schema v3 extra structures', () => {
-  it('round-trips person addresses, name vendor fields and family metadata', () => {
+  it('round-trips person vendor fields and family metadata', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      repo.insertAddress({ id: 'A1', lines: [{ id: 'AL1', value: '1 Main Street' }], city: 'Tula' });
       repo.insertPerson({
         id: 'P1',
         sex: 'F',
-        addressId: 'A1',
         names: [
           {
             id: 'N1',
@@ -58,7 +56,6 @@ describe('schema v3 extra structures', () => {
         ],
       });
 
-      expect(repo.getPerson('P1')?.addressId).toBe('A1');
       expect(repo.getPerson('P1')?.names[0]).toMatchObject({
         variantType: 'pinyin',
         callName: 'Anya',
@@ -152,7 +149,7 @@ describe('schema v3 extra structures', () => {
         targetType: 'person',
         targetId: 'P1',
         page: 'p. 1',
-        quality: '3',
+        quality: 3,
         text: 'extract',
       });
 
@@ -187,7 +184,7 @@ describe('schema v3 extra structures', () => {
       });
       expect(repo.getCitation('C1')).toMatchObject({
         page: 'p. 1',
-        quality: '3',
+        quality: 3,
         text: 'extract',
       });
     } finally {

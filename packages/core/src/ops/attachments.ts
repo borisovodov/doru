@@ -563,35 +563,18 @@ export function addAddressOp(address: AddressRecord): Op {
   };
 }
 
-export function updateAddressOp(
-  before: AddressRecord,
-  after: AddressRecord,
-  removedAttachments: NestedAttachments[] = [],
-): Op {
+export function updateAddressOp(before: AddressRecord, after: AddressRecord): Op {
   return {
     ...op(
       crypto.randomUUID(),
       'address.update',
       (ctx) => ctx.repo.updateAddress(after),
-      (ctx) => {
-        ctx.repo.updateAddress(before);
-        for (const nested of removedAttachments) {
-          ctx.repo.restoreAttachments(nested.attachments);
-        }
-      },
+      (ctx) => ctx.repo.updateAddress(before),
     ),
     change: { targetType: 'address', targetId: before.id, kind: 'changed' },
     redoSafe(ctx) {
       const current = ctx.repo.getAddress(before.id);
-      if (current === undefined || !sameRecord(current, before)) {
-        return false;
-      }
-      const lineIds = new Set(current.lines.map((line) => line.id));
-      return removedAttachments.every(
-        (nested) =>
-          !lineIds.has(nested.targetId) ||
-          attachmentsMatch(ctx, nested.targetType, nested.targetId, nested.attachments),
-      );
+      return current !== undefined && sameRecord(current, before);
     },
   };
 }
@@ -602,30 +585,19 @@ export function deleteAddressOp(
   consumers: {
     repositories?: RepositoryRecord[];
     factIds?: string[];
-    personIds?: string[];
   } = {},
-  nestedAttachments: NestedAttachments[] = [],
 ): Op {
   let baselineConsumers = {
     repositories: consumers.repositories ?? [],
     factIds: consumers.factIds ?? [],
-    personIds: consumers.personIds ?? [],
   };
   let attachmentBaseline = attachments;
-  let nestedBaseline = nestedAttachments;
   const snapshotBaselines = (ctx: MutationContext): void => {
     baselineConsumers = {
       repositories: ctx.repo.listRepositories().filter((entry) => entry.addressId === address.id),
       factIds: ctx.repo.listFactIdsForAddress(address.id),
-      personIds: ctx.repo.listPersonIdsForAddress(address.id),
     };
     attachmentBaseline = ctx.repo.listAttachmentsFor('address', address.id);
-    nestedBaseline = nestedAttachments
-      .filter((nested) => attachmentTargetExists(ctx, nested.targetType, nested.targetId))
-      .map((nested) => ({
-        ...nested,
-        attachments: ctx.repo.listAttachmentsFor(nested.targetType, nested.targetId),
-      }));
   };
   return {
     ...op(
@@ -635,24 +607,18 @@ export function deleteAddressOp(
       (ctx) => {
         ctx.repo.insertAddress(address);
         ctx.repo.restoreAttachments(attachments);
-        for (const nested of nestedAttachments) {
-          ctx.repo.restoreAttachments(nested.attachments);
-        }
         for (const repository of consumers.repositories ?? []) {
           ctx.repo.setRepositoryAddressId(repository.id, address.id);
         }
         for (const factId of consumers.factIds ?? []) {
           ctx.repo.setFactAddressId(factId, address.id);
         }
-        for (const personId of consumers.personIds ?? []) {
-          ctx.repo.setPersonAddressId(personId, address.id);
-        }
         snapshotBaselines(ctx);
       },
     ),
     refreshUndoBaseline: snapshotBaselines,
     change: { targetType: 'address', targetId: address.id, kind: 'changed' },
-    snapshots: [attachments, ...nestedAttachments.map((nested) => nested.attachments)],
+    snapshots: [attachments],
     redoSafe(ctx) {
       const current = ctx.repo.getAddress(address.id);
       if (current === undefined || !sameRecord(current, address)) {
@@ -661,16 +627,8 @@ export function deleteAddressOp(
       if (!attachmentsMatch(ctx, 'address', address.id, attachmentBaseline)) {
         return false;
       }
-      for (const nested of nestedBaseline) {
-        const lineExists =
-          nested.targetType === 'address_line' && current.lines.some((line) => line.id === nested.targetId);
-        if (lineExists && !attachmentsMatch(ctx, nested.targetType, nested.targetId, nested.attachments)) {
-          return false;
-        }
-      }
       const repositories = new Set(baselineConsumers.repositories.map((entry) => entry.id));
       const facts = new Set(baselineConsumers.factIds);
-      const persons = new Set(baselineConsumers.personIds);
       const liveRepositories = ctx.repo
         .listRepositories()
         .filter((entry) => entry.addressId === address.id)
@@ -678,8 +636,7 @@ export function deleteAddressOp(
         .sort();
       return (
         JSON.stringify(liveRepositories) === JSON.stringify([...repositories].sort()) &&
-        JSON.stringify(ctx.repo.listFactIdsForAddress(address.id).sort()) === JSON.stringify([...facts].sort()) &&
-        JSON.stringify(ctx.repo.listPersonIdsForAddress(address.id).sort()) === JSON.stringify([...persons].sort())
+        JSON.stringify(ctx.repo.listFactIdsForAddress(address.id).sort()) === JSON.stringify([...facts].sort())
       );
     },
   };

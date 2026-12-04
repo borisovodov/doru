@@ -18,7 +18,7 @@ describe('citationToDraft / citationDraftToRecord', () => {
       targetType: 'person',
       targetId: 'P1',
       page: 'l. 14',
-      quality: '3',
+      quality: 3,
       text: 'extract',
     };
     const draft = citationToDraft(stored);
@@ -29,7 +29,7 @@ describe('citationToDraft / citationDraftToRecord', () => {
       targetId: 'P1',
       page: 'l. 14',
       text: 'extract',
-      quality: '3',
+      quality: 3,
     });
     expect(citationDraftToRecord(draft)).toEqual(stored);
   });

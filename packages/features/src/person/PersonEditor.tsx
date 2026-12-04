@@ -1,7 +1,7 @@
 import { useEffect, useState, type FocusEventHandler, type ReactNode } from 'react';
 import { BookOpenText, HelpCircle, Image as ImageIcon, Mars, StickyNote, UserRound, Venus } from 'lucide-react';
 import { Avatar } from '@doru/ui';
-import { Badge, Button, EditorPage, EntityViewCard, Field, InlineError, SectionCard, Select } from '@doru/ui';
+import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select } from '@doru/ui';
 import { isVisibleMedia } from '@doru/core/model';
 import { collectNameIds } from '@doru/core/model';
 import type {
@@ -30,7 +30,6 @@ import { CitationAttachments } from '../attachments/TargetAttachments';
 import { MediaSection } from '../media/MediaSection';
 import { NamesSection } from '@doru/ui/domain';
 import { SourcesSection } from '@doru/ui/domain';
-import { AddressSection, type AddressDraft } from '@doru/ui/domain';
 import { TasksSection } from '@doru/ui/domain';
 import { draftInitials, draftSpan, nameDraftDisplay, primaryNameDraft, type PersonDraft } from '@doru/ui/domain';
 import type { MediaTargetApi, MediaWithPath, PersonEditorApi } from './types';
@@ -52,14 +51,6 @@ export interface PersonEditorProps {
   footer?: ReactNode;
   /** Autosave trigger from the tab; fires when a field loses focus. */
   onBlur?: FocusEventHandler<HTMLElement> | undefined;
-  /** The person's private address draft. */
-  address: AddressDraft;
-  addressBefore?: AddressRecord | undefined;
-  addressSaveFailed?: boolean | undefined;
-  addressLoadFailed?: boolean | undefined;
-  onRetryAddressLoad?: (() => void) | undefined;
-  onAddressChange: (draft: AddressDraft) => void;
-  onDeleteAddress?: (() => void) | undefined;
 }
 
 /**
@@ -79,13 +70,6 @@ export function PersonEditor({
   onNameRemoved,
   footer,
   onBlur,
-  address,
-  addressBefore,
-  addressSaveFailed,
-  addressLoadFailed,
-  onRetryAddressLoad,
-  onAddressChange,
-  onDeleteAddress,
 }: PersonEditorProps) {
   const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [families, setFamilies] = useState<FamilyRecord[]>([]);
@@ -314,47 +298,6 @@ export function PersonEditor({
             <option value="dead">{nls.t('features.tree.deathStatus.dead')}</option>
           </Select>
         </Field>
-        <AddressSection
-          address={address}
-          addressId={addressBefore?.id}
-          onChange={onAddressChange}
-          onDelete={onDeleteAddress}
-          renderAttachments={(lineId) => (
-            <AttachmentsPanel
-              targetType="address_line"
-              targetId={lineId}
-              api={api}
-              sources={sources}
-              onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-            />
-          )}
-          addressAttachments={
-            addressBefore === undefined ? null : (
-              <AttachmentsPanel
-                targetType="address"
-                targetId={addressBefore.id}
-                api={api}
-                sources={sources}
-                onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-              />
-            )
-          }
-        />
-        {addressLoadFailed ? (
-          <InlineError>
-            {nls.t('features.tree.address.loadFailed')}{' '}
-            {onRetryAddressLoad !== undefined && (
-              <Button variant="link" size="sm" onClick={onRetryAddressLoad}>
-                {nls.t('features.tree.retry')}
-              </Button>
-            )}
-          </InlineError>
-        ) : null}
-        {addressSaveFailed ? (
-          <p className="side-registries-note" role="alert">
-            {nls.t('features.tree.address.saveFailed')}
-          </p>
-        ) : null}
         <DateEditor
           label={nls.t('features.tree.field.birthDate')}
           value={draft.birth}
@@ -426,15 +369,6 @@ export function PersonEditor({
               return updated;
             }}
             onDeleteAddress={api.deleteAddress}
-            renderAddressLineAttachments={(lineId) => (
-              <AttachmentsPanel
-                targetType="address_line"
-                targetId={lineId}
-                api={api}
-                sources={sources}
-                onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-              />
-            )}
             renderAddressAttachments={(addressId) => (
               <AttachmentsPanel
                 targetType="address"

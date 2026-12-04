@@ -94,12 +94,11 @@ describe('buildGedcomDataset kitchen sink', () => {
         expect(tasks.find((task) => task.text === 'Visit the cemetery')?.remindAt).toBeUndefined();
 
         expect(target.repo.listSources()).toHaveLength(1);
-        expect(target.repo.listAllCitations().map((citation) => citation.text)).toContain('citation text');
+        const citations = target.repo.listAllCitations();
+        expect(citations.map((citation) => citation.text)).toContain('citation text');
+        expect(citations.find((citation) => citation.text === 'citation text')?.quality).toBe(3);
         expect(target.repo.listSources()[0]?.text).toBe('A note about the source');
-        expect(target.repo.listAddresses()[0]?.lines.map((line) => line.value)).toEqual([
-          '12 Archive Lane',
-          'Building 3',
-        ]);
+        expect(target.repo.listAddresses()[0]?.address).toBe('12 Archive Lane\nBuilding 3');
         expect(target.repo.listRepositories()).toHaveLength(1);
         expect(target.repo.listNotes()).toHaveLength(2);
       } finally {

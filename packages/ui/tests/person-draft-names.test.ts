@@ -243,7 +243,6 @@ describe('personDraftMatches', () => {
     };
     expect(personDraftMatches(renamed, source)).toBe(false);
     expect(personDraftMatches({ ...base, sex: 'F', sexTouched: true }, source)).toBe(false);
-    expect(personDraftMatches({ ...base, addressId: 'A1', addressTouched: true }, source)).toBe(false);
     expect(personDraftMatches({ ...base, birthTouched: true, birth: dateDraft({ year: '1924' }) }, source)).toBe(false);
     expect(personDraftMatches({ ...base, birthTouched: true, birthPlace: 'Tula' }, source)).toBe(false);
   });
@@ -316,18 +315,6 @@ describe('draftToRecord', () => {
       nameAsRecorded: 'Anna Petrova',
       givenNameUsed: 'Anya',
     });
-  });
-
-  it('keeps an untouched address but honours an explicit clear or change', () => {
-    const source = person({ addressId: 'A1' });
-    const existing = person({ addressId: 'A2' });
-    expect(draftToRecord(personToDraft(source), existing).addressId).toBe('A2');
-    expect(
-      draftToRecord({ ...personToDraft(source), addressTouched: true, addressId: undefined }, existing).addressId,
-    ).toBeUndefined();
-    expect(draftToRecord({ ...personToDraft(source), addressTouched: true, addressId: 'A3' }, existing).addressId).toBe(
-      'A3',
-    );
   });
 
   it('writes every name of the draft, preserving ids and variants', () => {

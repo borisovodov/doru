@@ -56,7 +56,7 @@ const repository = (overrides: Partial<RepositoryRecord> = {}): RepositoryRecord
 
 const address = (overrides: Partial<AddressRecord> = {}): AddressRecord => ({
   id: 'AD1',
-  lines: [{ id: 'AL1', value: '12 Archive Lane' }],
+  address: '12 Archive Lane',
   city: 'Moscow',
   ...overrides,
 });
@@ -357,17 +357,50 @@ describe('TreeService attachments', () => {
     }
   });
 
+  it('refuses repository targets outside notes and contacts and non-standard quality', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addRepository({ id: 'R1', name: 'State Archive' });
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addSource(source());
+      service.addMedia({ id: 'M1', path: 'media/scan.jpg', links: [] });
+      service.addTask({ id: 'T1', text: 'Check the archive', targets: [] });
+
+      expect(() => service.attachSource('S1', 'repository', 'R1')).toThrow('A citation cannot target a repository.');
+      expect(() => service.attachMedia({ id: 'ML1', mediaId: 'M1', targetType: 'repository', targetId: 'R1' })).toThrow(
+        'A mediaLink cannot target a repository.',
+      );
+      expect(() => service.addTaskLink({ id: 'TL1', taskId: 'T1', targetType: 'repository', targetId: 'R1' })).toThrow(
+        'A taskLink cannot target a repository.',
+      );
+      expect(() =>
+        service.addTask({
+          id: 'T2',
+          text: 'Another task',
+          targets: [{ id: 'TL2', taskId: 'T2', targetType: 'repository', targetId: 'R1' }],
+        }),
+      ).toThrow('A taskLink cannot target a repository.');
+
+      expect(() => service.addSource(source({ id: 'S2' }), 'person', 'P1', { quality: 4 as never })).toThrow(
+        'Citation quality must be one of 0, 1, 2, 3; got 4.',
+      );
+      expect(fixture.repo.listCitationRecordsFor('person', 'P1')).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('adds sources with and without a citation, updates and deletes them', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      service.addSource(source(), 'person', 'P1', { page: 'p. 12', quality: '3', text: 'entry 14' });
+      service.addSource(source(), 'person', 'P1', { page: 'p. 12', quality: 3, text: 'entry 14' });
       expect(fixture.repo.listSources().map((entry) => entry.id)).toEqual(['S1']);
       expect(fixture.repo.listCitationsFor('person', 'P1').map((entry) => entry.source.id)).toEqual(['S1']);
       expect(fixture.repo.listCitationsFor('person', 'P1').map((entry) => entry.id)).toHaveLength(1);
       expect(fixture.repo.listCitationRecordsFor('person', 'P1')[0]).toMatchObject({
         page: 'p. 12',
-        quality: '3',
+        quality: 3,
         text: 'entry 14',
       });
 
@@ -399,10 +432,10 @@ describe('TreeService attachments', () => {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
       fixture.repo.insertSource(source());
-      service.attachSource('S1', 'person', 'P1', { page: 'f. 3', quality: '2' });
+      service.attachSource('S1', 'person', 'P1', { page: 'f. 3', quality: 2 });
       expect(fixture.repo.listCitationsFor('person', 'P1').map((entry) => entry.source.id)).toEqual(['S1']);
       expect(fixture.repo.listCitationRecordsFor('person', 'P1').map((entry) => entry.id)).toHaveLength(1);
-      expect(fixture.repo.listCitationRecordsFor('person', 'P1')[0]).toMatchObject({ page: 'f. 3', quality: '2' });
+      expect(fixture.repo.listCitationRecordsFor('person', 'P1')[0]).toMatchObject({ page: 'f. 3', quality: 2 });
 
       const [created] = fixture.repo.listCitationRecordsFor('person', 'P1');
       const after = { ...created!, targetId: 'P2' };
@@ -758,35 +791,10 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('deletes a private person address with the person and restores both on undo', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addAddress(address());
-      service.addPerson({ id: 'P1', names: [], sex: 'U', addressId: 'AD1', facts: [] });
-      service.addNote(note({ targetType: 'address', targetId: 'AD1' }));
-
-      service.deletePerson(fixture.repo.getPerson('P1')!);
-      expect(fixture.repo.getPerson('P1')).toBeUndefined();
-      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
-      expect(fixture.repo.listNotesFor('address', 'AD1')).toEqual([]);
-
-      service.undo();
-      expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
-      expect(fixture.repo.getAddress('AD1')).toBeDefined();
-      expect(fixture.repo.listNotesFor('address', 'AD1').map((entry) => entry.id)).toEqual(['N1']);
-
-      service.redo();
-      expect(fixture.repo.getPerson('P1')).toBeUndefined();
-      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('deletes a fact address with the fact and restores it on undo', () => {
     const { fixture, service } = makeService();
     try {
-      service.addAddress(address({ id: 'AF1', lines: [{ id: 'AF1L', value: '5 Church Street' }] }));
+      service.addAddress(address({ id: 'AF1', address: '5 Church Street' }));
       service.addPerson({
         id: 'P1',
         names: [],
@@ -826,27 +834,11 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('deletes a replaced person address on update and restores it on undo', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addAddress(address());
-      service.addPerson({ id: 'P1', names: [], sex: 'U', addressId: 'AD1', facts: [] });
-      const before = fixture.repo.getPerson('P1')!;
-      service.updatePerson(before, { ...before, addressId: undefined });
-      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
-      service.undo();
-      expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
-      expect(fixture.repo.getAddress('AD1')).toBeDefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('deletes a former fact address when a retained fact is reassigned', () => {
     const { fixture, service } = makeService();
     try {
-      service.addAddress(address({ id: 'AF1', lines: [{ id: 'AF1L', value: '5 Church Street' }] }));
-      service.addAddress(address({ id: 'AF2', lines: [{ id: 'AF2L', value: '6 Church Street' }] }));
+      service.addAddress(address({ id: 'AF1', address: '5 Church Street' }));
+      service.addAddress(address({ id: 'AF2', address: '6 Church Street' }));
       service.addPerson({
         id: 'P1',
         names: [],
@@ -866,27 +858,6 @@ describe('TreeService attachments', () => {
       service.undo();
       expect(fixture.repo.getFact('F1')?.addressId).toBe('AF1');
       expect(fixture.repo.getAddress('AF1')).toBeDefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('restores address references without overwriting later edits', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addPerson({ id: 'P1', names: [{ id: 'N1', given: 'Ada' }], sex: 'U', facts: [] });
-      service.addAddress(address());
-      const beforeAddress = fixture.repo.getPerson('P1')!;
-      service.updatePerson(beforeAddress, { ...beforeAddress, addressId: 'AD1' });
-      service.deleteAddress(fixture.repo.getAddress('AD1')!);
-
-      fixture.repo.updatePerson({
-        ...fixture.repo.getPerson('P1')!,
-        names: [{ id: 'N2', given: 'Augusta' }],
-      });
-      service.undo();
-      expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
-      expect(fixture.repo.getPerson('P1')?.names[0]?.id).toBe('N2');
     } finally {
       cleanupRepo(fixture);
     }

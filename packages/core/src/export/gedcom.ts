@@ -137,9 +137,9 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
   const media = repo.listAllMedia().filter((entry) => entry.path !== '');
   // Only free-standing tasks become top-level `_TODO` records. Person and
   // family targets carry embedded structures; tasks whose targets have no
-  // GEDCOM embedding slot (repository, source, place, …) are deliberately
-  // omitted. In particular, Dóru does not write `_TODO.REPO`, so a task whose
-  // only target is a repository disappears from the export.
+  // GEDCOM embedding slot (source, place, …) are deliberately omitted. A
+  // `_TODO.REPO` link is never imported, so a task imported with only that
+  // slot is free-standing and exports here without a repository pointer.
   const tasks = repo.listTasks().filter((task) => task.targets.length === 0);
 
   for (const person of persons) {
@@ -211,7 +211,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     }
   }
   const { www: websites, ...contacts } = withContacts(repo, 'person', person.id);
-  const addressRecord = person.addressId !== undefined ? repo.getAddress(person.addressId) : undefined;
   return {
     tag: 'INDI',
     xref: xrefs.of(person.id),
@@ -224,7 +223,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...contacts,
     ...(websites?.[0] !== undefined ? { url: websites[0] } : {}),
     ...(websites !== undefined && websites.length > 1 ? { www: websites.slice(1) } : {}),
-    ...(addressRecord !== undefined ? { address: buildAddress(addressRecord, repo) } : {}),
     ...withCitationList(repo, 'person', person.id, xrefs),
     ...withNoteList(repo, 'person', person.id),
     ...withMediaLinks(repo, 'person', person.id, xrefs),
@@ -607,11 +605,9 @@ function gedcomTaskStatus(status: string | undefined): string {
 }
 
 function buildGedcomTodoRecord(task: TaskRecord, repo: TreeRepository): GedcomRecord {
-  // _TODO.REPO is deliberately not written: Dóru stores repository targets in
-  // task_link, and a task whose only target is a repository is not exported
-  // (see buildGedcomDataset). _TODO._CAT, _TODO._LOCL, _TODO._TTIL,
-  // _TODO.TYPE, and _TODO.DATA have no Dóru fields; _TODO._UID is parsed by
-  // @doru/gedcom but never written.
+  // _TODO.REPO is deliberately not written: repository is not a task target.
+  // _TODO._CAT, _TODO._LOCL, _TODO._TTIL, _TODO.TYPE, and _TODO.DATA have no
+  // Dóru fields; _TODO._UID is parsed by @doru/gedcom but never written.
   const createdDate = formatTaskTimestamp(task.createdAt);
   const reminderDate = formatTaskTimestamp(task.remindAt);
   return {
@@ -880,7 +876,7 @@ function buildCitation(
     tag: 'SOUR',
     source: xrefs.of(row.sourceId),
     ...(row.page !== undefined ? { page: { tag: 'PAGE', payload: row.page } } : {}),
-    ...(row.quality !== undefined ? { quality: row.quality as QualityEnum } : {}),
+    ...(row.quality !== undefined ? { quality: String(row.quality) as QualityEnum } : {}),
     ...(row.text !== undefined
       ? {
           data: {
@@ -907,9 +903,9 @@ interface NoteTarget {
 
 /**
  * Notes on targets that have no GEDCOM note slot of their own (name parts and
- * variants, place names and hierarchy links, address lines) are emitted on the
- * nearest enclosing standard NOTE slot. Import attaches them back to that
- * parent, so the note text round-trips but the fine-grained target does not.
+ * variants, place names and hierarchy links) are emitted on the nearest
+ * enclosing standard NOTE slot. Import attaches them back to that parent, so
+ * the note text round-trips but the fine-grained target does not.
  */
 function withNoteTargets(repo: TreeRepository, targets: readonly NoteTarget[]): { notes: NoteStructure[] } {
   return { notes: targets.flatMap((target) => withNoteList(repo, target.targetType, target.targetId).notes) };
@@ -932,10 +928,7 @@ function placeNoteTargets(place: PlaceRecord): NoteTarget[] {
 }
 
 function addressNoteTargets(address: AddressRecord): NoteTarget[] {
-  return [
-    { targetType: 'address', targetId: address.id },
-    ...address.lines.map((line) => ({ targetType: 'address_line', targetId: line.id })),
-  ];
+  return [{ targetType: 'address', targetId: address.id }];
 }
 
 function withGedcomTodoStructures(
@@ -943,8 +936,8 @@ function withGedcomTodoStructures(
   targetType: string,
   targetId: string,
 ): { todos?: Array<import('@doru/gedcom').TodoStructure> } {
-  // _TODO.REPO is deliberately not written: repository targets stay in
-  // task_link. _TODO._CAT and _TODO._LOCL are also not written; see
+  // _TODO.REPO is deliberately not written: repository is not a task target.
+  // _TODO._CAT and _TODO._LOCL are also not written; see
   // buildGedcomTodoRecord.
   const structures = repo.listTasksFor(targetType, targetId).map((task): import('@doru/gedcom').TodoStructure => {
     const createdDate = formatTaskTimestamp(task.createdAt);
@@ -1167,7 +1160,7 @@ function buildAddress(
   repo: TreeRepository,
 ): import('@doru/gedcom').AddressStructure {
   return {
-    ...(address.lines.length > 0 ? { payload: address.lines.map((line) => line.value).join('\n') } : {}),
+    ...(address.address !== undefined && address.address.trim() !== '' ? { payload: address.address } : {}),
     ...(address.city !== undefined ? { city: address.city } : {}),
     ...(address.state !== undefined ? { state: address.state } : {}),
     ...(address.postalCode !== undefined ? { postalCode: address.postalCode } : {}),

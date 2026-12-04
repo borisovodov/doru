@@ -163,17 +163,103 @@ export function kindMark(kind: DateKind): string {
   }
 }
 
-/** The one-line display form of an address: lines joined, then city/state/postal/country. */
+/** Normalize an address fragment for component comparisons. */
+function normalizeAddressFragment(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * The comma- or newline-delimited components of an address payload, plus
+ * every consecutive join of those components. Joins matter when a structured
+ * value itself contains a comma, as in `Washington, D.C.`.
+ */
+function addressComponents(payload: string): string[] {
+  const parts = payload
+    .split(/[,\n]+/)
+    .map(normalizeAddressFragment)
+    .filter((part) => part !== '');
+  const components = new Set<string>();
+  for (let start = 0; start < parts.length; start += 1) {
+    for (let end = start + 1; end <= parts.length; end += 1) {
+      components.add(parts.slice(start, end).join(' '));
+    }
+  }
+  return [...components];
+}
+
+function permutations<T>(items: readonly T[]): T[][] {
+  if (items.length <= 1) {
+    return [items.slice()];
+  }
+  return items.flatMap((item, index) =>
+    permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]),
+  );
+}
+
+/**
+ * True when a structured part is already represented by a whole payload
+ * component. Components may combine several structured parts, as in
+ * `UT 84150 USA`, so permutations of the other parts are checked too. Matching
+ * whole components keeps a street `12 New York Avenue` from suppressing the
+ * separate `New York` city.
+ */
+function payloadContainsPart(
+  payload: string,
+  part: string | undefined,
+  structuredParts: ReadonlyArray<string | undefined>,
+): boolean {
+  if (part === undefined || part.trim() === '') {
+    return true;
+  }
+  const components = new Set(addressComponents(payload));
+  const normalizedPart = normalizeAddressFragment(part);
+  if (components.has(normalizedPart)) {
+    return true;
+  }
+  const parts = [
+    ...new Set(
+      structuredParts
+        .map((value) => (value === undefined ? '' : normalizeAddressFragment(value)))
+        .filter((value) => value !== ''),
+    ),
+  ];
+  for (let mask = 1; mask < 1 << parts.length; mask += 1) {
+    const subset = parts.filter((_, index) => (mask & (1 << index)) !== 0);
+    for (const permutation of permutations(subset)) {
+      if (!permutation.includes(normalizedPart)) {
+        continue;
+      }
+      if (components.has(permutation.join(' '))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * The one-line display form of an address: the formatted payload plus any
+ * structured parts the payload does not already contain. Real GEDCOM files
+ * often carry only the street in ADDR and put the city/country in CITY/CTRY,
+ * so the structured pieces must not be dropped just because a payload exists.
+ */
 export function formatAddress(address: AddressRecord | undefined): string {
   if (!address) {
     return '';
   }
-  return [
-    ...address.lines.map((line) => line.value),
-    [address.city, address.state].filter((part) => part !== undefined && part !== '').join(', '),
-    address.postalCode,
-    address.country,
-  ]
-    .filter((part) => part !== undefined && part !== '')
-    .join(', ');
+  const payload = address.address?.trim();
+  if (payload === undefined || payload === '') {
+    return [address.city, address.state, address.postalCode, address.country]
+      .filter((part) => part !== undefined && part.trim() !== '')
+      .join(', ');
+  }
+  const base = payload.replace(/\n+/g, ', ');
+  const structured = [address.city, address.state, address.postalCode, address.country];
+  const missing = structured.filter(
+    (part) => part !== undefined && part !== '' && !payloadContainsPart(base, part, structured),
+  );
+  return [base, ...missing].join(', ');
 }

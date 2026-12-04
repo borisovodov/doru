@@ -83,6 +83,26 @@ Schema and UI decisions should stand on the app's own domain needs. Do not
 justify a decision by GEDCOM round-trip fidelity alone: wire-format fidelity
 belongs to the format package, not to the application.
 
+## Addresses use the GEDCOM 7 ADDR payload
+
+An address is the full formatted `ADDR` payload as one multiline text, plus the
+optional `CITY`/`STAE`/`POST`/`CTRY` pieces for indexing and sorting. The
+`ADR1`–`ADR3` structures are deprecated line copies: GEDCOM 7 says they should
+not be added to new files, and keeping them beside the payload invites
+contradictions. Dóru therefore does not store them and never writes them.
+
+The parser still reads `ADR1`–`ADR3` for old files. When a file has a payload,
+it wins; when it has only legacy `ADR` lines, import folds them into the address
+text. Address lines are not addressable rows: notes, sources, media and tasks
+attach to the address as a whole. There is no migration from the previous
+line-row schema — the project database is pre-1.0 and changes freely.
+
+A person has no address column. GEDCOM 7 carries a person's address as a `RESI`
+attribute with `ADDR`, so Dóru imports a vendor direct `INDI.ADDR` as a
+synthetic `RESI` fact. The synthetic fact has no date or place unless the
+source supplies them; it is a normal fact that can be edited, sourced and
+deleted like any other. Direct `FAM.ADDR` is not standard and is ignored.
+
 ## GEDCOM FAMC/FAMS vendor details
 
 The vendor FAMC/FAMS link fields `_HUSB`, `_WIFE`, `MTYP`,
@@ -106,17 +126,16 @@ storage-free by design.
 
 ## GEDCOM task repositories, categories, localities, titles, and types
 
-The GEDCOM-L `_TODO` `REPO` slot is parsed by `@doru/gedcom` and imported as
-an ordinary polymorphic task target: a `task_link` row with `target_type =
-'repository'`. A task still has no direct repository field: an archive is
-chosen either as the task's target or through the source it concerns, and a
-second, narrower task-to-repository column would duplicate those paths.
+The GEDCOM-L `_TODO` `REPO` slot is parsed by `@doru/gedcom` but ignored on
+import: repository is not a task target. A task whose only `_TODO.REPO` link
+is dropped this way becomes free-standing and therefore exports as a top-level
+`_TODO` record without a repository pointer. The `_CAT`, `_LOCL`, `_TTIL`,
+`TYPE`, and `DATA` slots are also parsed but deliberately ignored on import
+and not written on export.
 
-Export does not write `_TODO.REPO`. A task whose only target is a repository
-is therefore omitted from the exported file: unlike a person or family, a
-repository has no GEDCOM slot for an embedded `_TODO` structure. This is a
-deliberate loss; the task remains in the tree after import but does not
-round-trip through GEDCOM.
+Export does not write `_TODO.REPO`. Tasks linked to a person or family are
+written under those records; tasks whose remaining targets have no GEDCOM
+embedding slot (source, place, …) are omitted.
 
 The `_TODO` `_CAT` category and `_LOCL` locality are dropped: they have no
 shared vocabulary, no dictionary table, and no UI contract beyond free-text
@@ -138,7 +157,7 @@ cannot express this: `_TODO` is embedded in a record, so a multi-target task is
 written under every person/family target on export and a round trip produces
 separate tasks. Sources are valid targets (a task can be about checking or
 acquiring one), but tasks linked only to targets without a GEDCOM embedding
-slot (places, sources, repositories, …) are dropped on export.
+slot (places, sources, …) are dropped on export.
 
 ## Attachment target policy
 
@@ -150,16 +169,18 @@ those sets; there is no global runtime target list and no second UI list.
 | Family | Allowed targets |
 |---|---|
 | Note | Every target type except `media_link`. A note record is never a target. |
-| Citation | Every target type except `source`, `task`, `citation`, and `media_link`. |
-| Media link | Every target type except `citation`, `media`, and `media_link`; a task is a valid media target. |
+| Citation | Every target type except `source`, `repository`, `task`, `citation`, and `media_link`. |
+| Media link | Every target type except `repository`, `citation`, `media`, and `media_link`; a task is a valid media target. |
 | Contact | `person`, `fact`, `repository`. |
-| Task link | Every target type except `citation`, `task`, and `media_link`; `source` is valid. |
+| Task link | Every target type except `repository`, `citation`, `task`, and `media_link`; `source` is valid. |
 
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
 a task card keeps Notes and Media only, a citation card keeps Notes only
-(media and tasks attach to the source), and a media link carries no
-attachments at all. Vendor `_SUBM` links from GEDCOM records are dropped on
-import and are not offered by the UI.
+(media and tasks attach to the source), a repository card keeps only Notes and
+Contacts as attachment sections (its address and related-sources picker
+remain; sources point at it through `SOUR.REPO`), and a media link carries no
+attachments at all. Vendor `_SUBM` links from GEDCOM records are
+dropped on import and are not offered by the UI.
 `TreeService` rejects every
 disallowed pair with one shared guard, so agents and IPC callers follow the
 same matrix as the UI.
@@ -192,8 +213,8 @@ writes inline `NOTE` structures and never emits `SNOTE` records or pointers.
 The note-link table and the split/attach/detach operations are gone.
 
 Some note targets have no GEDCOM note slot of their own: name parts and name
-variants, place names and hierarchy links, and address lines. Their notes are
-emitted on the nearest enclosing standard NOTE slot (`NAME`, `_PLAC`, `ADDR`).
+variants, and place names and hierarchy links. Their notes are emitted on the
+nearest enclosing standard NOTE slot (`NAME`, `_PLAC`).
 Import attaches them back to that parent, so the text round-trips but the
 fine-grained target does not.
 
@@ -209,8 +230,15 @@ no import or export path, and a contact there would be dead data.
 An address is a postal container, not a contact owner. The parser canonicalizes
 5.5.x contacts into the address block, so the importer hoists them onto the
 owning person, fact or repository; the 5.5.1 serializer merges them
-back into the address block on export. This keeps one row per contact instead
-of duplicating it on both the address and its owner.
+back into the owner's address block when one exists. This keeps one row per
+contact instead of duplicating it on both the address and its owner.
+
+A person has no address row, so direct person contacts have no
+`ADDRESS_STRUCTURE` to sit in on 5.5.1 export. They are written as the
+existing vendor direct tags (`PHON`, `_EMAIL`, `_URL`, `WWW`) instead. GEDCOM
+7 output keeps them at the person where the standard allows direct contact
+tags. This is an accepted compromise: GEDCOM 7 fidelity takes priority over
+placing every 5.5.1 person contact inside an address.
 
 The website kind is `www` (the GEDCOM tag); `url` survives only as a legacy
 alias and is normalized to `www` when edited. `skype` and `jabber` are accepted
@@ -406,9 +434,10 @@ a deliberate schema, UI and import/export decision.
 ## Citation fields outside the simplified model
 
 The `citation` table stores one source pointer, the polymorphic target, `PAGE`,
-one `DATA.TEXT` extract, `QUAY` and the row timestamps. Several standard
-GEDCOM 7 citation fields are parsed by `@doru/gedcom` but deliberately not
-stored:
+one `DATA.TEXT` extract, `QUAY` and the row timestamps. `QUAY` is stored as
+the standard 0–3 integer; the non-standard GEDBAS level 4 and `_`-prefixed
+extension values are parsed but dropped on import. Several standard GEDCOM 7
+citation fields are parsed by `@doru/gedcom` but deliberately not stored:
 
 - `DATA.DATE` — the date the source data was entered;
 - `SOUR-EVEN` (`EVEN` plus `PHRASE` and `ROLE`) — the event that caused the

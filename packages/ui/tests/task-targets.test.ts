@@ -15,7 +15,6 @@ const data: TargetData = {
         },
       ],
       sex: 'M',
-      addressId: 'A1',
       facts: [],
     },
   ],
@@ -38,10 +37,10 @@ const data: TargetData = {
     },
   ],
   repositories: [],
-  facts: [{ id: 'FA1', personId: 'P1', tag: 'BIRT' }],
+  facts: [{ id: 'FA1', personId: 'P1', tag: 'BIRT', addressId: 'A1' }],
   citations: [],
   media: [],
-  addresses: [{ id: 'A1', lines: [{ id: 'AL1', value: '3 Sadovaya Street' }] }],
+  addresses: [{ id: 'A1', address: '3 Sadovaya Street' }],
   tasks: [],
 };
 
@@ -57,6 +56,7 @@ describe('TASK_TARGET_TYPES', () => {
     expect(TASK_TARGET_TYPES).not.toContain('note');
     expect(TASK_TARGET_TYPES).toContain('person');
     expect(TASK_TARGET_TYPES).not.toContain('citation');
+    expect(TASK_TARGET_TYPES).not.toContain('repository');
   });
 });
 
@@ -106,10 +106,6 @@ describe('resolveTargetRecord', () => {
       targetId: 'PL1',
     });
     expect(resolveTargetRecord({ targetType: 'address', targetId: 'A1' }, data)).toEqual({
-      targetType: 'person',
-      targetId: 'P1',
-    });
-    expect(resolveTargetRecord({ targetType: 'address_line', targetId: 'AL1' }, data)).toEqual({
       targetType: 'person',
       targetId: 'P1',
     });

@@ -1,4 +1,4 @@
-import type { CitationRecord } from '@doru/core';
+import type { CitationQuality, CitationRecord } from '@doru/core';
 
 /**
  * The editable form of a citation (a source cited at some target). The
@@ -12,7 +12,7 @@ export interface CitationDraft {
   targetId: string;
   page: string;
   text: string;
-  quality: string;
+  quality: CitationQuality | '';
 }
 
 export function citationToDraft(citation: CitationRecord): CitationDraft {
@@ -36,7 +36,7 @@ export function citationDraftToRecord(draft: CitationDraft, existing?: CitationR
     targetId: draft.targetId,
     page: draft.page.trim() || undefined,
     text: draft.text.trim() || undefined,
-    quality: draft.quality.trim() || undefined,
+    quality: draft.quality === '' ? undefined : draft.quality,
     createdAt: existing?.createdAt,
     updatedAt: existing?.updatedAt,
   };

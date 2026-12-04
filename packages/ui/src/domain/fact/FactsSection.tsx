@@ -36,7 +36,6 @@ export function FactsSection({
   onUpdateAddress,
   onDeleteAddress,
   renderAddressAttachments,
-  renderAddressLineAttachments,
 }: {
   owner: FactOwner;
   events: FactRecord[];
@@ -53,7 +52,6 @@ export function FactsSection({
   onUpdateAddress?: ((before: AddressRecord, after: AddressRecord) => Promise<AddressRecord>) | undefined;
   onDeleteAddress?: ((address: AddressRecord) => Promise<void>) | undefined;
   renderAddressAttachments?: ((addressId: string) => ReactNode) | undefined;
-  renderAddressLineAttachments?: ((lineId: string) => ReactNode) | undefined;
 }) {
   const [type, setType] = useState('');
   const [date, setDate] = useState<DateDraft>(() => emptyDate());
@@ -146,7 +144,6 @@ export function FactsSection({
                   onUpdateAddress={onUpdateAddress}
                   onDeleteAddress={onDeleteAddress}
                   renderAddressAttachments={renderAddressAttachments}
-                  renderAddressLineAttachments={renderAddressLineAttachments}
                   onSave={(next) => save(fact, next)}
                   onCancel={() => setExpandedId(null)}
                   onDelete={(deleted) => remove(deleted)}

@@ -446,8 +446,6 @@ export interface PersonRecord extends RecordTimestamps {
   sex: Sex;
   /** The parser's ISDEAD vital flag: alive | dead; undefined = unknown. */
   deathStatus?: 'alive' | 'dead' | undefined;
-  /** The person's own address (GEDCOM INDI.ADDR), shared with other records. */
-  addressId?: string | undefined;
   names: PersonName[];
   /** The person's facts (events and attributes), including birth and death. */
   facts: FactRecord[];
@@ -612,6 +610,21 @@ export interface SourceRecord extends RecordTimestamps {
 }
 
 /**
+ * The GEDCOM `QUAY` values Dóru stores. The standard has four levels 0–3;
+ * the non-standard GEDBAS level 4 and `_`-prefixed extension values are
+ * deliberately dropped on import.
+ */
+export const CITATION_QUALITY_VALUES = [0, 1, 2, 3] as const;
+
+/** A stored citation reliability assessment (GEDCOM `QUAY`). */
+export type CitationQuality = (typeof CITATION_QUALITY_VALUES)[number];
+
+/** Whether a runtime value is one of the four standard citation qualities. */
+export function isCitationQuality(value: unknown): value is CitationQuality {
+  return value === 0 || value === 1 || value === 2 || value === 3;
+}
+
+/**
  * A source attached to some part of the tree (a person, family, fact, name,
  * …). A task and a note are never targets: a citation is evidence for a
  * genealogical assertion, while a task is a work item that asserts nothing
@@ -626,7 +639,7 @@ export interface CitationRecord extends RecordTimestamps {
   page?: string | undefined;
   /** The source extract relevant to this citation (GEDCOM `DATA.TEXT`); one text only. */
   text?: string | undefined;
-  quality?: string | undefined;
+  quality?: CitationQuality | undefined;
 }
 
 /**
@@ -837,15 +850,14 @@ export function isVisibleMedia(media: Pick<MediaRecord, 'path'>): boolean {
 // Repositories, addresses, header
 // ---------------------------------------------------------------------------
 
-/** One address line. The id makes the row a stable attachment target. */
-export interface AddressLine {
-  id: string;
-  value: string;
-}
-
+/**
+ * A postal address: the GEDCOM 7 ADDR payload as one multiline text, plus the
+ * optional CITY/STAE/POST/CTRY pieces used for indexing and sorting. The
+ * deprecated ADR1-3 line copies are not stored.
+ */
 export interface AddressRecord extends RecordTimestamps {
   id: string;
-  lines: AddressLine[];
+  address?: string | undefined;
   city?: string | undefined;
   state?: string | undefined;
   postalCode?: string | undefined;
@@ -1019,12 +1031,12 @@ export interface TaskTargetLink extends TargetRef {
 /**
  * A task, linked to any number of entities or free-standing.
  *
- * Dóru deliberately has no direct task-to-repository field: the GEDCOM `TODO`
- * `REPO` slot is imported as an ordinary repository target in `targets` and is
- * not written back on export. A task whose only target is a repository is
- * therefore omitted from GEDCOM export. Task category, locality, title, type,
- * and result text (`_CAT`, `_LOCL`, `_TTIL`, `TYPE`, and `DATA`) are parsed by
- * `@doru/gedcom` but ignored by the import/export boundary.
+ * Dóru deliberately has no task-to-repository link: repositories are only
+ * note and contact targets. The GEDCOM `TODO` `REPO` slot is parsed by
+ * `@doru/gedcom` but ignored on import, and is not written on export. Task
+ * category, locality, title, type, and result text (`_CAT`, `_LOCL`, `_TTIL`,
+ * `TYPE`, and `DATA`) are also parsed but ignored by the import/export
+ * boundary.
  */
 export interface TaskRecord {
   id: string;

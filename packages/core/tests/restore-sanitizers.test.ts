@@ -78,7 +78,7 @@ describe('undo restore sanitizers', () => {
     }
   });
 
-  it('restores a person without dangling address or fact references', () => {
+  it('restores a person without dangling fact references', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -86,7 +86,6 @@ describe('undo restore sanitizers', () => {
       restorePerson(ctx, {
         id: 'P1',
         sex: 'U',
-        addressId: 'missing',
         names: [{ id: 'N1', given: 'Ada', variants: [{ id: 'N2', given: 'Ada', language: 'ru' }] }],
         facts: [
           { id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'missing' },
@@ -94,7 +93,6 @@ describe('undo restore sanitizers', () => {
         ],
       });
       const stored = repo.getPerson('P1')!;
-      expect(stored.addressId).toBeUndefined();
       expect(stored.names[0]?.variants?.[0]?.id).toBe('N2');
       expect(stored.facts.map((fact) => fact.id)).toEqual(['F1']);
     } finally {
@@ -192,7 +190,7 @@ describe('undo restore sanitizers', () => {
     try {
       const { repo } = fixture;
       const ctx = context(fixture);
-      repo.insertRepository({ id: 'R1', name: 'Archive' });
+      repo.insertSource({ id: 'S1' });
       restoreTask(ctx, { id: 'T1', text: 'Task', targets: [] });
       restoreTask(ctx, {
         id: 'T2',
@@ -202,12 +200,10 @@ describe('undo restore sanitizers', () => {
       restoreTask(ctx, {
         id: 'T3',
         text: 'Linked task',
-        targets: [{ id: 'TL3', taskId: 'T3', targetType: 'repository', targetId: 'R1' }],
+        targets: [{ id: 'TL3', taskId: 'T3', targetType: 'source', targetId: 'S1' }],
       });
       expect(repo.getTask('T1')?.id).toBe('T1');
-      expect(repo.getTask('T3')?.targets).toEqual([
-        expect.objectContaining({ targetType: 'repository', targetId: 'R1' }),
-      ]);
+      expect(repo.getTask('T3')?.targets).toEqual([expect.objectContaining({ targetType: 'source', targetId: 'S1' })]);
       expect(repo.getTask('T2')?.id).toBe('T2');
       expect(repo.getTask('T2')?.targets).toEqual([]);
     } finally {
@@ -276,7 +272,7 @@ describe('undo restore sanitizers', () => {
         names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
         hierarchy: [{ id: 'PH1', parentId: 'PL1' }],
       });
-      repo.insertAddress({ id: 'A1', lines: [{ id: 'AL1', value: 'Line' }] });
+      repo.insertAddress({ id: 'A1', address: 'Line' });
 
       for (const [type, id] of [
         ['family_partner', 'FP1'],
@@ -284,7 +280,7 @@ describe('undo restore sanitizers', () => {
         ['family_marriage_status', 'MS1'],
         ['place_name', 'PN1'],
         ['place_hierarchy', 'PH1'],
-        ['address_line', 'AL1'],
+        ['address', 'A1'],
         ['name', 'N1'],
         ['name_part', 'NP1'],
       ] as const) {
@@ -305,7 +301,7 @@ describe('undo restore sanitizers', () => {
       repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
       repo.insertSource({ id: 'S1', title: 'Book' });
       repo.insertRepository({ id: 'R1', name: 'Archive' });
-      repo.insertAddress({ id: 'A1', lines: [] });
+      repo.insertAddress({ id: 'A1' });
       repo.insertTask({ id: 'T1', text: 'Task', targets: [] });
       repo.insertFact({ id: 'FACT1', personId: 'P1', tag: 'BIRT' });
       repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', targetType: 'person', targetId: 'P1' });

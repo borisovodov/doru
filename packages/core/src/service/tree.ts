@@ -25,6 +25,7 @@ import { partsFromFlat } from '../db/nameRepo';
 import {
   collectNameIds,
   collectNamePartIds,
+  isCitationQuality,
   isVisibleMedia,
   normalizeTaskPriority,
   normalizeTaskStatus,
@@ -131,6 +132,13 @@ export class ParentCycleError extends Error {
 function assertTargetAllowed(kind: AttachmentTargetKind, targetType: string): void {
   if (!isAttachmentTargetAllowed(kind, targetType)) {
     throw new Error(`A ${kind} cannot target a ${targetType}.`);
+  }
+}
+
+/** The stored quality is a closed 0–3 scale; reject non-standard values at the IPC boundary. */
+function assertCitationQuality(quality: number | undefined): void {
+  if (quality !== undefined && !isCitationQuality(quality)) {
+    throw new Error(`Citation quality must be one of 0, 1, 2, 3; got ${quality}.`);
   }
 }
 
@@ -356,8 +364,7 @@ export class TreeService {
         }
       }
       const nextFacts = new Map(merged.facts.map((fact) => [fact.id, fact]));
-      const removedAddresses: Array<string | undefined> =
-        current.addressId === merged.addressId ? [] : [current.addressId];
+      const removedAddresses: Array<string | undefined> = [];
       for (const fact of current.facts) {
         const nextFact = nextFacts.get(fact.id);
         if (nextFact === undefined) {
@@ -430,7 +437,7 @@ export class TreeService {
       const linkAttachments = links.flatMap(({ before, after }) => this.removedLinkAttachments(before, after));
       return composeOps([
         deletePersonOp(current, links, attachments, nested, linkAttachments, aliases, participants),
-        ...this.addressDeletionOps([current.addressId, ...current.facts.map((fact) => fact.addressId)]),
+        ...this.addressDeletionOps(current.facts.map((fact) => fact.addressId)),
       ]);
     });
   }
@@ -766,6 +773,7 @@ export class TreeService {
     if (targetType !== undefined && targetId !== undefined) {
       assertTargetAllowed('citation', targetType);
     }
+    assertCitationQuality(details?.quality);
     const now = Date.now();
     const citation: CitationRecord | undefined =
       targetType && targetId
@@ -825,6 +833,7 @@ export class TreeService {
 
   attachSource(sourceId: string, targetType: string, targetId: string, details?: CitationDetails): UndoRedoState {
     assertTargetAllowed('citation', targetType);
+    assertCitationQuality(details?.quality);
     return this.applyAfterCommit(() => {
       if (this.repo.listCitationRecordsFor(targetType, targetId).some((citation) => citation.sourceId === sourceId)) {
         return undefined;
@@ -883,6 +892,7 @@ export class TreeService {
 
   updateCitation(before: CitationRecord, after: CitationRecord): UndoRedoState {
     assertTargetAllowed('citation', after.targetType);
+    assertCitationQuality(after.quality);
     return this.applyAfterCommit(() => {
       const current = this.repo.getCitation(before.id) ?? before;
       if (sameRecordContent(current, after)) {
@@ -1249,8 +1259,7 @@ export class TreeService {
       if (sameRecordContent(current, after)) {
         return undefined;
       }
-      const removed = this.removedAddressLineAttachments(current, after);
-      return updateAddressOp(current, stampRecordEdit(current, after, Date.now()), removed);
+      return updateAddressOp(current, stampRecordEdit(current, after, Date.now()));
     });
   }
 
@@ -1261,17 +1270,11 @@ export class TreeService {
         return undefined;
       }
       const attachments = this.repo.listAttachmentsFor('address', current.id);
-      const nested: NestedAttachments[] = current.lines.map((line) => ({
-        targetType: 'address_line',
-        targetId: line.id,
-        attachments: this.repo.listAttachmentsFor('address_line', line.id),
-      }));
       const consumers = {
         repositories: this.repo.listRepositories().filter((entry) => entry.addressId === current.id),
         factIds: this.repo.listFactIdsForAddress(current.id),
-        personIds: this.repo.listPersonIdsForAddress(current.id),
       };
-      return deleteAddressOp(current, attachments, consumers, nested);
+      return deleteAddressOp(current, attachments, consumers);
     });
   }
 
@@ -1384,17 +1387,11 @@ export class TreeService {
         continue;
       }
       const attachments = this.repo.listAttachmentsFor('address', address.id);
-      const nested = address.lines.map((line) => ({
-        targetType: 'address_line',
-        targetId: line.id,
-        attachments: this.repo.listAttachmentsFor('address_line', line.id),
-      }));
       const consumers = {
         repositories: this.repo.listRepositories().filter((entry) => entry.addressId === address.id),
         factIds: this.repo.listFactIdsForAddress(address.id),
-        personIds: this.repo.listPersonIdsForAddress(address.id),
       };
-      ops.push(deleteAddressOp(address, attachments, consumers, nested));
+      ops.push(deleteAddressOp(address, attachments, consumers));
     }
     return ops;
   }
@@ -1766,7 +1763,6 @@ export class TreeService {
       id: current.id,
       sex: after.sex === before.sex ? current.sex : after.sex,
       deathStatus: after.deathStatus === before.deathStatus ? current.deathStatus : after.deathStatus,
-      addressId: after.addressId === before.addressId ? current.addressId : after.addressId,
       names,
       facts,
     };
@@ -1781,22 +1777,6 @@ export class TreeService {
     return family.childLinks !== undefined
       ? family.childLinks.filter((link) => link.status !== 'disproven').map((link) => link.childId)
       : family.children;
-  }
-
-  /** Attachments of address-line rows that an update removes. */
-  private removedAddressLineAttachments(before: AddressRecord, after: AddressRecord): NestedAttachments[] {
-    const removed: NestedAttachments[] = [];
-    const nextLines = new Set(after.lines.map((line) => line.id));
-    for (const line of before.lines) {
-      if (!nextLines.has(line.id)) {
-        removed.push({
-          targetType: 'address_line',
-          targetId: line.id,
-          attachments: this.repo.listAttachmentsFor('address_line', line.id),
-        });
-      }
-    }
-    return removed;
   }
 
   /** Attachments of place-name and place-hierarchy rows that an update removes. */

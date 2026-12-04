@@ -18,22 +18,6 @@ function makeService() {
 }
 
 describe('redo guards for nested attachment targets', () => {
-  it('blocks address redo when a new consumer appeared', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addAddress({ id: 'A1', lines: [] });
-      service.deleteAddress(repo.getAddress('A1')!);
-      service.undo();
-      repo.updatePerson({ ...repo.getPerson('P2')!, addressId: 'A1' });
-      expect(service.redo().redoBlocked).toBe(true);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('blocks source redo when a citation changed', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -329,8 +313,8 @@ describe('redo guards for nested attachment targets', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
-      service.addAddress({ id: 'A1', lines: [] });
-      service.addAddress({ id: 'A2', lines: [] });
+      service.addAddress({ id: 'A1' });
+      service.addAddress({ id: 'A2' });
       service.addRepository({ id: 'R1', name: 'Archive', addressId: 'A1' });
       service.deleteAddress(repo.getAddress('A1')!);
       repo.updateRepository({ ...repo.getRepository('R1')!, addressId: 'A2' });

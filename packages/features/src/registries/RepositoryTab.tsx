@@ -4,20 +4,16 @@ import { SectionCard } from '@doru/ui';
 import { Field } from '@doru/ui';
 import { Archive } from 'lucide-react';
 import type { AddressRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/core';
-import { AttachmentsPanel, CitationAttachments, useAttachments } from '../attachments';
+import { AttachmentsPanel, useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
-import { MediaSection } from '../media/MediaSection';
 import { EntityTab } from '../sidebar';
-import type { MediaTargetApi, RegistriesEditorApi } from '../person/types';
-import type { MediaWithPath } from '@doru/ui/domain';
+import type { RegistriesEditorApi } from '../person/types';
 import {
   AddressSection,
   ContactsSection,
   NotesSection,
-  SourcesSection,
   TargetPicker,
-  TasksSection,
   addressDraftEmpty,
   addressDraftMatches,
   addressLabel,
@@ -33,10 +29,6 @@ export function RepositoryTab({
   addresses,
   api,
   sources,
-  media,
-  mediaApi,
-  onOpenSource,
-  onOpenMedia,
   onClose,
   onCreated,
 }: {
@@ -45,10 +37,6 @@ export function RepositoryTab({
   addresses: AddressRecord[];
   api: RegistriesEditorApi;
   sources: SourceRecord[];
-  media: MediaWithPath[];
-  mediaApi: MediaTargetApi;
-  onOpenSource: (sourceId: string) => void;
-  onOpenMedia: (mediaId: string) => void;
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -65,10 +53,6 @@ export function RepositoryTab({
       isNew={isNew}
       api={api}
       sources={sources}
-      media={media}
-      mediaApi={mediaApi}
-      onOpenSource={onOpenSource}
-      onOpenMedia={onOpenMedia}
       onClose={onClose}
       onCreated={onCreated}
     />
@@ -81,10 +65,6 @@ function RepositoryTabBody({
   isNew,
   api,
   sources,
-  media,
-  mediaApi,
-  onOpenSource,
-  onOpenMedia,
   onClose,
   onCreated,
 }: {
@@ -93,10 +73,6 @@ function RepositoryTabBody({
   isNew: boolean;
   api: RegistriesEditorApi;
   sources: SourceRecord[];
-  media: MediaWithPath[];
-  mediaApi: MediaTargetApi;
-  onOpenSource: (sourceId: string) => void;
-  onOpenMedia: (mediaId: string) => void;
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -128,10 +104,9 @@ function RepositoryTabBody({
   const targetId = (lastSaved ?? record)?.id;
   const {
     notes: repositoryNotes,
-    citations: repositoryCitations,
     contacts,
     refresh: refreshAttachments,
-  } = useAttachments('repository', targetId, api);
+  } = useAttachments('repository', targetId, api, { includeCitations: false });
 
   const [saveError, setSaveError] = useState(false);
   const [linkError, setLinkError] = useState(false);
@@ -295,15 +270,6 @@ function RepositoryTabBody({
             setAddress(next);
           }}
           onDelete={() => void deleteAddress().catch(() => undefined)}
-          renderAttachments={(lineId) => (
-            <AttachmentsPanel
-              targetType="address_line"
-              targetId={lineId}
-              api={api}
-              sources={sources}
-              onOpenSource={onOpenSource}
-            />
-          )}
           addressAttachments={
             addressBefore === undefined ? null : (
               <AttachmentsPanel targetType="address" targetId={addressBefore.id} api={api} sources={sources} />
@@ -326,21 +292,6 @@ function RepositoryTabBody({
       </SectionCard>
       {targetId !== undefined && (
         <>
-          <SourcesSection
-            targetType="repository"
-            targetId={targetId}
-            sources={sources}
-            citations={repositoryCitations}
-            refresh={refreshAttachments}
-            onAddSource={api.addSource}
-            onAttachSource={api.attachSource}
-            onDetachCitation={api.detachCitation}
-            onUpdateCitation={api.updateCitation}
-            onOpenSource={onOpenSource}
-            renderCitationAttachments={(citation) => (
-              <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={onOpenSource} />
-            )}
-          />
           <NotesSection
             notes={repositoryNotes}
             onAdd={async (text) => {
@@ -373,17 +324,6 @@ function RepositoryTabBody({
               await refreshAttachments();
             }}
           />
-          <MediaSection
-            targetType="repository"
-            targetId={targetId}
-            media={media.filter((item) =>
-              item.links?.some((link) => link.targetType === 'repository' && link.targetId === targetId),
-            )}
-            api={mediaApi}
-            refresh={async () => undefined}
-            onOpenMedia={onOpenMedia}
-          />
-          <TasksSection targetType="repository" targetId={targetId} api={api} />
           <SectionCard title={nls.t('features.tasks.target')}>
             <TargetPicker
               allowedTypes={['source']}
