@@ -194,6 +194,9 @@ describe('canonical website and handles', () => {
       expect(serialized.value).toContain('https://person-two.example');
       expect(serialized.value).toContain('1 _URL https://person');
       expect(serialized.value).toContain('1 WWW https://person');
+      expect(serialized.value).not.toContain('https://submitter.example');
+      expect(serialized.value).not.toContain('_SKYPEID');
+      expect(serialized.value).not.toContain('_JABBERID');
     } finally {
       cleanupRepo(fixture);
     }
