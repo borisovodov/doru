@@ -102,6 +102,7 @@ function SourceTabBody({
   const [lastSaved, setLastSaved] = useState<SourceRecord | undefined>(record);
   const [saveError, setSaveError] = useState(false);
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
+  const [repositoriesLoaded, setRepositoriesLoaded] = useState(false);
   const [linkError, setLinkError] = useState(false);
   const [linkPending, setLinkPending] = useState(false);
   const recordRef = useRef(record);
@@ -212,15 +213,23 @@ function SourceTabBody({
 
   useEffect(() => {
     let cancelled = false;
-    void api.getRepositories().then((loaded) => {
-      if (!cancelled) {
-        setRepositories(loaded);
-        const current = draftRef.current;
-        if (current.repositoryId !== '' && !loaded.some((repository) => repository.id === current.repositoryId)) {
-          setDraft({ ...current, repositoryId: '' });
+    void api
+      .getRepositories()
+      .then((loaded) => {
+        if (!cancelled) {
+          setRepositories(loaded);
+          const current = draftRef.current;
+          if (current.repositoryId !== '' && !loaded.some((repository) => repository.id === current.repositoryId)) {
+            setDraft({ ...current, repositoryId: '' });
+          }
         }
-      }
-    });
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) {
+          setRepositoriesLoaded(true);
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -359,6 +368,7 @@ function SourceTabBody({
           }
         }}
         repositories={repositories}
+        repositoriesLoaded={repositoriesLoaded}
         onAddRepository={async (repository) => {
           await api.addRepository(repository);
           setRepositories(await api.getRepositories());

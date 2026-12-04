@@ -25,6 +25,7 @@ export function SourceEditor({
   isNew = false,
   onChange,
   repositories,
+  repositoriesLoaded = true,
   onAddRepository,
   onOpenRepository,
   onSave,
@@ -36,6 +37,8 @@ export function SourceEditor({
   isNew?: boolean;
   onChange: (draft: SourceDraft) => void;
   repositories: RepositoryRecord[];
+  /** False while the repository list is still loading. */
+  repositoriesLoaded?: boolean;
   onAddRepository: (repository: RepositoryRecord) => Promise<void>;
   /** Opens the linked repository tab when the host wires it. */
   onOpenRepository?: ((repositoryId: string) => void) | undefined;
@@ -51,6 +54,7 @@ export function SourceEditor({
   const displayTitle =
     draft.title.trim() !== '' ? draft.title.trim() : isNew ? nls.t('features.tree.source.newSource') : '—';
   const selectedRepository = repositories.find((repository) => repository.id === draft.repositoryId);
+  const repositoryPending = draft.repositoryId !== '' && selectedRepository === undefined && !repositoriesLoaded;
 
   return (
     <>
@@ -147,7 +151,7 @@ export function SourceEditor({
               }
             />
           </RowList>
-        ) : (
+        ) : repositoryPending ? null : (
           <>
             <div className="source-actions">
               <NewRepositoryInput onAddRepository={onAddRepository} />

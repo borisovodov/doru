@@ -209,6 +209,35 @@ describe('DateTimePicker', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('forwards aria-required to the picker input', () => {
+    const { container } = renderUi(
+      <DateTimePicker value="" onChange={() => undefined} locale="en" labels={labels} aria-required />,
+    );
+
+    expect(container.querySelector('input[type="datetime-local"]')).toHaveAttribute('aria-required', 'true');
+  });
+
+  it('reports blur only when focus leaves the whole date field', () => {
+    const onBlur = vi.fn();
+    renderUi(
+      <DateTimePicker
+        value="2026-11-22T18:30"
+        onChange={() => undefined}
+        locale="en"
+        labels={labels}
+        onBlur={onBlur}
+      />,
+    );
+    const input = screen.getByDisplayValue('2026-11-22T18:30');
+    const trigger = screen.getByRole('button', { name: labels.chooseDate });
+
+    fireEvent.blur(input, { relatedTarget: trigger });
+    expect(onBlur).not.toHaveBeenCalled();
+
+    fireEvent.blur(trigger, { relatedTarget: document.body });
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
   it('closes on Escape and returns focus to the trigger', () => {
     renderUi(<DateTimePicker value="2026-11-22T18:30" onChange={() => undefined} locale="en" labels={labels} />);
 

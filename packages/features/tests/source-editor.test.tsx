@@ -14,6 +14,7 @@ function renderEditor(
     draft?: ReturnType<typeof emptySourceDraft>;
     onChange?: (draft: ReturnType<typeof emptySourceDraft>) => void;
     onOpenRepository?: (repositoryId: string) => void;
+    repositoriesLoaded?: boolean;
   } = {},
 ) {
   const draft = overrides.draft ?? emptySourceDraft();
@@ -25,6 +26,7 @@ function renderEditor(
       isNew
       onChange={onChange}
       repositories={overrides.repositories ?? []}
+      repositoriesLoaded={overrides.repositoriesLoaded ?? true}
       onAddRepository={async () => {}}
       onOpenRepository={overrides.onOpenRepository}
       onSave={overrides.onSave ?? vi.fn()}
@@ -75,6 +77,22 @@ describe('SourceEditor', () => {
       screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }),
     ).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText(nls.t('features.tree.repository.newRepository'))).toBeInTheDocument();
+  });
+
+  it('keeps a linked repository hidden while the list is loading', () => {
+    renderEditor({
+      draft: { ...emptySourceDraft(), repositoryId: 'R1' },
+      repositories: [],
+      repositoriesLoaded: false,
+    });
+
+    expect(
+      screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(nls.t('features.tree.repository.newRepository'))).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: nls.t('features.tree.source.repository.unlink') }),
+    ).not.toBeInTheDocument();
   });
 
   it('disables repository creation until a name is entered', () => {

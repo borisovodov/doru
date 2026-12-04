@@ -26,10 +26,11 @@ export interface DateTimePickerProps {
   nullable?: boolean;
   id?: string;
   invalid?: boolean;
-  /** Called when the manual input loses focus; used to defer validation errors. */
+  /** Called when focus leaves the whole date field, not just the manual input. */
   onBlur?: (() => void) | undefined;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean;
+  'aria-required'?: boolean;
   className?: string;
 }
 
@@ -49,6 +50,7 @@ export function DateTimePicker({
   onBlur,
   'aria-describedby': describedBy,
   'aria-invalid': ariaInvalid,
+  'aria-required': ariaRequired,
   className,
 }: DateTimePickerProps) {
   const [open, setOpen] = useState(false);
@@ -58,7 +60,17 @@ export function DateTimePicker({
   const selectedDay = instant !== undefined ? new Date(instant) : undefined;
 
   return (
-    <div className={cx(styles['root'], className)} data-autosave-field="true">
+    <div
+      className={cx(styles['root'], className)}
+      data-autosave-field="true"
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.contains(next)) {
+          return;
+        }
+        onBlur?.();
+      }}
+    >
       <Input
         ref={inputRef}
         id={id}
@@ -67,7 +79,7 @@ export function DateTimePicker({
         value={value}
         invalid={invalid || ariaInvalid === true}
         aria-describedby={describedBy}
-        onBlur={() => onBlur?.()}
+        aria-required={ariaRequired}
         onChange={(event) => {
           onChange(event.target.value);
           // Manual entry can move the date to another month; close the
