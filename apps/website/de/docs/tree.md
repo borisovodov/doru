@@ -1,5 +1,5 @@
 ---
-source-hash: 7803a4ed6043
+source-hash: f10d1ce86168
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -57,7 +57,7 @@ oder eine Familie zu löschen ist ein Klick.
 
 ## Adressen
 
-Jede Person, jedes Ereignis und jedes Repository hat eine private Adresse. Bearbeiten Sie sie im Adressbereich des Datensatzes; Notizen, Quellen, Medien und Aufgaben zur Adresse bleiben dort. Eine separate Adressliste oder Registerkarte gibt es nicht mehr.
+Jedes Ereignis und Repository hat eine private Adresse. Die Adresse einer Person ist ein Wohnsitz-Fakt und kann daher wie jeder andere Fakt ein Datum und Quellen tragen. Bearbeiten Sie sie im Adressbereich des Datensatzes; Notizen, Quellen, Medien und Aufgaben zur Adresse bleiben dort. Eine separate Adressliste oder Registerkarte gibt es nicht mehr.
 
 ## Aufgaben
 
@@ -74,5 +74,5 @@ Ein Mediendatensatz kann mit mehreren Zielen oder keinem verknüpft werden. **Vo
 ## Reihenfolge
 
 Listen, deren Reihenfolge wichtig ist — Namen, Familienpartner und -kinder,
-Ortsnamen, Adresszeilen und Teilnehmer von Fakten — haben
+Ortsnamen und Teilnehmer von Fakten — haben
 Auf-/Ab-Steuerelemente. Die Reihenfolge wird als Zeilenposition gespeichert.

@@ -56,7 +56,7 @@ in its README; that guarantee does not extend to the tree database.
   pointers, and export generates fresh `@…@` identifiers for every record.
 - `position` preserves user-visible order in names, name parts, family
   partners/children, marriage statuses, family witnesses, place names,
-  event-family links, additional places, participants, and address lines.
+  event-family links, additional places, and participants.
 - Boolean-like columns are `INTEGER` with `0`/`1`; flags are stored in
   lowercase where they have a textual form.
 - Tag-like enum columns have no `CHECK` constraint. The only structural checks
@@ -79,7 +79,7 @@ two addressable exceptions.
 `created_at` is the first write of the row: the application clock for a record
 created in Dóru, the import instant for an unparseable GEDCOM stamp. `updated_at`
 is the last edit of the aggregate's own content. Editing names, facts,
-partner/child links, files, place names or address lines moves the root's
+partner/child links, files or place names moves the root's
 instant; adding or removing notes, citations, media links, task links,
 or contacts does not. Deleting a place, address or repository
 and detaching dangling references does not move the consumer's instant
@@ -105,8 +105,8 @@ does not synthesize `CHAN` or `CREA`.
 
 ## Persons, names, and aliases
 
-A person row is intentionally thin: names, facts, addresses, aliases, and
-associations are separate rows. A person may have several names; each name
+A person row is intentionally thin: names, facts, aliases, and associations
+are separate rows. A person may have several names; each name
 may have several ordered parts and any number of nested translation,
 phonetic, or romanized variants.
 
@@ -117,13 +117,11 @@ erDiagram
     person_name |o--o{ person_name : "variant of"
     person ||--o{ person_alias : "person_id"
     person ||--o{ person_alias : "alias_id"
-    person }o--o| address : "address_id"
 
     person {
         TEXT id PK
         TEXT sex "M, F, X, U"
         TEXT death_status "alive or dead"
-        TEXT address_id FK "nullable, SET NULL"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
     }
@@ -792,32 +790,28 @@ erDiagram
 
 ## Addresses
 
-The app treats an address as private to its owner: `person` and `repository`
-rows each carry one optional `address_id`, and a fact can own an address too.
-The address row is created and deleted together with that owner; it is never
-shared through the UI. Address lines are separate ordered rows.
+The app treats an address as private to its owner: `repository` rows carry
+one optional `address_id`, and a fact can own an address too. The address row
+is created and deleted together with that owner; it is never shared through
+the UI. A person has no address column: the standard carrier is a `RESI` fact,
+and a vendor direct `INDI.ADDR` is imported as a synthetic `RESI` fact. An
+address is one multiline `ADDR` payload text plus the optional
+`CITY`/`STAE`/`POST`/`CTRY` pieces; the deprecated `ADR1`–`ADR3` line copies
+are not stored.
 
 ```mermaid
 erDiagram
-    address ||--o{ address_line : "lines"
-    person }o--o| address : "address_id"
     repository }o--o| address : "address_id"
 
     address {
         TEXT id PK
+        TEXT address "ADDR payload, newline-separated"
         TEXT city
         TEXT state
         TEXT postal_code
         TEXT country
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
-    }
-
-    address_line {
-        TEXT id PK
-        TEXT address_id FK
-        INTEGER position "NOT NULL"
-        TEXT value "NOT NULL"
     }
 
     person {
@@ -914,11 +908,11 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, address, address_line, association, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, address, address_line, association |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, address, address_line, association, task |
+| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, address, association, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, address, association |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, address, association, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, address, address_line, association |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, address, association |
 
 `name` refers to the `person_name` table. `family_witness` is deliberately
 absent from every set: it is free text without stable identity. A note record
@@ -956,8 +950,10 @@ A `contact` row exists only on a target GEDCOM can carry contact details for:
 `person`, `fact`, or `repository`. Event details and the `REPO` record carry
 `PHON`/`EMAIL`/`FAX`/`WWW` in 7.0; 5.5.x keeps them inside the address block,
 so the importer hoists those rows onto the address owner and the 5.5.1
-serializer merges them back into the address. Direct `INDI` contact spellings
-are a vendor extension Dóru keeps on a person. `kind` stays open (`email`,
+serializer merges them back into the owner's address when one exists. A person
+has no address row, so direct person contacts are written as the existing
+vendor direct tags on 5.5.1 export. Direct `INDI` contact spellings are a
+vendor extension Dóru keeps on a person. `kind` stays open (`email`,
 `phone`, `fax`, `www`, `skype`, `jabber`, an unknown value, or the legacy `url`
 alias for `www`), and the same kinds are offered on every supported target.
 `TreeService` rejects a contact on any other target; the table itself remains
@@ -986,13 +982,12 @@ Most child rows are removed with their parent:
 - `media` → media links.
 - `note` → none (a note is a leaf annotation).
 - Every target → its notes (notes are owned by one target).
-- `address` → address lines.
 - `task` → task links (the task itself survives a target deletion).
 - `fact` → ages, participants, flags, event-family links, additional places.
 
 References that are cleared instead of deleting the child use `SET NULL`:
 
-- `person.address_id`, `repository.address_id`
+- `repository.address_id`
 - `fact.place_id`, `fact.address_id`
 - `family_marriage_status.place_id`
 - `source.repository_id`
@@ -1005,11 +1000,11 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 53 regular indexes:
+The schema has 51 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `name_part`, `family_partner`, `family_child`, `fact_*`, `place_*`,
-  `source_*`, `citation_*`, `media_*`, `address_line`, and the rest.
+  `source_*`, `citation_*`, `media_*`, and the rest.
 - Ordered child lists use `(parent_id, position)`.
 - Polymorphic attachment tables use `(target_type, target_id)`.
 - Every date slot has its own index (`person_name.period_date_id`,
@@ -1032,7 +1027,7 @@ edited inside a parent card or through an attachment section.
 | `source:` | `source`, `citation` |
 | `place:` | `place`, `place_name`, `place_hierarchy`, `place_postal_code` |
 | `repository:` | `repository`, `address` |
-| `address:` | `address`, `address_line` |
+| `address:` | `address` |
 | `task:` | `task`, `task_link` |
 | `media:` | `media`, `media_link` |
 

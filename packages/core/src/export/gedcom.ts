@@ -213,7 +213,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     }
   }
   const { www: websites, ...contacts } = withContacts(repo, 'person', person.id);
-  const addressRecord = person.addressId !== undefined ? repo.getAddress(person.addressId) : undefined;
   return {
     tag: 'INDI',
     xref: xrefs.of(person.id),
@@ -226,7 +225,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...contacts,
     ...(websites?.[0] !== undefined ? { url: websites[0] } : {}),
     ...(websites !== undefined && websites.length > 1 ? { www: websites.slice(1) } : {}),
-    ...(addressRecord !== undefined ? { address: buildAddress(addressRecord, repo) } : {}),
     ...withCitationList(repo, 'person', person.id, xrefs),
     ...withNoteList(repo, 'person', person.id),
     ...withMediaLinks(repo, 'person', person.id, xrefs),
@@ -970,9 +968,9 @@ interface NoteTarget {
 
 /**
  * Notes on targets that have no GEDCOM note slot of their own (name parts and
- * variants, place names and hierarchy links, address lines) are emitted on the
- * nearest enclosing standard NOTE slot. Import attaches them back to that
- * parent, so the note text round-trips but the fine-grained target does not.
+ * variants, place names and hierarchy links) are emitted on the nearest
+ * enclosing standard NOTE slot. Import attaches them back to that parent, so
+ * the note text round-trips but the fine-grained target does not.
  */
 function withNoteTargets(repo: TreeRepository, targets: readonly NoteTarget[]): { notes: NoteStructure[] } {
   return { notes: targets.flatMap((target) => withNoteList(repo, target.targetType, target.targetId).notes) };
@@ -995,10 +993,7 @@ function placeNoteTargets(place: PlaceRecord): NoteTarget[] {
 }
 
 function addressNoteTargets(address: AddressRecord): NoteTarget[] {
-  return [
-    { targetType: 'address', targetId: address.id },
-    ...address.lines.map((line) => ({ targetType: 'address_line', targetId: line.id })),
-  ];
+  return [{ targetType: 'address', targetId: address.id }];
 }
 
 function withGedcomTodoStructures(
@@ -1230,7 +1225,7 @@ function buildAddress(
   repo: TreeRepository,
 ): import('@doru/gedcom').AddressStructure {
   return {
-    ...(address.lines.length > 0 ? { payload: address.lines.map((line) => line.value).join('\n') } : {}),
+    ...(address.address !== undefined && address.address.trim() !== '' ? { payload: address.address } : {}),
     ...(address.city !== undefined ? { city: address.city } : {}),
     ...(address.state !== undefined ? { state: address.state } : {}),
     ...(address.postalCode !== undefined ? { postalCode: address.postalCode } : {}),

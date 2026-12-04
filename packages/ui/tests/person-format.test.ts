@@ -263,11 +263,24 @@ describe('kindMark', () => {
 });
 
 describe('formatAddress', () => {
-  it('joins the lines and the postal parts', () => {
+  it('shows the payload and appends structured parts it does not contain', () => {
     expect(
       formatAddress({
         id: 'A1',
-        lines: [{ id: 'L1', value: '12 Archive Lane' }],
+        address: '12 Archive Lane\nBuilding 3',
+        city: 'Moscow',
+        state: 'MO',
+        postalCode: '123456',
+        country: 'RU',
+      }),
+    ).toBe('12 Archive Lane, Building 3, Moscow, MO, 123456, RU');
+  });
+
+  it('does not duplicate structured parts already present in the payload', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        address: '12 Archive Lane, Moscow, MO, 123456, RU',
         city: 'Moscow',
         state: 'MO',
         postalCode: '123456',
@@ -276,9 +289,67 @@ describe('formatAddress', () => {
     ).toBe('12 Archive Lane, Moscow, MO, 123456, RU');
   });
 
+  it('keeps a city that only appears inside a street name', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        address: '12 New York Avenue',
+        city: 'New York',
+      }),
+    ).toBe('12 New York Avenue, New York');
+  });
+
+  it('suppresses structured parts already combined in one payload component', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        address: 'Salt Lake City, UT 84150 USA',
+        city: 'Salt Lake City',
+        state: 'UT',
+        postalCode: '84150',
+        country: 'USA',
+      }),
+    ).toBe('Salt Lake City, UT 84150 USA');
+  });
+
+  it('matches a structured value containing commas across components', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        address: 'Washington, D.C., USA',
+        city: 'Washington, D.C.',
+        country: 'USA',
+      }),
+    ).toBe('Washington, D.C., USA');
+  });
+
+  it('falls back to the structured parts', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        city: 'Moscow',
+        state: 'MO',
+        postalCode: '123456',
+        country: 'RU',
+      }),
+    ).toBe('Moscow, MO, 123456, RU');
+  });
+
+  it('omits whitespace-only structured parts', () => {
+    expect(
+      formatAddress({
+        id: 'A1',
+        city: 'Tula',
+        state: '   ',
+        postalCode: '',
+        country: 'Russia',
+      }),
+    ).toBe('Tula, Russia');
+  });
+
   it('omits the missing parts', () => {
-    expect(formatAddress({ id: 'A1', lines: [{ id: 'L1', value: '5 Main St' }] })).toBe('5 Main St');
-    expect(formatAddress({ id: 'A1', lines: [] })).toBe('');
+    expect(formatAddress({ id: 'A1', address: '5 Main St' })).toBe('5 Main St');
+    expect(formatAddress({ id: 'A1' })).toBe('');
   });
 
   it('is empty for a missing address', () => {

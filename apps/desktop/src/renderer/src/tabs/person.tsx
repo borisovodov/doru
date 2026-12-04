@@ -21,7 +21,6 @@ export const personTab: TabDescriptor = {
     <PersonTab
       entityId={id.slice(prefix.length)}
       persons={context.tree.persons}
-      addresses={context.tree.addresses}
       api={{ ...context.tree.api, openSource: context.tabs.open.source, openTask: context.tabs.open.task }}
       mediaApi={context.tree.mediaApi}
       onOpenMedia={context.tabs.open.media}

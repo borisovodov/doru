@@ -56,7 +56,7 @@ const repository = (overrides: Partial<RepositoryRecord> = {}): RepositoryRecord
 
 const address = (overrides: Partial<AddressRecord> = {}): AddressRecord => ({
   id: 'AD1',
-  lines: [{ id: 'AL1', value: '12 Archive Lane' }],
+  address: '12 Archive Lane',
   city: 'Moscow',
   ...overrides,
 });
@@ -796,35 +796,10 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('deletes a private person address with the person and restores both on undo', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addAddress(address());
-      service.addPerson({ id: 'P1', names: [], sex: 'U', addressId: 'AD1', facts: [] });
-      service.addNote(note({ targetType: 'address', targetId: 'AD1' }));
-
-      service.deletePerson(fixture.repo.getPerson('P1')!);
-      expect(fixture.repo.getPerson('P1')).toBeUndefined();
-      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
-      expect(fixture.repo.listNotesFor('address', 'AD1')).toEqual([]);
-
-      service.undo();
-      expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
-      expect(fixture.repo.getAddress('AD1')).toBeDefined();
-      expect(fixture.repo.listNotesFor('address', 'AD1').map((entry) => entry.id)).toEqual(['N1']);
-
-      service.redo();
-      expect(fixture.repo.getPerson('P1')).toBeUndefined();
-      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('deletes a fact address with the fact and restores it on undo', () => {
     const { fixture, service } = makeService();
     try {
-      service.addAddress(address({ id: 'AF1', lines: [{ id: 'AF1L', value: '5 Church Street' }] }));
+      service.addAddress(address({ id: 'AF1', address: '5 Church Street' }));
       service.addPerson({
         id: 'P1',
         names: [],
@@ -864,27 +839,11 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('deletes a replaced person address on update and restores it on undo', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addAddress(address());
-      service.addPerson({ id: 'P1', names: [], sex: 'U', addressId: 'AD1', facts: [] });
-      const before = fixture.repo.getPerson('P1')!;
-      service.updatePerson(before, { ...before, addressId: undefined });
-      expect(fixture.repo.getAddress('AD1')).toBeUndefined();
-      service.undo();
-      expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
-      expect(fixture.repo.getAddress('AD1')).toBeDefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('deletes a former fact address when a retained fact is reassigned', () => {
     const { fixture, service } = makeService();
     try {
-      service.addAddress(address({ id: 'AF1', lines: [{ id: 'AF1L', value: '5 Church Street' }] }));
-      service.addAddress(address({ id: 'AF2', lines: [{ id: 'AF2L', value: '6 Church Street' }] }));
+      service.addAddress(address({ id: 'AF1', address: '5 Church Street' }));
+      service.addAddress(address({ id: 'AF2', address: '6 Church Street' }));
       service.addPerson({
         id: 'P1',
         names: [],
@@ -904,27 +863,6 @@ describe('TreeService attachments', () => {
       service.undo();
       expect(fixture.repo.getFact('F1')?.addressId).toBe('AF1');
       expect(fixture.repo.getAddress('AF1')).toBeDefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('restores address references without overwriting later edits', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addPerson({ id: 'P1', names: [{ id: 'N1', given: 'Ada' }], sex: 'U', facts: [] });
-      service.addAddress(address());
-      const beforeAddress = fixture.repo.getPerson('P1')!;
-      service.updatePerson(beforeAddress, { ...beforeAddress, addressId: 'AD1' });
-      service.deleteAddress(fixture.repo.getAddress('AD1')!);
-
-      fixture.repo.updatePerson({
-        ...fixture.repo.getPerson('P1')!,
-        names: [{ id: 'N2', given: 'Augusta' }],
-      });
-      service.undo();
-      expect(fixture.repo.getPerson('P1')?.addressId).toBe('AD1');
-      expect(fixture.repo.getPerson('P1')?.names[0]?.id).toBe('N2');
     } finally {
       cleanupRepo(fixture);
     }

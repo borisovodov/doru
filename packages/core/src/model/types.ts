@@ -446,8 +446,6 @@ export interface PersonRecord extends RecordTimestamps {
   sex: Sex;
   /** The parser's ISDEAD vital flag: alive | dead; undefined = unknown. */
   deathStatus?: 'alive' | 'dead' | undefined;
-  /** The person's own address (GEDCOM INDI.ADDR), shared with other records. */
-  addressId?: string | undefined;
   names: PersonName[];
   /** The person's facts (events and attributes), including birth and death. */
   facts: FactRecord[];
@@ -853,15 +851,14 @@ export function isVisibleMedia(media: Pick<MediaRecord, 'path'>): boolean {
 // Repositories, addresses, header
 // ---------------------------------------------------------------------------
 
-/** One address line. The id makes the row a stable attachment target. */
-export interface AddressLine {
-  id: string;
-  value: string;
-}
-
+/**
+ * A postal address: the GEDCOM 7 ADDR payload as one multiline text, plus the
+ * optional CITY/STAE/POST/CTRY pieces used for indexing and sorting. The
+ * deprecated ADR1-3 line copies are not stored.
+ */
 export interface AddressRecord extends RecordTimestamps {
   id: string;
-  lines: AddressLine[];
+  address?: string | undefined;
   city?: string | undefined;
   state?: string | undefined;
   postalCode?: string | undefined;

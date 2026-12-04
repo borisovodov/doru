@@ -55,7 +55,7 @@ Removing a person from a family or deleting a family is one click.
 
 ## Addresses
 
-Each person, fact and repository has one private address. Edit it in the address section of that record; notes, sources, media and tasks attached to the address stay there too. There is no separate address list or tab.
+Each fact and repository has one private address. A person's address is a residence fact, so it can carry a date and sources like any other fact. Edit it in the address section of that record; notes, sources, media and tasks attached to the address stay there too. There is no separate address list or tab.
 
 ## Tasks
 
@@ -86,6 +86,6 @@ A media record can be linked to several targets, or to none. **Detach from this 
 
 ## Ordering
 
-Lists whose order matters — names, family partners and children, place names,
-address lines and fact participants — have up/down controls.
+Lists whose order matters — names, family partners and children, place names
+and fact participants — have up/down controls.
 The order is stored as the row position.

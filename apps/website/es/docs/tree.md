@@ -1,5 +1,5 @@
 ---
-source-hash: 7803a4ed6043
+source-hash: f10d1ce86168
 ---
 
 # Trabajar con el árbol
@@ -58,7 +58,7 @@ familia es un clic.
 
 ## Direcciones
 
-Cada persona, hecho y repositorio tiene una dirección privada. Edítala en la sección Dirección de ese registro; las notas, fuentes, medios y tareas de la dirección permanecen allí. Ya no hay una lista ni una pestaña de direcciones separada.
+Cada hecho y repositorio tiene una dirección privada. La dirección de una persona es un hecho de residencia, así que puede tener fecha y fuentes como cualquier otro hecho. Edítala en la sección Dirección de ese registro; las notas, fuentes, medios y tareas de la dirección permanecen allí. Ya no hay una lista ni una pestaña de direcciones separada.
 
 ## Tareas
 
@@ -75,5 +75,5 @@ Un registro multimedia puede estar vinculado a varios destinos o a ninguno. **De
 ## Orden
 
 Las listas cuyo orden importa — nombres, parejas e hijos de una familia, nombres de
-lugares, líneas de dirección y participantes de un hecho —
+lugares y participantes de un hecho —
 tienen controles arriba/abajo. El orden se guarda como la posición de la fila.

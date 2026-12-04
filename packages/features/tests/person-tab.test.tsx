@@ -44,7 +44,6 @@ function renderTab(
     <PersonTab
       entityId={overrides.entityId ?? 'new:1'}
       persons={overrides.persons ?? []}
-      addresses={[]}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={vi.fn()}

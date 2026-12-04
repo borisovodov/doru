@@ -1,5 +1,5 @@
 ---
-source-hash: 7803a4ed6043
+source-hash: f10d1ce86168
 ---
 
 # Trabalhando com a árvore
@@ -56,7 +56,7 @@ clique.
 
 ## Endereços
 
-Cada pessoa, fato e repositório tem um endereço privado. Edite-o na seção Endereço do registro; notas, fontes, mídias e tarefas do endereço ficam ali. Não há mais uma lista ou aba de endereços separada.
+Cada fato e repositório tem um endereço privado. O endereço de uma pessoa é um fato de residência, então pode ter data e fontes como qualquer outro fato. Edite-o na seção Endereço do registro; notas, fontes, mídias e tarefas do endereço ficam ali. Não há mais uma lista ou aba de endereços separada.
 
 ## Tarefas
 
@@ -73,5 +73,5 @@ Um registro de mídia pode ser vinculado a vários destinos ou a nenhum. **Desvi
 ## Ordenação
 
 As listas em que a ordem importa — nomes, parceiros e filhos de uma família,
-nomes de lugares, linhas de endereço e participantes de eventos — têm controles para cima/para baixo. A ordem é armazenada como a
+nomes de lugares e participantes de eventos — têm controles para cima/para baixo. A ordem é armazenada como a
 posição da linha.

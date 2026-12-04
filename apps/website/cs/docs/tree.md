@@ -1,5 +1,5 @@
 ---
-source-hash: 7803a4ed6043
+source-hash: f10d1ce86168
 ---
 
 # Práce se stromem
@@ -54,7 +54,7 @@ rodiny nebo smazání rodiny je jeden klik.
 
 ## Adresy
 
-Každá osoba, událost a úložiště má jednu soukromou adresu. Upravte ji v části Adresa daného záznamu; poznámky, prameny, média a úkoly adresy zůstávají tam. Samostatný seznam ani karta adres už neexistuje.
+Každý fakt a úložiště má jednu soukromou adresu. Adresa osoby je fakt o bydlišti, takže může mít datum a prameny jako každý jiný fakt. Upravte ji v části Adresa daného záznamu; poznámky, prameny, média a úkoly adresy zůstávají tam. Samostatný seznam ani karta adres už neexistuje.
 
 ## Úkoly
 
@@ -70,6 +70,6 @@ Mediální záznam lze propojit s několika cíli nebo s žádným. **Odpojit od
 
 ## Řazení
 
-Seznamy, u nichž záleží na pořadí — jména, partneři a děti rodiny, názvy míst,
-řádky adresy a účastníci událostí — mají ovládání nahoru/dolů.
+Seznamy, u nichž záleží na pořadí — jména, partneři a děti rodiny, názvy míst
+a účastníci událostí — mají ovládání nahoru/dolů.
 Pořadí se ukládá jako pozice řádku.

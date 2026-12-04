@@ -34,10 +34,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
   });
   repo.insertAddress({
     id: 'AD1',
-    lines: [
-      { id: 'AL1', value: '12 Archive Lane' },
-      { id: 'AL2', value: 'Building 3' },
-    ],
+    address: '12 Archive Lane\nBuilding 3',
     city: 'Moscow',
     state: 'Moscow Oblast',
     postalCode: '101000',

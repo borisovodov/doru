@@ -1,5 +1,5 @@
 ---
-source-hash: 7803a4ed6043
+source-hash: f10d1ce86168
 ---
 
 # Lavorare con l'albero
@@ -57,7 +57,7 @@ famiglia è un clic.
 
 ## Indirizzi
 
-Ogni persona, evento e archivio ha un indirizzo privato. Modificalo nella sezione Indirizzo della scheda; note, fonti, media e attività dell’indirizzo restano lì. Non esiste più un elenco o una scheda Indirizzi separata.
+Ogni evento e archivio ha un indirizzo privato. L’indirizzo di una persona è un fatto di residenza, quindi può avere una data e delle fonti come qualsiasi altro fatto. Modificalo nella sezione Indirizzo della scheda; note, fonti, media e attività dell’indirizzo restano lì. Non esiste più un elenco o una scheda Indirizzi separata.
 
 ## Attività
 
@@ -74,5 +74,5 @@ Un record media può essere collegato a più destinatari o a nessuno. **Scollega
 ## Ordinamento
 
 Gli elenchi in cui l'ordine conta — nomi, partner e figli di una famiglia, nomi
-dei luoghi, righe di indirizzo e partecipanti agli eventi —
+dei luoghi e partecipanti agli eventi —
 hanno controlli su/giù. L'ordine è memorizzato come posizione della riga.

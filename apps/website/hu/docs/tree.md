@@ -1,5 +1,5 @@
 ---
-source-hash: 7803a4ed6043
+source-hash: f10d1ce86168
 ---
 
 # A családfa használata
@@ -39,7 +39,7 @@ A teljes személyszerkesztőben adjon hozzá szülőket, partnert vagy gyermekek
 
 ## Címek
 
-Minden személynek, eseménynek és levéltárnak egy privát címe van. A rekord Cím szakaszában szerkeszthető; a címhez tartozó jegyzetek, források, médiák és feladatok ott maradnak. Külön címlista vagy lap már nincs.
+Minden eseménynek és levéltárnak egy privát címe van. A személy címe lakóhely-tény, ezért más tényekhez hasonlóan lehet dátuma és forrásai. A rekord Cím szakaszában szerkeszthető; a címhez tartozó jegyzetek, források, médiák és feladatok ott maradnak. Külön címlista vagy lap már nincs.
 
 ## Feladatok
 
@@ -55,4 +55,4 @@ Egy médiarekord több célhoz vagy egyhez sem kapcsolható. A **Leválasztás e
 
 ## Sorrendezés
 
-Azok a listák, amelyeknél a sorrend számít — nevek, családi partnerek és gyermekek, helynevek, címsorok és tényrésztvevők — fel/le vezérlőkkel rendelkeznek. A sorrend sorpozícióként tárolódik.
+Azok a listák, amelyeknél a sorrend számít — nevek, családi partnerek és gyermekek, helynevek és tényrésztvevők — fel/le vezérlőkkel rendelkeznek. A sorrend sorpozícióként tárolódik.

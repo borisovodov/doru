@@ -151,13 +151,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       return data.repositories.map((repository) => ({ id: repository.id, label: repository.name }));
     case 'address':
       return data.addresses.map((address) => ({ id: address.id, label: formatAddress(address) || address.id }));
-    case 'address_line':
-      return data.addresses.flatMap((address) =>
-        address.lines.map((line) => ({
-          id: line.id,
-          label: [formatAddress(address), line.value].filter((part) => part !== '').join(' · '),
-        })),
-      );
     case 'association':
       return data.associations.map((association) => {
         const family = association.familyId !== undefined ? familyById.get(association.familyId) : undefined;
@@ -211,10 +204,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
       if (address === undefined) {
         return undefined;
       }
-      const person = data.persons.find((entry) => entry.addressId === address.id);
-      if (person !== undefined) {
-        return ref('person', person.id);
-      }
       const repository = data.repositories.find((entry) => entry.addressId === address.id);
       if (repository !== undefined) {
         return ref('repository', repository.id);
@@ -262,10 +251,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
     case 'place_hierarchy': {
       const place = data.places.find((entry) => (entry.hierarchy ?? []).some((link) => link.id === target.targetId));
       return place === undefined ? undefined : ref('place', place.id);
-    }
-    case 'address_line': {
-      const address = data.addresses.find((entry) => entry.lines.some((line) => line.id === target.targetId));
-      return address === undefined ? undefined : resolveTargetRecord(ref('address', address.id), data);
     }
     case 'association': {
       const association = data.associations.find((entry) => entry.id === target.targetId);

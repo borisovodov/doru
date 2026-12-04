@@ -105,9 +105,6 @@ export function restoreFact(ctx: MutationContext, fact: FactRecord, owner: Resto
 
 export function restorePerson(ctx: MutationContext, person: PersonRecord): void {
   const clean: PersonRecord = { ...person, names: sanitizeNames(person.names) };
-  if (clean.addressId !== undefined && ctx.repo.getAddress(clean.addressId) === undefined) {
-    delete clean.addressId;
-  }
   clean.facts = person.facts.flatMap((fact) => {
     const restored = sanitizeFactForRestore(ctx, fact, { personId: person.id });
     return restored === undefined ? [] : [restored];
@@ -317,8 +314,6 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
         .some((place) =>
           [...place.names.map((name) => name.id), ...(place.hierarchy ?? []).map((link) => link.id)].includes(targetId),
         );
-    case 'address_line':
-      return ctx.repo.listAddresses().some((address) => address.lines.some((line) => line.id === targetId));
     case 'association':
       return ctx.repo.listAssociations().some((entry) => entry.id === targetId);
     default:

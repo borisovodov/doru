@@ -1,5 +1,5 @@
 ---
-source-hash: 7803a4ed6043
+source-hash: f10d1ce86168
 ---
 
 # Travailler avec l'arbre
@@ -58,7 +58,7 @@ famille se fait en un clic.
 
 ## Adresses
 
-Chaque personne, fait et dépôt possède une adresse privée. Modifiez-la dans la section Adresse de la fiche ; les notes, sources, médias et tâches liés à l’adresse y restent. Il n’y a plus de liste ni d’onglet Adresses séparé.
+Chaque fait et dépôt possède une adresse privée. L’adresse d’une personne est un fait de résidence et peut donc porter une date et des sources comme tout autre fait. Modifiez-la dans la section Adresse de la fiche ; les notes, sources, médias et tâches liés à l’adresse y restent. Il n’y a plus de liste ni d’onglet Adresses séparé.
 
 ## Tâches
 
@@ -75,5 +75,5 @@ Un enregistrement média peut être lié à plusieurs cibles, ou à aucune. **D�
 ## Ordre
 
 Les listes dont l'ordre importe — noms, partenaires et enfants d'une famille, noms
-de lieux, lignes d'adresse et participants d'un fait — ont des
+de lieux et participants d'un fait — ont des
 contrôles haut/bas. L'ordre est stocké comme position de ligne.

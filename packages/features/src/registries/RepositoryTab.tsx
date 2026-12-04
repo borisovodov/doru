@@ -29,7 +29,6 @@ export function RepositoryTab({
   addresses,
   api,
   sources,
-  onOpenSource,
   onClose,
   onCreated,
 }: {
@@ -38,7 +37,6 @@ export function RepositoryTab({
   addresses: AddressRecord[];
   api: RegistriesEditorApi;
   sources: SourceRecord[];
-  onOpenSource: (sourceId: string) => void;
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -55,7 +53,6 @@ export function RepositoryTab({
       isNew={isNew}
       api={api}
       sources={sources}
-      onOpenSource={onOpenSource}
       onClose={onClose}
       onCreated={onCreated}
     />
@@ -68,7 +65,6 @@ function RepositoryTabBody({
   isNew,
   api,
   sources,
-  onOpenSource,
   onClose,
   onCreated,
 }: {
@@ -77,7 +73,6 @@ function RepositoryTabBody({
   isNew: boolean;
   api: RegistriesEditorApi;
   sources: SourceRecord[];
-  onOpenSource: (sourceId: string) => void;
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -275,15 +270,6 @@ function RepositoryTabBody({
             setAddress(next);
           }}
           onDelete={() => void deleteAddress().catch(() => undefined)}
-          renderAttachments={(lineId) => (
-            <AttachmentsPanel
-              targetType="address_line"
-              targetId={lineId}
-              api={api}
-              sources={sources}
-              onOpenSource={onOpenSource}
-            />
-          )}
           addressAttachments={
             addressBefore === undefined ? null : (
               <AttachmentsPanel targetType="address" targetId={addressBefore.id} api={api} sources={sources} />

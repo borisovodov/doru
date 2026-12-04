@@ -1,15 +1,10 @@
 import type { AddressRecord } from '@doru/core';
+import { formatAddress } from '../format/format';
 
-/** One editable address line; the id keeps the stored row addressable. */
-export interface AddressLineDraft {
-  id: string | undefined; // undefined = not stored yet
-  value: string;
-}
-
-/** An editable address: address lines plus the fixed fields. */
+/** An editable address: the ADDR payload text plus the structured fields. */
 export interface AddressDraft {
   id: string | undefined; // undefined = no stored address yet
-  lines: AddressLineDraft[];
+  address: string;
   city: string;
   state: string;
   postalCode: string;
@@ -17,16 +12,13 @@ export interface AddressDraft {
 }
 
 export function emptyAddressDraft(): AddressDraft {
-  return { id: undefined, lines: [{ id: undefined, value: '' }], city: '', state: '', postalCode: '', country: '' };
+  return { id: undefined, address: '', city: '', state: '', postalCode: '', country: '' };
 }
 
 export function addressToDraft(address: AddressRecord): AddressDraft {
   return {
     id: address.id,
-    lines:
-      address.lines.length > 0
-        ? address.lines.map((line) => ({ id: line.id, value: line.value }))
-        : [{ id: undefined, value: '' }],
+    address: address.address ?? '',
     city: address.city ?? '',
     state: address.state ?? '',
     postalCode: address.postalCode ?? '',
@@ -36,7 +28,7 @@ export function addressToDraft(address: AddressRecord): AddressDraft {
 
 export function addressDraftEmpty(draft: AddressDraft): boolean {
   return (
-    draft.lines.every((line) => line.value.trim() === '') &&
+    draft.address.trim() === '' &&
     draft.city.trim() === '' &&
     draft.state.trim() === '' &&
     draft.postalCode.trim() === '' &&
@@ -44,29 +36,28 @@ export function addressDraftEmpty(draft: AddressDraft): boolean {
   );
 }
 
+/** The stored form of the address text: one normalized multiline payload. */
+function normalizeAddressText(value: string): string | undefined {
+  const text = value.replace(/\r\n?/g, '\n').trim();
+  return text === '' ? undefined : text;
+}
+
 /** True when the draft holds the same address values as the stored record. */
 export function addressDraftMatches(draft: AddressDraft, address: AddressRecord): boolean {
-  const next = addressDraftToRecord(draft);
   return (
-    next.lines.length === address.lines.length &&
-    next.lines.every((line, index) => {
-      const stored = address.lines[index];
-      // IDs make reordering identical-text lines visible as a change.
-      return stored !== undefined && line.id === stored.id && line.value === stored.value;
-    }) &&
-    (next.city ?? '') === (address.city ?? '') &&
-    (next.state ?? '') === (address.state ?? '') &&
-    (next.postalCode ?? '') === (address.postalCode ?? '') &&
-    (next.country ?? '') === (address.country ?? '')
+    (normalizeAddressText(draft.address) ?? '') === (normalizeAddressText(address.address ?? '') ?? '') &&
+    draft.city.trim() === (address.city ?? '') &&
+    draft.state.trim() === (address.state ?? '') &&
+    draft.postalCode.trim() === (address.postalCode ?? '') &&
+    draft.country.trim() === (address.country ?? '')
   );
 }
 
 export function addressDraftToRecord(draft: AddressDraft): AddressRecord {
+  const address = normalizeAddressText(draft.address);
   return {
     id: draft.id ?? crypto.randomUUID(),
-    lines: draft.lines
-      .map((line) => ({ id: line.id ?? crypto.randomUUID(), value: line.value.trim() }))
-      .filter((line) => line.value !== ''),
+    ...(address !== undefined ? { address } : {}),
     ...(draft.city.trim() !== '' ? { city: draft.city.trim() } : {}),
     ...(draft.state.trim() !== '' ? { state: draft.state.trim() } : {}),
     ...(draft.postalCode.trim() !== '' ? { postalCode: draft.postalCode.trim() } : {}),
@@ -74,16 +65,7 @@ export function addressDraftToRecord(draft: AddressDraft): AddressRecord {
   };
 }
 
-/** The display form of an address: lines, then city/state/zip/country. */
+/** The display form of an address. */
 export function addressLabel(address: AddressRecord | undefined): string {
-  if (!address) {
-    return '';
-  }
-  return [
-    ...address.lines.map((line) => line.value),
-    [address.city, address.state, address.postalCode].filter((part) => part !== undefined).join(' '),
-    address.country,
-  ]
-    .filter((part) => part !== undefined && part !== '')
-    .join(', ');
+  return formatAddress(address);
 }

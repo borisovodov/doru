@@ -49,7 +49,6 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ getNotes, getCitations })}
           sources={[{ id: 'S1', title: 'Book' }]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -73,7 +72,6 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ updateSource })}
           sources={[{ id: 'S1', title: 'Book' }]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -98,11 +96,10 @@ describe('RepositoryTab', () => {
           repositories={[{ id: 'R1', name: 'State Archive', addressId: 'A1' }]}
           addresses={[]}
           api={apiStub({
-            getAddress: async () => ({ id: 'A1', lines: [{ id: 'AL1', value: '12 Archive Lane' }] }),
+            getAddress: async () => ({ id: 'A1', address: '12 Archive Lane' }),
             deleteAddress,
           })}
           sources={[]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -118,7 +115,7 @@ describe('RepositoryTab', () => {
     const addAddress = vi.fn(async (_address: AddressRecord) => undefined);
     const getAddress = vi.fn(async (id: string): Promise<AddressRecord> => ({
       id,
-      lines: [{ id: 'AL1', value: 'Moscow' }],
+      address: 'Moscow',
     }));
     const deleteAddress = vi.fn(async () => undefined);
     const addRepository = vi.fn(async () => {
@@ -132,14 +129,13 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ addAddress, getAddress, deleteAddress, addRepository })}
           sources={[]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
       </TargetDirectoryProvider>,
     );
 
-    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tree.address.city')), {
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.address.city')), {
       target: { value: 'Moscow' },
     });
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.create') }));
@@ -159,7 +155,6 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ getSources, updateSource })}
           sources={[{ id: 'S1', title: 'Book', repositoryId: 'R1' }]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />
@@ -181,7 +176,6 @@ describe('RepositoryTab', () => {
           addresses={[]}
           api={apiStub({ updateSource })}
           sources={[{ id: 'S1', title: 'Book', repositoryId: 'R1' }]}
-          onOpenSource={vi.fn()}
           onClose={vi.fn()}
           onCreated={vi.fn()}
         />

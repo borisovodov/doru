@@ -66,7 +66,6 @@ CREATE TABLE IF NOT EXISTS person (
   id TEXT PRIMARY KEY,
   sex TEXT,
   death_status TEXT,    -- alive | dead
-  address_id TEXT REFERENCES address(id) ON DELETE SET NULL,
   created_at INTEGER,
   updated_at INTEGER
 );
@@ -362,16 +361,10 @@ CREATE TABLE IF NOT EXISTS repository (
 
 CREATE TABLE IF NOT EXISTS address (
   id TEXT PRIMARY KEY,
+  address TEXT,
   city TEXT, state TEXT, postal_code TEXT, country TEXT,
   created_at INTEGER,
   updated_at INTEGER
-);
-
-CREATE TABLE IF NOT EXISTS address_line (
-  id TEXT PRIMARY KEY,
-  address_id TEXT NOT NULL REFERENCES address(id) ON DELETE CASCADE,
-  position INTEGER NOT NULL,
-  value TEXT NOT NULL
 );
 
 -- Contacts: the universal polymorphic attachment table.
@@ -492,7 +485,6 @@ CREATE INDEX IF NOT EXISTS idx_citation_source ON citation(source_id);
 CREATE INDEX IF NOT EXISTS idx_citation_target ON citation(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_media_link_media ON media_link(media_id);
 CREATE INDEX IF NOT EXISTS idx_media_link_target ON media_link(target_type, target_id);
-CREATE INDEX IF NOT EXISTS idx_address_line_address ON address_line(address_id);
 CREATE INDEX IF NOT EXISTS idx_contact_target ON contact(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_association_person ON association(person_id);
 CREATE INDEX IF NOT EXISTS idx_association_other ON association(other_person_id);
@@ -519,7 +511,6 @@ CREATE INDEX IF NOT EXISTS idx_association_period_date ON association(period_dat
 
 -- Foreign-key child columns. SQLite does not index these automatically, so
 -- deleting or updating a parent would otherwise scan the child table.
-CREATE INDEX IF NOT EXISTS idx_person_address ON person(address_id);
 CREATE INDEX IF NOT EXISTS idx_repository_address ON repository(address_id);
 CREATE INDEX IF NOT EXISTS idx_association_family ON association(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_participant_person ON fact_participant(person_id);

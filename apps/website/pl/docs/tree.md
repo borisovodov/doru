@@ -1,5 +1,5 @@
 ---
-source-hash: 7803a4ed6043
+source-hash: f10d1ce86168
 ---
 
 # Praca z drzewem
@@ -56,7 +56,7 @@ osoby z rodziny albo usunięcie rodziny to jedno kliknięcie.
 
 ## Adresy
 
-Każda osoba, fakt i repozytorium ma jeden prywatny adres. Edytuj go w sekcji Adres rekordu; notatki, źródła, media i zadania adresu pozostają tam. Nie ma już osobnej listy ani karty adresów.
+Każdy fakt i repozytorium ma jeden prywatny adres. Adres osoby to fakt zamieszkania, więc może mieć datę i źródła jak każdy inny fakt. Edytuj go w sekcji Adres rekordu; notatki, źródła, media i zadania adresu pozostają tam. Nie ma już osobnej listy ani karty adresów.
 
 ## Zadania
 
@@ -73,5 +73,5 @@ Rekord multimediów można powiązać z kilkoma celami albo z żadnym. **Odłąc
 ## Kolejność
 
 Listy, w których kolejność ma znaczenie — imiona, partnerzy i dzieci rodziny,
-nazwy miejsc, wiersze adresu i uczestnicy wydarzeń — mają
+nazwy miejsc i uczestnicy wydarzeń — mają
 kontrolki w górę/w dół. Kolejność jest zapisywana jako pozycja wiersza.

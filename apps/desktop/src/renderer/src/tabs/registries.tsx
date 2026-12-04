@@ -23,7 +23,6 @@ export const repositoryTab: TabDescriptor = {
       addresses={context.tree.addresses}
       api={{ ...context.tree.registriesApi, openTask: context.tabs.open.task }}
       sources={context.tree.sources}
-      onOpenSource={context.tabs.open.source}
       onClose={() => context.tabs.closeTab(id)}
       onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('repository', realId))}
     />

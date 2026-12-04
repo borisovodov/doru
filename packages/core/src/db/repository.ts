@@ -48,11 +48,8 @@ export interface TreeRepository {
   deletePerson(id: string): boolean;
   listPersons(query?: PersonQuery): PersonRecord[];
   listAllPersons(): PersonRecord[];
-  listPersonIdsForAddress(addressId: string): string[];
   countPersons(): number;
   countFamilies(): number;
-  /** Reconnects a person to an address without rewriting names or facts. */
-  setPersonAddressId(personId: string, addressId: string | undefined): void;
   /** Bumps a person's aggregate edit instant without rewriting names or facts. */
   setPersonUpdatedAt(personId: string, updatedAt: number | undefined): void;
   insertFamily(family: FamilyRecord): void;
@@ -239,7 +236,6 @@ export class SqliteTreeRepository implements TreeRepository {
         id: person.id,
         sex: person.sex,
         deathStatus: person.deathStatus,
-        addressId: person.addressId,
         createdAt: person.createdAt,
         updatedAt: person.updatedAt,
       });
@@ -267,7 +263,6 @@ export class SqliteTreeRepository implements TreeRepository {
         id: person.id,
         sex: person.sex,
         deathStatus: person.deathStatus,
-        addressId: person.addressId,
         createdAt: person.createdAt,
         updatedAt: person.updatedAt,
       });
@@ -359,10 +354,6 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.withAggregates(this.persons.listAllPersons());
   }
 
-  listPersonIdsForAddress(addressId: string): string[] {
-    return this.persons.listPersonIdsForAddress(addressId);
-  }
-
   /** Attaches each person's names and facts, loaded in batched queries. */
   private withAggregates(bases: PersonRow[]): PersonRecord[] {
     const ids = bases.map((base) => base.id);
@@ -381,10 +372,6 @@ export class SqliteTreeRepository implements TreeRepository {
 
   countFamilies(): number {
     return this.families.countFamilies();
-  }
-
-  setPersonAddressId(personId: string, addressId: string | undefined): void {
-    this.persons.setAddressId(personId, addressId);
   }
 
   setPersonUpdatedAt(personId: string, updatedAt: number | undefined): void {
@@ -786,19 +773,7 @@ export class SqliteTreeRepository implements TreeRepository {
   }
 
   updateAddress(address: AddressRecord): void {
-    this.transactions.run(() => {
-      const before = this.addresses.getAddress(address.id);
-      this.addresses.updateAddress(address);
-      if (!before) {
-        return;
-      }
-      const nextLines = new Set(address.lines.map((line) => line.id));
-      for (const line of before.lines) {
-        if (!nextLines.has(line.id)) {
-          this.deleteAttachmentsFor('address_line', line.id);
-        }
-      }
-    });
+    this.addresses.updateAddress(address);
   }
 
   getAddress(id: string): AddressRecord | undefined {
@@ -811,11 +786,7 @@ export class SqliteTreeRepository implements TreeRepository {
 
   deleteAddress(id: string): boolean {
     return this.transactions.run(() => {
-      const address = this.addresses.getAddress(id);
       this.deleteAttachmentsFor('address', id);
-      for (const line of address?.lines ?? []) {
-        this.deleteAttachmentsFor('address_line', line.id);
-      }
       return this.addresses.deleteAddress(id);
     });
   }
