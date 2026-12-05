@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70 } from '@doru/gedcom';
 import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
+import { placeName } from '../src/model/types';
 import { cleanupRepo, makeRepo } from './helpers';
 import type { RepoFixture } from './helpers';
 import { buildKitchenSinkTree } from './kitchen-sink';
@@ -58,7 +59,7 @@ describe('buildGedcomDataset kitchen sink', () => {
         const ivan = persons.find((entry) => entry.names[0]?.given === 'Ivan');
         expect(ivan?.sex).toBe('M');
         const birth = ivan?.facts.find((fact) => fact.tag === 'BIRT');
-        expect(birth?.place).toBe('Moscow, Russia');
+        expect(placeName(target.repo.getPlace(birth?.placeId ?? ''))).toBe('Moscow, Russia');
         expect(new Set(birth?.flags)).toEqual(new Set(['private', 'preferred']));
         expect(birth?.primary).toBe(true);
         expect(ivan?.names[0]?.date?.component).toEqual(expect.objectContaining({ year: 1923 }));

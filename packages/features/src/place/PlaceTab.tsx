@@ -272,12 +272,7 @@ function PlaceTabBody({
   const deletion = useEntityDelete(autoSave, remove, onClose);
 
   const currentPlace = lastSaved ?? record;
-  const factsAtPlace =
-    currentPlace !== undefined
-      ? facts.filter(
-          (fact) => fact.placeId === currentPlace.id || (fact.additionalPlaceIds ?? []).includes(currentPlace.id),
-        )
-      : [];
+  const factsAtPlace = currentPlace !== undefined ? facts.filter((fact) => fact.placeId === currentPlace.id) : [];
 
   return (
     <EntityTab label={nls.t('workbench.activityBar.places')} onBlur={autoSave.onBlur}>

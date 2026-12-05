@@ -24,6 +24,7 @@ export const personTab: TabDescriptor = {
       api={{ ...context.tree.api, openSource: context.tabs.open.source, openTask: context.tabs.open.task }}
       mediaApi={context.tree.mediaApi}
       onOpenMedia={context.tabs.open.media}
+      onOpenPlace={context.tabs.open.place}
       onClose={() => context.tabs.closeTab(id)}
       onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('person', realId))}
       onDeletePerson={context.tree.deletePerson}

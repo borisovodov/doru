@@ -838,15 +838,6 @@ function mapFact(
           ),
     sortDate: mapSortDate(detail?.sortDate),
     placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
-    place: mapPlaceText(detail?.place),
-    ...(detail?.additionalPlaces !== undefined
-      ? {
-          additionalPlaceIds: detail.additionalPlaces.flatMap((additional) => {
-            const placeId = importPlace(additional, ctx);
-            return placeId !== undefined ? [placeId] : [];
-          }),
-        }
-      : {}),
     addressId: detail?.address ? importAddress(detail.address, ctx) : undefined,
     placePrefix: detail?.placePrefix,
     eventNumber: detail?.eventNumber,
@@ -1787,7 +1778,6 @@ function importOccurrence(record: GedcomOccurrenceRecord, ctx: ImportContext): v
       type: record.type,
       date: mapDate(record.date),
       placeId: record.place ? importPlace(record.place, ctx) : undefined,
-      place: mapPlaceText(record.place),
       agency: record.agency,
       religiousAffiliation: record.religion,
       cause: record.cause,

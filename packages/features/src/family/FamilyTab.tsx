@@ -211,6 +211,7 @@ export function FamilyTab({
   mediaApi,
   onOpenMedia,
   onOpenSource,
+  onOpenPlace,
   onClose,
 }: {
   entityId: string;
@@ -222,6 +223,7 @@ export function FamilyTab({
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
   onOpenSource: (sourceId: string) => void;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
   onClose: () => void;
 }) {
   const familyId = entityId;
@@ -240,6 +242,7 @@ export function FamilyTab({
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
       onOpenSource={onOpenSource}
+      onOpenPlace={onOpenPlace}
       onClose={onClose}
     />
   );
@@ -255,6 +258,7 @@ function FamilyTabBody({
   mediaApi,
   onOpenMedia,
   onOpenSource,
+  onOpenPlace,
   onClose,
 }: {
   record: FamilyRecord;
@@ -266,6 +270,7 @@ function FamilyTabBody({
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
   onOpenSource: (sourceId: string) => void;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<FamilyDraft>(() => familyToDraft(record));
@@ -363,6 +368,7 @@ function FamilyTabBody({
         families={families}
         sources={sources}
         api={api}
+        onOpenPlace={onOpenPlace}
         savedLinkIds={
           new Set([
             ...(record.partnerLinks ?? []).map((link) => link.id),

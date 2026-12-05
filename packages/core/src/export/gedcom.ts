@@ -1001,16 +1001,8 @@ function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): 
 
 function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): EventDetail | undefined {
   const date = buildDate(fact.date);
-  const additionalPlaces =
-    fact.additionalPlaceIds !== undefined && fact.additionalPlaceIds.length > 0
-      ? fact.additionalPlaceIds.map((placeId) => buildPlace(repo, placeId, xrefs))
-      : undefined;
   const place: PlaceStructure | undefined =
-    fact.placeId !== undefined
-      ? buildPlace(repo, fact.placeId, xrefs)
-      : fact.place !== undefined
-        ? { tag: 'PLAC', payload: [fact.place] }
-        : undefined;
+    fact.placeId !== undefined ? buildPlace(repo, fact.placeId, xrefs) : undefined;
   const addressRecord = fact.addressId !== undefined ? repo.getAddress(fact.addressId) : undefined;
   const address = addressRecord !== undefined ? buildAddress(addressRecord, repo) : undefined;
   const ages = fact.ages?.filter((age) => age.role === undefined);
@@ -1049,7 +1041,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
   if (
     date === undefined &&
     place === undefined &&
-    additionalPlaces === undefined &&
     address === undefined &&
     fact.placePrefix === undefined &&
     fact.eventNumber === undefined &&
@@ -1086,7 +1077,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
     ...(date !== undefined ? { date } : {}),
     ...(fact.sortDate !== undefined ? { sortDate: buildSortDate(fact.sortDate) } : {}),
     ...(place !== undefined ? { place } : {}),
-    ...(additionalPlaces !== undefined ? { additionalPlaces } : {}),
     ...(address !== undefined ? { address } : {}),
     ...(firstAge !== undefined ? { age: buildAge(firstAge) } : {}),
     ...(fact.agency !== undefined ? { agency: fact.agency } : {}),

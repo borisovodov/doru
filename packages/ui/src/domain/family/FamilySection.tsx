@@ -2,11 +2,10 @@ import { Button } from '../../atoms/button/Button';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { useEffect, useState } from 'react';
 import { Trash2, Unlink } from 'lucide-react';
-import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/core';
-import { foldCase } from '@doru/core/model';
+import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/core';
+import { foldCase, placeName } from '@doru/core/model';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
-import { PlaceField } from '../place/PlaceField';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
@@ -20,6 +19,7 @@ interface FamilySectionProps {
   personId: string;
   persons: PersonRecord[];
   families: FamilyRecord[];
+  places: PlaceRecord[];
   refresh: () => Promise<void>;
   onAddFamily: (family: FamilyRecord) => Promise<void>;
   onUpdateFamily: (before: FamilyRecord, after: FamilyRecord) => Promise<void>;
@@ -33,6 +33,7 @@ export function FamilySection({
   personId,
   persons,
   families,
+  places,
   refresh,
   onAddFamily,
   onUpdateFamily,
@@ -81,6 +82,7 @@ export function FamilySection({
     family,
     personId,
     persons,
+    places,
     onRemoveMember: (memberId: string) => void removeMember(family, memberId),
     onAddMember: (role: 'parent' | 'child', memberId: string) => void addMember(family, role, memberId),
     onDelete: () => void deleteFamily(family),
@@ -114,6 +116,7 @@ function FamilyCard({
   family,
   personId,
   persons,
+  places,
   onRemoveMember,
   onAddMember,
   onDelete,
@@ -124,6 +127,7 @@ function FamilyCard({
   family: FamilyRecord;
   personId: string;
   persons: PersonRecord[];
+  places: PlaceRecord[];
   onRemoveMember: (memberId: string) => void;
   onAddMember: (role: 'parent' | 'child', memberId: string) => void;
   onDelete: () => void;
@@ -133,7 +137,10 @@ function FamilyCard({
 }) {
   const [familyFacts, setFamilyFacts] = useState<FactRecord[]>([]);
   const [marriageDate, setMarriageDate] = useState<DateDraft>(() => emptyDate());
-  const [marriagePlace, setMarriagePlace] = useState('');
+  const placeLabel = (placeId: string | undefined): string => {
+    const linked = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
+    return linked !== undefined ? ` — ${placeName(linked)}` : '';
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -147,10 +154,8 @@ function FamilyCard({
 
   const addMarriage = async () => {
     const date = fromDateDraft(marriageDate);
-    const place = marriagePlace.trim() || undefined;
-    await onAddFact({ id: crypto.randomUUID(), familyId: family.id, tag: 'MARR', date, place });
+    await onAddFact({ id: crypto.randomUUID(), familyId: family.id, tag: 'MARR', date });
     setMarriageDate(emptyDate());
-    setMarriagePlace('');
     setFamilyFacts(await getFacts(undefined, family.id));
   };
 
@@ -204,7 +209,7 @@ function FamilyCard({
         {familyFacts.map((fact) => (
           <span key={fact.id} className="family-chip event">
             {fact.date ? formatDate(fact.date) : ''}
-            {fact.place ? ` — ${fact.place}` : ''}
+            {placeLabel(fact.placeId)}
             <IconButton
               size="sm"
               label={nls.t('features.tree.events.remove')}
@@ -214,11 +219,6 @@ function FamilyCard({
           </span>
         ))}
         <DateEditor label="" value={marriageDate} onChange={setMarriageDate} />
-        <PlaceField
-          label={nls.t('features.tree.field.place')}
-          value={marriagePlace}
-          onChange={({ value }) => setMarriagePlace(value)}
-        />
         <Button variant="secondary" onClick={() => void addMarriage()}>
           {nls.t('features.tree.events.add')}
         </Button>

@@ -8,7 +8,7 @@ const ivan: PersonRecord = {
   id: 'P1',
   names: [{ id: 'N1', given: 'Ivan', surname: 'Ivanov' }],
   sex: 'M',
-  facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: birth, place: 'Moscow' }],
+  facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: birth }],
 };
 
 const maria: PersonRecord = {

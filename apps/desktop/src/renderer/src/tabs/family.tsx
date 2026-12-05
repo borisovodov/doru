@@ -33,6 +33,7 @@ export const familyTab: TabDescriptor = {
         mediaApi={context.tree.mediaApi}
         onOpenMedia={context.tabs.open.media}
         onOpenSource={context.tabs.open.source}
+        onOpenPlace={context.tabs.open.place}
         onClose={() => context.tabs.closeTab(id)}
       />
     );

@@ -161,6 +161,13 @@ export function usePersonEditorApi(
         await window.doru.updateFact(projectPath, before, after);
         await refreshTree().catch(() => undefined);
       },
+      updateFactWithPlace: async (before, after, place) => {
+        if (!projectPath) {
+          return;
+        }
+        await window.doru.updateFactWithPlace(projectPath, before, after, place);
+        await refreshTree().catch(() => undefined);
+      },
       deleteFact: async (fact) => {
         if (!projectPath) {
           return;
@@ -218,6 +225,13 @@ export function usePersonEditorApi(
         await refreshTree().catch(() => undefined);
       },
       getPlaces: () => (projectPath ? window.doru.getPlaces(projectPath) : Promise.resolve([])),
+      addPlace: async (place) => {
+        if (!projectPath) {
+          return;
+        }
+        await window.doru.addPlace(projectPath, place);
+        await refreshTree().catch(() => undefined);
+      },
       getAddresses: () => (projectPath ? window.doru.listAddresses(projectPath) : Promise.resolve([])),
       getAddress: (id) => (projectPath ? window.doru.getAddress(projectPath, id) : Promise.resolve(undefined)),
       addAddress: async (address) => {
