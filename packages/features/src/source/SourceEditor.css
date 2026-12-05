@@ -21,3 +21,13 @@
 .new-repository {
   flex: 1;
 }
+
+/* The repository name is a link to its tab; long names wrap inside the
+   attachment row instead of overflowing it. */
+.source-repository-link {
+  max-width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

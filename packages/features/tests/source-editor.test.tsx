@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { RepositoryRecord } from '@doru/core';
 import { emptySourceDraft } from '@doru/ui/domain';
 import { SourceEditor } from '@doru/features';
@@ -13,6 +13,8 @@ function renderEditor(
     repositories?: RepositoryRecord[];
     draft?: ReturnType<typeof emptySourceDraft>;
     onChange?: (draft: ReturnType<typeof emptySourceDraft>) => void;
+    onOpenRepository?: (repositoryId: string) => void;
+    repositoriesLoaded?: boolean;
   } = {},
 ) {
   const draft = overrides.draft ?? emptySourceDraft();
@@ -24,7 +26,9 @@ function renderEditor(
       isNew
       onChange={onChange}
       repositories={overrides.repositories ?? []}
+      repositoriesLoaded={overrides.repositoriesLoaded ?? true}
       onAddRepository={async () => {}}
+      onOpenRepository={overrides.onOpenRepository}
       onSave={overrides.onSave ?? vi.fn()}
       onCancel={overrides.onCancel}
     />,
@@ -69,11 +73,64 @@ describe('SourceEditor', () => {
   it('hides the repository picker when there is nothing to pick', () => {
     renderEditor();
 
-    expect(screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository') })).not.toBeInTheDocument();
-    expect(screen.getByPlaceholderText(nls.t('features.tree.source.repository.new'))).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText(nls.t('features.tree.repository.newRepository'))).toBeInTheDocument();
   });
 
-  it('edits the source text and repository', () => {
+  it('hides the create and attach controls until the repository list loads', () => {
+    renderEditor({ repositoriesLoaded: false });
+
+    expect(
+      screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(nls.t('features.tree.repository.newRepository'))).not.toBeInTheDocument();
+  });
+
+  it('keeps a linked repository hidden while the list is loading', () => {
+    renderEditor({
+      draft: { ...emptySourceDraft(), repositoryId: 'R1' },
+      repositories: [],
+      repositoriesLoaded: false,
+    });
+
+    expect(
+      screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(nls.t('features.tree.repository.newRepository'))).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: nls.t('features.tree.source.repository.unlink') }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps an unresolved repository link distinct from an empty one', () => {
+    renderEditor({
+      draft: { ...emptySourceDraft(), repositoryId: 'R1' },
+      repositories: [],
+      repositoriesLoaded: true,
+    });
+
+    expect(screen.getByText(nls.t('features.tree.repository.notFound'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: nls.t('features.tree.source.repository.unlink') })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(nls.t('features.tree.repository.newRepository'))).not.toBeInTheDocument();
+  });
+
+  it('disables repository creation until a name is entered', () => {
+    renderEditor();
+
+    const add = screen.getByRole('button', { name: nls.t('features.tree.repository.add') });
+    expect(add).toBeDisabled();
+    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tree.repository.newRepository')), {
+      target: { value: 'Archive' },
+    });
+    expect(add).toBeEnabled();
+  });
+
+  it('edits the source text and attaches a repository in two steps', async () => {
     const { onChange } = renderEditor({ repositories: [{ id: 'R1', name: 'Archive' }] });
 
     fireEvent.change(screen.getByRole('textbox', { name: nls.t('features.tree.source.text') }), {
@@ -81,9 +138,46 @@ describe('SourceEditor', () => {
     });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ text: 'entry 14' }));
 
-    fireEvent.change(screen.getByRole('combobox', { name: nls.t('features.tree.source.repository') }), {
+    fireEvent.change(screen.getByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }), {
       target: { value: 'R1' },
     });
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ repositoryId: 'R1' }));
+    expect(onChange).not.toHaveBeenCalledWith(expect.objectContaining({ repositoryId: 'R1' }));
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.source.repository.attach') }));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ repositoryId: 'R1' })));
+  });
+
+  it('shows the linked repository row and unlinks it', () => {
+    const onChange = vi.fn();
+    renderEditor({
+      draft: { ...emptySourceDraft(), repositoryId: 'R1' },
+      repositories: [{ id: 'R1', name: 'Archive' }],
+      onChange,
+    });
+
+    expect(screen.getByText('Archive')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(nls.t('features.tree.repository.newRepository'))).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.source.repository.unlink') }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ repositoryId: '' }));
+  });
+
+  it('links the repository name to its tab when the host can open it', () => {
+    const onOpenRepository = vi.fn();
+    renderEditor({
+      draft: { ...emptySourceDraft(), repositoryId: 'R1' },
+      repositories: [{ id: 'R1', name: 'Archive' }],
+      onOpenRepository,
+    });
+
+    const link = screen.getByRole('button', {
+      name: nls.t('features.tree.source.repository.open', 'Archive'),
+    });
+    expect(link).toHaveTextContent('Archive');
+    fireEvent.click(link);
+    expect(onOpenRepository).toHaveBeenCalledWith('R1');
   });
 });

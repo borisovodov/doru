@@ -32,6 +32,7 @@ export const sourceTab: TabDescriptor = {
         media={context.tree.media}
         mediaApi={context.tree.mediaApi}
         onOpenMedia={context.tabs.open.media}
+        onOpenRepository={context.tabs.open.repository}
         onClose={() => context.tabs.closeTab(id)}
       />
     );

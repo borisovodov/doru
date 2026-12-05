@@ -207,7 +207,7 @@ export function TasksSection({
             placeholder={nls.t('features.tasks.newTask')}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <Button variant="secondary" onClick={() => void add()}>
+          <Button variant="secondary" disabled={draft.trim() === ''} onClick={() => void add()}>
             {nls.t('features.tasks.add')}
           </Button>
         </div>

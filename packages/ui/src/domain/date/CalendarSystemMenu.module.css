@@ -4,26 +4,6 @@
   flex: none;
 }
 
-.iconTrigger {
-  width: var(--doru-control-height-sm);
-  padding: 0;
-}
-
-.trigger {
-  gap: var(--doru-space-2);
-  padding: 0 var(--doru-space-3);
-  font-size: var(--doru-font-size-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.short {
-  max-width: 80px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .menu {
   position: absolute;
   top: calc(100% + var(--doru-space-2));

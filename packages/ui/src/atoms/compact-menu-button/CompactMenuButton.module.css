@@ -1,0 +1,30 @@
+.icon {
+  width: var(--doru-control-height-sm);
+  padding: 0;
+}
+
+/* The icon default is quieter than a text action, like IconButton; it gains
+   the full foreground on hover and while its menu is open. */
+.icon:not(:disabled) {
+  color: var(--doru-fg-muted);
+}
+
+.icon:not(:disabled):hover,
+.icon[aria-expanded='true'] {
+  color: var(--doru-fg);
+}
+
+.chip {
+  gap: var(--doru-space-2);
+  padding: 0 var(--doru-space-3);
+  font-size: var(--doru-font-size-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.value {
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { RepositoryTab } from '@doru/features/registries';
 import type { AddressRecord, SourceRecord } from '@doru/core';
 import type { RegistriesEditorApi } from '../src/person';
@@ -59,6 +59,42 @@ describe('RepositoryTab', () => {
     expect(
       screen.queryByRole('region', { name: nls.t('features.tree.sources.citationsTitle') }),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows a validation error and skips the write when the required name is cleared', async () => {
+    const updateRepository = vi.fn(async () => undefined);
+    renderUi(
+      <TargetDirectoryProvider data={targetData}>
+        <RepositoryTab
+          entityId="R1"
+          repositories={[{ id: 'R1', name: 'State Archive' }]}
+          addresses={[]}
+          api={apiStub({ updateRepository })}
+          sources={[]}
+          onClose={vi.fn()}
+          onCreated={vi.fn()}
+        />
+      </TargetDirectoryProvider>,
+    );
+
+    const name = screen.getByDisplayValue('State Archive');
+    fireEvent.change(name, { target: { value: '   ' } });
+    expect(screen.queryByText(nls.t('features.tree.field.required'))).not.toBeInTheDocument();
+    fireEvent.blur(name, { relatedTarget: document.body });
+
+    expect(screen.getByText(nls.t('features.tree.field.required'))).toBeInTheDocument();
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    await act(async () => undefined);
+    expect(updateRepository).not.toHaveBeenCalled();
+    expect(screen.queryByText(nls.t('features.tree.autosaveFailed'))).not.toBeInTheDocument();
+
+    fireEvent.change(name, { target: { value: 'State Archive' } });
+    expect(screen.queryByText(nls.t('features.tree.field.required'))).not.toBeInTheDocument();
+    expect(name).not.toHaveAttribute('aria-invalid');
+    fireEvent.change(name, { target: { value: '   ' } });
+    expect(screen.queryByText(nls.t('features.tree.field.required'))).not.toBeInTheDocument();
+    fireEvent.blur(name, { relatedTarget: document.body });
+    expect(screen.getByText(nls.t('features.tree.field.required'))).toBeInTheDocument();
   });
 
   it('moves a source into the repository from Related to', async () => {

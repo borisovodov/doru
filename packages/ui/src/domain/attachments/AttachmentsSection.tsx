@@ -102,7 +102,12 @@ export function ContactsSection({
                     onChange={(event) => setEditValue(event.target.value)}
                     autoFocus
                   />
-                  <Button variant="primary" size="sm" onClick={() => void saveEdit(contact)}>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={editValue.trim() === ''}
+                    onClick={() => void saveEdit(contact)}
+                  >
                     {nls.t('features.tree.save')}
                   </Button>
                   <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
@@ -153,7 +158,7 @@ export function ContactsSection({
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
-        <Button variant="secondary" onClick={() => void add()}>
+        <Button variant="secondary" disabled={value.trim() === ''} onClick={() => void add()}>
           {nls.t('features.tree.contacts.add')}
         </Button>
       </div>

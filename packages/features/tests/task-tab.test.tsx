@@ -105,6 +105,33 @@ describe('TaskTab', () => {
     expect(after?.status).toBe('closed');
   });
 
+  it('shows a validation error and skips the write when the required text is cleared', async () => {
+    const task: TaskRecord = { id: 'T1', text: 'Find the record', targets: [] };
+    const updateTask = vi.fn(async (_before: TaskRecord, _after: TaskRecord) => undefined);
+    const api = apiStub({ updateTask });
+    renderUi(taskElement(task.id, [task], api));
+
+    const text = screen.getByPlaceholderText(nls.t('features.tasks.text'));
+    fireEvent.change(text, { target: { value: '   ' } });
+    expect(screen.queryByText(nls.t('features.tree.field.required'))).not.toBeInTheDocument();
+    fireEvent.blur(text, { relatedTarget: document.body });
+
+    expect(screen.getByText(nls.t('features.tree.field.required'))).toBeInTheDocument();
+    expect(text).toHaveAttribute('aria-invalid', 'true');
+    await act(async () => undefined);
+    expect(updateTask).not.toHaveBeenCalled();
+    expect(screen.queryByText(nls.t('features.tree.autosaveFailed'))).not.toBeInTheDocument();
+
+    fireEvent.change(text, { target: { value: 'Find the record' } });
+    expect(screen.queryByText(nls.t('features.tree.field.required'))).not.toBeInTheDocument();
+    expect(text).not.toHaveAttribute('aria-invalid');
+
+    fireEvent.change(text, { target: { value: '   ' } });
+    expect(screen.queryByText(nls.t('features.tree.field.required'))).not.toBeInTheDocument();
+    fireEvent.blur(text, { relatedTarget: document.body });
+    expect(screen.getByText(nls.t('features.tree.field.required'))).toBeInTheDocument();
+  });
+
   it('keeps a post-submission status reversal', async () => {
     const openTask: TaskRecord = { id: 'T1', text: 'Old text', status: 'open', targets: [] };
     const closedTask: TaskRecord = { ...openTask, status: 'closed' };

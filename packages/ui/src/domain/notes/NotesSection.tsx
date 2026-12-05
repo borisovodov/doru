@@ -69,7 +69,12 @@ export function NotesSection({
                   <div className={styles['notesEdit']}>
                     <Textarea value={editText} onChange={(event) => setEditText(event.target.value)} autoFocus />
                     <div className={styles['notesEditActions']}>
-                      <Button variant="primary" size="sm" onClick={() => void saveEdit(note)}>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={editText.trim() === ''}
+                        onClick={() => void saveEdit(note)}
+                      >
                         {nls.t('features.tree.save')}
                       </Button>
                       <Button variant="secondary" size="sm" onClick={() => setEditingId(null)}>
@@ -110,7 +115,7 @@ export function NotesSection({
           placeholder={nls.t('features.tree.notes.placeholder')}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <Button variant="secondary" onClick={() => void add()}>
+        <Button variant="secondary" disabled={draft.trim() === ''} onClick={() => void add()}>
           {nls.t('features.tree.notes.add')}
         </Button>
       </div>

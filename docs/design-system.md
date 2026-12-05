@@ -65,12 +65,13 @@ import { Button, Field, Input, SectionCard } from '@doru/ui';
 ## Date and place fields
 
 `DateEditor` is the single date form in the app. It always shows the date-type
-select, a text input and an adaptive calendar-system control: a globe for
-Gregorian dates, a compact code chip (`JUL`, `HEB`, `FR`) or the extension
-calendar's name otherwise. Both open a radio menu with the available calendars. The text input accepts structured
-numeric dates (year, year-month, the operating system's regional date order
-and ISO dates) and rejects anything else with an "Invalid date" hint, keeping
-the previous value.
+select, a text input and an adaptive calendar-system control: a
+stacked-calendars icon for Gregorian dates, a compact code chip (`JUL`, `HEB`,
+`FR`) or the extension calendar's name otherwise. Both open a radio menu with
+the available calendars. The text input accepts structured numeric dates
+(year, year-month, the operating system's regional date order and ISO dates)
+and rejects anything else with an "Invalid date" hint, keeping the previous
+value.
 
 When a date has a useful Gregorian day, a calendar button opens the shared
 `CalendarPopover` with month and year selects for fast historical navigation.
@@ -89,11 +90,13 @@ part of a date.
 ## Component first
 
 Compose a `@doru/ui` component before writing raw HTML. `IconButton` is the
-only icon-only control; its required `label` is both the accessible name and
-the tooltip text. Use `Button` for text actions and `Field`/`Input`/`Select`/
-`Textarea`/`Checkbox` for forms. A raw `<button>`, `<input>` or `<select>`
-belongs only inside the `@doru/ui` component that owns its behavior; if no
-component fits, add one to the library with a gallery demo instead.
+standard icon-only control; its required `label` is both the accessible name
+and the tooltip text. `CompactMenuButton` is the compact menu trigger for
+controls that switch between an icon and a short current value. Use `Button`
+for text actions and `Field`/`Input`/`Select`/`Textarea`/`Checkbox` for forms.
+A raw `<button>`, `<input>` or `<select>` belongs only inside the `@doru/ui`
+component that owns its behavior; if no component fits, add one to the library
+with a gallery demo instead.
 
 ## Action icons
 

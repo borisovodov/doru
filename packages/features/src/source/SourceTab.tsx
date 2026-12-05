@@ -36,6 +36,7 @@ export function SourceTab({
   media,
   mediaApi,
   onOpenMedia,
+  onOpenRepository,
   onClose,
   onCreated,
 }: {
@@ -45,6 +46,7 @@ export function SourceTab({
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
+  onOpenRepository?: ((repositoryId: string) => void) | undefined;
   citations: CitationRecord[];
   onClose: () => void;
   onCreated: (realId: string) => void;
@@ -64,6 +66,7 @@ export function SourceTab({
       media={media}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
+      onOpenRepository={onOpenRepository}
       onClose={onClose}
       onCreated={onCreated}
     />
@@ -77,6 +80,7 @@ function SourceTabBody({
   media,
   mediaApi,
   onOpenMedia,
+  onOpenRepository,
   citations,
   onClose,
   onCreated,
@@ -88,6 +92,7 @@ function SourceTabBody({
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
+  onOpenRepository?: ((repositoryId: string) => void) | undefined;
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -97,6 +102,7 @@ function SourceTabBody({
   const [lastSaved, setLastSaved] = useState<SourceRecord | undefined>(record);
   const [saveError, setSaveError] = useState(false);
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
+  const [repositoriesLoaded, setRepositoriesLoaded] = useState(false);
   const [linkError, setLinkError] = useState(false);
   const [linkPending, setLinkPending] = useState(false);
   const recordRef = useRef(record);
@@ -207,15 +213,23 @@ function SourceTabBody({
 
   useEffect(() => {
     let cancelled = false;
-    void api.getRepositories().then((loaded) => {
-      if (!cancelled) {
-        setRepositories(loaded);
-        const current = draftRef.current;
-        if (current.repositoryId !== '' && !loaded.some((repository) => repository.id === current.repositoryId)) {
-          setDraft({ ...current, repositoryId: '' });
+    void api
+      .getRepositories()
+      .then((loaded) => {
+        if (!cancelled) {
+          setRepositories(loaded);
+          const current = draftRef.current;
+          if (current.repositoryId !== '' && !loaded.some((repository) => repository.id === current.repositoryId)) {
+            setDraft({ ...current, repositoryId: '' });
+          }
         }
-      }
-    });
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) {
+          setRepositoriesLoaded(true);
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -345,15 +359,23 @@ function SourceTabBody({
         }
         onChange={(next) => {
           setSaveError(false);
+          const repositoryChanged = next.repositoryId !== draftRef.current.repositoryId;
           setDraft(next);
+          if (repositoryChanged) {
+            // Attach and unlink replace the focused control with the linked
+            // row (or back), so there is no blur to save the link.
+            autoSave.saveSoon();
+          }
         }}
         repositories={repositories}
+        repositoriesLoaded={repositoriesLoaded}
         onAddRepository={async (repository) => {
           await api.addRepository(repository);
           setRepositories(await api.getRepositories());
           setDraft({ ...draftRef.current, repositoryId: repository.id });
           autoSave.saveSoon();
         }}
+        onOpenRepository={onOpenRepository}
         onSave={() => void save().catch(() => undefined)}
       />
       {currentSource !== undefined && (

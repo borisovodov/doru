@@ -175,6 +175,7 @@ function TaskTabBody({
     setDraft((current) => mergeTaskDraft(current, baseDraft, taskToDraft(record)));
   }, [record]);
   const invalidTimestamp = taskDraftHasInvalidTimestamp(draft);
+  const textMissing = draft.text.trim() === '';
   const taskId = lastSaved?.id ?? record?.id;
   const targets = isNew ? newTargets : ((lastSaved ?? record)?.targets ?? []);
   const displayTitle = draft.text.trim() !== '' ? draft.text.trim() : isNew ? nls.t('features.tasks.newTask') : '—';
@@ -258,7 +259,7 @@ function TaskTabBody({
 
   const save = async () => {
     setSaveError(false);
-    if (draft.text.trim() === '' || invalidTimestamp) {
+    if (textMissing || invalidTimestamp) {
       throw new Error('The task text and timestamp must be valid before saving.');
     }
     const before = savedRef.current;
@@ -325,6 +326,7 @@ function TaskTabBody({
       const persisted = savedRef.current;
       return JSON.stringify(taskDraftToRecord(persisted, draft)) !== JSON.stringify(persisted);
     },
+    isValid: () => !textMissing && !invalidTimestamp,
     save,
   });
 
@@ -347,7 +349,7 @@ function TaskTabBody({
               variant="primary"
               size="sm"
               data-autosave-skip="true"
-              disabled={draft.text.trim() === '' || invalidTimestamp}
+              disabled={textMissing || invalidTimestamp}
               onClick={() => void save().catch(() => undefined)}
             >
               {nls.t('features.tree.create')}

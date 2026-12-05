@@ -59,7 +59,8 @@
   gap: var(--doru-space-3);
 }
 
-.events-add input,
+/* Only the event-type field is narrow; the date and place fields keep the
+   editor's full width. */
 .event-type-input {
   max-width: 140px;
 }

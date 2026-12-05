@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
-import { Calendars, Check, ChevronDown } from 'lucide-react';
+import { Calendars, Check } from 'lucide-react';
 import { cx } from '../../lib/cx';
-import { Button } from '../../atoms/button/Button';
-import { Tooltip } from '../../atoms/tooltip/Tooltip';
+import { CompactMenuButton } from '../../atoms/compact-menu-button/CompactMenuButton';
 import styles from './CalendarSystemMenu.module.css';
 
 export interface CalendarSystemOption {
@@ -117,26 +116,14 @@ export function CalendarSystemMenu({
   // One stable button across Gregorian and non-Gregorian calendars keeps focus
   // on the trigger when the value changes and the icon/text content swaps.
   const trigger = (
-    <Tooltip label={label}>
-      <Button
-        ref={triggerRef}
-        size="sm"
-        variant={open ? 'secondary' : 'ghost'}
-        className={gregorian ? styles['iconTrigger'] : styles['trigger']}
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        icon={gregorian ? <Calendars size={14} aria-hidden="true" /> : undefined}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {gregorian ? undefined : (
-          <>
-            <span className={styles['short']}>{selected?.short ?? ''}</span>
-            <ChevronDown size={12} aria-hidden="true" />
-          </>
-        )}
-      </Button>
-    </Tooltip>
+    <CompactMenuButton
+      ref={triggerRef}
+      label={label}
+      icon={<Calendars size={14} aria-hidden="true" />}
+      value={gregorian ? undefined : (selected?.short ?? '')}
+      open={open}
+      onClick={() => setOpen((current) => !current)}
+    />
   );
 
   return (

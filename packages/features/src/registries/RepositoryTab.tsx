@@ -112,6 +112,9 @@ function RepositoryTabBody({
   const [linkError, setLinkError] = useState(false);
   const [linkPending, setLinkPending] = useState(false);
   const creatingRef = useRef(false);
+  const [nameTouched, setNameTouched] = useState(false);
+  const nameMissing = name.trim() === '';
+  const requiredMessage = nls.t('features.tree.field.required');
 
   const save = async () => {
     const creating = isNew && lastSaved === undefined;
@@ -122,11 +125,10 @@ function RepositoryTabBody({
       creatingRef.current = true;
     }
     setSaveError(false);
-    if (name.trim() === '') {
+    if (nameMissing) {
       if (creating) {
         creatingRef.current = false;
       }
-      setSaveError(true);
       throw new Error('A repository name is required.');
     }
     try {
@@ -171,6 +173,7 @@ function RepositoryTabBody({
         addressBefore !== undefined ? !addressDraftMatches(address, addressBefore) : !addressDraftEmpty(address);
       return name.trim() !== persisted.name || addressDirty || pendingAddressId !== undefined;
     },
+    isValid: () => !nameMissing,
     save,
   });
 
@@ -239,7 +242,7 @@ function RepositoryTabBody({
               variant="primary"
               size="sm"
               data-autosave-skip="true"
-              disabled={name.trim() === ''}
+              disabled={nameMissing}
               onClick={() => void save().catch(() => undefined)}
             >
               {nls.t('features.tree.create')}
@@ -252,14 +255,21 @@ function RepositoryTabBody({
       {deletion.failed ? <InlineError>{nls.t('features.tree.deleteFailed')}</InlineError> : null}
 
       <SectionCard title={nls.t('features.tree.details')}>
-        <Field label={nls.t('features.tree.repository.name')}>
+        <Field
+          label={nls.t('features.tree.repository.name')}
+          required
+          {...(nameMissing && nameTouched ? { error: requiredMessage } : {})}
+        >
           <Input
             ref={nameRef}
+            invalid={nameMissing && nameTouched}
             value={name}
             onChange={(event) => {
               setSaveError(false);
+              setNameTouched(false);
               setName(event.target.value);
             }}
+            onBlur={() => setNameTouched(true)}
           />
         </Field>
         <AddressSection

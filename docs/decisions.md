@@ -325,10 +325,11 @@ that no date rows are left orphaned.
 
 Every date is entered through the same `DateEditor`: a text field, the
 date-type select and an adaptive calendar-system control are always visible.
-The control is a globe button for Gregorian dates and a compact code chip
-(`JUL`, `HEB`, `FR`) or the extension calendar's name for every other
-calendar; both open a radio menu with the available calendars. The form does not vary by screen — a date field is
-always editable, even when the date is optional and empty.
+The control is a stacked-calendars icon button for Gregorian dates and a
+compact code chip (`JUL`, `HEB`, `FR`) or the extension calendar's name for
+every other calendar; both open a radio menu with the available calendars. The
+form does not vary by screen — a date field is always editable, even when the
+date is optional and empty.
 
 The text field accepts structured numeric dates (a year, year-month, the
 operating system's regional day/month/year order and ISO dates). Anything
