@@ -128,7 +128,7 @@ describe('schema v3 extra structures', () => {
         personId: 'P1',
         tag: 'RESI',
         date: { kind: 'range', component: { year: 1910 }, end: { year: 1920 } },
-        additionalPlaceIds: ['PL2'],
+        placeId: 'PL2',
         placePrefix: 'near',
         eventNumber: '7',
         birthLength: '52 cm',
@@ -169,7 +169,7 @@ describe('schema v3 extra structures', () => {
       expect(repo.getPlace('PL1')?.hierarchy?.[0]).toMatchObject({ id: 'PH1', parentId: 'PL2', type: 'poli' });
       expect(repo.getPerson('P1')?.facts[0]).toMatchObject({
         date: expect.objectContaining({ kind: 'range', end: { year: 1920 } }),
-        additionalPlaceIds: ['PL2'],
+        placeId: 'PL2',
         placePrefix: 'near',
         eventNumber: '7',
         birthLength: '52 cm',

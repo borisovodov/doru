@@ -57,7 +57,6 @@ describe('place ops', () => {
         tag: 'BIRT',
         date: { kind: 'exact' as const, component: { year: 1923 } },
         placeId: 'PL1',
-        place: 'Moscow',
       };
       fixture.repo.insertPlace(moscow);
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [fact] });
@@ -90,42 +89,15 @@ describe('place ops', () => {
         tag: 'BIRT',
         date: { kind: 'exact', component: { year: 1923 } },
         placeId: 'PL1',
-        place: 'Moscow',
       });
 
       service.deletePlace(moscow);
       expect(service.getPlace('PL1')).toBeUndefined();
       expect(fixture.repo.listFactsForPerson('P1')[0]?.placeId).toBeUndefined();
-      expect(fixture.repo.listFactsForPerson('P1')[0]?.place).toBe('Moscow');
 
       service.undo();
       expect(service.getPlace('PL1')).toMatchObject(moscow);
       expect(fixture.repo.listFactsForPerson('P1')[0]?.placeId).toBe('PL1');
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('restores additional places at their stored positions', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      for (const id of ['PL1', 'PL2', 'PL3', 'PL4']) {
-        service.addPlace({ id, names: [{ id: `PN-${id}`, kind: 'official', position: 0, value: id }] });
-      }
-      service.addFact({
-        id: 'F1',
-        personId: 'P1',
-        tag: 'BIRT',
-        additionalPlaceIds: ['PL1', 'PL2', 'PL3', 'PL4'],
-      });
-
-      service.deletePlace(fixture.repo.getPlace('PL1')!);
-      service.deletePlace(fixture.repo.getPlace('PL4')!);
-      expect(fixture.repo.listFactsForPerson('P1')[0]?.additionalPlaceIds).toEqual(['PL2', 'PL3']);
-
-      service.undo();
-      expect(fixture.repo.listFactsForPerson('P1')[0]?.additionalPlaceIds).toEqual(['PL2', 'PL3', 'PL4']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -165,17 +137,18 @@ describe('place ops', () => {
     }
   });
 
-  it('rejects place redo when a fact reference kind changed', () => {
+  it('rejects place redo when a fact reference changed', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPlace(moscow);
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', additionalPlaceIds: ['PL1'] });
+      service.addPlace({ id: 'PL2', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Tula' }] });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
       service.deletePlace(moscow);
       service.undo();
 
-      repo.updateFact({ ...repo.getFact('F1')!, placeId: 'PL1', additionalPlaceIds: undefined });
+      repo.updateFact({ ...repo.getFact('F1')!, placeId: 'PL2' });
       expect(service.redo().redoBlocked).toBe(true);
       expect(repo.getPlace('PL1')).toBeDefined();
     } finally {

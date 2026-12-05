@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70, type IndividualRecord } from '@doru/gedcom';
 import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
+import { placeName } from '../src/model/types';
 import { OpQueue } from '../src/ops/op';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
@@ -644,7 +645,7 @@ describe('importGedcomDataset', () => {
         kind: 'exact',
         component: { year: 1923, month: 'MAR', day: 12 },
       });
-      expect(birth?.place).toBe('Moscow, Russia');
+      expect(placeName(repo.getPlace(birth?.placeId ?? ''))).toBe('Moscow, Russia');
       const death = ivan?.facts.find((fact) => fact.tag === 'DEAT');
       expect(death?.date).toEqual({ id: expect.any(String), kind: 'after', component: { year: 1990 } });
       const occupation = ivan?.facts.find((fact) => fact.tag === 'OCCU');
@@ -674,7 +675,7 @@ describe('importGedcomDataset', () => {
         component: { year: 1945 },
         end: { year: 1947 },
       });
-      expect(marriage?.place).toBe('Tomsk');
+      expect(placeName(repo.getPlace(marriage?.placeId ?? ''))).toBe('Tomsk');
 
       const sources = repo.listSources();
       expect(sources).toEqual([expect.objectContaining({ title: 'Parish register', author: 'Church' })]);

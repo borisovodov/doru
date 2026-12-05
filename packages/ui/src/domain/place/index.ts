@@ -1,1 +1,1 @@
-export { PlaceField } from './PlaceField';
+export { PlaceSection, type PlaceSectionApi } from './PlaceSection';

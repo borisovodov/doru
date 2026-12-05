@@ -5,11 +5,10 @@ import { Checkbox, Field, FieldGrid, InlineForm, Input, ReorderButtons, Select, 
 import { Paperclip, Plus, Trash2, Unlink, Users, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/core';
-import { placeName } from '@doru/core/model';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './FamilyEditor.css';
-import { DateEditor, FactsSection, displayName } from '@doru/ui/domain';
+import { DateEditor, FactsSection, PlaceSection, displayName } from '@doru/ui/domain';
 import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { CitationAttachments } from '../attachments/TargetAttachments';
 import { Button, EntityViewCard } from '@doru/ui';
@@ -44,6 +43,7 @@ export function FamilyEditor({
   renderStatusAttachments,
   notice,
   onOpenSource,
+  onOpenPlace,
   onRowsChanged,
 }: {
   draft: FamilyDraft;
@@ -58,6 +58,7 @@ export function FamilyEditor({
   /** Inline notice rendered under the header (autosave failure). */
   notice?: ReactNode;
   onOpenSource: (sourceId: string) => void;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
   /** Requests a save after a focused row-remove button disappears. */
   onRowsChanged?: (() => void) | undefined;
 }) {
@@ -254,23 +255,24 @@ export function FamilyEditor({
                 })
               }
             />
-            <Select
-              value={status.placeId}
-              onChange={(event) =>
+            <PlaceSection
+              label={nls.t('features.tree.field.place')}
+              placeId={status.placeId === '' ? undefined : status.placeId}
+              places={places}
+              api={{ addPlace: api.addPlace }}
+              onSelect={(placeId) => {
                 set({
                   marriageStatuses: draft.marriageStatuses.map((entry, i) =>
-                    i === index ? { ...entry, placeId: event.target.value } : entry,
+                    i === index ? { ...entry, placeId: placeId ?? '' } : entry,
                   ),
-                })
+                });
+                onRowsChanged?.();
+              }}
+              onCreated={(place) =>
+                setPlaces((current) => (current.some((entry) => entry.id === place.id) ? current : [...current, place]))
               }
-            >
-              <option value="">{nls.t('features.tree.fact.placeLink.none')}</option>
-              {places.map((place) => (
-                <option key={place.id} value={place.id}>
-                  {placeName(place)}
-                </option>
-              ))}
-            </Select>
+              onOpenPlace={onOpenPlace}
+            />
           </Subcard>
         ))}
         <Button
@@ -481,11 +483,16 @@ export function FamilyEditor({
         persons={persons}
         families={families}
         places={places}
+        placeApi={{ addPlace: api.addPlace }}
         addresses={addresses}
         refresh={refreshFacts}
         onAddFact={api.addFact}
         onUpdateFact={api.updateFact}
         onDeleteFact={api.deleteFact}
+        onPlaceCreated={(place) =>
+          setPlaces((current) => (current.some((entry) => entry.id === place.id) ? current : [...current, place]))
+        }
+        onOpenPlace={onOpenPlace}
         onAddAddress={async (address) => {
           const created = await api.addAddress(address);
           setAddresses(await api.getAddresses());

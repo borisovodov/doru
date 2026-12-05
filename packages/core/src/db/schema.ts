@@ -56,10 +56,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 40; the previous release wrote 39 and the old model reached 18,
+ * version 41; the previous release wrote 40 and the old model reached 18,
  * so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 40;
+export const SCHEMA_VERSION = 41;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -183,7 +183,6 @@ CREATE TABLE IF NOT EXISTS fact (
   negation INTEGER NOT NULL DEFAULT 0,   -- non-events (GEDCOM NO)
   primary_flag INTEGER NOT NULL DEFAULT 0, -- AGES! _PRI (not an FH _FLGS flag)
   place_id TEXT REFERENCES place(id) ON DELETE SET NULL,
-  place_text TEXT,          -- the raw place string as typed
   address_id TEXT REFERENCES address(id) ON DELETE SET NULL,
   agency TEXT,
   religious_affiliation TEXT,
@@ -212,14 +211,6 @@ CREATE TABLE IF NOT EXISTS fact_event_family (
   family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
   adopted_by TEXT,       -- HUSB | WIFE | BOTH (ADOP only)
   phrase TEXT,
-  position INTEGER NOT NULL
-);
-
--- Additional places of a fact (the Family Historian _PLAC list).
-CREATE TABLE IF NOT EXISTS fact_place (
-  id TEXT PRIMARY KEY,
-  fact_id TEXT NOT NULL REFERENCES fact(id) ON DELETE CASCADE,
-  place_id TEXT NOT NULL REFERENCES place(id) ON DELETE CASCADE,
   position INTEGER NOT NULL
 );
 
@@ -453,7 +444,7 @@ CREATE INDEX IF NOT EXISTS idx_fact_event_family_fact ON fact_event_family(fact_
 CREATE INDEX IF NOT EXISTS idx_fact_event_family_family ON fact_event_family(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_person ON fact(person_id);
 CREATE INDEX IF NOT EXISTS idx_fact_family ON fact(family_id);
-CREATE INDEX IF NOT EXISTS idx_fact_place ON fact(place_id);
+CREATE INDEX IF NOT EXISTS idx_fact_place_ref ON fact(place_id);
 CREATE INDEX IF NOT EXISTS idx_fact_address ON fact(address_id);
 CREATE INDEX IF NOT EXISTS idx_place_name_place ON place_name(place_id, position);
 CREATE INDEX IF NOT EXISTS idx_place_hierarchy_parent ON place_hierarchy(parent_id);
@@ -461,7 +452,6 @@ CREATE INDEX IF NOT EXISTS idx_place_hierarchy_child ON place_hierarchy(child_id
 CREATE INDEX IF NOT EXISTS idx_place_postal_code_place ON place_postal_code(place_id);
 CREATE INDEX IF NOT EXISTS idx_family_marriage_status_family ON family_marriage_status(family_id);
 CREATE INDEX IF NOT EXISTS idx_family_witness_family ON family_witness(family_id);
-CREATE INDEX IF NOT EXISTS idx_fact_place_fact ON fact_place(fact_id);
 CREATE INDEX IF NOT EXISTS idx_fact_age_fact ON fact_age(fact_id);
 CREATE INDEX IF NOT EXISTS idx_fact_participant_fact ON fact_participant(fact_id, position);
 CREATE INDEX IF NOT EXISTS idx_note_target ON note(target_type, target_id);
@@ -494,7 +484,6 @@ CREATE INDEX IF NOT EXISTS idx_task_remind_at ON task(remind_at);
 -- deleting or updating a parent would otherwise scan the child table.
 CREATE INDEX IF NOT EXISTS idx_repository_address ON repository(address_id);
 CREATE INDEX IF NOT EXISTS idx_fact_participant_person ON fact_participant(person_id);
-CREATE INDEX IF NOT EXISTS idx_fact_place_place ON fact_place(place_id);
 CREATE INDEX IF NOT EXISTS idx_family_status_place ON family_marriage_status(place_id);
 CREATE INDEX IF NOT EXISTS idx_source_repository ON source(repository_id);
 

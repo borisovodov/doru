@@ -1,0 +1,158 @@
+import { useState } from 'react';
+import type { PlaceRecord } from '@doru/core';
+import { placeName } from '@doru/core/model';
+import { nls } from '../../nls';
+import { Button } from '../../atoms/button/Button';
+import { InlineError } from '../../atoms/feedback/InlineError';
+import { Input } from '../../atoms/form/Input';
+import { IconButton } from '../../atoms/icon-button/IconButton';
+import { AttachExisting } from '../../patterns/attach-existing/AttachExisting';
+import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
+import { Unlink } from 'lucide-react';
+import styles from './PlaceSection.module.css';
+
+/** The place operations a draft editor needs. */
+export interface PlaceSectionApi {
+  addPlace(place: PlaceRecord): Promise<void>;
+}
+
+/**
+ * One place link in a fact or marriage status. The section either shows the
+ * linked place with open/unlink actions, or offers inline creation and a
+ * plain select of existing places. Place creation is a draft operation: the
+ * owner editor commits the link when it saves.
+ */
+export function PlaceSection({
+  label,
+  placeId,
+  places,
+  api,
+  onSelect,
+  onCreated,
+  onOpenPlace,
+}: {
+  label: string;
+  placeId?: string | undefined;
+  places: PlaceRecord[];
+  api: PlaceSectionApi;
+  onSelect: (placeId: string | undefined) => void;
+  onCreated?: ((place: PlaceRecord) => void) | undefined;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
+}) {
+  const [name, setName] = useState('');
+  const [createdPlace, setCreatedPlace] = useState<PlaceRecord | undefined>(undefined);
+  const [error, setError] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  const linked =
+    places.find((place) => place.id === placeId) ?? (createdPlace?.id === placeId ? createdPlace : undefined);
+  const nameMissing = placeId !== undefined && linked === undefined;
+  const select = (id: string | undefined) => {
+    setError(false);
+    onSelect(id);
+  };
+
+  const create = async () => {
+    const trimmed = name.trim();
+    if (trimmed === '' || pending) {
+      return;
+    }
+    setError(false);
+    setPending(true);
+    const place: PlaceRecord = {
+      id: crypto.randomUUID(),
+      names: [{ id: crypto.randomUUID(), kind: 'official', position: 0, value: trimmed }],
+    };
+    try {
+      await api.addPlace(place);
+      setCreatedPlace(place);
+      onCreated?.(place);
+      select(place.id);
+      setName('');
+    } catch {
+      setError(true);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <div className={styles['section']}>
+      <h4 className={styles['title']}>{label}</h4>
+      {linked !== undefined ? (
+        <RowList>
+          <AttachmentRow
+            value={
+              onOpenPlace === undefined ? (
+                <span>{placeName(linked)}</span>
+              ) : (
+                <Button
+                  variant="link"
+                  size="sm"
+                  aria-label={nls.t('features.tree.place.open', placeName(linked))}
+                  onClick={() => onOpenPlace(linked.id)}
+                >
+                  {placeName(linked)}
+                </Button>
+              )
+            }
+            actions={
+              <IconButton
+                size="sm"
+                label={nls.t('features.tree.place.unlink')}
+                icon={<Unlink size={13} aria-hidden="true" />}
+                onClick={() => select(undefined)}
+              />
+            }
+          />
+        </RowList>
+      ) : (
+        <>
+          {nameMissing ? (
+            <RowList>
+              <AttachmentRow
+                value={nls.t('features.tree.place.notFound')}
+                actions={
+                  <IconButton
+                    size="sm"
+                    label={nls.t('features.tree.place.unlink')}
+                    icon={<Unlink size={13} aria-hidden="true" />}
+                    onClick={() => select(undefined)}
+                  />
+                }
+              />
+            </RowList>
+          ) : null}
+          <div className={styles['createRow']}>
+            <Input
+              aria-label={nls.t('features.tree.place.newPlace')}
+              placeholder={nls.t('features.tree.place.newPlace')}
+              value={name}
+              disabled={pending}
+              onChange={(event) => {
+                setError(false);
+                setName(event.target.value);
+              }}
+            />
+            <Button
+              variant="secondary"
+              disabled={name.trim() === '' || pending}
+              loading={pending}
+              onClick={() => void create()}
+            >
+              {nls.t('features.tree.place.add')}
+            </Button>
+          </div>
+          <AttachExisting
+            label={nls.t('features.tree.place.attachExisting')}
+            actionLabel={nls.t('features.tree.place.attach')}
+            options={places.map((place) => ({ id: place.id, label: placeName(place) }))}
+            onAttach={async (selectedId) => select(selectedId)}
+            onError={() => setError(true)}
+          />
+        </>
+      )}
+      {error ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
+    </div>
+  );
+}

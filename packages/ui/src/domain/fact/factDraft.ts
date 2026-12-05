@@ -19,9 +19,9 @@ export const FACT_AGE_ROLES = ['', 'HUSB', 'WIFE'] as const;
 
 /**
  * The editable form of a fact. The text fields mirror the fact columns;
- * `place` is the free place text and `placeId` its optional stored-place
- * link. `ages`, `participants` and `flags` are edited as plain lists;
- * `primary` is the separate AGES! `_PRI` marker.
+ * `placeId` is the optional stored-place link. `ages`, `participants` and
+ * `flags` are edited as plain lists; `primary` is the separate AGES! `_PRI`
+ * marker.
  */
 export interface FactDraft {
   id: string;
@@ -33,11 +33,7 @@ export interface FactDraft {
   negation: boolean;
   date: DateDraft;
   sortDate: DateDraft;
-  place: string;
   placeId?: string | undefined;
-  /** True when the place link is the active choice, not a stale stored link. */
-  placeIdTouched?: boolean | undefined;
-  additionalPlaceIds: string[];
   addressId?: string | undefined;
   placePrefix: string;
   eventNumber: string;
@@ -98,9 +94,6 @@ export function emptyFactDraft(owner: { personId?: string; familyId?: string }):
     negation: false,
     date: emptyDate(),
     sortDate: emptyDate(),
-    place: '',
-    placeIdTouched: false,
-    additionalPlaceIds: [],
     placePrefix: '',
     eventNumber: '',
     birthLength: '',
@@ -136,10 +129,7 @@ export function factToDraft(fact: FactRecord): FactDraft {
     negation: fact.negation === true,
     date: toDateDraft(fact.date),
     sortDate: toDateDraft(fact.sortDate),
-    place: fact.place ?? '',
     placeId: fact.placeId,
-    placeIdTouched: false,
-    additionalPlaceIds: [...(fact.additionalPlaceIds ?? [])],
     addressId: fact.addressId,
     placePrefix: fact.placePrefix ?? '',
     eventNumber: fact.eventNumber ?? '',
@@ -168,14 +158,6 @@ export function factToDraft(fact: FactRecord): FactDraft {
 
 export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): FactRecord {
   const date = factDateToRecord(draft, existing);
-  const place = draft.place.trim() || undefined;
-  // A changed place text invalidates the stored link unless PlaceField
-  // retained it (a list pick or an exact linked-name match). A stale stored
-  // link is the only case cleared here.
-  const storedPlaceId = existing?.placeId;
-  const placeChanged = existing !== undefined && (existing.place ?? '') !== (place ?? '');
-  const placeId =
-    placeChanged && draft.placeIdTouched !== true && draft.placeId === storedPlaceId ? undefined : draft.placeId;
   const sortDate = factSortDateToRecord(draft, existing);
   // The form edits one identified link; keep every other link by identity.
   // If that link disappeared from the stored fact, do not recreate it: the
@@ -208,11 +190,7 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
     negation: draft.negation || undefined,
     date,
     sortDate,
-    place,
-    placeId,
-    ...(draft.additionalPlaceIds.filter((id) => id !== '').length > 0
-      ? { additionalPlaceIds: draft.additionalPlaceIds.filter((id) => id !== '') }
-      : {}),
+    placeId: draft.placeId,
     addressId: draft.addressId,
     placePrefix: draft.placePrefix.trim() || undefined,
     eventNumber: draft.eventNumber.trim() || undefined,
@@ -240,7 +218,7 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
 /**
  * The fact's date: when the visible fields are unchanged, the stored value
  * is kept verbatim; otherwise it is rebuilt with the invisible fields carried
- * over (see rebaseDate). The place and its link are handled separately.
+ * over (see rebaseDate).
  */
 function factDateToRecord(draft: FactDraft, existing: FactRecord | undefined): DateValue | undefined {
   if (existing !== undefined && dateDraftsEqual(draft.date, toDateDraft(existing.date))) {

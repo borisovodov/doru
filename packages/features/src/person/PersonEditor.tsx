@@ -21,7 +21,6 @@ import '../sidebar/sidebar.css';
 import { AliasesSection } from '@doru/ui/domain';
 import { ContactsSection } from '@doru/ui/domain';
 import { DateEditor } from '@doru/ui/domain';
-import { PlaceField } from '@doru/ui/domain';
 import { FactsSection } from '@doru/ui/domain';
 import { FamilySection } from '@doru/ui/domain';
 import { NotesSection } from '@doru/ui/domain';
@@ -43,6 +42,7 @@ export interface PersonEditorProps {
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia?: ((mediaId: string) => void) | undefined;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
   /** Inline notice rendered under the header (autosave failure). */
   notice?: ReactNode;
   /** Requests a save after a focused name-remove button disappears. */
@@ -66,6 +66,7 @@ export function PersonEditor({
   api,
   mediaApi,
   onOpenMedia,
+  onOpenPlace,
   notice,
   onNameRemoved,
   footer,
@@ -298,26 +299,20 @@ export function PersonEditor({
             <option value="dead">{nls.t('features.tree.deathStatus.dead')}</option>
           </Select>
         </Field>
-        <DateEditor
-          label={nls.t('features.tree.field.birthDate')}
-          value={draft.birth}
-          onChange={(birth) => set({ birth, birthTouched: true })}
-        />
-        <PlaceField
-          label={nls.t('features.tree.field.place')}
-          value={draft.birthPlace}
-          onChange={({ value }) => set({ birthPlace: value, birthTouched: true })}
-        />
-        <DateEditor
-          label={nls.t('features.tree.field.deathDate')}
-          value={draft.death}
-          onChange={(death) => set({ death, deathTouched: true })}
-        />
-        <PlaceField
-          label={nls.t('features.tree.field.place')}
-          value={draft.deathPlace}
-          onChange={({ value }) => set({ deathPlace: value, deathTouched: true })}
-        />
+        {!draft.isNew && (
+          <>
+            <DateEditor
+              label={nls.t('features.tree.field.birthDate')}
+              value={draft.birth}
+              onChange={(birth) => set({ birth, birthTouched: true })}
+            />
+            <DateEditor
+              label={nls.t('features.tree.field.deathDate')}
+              value={draft.death}
+              onChange={(death) => set({ death, deathTouched: true })}
+            />
+          </>
+        )}
       </SectionCard>
 
       {!draft.isNew && (
@@ -326,6 +321,7 @@ export function PersonEditor({
             personId={draft.id}
             persons={persons}
             families={families}
+            places={places}
             refresh={refreshFamilies}
             onAddFamily={api.addFamily}
             onUpdateFamily={api.updateFamily}
@@ -353,11 +349,16 @@ export function PersonEditor({
             persons={persons}
             families={families}
             places={places}
+            placeApi={{ addPlace: api.addPlace }}
             addresses={addresses}
             refresh={refreshFacts}
             onAddFact={api.addFact}
             onUpdateFact={api.updateFact}
             onDeleteFact={api.deleteFact}
+            onPlaceCreated={(place) =>
+              setPlaces((current) => (current.some((entry) => entry.id === place.id) ? current : [...current, place]))
+            }
+            onOpenPlace={onOpenPlace}
             onAddAddress={async (address) => {
               const created = await api.addAddress(address);
               setAddresses(await api.getAddresses());

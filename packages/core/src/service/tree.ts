@@ -700,9 +700,9 @@ export class TreeService {
   }
 
   /**
-   * Deletes the place, detaching the facts that reference it (their raw
-   * place string survives in `place_text`) and restoring every affected
-   * link, attachment and date row on undo.
+   * Deletes the place, detaching the facts and marriage statuses that
+   * reference it, and restores every affected link, attachment and date row
+   * on undo.
    */
   deletePlace(place: PlaceRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
@@ -710,32 +710,10 @@ export class TreeService {
       if (current === undefined) {
         return undefined;
       }
-      const byId = new Map<string, FactRecord>();
-      for (const fact of [
-        ...this.repo.listFactsForPlace(current.id),
-        ...this.repo.listFactsWithAdditionalPlace(current.id),
-      ]) {
-        byId.set(fact.id, fact);
-      }
-      const placePositions = new Map<string, number[]>();
-      for (const row of this.repo.listFactPlaceRows(current.id)) {
-        const positions = placePositions.get(row.factId) ?? [];
-        positions.push(row.position);
-        placePositions.set(row.factId, positions);
-      }
-      const facts = [...byId.values()].map((fact) => {
+      const facts = this.repo.listFactsForPlace(current.id).map((fact) => {
         const after: FactRecord = { ...fact };
-        if (fact.placeId === current.id) {
-          delete after.placeId;
-        }
-        const additional = fact.additionalPlaceIds?.filter((id) => id !== current.id) ?? [];
-        if (additional.length > 0) {
-          after.additionalPlaceIds = additional;
-        } else {
-          delete after.additionalPlaceIds;
-        }
-        const positions = placePositions.get(fact.id);
-        return positions === undefined ? { before: fact, after } : { before: fact, after, positions };
+        delete after.placeId;
+        return { before: fact, after };
       });
       const families = this.repo
         .listFamilies()
@@ -1542,74 +1520,6 @@ export class TreeService {
       const storedRecord = stored as Record<string, unknown>;
       const merged: Record<string, unknown> = { ...storedRecord };
       for (const key of new Set([...Object.keys(beforeRecord), ...Object.keys(afterRecord)])) {
-        if (key === 'additionalPlaceIds') {
-          const baseline = Array.isArray(beforeRecord[key]) ? (beforeRecord[key] as string[]) : [];
-          const draft = Array.isArray(afterRecord[key]) ? (afterRecord[key] as string[]) : [];
-          const storedPlaces = Array.isArray(storedRecord[key]) ? (storedRecord[key] as string[]) : [];
-          if (JSON.stringify(draft) === JSON.stringify(baseline)) {
-            merged[key] = storedPlaces.length > 0 ? storedPlaces : undefined;
-            continue;
-          }
-          // Occurrences are ordered rows, not unique ids: [P, P] + appended Q
-          // must stay [P, P, Q]. Preserve concurrent removals and additions
-          // by comparing multiplicities instead of a set difference.
-          const count = (list: string[], id: string): number => list.filter((entry) => entry === id).length;
-          const outputCounts = new Map<string, number>();
-          const ids = new Set([...draft, ...storedPlaces, ...baseline]);
-          for (const id of ids) {
-            const draftCount = count(draft, id);
-            const baselineCount = count(baseline, id);
-            const storedCount = count(storedPlaces, id);
-            const keptFromBaseline = Math.min(draftCount, storedCount);
-            const draftAdded = Math.max(0, draftCount - baselineCount);
-            const storedAdded = Math.max(0, storedCount - baselineCount);
-            outputCounts.set(id, keptFromBaseline + Math.max(draftAdded, storedAdded));
-          }
-          const mergedPlaces: string[] = [];
-          const emitted = new Map<string, number>();
-          const emit = (id: string): void => {
-            const target = outputCounts.get(id) ?? 0;
-            if ((emitted.get(id) ?? 0) < target) {
-              mergedPlaces.push(id);
-              emitted.set(id, (emitted.get(id) ?? 0) + 1);
-            }
-          };
-          const draftBaselineOrder = draft.filter((id) => baseline.includes(id));
-          const baselineKeptOrder = baseline.filter((id) => draft.includes(id));
-          const explicitReorder = JSON.stringify(draftBaselineOrder) !== JSON.stringify(baselineKeptOrder);
-          const appendOnly = draft.every((id, index) =>
-            baseline.includes(id) ? true : !draft.slice(index + 1).some((entry) => baseline.includes(entry)),
-          );
-          if (explicitReorder || !appendOnly) {
-            for (const id of draft) {
-              emit(id);
-            }
-            for (const id of storedPlaces) {
-              emit(id);
-            }
-          } else {
-            // Append-only (or removal-only) drafts keep the live order of the
-            // surviving entries, then add the draft's new occurrences and
-            // finally any concurrent additions.
-            for (const id of storedPlaces) {
-              if (baseline.includes(id)) {
-                emit(id);
-              }
-            }
-            for (const id of draft) {
-              if (!baseline.includes(id)) {
-                emit(id);
-              }
-            }
-            for (const id of storedPlaces) {
-              if (!baseline.includes(id)) {
-                emit(id);
-              }
-            }
-          }
-          merged[key] = mergedPlaces.length > 0 ? mergedPlaces : undefined;
-          continue;
-        }
         if (
           (key === 'participants' || key === 'ages') &&
           afterRecord[key] === undefined &&

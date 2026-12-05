@@ -90,7 +90,6 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
         tag: 'BIRT',
         date: { kind: 'exact', component: { year: 1923, month: 'MAR', day: 12 } },
         placeId: 'PL1',
-        place: 'Moscow, Russia',
         addressId: 'AD1',
         agency: 'registry',
         religiousAffiliation: 'orthodox',
@@ -154,7 +153,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     familyId: 'F1',
     tag: 'MARR',
     date: { kind: 'exact', component: { year: 1945 } },
-    place: 'Moscow',
+    placeId: 'PL1',
     ages: [
       { id: 'MA1', role: 'HUSB', years: 22 },
       { id: 'MA2', role: 'WIFE', bound: '<', years: 20, phrase: 'about twenty' },

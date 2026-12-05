@@ -91,6 +91,7 @@ export interface PersonEditorApi extends AttachmentsApi {
   addAlias(personId: string, aliasId: string): Promise<void>;
   deleteAlias(id: string, personId: string, aliasId: string): Promise<void>;
   getPlaces(): Promise<PlaceRecord[]>;
+  addPlace(place: PlaceRecord): Promise<void>;
   getAddresses(): Promise<AddressRecord[]>;
   getAddress(id: string): Promise<AddressRecord | undefined>;
   addAddress(address: AddressRecord): Promise<AddressRecord>;
@@ -137,6 +138,7 @@ export interface FamilyEditorApi extends AttachmentsApi {
   updateFact(before: FactRecord, after: FactRecord): Promise<void>;
   deleteFact(fact: FactRecord): Promise<void>;
   getPlaces(): Promise<PlaceRecord[]>;
+  addPlace(place: PlaceRecord): Promise<void>;
   getAddresses(): Promise<AddressRecord[]>;
   addAddress(address: AddressRecord): Promise<AddressRecord>;
   updateAddress(before: AddressRecord, after: AddressRecord): Promise<AddressRecord>;

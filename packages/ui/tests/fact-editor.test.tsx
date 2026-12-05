@@ -5,6 +5,8 @@ import { FactEditor } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
+const placeApi = { addPlace: async () => undefined };
+
 function makeFact() {
   const record = factDraftToRecord(emptyFactDraft({ personId: 'person-1' }));
   return { ...record, tag: 'BIRT' };
@@ -21,6 +23,7 @@ describe('FactEditor', () => {
         persons={[]}
         families={[]}
         places={[]}
+        placeApi={placeApi}
         addresses={[]}
         onSave={onSave}
         onCancel={onCancel}
@@ -50,6 +53,7 @@ describe('FactEditor', () => {
         persons={[]}
         families={[]}
         places={[]}
+        placeApi={placeApi}
         addresses={[]}
         onAddAddress={async (address) => address}
         onSave={async () => {}}
@@ -73,6 +77,7 @@ describe('FactEditor', () => {
         persons={[]}
         families={[]}
         places={[]}
+        placeApi={placeApi}
         addresses={[]}
         onSave={onSave}
         onCancel={vi.fn()}
@@ -100,6 +105,7 @@ describe('FactEditor', () => {
         persons={[]}
         families={[]}
         places={[]}
+        placeApi={placeApi}
         addresses={[]}
         onSave={onSave}
         onCancel={vi.fn()}
@@ -117,8 +123,8 @@ describe('FactEditor', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ flags: ['private'], primary: undefined }));
   });
 
-  it('saves the place text and drops the place link when the text changes', async () => {
-    const fact = { ...makeFact(), place: 'Tula', placeId: 'PL1' };
+  it('clears the linked place through the place section', async () => {
+    const fact = { ...makeFact(), placeId: 'PL1' };
     const onSave = vi.fn(async () => {});
     renderUi(
       <FactEditor
@@ -126,6 +132,7 @@ describe('FactEditor', () => {
         persons={[]}
         families={[]}
         places={[{ id: 'PL1', names: [{ id: 'N1', kind: 'official', position: 0, value: 'Tula' }] }]}
+        placeApi={placeApi}
         addresses={[]}
         onSave={onSave}
         onCancel={vi.fn()}
@@ -133,11 +140,11 @@ describe('FactEditor', () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.field.place')), { target: { value: 'Kazan' } });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.place.unlink') }));
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ place: 'Kazan', placeId: undefined }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ placeId: undefined }));
   });
 
   it('deletes the fact through the callback', async () => {
@@ -149,6 +156,7 @@ describe('FactEditor', () => {
         persons={[]}
         families={[]}
         places={[]}
+        placeApi={placeApi}
         addresses={[]}
         onSave={vi.fn(async () => {})}
         onCancel={vi.fn()}

@@ -17,7 +17,7 @@ in its README; that guarantee does not extend to the tree database.
 
 ## At a glance
 
-- **35 tables**, **57 indexes**, and no date-delete triggers.
+- **29 tables**, **45 explicit indexes**, and no date-delete triggers.
 - The core genealogy model is `person` → `person_name` / `fact`, with
   `family` joining people through `family_partner` and `family_child`.
 - Dates are normalized into one `date` value table; owner rows reference
@@ -56,7 +56,7 @@ in its README; that guarantee does not extend to the tree database.
   pointers, and export generates fresh `@…@` identifiers for every record.
 - `position` preserves user-visible order in names, name parts, family
   partners/children, marriage statuses, family witnesses, place names,
-  event-family links, additional places, and participants.
+  event-family links, and participants.
 - Boolean-like columns are `INTEGER` with `0`/`1`; flags are stored in
   lowercase where they have a textual form.
 - Tag-like enum columns have no `CHECK` constraint. The only structural check
@@ -261,8 +261,8 @@ written into the record, not a person with stable identity.
 
 A fact is an event or an attribute. It belongs to exactly one owner — a person
 or a family — enforced by a `CHECK`. Event-level extras (ages, participants,
-flags, additional places, and the families an event refers to) are separate
-rows.
+flags, and the families an event refers to) are separate rows. A fact has at
+most one place link.
 
 ```mermaid
 erDiagram
@@ -276,8 +276,6 @@ erDiagram
     fact ||--o{ fact_flag : "flags"
     fact ||--o{ fact_event_family : "event families"
     family ||--o{ fact_event_family : "events"
-    fact ||--o{ fact_place : "additional places"
-    place ||--o{ fact_place : "mentioned at"
 
     fact {
         TEXT id PK
@@ -289,7 +287,6 @@ erDiagram
         INTEGER negation "NOT NULL, default 0: GEDCOM NO"
         INTEGER primary_flag "NOT NULL, default 0: AGES _PRI"
         TEXT place_id FK "nullable, SET NULL"
-        TEXT place_text "raw place string as typed"
         TEXT address_id FK "nullable, SET NULL"
         TEXT agency
         TEXT religious_affiliation
@@ -341,13 +338,6 @@ erDiagram
         TEXT family_id FK
         TEXT adopted_by "HUSB, WIFE, BOTH; ADOP only"
         TEXT phrase
-        INTEGER position "NOT NULL"
-    }
-
-    fact_place {
-        TEXT id PK
-        TEXT fact_id FK
-        TEXT place_id FK
         INTEGER position "NOT NULL"
     }
 
@@ -942,7 +932,7 @@ Most child rows are removed with their parent:
 - `note` → none (a note is a leaf annotation).
 - Every target → its notes (notes are owned by one target).
 - `task` → task links (the task itself survives a target deletion).
-- `fact` → ages, participants, flags, event-family links, additional places.
+- `fact` → ages, participants, flags, event-family links.
 
 References that are cleared instead of deleting the child use `SET NULL`:
 

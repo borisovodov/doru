@@ -218,6 +218,13 @@ export function usePersonEditorApi(
         await refreshTree().catch(() => undefined);
       },
       getPlaces: () => (projectPath ? window.doru.getPlaces(projectPath) : Promise.resolve([])),
+      addPlace: async (place) => {
+        if (!projectPath) {
+          return;
+        }
+        await window.doru.addPlace(projectPath, place);
+        await refreshTree().catch(() => undefined);
+      },
       getAddresses: () => (projectPath ? window.doru.listAddresses(projectPath) : Promise.resolve([])),
       getAddress: (id) => (projectPath ? window.doru.getAddress(projectPath, id) : Promise.resolve(undefined)),
       addAddress: async (address) => {

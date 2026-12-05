@@ -35,6 +35,13 @@ export function useFamilyEditorApi(
         await refreshTree();
       },
       getPlaces: () => (projectPath ? window.doru.getPlaces(projectPath) : Promise.resolve([])),
+      addPlace: async (place) => {
+        if (!projectPath) {
+          return;
+        }
+        await window.doru.addPlace(projectPath, place);
+        await refreshTree().catch(() => undefined);
+      },
       getAddresses: () => (projectPath ? window.doru.listAddresses(projectPath) : Promise.resolve([])),
       addAddress: async (address) => {
         if (projectPath) {

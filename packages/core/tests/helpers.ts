@@ -51,7 +51,7 @@ export function flatPerson(person: PersonRecord): PersonRecord {
       type: fact.type,
       value: fact.value,
       date: fact.date ? { ...fact.date, id: undefined } : undefined,
-      place: fact.place,
+      placeId: fact.placeId,
     })),
   };
 }

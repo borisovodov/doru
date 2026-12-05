@@ -2,7 +2,7 @@ import { Button } from '../../atoms/button/Button';
 import { InlineError } from '../../atoms/feedback/InlineError';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { useState, type ReactNode } from 'react';
-import { Plus, Unlink, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import type {
   AddressRecord,
   FactAge,
@@ -14,9 +14,8 @@ import type {
   PlaceRecord,
 } from '@doru/core';
 import { nls } from '../../nls';
-import { placeName } from '@doru/core/model';
 import { DateEditor } from '../date/DateEditor';
-import { PlaceField } from '../place/PlaceField';
+import { PlaceSection, type PlaceSectionApi } from '../place/PlaceSection';
 import { Checkbox } from '../../atoms/form/Checkbox';
 import { Field } from '../../atoms/field/Field';
 import { Input } from '../../atoms/form/Input';
@@ -57,12 +56,15 @@ export function FactEditor({
   persons,
   families,
   places,
+  placeApi,
   addresses,
   attachments,
   onAddAddress,
   onUpdateAddress,
   onDeleteAddress,
   renderAddressAttachments,
+  onPlaceCreated,
+  onOpenPlace,
   onSave,
   onCancel,
   onDelete,
@@ -71,12 +73,15 @@ export function FactEditor({
   persons: PersonRecord[];
   families: FamilyRecord[];
   places: PlaceRecord[];
+  placeApi: PlaceSectionApi;
   addresses: AddressRecord[];
   attachments?: ReactNode;
   onAddAddress?: ((address: AddressRecord) => Promise<AddressRecord>) | undefined;
   onUpdateAddress?: ((before: AddressRecord, after: AddressRecord) => Promise<AddressRecord>) | undefined;
   onDeleteAddress?: ((address: AddressRecord) => Promise<void>) | undefined;
   renderAddressAttachments?: ((addressId: string) => ReactNode) | undefined;
+  onPlaceCreated?: ((place: PlaceRecord) => void) | undefined;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
   onSave: (fact: FactRecord) => Promise<void>;
   onCancel: () => void;
   onDelete: (fact: FactRecord) => Promise<void>;
@@ -296,14 +301,14 @@ export function FactEditor({
         value={draft.date}
         onChange={(date) => set({ date })}
       />
-      <PlaceField
+      <PlaceSection
         label={nls.t('features.tree.field.place')}
-        value={draft.place}
         placeId={draft.placeId}
         places={places}
-        onChange={({ value, placeId, placeIdSelected }) =>
-          set({ place: value, placeId, placeIdTouched: placeIdSelected })
-        }
+        api={placeApi}
+        onSelect={(placeId) => set({ placeId })}
+        onCreated={onPlaceCreated}
+        onOpenPlace={onOpenPlace}
       />
       {(linkedAddress !== undefined || onAddAddress !== undefined || onUpdateAddress !== undefined) && (
         <div className="fact-subsection">
@@ -374,43 +379,6 @@ export function FactEditor({
           {addressError ? <InlineError>{nls.t('features.tree.deleteFailed')}</InlineError> : null}
         </div>
       )}
-      <div className="fact-subsection">
-        <h4>{nls.t('features.tree.fact.additionalPlaces')}</h4>
-        {draft.additionalPlaceIds.map((placeId, index) => (
-          // oxlint-disable-next-line react/no-array-index-key -- place ids may repeat before a pick
-          <div className="fact-editor-row" key={`${placeId}-${index}`}>
-            <Select
-              value={placeId}
-              onChange={(event) =>
-                set({
-                  additionalPlaceIds: draft.additionalPlaceIds.map((id, i) => (i === index ? event.target.value : id)),
-                })
-              }
-            >
-              <option value="">{nls.t('features.tree.fact.placeLink.none')}</option>
-              {places.map((place) => (
-                <option key={place.id} value={place.id}>
-                  {placeName(place)}
-                </option>
-              ))}
-            </Select>
-            <IconButton
-              size="sm"
-              label={nls.t('features.tree.fact.additionalPlaces.remove')}
-              icon={<Unlink size={13} aria-hidden="true" />}
-              onClick={() => set({ additionalPlaceIds: draft.additionalPlaceIds.filter((_, i) => i !== index) })}
-            />
-          </div>
-        ))}
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => set({ additionalPlaceIds: [...draft.additionalPlaceIds, ''] })}
-        >
-          <Plus size={13} aria-hidden="true" />
-          {nls.t('features.tree.fact.additionalPlaces')}
-        </Button>
-      </div>
       {/* Sort date is not edited in the UI; the draft preserves the stored value. */}
       <div className="fact-details-grid">
         <label className="fact-field">

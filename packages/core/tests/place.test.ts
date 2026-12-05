@@ -65,7 +65,7 @@ describe('PlaceRepo', () => {
     }
   });
 
-  it('detaches facts when the place is deleted, keeping the raw text', () => {
+  it('detaches facts when the place is deleted', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -81,7 +81,6 @@ describe('PlaceRepo', () => {
             tag: 'BIRT',
             date: { kind: 'exact', component: { year: 1923 } },
             placeId: 'PL1',
-            place: 'Moscow, Russia',
           },
         ],
       });
@@ -89,7 +88,6 @@ describe('PlaceRepo', () => {
       expect(repo.deletePlace('PL1')).toBe(true);
       const facts = repo.listFactsForPerson('P1');
       expect(facts[0]?.placeId).toBeUndefined();
-      expect(facts[0]?.place).toBe('Moscow, Russia');
     } finally {
       cleanupRepo(fixture);
     }

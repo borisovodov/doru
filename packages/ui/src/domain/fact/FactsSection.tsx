@@ -3,8 +3,9 @@ import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/core';
 import { nls } from '../../nls';
+import { placeName } from '@doru/core/model';
 import { DateEditor } from '../date/DateEditor';
-import { PlaceField } from '../place/PlaceField';
+import type { PlaceSectionApi } from '../place/PlaceSection';
 import { Button } from '../../atoms/button/Button';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
@@ -26,11 +27,14 @@ export function FactsSection({
   persons,
   families,
   places,
+  placeApi,
   addresses,
   refresh,
   onAddFact,
   onUpdateFact,
   onDeleteFact,
+  onPlaceCreated,
+  onOpenPlace,
   renderAttachments,
   onAddAddress,
   onUpdateAddress,
@@ -42,11 +46,14 @@ export function FactsSection({
   persons: PersonRecord[];
   families: FamilyRecord[];
   places: PlaceRecord[];
+  placeApi: PlaceSectionApi;
   addresses: AddressRecord[];
   refresh: () => Promise<void>;
   onAddFact: (fact: FactRecord) => Promise<void>;
   onUpdateFact: (before: FactRecord, after: FactRecord) => Promise<void>;
   onDeleteFact: (fact: FactRecord) => Promise<void>;
+  onPlaceCreated?: ((place: PlaceRecord) => void) | undefined;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
   renderAttachments?: ((fact: FactRecord) => ReactNode) | undefined;
   onAddAddress?: ((address: AddressRecord) => Promise<AddressRecord>) | undefined;
   onUpdateAddress?: ((before: AddressRecord, after: AddressRecord) => Promise<AddressRecord>) | undefined;
@@ -55,9 +62,12 @@ export function FactsSection({
 }) {
   const [type, setType] = useState('');
   const [date, setDate] = useState<DateDraft>(() => emptyDate());
-  const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const placeLabel = (placeId: string | undefined): string => {
+    const linked = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
+    return linked !== undefined ? ` — ${placeName(linked)}` : '';
+  };
 
   const add = async () => {
     const trimmed = type.trim().toUpperCase();
@@ -70,13 +80,11 @@ export function FactsSection({
       familyId: owner.familyId,
       tag: trimmed,
       date: fromDateDraft(date),
-      place: place.trim() || undefined,
       value: description.trim() || undefined,
     };
     await onAddFact(fact);
     setType('');
     setDate(emptyDate());
-    setPlace('');
     setDescription('');
     await refresh();
   };
@@ -115,7 +123,7 @@ export function FactsSection({
                   <span className="event-type">{fact.type ? `${fact.tag} · ${fact.type}` : fact.tag}</span>
                   <span className="event-date">
                     {fact.date ? formatDate(fact.date) : ''}
-                    {fact.place ? ` — ${fact.place}` : ''}
+                    {placeLabel(fact.placeId)}
                   </span>
                   {fact.value ? <span className="event-description">{fact.value}</span> : null}
                   {fact.negation === true && (
@@ -138,8 +146,11 @@ export function FactsSection({
                   persons={persons}
                   families={families}
                   places={places}
+                  placeApi={placeApi}
                   addresses={addresses}
                   attachments={renderAttachments?.(fact)}
+                  onPlaceCreated={onPlaceCreated}
+                  onOpenPlace={onOpenPlace}
                   onAddAddress={onAddAddress}
                   onUpdateAddress={onUpdateAddress}
                   onDeleteAddress={onDeleteAddress}
@@ -167,11 +178,6 @@ export function FactsSection({
           ))}
         </datalist>
         <DateEditor label={nls.t('features.tree.events.dateField')} value={date} onChange={setDate} />
-        <PlaceField
-          label={nls.t('features.tree.field.place')}
-          value={place}
-          onChange={({ value }) => setPlace(value)}
-        />
         <Textarea
           rows={2}
           placeholder={nls.t('features.tree.events.descriptionField')}

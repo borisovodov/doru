@@ -234,6 +234,7 @@ export function SidebarView({
           families={families}
           sources={sources}
           facts={facts}
+          places={places}
           focusNonce={searchFocusNonce}
           selected={{
             person: selectedId('person'),
@@ -243,6 +244,7 @@ export function SidebarView({
           onOpenPerson={onOpenPerson}
           onOpenFamily={onOpenFamily}
           onOpenSource={onOpenSource}
+          onOpenPlace={onOpenPlace}
         />
       );
     default:
