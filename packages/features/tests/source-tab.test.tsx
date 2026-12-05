@@ -509,7 +509,7 @@ describe('SourceTab', () => {
       />,
     );
 
-    fireEvent.change(screen.getByPlaceholderText(nls.t('features.tree.repository.newRepository')), {
+    fireEvent.change(await screen.findByPlaceholderText(nls.t('features.tree.repository.newRepository')), {
       target: { value: 'Archive' },
     });
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.repository.add') }));

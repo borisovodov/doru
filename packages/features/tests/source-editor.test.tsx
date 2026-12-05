@@ -79,6 +79,15 @@ describe('SourceEditor', () => {
     expect(screen.getByPlaceholderText(nls.t('features.tree.repository.newRepository'))).toBeInTheDocument();
   });
 
+  it('hides the create and attach controls until the repository list loads', () => {
+    renderEditor({ repositoriesLoaded: false });
+
+    expect(
+      screen.queryByRole('combobox', { name: nls.t('features.tree.source.repository.attachExisting') }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(nls.t('features.tree.repository.newRepository'))).not.toBeInTheDocument();
+  });
+
   it('keeps a linked repository hidden while the list is loading', () => {
     renderEditor({
       draft: { ...emptySourceDraft(), repositoryId: 'R1' },

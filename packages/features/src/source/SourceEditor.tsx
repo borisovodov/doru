@@ -55,7 +55,6 @@ export function SourceEditor({
     draft.title.trim() !== '' ? draft.title.trim() : isNew ? nls.t('features.tree.source.newSource') : '—';
   const selectedRepository = repositories.find((repository) => repository.id === draft.repositoryId);
   const repositoryUnresolved = draft.repositoryId !== '' && selectedRepository === undefined;
-  const repositoryPending = repositoryUnresolved && !repositoriesLoaded;
 
   return (
     <>
@@ -152,7 +151,7 @@ export function SourceEditor({
               }
             />
           </RowList>
-        ) : repositoryPending ? null : repositoryUnresolved ? (
+        ) : !repositoriesLoaded ? null : repositoryUnresolved ? (
           <RowList>
             <AttachmentRow
               value={nls.t('features.tree.repository.notFound')}
