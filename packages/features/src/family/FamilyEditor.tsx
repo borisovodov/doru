@@ -66,6 +66,7 @@ export function FamilyEditor({
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
   const [placesLoaded, setPlacesLoaded] = useState(false);
   const [placesError, setPlacesError] = useState(false);
+  const placesRequestRef = useRef(0);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [newPartnerId, setNewPartnerId] = useState('');
   const [newChildId, setNewChildId] = useState('');
@@ -101,13 +102,20 @@ export function FamilyEditor({
   const candidates = persons.filter((person) => !memberIds.has(person.id));
 
   const refreshPlaces = useCallback(async () => {
+    const request = ++placesRequestRef.current;
     setPlacesLoaded(false);
     setPlacesError(false);
     try {
-      setPlaces(await api.getPlaces());
+      const loaded = await api.getPlaces();
+      if (request !== placesRequestRef.current) {
+        return;
+      }
+      setPlaces(loaded);
       setPlacesLoaded(true);
     } catch {
-      setPlacesError(true);
+      if (request === placesRequestRef.current) {
+        setPlacesError(true);
+      }
     }
   }, [api]);
 

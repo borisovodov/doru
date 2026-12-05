@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FocusEventHandler, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FocusEventHandler, type ReactNode } from 'react';
 import { BookOpenText, HelpCircle, Image as ImageIcon, Mars, StickyNote, UserRound, Venus } from 'lucide-react';
 import { Avatar } from '@doru/ui';
 import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select } from '@doru/ui';
@@ -83,6 +83,7 @@ export function PersonEditor({
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
   const [placesLoaded, setPlacesLoaded] = useState(false);
   const [placesError, setPlacesError] = useState(false);
+  const placesRequestRef = useRef(0);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
 
   const refreshFamilies = async () => {
@@ -116,13 +117,20 @@ export function PersonEditor({
   };
 
   const refreshPlaces = useCallback(async () => {
+    const request = ++placesRequestRef.current;
     setPlacesLoaded(false);
     setPlacesError(false);
     try {
-      setPlaces(await api.getPlaces());
+      const loaded = await api.getPlaces();
+      if (request !== placesRequestRef.current) {
+        return;
+      }
+      setPlaces(loaded);
       setPlacesLoaded(true);
     } catch {
-      setPlacesError(true);
+      if (request === placesRequestRef.current) {
+        setPlacesError(true);
+      }
     }
   }, [api]);
 
