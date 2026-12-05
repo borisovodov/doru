@@ -10,6 +10,11 @@ import './sidebar.css';
 
 const MAX_PER_GROUP = 6;
 
+/** A nonempty label for a place, including places with only translation names. */
+function placeLabel(place: PlaceRecord): string {
+  return placeName(place) || place.names.find((name) => name.value.trim() !== '')?.value || place.id;
+}
+
 /**
  * The Search sidebar: a free-text query over persons, families, sources,
  * facts and places, grouped by entity kind. Person-family-fact results
@@ -213,7 +218,7 @@ export function SidebarSearch({
                   <li key={place.id}>
                     <EntityRow
                       icon={<MapPin size={15} aria-hidden="true" />}
-                      title={placeName(place)}
+                      title={placeLabel(place)}
                       onClick={() => onOpenPlace(place.id)}
                     />
                   </li>

@@ -383,6 +383,7 @@
   "features.tree.place.hierarchy.type.poli": "行政",
   "features.tree.place.hierarchy.type.reli": "宗教",
   "features.tree.place.latitude": "纬度",
+  "features.tree.place.loadFailed": "无法加载地点。",
   "features.tree.place.longitude": "经度",
   "features.tree.place.maidenhead": "Maidenhead locator",
   "features.tree.place.names": "名称",

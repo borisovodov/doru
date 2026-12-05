@@ -383,6 +383,7 @@
   "features.tree.place.hierarchy.type.poli": "Politická",
   "features.tree.place.hierarchy.type.reli": "Náboženská",
   "features.tree.place.latitude": "Zeměpisná šířka",
+  "features.tree.place.loadFailed": "Místa se nepodařilo načíst.",
   "features.tree.place.longitude": "Zeměpisná délka",
   "features.tree.place.maidenhead": "Maidenhead locator",
   "features.tree.place.names": "Názvy",

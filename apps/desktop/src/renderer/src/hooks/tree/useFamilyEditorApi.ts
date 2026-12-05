@@ -32,7 +32,7 @@ export function useFamilyEditorApi(
           return;
         }
         await window.doru.updateFactWithPlace(projectPath, before, after, place);
-        await refreshTree();
+        await refreshTree().catch(() => undefined);
       },
       deleteFact: async (fact) => {
         if (!projectPath) {

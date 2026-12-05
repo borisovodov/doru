@@ -17,12 +17,10 @@ function StatefulPlaceSection(args: Parameters<typeof PlaceSection>[0]) {
       {...args}
       places={places}
       placeId={placeId}
-      api={{
-        addPlace: async (place) => {
-          setPlaces((current) => [...current, place]);
-        },
-      }}
-      onCreated={(place) => setPlaces((current) => [...current, place])}
+      api={args.api}
+      onCreated={(place) =>
+        setPlaces((current) => (current.some((entry) => entry.id === place.id) ? current : [...current, place]))
+      }
       onSelect={setPlaceId}
     />
   );

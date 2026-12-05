@@ -383,6 +383,7 @@
   "features.tree.place.hierarchy.type.poli": "행정",
   "features.tree.place.hierarchy.type.reli": "종교",
   "features.tree.place.latitude": "위도",
+  "features.tree.place.loadFailed": "장소를 불러오지 못했습니다.",
   "features.tree.place.longitude": "경도",
   "features.tree.place.maidenhead": "Maidenhead locator",
   "features.tree.place.names": "이름",

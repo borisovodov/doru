@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PlaceRecord } from '@doru/core';
 import { placeName } from '@doru/core/model';
 import { nls } from '../../nls';
@@ -28,6 +28,8 @@ export function PlaceSection({
   places,
   api,
   placesLoaded = true,
+  placesError = false,
+  onRetryPlaces,
   onCreatePlace,
   onSelect,
   onCreated,
@@ -39,6 +41,9 @@ export function PlaceSection({
   api: PlaceSectionApi;
   /** False while the owner is still loading the place list. */
   placesLoaded?: boolean | undefined;
+  /** The owner could not load the place list. */
+  placesError?: boolean | undefined;
+  onRetryPlaces?: (() => void) | undefined;
   /** Stages a new place in a draft instead of committing it immediately. */
   onCreatePlace?: ((place: PlaceRecord) => void) | undefined;
   onSelect: (placeId: string | undefined) => void;
@@ -49,11 +54,17 @@ export function PlaceSection({
   const [createdPlace, setCreatedPlace] = useState<PlaceRecord | undefined>(undefined);
   const [error, setError] = useState(false);
   const [pending, setPending] = useState(false);
+  const placeIdRef = useRef(placeId);
+  useEffect(() => {
+    placeIdRef.current = placeId;
+  }, [placeId]);
 
   const persisted = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
   const linked = persisted ?? (createdPlace?.id === placeId ? createdPlace : undefined);
   const nameMissing = placesLoaded && placeId !== undefined && linked === undefined;
+  const loadFailed = placesError && linked === undefined;
   const select = (id: string | undefined) => {
+    placeIdRef.current = id;
     setError(false);
     onSelect(id);
   };
@@ -81,11 +92,14 @@ export function PlaceSection({
       }
       return;
     }
+    const startingPlaceId = placeId;
     try {
       await api.addPlace(place);
       setCreatedPlace(place);
       onCreated?.(place);
-      select(place.id);
+      if (placeIdRef.current === startingPlaceId) {
+        select(place.id);
+      }
       setName('');
     } catch {
       setError(true);
@@ -97,7 +111,16 @@ export function PlaceSection({
   return (
     <div className={styles['section']}>
       <h4 className={styles['title']}>{label}</h4>
-      {linked !== undefined ? (
+      {loadFailed ? (
+        <div className={styles['loadError']}>
+          <InlineError>{nls.t('features.tree.place.loadFailed')}</InlineError>
+          {onRetryPlaces !== undefined && (
+            <Button variant="secondary" size="sm" onClick={onRetryPlaces}>
+              {nls.t('features.tree.retry')}
+            </Button>
+          )}
+        </div>
+      ) : linked !== undefined ? (
         <RowList>
           <AttachmentRow
             value={
@@ -161,13 +184,15 @@ export function PlaceSection({
               {nls.t('features.tree.place.add')}
             </Button>
           </div>
-          <AttachExisting
-            label={nls.t('features.tree.place.attachExisting')}
-            actionLabel={nls.t('features.tree.place.attach')}
-            options={places.map((place) => ({ id: place.id, label: placeName(place) }))}
-            onAttach={async (selectedId) => select(selectedId)}
-            onError={() => setError(true)}
-          />
+          {!pending && (
+            <AttachExisting
+              label={nls.t('features.tree.place.attachExisting')}
+              actionLabel={nls.t('features.tree.place.attach')}
+              options={places.map((place) => ({ id: place.id, label: placeName(place) }))}
+              onAttach={async (selectedId) => select(selectedId)}
+              onError={() => setError(true)}
+            />
+          )}
         </>
       )}
       {error ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}

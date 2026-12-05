@@ -383,6 +383,7 @@
   "features.tree.place.hierarchy.type.poli": "Политическая",
   "features.tree.place.hierarchy.type.reli": "Религиозная",
   "features.tree.place.latitude": "Широта",
+  "features.tree.place.loadFailed": "Не удалось загрузить места.",
   "features.tree.place.longitude": "Долгота",
   "features.tree.place.maidenhead": "Локатор Maidenhead",
   "features.tree.place.names": "Названия",

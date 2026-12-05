@@ -383,6 +383,7 @@
   "features.tree.place.hierarchy.type.poli": "Политическа",
   "features.tree.place.hierarchy.type.reli": "Религиозна",
   "features.tree.place.latitude": "Ширина",
+  "features.tree.place.loadFailed": "Местата не можаха да бъдат заредени.",
   "features.tree.place.longitude": "Дължина",
   "features.tree.place.maidenhead": "Maidenhead locator",
   "features.tree.place.names": "Имена",

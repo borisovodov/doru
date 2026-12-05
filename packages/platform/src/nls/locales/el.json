@@ -383,6 +383,7 @@
   "features.tree.place.hierarchy.type.poli": "Πολιτική",
   "features.tree.place.hierarchy.type.reli": "Θρησκευτική",
   "features.tree.place.latitude": "Γεωγραφικό πλάτος",
+  "features.tree.place.loadFailed": "Δεν ήταν δυνατή η φόρτωση των τόπων.",
   "features.tree.place.longitude": "Γεωγραφικό μήκος",
   "features.tree.place.maidenhead": "Maidenhead locator",
   "features.tree.place.names": "Ονόματα",

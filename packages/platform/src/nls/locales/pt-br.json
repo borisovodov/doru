@@ -383,6 +383,7 @@
   "features.tree.place.hierarchy.type.poli": "Política",
   "features.tree.place.hierarchy.type.reli": "Religiosa",
   "features.tree.place.latitude": "Latitude",
+  "features.tree.place.loadFailed": "Não foi possível carregar os lugares.",
   "features.tree.place.longitude": "Longitude",
   "features.tree.place.maidenhead": "Maidenhead locator",
   "features.tree.place.names": "Nomes",

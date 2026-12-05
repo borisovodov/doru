@@ -58,6 +58,8 @@ export function FactEditor({
   places,
   placeApi,
   placesLoaded,
+  placesError,
+  onRetryPlaces,
   addresses,
   attachments,
   onAddAddress,
@@ -76,6 +78,8 @@ export function FactEditor({
   places: PlaceRecord[];
   placeApi: PlaceSectionApi;
   placesLoaded?: boolean | undefined;
+  placesError?: boolean | undefined;
+  onRetryPlaces?: (() => void) | undefined;
   addresses: AddressRecord[];
   attachments?: ReactNode;
   onAddAddress?: ((address: AddressRecord) => Promise<AddressRecord>) | undefined;
@@ -314,6 +318,8 @@ export function FactEditor({
         places={places}
         api={placeApi}
         placesLoaded={placesLoaded}
+        placesError={placesError}
+        onRetryPlaces={onRetryPlaces}
         onCreatePlace={(place) => set({ newPlace: place, placeId: place.id })}
         onSelect={(placeId) => set({ placeId, newPlace: undefined })}
         onCreated={onPlaceCreated}

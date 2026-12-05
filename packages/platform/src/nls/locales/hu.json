@@ -383,6 +383,7 @@
   "features.tree.place.hierarchy.type.poli": "Politikai",
   "features.tree.place.hierarchy.type.reli": "Vallási",
   "features.tree.place.latitude": "Szélesség",
+  "features.tree.place.loadFailed": "A helyek betöltése nem sikerült.",
   "features.tree.place.longitude": "Hosszúság",
   "features.tree.place.maidenhead": "Maidenhead locator",
   "features.tree.place.names": "Nevek",

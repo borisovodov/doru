@@ -8,7 +8,7 @@ import { DateEditor } from '../date/DateEditor';
 import type { PlaceSectionApi } from '../place/PlaceSection';
 
 export type FactsPlaceApi = PlaceSectionApi & {
-  updateFactWithPlace?: (before: FactRecord, after: FactRecord, place: PlaceRecord) => Promise<void>;
+  updateFactWithPlace: (before: FactRecord, after: FactRecord, place: PlaceRecord) => Promise<void>;
 };
 import { Button } from '../../atoms/button/Button';
 import { IconButton } from '../../atoms/icon-button/IconButton';
@@ -33,6 +33,8 @@ export function FactsSection({
   places,
   placeApi,
   placesLoaded,
+  placesError,
+  onRetryPlaces,
   addresses,
   refresh,
   onAddFact,
@@ -53,6 +55,8 @@ export function FactsSection({
   places: PlaceRecord[];
   placeApi: FactsPlaceApi;
   placesLoaded?: boolean | undefined;
+  placesError?: boolean | undefined;
+  onRetryPlaces?: (() => void) | undefined;
   addresses: AddressRecord[];
   refresh: () => Promise<void>;
   onAddFact: (fact: FactRecord) => Promise<void>;
@@ -105,9 +109,6 @@ export function FactsSection({
 
   const save = async (before: FactRecord, after: FactRecord, newPlace?: PlaceRecord) => {
     if (newPlace !== undefined) {
-      if (placeApi.updateFactWithPlace === undefined) {
-        throw new Error('updateFactWithPlace is not configured');
-      }
       await placeApi.updateFactWithPlace(before, after, newPlace);
       onPlaceCreated?.(newPlace);
     } else {
@@ -162,6 +163,8 @@ export function FactsSection({
                   places={places}
                   placeApi={placeApi}
                   placesLoaded={placesLoaded}
+                  placesError={placesError}
+                  onRetryPlaces={onRetryPlaces}
                   addresses={addresses}
                   attachments={renderAttachments?.(fact)}
                   onPlaceCreated={onPlaceCreated}

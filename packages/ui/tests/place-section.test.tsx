@@ -79,6 +79,26 @@ describe('PlaceSection', () => {
     expect(screen.queryByRole('button', { name: nls.t('features.tree.place.unlink') })).not.toBeInTheDocument();
   });
 
+  it('shows a load error and retries instead of treating the place as missing', () => {
+    const onRetryPlaces = vi.fn();
+    renderUi(
+      <PlaceSection
+        label="Place"
+        placeId="PL1"
+        places={[]}
+        placesError
+        onRetryPlaces={onRetryPlaces}
+        api={{ addPlace: async () => undefined }}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(nls.t('features.tree.place.loadFailed'))).toBeInTheDocument();
+    expect(screen.queryByText(nls.t('features.tree.place.notFound'))).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.retry') }));
+    expect(onRetryPlaces).toHaveBeenCalledTimes(1);
+  });
+
   it('stages a new place for a draft owner without committing it', async () => {
     const addPlace = vi.fn(async () => undefined);
     const onCreatePlace = vi.fn();

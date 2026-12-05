@@ -1,4 +1,4 @@
-import { useEffect, useState, type FocusEventHandler, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type FocusEventHandler, type ReactNode } from 'react';
 import { BookOpenText, HelpCircle, Image as ImageIcon, Mars, StickyNote, UserRound, Venus } from 'lucide-react';
 import { Avatar } from '@doru/ui';
 import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select } from '@doru/ui';
@@ -82,6 +82,7 @@ export function PersonEditor({
   const [contacts, setContacts] = useState<ContactRecord[]>([]);
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
   const [placesLoaded, setPlacesLoaded] = useState(false);
+  const [placesError, setPlacesError] = useState(false);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
 
   const refreshFamilies = async () => {
@@ -113,6 +114,24 @@ export function PersonEditor({
   const refreshMedia = async () => {
     setMedia(await api.getMedia(draft.id));
   };
+
+  const refreshPlaces = useCallback(async () => {
+    setPlacesLoaded(false);
+    setPlacesError(false);
+    try {
+      setPlaces(await api.getPlaces());
+      setPlacesLoaded(true);
+    } catch {
+      setPlacesError(true);
+    }
+  }, [api]);
+
+  useEffect(() => {
+    if (draft.isNew) {
+      return;
+    }
+    void refreshPlaces();
+  }, [draft.id, draft.isNew, persons, refreshPlaces]);
 
   useEffect(() => {
     if (draft.isNew) {
@@ -149,17 +168,6 @@ export function PersonEditor({
         setContacts(loadedContacts);
       }
     });
-    void api.getPlaces().then(
-      (loaded) => {
-        if (!cancelled) {
-          setPlaces(loaded);
-          setPlacesLoaded(true);
-        }
-      },
-      () => {
-        if (!cancelled) setPlacesLoaded(true);
-      },
-    );
     void api.getAddresses().then((loaded) => {
       if (!cancelled) setAddresses(loaded);
     });
@@ -360,6 +368,8 @@ export function PersonEditor({
             places={places}
             placeApi={{ addPlace: api.addPlace, updateFactWithPlace: api.updateFactWithPlace }}
             placesLoaded={placesLoaded}
+            placesError={placesError}
+            onRetryPlaces={() => void refreshPlaces()}
             addresses={addresses}
             refresh={refreshFacts}
             onAddFact={api.addFact}
