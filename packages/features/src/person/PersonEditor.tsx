@@ -81,6 +81,7 @@ export function PersonEditor({
   const [media, setMedia] = useState<MediaWithPath[]>([]);
   const [contacts, setContacts] = useState<ContactRecord[]>([]);
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
+  const [placesLoaded, setPlacesLoaded] = useState(false);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
 
   const refreshFamilies = async () => {
@@ -148,9 +149,17 @@ export function PersonEditor({
         setContacts(loadedContacts);
       }
     });
-    void api.getPlaces().then((loaded) => {
-      if (!cancelled) setPlaces(loaded);
-    });
+    void api.getPlaces().then(
+      (loaded) => {
+        if (!cancelled) {
+          setPlaces(loaded);
+          setPlacesLoaded(true);
+        }
+      },
+      () => {
+        if (!cancelled) setPlacesLoaded(true);
+      },
+    );
     void api.getAddresses().then((loaded) => {
       if (!cancelled) setAddresses(loaded);
     });
@@ -349,7 +358,8 @@ export function PersonEditor({
             persons={persons}
             families={families}
             places={places}
-            placeApi={{ addPlace: api.addPlace }}
+            placeApi={{ addPlace: api.addPlace, updateFactWithPlace: api.updateFactWithPlace }}
+            placesLoaded={placesLoaded}
             addresses={addresses}
             refresh={refreshFacts}
             onAddFact={api.addFact}

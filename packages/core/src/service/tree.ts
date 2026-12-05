@@ -921,6 +921,28 @@ export class TreeService {
     });
   }
 
+  /**
+   * Saves a fact together with a newly created place in one undo step. The
+   * place is created before the fact update so the updated place_id has a
+   * target, but neither row survives if the other write fails.
+   */
+  updateFactWithPlace(before: FactRecord, after: FactRecord, place: PlaceRecord): UndoRedoState {
+    return this.applyAfterCommit(() => {
+      const stored = this.repo.getFact(before.id);
+      const current = stored ?? before;
+      if (after.addressId !== undefined && this.repo.getAddress(after.addressId) === undefined) {
+        throw new Error(`address ${after.addressId} no longer exists`);
+      }
+      const now = Date.now();
+      const next = { ...after, placeId: place.id };
+      return composeOps([
+        addPlaceOp(stampNewRecord(place, now)),
+        updateFactOp(current, next, this.factOwnerStamps([current, next], now)),
+        ...this.addressDeletionOps(current.addressId === next.addressId ? [] : [current.addressId]),
+      ]);
+    });
+  }
+
   deleteFact(fact: FactRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getFact(fact.id);

@@ -147,6 +147,67 @@ describe('FactEditor', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ placeId: undefined }));
   });
 
+  it('stages a new place and passes it to the save callback', async () => {
+    const fact = makeFact();
+    const addPlace = vi.fn(async () => undefined);
+    const onSave = vi.fn(async (_fact: unknown, _place?: unknown) => {});
+    renderUi(
+      <FactEditor
+        fact={fact}
+        persons={[]}
+        families={[]}
+        places={[]}
+        placeApi={{ addPlace }}
+        addresses={[]}
+        onSave={onSave}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.place.newPlace')), {
+      target: { value: 'Tula' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.place.add') }));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(addPlace).not.toHaveBeenCalled();
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({ placeId: expect.any(String) });
+    expect(onSave.mock.calls[0]?.[1]).toMatchObject({
+      names: [expect.objectContaining({ value: 'Tula' })],
+    });
+  });
+
+  it('does not commit a staged place when the fact is canceled', () => {
+    const addPlace = vi.fn(async () => undefined);
+    const onSave = vi.fn(async () => {});
+    const onCancel = vi.fn();
+    renderUi(
+      <FactEditor
+        fact={makeFact()}
+        persons={[]}
+        families={[]}
+        places={[]}
+        placeApi={{ addPlace }}
+        addresses={[]}
+        onSave={onSave}
+        onCancel={onCancel}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.place.newPlace')), {
+      target: { value: 'Tula' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.place.add') }));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.fact.cancel') }));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(addPlace).not.toHaveBeenCalled();
+  });
+
   it('deletes the fact through the callback', async () => {
     const fact = makeFact();
     const onDelete = vi.fn(async () => {});

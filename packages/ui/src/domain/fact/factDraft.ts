@@ -5,6 +5,7 @@ import {
   type FactFlag,
   type FactParticipant,
   type FactRecord,
+  type PlaceRecord,
 } from '@doru/core/model';
 import { dateDraftsEqual, emptyDate, fromDateDraft, rebaseDate, toDateDraft, type DateDraft } from '../person/draft';
 
@@ -34,6 +35,8 @@ export interface FactDraft {
   date: DateDraft;
   sortDate: DateDraft;
   placeId?: string | undefined;
+  /** A place staged for creation when the fact is saved. */
+  newPlace?: PlaceRecord | undefined;
   addressId?: string | undefined;
   placePrefix: string;
   eventNumber: string;

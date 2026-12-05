@@ -84,8 +84,9 @@ both bounds of a range or period share it.
 
 `PlaceSection` is the single place-link control. A linked place shows its
 name with an open action and an unlink action; an unlinked slot offers inline
-creation by name and a plain select of existing places. A place is never part
-of a date.
+creation by name and a plain select of existing places. A fact draft stages a
+new place until the fact is saved; an autosaving owner commits it immediately.
+A place is never part of a date.
 
 ## Component first
 

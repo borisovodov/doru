@@ -17,6 +17,34 @@ function makeService() {
 }
 
 describe('place ops', () => {
+  it('creates a place and links a fact in one undo step', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT' });
+      const before = repo.getFact('F1')!;
+      const place: PlaceRecord = {
+        id: 'PL2',
+        names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Tula' }],
+      };
+
+      service.updateFactWithPlace(before, { ...before, placeId: 'PL2' }, place);
+      expect(repo.getPlace('PL2')?.names).toEqual(place.names);
+      expect(repo.getFact('F1')?.placeId).toBe('PL2');
+
+      service.undo();
+      expect(repo.getPlace('PL2')).toBeUndefined();
+      expect(repo.getFact('F1')?.placeId).toBeUndefined();
+
+      service.redo();
+      expect(repo.getPlace('PL2')?.names).toEqual(place.names);
+      expect(repo.getFact('F1')?.placeId).toBe('PL2');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('adds, updates and removes a place with direct ops', () => {
     const fixture = makeRepo();
     try {

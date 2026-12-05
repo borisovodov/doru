@@ -64,6 +64,7 @@ export function FamilyEditor({
 }) {
   const [facts, setFacts] = useState<FactRecord[]>([]);
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
+  const [placesLoaded, setPlacesLoaded] = useState(false);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [newPartnerId, setNewPartnerId] = useState('');
   const [newChildId, setNewChildId] = useState('');
@@ -84,9 +85,17 @@ export function FamilyEditor({
     void api.getFacts(undefined, draft.id).then((loaded) => {
       if (!cancelled) setFacts(loaded);
     });
-    void api.getPlaces().then((loaded) => {
-      if (!cancelled) setPlaces(loaded);
-    });
+    void api.getPlaces().then(
+      (loaded) => {
+        if (!cancelled) {
+          setPlaces(loaded);
+          setPlacesLoaded(true);
+        }
+      },
+      () => {
+        if (!cancelled) setPlacesLoaded(true);
+      },
+    );
     void api.getAddresses().then((loaded) => {
       if (!cancelled) setAddresses(loaded);
     });
@@ -255,24 +264,29 @@ export function FamilyEditor({
                 })
               }
             />
-            <PlaceSection
-              label={nls.t('features.tree.field.place')}
-              placeId={status.placeId === '' ? undefined : status.placeId}
-              places={places}
-              api={{ addPlace: api.addPlace }}
-              onSelect={(placeId) => {
-                set({
-                  marriageStatuses: draft.marriageStatuses.map((entry, i) =>
-                    i === index ? { ...entry, placeId: placeId ?? '' } : entry,
-                  ),
-                });
-                onRowsChanged?.();
-              }}
-              onCreated={(place) =>
-                setPlaces((current) => (current.some((entry) => entry.id === place.id) ? current : [...current, place]))
-              }
-              onOpenPlace={onOpenPlace}
-            />
+            {status.status.trim() !== '' && (
+              <PlaceSection
+                label={nls.t('features.tree.field.place')}
+                placeId={status.placeId === '' ? undefined : status.placeId}
+                places={places}
+                placesLoaded={placesLoaded}
+                api={{ addPlace: api.addPlace }}
+                onSelect={(placeId) => {
+                  set({
+                    marriageStatuses: draft.marriageStatuses.map((entry, i) =>
+                      i === index ? { ...entry, placeId: placeId ?? '' } : entry,
+                    ),
+                  });
+                  onRowsChanged?.();
+                }}
+                onCreated={(place) =>
+                  setPlaces((current) =>
+                    current.some((entry) => entry.id === place.id) ? current : [...current, place],
+                  )
+                }
+                onOpenPlace={onOpenPlace}
+              />
+            )}
           </Subcard>
         ))}
         <Button
@@ -483,7 +497,8 @@ export function FamilyEditor({
         persons={persons}
         families={families}
         places={places}
-        placeApi={{ addPlace: api.addPlace }}
+        placeApi={{ addPlace: api.addPlace, updateFactWithPlace: api.updateFactWithPlace }}
+        placesLoaded={placesLoaded}
         addresses={addresses}
         refresh={refreshFacts}
         onAddFact={api.addFact}

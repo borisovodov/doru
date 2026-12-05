@@ -27,6 +27,8 @@ export function PlaceSection({
   placeId,
   places,
   api,
+  placesLoaded = true,
+  onCreatePlace,
   onSelect,
   onCreated,
   onOpenPlace,
@@ -35,6 +37,10 @@ export function PlaceSection({
   placeId?: string | undefined;
   places: PlaceRecord[];
   api: PlaceSectionApi;
+  /** False while the owner is still loading the place list. */
+  placesLoaded?: boolean | undefined;
+  /** Stages a new place in a draft instead of committing it immediately. */
+  onCreatePlace?: ((place: PlaceRecord) => void) | undefined;
   onSelect: (placeId: string | undefined) => void;
   onCreated?: ((place: PlaceRecord) => void) | undefined;
   onOpenPlace?: ((placeId: string) => void) | undefined;
@@ -44,9 +50,9 @@ export function PlaceSection({
   const [error, setError] = useState(false);
   const [pending, setPending] = useState(false);
 
-  const linked =
-    places.find((place) => place.id === placeId) ?? (createdPlace?.id === placeId ? createdPlace : undefined);
-  const nameMissing = placeId !== undefined && linked === undefined;
+  const persisted = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
+  const linked = persisted ?? (createdPlace?.id === placeId ? createdPlace : undefined);
+  const nameMissing = placesLoaded && placeId !== undefined && linked === undefined;
   const select = (id: string | undefined) => {
     setError(false);
     onSelect(id);
@@ -63,6 +69,18 @@ export function PlaceSection({
       id: crypto.randomUUID(),
       names: [{ id: crypto.randomUUID(), kind: 'official', position: 0, value: trimmed }],
     };
+    if (onCreatePlace !== undefined) {
+      try {
+        onCreatePlace(place);
+        setCreatedPlace(place);
+        setName('');
+      } catch {
+        setError(true);
+      } finally {
+        setPending(false);
+      }
+      return;
+    }
     try {
       await api.addPlace(place);
       setCreatedPlace(place);
@@ -83,7 +101,7 @@ export function PlaceSection({
         <RowList>
           <AttachmentRow
             value={
-              onOpenPlace === undefined ? (
+              onOpenPlace === undefined || persisted === undefined ? (
                 <span>{placeName(linked)}</span>
               ) : (
                 <Button

@@ -63,6 +63,42 @@ describe('PlaceSection', () => {
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith('PL1'));
   });
 
+  it('does not treat a linked place as missing while places are loading', () => {
+    renderUi(
+      <PlaceSection
+        label="Place"
+        placeId="PL1"
+        places={[]}
+        placesLoaded={false}
+        api={{ addPlace: async () => undefined }}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(nls.t('features.tree.place.notFound'))).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: nls.t('features.tree.place.unlink') })).not.toBeInTheDocument();
+  });
+
+  it('stages a new place for a draft owner without committing it', async () => {
+    const addPlace = vi.fn(async () => undefined);
+    const onCreatePlace = vi.fn();
+    const onSelect = vi.fn();
+    renderUi(
+      <PlaceSection label="Place" places={[]} api={{ addPlace }} onCreatePlace={onCreatePlace} onSelect={onSelect} />,
+    );
+
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.place.newPlace')), {
+      target: { value: 'Tula' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.place.add') }));
+
+    expect(onCreatePlace).toHaveBeenCalledWith(
+      expect.objectContaining({ names: [expect.objectContaining({ value: 'Tula' })] }),
+    );
+    expect(addPlace).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('offers unlink when the stored place is missing', () => {
     const onSelect = vi.fn();
     renderUi(

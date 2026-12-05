@@ -6,6 +6,10 @@ import { nls } from '../../nls';
 import { placeName } from '@doru/core/model';
 import { DateEditor } from '../date/DateEditor';
 import type { PlaceSectionApi } from '../place/PlaceSection';
+
+export type FactsPlaceApi = PlaceSectionApi & {
+  updateFactWithPlace?: (before: FactRecord, after: FactRecord, place: PlaceRecord) => Promise<void>;
+};
 import { Button } from '../../atoms/button/Button';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
@@ -28,6 +32,7 @@ export function FactsSection({
   families,
   places,
   placeApi,
+  placesLoaded,
   addresses,
   refresh,
   onAddFact,
@@ -46,7 +51,8 @@ export function FactsSection({
   persons: PersonRecord[];
   families: FamilyRecord[];
   places: PlaceRecord[];
-  placeApi: PlaceSectionApi;
+  placeApi: FactsPlaceApi;
+  placesLoaded?: boolean | undefined;
   addresses: AddressRecord[];
   refresh: () => Promise<void>;
   onAddFact: (fact: FactRecord) => Promise<void>;
@@ -97,8 +103,16 @@ export function FactsSection({
     await refresh();
   };
 
-  const save = async (before: FactRecord, after: FactRecord) => {
-    await onUpdateFact(before, after);
+  const save = async (before: FactRecord, after: FactRecord, newPlace?: PlaceRecord) => {
+    if (newPlace !== undefined) {
+      if (placeApi.updateFactWithPlace === undefined) {
+        throw new Error('updateFactWithPlace is not configured');
+      }
+      await placeApi.updateFactWithPlace(before, after, newPlace);
+      onPlaceCreated?.(newPlace);
+    } else {
+      await onUpdateFact(before, after);
+    }
     setExpandedId(null);
     await refresh();
   };
@@ -147,6 +161,7 @@ export function FactsSection({
                   families={families}
                   places={places}
                   placeApi={placeApi}
+                  placesLoaded={placesLoaded}
                   addresses={addresses}
                   attachments={renderAttachments?.(fact)}
                   onPlaceCreated={onPlaceCreated}
@@ -155,7 +170,7 @@ export function FactsSection({
                   onUpdateAddress={onUpdateAddress}
                   onDeleteAddress={onDeleteAddress}
                   renderAddressAttachments={renderAddressAttachments}
-                  onSave={(next) => save(fact, next)}
+                  onSave={(next, newPlace) => save(fact, next, newPlace)}
                   onCancel={() => setExpandedId(null)}
                   onDelete={(deleted) => remove(deleted)}
                 />

@@ -161,6 +161,13 @@ export function usePersonEditorApi(
         await window.doru.updateFact(projectPath, before, after);
         await refreshTree().catch(() => undefined);
       },
+      updateFactWithPlace: async (before, after, place) => {
+        if (!projectPath) {
+          return;
+        }
+        await window.doru.updateFactWithPlace(projectPath, before, after, place);
+        await refreshTree().catch(() => undefined);
+      },
       deleteFact: async (fact) => {
         if (!projectPath) {
           return;

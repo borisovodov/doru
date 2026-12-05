@@ -57,6 +57,7 @@ export function FactEditor({
   families,
   places,
   placeApi,
+  placesLoaded,
   addresses,
   attachments,
   onAddAddress,
@@ -74,6 +75,7 @@ export function FactEditor({
   families: FamilyRecord[];
   places: PlaceRecord[];
   placeApi: PlaceSectionApi;
+  placesLoaded?: boolean | undefined;
   addresses: AddressRecord[];
   attachments?: ReactNode;
   onAddAddress?: ((address: AddressRecord) => Promise<AddressRecord>) | undefined;
@@ -82,7 +84,7 @@ export function FactEditor({
   renderAddressAttachments?: ((addressId: string) => ReactNode) | undefined;
   onPlaceCreated?: ((place: PlaceRecord) => void) | undefined;
   onOpenPlace?: ((placeId: string) => void) | undefined;
-  onSave: (fact: FactRecord) => Promise<void>;
+  onSave: (fact: FactRecord, newPlace?: PlaceRecord) => Promise<void>;
   onCancel: () => void;
   onDelete: (fact: FactRecord) => Promise<void>;
 }) {
@@ -144,7 +146,12 @@ export function FactEditor({
     }
     setSaving(true);
     try {
-      await onSave(factDraftToRecord(draft, fact));
+      const record = factDraftToRecord(draft, fact);
+      if (draft.newPlace !== undefined) {
+        await onSave(record, draft.newPlace);
+      } else {
+        await onSave(record);
+      }
     } finally {
       setSaving(false);
     }
@@ -306,7 +313,9 @@ export function FactEditor({
         placeId={draft.placeId}
         places={places}
         api={placeApi}
-        onSelect={(placeId) => set({ placeId })}
+        placesLoaded={placesLoaded}
+        onCreatePlace={(place) => set({ newPlace: place, placeId: place.id })}
+        onSelect={(placeId) => set({ placeId, newPlace: undefined })}
         onCreated={onPlaceCreated}
         onOpenPlace={onOpenPlace}
       />
