@@ -78,18 +78,10 @@ function savedEditor(getPlaces: () => Promise<PlaceRecord[]>) {
     getAllMedia: async () => [],
   });
   const draft = personToDraft(person);
-  const renderWith = (persons: PersonRecord[]) =>
-    renderUi(
-      <PersonEditor
-        draft={draft}
-        persons={persons}
-        onChange={vi.fn()}
-        onSave={vi.fn()}
-        api={api}
-        mediaApi={mediaApi}
-      />,
-    );
-  return { person, other, renderWith };
+  const element = (persons: PersonRecord[]) => (
+    <PersonEditor draft={draft} persons={persons} onChange={vi.fn()} onSave={vi.fn()} api={api} mediaApi={mediaApi} />
+  );
+  return { person, other, element };
 }
 
 describe('PersonEditor', () => {
@@ -127,11 +119,11 @@ describe('PersonEditor', () => {
     const first = deferred<PlaceRecord[]>();
     const second = deferred<PlaceRecord[]>();
     const getPlaces = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    const { person, other, renderWith } = savedEditor(getPlaces);
+    const { person, other, element } = savedEditor(getPlaces);
 
-    renderWith([person]);
+    const view = renderUi(element([person]));
     await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(1));
-    renderWith([person, other]);
+    view.rerender(element([person, other]));
     await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(2));
 
     await act(async () => {
@@ -149,9 +141,9 @@ describe('PersonEditor', () => {
 
   it('offers retry after a current place-list failure', async () => {
     const getPlaces = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([linkedPlace]);
-    const { person, renderWith } = savedEditor(getPlaces);
+    const { person, element } = savedEditor(getPlaces);
 
-    renderWith([person]);
+    renderUi(element([person]));
     await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByText('BIRT', { selector: 'span.event-type' }));
 
