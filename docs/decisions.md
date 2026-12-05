@@ -362,9 +362,15 @@ adopts the refreshed value without emitting a change. Text the user has
 edited is committed against the refreshed value, so the edit wins for the
 fields in the text while refreshed hidden fields survive.
 
-A place is a separate `PlaceField`, not part of the date value. `sortDate`
-stays in the data model and in GEDCOM import/export, but it is not edited in
-the UI: the fact draft preserves the stored value on save.
+A place is a separate `PlaceSection` link, not part of the date value. A fact
+or marriage status has at most one place, and every place mention is a link
+to a `place` row; free-text place strings are not stored. The section can
+create a place by name or attach an existing one. A fact draft stages a new
+place and creates it together with the fact in one undo step; deleting a place
+clears its fact and marriage-status links without a confirmation; undo
+restores them.
+`sortDate` stays in the data model and in GEDCOM import/export, but it is not
+edited in the UI: the fact draft preserves the stored value on save.
 
 ## Time of day is not stored
 

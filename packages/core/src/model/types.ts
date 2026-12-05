@@ -372,12 +372,8 @@ export interface FactRecord {
   date?: DateValue | undefined;
   /** Sort date (GEDCOM SDATE): orders the fact when the display date cannot. */
   sortDate?: DateValue | undefined;
-  /** The place entity this fact happened at; the raw string stays in `place`. */
+  /** The place entity this fact happened at. */
   placeId?: string | undefined;
-  /** The place as typed/displayed. */
-  place?: string | undefined;
-  /** Additional places of the event (vendor `_PLAC`). */
-  additionalPlaceIds?: string[] | undefined;
   addressId?: string | undefined;
   agency?: string | undefined;
   religiousAffiliation?: string | undefined;
@@ -531,9 +527,10 @@ export interface FamilyRecord extends RecordTimestamps {
 // ---------------------------------------------------------------------------
 
 /**
- * One jurisdiction level of a place name ('Moscow' in 'Moscow, Russia').
- * A place carries several name rows: the official name (one row per
- * jurisdiction) plus translations/phonetic/romanized rows.
+ * One name row of a place. Official rows are usually jurisdiction levels
+ * ('Moscow' in 'Moscow, Russia'); inline creation from a fact section stores
+ * the typed name verbatim as one official row. A place also carries
+ * translations/phonetic/romanized rows.
  */
 export interface PlaceName {
   id: string;

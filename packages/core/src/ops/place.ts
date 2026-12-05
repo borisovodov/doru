@@ -59,9 +59,9 @@ export function updatePlaceOp(
 }
 
 /**
- * Deletes a place together with the facts that referenced it (their raw
- * place string survives in `place_text`) and the place's attachments;
- * inverse restores everything — one undo step, no losses.
+ * Deletes a place and detaches the facts that referenced it. The place's
+ * attachments and hierarchy rows are snapshotted too; inverse restores
+ * everything in one undo step.
  */
 export interface PlaceConsumers {
   /** Families whose marriage-status row points at the place (FK SET NULL). */
@@ -72,7 +72,7 @@ export interface PlaceConsumers {
 
 export function deletePlaceOp(
   place: PlaceRecord,
-  facts: Array<{ before: FactRecord; after: FactRecord; positions?: number[] }>,
+  facts: Array<{ before: FactRecord; after: FactRecord }>,
   attachments: AttachmentsSnapshot = emptyAttachments(),
   consumers: PlaceConsumers = {},
   nestedAttachments: NestedAttachments[] = [],
@@ -80,7 +80,7 @@ export function deletePlaceOp(
   let baselinePlace = place;
   let baselineFacts = facts;
   let baselineStatuses = new Set<string>();
-  let appliedRemovals: Array<{ factId: string; primary: boolean; positions: number[] }> = [];
+  let appliedRemovals: string[] = [];
   let baselineHierarchyLinks = [
     ...(place.hierarchy ?? []),
     ...(consumers.childPlaces ?? []).flatMap((child) =>
@@ -95,25 +95,13 @@ export function deletePlaceOp(
     snapshots: [attachments, ...nestedAttachments.map((nested) => nested.attachments)],
     apply(ctx) {
       appliedRemovals = [];
-      const positionsByFact = new Map<string, number[]>();
-      for (const row of ctx.repo.listFactPlaceRows(place.id)) {
-        const positions = positionsByFact.get(row.factId) ?? [];
-        positions.push(row.position);
-        positionsByFact.set(row.factId, positions);
-      }
       for (const link of facts) {
         const current = ctx.repo.getFact(link.before.id);
-        if (current === undefined) {
+        if (current === undefined || current.placeId !== place.id) {
           continue;
         }
-        const primary = current.placeId === place.id;
-        const positions = positionsByFact.get(link.before.id) ?? [];
-        if (primary || positions.length > 0) {
-          appliedRemovals.push({ factId: link.before.id, primary, positions });
-        }
-        if (primary) {
-          ctx.repo.detachFactPlace(link.before.id, place.id);
-        }
+        appliedRemovals.push(link.before.id);
+        ctx.repo.clearFactPlaceId(link.before.id, place.id);
       }
       ctx.repo.deletePlace(place.id);
     },
@@ -147,19 +135,10 @@ export function deletePlaceOp(
       // Consumers added since the undo would be cleared by the redo and are
       // absent from the captured snapshots, so they could never come back.
       const capturedFactEntries = new Map(baselineFacts.map((link) => [link.before.id, link]));
-      for (const fact of [
-        ...ctx.repo.listFactsForPlace(place.id),
-        ...ctx.repo.listFactsWithAdditionalPlace(place.id),
-      ]) {
+      for (const fact of ctx.repo.listFactsForPlace(place.id)) {
         if (!capturedFactEntries.has(fact.id)) {
           return false;
         }
-      }
-      const livePositions = new Map<string, number[]>();
-      for (const row of ctx.repo.listFactPlaceRows(place.id)) {
-        const positions = livePositions.get(row.factId) ?? [];
-        positions.push(row.position);
-        livePositions.set(row.factId, positions);
       }
       for (const [factId, entry] of capturedFactEntries) {
         const captured = entry.before;
@@ -168,14 +147,6 @@ export function deletePlaceOp(
           continue;
         }
         if ((fact.placeId === place.id) !== (captured.placeId === place.id)) {
-          return false;
-        }
-        const capturedPositions = entry.positions ?? [];
-        const currentPositions = livePositions.get(factId) ?? [];
-        if (
-          capturedPositions.length !== currentPositions.length ||
-          capturedPositions.some((position, index) => position !== currentPositions[index])
-        ) {
           return false;
         }
       }
@@ -229,42 +200,19 @@ export function deletePlaceOp(
           }
         }
       }
-      for (const removal of [...appliedRemovals].reverse()) {
+      for (const factId of [...appliedRemovals].reverse()) {
         // Restore only what the latest delete removed, and only when the
-        // fact still has no such reference.
-        const current = ctx.repo.getFact(removal.factId);
-        if (current === undefined) {
-          continue;
-        }
-        if (removal.primary && current.placeId === undefined) {
-          ctx.repo.setFactPlaceId(removal.factId, place.id);
-        }
-        const livePositions = new Set(
-          ctx.repo
-            .listFactPlaceRows(place.id)
-            .filter((row) => row.factId === removal.factId)
-            .map((row) => row.position),
-        );
-        for (const position of removal.positions) {
-          if (!livePositions.has(position)) {
-            ctx.repo.insertFactPlace(removal.factId, place.id, position);
-            livePositions.add(position);
-          }
+        // fact still has no place reference.
+        const current = ctx.repo.getFact(factId);
+        if (current !== undefined && current.placeId === undefined) {
+          ctx.repo.setFactPlaceId(factId, place.id);
         }
       }
       // A fact moved to another place before undo keeps that reference; the
       // redo guard must follow what undo actually restored.
-      const livePositions = new Map<string, number[]>();
-      for (const row of ctx.repo.listFactPlaceRows(place.id)) {
-        const positions = livePositions.get(row.factId) ?? [];
-        positions.push(row.position);
-        livePositions.set(row.factId, positions);
-      }
       baselineFacts = facts.flatMap((entry) => {
         const fact = ctx.repo.getFact(entry.before.id);
-        return fact === undefined
-          ? []
-          : [{ before: fact, after: entry.after, positions: livePositions.get(fact.id) ?? [] }];
+        return fact === undefined ? [] : [{ before: fact, after: entry.after }];
       });
       baselineStatuses = new Set(
         ctx.repo

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom551, serializeGedcom70 } from '@doru/gedcom';
 import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
-import type { DateValue, FactRecord, PersonRecord, SourceRecord } from '../src/model/types';
+import { placeName, type DateValue, type FactRecord, type PersonRecord, type SourceRecord } from '../src/model/types';
 import { cleanupRepo, makeRepo } from './helpers';
 
 describe('buildGedcomDataset', () => {
@@ -196,7 +196,7 @@ describe('buildGedcomDataset', () => {
             personId: 'P1',
             tag: 'BIRT',
             date: { kind: 'exact', component: { year: 1923, month: 'MAR', day: 12 } },
-            place: 'Moscow, Russia',
+            placeId: 'PL1',
           },
           { id: 'D1', personId: 'P1', tag: 'DEAT', date: { kind: 'after', component: { year: 1990 } } },
           { id: 'O1', personId: 'P1', tag: 'OCCU', value: 'Engineer' },
@@ -204,6 +204,13 @@ describe('buildGedcomDataset', () => {
         ],
       };
       const spouse: PersonRecord = { id: 'P2', names: [{ id: 'N2', given: 'Maria' }], sex: 'F', facts: [] };
+      repo.insertPlace({
+        id: 'PL1',
+        names: [
+          { id: 'PN1', kind: 'official', position: 0, value: 'Moscow' },
+          { id: 'PN2', kind: 'official', position: 1, value: 'Russia' },
+        ],
+      });
       repo.insertPerson(person);
       repo.insertPerson(spouse);
       repo.insertFamily({ id: 'F1', partners: ['P1', 'P2'], children: [] });
@@ -239,7 +246,9 @@ describe('buildGedcomDataset', () => {
           kind: 'exact',
           component: { year: 1923, month: 'MAR', day: 12 },
         });
-        expect(ivan?.facts.find((fact) => fact.tag === 'BIRT')?.place).toBe('Moscow, Russia');
+        expect(placeName(target.repo.getPlace(ivan?.facts.find((fact) => fact.tag === 'BIRT')?.placeId ?? ''))).toBe(
+          'Moscow, Russia',
+        );
         expect(ivan?.facts.find((fact) => fact.tag === 'DEAT')?.date).toEqual({
           id: expect.any(String),
           kind: 'after',

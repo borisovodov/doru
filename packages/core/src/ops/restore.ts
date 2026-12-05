@@ -61,14 +61,6 @@ export function sanitizeFactForRestore(
   if (clean.addressId !== undefined && ctx.repo.getAddress(clean.addressId) === undefined) {
     delete clean.addressId;
   }
-  if (clean.additionalPlaceIds !== undefined) {
-    const places = clean.additionalPlaceIds.filter((id) => ctx.repo.getPlace(id) !== undefined);
-    if (places.length > 0) {
-      clean.additionalPlaceIds = places;
-    } else {
-      delete clean.additionalPlaceIds;
-    }
-  }
   if (clean.familyLinks !== undefined) {
     const links = clean.familyLinks.filter((link) => ctx.repo.getFamily(link.familyId) !== undefined);
     if (links.length > 0) {

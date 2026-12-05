@@ -56,6 +56,7 @@ export function PersonTab({
   api,
   mediaApi,
   onOpenMedia,
+  onOpenPlace,
   onClose,
   onCreated,
   onDeletePerson,
@@ -65,6 +66,7 @@ export function PersonTab({
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
   onClose: () => void;
   onCreated: (realId: string) => void;
   onDeletePerson: (person: PersonRecord) => Promise<void>;
@@ -83,6 +85,7 @@ export function PersonTab({
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
+      onOpenPlace={onOpenPlace}
       onClose={onClose}
       onCreated={onCreated}
       onDeletePerson={onDeletePerson}
@@ -97,6 +100,7 @@ function PersonTabBody({
   api,
   mediaApi,
   onOpenMedia,
+  onOpenPlace,
   onClose,
   onCreated,
   onDeletePerson,
@@ -107,6 +111,7 @@ function PersonTabBody({
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
   onClose: () => void;
   onCreated: (realId: string) => void;
   onDeletePerson: (person: PersonRecord) => Promise<void>;
@@ -288,6 +293,7 @@ function PersonTabBody({
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
+      onOpenPlace={onOpenPlace}
       notice={
         <>
           <AutoSaveError failed={autoSave.failed} retryDisabled={autoSave.pendingDelete} onRetry={autoSave.retry} />

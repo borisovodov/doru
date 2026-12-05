@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpenText, MapPin, Users } from 'lucide-react';
-import type { FactRecord, FamilyRecord, PersonRecord, SourceRecord } from '@doru/core';
-import { foldCase } from '@doru/core/model';
+import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/core';
+import { foldCase, placeName } from '@doru/core/model';
 import { Avatar } from '@doru/ui';
 import { Chip, EntityRow, SearchField, SideBarEmpty, SideBarLayout, SideBarList } from '@doru/ui';
 import { nls } from '../nls';
@@ -9,6 +9,11 @@ import { displayName, familyLabel, formatDate, initials, lifeSpan } from '@doru/
 import './sidebar.css';
 
 const MAX_PER_GROUP = 6;
+
+/** A nonempty label for a place, including places with only translation names. */
+function placeLabel(place: PlaceRecord): string {
+  return placeName(place) || place.names.find((name) => name.value.trim() !== '')?.value || place.id;
+}
 
 /**
  * The Search sidebar: a free-text query over persons, families, sources,
@@ -20,16 +25,19 @@ export function SidebarSearch({
   families,
   sources,
   facts,
+  places,
   focusNonce,
   selected,
   onOpenPerson,
   onOpenFamily,
   onOpenSource,
+  onOpenPlace,
 }: {
   persons: PersonRecord[];
   families: FamilyRecord[];
   sources: SourceRecord[];
   facts: FactRecord[];
+  places: PlaceRecord[];
   /** Bumped by the shell when the Search view is selected; focuses the query field. */
   focusNonce: number;
   /** Entity ids whose tabs are active, highlighted in the result list. */
@@ -37,6 +45,7 @@ export function SidebarSearch({
   onOpenPerson: (personId: string) => void;
   onOpenFamily: (familyId: string) => void;
   onOpenSource: (sourceId: string) => void;
+  onOpenPlace: (placeId: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -50,6 +59,7 @@ export function SidebarSearch({
 
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
   const familyById = useMemo(() => new Map(families.map((family) => [family.id, family])), [families]);
+  const placeById = useMemo(() => new Map(places.map((place) => [place.id, place])), [places]);
 
   const result = useMemo(() => {
     if (needle === '') {
@@ -73,19 +83,19 @@ export function SidebarSearch({
     );
 
     const matchedFacts = facts.filter(
-      (fact) => matches(fact.tag) || matches(fact.type) || matches(fact.value) || matches(fact.place),
+      (fact) =>
+        matches(fact.tag) ||
+        matches(fact.type) ||
+        matches(fact.value) ||
+        (fact.placeId !== undefined && matches(placeName(placeById.get(fact.placeId)))),
     );
 
-    const placeCounts = new Map<string, number>();
-    for (const fact of facts) {
-      if (fact.place && matches(fact.place)) {
-        placeCounts.set(fact.place, (placeCounts.get(fact.place) ?? 0) + 1);
-      }
-    }
-    const matchedPlaces = [...placeCounts.entries()].sort((a, b) => b[1] - a[1]);
+    const matchedPlaces = places
+      .filter((place) => matches(placeName(place)) || place.names.some((name) => matches(name.value)))
+      .sort((left, right) => placeName(left).localeCompare(placeName(right)));
 
     return { matchedPersons, matchedFamilies, matchedSources, matchedFacts, matchedPlaces };
-  }, [needle, persons, families, sources, facts]);
+  }, [needle, persons, families, sources, facts, places, placeById]);
 
   const empty =
     result !== null &&
@@ -186,8 +196,11 @@ export function SidebarSearch({
                       <EntityRow
                         icon={<Chip variant="neutral">{fact.tag}</Chip>}
                         title={fact.value ?? fact.type ?? factOwner(fact)}
-                        subtitle={[fact.date ? formatDate(fact.date) : undefined, fact.place]
-                          .filter((part): part is string => part !== undefined)
+                        subtitle={[
+                          fact.date ? formatDate(fact.date) : undefined,
+                          fact.placeId !== undefined ? placeName(placeById.get(fact.placeId)) : undefined,
+                        ]
+                          .filter((part): part is string => part !== undefined && part !== '')
                           .join(' · ')}
                         {...(ownerId !== undefined ? { onClick: () => onOpenPerson(ownerId) } : {})}
                       />
@@ -201,9 +214,13 @@ export function SidebarSearch({
             <>
               {group(nls.t('workbench.activityBar.places'))}
               <SideBarList>
-                {result.matchedPlaces.slice(0, MAX_PER_GROUP).map(([place, count]) => (
-                  <li key={place}>
-                    <EntityRow icon={<MapPin size={15} aria-hidden="true" />} title={place} meta={count} />
+                {result.matchedPlaces.slice(0, MAX_PER_GROUP).map((place) => (
+                  <li key={place.id}>
+                    <EntityRow
+                      icon={<MapPin size={15} aria-hidden="true" />}
+                      title={placeLabel(place)}
+                      onClick={() => onOpenPlace(place.id)}
+                    />
                   </li>
                 ))}
               </SideBarList>

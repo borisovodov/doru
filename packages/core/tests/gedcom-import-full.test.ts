@@ -2,6 +2,7 @@ import { parse } from '@doru/gedcom';
 import { describe, expect, it } from 'vitest';
 import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
+import { placeName } from '../src/model/types';
 import { cleanupRepo, makeRepo } from './helpers';
 
 /** A rich dataset exercising the full core projection. */
@@ -149,9 +150,9 @@ describe('importGedcomDataset (phase 4)', () => {
       // Birth fact with the full detail set.
       const birth = repo.listFactsForPerson(ivan.id).find((fact) => fact.tag === 'BIRT')!;
       expect(birth.date?.component).toEqual(expect.objectContaining({ year: 1892, month: 'MAR', day: 2 }));
-      expect(birth.place).toBe('Moscow, Russia');
       expect(birth.placeId).toBeDefined();
       const place = repo.getPlace(birth.placeId!)!;
+      expect(placeName(place)).toBe('Moscow, Russia');
       expect(place.names.map((entry) => entry.value)).toEqual(['Moscow', 'Russia']);
       expect(place.latitude).toBeCloseTo(55.7558);
       expect(place.longitude).toBeCloseTo(37.6173);
@@ -194,7 +195,7 @@ describe('importGedcomDataset (phase 4)', () => {
         ['HUSB', 23],
         ['WIFE', 21],
       ]);
-      expect(marriage.place).toBe('Tomsk');
+      expect(placeName(repo.getPlace(marriage.placeId ?? ''))).toBe('Tomsk');
       expect(repo.listNotesFor('family', family.id).map((note) => note.text)).toEqual(['family note']);
     } finally {
       cleanupRepo(fixture);
@@ -259,7 +260,7 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(ivan.names[0]?.surname).toBe('Petrov');
       const birth = second.repo.listFactsForPerson(ivan.id).find((fact) => fact.tag === 'BIRT')!;
       expect(birth.date?.component).toEqual(expect.objectContaining({ year: 1892, month: 'MAR', day: 2 }));
-      expect(birth.place).toBe('Moscow, Russia');
+      expect(placeName(second.repo.getPlace(birth.placeId ?? ''))).toBe('Moscow, Russia');
       expect(birth.participants).toEqual([expect.objectContaining({ value: 'Witness Name', role: 'WITN' })]);
 
       // The shared GEDCOM note is copied onto the person again.

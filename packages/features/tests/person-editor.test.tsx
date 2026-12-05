@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
-import { newPersonDraft } from '@doru/ui/domain';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { newPersonDraft, personToDraft } from '@doru/ui/domain';
+import type { PersonRecord, PlaceRecord } from '@doru/core';
 import { PersonEditor, type MediaTargetApi, type PersonEditorApi } from '@doru/features';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -33,6 +34,56 @@ function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } 
   return { draft, onChange };
 }
 
+const linkedPlace: PlaceRecord = {
+  id: 'place-b',
+  names: [{ id: 'place-name-b', kind: 'official', position: 0, value: 'Place B' }],
+};
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+function savedEditor(getPlaces: () => Promise<PlaceRecord[]>) {
+  const person: PersonRecord = {
+    id: 'person-1',
+    sex: 'F',
+    names: [{ id: 'name-1', given: 'Ada' }],
+    facts: [{ id: 'fact-1', personId: 'person-1', tag: 'BIRT', placeId: linkedPlace.id }],
+  };
+  const other: PersonRecord = { id: 'person-2', sex: 'U', names: [], facts: [] };
+  const api = stubApi<PersonEditorApi>({
+    getFamilies: async () => [],
+    getPlaces,
+    getFacts: async () => person.facts,
+    getAddresses: async () => [],
+    getNotes: async () => [],
+    getCitations: async () => [],
+    getSources: async () => [],
+    getMedia: async () => [],
+    getMediaFor: async () => [],
+    getAllMedia: async () => [],
+    getContacts: async () => [],
+    getAliases: async () => [],
+    getTasksFor: async () => [],
+    getAllTasks: async () => [],
+  });
+  const mediaApi = stubApi<MediaTargetApi>({
+    getMediaFor: async () => [],
+    getAllMedia: async () => [],
+  });
+  const draft = personToDraft(person);
+  const element = (persons: PersonRecord[]) => (
+    <PersonEditor draft={draft} persons={persons} onChange={vi.fn()} onSave={vi.fn()} api={api} mediaApi={mediaApi} />
+  );
+  return { person, other, element };
+}
+
 describe('PersonEditor', () => {
   it('renders a new person and wires the header actions', () => {
     const onSave = vi.fn();
@@ -62,5 +113,43 @@ describe('PersonEditor', () => {
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.field.sex')), { target: { value: 'F' } });
 
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ sex: 'F' }));
+  });
+
+  it('ignores a superseded place-list response', async () => {
+    const first = deferred<PlaceRecord[]>();
+    const second = deferred<PlaceRecord[]>();
+    const getPlaces = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { person, other, element } = savedEditor(getPlaces);
+
+    const view = renderUi(element([person]));
+    await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(1));
+    view.rerender(element([person, other]));
+    await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(2));
+
+    await act(async () => {
+      second.resolve([linkedPlace]);
+      await second.promise;
+    });
+    expect(await screen.findByText(/Place B/)).toBeInTheDocument();
+
+    await act(async () => {
+      first.resolve([]);
+      await first.promise;
+    });
+    expect(screen.getByText(/Place B/)).toBeInTheDocument();
+  });
+
+  it('offers retry after a current place-list failure', async () => {
+    const getPlaces = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([linkedPlace]);
+    const { person, element } = savedEditor(getPlaces);
+
+    renderUi(element([person]));
+    await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByText('BIRT', { selector: 'span.event-type' }));
+
+    expect(await screen.findByText(nls.t('features.tree.place.loadFailed'))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.retry') }));
+
+    expect(await screen.findByText('Place B')).toBeInTheDocument();
   });
 });

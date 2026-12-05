@@ -40,9 +40,7 @@ const draft = (overrides: Partial<PersonDraft> = {}): PersonDraft => ({
   names: [nameDraft()],
   sex: 'U',
   birth: emptyDate(),
-  birthPlace: '',
   death: emptyDate(),
-  deathPlace: '',
   isNew: false,
   ...overrides,
 });

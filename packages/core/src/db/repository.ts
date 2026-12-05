@@ -69,10 +69,8 @@ export interface TreeRepository {
   setFactAddressId(factId: string, addressId: string | undefined): void;
   /** Reconnects a fact to its primary place without rewriting other fields. */
   setFactPlaceId(factId: string, placeId: string | undefined): void;
-  /** Detaches one deleted place from the current fact. */
-  detachFactPlace(factId: string, placeId: string): void;
-  /** Re-adds one additional place row to a surviving fact. */
-  insertFactPlace(factId: string, placeId: string, position: number): void;
+  /** Clears the deleted place from the current fact. */
+  clearFactPlaceId(factId: string, placeId: string): void;
   deleteFact(id: string): boolean;
   /** Adds an event-family link after the family records exist. */
   insertFactEventFamilyLink(factId: string, link: FactFamilyLink): void;
@@ -86,9 +84,6 @@ export interface TreeRepository {
   listAllFacts(): FactRecord[];
   /** Facts that happened at the given place. */
   listFactsForPlace(placeId: string): FactRecord[];
-  /** Facts that list the place among their additional places. */
-  listFactsWithAdditionalPlace(placeId: string): FactRecord[];
-  listFactPlaceRows(placeId: string): Array<{ factId: string; position: number }>;
   /** Participants that point at a person, with their fact id, for delete/undo snapshots. */
   listParticipantsForPerson(personId: string): Array<{ factId: string; participant: FactParticipant }>;
   insertParticipant(factId: string, participant: FactParticipant): void;
@@ -462,12 +457,8 @@ export class SqliteTreeRepository implements TreeRepository {
     this.facts.setFactPlaceId(factId, placeId);
   }
 
-  detachFactPlace(factId: string, placeId: string): void {
-    this.facts.detachFactPlace(factId, placeId);
-  }
-
-  insertFactPlace(factId: string, placeId: string, position: number): void {
-    this.facts.insertFactPlace(factId, placeId, position);
+  clearFactPlaceId(factId: string, placeId: string): void {
+    this.facts.clearFactPlaceId(factId, placeId);
   }
 
   insertFactEventFamilyLink(factId: string, link: FactFamilyLink): void {
@@ -503,14 +494,6 @@ export class SqliteTreeRepository implements TreeRepository {
 
   listFactsForPlace(placeId: string): FactRecord[] {
     return this.facts.listFactsForPlace(placeId);
-  }
-
-  listFactsWithAdditionalPlace(placeId: string): FactRecord[] {
-    return this.facts.listFactsWithAdditionalPlace(placeId);
-  }
-
-  listFactPlaceRows(placeId: string): Array<{ factId: string; position: number }> {
-    return this.facts.listFactPlaceRows(placeId);
   }
 
   listParticipantsForPerson(personId: string): Array<{ factId: string; participant: FactParticipant }> {

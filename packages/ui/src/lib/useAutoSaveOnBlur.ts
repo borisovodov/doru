@@ -40,6 +40,8 @@ export function useAutoSaveOnBlur({ enabled, isDirty, isValid, save }: AutoSaveO
   const deletedRef = useRef<boolean>(false);
   const [failed, setFailed] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(false);
+  const [saveSoonNonce, setSaveSoonNonce] = useState(0);
+  const saveSoonPendingRef = useRef(false);
 
   useEffect(() => {
     saveRef.current = save;
@@ -176,11 +178,17 @@ export function useAutoSaveOnBlur({ enabled, isDirty, isValid, save }: AutoSaveO
       return;
     }
     clearTimer();
-    timerRef.current = setTimeout(() => {
-      timerRef.current = undefined;
-      void flush();
-    }, 0);
-  }, [clearTimer, enabled, flush]);
+    saveSoonPendingRef.current = true;
+    setSaveSoonNonce((value) => value + 1);
+  }, [clearTimer, enabled]);
+
+  useEffect(() => {
+    if (!saveSoonPendingRef.current) {
+      return;
+    }
+    saveSoonPendingRef.current = false;
+    void flushRef.current();
+  }, [saveSoonNonce]);
 
   const retry = useCallback(() => {
     if (deletePendingRef.current) {
