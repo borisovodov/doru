@@ -86,12 +86,16 @@ function TreeCanvasInner({
   focusPersonId,
   onFocusPerson,
 }: TreeCanvasProps) {
-  const { addPerson, addRelative, getPersonCounts, openEditor, openFamily } = api;
+  const { addPerson, addRelative, refreshTree, getPersonCounts, openEditor, openFamily } = api;
   const [drafts, setDrafts] = useState<DraftCard[]>([]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [selectedUnionKey, setSelectedUnionKey] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [pendingRevealPersonId, setPendingRevealPersonId] = useState<string | null>(null);
+  // A committed relative write whose snapshot reload failed: the saved person
+  // is not on the canvas yet. The notice retries the reload, never the write.
+  const [viewStale, setViewStale] = useState(false);
+  const [viewRetrying, setViewRetrying] = useState(false);
   // The selection a save started from. An async save must not steal a selection
   // the user made while it was in flight.
   const selectionRef = useRef({ selectedKey, selectedUnionKey, pendingAction });
@@ -291,6 +295,7 @@ function TreeCanvasInner({
       }
       const savedFrom = selectionRef.current;
       setDrafts((current) => current.map((entry) => (entry.id === draft.id ? { ...entry, saving: true } : entry)));
+      let refreshFailed = false;
       try {
         if (draft.relation === 'new') {
           await addPerson(person);
@@ -300,12 +305,13 @@ function TreeCanvasInner({
             anchorPersonId: draft.anchorPersonId,
             target: draft.target,
           };
-          await addRelative(intent, person);
+          const result = await addRelative(intent, person);
+          refreshFailed = result.refreshFailed;
         }
       } catch (error) {
-        // Only the mutation itself is reported here. The API methods absorb a
-        // failed snapshot refresh after the write committed, so reaching the
-        // success path below never hides a failed save.
+        // Only the mutation itself is reported here. A committed write whose
+        // snapshot reload failed comes back as `refreshFailed` and surfaces
+        // the stale-view notice instead of a save error.
         setDrafts((current) =>
           current.map((entry) =>
             entry.id === draft.id
@@ -316,6 +322,9 @@ function TreeCanvasInner({
         return;
       }
       setDrafts((current) => current.filter((entry) => entry.id !== draft.id));
+      if (draft.relation !== 'new') {
+        setViewStale(refreshFailed);
+      }
       const currentSelection = selectionRef.current;
       // A picker or union toolbar that was already open must keep its anchor:
       // revealing the new card would move it and could show two toolbars.
@@ -331,6 +340,21 @@ function TreeCanvasInner({
     },
     [addPerson, addRelative],
   );
+
+  const handleRetryView = useCallback(async () => {
+    if (viewRetrying) {
+      return;
+    }
+    setViewRetrying(true);
+    try {
+      await refreshTree();
+      setViewStale(false);
+    } catch {
+      // Keep the stale-view notice visible; the button becomes available again.
+    } finally {
+      setViewRetrying(false);
+    }
+  }, [refreshTree, viewRetrying]);
 
   const handleDraftCancel = useCallback((draft: DraftCard) => {
     setDrafts((current) =>
@@ -583,19 +607,28 @@ function TreeCanvasInner({
         <CanvasPanel position="bottom-left">
           <ZoomControls fitBounds={fitBounds} />
         </CanvasPanel>
-        {failedDraft?.error !== undefined ? (
+        {failedDraft?.error !== undefined || viewStale ? (
           <CanvasPanel position="bottom-right">
-            <div
-              className="union-toolbar"
-              style={{
-                maxWidth: 'min(360px, 80vw)',
-                margin: 'var(--doru-space-5)',
-                overflowWrap: 'anywhere',
-                whiteSpace: 'pre-wrap',
-              }}
-            >
-              <InlineError>{`${nls.t('features.tree.autosaveFailed')} ${failedDraft.error}`}</InlineError>
-            </div>
+            {failedDraft?.error !== undefined ? (
+              <div
+                className="union-toolbar"
+                style={{
+                  maxWidth: 'min(360px, 80vw)',
+                  margin: 'var(--doru-space-5)',
+                  overflowWrap: 'anywhere',
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                <InlineError>{`${nls.t('features.tree.autosaveFailed')} ${failedDraft.error}`}</InlineError>
+              </div>
+            ) : (
+              <div className="tree-view-notice">
+                <InlineError>{nls.t('features.tree.viewRefreshFailed')}</InlineError>
+                <Button variant="link" size="sm" disabled={viewRetrying} onClick={() => void handleRetryView()}>
+                  {nls.t('features.tree.retry')}
+                </Button>
+              </div>
+            )}
           </CanvasPanel>
         ) : null}
         {selectedCard && selectedRect && pendingAction === null && (

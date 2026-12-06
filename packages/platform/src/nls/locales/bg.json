@@ -451,6 +451,7 @@
   "features.tree.sources.titleField": "Заглавие",
   "features.tree.title": "Родословно дърво",
   "features.tree.undoBlocked": "Отмяната е невъзможна: записът вече не съществува.",
+  "features.tree.viewRefreshFailed": "Запазено, но изгледът не можа да се обнови.",
   "gallery.demo.delete": "Изтриване",
   "gallery.demo.edit": "Редактиране",
   "gallery.demo.failed": "Демото се провали: {0}",

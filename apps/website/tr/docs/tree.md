@@ -1,5 +1,5 @@
 ---
-source-hash: b5943e84b67a
+source-hash: 2e71ef56d6fa
 ---
 
 # Ağaçla çalışma
@@ -22,7 +22,7 @@ Her kart bir baş harf avatarı, adı, yaşam yıllarını (ölmüş kişiler i�
 
 Eylem araç çubuğunu göstermek için bir kart seçin:
 
-- **Çocuk / eş / ebeveyn / kardeş ekle** — kişinin yanında yeni boş bir kart belirir; adı doğrudan karta yazın ve onay işaretiyle onaylayın (çarpı onu atar). **Çocuk ekle**, **Ebeveyn ekle** ve **Kardeş ekle**, kişinin birden çok birlikteliği ya da birden çok köken ailesi varsa küçük bir seçici açar; **Eş ekle** her zaman yeni bir birliktelik oluşturur.
+- **Çocuk / eş / ebeveyn / kardeş ekle** — kişinin yanında yeni boş bir kart belirir; adı doğrudan karta yazın ve onay işaretiyle onaylayın (çarpı onu atar). **Çocuk ekle**, kişinin birden çok birlikteliği varsa küçük bir seçici açar; **Ebeveyn ekle** ve **Kardeş ekle**, kişinin birden çok köken ailesi varsa bunu açar. **Eş ekle** her zaman yeni bir birliktelik oluşturur.
 - **Düzenle** — tam kişi düzenleyicisini sekme olarak açar: adlar, cinsiyet, kalite işaretli doğum/ölüm tarihleri (*Kesin / Yaklaşık / Önce / Sonra*) ve serbest metin formu (ör. Gregoryen takvime karşılık gelmeyen “23 Nivôse” takvim tarihi), aileler, olaylar, kaynaklar, notlar ve medya.
 - **Mevcut bir kişiyi bağlamak, bir aile üyesini çıkarmak veya kişiyi silmek** kart araç çubuğunda değil, kişi düzenleyicisinde yapılır.
 

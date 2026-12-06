@@ -451,6 +451,7 @@
   "features.tree.sources.titleField": "Título",
   "features.tree.title": "Árvore genealógica",
   "features.tree.undoBlocked": "Não é possível desfazer: o registro não existe mais.",
+  "features.tree.viewRefreshFailed": "Salvo, mas a visualização não pôde ser atualizada.",
   "gallery.demo.delete": "Excluir",
   "gallery.demo.edit": "Editar",
   "gallery.demo.failed": "Falha na demonstração: {0}",

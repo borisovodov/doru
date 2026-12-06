@@ -1554,13 +1554,19 @@ export class TreeService {
     const nextPartners = this.partnerIds(next);
     const currentLinks = current.partnerLinks?.length ?? 0;
     const nextLinks = next.partnerLinks?.length ?? 0;
-    if (nextPartners.length <= 2 && nextLinks <= 2) {
-      return;
-    }
     const currentSet = new Set(currentPartners);
     const introducesPartner = nextPartners.some((personId) => !currentSet.has(personId));
     const currentOverLimit = currentPartners.length > 2 || currentLinks > 2;
-    if (currentOverLimit && !introducesPartner && nextLinks <= currentLinks) {
+    // A legacy over-limit family may only be metadata-edited or reduced, so a
+    // swap such as [P1, P2, P3] -> [P1, P4] is rejected even though the
+    // candidate itself is within the limit.
+    if (currentOverLimit && introducesPartner) {
+      throw new FamilyPartnerLimitError(next.id);
+    }
+    if (nextPartners.length <= 2 && nextLinks <= 2) {
+      return;
+    }
+    if (currentOverLimit && nextLinks <= currentLinks) {
       return;
     }
     throw new FamilyPartnerLimitError(next.id);

@@ -1,5 +1,5 @@
 ---
-source-hash: b5943e84b67a
+source-hash: 2e71ef56d6fa
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -31,10 +31,11 @@ Wählen Sie eine Karte aus, um die Aktionsleiste einzublenden:
 
 - **Kind / Ehepartner / Elternteil / Geschwister hinzufügen** — neben der Person
   erscheint eine neue leere Karte; geben Sie den Namen direkt in der Karte ein und
-  bestätigen Sie mit dem Häkchen (das Kreuz verwirft sie). **Kind hinzufügen**,
-  **Elternteil hinzufügen** und **Geschwister hinzufügen** öffnen eine kleine
-  Auswahl, wenn die Person mehrere Partnerschaften oder Herkunftsfamilien hat;
-  **Ehepartner hinzufügen** erstellt immer eine neue Partnerschaft.
+  bestätigen Sie mit dem Häkchen (das Kreuz verwirft sie). **Kind hinzufügen**
+  öffnet eine kleine Auswahl, wenn die Person mehrere Partnerschaften hat;
+  **Elternteil hinzufügen** und **Geschwister hinzufügen** öffnen eine solche,
+  wenn die Person mehrere Herkunftsfamilien hat. **Ehepartner hinzufügen**
+  erstellt immer eine neue Partnerschaft.
 - **Bearbeiten** — öffnet den vollständigen Personen-Editor als Tab: Namen,
   Geschlecht, Geburts-/Sterbedaten mit einer Qualitätsmarkierung (*Genaue /
   Ungefähr / Vor / Nach*) und einer Freitextform (z. B. ein Kalenderdatum

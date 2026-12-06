@@ -1,5 +1,5 @@
 ---
-source-hash: b5943e84b67a
+source-hash: 2e71ef56d6fa
 ---
 
 # Trabalhando com a árvore
@@ -30,10 +30,10 @@ Selecione um cartão para revelar a barra de ferramentas de ações:
 
 - **Adicionar filho / cônjuge / pai/mãe / irmão/irmã** — um novo cartão vazio
   aparece ao lado da pessoa; digite o nome diretamente no cartão e confirme com a
-  marca de seleção (o X descarta o cartão). **Adicionar filho**,
-  **Adicionar pai/mãe** e **Adicionar irmão/irmã** abrem um pequeno seletor quando
-  a pessoa tem várias uniões ou famílias de origem; **Adicionar cônjuge** sempre
-  cria uma nova união.
+  marca de seleção (o X descarta o cartão). **Adicionar filho** abre um pequeno
+  seletor quando a pessoa tem várias uniões; **Adicionar pai/mãe** e **Adicionar
+  irmão/irmã** abrem um quando a pessoa tem várias famílias de origem.
+  **Adicionar cônjuge** sempre cria uma nova união.
 - **Editar** — abre o editor completo da pessoa como uma aba: nomes, sexo,
   datas de nascimento/morte com um marcador de qualidade (*Exata / Aproximada
   / Antes / Depois*) e um campo de texto livre para a data (por exemplo, uma

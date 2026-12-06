@@ -451,6 +451,7 @@
   "features.tree.sources.titleField": "Başlık",
   "features.tree.title": "Soy Ağacı",
   "features.tree.undoBlocked": "Geri alınamıyor: kayıt artık mevcut değil.",
+  "features.tree.viewRefreshFailed": "Kaydedildi, ancak görünüm yenilenemedi.",
   "gallery.demo.delete": "Sil",
   "gallery.demo.edit": "Düzenle",
   "gallery.demo.failed": "Demo başarısız oldu: {0}",

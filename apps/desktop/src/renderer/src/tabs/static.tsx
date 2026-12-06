@@ -20,6 +20,7 @@ export const treeTab: TabDescriptor = {
       api={{
         addPerson: context.tree.api.addPerson,
         addRelative: context.tree.addRelative,
+        refreshTree: context.tree.refreshTree,
         getPersonCounts: context.tree.personCounts,
         openEditor: context.tabs.open.person,
         openFamily: context.tabs.open.family,

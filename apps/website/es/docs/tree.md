@@ -1,5 +1,5 @@
 ---
-source-hash: b5943e84b67a
+source-hash: 2e71ef56d6fa
 ---
 
 # Trabajar con el árbol
@@ -32,10 +32,10 @@ Selecciona una tarjeta para mostrar la barra de acciones:
 
 - **Añadir hijo / cónyuge / progenitor / hermano/a** — aparece una nueva tarjeta
   vacía junto a la persona; escribe el nombre directamente en la tarjeta y
-  confírmalo con la marca de verificación (la cruz la descarta). **Añadir hijo**,
-  **Añadir progenitor** y **Añadir hermano/a** abren un pequeño selector cuando la
-  persona tiene varias uniones o familias de origen; **Añadir cónyuge** siempre
-  crea una unión nueva.
+  confírmalo con la marca de verificación (la cruz la descarta). **Añadir hijo**
+  abre un pequeño selector cuando la persona tiene varias uniones; **Añadir
+  progenitor** y **Añadir hermano/a** lo abren cuando la persona tiene varias
+  familias de origen. **Añadir cónyuge** siempre crea una unión nueva.
 - **Editar** — abre el editor completo de la persona como pestaña: nombres, sexo,
   fechas de nacimiento/fallecimiento con un marcador de calidad (*Exacta /
   Aproximada / Antes / Después*) y un campo de texto libre (por ejemplo, una

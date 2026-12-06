@@ -1,5 +1,5 @@
 ---
-source-hash: b5943e84b67a
+source-hash: 2e71ef56d6fa
 ---
 
 # Travailler avec l'arbre
@@ -32,10 +32,11 @@ Sélectionnez une carte pour révéler la barre d'actions :
 
 - **Ajouter un enfant / conjoint / parent / frère ou sœur** — une nouvelle carte
   vide apparaît à côté de la personne ; saisissez le nom directement dans la carte
-  et confirmez-le avec la coche (la croix l'annule). **Ajouter un enfant**,
-  **Ajouter un parent** et **Ajouter un frère ou une sœur** ouvrent un petit
-  sélecteur lorsque la personne a plusieurs unions ou familles d'origine ;
-  **Ajouter un conjoint** crée toujours une nouvelle union.
+  et confirmez-le avec la coche (la croix l'annule). **Ajouter un enfant**
+  ouvre un petit sélecteur lorsque la personne a plusieurs unions ; **Ajouter un
+  parent** et **Ajouter un frère ou une sœur** en ouvrent un lorsqu'elle a
+  plusieurs familles d'origine. **Ajouter un conjoint** crée toujours une
+  nouvelle union.
 - **Modifier** — ouvre l'éditeur complet de la personne en onglet : noms, sexe,
   dates de naissance/décès avec un marqueur de qualité (*Exacte / Environ / Avant
   / Après*) et un champ de texte libre (par exemple une date calendaire « 23 Nivôse » qui

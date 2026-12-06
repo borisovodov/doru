@@ -1,5 +1,5 @@
 ---
-source-hash: b5943e84b67a
+source-hash: 2e71ef56d6fa
 ---
 
 # Lavorare con l'albero
@@ -31,10 +31,10 @@ Seleziona una scheda per mostrare la barra degli strumenti delle azioni:
 
 - **Aggiungi figlio / coniuge / genitore / fratello o sorella** — una nuova scheda
   vuota appare accanto alla persona; digita il nome direttamente nella scheda e
-  confermalo con il segno di spunta (la croce la scarta). **Aggiungi figlio**,
-  **Aggiungi genitore** e **Aggiungi fratello/sorella** aprono un piccolo selettore
-  quando la persona ha più unioni o famiglie di origine; **Aggiungi coniuge** crea
-  sempre una nuova unione.
+  confermalo con il segno di spunta (la croce la scarta). **Aggiungi figlio**
+  apre un piccolo selettore quando la persona ha più unioni; **Aggiungi
+  genitore** e **Aggiungi fratello/sorella** ne aprono uno quando la persona ha
+  più famiglie di origine. **Aggiungi coniuge** crea sempre una nuova unione.
 - **Modifica** — apre l'editor completo della persona come scheda: nomi,
   sesso, date di nascita/morte con un indicatore di qualità (*Esatta / Circa /
   Prima / Dopo*) e un campo di testo libero per la data (ad es. una data del

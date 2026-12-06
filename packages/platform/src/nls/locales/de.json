@@ -451,6 +451,7 @@
   "features.tree.sources.titleField": "Titel",
   "features.tree.title": "Stammbaum",
   "features.tree.undoBlocked": "Rückgängig nicht möglich: Der Datensatz existiert nicht mehr.",
+  "features.tree.viewRefreshFailed": "Gespeichert, aber die Ansicht konnte nicht aktualisiert werden.",
   "gallery.demo.delete": "Löschen",
   "gallery.demo.edit": "Bearbeiten",
   "gallery.demo.failed": "Demo fehlgeschlagen: {0}",

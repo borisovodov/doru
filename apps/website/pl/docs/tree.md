@@ -1,5 +1,5 @@
 ---
-source-hash: b5943e84b67a
+source-hash: 2e71ef56d6fa
 ---
 
 # Praca z drzewem
@@ -31,9 +31,10 @@ Wybierz kartę, aby pokazać pasek narzędzi akcji:
 
 - **Dodaj dziecko / małżonka / rodzica / rodzeństwo** — obok osoby pojawia się
   nowa pusta karta; wpisz imię bezpośrednio w karcie i zatwierdź je znacznikiem
-  wyboru (krzyżyk ją odrzuca). **Dodaj dziecko**, **Dodaj rodzica** i
-  **Dodaj rodzeństwo** otwierają mały wybór, gdy osoba ma kilka związków lub
-  rodzin, w których jest dzieckiem; **Dodaj małżonka** zawsze tworzy nowy związek.
+  wyboru (krzyżyk ją odrzuca). **Dodaj dziecko** otwiera mały wybór, gdy osoba
+  ma kilka związków; **Dodaj rodzica** i **Dodaj rodzeństwo** otwierają go, gdy
+  osoba ma kilka rodzin pochodzenia. **Dodaj małżonka** zawsze tworzy nowy
+  związek.
 - **Edytuj** — otwiera pełny edytor osoby jako kartę: imiona, płeć, daty
   urodzenia/śmierci ze wskaźnikiem jakości (*Dokładnie / Około / Przed / Po*) i
   pole tekstu swobodnego dla daty (np. data kalendarzowa „23 Nivôse”, która

@@ -451,6 +451,7 @@
   "features.tree.sources.titleField": "Title",
   "features.tree.title": "Family Tree",
   "features.tree.undoBlocked": "Undo is unavailable because the record no longer exists.",
+  "features.tree.viewRefreshFailed": "Saved, but the view could not refresh.",
   "gallery.demo.delete": "Delete",
   "gallery.demo.edit": "Edit",
   "gallery.demo.failed": "Demo failed: {0}",

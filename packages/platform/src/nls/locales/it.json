@@ -451,6 +451,7 @@
   "features.tree.sources.titleField": "Titolo",
   "features.tree.title": "Albero genealogico",
   "features.tree.undoBlocked": "Impossibile annullare: il record non esiste più.",
+  "features.tree.viewRefreshFailed": "Salvato, ma la vista non è stata aggiornata.",
   "gallery.demo.delete": "Elimina",
   "gallery.demo.edit": "Modifica",
   "gallery.demo.failed": "Demo non riuscita: {0}",

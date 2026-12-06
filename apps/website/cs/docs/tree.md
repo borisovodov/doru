@@ -1,5 +1,5 @@
 ---
-source-hash: b5943e84b67a
+source-hash: 2e71ef56d6fa
 ---
 
 # Práce se stromem
@@ -30,9 +30,9 @@ Vyberte kartu a zobrazí se panel nástrojů akcí:
 
 - **Přidat dítě / manžela/manželku / rodiče / sourozence** — vedle osoby se objeví nová
   prázdná karta; napište jméno přímo do karty a potvrďte je zaškrtnutím (křížek
-  ji zahodí). **Přidat dítě**, **Přidat rodiče** a **Přidat sourozence** otevřou
-  malý výběr, když má osoba několik svazků nebo rodin, v nichž je dítětem;
-  **Přidat manžela/manželku** vždy vytvoří nový svazek.
+  ji zahodí). **Přidat dítě** otevře malý výběr, když má osoba několik svazků;
+  **Přidat rodiče** a **Přidat sourozence** jej otevřou, když má osoba několik
+  rodin, z nichž pochází. **Přidat manžela/manželku** vždy vytvoří nový svazek.
 - **Upravit** — otevře úplný editor osoby jako kartu: jména, pohlaví, data
   narození/úmrtí s ukazatelem kvality (*Přesně / Přibližně / Před / Po*) a pole
   volného textu pro datum (např. kalendářní datum „23 Nivôse“, které

@@ -9,19 +9,26 @@ export function usePeopleActions(projectPath: string | null | undefined, refresh
    * undo removes the person and the link.
    */
   const addRelative = useCallback(
-    async (intent: RelativeIntent, person: PersonRecord) => {
+    async (intent: RelativeIntent, person: PersonRecord): Promise<{ refreshFailed: boolean }> => {
       if (!projectPath) {
-        return;
+        return { refreshFailed: false };
       }
       await window.doru.addRelative(projectPath, intent, person);
       // The write already committed; a failed snapshot reload must not make
       // the draft look like a failed save (a retry would duplicate the person).
       // Retry the reload once so the new relative can still appear, without
-      // ever repeating the mutation itself.
+      // ever repeating the mutation itself. A double failure is reported to
+      // the canvas so it can offer the reload again.
       try {
         await refreshTree();
+        return { refreshFailed: false };
       } catch {
-        await refreshTree().catch(() => undefined);
+        try {
+          await refreshTree();
+          return { refreshFailed: false };
+        } catch {
+          return { refreshFailed: true };
+        }
       }
     },
     [projectPath, refreshTree],

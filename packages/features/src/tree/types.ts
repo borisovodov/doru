@@ -8,8 +8,14 @@ export type RelativeRelation = 'child' | 'spouse' | 'parent' | 'sibling';
 export interface TreeCanvasApi {
   /** Creates a person (used to add the first person of an empty tree). */
   addPerson(person: PersonRecord): Promise<void>;
-  /** Creates a person and links them using the selected family target. */
-  addRelative(intent: RelativeIntent, person: PersonRecord): Promise<void>;
+  /**
+   * Creates a person and links them using the selected family target.
+   * `refreshFailed` reports a committed write whose snapshot reload failed, so
+   * the canvas can offer another reload without repeating the write.
+   */
+  addRelative(intent: RelativeIntent, person: PersonRecord): Promise<{ refreshFailed: boolean }>;
+  /** Reloads the tree snapshot (used to recover a stale view after a save). */
+  refreshTree(): Promise<void>;
   /** Badge counts (notes, sources, media) for the given persons. */
   getPersonCounts(personIds: string[]): Promise<Record<string, PersonCounts>>;
   /** Opens the full person editor (a PersonTab). */

@@ -451,6 +451,7 @@
   "features.tree.sources.titleField": "Titre",
   "features.tree.title": "Arbre généalogique",
   "features.tree.undoBlocked": "Annulation impossible : l’enregistrement n’existe plus.",
+  "features.tree.viewRefreshFailed": "Enregistré, mais la vue n’a pas pu être actualisée.",
   "gallery.demo.delete": "Supprimer",
   "gallery.demo.edit": "Modifier",
   "gallery.demo.failed": "Échec de la démo : {0}",

@@ -451,6 +451,7 @@
   "features.tree.sources.titleField": "Cím",
   "features.tree.title": "Családfa",
   "features.tree.undoBlocked": "Nem vonható vissza: a rekord már nem létezik.",
+  "features.tree.viewRefreshFailed": "Mentve, de a nézet frissítése nem sikerült.",
   "gallery.demo.delete": "Törlés",
   "gallery.demo.edit": "Szerkesztés",
   "gallery.demo.failed": "A bemutató sikertelen: {0}",

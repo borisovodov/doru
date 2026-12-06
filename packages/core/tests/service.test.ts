@@ -284,6 +284,44 @@ describe('TreeService', () => {
     }
   });
 
+  it('rejects swapping in a new partner on a legacy over-limit family', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      for (const id of ['P1', 'P2', 'P3', 'P4']) {
+        service.addPerson(person(id));
+      }
+      repo.insertFamily({ id: 'F1', partners: ['P1', 'P2', 'P3'], children: [] });
+
+      const before = repo.getFamily('F1')!;
+      expect(() => service.updateFamily(before, { ...before, partners: ['P1', 'P4'] })).toThrow(
+        FamilyPartnerLimitError,
+      );
+      const stored = repo.getFamily('F1')!;
+      expect(stored.partners).toEqual(['P1', 'P2', 'P3']);
+      expect(stored.partnerLinks?.map((link) => link.personId)).toEqual(['P1', 'P2', 'P3']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps ordinary partner additions valid on a within-limit family', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      for (const id of ['P1', 'P2']) {
+        service.addPerson(person(id));
+      }
+      repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
+
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, { ...before, partners: ['P1', 'P2'] });
+      expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('uses the explicitly selected family for a child', () => {
     const { fixture, service } = makeService();
     try {

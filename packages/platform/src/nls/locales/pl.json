@@ -451,6 +451,7 @@
   "features.tree.sources.titleField": "Tytuł",
   "features.tree.title": "Drzewo genealogiczne",
   "features.tree.undoBlocked": "Nie można cofnąć: rekord już nie istnieje.",
+  "features.tree.viewRefreshFailed": "Zapisano, ale nie udało się odświeżyć widoku.",
   "gallery.demo.delete": "Usuń",
   "gallery.demo.edit": "Edytuj",
   "gallery.demo.failed": "Pokaz nie powiódł się: {0}",

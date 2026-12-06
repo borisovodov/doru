@@ -451,6 +451,7 @@
   "features.tree.sources.titleField": "Τίτλος",
   "features.tree.title": "Γενεαλογικό δέντρο",
   "features.tree.undoBlocked": "Δεν είναι δυνατή η αναίρεση: η εγγραφή δεν υπάρχει πλέον.",
+  "features.tree.viewRefreshFailed": "Αποθηκεύτηκε, αλλά η προβολή δεν μπόρεσε να ανανεωθεί.",
   "gallery.demo.delete": "Διαγραφή",
   "gallery.demo.edit": "Επεξεργασία",
   "gallery.demo.failed": "Η επίδειξη απέτυχε: {0}",
