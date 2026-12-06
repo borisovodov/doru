@@ -78,6 +78,10 @@ children of the provider.
   shrinks, before it becomes visual noise.
 - Elements with `data-canvas-no-pan` do not start a pan; elements with
   `data-canvas-no-wheel` do not pan on wheel.
+- Screen-space overlays block drag-pan and clicks on their controls but pass
+  wheel events through, so two-finger trackpad panning continues when the
+  pointer moves over an open card or union toolbar. A genuinely scrollable
+  overlay pane marks itself with `data-canvas-no-wheel`.
 
 ## Testing
 

@@ -23,6 +23,27 @@
   box-shadow: var(--doru-ring);
 }
 
+.tree-view-notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--doru-space-2);
+  margin: var(--doru-space-5);
+}
+
+.tree-view-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--doru-space-2);
+  max-width: min(22.5rem, 80vw);
+  padding: var(--doru-space-3);
+  overflow-wrap: anywhere;
+  background: var(--doru-bg-raised);
+  border: 1px solid var(--doru-border);
+  border-radius: var(--doru-radius-md);
+  box-shadow: var(--doru-ring);
+}
+
 /* ── Generation bands ─────────────────────────────────────────────── */
 
 .generation-band {
@@ -41,7 +62,8 @@
 
 /* ── Card quick-action toolbar ────────────────────────────────────── */
 
-.card-toolbar {
+.card-toolbar,
+.union-toolbar {
   display: flex;
   gap: var(--doru-space-1);
   padding: var(--doru-space-2);

@@ -148,7 +148,7 @@ export function FamilyEditor({
     onRowsChanged?.();
   };
   const addPartner = () => {
-    if (newPartnerId === '') {
+    if (newPartnerId === '' || draft.partnerLinks.length >= 2) {
       return;
     }
     set({ partnerLinks: [...draft.partnerLinks, emptyPartnerLinkDraft(newPartnerId)] });
@@ -397,7 +397,11 @@ export function FamilyEditor({
           </Subcard>
         ))}
         <InlineForm>
-          <Select value={newPartnerId} onChange={(event) => setNewPartnerId(event.target.value)}>
+          <Select
+            value={newPartnerId}
+            disabled={draft.partnerLinks.length >= 2}
+            onChange={(event) => setNewPartnerId(event.target.value)}
+          >
             <option value="">{nls.t('features.tree.family.addMember.none')}</option>
             {candidates.map((person) => (
               <option key={person.id} value={person.id}>
@@ -405,7 +409,11 @@ export function FamilyEditor({
               </option>
             ))}
           </Select>
-          <Button variant="secondary" disabled={newPartnerId === ''} onClick={addPartner}>
+          <Button
+            variant="secondary"
+            disabled={newPartnerId === '' || draft.partnerLinks.length >= 2}
+            onClick={addPartner}
+          >
             <Plus size={13} aria-hidden="true" />
             {nls.t('features.tree.families.addPartner')}
           </Button>

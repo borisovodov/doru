@@ -1342,13 +1342,42 @@ describe('TreeService CRUD integrity', () => {
       const current = repo.getFamily('F1')!;
       repo.updateFamily({
         ...current,
-        partners: ['P1', 'P2'],
-        partnerLinks: [...(current.partnerLinks ?? []), { id: 'FL2', personId: 'P2' }],
+        children: ['P2'],
+        childLinks: [...(current.childLinks ?? []), { id: 'FC2', childId: 'P2' }],
       });
-      service.updateFamily(before, { ...before, partners: ['P1', 'P3'] });
+      service.updateFamily(before, { ...before, children: ['P3'] });
 
-      const partners = repo.getFamily('F1')!.partnerLinks?.map((link) => link.personId) ?? [];
-      expect(partners).toEqual(expect.arrayContaining(['P1', 'P2', 'P3']));
+      const children = repo.getFamily('F1')!.childLinks?.map((link) => link.childId) ?? [];
+      expect(children).toEqual(expect.arrayContaining(['P2', 'P3']));
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('preserves a concurrent partner when the draft replaces another partner', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1'));
+      service.addPerson(person('P2'));
+      service.addPerson(person('P3'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
+      const before = repo.getFamily('F1')!;
+      const current = repo.getFamily('F1')!;
+      repo.updateFamily({
+        ...current,
+        partners: ['P1', 'P2'],
+        partnerLinks: [...(current.partnerLinks ?? []), { id: 'FP2', personId: 'P2' }],
+      });
+      service.updateFamily(before, { ...before, partners: ['P3'] });
+
+      const saved = repo.getFamily('F1')!;
+      expect(saved.partners).toHaveLength(2);
+      // The draft's new link is emitted before the preserved concurrent one;
+      // compare membership rather than display order.
+      expect([...saved.partners].sort()).toEqual(['P2', 'P3']);
+      expect(saved.partnerLinks?.map((link) => link.personId).sort()).toEqual(['P2', 'P3']);
+      expect(saved.partners).not.toContain('P1');
     } finally {
       cleanupRepo(fixture);
     }

@@ -8,8 +8,8 @@ export const treeTab: TabDescriptor = {
   id: TREE_TAB_ID,
   label: () => nls.t('features.tree.title'),
   render: (_id, context) => (
-    // Keying by the project path resets canvas state (chart kind,
-    // selection) when the user switches projects.
+    // Keying by the project path resets canvas state (selection, pending
+    // drafts) when the user switches projects.
     <TreeCanvas
       key={context.projectPath ?? 'none'}
       persons={context.tree.persons}
@@ -20,10 +20,10 @@ export const treeTab: TabDescriptor = {
       api={{
         addPerson: context.tree.api.addPerson,
         addRelative: context.tree.addRelative,
-        deletePerson: context.tree.deletePerson,
-        updatePerson: context.tree.api.updatePerson,
+        refreshTree: context.tree.refreshTree,
         getPersonCounts: context.tree.personCounts,
         openEditor: context.tabs.open.person,
+        openFamily: context.tabs.open.family,
       }}
     />
   ),

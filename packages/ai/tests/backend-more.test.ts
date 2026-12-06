@@ -86,8 +86,9 @@ describe('TreeMcpBackend coverage', () => {
         anchorId: '@A@',
         person: { id: '@S@', names: [], sex: 'U' },
       });
-      const family = fixture.repo.getFamily(fixture.repo.listFamilies()[0]!.id)!;
-      expect(family.partners).toEqual(['@A@', '@S@']);
+      const spouseFamily = fixture.repo.listFamilies().find((entry) => entry.partners.includes('@S@'));
+      expect(spouseFamily?.partners).toEqual(['@A@', '@S@']);
+      expect(fixture.repo.listFamilies()).toHaveLength(2);
 
       await backend.invoke('tree_add_relative', {
         relation: 'parent',

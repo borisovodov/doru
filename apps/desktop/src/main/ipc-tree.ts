@@ -11,6 +11,7 @@ import type {
   NoteRecord,
   PersonRecord,
   PlaceRecord,
+  RelativeIntent,
   RepositoryRecord,
   SourceRecord,
   TargetRef,
@@ -113,13 +114,17 @@ export function registerTreeIpc(): void {
       _event,
       options: {
         projectPath: string;
-        relation: 'child' | 'spouse' | 'parent';
-        anchorId: string;
+        intent: RelativeIntent;
         person: PersonRecord;
       },
     ) => {
       const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.addRelative(options.relation, options.anchorId, options.person);
+      return runtime.service.addRelative(
+        options.intent.relation,
+        options.intent.anchorPersonId,
+        options.person,
+        options.intent.target,
+      );
     },
   );
 

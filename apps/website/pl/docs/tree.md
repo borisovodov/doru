@@ -1,5 +1,5 @@
 ---
-source-hash: ed563b62e8e1
+source-hash: 2e71ef56d6fa
 ---
 
 # Praca z drzewem
@@ -13,8 +13,8 @@ aktywności.
 - **Przesuwaj** przeciągając tło, **powiększaj** kółkiem myszy lub trackpadem;
   przyciski powiększenia znajdują się w rogu płótna.
 - **Wyśrodkuj** osobę dwukrotnym kliknięciem jej karty. Przyciski Wstecz/Dalej w oknie wracają do poprzednich kart i pozycji w drzewie.
-- **Przodkowie i potomkowie** są zawsze pokazywani razem: rodzice i dziadkowie nad fokusem,
-  dzieci pod nim.
+- **Przodkowie i potomkowie** są zawsze pokazywani razem: cztery pokolenia rodziców i dziadków nad fokusem, cztery pokolenia dzieci pod nim.
+- **Rodzeństwo i małżonkowie** każdej bezpośredniej osoby pojawiają się obok jej karty. Mała wskazówka na bocznej karcie oznacza, że są tam kolejni, nierozwinięci krewni.
 - **Wyszukiwanie**: wpisz imię w polu wyszukiwania na pasku narzędzi i wybierz
   wynik, aby przejść do tej osoby.
 
@@ -29,15 +29,20 @@ przodków; ramka wyróżnienia oznacza osobę w centrum.
 
 Wybierz kartę, aby pokazać pasek narzędzi akcji:
 
-- **Dodaj dziecko / małżonka / rodzica** — obok osoby pojawia się nowa pusta
-  karta; wpisz imię bezpośrednio w karcie i zatwierdź je znacznikiem wyboru
-  (krzyżyk ją odrzuca).
+- **Dodaj dziecko / małżonka / rodzica / rodzeństwo** — obok osoby pojawia się
+  nowa pusta karta; wpisz imię bezpośrednio w karcie i zatwierdź je znacznikiem
+  wyboru (krzyżyk ją odrzuca). **Dodaj dziecko** otwiera mały wybór, gdy osoba
+  ma kilka związków; **Dodaj rodzica** i **Dodaj rodzeństwo** otwierają go, gdy
+  osoba ma kilka rodzin pochodzenia. **Dodaj małżonka** zawsze tworzy nowy
+  związek.
 - **Edytuj** — otwiera pełny edytor osoby jako kartę: imiona, płeć, daty
   urodzenia/śmierci ze wskaźnikiem jakości (*Dokładnie / Około / Przed / Po*) i
   pole tekstu swobodnego dla daty (np. data kalendarzowa „23 Nivôse”, która
   nie odpowiada gregoriańskiej), rodziny, wydarzenia, źródła, notatki i
   multimedia.
-- **Usuń** — usuwa osobę z drzewa i z każdej rodziny.
+- **Połączyć istniejącą osobę, usunąć członka rodziny lub usunąć osobę** można w edytorze osoby, a nie na pasku karty.
+
+Kliknij linię związku, aby otworzyć jej okno podręczne. Ma ono jedną akcję, **Otwórz rodzinę**, która otwiera kartę edytora rodziny.
 
 Nowe (puste) drzewo pokazuje jedną pustą kartę: kliknij ją, wpisz imię i
 nazwisko, zatwierdź znacznikiem wyboru, a pierwsza osoba pojawi się na płótnie.

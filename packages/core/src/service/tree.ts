@@ -7,6 +7,7 @@ import type {
   FamilyChildLink,
   FamilyPartnerLink,
   FamilyRecord,
+  FamilyTarget,
   MediaLinkRecord,
   MediaRecord,
   NoteRecord,
@@ -14,6 +15,8 @@ import type {
   PersonRecord,
   PlaceRecord,
   RecordTimestamps,
+  RelativeIntent,
+  RelativeRelation,
   RepositoryRecord,
   SourceRecord,
   TargetRef,
@@ -88,7 +91,7 @@ import {
 import { OpQueue, type NestedAttachments, type Op } from '../ops/op';
 import { sameRecord } from '../ops/restore';
 
-export type RelativeRelation = 'child' | 'spouse' | 'parent';
+export type { RelativeIntent, RelativeRelation, FamilyTarget } from '../model/types';
 
 export interface TreeStats {
   persons: number;
@@ -132,6 +135,16 @@ export class ParentCycleError extends Error {
 function assertTargetAllowed(kind: AttachmentTargetKind, targetType: string): void {
   if (!isAttachmentTargetAllowed(kind, targetType)) {
     throw new Error(`A ${kind} cannot target a ${targetType}.`);
+  }
+}
+
+/** A family already has its two partner slots filled. */
+export class FamilyPartnerLimitError extends Error {
+  readonly code = 'family-partner-limit';
+
+  constructor(readonly familyId: string) {
+    super(`Family ${familyId} already has two partners`);
+    this.name = 'FamilyPartnerLimitError';
   }
 }
 
@@ -443,54 +456,181 @@ export class TreeService {
   }
 
   /**
-   * Adds a person linked to an anchor: as a child or spouse (reusing the
-   * anchor's family when it exists, creating one otherwise), or as a parent
-   * (a new family with the anchor as the child). One undo step removes the
-   * person and the link.
+   * Adds a new person linked to an anchor. The optional fourth argument
+   * carries the chosen family/union; without it the service picks a safe
+   * default (new union for a spouse, the existing parent family for a parent,
+   * etc.). One undo step removes the person and the link.
    */
-  addRelative(relation: RelativeRelation, anchorId: string, person: PersonRecord): UndoRedoState {
+  addRelative(
+    relation: RelativeRelation,
+    anchorId: string,
+    person: PersonRecord,
+    target?: FamilyTarget,
+  ): UndoRedoState {
     const now = Date.now();
-    let links: Array<{ before: FamilyRecord; after: FamilyRecord }> = [];
-    let created: FamilyRecord | undefined;
-    if (relation === 'parent') {
-      created = stampNewRecord<FamilyRecord>(
-        { id: crypto.randomUUID(), partners: [person.id], children: [anchorId] },
-        now,
-      );
-    } else {
-      const target = this.repo.listFamiliesForPerson(anchorId).find((entry) => entry.partners.includes(anchorId));
-      if (target) {
-        const after =
-          relation === 'child'
-            ? {
-                ...target,
-                children: [...target.children, person.id],
-                childLinks: [...(target.childLinks ?? []), { id: crypto.randomUUID(), childId: person.id }],
-              }
-            : {
-                ...target,
-                partners: [...target.partners, person.id],
-                partnerLinks: [...(target.partnerLinks ?? []), { id: crypto.randomUUID(), personId: person.id }],
-              };
-        links = [{ before: target, after: stampRecordEdit(target, after, now) }];
-      } else {
-        created = stampNewRecord<FamilyRecord>(
-          {
-            id: crypto.randomUUID(),
-            partners: relation === 'child' ? [anchorId] : [anchorId, person.id],
-            children: relation === 'child' ? [person.id] : [],
-          },
-          now,
-        );
-      }
+    if (this.repo.getPerson(anchorId) === undefined) {
+      throw new Error(`Cannot add a relative: person ${anchorId} does not exist`);
     }
-    return this.apply(addRelativeOp(stampNewRecord(person, now), links, created));
+    const resolved = target ?? this.defaultFamilyTarget(relation, anchorId);
+    const plan = this.planRelative({ relation, anchorPersonId: anchorId, target: resolved }, person, now);
+    return this.apply(addRelativeOp(stampNewRecord(person, now), plan.links, plan.created));
+  }
+
+  private defaultFamilyTarget(relation: RelativeRelation, anchorId: string): FamilyTarget {
+    if (relation === 'spouse') {
+      return { kind: 'new-union', anchorPersonId: anchorId };
+    }
+    if (relation === 'sibling') {
+      const parentFamily = this.repo
+        .listFamiliesForPerson(anchorId)
+        .find((family) => family.children.includes(anchorId));
+      return parentFamily
+        ? { kind: 'family', familyId: parentFamily.id }
+        : { kind: 'new-parent-family', childId: anchorId };
+    }
+    if (relation === 'parent') {
+      const candidates = this.repo
+        .listFamiliesForPerson(anchorId)
+        .filter((family) => family.children.includes(anchorId) && family.partners.length < 2);
+      // Prefer completing a single-parent family over filling a parentless
+      // one: the anchor already has one known parent there.
+      const parentFamily = candidates.find((family) => family.partners.length === 1) ?? candidates[0];
+      return parentFamily
+        ? { kind: 'family', familyId: parentFamily.id }
+        : { kind: 'new-parent-family', childId: anchorId };
+    }
+    const partnerFamily = this.repo
+      .listFamiliesForPerson(anchorId)
+      .find((family) => family.partners.includes(anchorId));
+    return partnerFamily
+      ? { kind: 'family', familyId: partnerFamily.id }
+      : { kind: 'new-union', anchorPersonId: anchorId };
+  }
+
+  private planRelative(
+    intent: RelativeIntent,
+    person: PersonRecord,
+    now: number,
+  ): { links: Array<{ before: FamilyRecord; after: FamilyRecord }>; created: FamilyRecord | undefined } {
+    if (intent.target.kind === 'new-parent-family') {
+      return this.planNewParentFamily(intent, person, now);
+    }
+    if (intent.target.kind === 'new-union') {
+      return this.planNewUnion(intent, person, now);
+    }
+    const family = this.repo.getFamily(intent.target.familyId);
+    if (!family) {
+      throw new Error(`Cannot add a relative: family ${intent.target.familyId} does not exist`);
+    }
+    const isPartner = family.partners.includes(intent.anchorPersonId);
+    const isChild = family.children.includes(intent.anchorPersonId);
+    let after: FamilyRecord;
+    switch (intent.relation) {
+      case 'child':
+        if (!isPartner) {
+          throw new Error('A child can only be added to a family where the anchor is a partner');
+        }
+        after = this.familyWithChild(family, person.id, now);
+        break;
+      case 'sibling':
+        if (!isChild) {
+          throw new Error('A sibling can only be added to a family where the anchor is a child');
+        }
+        after = this.familyWithChild(family, person.id, now);
+        break;
+      case 'parent':
+        if (!isChild) {
+          throw new Error('A parent can only be added to a family where the anchor is a child');
+        }
+        after = this.familyWithPartner(family, person.id, now);
+        break;
+      case 'spouse':
+        if (!isPartner) {
+          throw new Error('A spouse can only be added to a family where the anchor is a partner');
+        }
+        after = this.familyWithPartner(family, person.id, now);
+        break;
+    }
+    return { links: [{ before: family, after }], created: undefined };
+  }
+
+  private planNewUnion(
+    intent: RelativeIntent,
+    person: PersonRecord,
+    now: number,
+  ): { links: []; created: FamilyRecord } {
+    if (intent.relation !== 'child' && intent.relation !== 'spouse') {
+      throw new Error('A new union can only be used for a child or a spouse');
+    }
+    const partners = intent.relation === 'spouse' ? [intent.anchorPersonId, person.id] : [intent.anchorPersonId];
+    const children = intent.relation === 'child' ? [person.id] : [];
+    return { links: [], created: stampNewRecord<FamilyRecord>(this.newFamily(partners, children), now) };
+  }
+
+  private planNewParentFamily(
+    intent: RelativeIntent,
+    person: PersonRecord,
+    now: number,
+  ): { links: []; created: FamilyRecord } {
+    if (intent.relation !== 'parent' && intent.relation !== 'sibling') {
+      throw new Error('A new parent family can only be used for a parent or a sibling');
+    }
+    if (
+      intent.relation === 'parent' &&
+      intent.target.kind === 'new-parent-family' &&
+      intent.target.childId !== intent.anchorPersonId
+    ) {
+      throw new Error(
+        `Cannot add a parent: the target child ${intent.target.childId} does not match the anchor ${intent.anchorPersonId}`,
+      );
+    }
+    const partners = intent.relation === 'parent' ? [person.id] : [];
+    const children = intent.relation === 'parent' ? [intent.anchorPersonId] : [intent.anchorPersonId, person.id];
+    return { links: [], created: stampNewRecord<FamilyRecord>(this.newFamily(partners, children), now) };
+  }
+
+  private familyWithChild(family: FamilyRecord, childId: string, now: number): FamilyRecord {
+    return stampRecordEdit(
+      family,
+      {
+        ...family,
+        children: [...family.children, childId],
+        childLinks: [...(family.childLinks ?? []), { id: crypto.randomUUID(), childId }],
+      },
+      now,
+    );
+  }
+
+  private familyWithPartner(family: FamilyRecord, personId: string, now: number): FamilyRecord {
+    if (family.partners.length >= 2) {
+      throw new FamilyPartnerLimitError(family.id);
+    }
+    return stampRecordEdit(
+      family,
+      {
+        ...family,
+        partners: [...family.partners, personId],
+        partnerLinks: [...(family.partnerLinks ?? []), { id: crypto.randomUUID(), personId }],
+      },
+      now,
+    );
+  }
+
+  private newFamily(partners: string[], children: string[]): FamilyRecord {
+    return {
+      id: crypto.randomUUID(),
+      partners,
+      children,
+      partnerLinks: partners.map((personId) => ({ id: crypto.randomUUID(), personId })),
+      childLinks: children.map((childId) => ({ id: crypto.randomUUID(), childId })),
+    };
   }
 
   // --- families ------------------------------------------------------------
 
   addFamily(family: FamilyRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
+      this.assertPartnerLimit(family);
       this.assertFamilyAcyclic(family);
       const stamped = stampNewRecord(family, Date.now());
       return addFamilyOp(stamped, (ctx) => {
@@ -611,6 +751,7 @@ export class TreeService {
       }
       // Validate against the graph inside the write transaction: another
       // connection must not close a cycle between the check and the write.
+      this.assertPartnerUpdateLimit(current, candidate);
       this.assertFamilyAcyclic(candidate);
       if (sameRecordContent(current, candidate)) {
         return undefined;
@@ -1394,6 +1535,41 @@ export class TreeService {
       ops.push(deleteAddressOp(address, attachments, consumers));
     }
     return ops;
+  }
+
+  /** Rejects a family with more than the two supported partner slots. */
+  private assertPartnerLimit(family: FamilyRecord): void {
+    if (family.partners.length > 2 || (family.partnerLinks?.length ?? 0) > 2) {
+      throw new FamilyPartnerLimitError(family.id);
+    }
+  }
+
+  /**
+   * Updates may keep a legacy family that already has more than two partners,
+   * but only for metadata edits and membership reductions. Introducing a new
+   * partner (even by swapping one out) or growing the link set stays rejected.
+   */
+  private assertPartnerUpdateLimit(current: FamilyRecord, next: FamilyRecord): void {
+    const currentPartners = this.partnerIds(current);
+    const nextPartners = this.partnerIds(next);
+    const currentLinks = current.partnerLinks?.length ?? 0;
+    const nextLinks = next.partnerLinks?.length ?? 0;
+    const currentSet = new Set(currentPartners);
+    const introducesPartner = nextPartners.some((personId) => !currentSet.has(personId));
+    const currentOverLimit = currentPartners.length > 2 || currentLinks > 2;
+    // A legacy over-limit family may only be metadata-edited or reduced, so a
+    // swap such as [P1, P2, P3] -> [P1, P4] is rejected even though the
+    // candidate itself is within the limit.
+    if (currentOverLimit && introducesPartner) {
+      throw new FamilyPartnerLimitError(next.id);
+    }
+    if (nextPartners.length <= 2 && nextLinks <= 2) {
+      return;
+    }
+    if (currentOverLimit && nextLinks <= currentLinks) {
+      return;
+    }
+    throw new FamilyPartnerLimitError(next.id);
   }
 
   /**

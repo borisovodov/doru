@@ -553,9 +553,11 @@
                   "!@doru/ai",
                   "!@doru/ai/**",
                   "!@doru/canvas",
-                  "!@doru/canvas/**"
+                  "!@doru/canvas/**",
+                  "!@doru/tree-layout",
+                  "!@doru/tree-layout/**"
                 ],
-                "message": "@doru/features may only import the UI, core, platform, AI and canvas packages."
+                "message": "@doru/features may only import the UI, core, platform, AI, canvas and tree-layout packages."
               },
               {
                 "group": ["@doru/ai", "@doru/ai/*", "!@doru/ai/reasoning"],
@@ -586,6 +588,31 @@
               {
                 "group": ["@doru/**"],
                 "message": "@doru/canvas must stay domain-free: no workspace imports."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/tree-layout/src/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["electron", "node:*"],
+                "message": "@doru/tree-layout must stay pure: no Electron or Node built-ins."
+              },
+              {
+                "group": ["@doru/**"],
+                "message": "@doru/tree-layout must stay domain-free: no workspace imports."
               },
               {
                 "group": ["@doru/*/src/**"],

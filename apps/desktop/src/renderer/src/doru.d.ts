@@ -12,6 +12,7 @@ import type {
   PlaceRecord,
   ProjectBinding,
   ProjectSummary,
+  RelativeIntent,
   RecentProject,
   RepositoryRecord,
   SourceRecord,
@@ -46,12 +47,7 @@ declare global {
       addPerson(projectPath: string, person: PersonRecord): Promise<UndoRedoState>;
       updatePerson(projectPath: string, before: PersonRecord, after: PersonRecord): Promise<UndoRedoState>;
       deletePerson(projectPath: string, person: PersonRecord): Promise<UndoRedoState>;
-      addRelative(
-        projectPath: string,
-        relation: 'child' | 'spouse' | 'parent',
-        anchorId: string,
-        person: PersonRecord,
-      ): Promise<UndoRedoState>;
+      addRelative(projectPath: string, intent: RelativeIntent, person: PersonRecord): Promise<UndoRedoState>;
       getAliases(projectPath: string, personId: string): Promise<Array<{ id: string; aliasId: string }>>;
       addAlias(projectPath: string, personId: string, aliasId: string): Promise<UndoRedoState>;
       deleteAlias(projectPath: string, id: string, personId: string, aliasId: string): Promise<UndoRedoState>;

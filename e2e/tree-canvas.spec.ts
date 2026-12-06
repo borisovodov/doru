@@ -24,7 +24,7 @@ test('canvas editing cycle: add a child and undo', async () => {
   const ibox = await ivan.boundingBox();
   await page.mouse.click(ibox!.x + ibox!.width / 2, ibox!.y + ibox!.height / 2);
   await page.getByRole('button', { name: 'Add child' }).click();
-  const draftCard = page.getByRole('form', { name: 'Add the first person', exact: true });
+  const draftCard = page.getByRole('form', { name: 'Add child', exact: true });
   await expect(draftCard).toBeVisible();
   await draftCard.getByRole('textbox', { name: 'Given name' }).fill('TestKid');
   await draftCard.getByRole('button', { name: 'Save' }).click();
@@ -54,6 +54,223 @@ test('canvas editing cycle: add a child and undo', async () => {
   await app.close();
 });
 
+test('adds a sibling to the parent family', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-sibling-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const petr = page.getByRole('group', { name: 'Petr Ivanov', exact: true });
+  await expect(petr).toBeVisible({ timeout: 20_000 });
+  const box = await petr.boundingBox();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.getByRole('button', { name: 'Add sibling', exact: true }).click();
+  const draft = page.getByRole('form', { name: 'Add sibling', exact: true });
+  await draft.getByRole('textbox', { name: 'Given name' }).fill('Sibling');
+  await draft.getByRole('textbox', { name: 'Surname' }).fill('Ivanov');
+  await draft.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('group', { name: 'Sibling Ivanov', exact: true })).toBeVisible();
+
+  const families = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
+  const sibling = await page.evaluate(async (projectPath) => {
+    const persons = await window.doru.listPersons(projectPath);
+    return persons.find((person) => person.names.some((name) => name.given === 'Sibling'))?.id;
+  }, project);
+  expect(families.find((family) => family.id === 'F1')?.children).toContain(sibling);
+  await app.close();
+});
+
+test('the add-spouse draft does not cover the existing spouse card', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-spouse-draft-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  const maria = page.getByRole('group', { name: 'Maria Ivanova', exact: true });
+  await expect(maria).toBeVisible({ timeout: 20_000 });
+
+  const box = await ivan.boundingBox();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.getByRole('button', { name: 'Add spouse', exact: true }).click();
+  const draft = page.getByRole('form', { name: 'Add spouse', exact: true });
+  await expect(draft).toBeVisible();
+
+  const draftBox = await draft.boundingBox();
+  const spouseBox = await maria.boundingBox();
+  expect(draftBox).not.toBeNull();
+  expect(spouseBox).not.toBeNull();
+  const overlaps =
+    draftBox!.x < spouseBox!.x + spouseBox!.width &&
+    draftBox!.x + draftBox!.width > spouseBox!.x &&
+    draftBox!.y < spouseBox!.y + spouseBox!.height &&
+    draftBox!.y + draftBox!.height > spouseBox!.y;
+  expect(overlaps).toBe(false);
+  await app.close();
+});
+
+test('shows side siblings and spouses and opens a union from its line', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-side-relatives-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    const persons = [
+      ['G1', 'Grand', 'Father'],
+      ['G2', 'Grand', 'Mother'],
+      ['I1', 'Ivan', 'Ivanov'],
+      ['I2', 'Sibling', 'Ivanov'],
+      ['I3', 'Maria', 'Ivanova'],
+      ['I4', 'Petr', 'Ivanov'],
+      ['I5', 'Spouse', 'Sidorov'],
+    ] as const;
+    for (const [id, given, surname] of persons) {
+      await window.doru.addPerson(projectPath, {
+        id,
+        names: [{ id: `N-${id}`, given, surname }],
+        sex: id === 'G2' || id === 'I3' ? 'F' : 'M',
+        facts: [],
+      });
+    }
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: ['G1', 'G2'], children: ['I1', 'I2'] });
+    await window.doru.addFamily(projectPath, { id: 'F2', partners: ['I1', 'I3'], children: ['I4'] });
+    await window.doru.addFamily(projectPath, { id: 'F3', partners: ['I2', 'I5'], children: [] });
+  }, project);
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  await expect(ivan).toBeVisible({ timeout: 20_000 });
+  await ivan.dblclick();
+  await page.waitForTimeout(500);
+
+  await expect(page.getByRole('group', { name: 'Maria Ivanova', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Petr Ivanov', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Sibling Ivanov', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Grand Father', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Spouse Sidorov', exact: true })).toHaveCount(0);
+
+  const unionLine = page.getByRole('button', { name: 'Ivan Ivanov & Maria Ivanova', exact: true });
+  const point = await unionLine.evaluate((element) => {
+    const path = element as SVGPathElement;
+    const local = path.getPointAtLength(0);
+    const matrix = path.getScreenCTM();
+    return matrix === null
+      ? { x: 0, y: 0 }
+      : {
+          x: local.x * matrix.a + local.y * matrix.c + matrix.e,
+          y: local.x * matrix.b + local.y * matrix.d + matrix.f,
+        };
+  });
+  await page.mouse.click(point.x, point.y);
+  expect(await unionLine.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('none');
+  await page.getByRole('button', { name: 'Open family', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Ivan Ivanov & Maria Ivanova' })).toBeVisible();
+  await app.close();
+});
+
+test('asks which union when adding a child to a person with several unions', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-multi-union-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    const persons = [
+      ['I1', 'Ivan', 'Ivanov'],
+      ['I2', 'Maria', 'Ivanova'],
+      ['I3', 'Olga', 'Ivanova'],
+      ['K1', 'Child', 'One'],
+      ['K2', 'Child', 'Two'],
+    ] as const;
+    for (const [id, given, surname] of persons) {
+      await window.doru.addPerson(projectPath, {
+        id,
+        names: [{ id: `N-${id}`, given, surname }],
+        sex: id === 'I2' || id === 'I3' ? 'F' : 'M',
+        facts: [],
+      });
+    }
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: ['I1', 'I2'], children: ['K1'] });
+    await window.doru.addFamily(projectPath, { id: 'F2', partners: ['I1', 'I3'], children: ['K2'] });
+  }, project);
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  await expect(ivan).toBeVisible({ timeout: 20_000 });
+  await ivan.dblclick();
+  await page.waitForTimeout(500);
+  const box = await ivan.boundingBox();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.getByRole('button', { name: 'Add child', exact: true }).click();
+  const picker = page.getByRole('group', { name: 'Choose a union', exact: true });
+  await expect(picker).toBeVisible();
+  await picker.getByRole('button', { name: 'Ivan Ivanov & Olga Ivanova', exact: true }).click();
+  const draft = page.getByRole('form', { name: 'Add child', exact: true });
+  await expect(draft).toBeVisible();
+  await draft.getByRole('textbox', { name: 'Given name' }).fill('Third');
+  await draft.getByRole('textbox', { name: 'Surname' }).fill('Ivanov');
+  await draft.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('group', { name: 'Third Ivanov', exact: true })).toBeVisible();
+
+  const families = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
+  const children = families.find((family) => family.id === 'F2')?.children ?? [];
+  const third = await page.evaluate(async (projectPath) => {
+    const persons = await window.doru.listPersons(projectPath);
+    return persons.find((person) => person.names.some((name) => name.given === 'Third'))?.id;
+  }, project);
+  expect(children).toContain(third);
+  await app.close();
+});
+
+test('reveals a relative created outside the current view', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-reveal-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  await expect(ivan).toBeVisible({ timeout: 20_000 });
+  await ivan.dblclick();
+  await page.waitForTimeout(500);
+  const petr = page.getByRole('group', { name: 'Petr Ivanov', exact: true });
+  const box = await petr.boundingBox();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.getByRole('button', { name: 'Add parent', exact: true }).click();
+  const draft = page.getByRole('form', { name: 'Add parent', exact: true });
+  await draft.getByRole('textbox', { name: 'Given name' }).fill('Step');
+  await draft.getByRole('textbox', { name: 'Surname' }).fill('Parent');
+  await draft.getByRole('button', { name: 'Save' }).click();
+  const parent = page.getByRole('group', { name: 'Step Parent', exact: true });
+  await expect(parent).toBeVisible();
+  await expect(parent).toHaveAttribute('aria-current', 'true');
+  await app.close();
+});
+
+test('shows one child card with two parent families', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-two-parents-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    const persons = [
+      ['A', 'Ada', 'One'],
+      ['B', 'Bert', 'One'],
+      ['D', 'Dina', 'Two'],
+      ['E', 'Emil', 'Two'],
+      ['C', 'Child', 'Both'],
+    ] as const;
+    for (const [id, given, surname] of persons) {
+      await window.doru.addPerson(projectPath, {
+        id,
+        names: [{ id: `N-${id}`, given, surname }],
+        sex: id === 'A' || id === 'D' ? 'F' : 'M',
+        facts: [],
+      });
+    }
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: ['A', 'B'], children: ['C'] });
+    await window.doru.addFamily(projectPath, { id: 'F2', partners: ['D', 'E'], children: ['C'] });
+  }, project);
+  await page.reload();
+  const child = page.getByRole('group', { name: 'Child Both', exact: true });
+  await expect(child).toBeVisible({ timeout: 20_000 });
+  await expect(child).toHaveCount(1);
+  await expect(page.getByRole('group', { name: 'Ada One', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Bert One', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Dina Two', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Emil Two', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ada One & Bert One', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dina Two & Emil Two', exact: true })).toBeVisible();
+  await app.close();
+});
+
 test('clicking a person in the People sidebar focuses the canvas', async () => {
   const project = join(mkdtempSync(join(tmpdir(), 'doru-sidebar-e2e-')), 'family.doru');
   const { app, page } = await launchApp({ project });
@@ -73,7 +290,7 @@ test('clicking a person in the People sidebar focuses the canvas', async () => {
   await app.close();
 });
 
-test('rename and delete with undo on the canvas', async () => {
+test('rename on the canvas and delete with undo from the person editor', async () => {
   const project = join(mkdtempSync(join(tmpdir(), 'doru-ops-e2e-')), 'family.doru');
   const { app, page } = await launchApp({ project });
   await seedFamilyTree(page, project);
@@ -110,11 +327,17 @@ test('rename and delete with undo on the canvas', async () => {
   await expect(page.getByRole('group', { name: 'Maria Ivanova', exact: true })).toHaveAttribute('aria-current', 'true');
   await page.waitForTimeout(400);
 
-  // Delete the focused person (Maria) and undo the whole compound op.
+  // The card toolbar no longer deletes; deletion lives in the person editor.
   await clickCard('Maria Ivanova');
-  await page.getByRole('button', { name: 'Delete person' }).click();
+  await expect(page.getByRole('button', { name: 'Delete person' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Link existing' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Remove from family' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const mariaEditor = page.getByRole('region', { name: 'Person editor' });
+  await mariaEditor.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('group', { name: 'Maria Ivanova', exact: true })).toHaveCount(0);
   await page.keyboard.press('Meta+z');
+  await page.getByRole('tab', { name: 'Family Tree' }).click();
   await expect(page.getByRole('group', { name: 'Maria Ivanova', exact: true })).toBeVisible();
 
   await app.close();
@@ -209,6 +432,29 @@ test('a card click tolerates tiny pointer movement and the platform zoom modifie
   await page.mouse.wheel(0, -120);
   await page.keyboard.up(zoomModifier);
   await expect.poll(async () => (await ivan.boundingBox())?.width ?? 0).toBeGreaterThan(before!.width);
+
+  await app.close();
+});
+
+test('trackpad panning continues when the pointer is over a card toolbar', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-overlay-wheel-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  await expect(ivan).toBeVisible({ timeout: 20_000 });
+  const box = await ivan.boundingBox();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  const addChild = page.getByRole('button', { name: 'Add child', exact: true });
+  await expect(addChild).toBeVisible();
+  const toolbarBox = await addChild.boundingBox();
+  const before = (await ivan.boundingBox())?.y ?? 0;
+
+  // Keep the pointer on the screen-space toolbar while scrolling. The overlay
+  // must not swallow the wheel event; the card should still move with the canvas.
+  await page.mouse.move(toolbarBox!.x + toolbarBox!.width / 2, toolbarBox!.y + toolbarBox!.height / 2);
+  await page.mouse.wheel(0, 160);
+  await expect.poll(async () => Math.abs(((await ivan.boundingBox())?.y ?? before) - before)).toBeGreaterThan(1);
 
   await app.close();
 });

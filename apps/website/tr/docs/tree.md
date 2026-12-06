@@ -1,5 +1,5 @@
 ---
-source-hash: ed563b62e8e1
+source-hash: 2e71ef56d6fa
 ---
 
 # Ağaçla çalışma
@@ -10,8 +10,8 @@ Ağaç, etkileşimli bir tuval olarak açılır. Aşağıdaki her şey tuvalin k
 
 - Arka planı sürükleyerek **kaydırın**, fare tekerleği veya trackpad ile **yakınlaştırın**; yakınlaştırma düğmeleri tuvalin köşesindedir.
 - Bir kişinin kartına çift tıklayarak **yeniden odaklanın**. Penceredeki Geri/İleri düğmeleri önceki sekmelere ve ağaç konumlarına döndürür.
-- **Atalar ve torunlar** her zaman birlikte gösterilir: odak kişinin üstünde ebeveynler ve
-  büyükanne/büyükbabalar, altında çocuklar.
+- **Atalar ve torunlar** her zaman birlikte gösterilir: odak kişinin üstünde dört nesil ebeveyn ve büyükanne/büyükbaba, altında dört nesil çocuk.
+- **Kardeşler ve eşler** her doğrudan kişinin kartının yanında görünür. Yan karttaki küçük bir işaret, açılmamış daha fazla akraba olduğunu gösterir.
 - **Arama**: araç çubuğundaki arama kutusuna bir ad yazın ve o kişiye gitmek için bir sonuç seçin.
 
 ## Kartlar
@@ -22,9 +22,11 @@ Her kart bir baş harf avatarı, adı, yaşam yıllarını (ölmüş kişiler i�
 
 Eylem araç çubuğunu göstermek için bir kart seçin:
 
-- **Çocuk / eş / ebeveyn ekle** — kişinin yanında yeni boş bir kart belirir; adı doğrudan karta yazın ve onay işaretiyle onaylayın (çarpı onu atar).
+- **Çocuk / eş / ebeveyn / kardeş ekle** — kişinin yanında yeni boş bir kart belirir; adı doğrudan karta yazın ve onay işaretiyle onaylayın (çarpı onu atar). **Çocuk ekle**, kişinin birden çok birlikteliği varsa küçük bir seçici açar; **Ebeveyn ekle** ve **Kardeş ekle**, kişinin birden çok köken ailesi varsa bunu açar. **Eş ekle** her zaman yeni bir birliktelik oluşturur.
 - **Düzenle** — tam kişi düzenleyicisini sekme olarak açar: adlar, cinsiyet, kalite işaretli doğum/ölüm tarihleri (*Kesin / Yaklaşık / Önce / Sonra*) ve serbest metin formu (ör. Gregoryen takvime karşılık gelmeyen “23 Nivôse” takvim tarihi), aileler, olaylar, kaynaklar, notlar ve medya.
-- **Sil** — kişiyi ağaçtan ve her aileden kaldırır.
+- **Mevcut bir kişiyi bağlamak, bir aile üyesini çıkarmak veya kişiyi silmek** kart araç çubuğunda değil, kişi düzenleyicisinde yapılır.
+
+Açılır penceresini açmak için bir birliktelik çizgisine tıklayın. Tek eylemi vardır: **Aileyi aç**, bu da aile düzenleyicisi sekmesini açar.
 
 Yeni (boş) bir ağaç tek bir boş kart gösterir: karta tıklayın, adı yazın, onay işaretiyle onaylayın ve ilk kişi tuvalde görünür. Ardından ağacı kartların kendisinden büyütün.
 

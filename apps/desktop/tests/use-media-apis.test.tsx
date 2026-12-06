@@ -29,7 +29,7 @@ describe('useMediaApis', () => {
   it('adds a standalone media URL and refreshes the tree', async () => {
     const addStandaloneMediaUrl = vi.fn(async () => undefined);
     window.doru = { addStandaloneMediaUrl } as unknown as typeof window.doru;
-    const refreshTree = vi.fn(async () => undefined);
+    const refreshTree = vi.fn(async () => true);
 
     const { result } = renderHook(() => useMediaApis('/project.doru', refreshTree));
 

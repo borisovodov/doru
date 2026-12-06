@@ -1,5 +1,5 @@
 ---
-source-hash: ed563b62e8e1
+source-hash: 2e71ef56d6fa
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -13,8 +13,8 @@ der linken Aktivitätsleiste.
 - **Schwenken** durch Ziehen des Hintergrunds, **Zoomen** mit dem Mausrad oder
   Trackpad; die Zoom-Schaltflächen befinden sich in der Ecke der Leinwand.
 - **Neu zentrieren** auf eine Person durch Doppelklick auf ihre Karte. Die Schaltflächen Zurück/Vorwärts im Fenster führen zu vorherigen Tabs und Baumpositionen zurück.
-- **Vorfahren und Nachkommen** werden immer zusammen angezeigt: Eltern und Großeltern über
-  dem Fokus, Kinder darunter.
+- **Vorfahren und Nachkommen** werden immer zusammen angezeigt: vier Generationen von Eltern und Großeltern über dem Fokus, vier Generationen von Kindern darunter.
+- **Geschwister und Ehepartner** jeder direkten Person erscheinen neben ihrer Karte. Ein kleiner Hinweis auf einer Seitenkarte bedeutet, dass dort weitere, nicht aufgeklappte Verwandte vorhanden sind.
 - **Suche**: Geben Sie einen Namen in das Suchfeld der Symbolleiste ein und
   wählen Sie ein Ergebnis, um zu dieser Person zu springen.
 
@@ -29,15 +29,21 @@ Medien anzeigen. Der linke Rand markiert in Vorfahrendiagrammen die väterliche
 
 Wählen Sie eine Karte aus, um die Aktionsleiste einzublenden:
 
-- **Kind / Ehepartner / Elternteil hinzufügen** — neben der Person erscheint eine
-  neue leere Karte; geben Sie den Namen direkt in der Karte ein und bestätigen Sie
-  mit dem Häkchen (das Kreuz verwirft sie).
+- **Kind / Ehepartner / Elternteil / Geschwister hinzufügen** — neben der Person
+  erscheint eine neue leere Karte; geben Sie den Namen direkt in der Karte ein und
+  bestätigen Sie mit dem Häkchen (das Kreuz verwirft sie). **Kind hinzufügen**
+  öffnet eine kleine Auswahl, wenn die Person mehrere Partnerschaften hat;
+  **Elternteil hinzufügen** und **Geschwister hinzufügen** öffnen eine solche,
+  wenn die Person mehrere Herkunftsfamilien hat. **Ehepartner hinzufügen**
+  erstellt immer eine neue Partnerschaft.
 - **Bearbeiten** — öffnet den vollständigen Personen-Editor als Tab: Namen,
   Geschlecht, Geburts-/Sterbedaten mit einer Qualitätsmarkierung (*Genaue /
   Ungefähr / Vor / Nach*) und einer Freitextform (z. B. ein Kalenderdatum
   „23 Nivôse“, das sich nicht in den gregorianischen Kalender übertragen lässt), Familien,
   Ereignisse, Quellen, Notizen und Medien.
-- **Löschen** — entfernt die Person aus dem Stammbaum und allen Familien.
+- **Eine bestehende Person verknüpfen, ein Familienmitglied entfernen oder die Person löschen** erfolgt im Personen-Editor, nicht in der Kartenleiste.
+
+Klicken Sie auf eine Verbindungslinie, um ihr Kontextfenster zu öffnen. Es hat eine Aktion, **Familie öffnen**, die den Tab des Familien-Editors öffnet.
 
 Ein neuer (leerer) Stammbaum zeigt eine leere Karte: Klicken Sie darauf, geben Sie
 den Namen ein, bestätigen Sie mit dem Häkchen, und die erste Person erscheint auf

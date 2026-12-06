@@ -303,7 +303,7 @@ export function Canvas({
       return;
     }
     const target = event.target as Element;
-    if (target.closest('[data-canvas-item], [data-canvas-panel], [data-canvas-overlay]')) {
+    if (target.closest('[data-canvas-item], [data-canvas-panel], [data-canvas-overlay], [data-canvas-edge]')) {
       return;
     }
     panePointer.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
@@ -326,7 +326,7 @@ export function Canvas({
       return;
     }
     const target = event.target as Element;
-    if (target.closest('[data-canvas-item], [data-canvas-panel], [data-canvas-overlay]')) {
+    if (target.closest('[data-canvas-item], [data-canvas-panel], [data-canvas-overlay], [data-canvas-edge]')) {
       return;
     }
     onPaneClick?.();

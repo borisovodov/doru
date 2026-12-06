@@ -32,7 +32,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     activeProjectPathRef.current = projectPath;
   }, [projectPath]);
 
-  const reloadTree = useCallback(async (path: string) => {
+  const reloadTree = useCallback(async (path: string): Promise<boolean> => {
     const request = ++requestRef.current;
     const [
       data,
@@ -58,7 +58,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       window.doru.getTasks(path),
     ]);
     if (path !== activeProjectPathRef.current || request < publishedRef.current) {
-      return;
+      return false;
     }
     publishedRef.current = request;
     setPersons(data.persons);
@@ -72,6 +72,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     setRepositories(allRepositories);
     setAddresses(allAddresses);
     setTasks(allTasks);
+    return true;
   }, []);
 
   useEffect(() => {
@@ -106,11 +107,12 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     });
   }, [projectPath, reloadTree]);
 
-  const refreshTree = useCallback(async () => {
+  const refreshTree = useCallback(async (): Promise<boolean> => {
     const activePath = activeProjectPathRef.current;
     if (activePath) {
-      await reloadTree(activePath);
+      return reloadTree(activePath);
     }
+    return false;
   }, [reloadTree]);
   return {
     persons,

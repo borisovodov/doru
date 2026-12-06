@@ -1,0 +1,34 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--doru-space-3);
+  min-width: 220px;
+  max-width: 320px;
+  padding: var(--doru-space-4);
+  background: var(--doru-bg-raised);
+  border: 1px solid var(--doru-border);
+  border-radius: var(--doru-radius-md);
+  box-shadow: var(--doru-ring);
+}
+
+.title {
+  font-size: var(--doru-font-size-sm);
+  color: var(--doru-fg-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--doru-space-2);
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.familyButton {
+  height: auto;
+  min-height: var(--doru-control-height-sm);
+  padding-block: var(--doru-space-2);
+  text-align: start;
+  white-space: normal;
+}

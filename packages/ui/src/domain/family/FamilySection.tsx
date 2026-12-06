@@ -65,6 +65,9 @@ export function FamilySection({
   const addMember = async (family: FamilyRecord, role: 'parent' | 'child', memberId: string) => {
     const draft = familyToDraft(family);
     if (role === 'parent') {
+      if (draft.partnerLinks.length >= 2) {
+        return;
+      }
       draft.partnerLinks.push(emptyPartnerLinkDraft(memberId));
     } else {
       draft.childLinks.push(emptyChildLinkDraft(memberId));
@@ -191,12 +194,14 @@ function FamilyCard({
             />
           </span>
         ))}
-        <PersonPicker
-          persons={persons}
-          exclude={[...family.partners, ...family.children]}
-          placeholder={nls.t('features.tree.families.addPartner')}
-          onPick={(memberId) => onAddMember('parent', memberId)}
-        />
+        {family.partners.length < 2 ? (
+          <PersonPicker
+            persons={persons}
+            exclude={[...family.partners, ...family.children]}
+            placeholder={nls.t('features.tree.families.addPartner')}
+            onPick={(memberId) => onAddMember('parent', memberId)}
+          />
+        ) : null}
         <PersonPicker
           persons={persons}
           exclude={[...family.partners, ...family.children]}

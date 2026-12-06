@@ -1,21 +1,53 @@
-import { useCallback } from 'react';
-import type { PersonRecord } from '@doru/core';
+import { useCallback, useRef } from 'react';
+import type { PersonRecord, RelativeIntent } from '@doru/core';
 import type { RefreshTree } from './types';
 
 export function usePeopleActions(projectPath: string | null | undefined, refreshTree: RefreshTree) {
+  // Counts relative writes in commit order. A reload can outlive a later
+  // write, so the promise resolution order cannot tell which save is newest.
+  const writeSequenceRef = useRef(0);
   /**
-   * Creates a person and links them to `anchorId`: as a child, as a spouse
-   * (reusing the anchor's family or creating one), or as a parent (a new
-   * family with the anchor as the child). A single compound op — one undo
-   * removes the person and the link.
+   * Creates a person and links them using the selected family target. The
+   * canvas picks the union or parent family before opening the draft; one
+   * undo removes the person and the link.
    */
   const addRelative = useCallback(
-    async (relation: 'child' | 'spouse' | 'parent', anchorId: string, person: PersonRecord) => {
+    async (
+      intent: RelativeIntent,
+      person: PersonRecord,
+    ): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }> => {
       if (!projectPath) {
-        return;
+        return { refreshFailed: false, isLatestWrite: true };
       }
-      await window.doru.addRelative(projectPath, relation, anchorId, person);
-      await refreshTree();
+      await window.doru.addRelative(projectPath, intent, person);
+      // The write already committed; a failed or discarded snapshot reload must
+      // not make the draft look like a failed save (a retry would duplicate the
+      // person). Retry the reload once so the new relative can still appear,
+      // without ever repeating the mutation itself. A double failure is
+      // reported to the canvas so it can offer the reload again.
+      //
+      // Capture the commit position now: the reload may still be pending when
+      // a newer write commits, and only the newest write may publish the
+      // stale-view notice or the reveal.
+      writeSequenceRef.current += 1;
+      const writeSequence = writeSequenceRef.current;
+      let published = false;
+      try {
+        published = await refreshTree();
+      } catch {
+        // Retry below.
+      }
+      if (!published) {
+        try {
+          published = await refreshTree();
+        } catch {
+          // Report the stale view below.
+        }
+      }
+      return {
+        refreshFailed: !published,
+        isLatestWrite: writeSequence === writeSequenceRef.current,
+      };
     },
     [projectPath, refreshTree],
   );

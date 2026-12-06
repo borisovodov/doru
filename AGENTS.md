@@ -70,7 +70,8 @@ non-goals: [docs/decisions.md](docs/decisions.md).
 - Strict package boundaries: `packages/core` must not import `platform`,
   `workbench`, or anything UI-related. UI and agents access the domain model
   only through services. `@doru/canvas` is domain-free: React + d3 only, no
-  `@doru/*` imports.
+  `@doru/*` imports. `@doru/tree-layout` is domain-free and dependency-free:
+  pure TypeScript, no React/DOM/Node or `@doru/*` imports.
 - SQLite is only touched by the Electron main process; renderer and agents go
   through IPC/MCP tools.
 - Every tree mutation goes through ops (command pattern with inverse) so that
@@ -154,8 +155,9 @@ non-goals: [docs/decisions.md](docs/decisions.md).
   finalizes it.
 - **The tree canvas is `@doru/canvas`, not a general node-graph framework.**
   The package owns viewport pan/zoom, the world transform and screen-space
-  overlays; the tree feature maps `PedigreeLayout` to positioned cards and
-  edge paths. Positions are never stored and never measured: cards have fixed
+  overlays. `@doru/core/layout` builds the domain occurrence view; the
+  domain-free `@doru/tree-layout` package computes positions and edge
+  geometry. Positions are never stored and never measured: cards have fixed
   sizes, layout is the only source of coordinates, and there is no free-form
   card dragging or multi-select. Dragging the canvas pans it; cards
   themselves are not draggable.
