@@ -12,8 +12,6 @@ export interface PersonCardEditorProps {
   autoFocus?: boolean;
   /** Accessible name for the draft form (Add child, Add sibling, …). */
   label?: string | undefined;
-  /** The last save failed; keep the form open. */
-  error?: string | undefined;
   /** The save is running; block a duplicate submit. */
   saving?: boolean | undefined;
 }
@@ -24,7 +22,6 @@ export function PersonCardEditor({
   onCancel,
   autoFocus = false,
   label,
-  error,
   saving = false,
 }: PersonCardEditorProps) {
   const [given, setGiven] = useState('');
@@ -86,7 +83,6 @@ export function PersonCardEditor({
           onClick={onCancel}
         />
       </div>
-      {error !== undefined ? <span className={styles['error']}>{error}</span> : null}
     </form>
   );
 }

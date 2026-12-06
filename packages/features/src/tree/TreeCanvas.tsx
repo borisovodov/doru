@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildFamilyView, suggestFocusPerson } from '@doru/core/layout';
 import { DEFAULT_TREE_LAYOUT_OPTIONS, layoutFamilyTree, type TreeLayoutResult } from '@doru/tree-layout';
 import type { FamilyTarget, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/core';
@@ -15,7 +15,7 @@ import {
   useCanvas,
   type Rect,
 } from '@doru/canvas';
-import { Button, IconButton } from '@doru/ui';
+import { Button, IconButton, InlineError } from '@doru/ui';
 import { nls } from '../nls';
 import { CardToolbar } from './CardToolbar';
 import { FamilyTargetPicker } from './FamilyTargetPicker';
@@ -92,6 +92,12 @@ function TreeCanvasInner({
   const [selectedUnionKey, setSelectedUnionKey] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [pendingRevealPersonId, setPendingRevealPersonId] = useState<string | null>(null);
+  // The selection a save started from. An async save must not steal a selection
+  // the user made while it was in flight.
+  const selectionRef = useRef({ selectedKey, selectedUnionKey, pendingAction });
+  useLayoutEffect(() => {
+    selectionRef.current = { selectedKey, selectedUnionKey, pendingAction };
+  }, [selectedKey, selectedUnionKey, pendingAction]);
   const [countResult, setCountResult] = useState<{
     layout: TreeLayoutResult;
     counts: Record<string, PersonCounts>;
@@ -137,6 +143,7 @@ function TreeCanvasInner({
   }, [drafts, isEmpty]);
 
   const cardKeySet = useMemo(() => new Set(view?.cards.map((entry) => entry.card.key) ?? []), [view]);
+  const failedDraft = drafts.find((draft) => draft.error !== undefined);
   const revealCard =
     pendingRevealPersonId === null ? undefined : view?.cards.find((entry) => entry.person.id === pendingRevealPersonId);
   const effectiveSelectedKey =
@@ -145,6 +152,14 @@ function TreeCanvasInner({
     selectedUnionKey !== null && (layout?.unions.some((union) => union.key === selectedUnionKey) ?? false)
       ? selectedUnionKey
       : null;
+
+  // A visible reveal becomes the real selection exactly once. Adjusting state
+  // during render (with the pending value as the guard) avoids a second paint
+  // where the card is visible but not selected.
+  if (pendingRevealPersonId !== null && revealCard !== undefined) {
+    setSelectedKey(revealCard.card.key);
+    setPendingRevealPersonId(null);
+  }
 
   useEffect(() => {
     if (!layout) {
@@ -164,7 +179,7 @@ function TreeCanvasInner({
 
   // If the new person is outside the current view (for example a parent of a
   // descendant with a full parent set), refocus the canvas. Visible results
-  // are selected directly via revealCard above, without an extra render.
+  // are committed above; this path only handles the initial reveal.
   useEffect(() => {
     if (pendingRevealPersonId === null || view === null) {
       return;
@@ -274,6 +289,7 @@ function TreeCanvasInner({
       if (draft.saving) {
         return;
       }
+      const savedFrom = selectionRef.current;
       setDrafts((current) => current.map((entry) => (entry.id === draft.id ? { ...entry, saving: true } : entry)));
       try {
         if (draft.relation === 'new') {
@@ -300,7 +316,18 @@ function TreeCanvasInner({
         return;
       }
       setDrafts((current) => current.filter((entry) => entry.id !== draft.id));
-      setPendingRevealPersonId(person.id);
+      const currentSelection = selectionRef.current;
+      // A picker or union toolbar that was already open must keep its anchor:
+      // revealing the new card would move it and could show two toolbars.
+      if (
+        savedFrom.selectedUnionKey === null &&
+        savedFrom.pendingAction === null &&
+        currentSelection.selectedKey === savedFrom.selectedKey &&
+        currentSelection.selectedUnionKey === savedFrom.selectedUnionKey &&
+        currentSelection.pendingAction === savedFrom.pendingAction
+      ) {
+        setPendingRevealPersonId(person.id);
+      }
     },
     [addPerson, addRelative],
   );
@@ -556,6 +583,21 @@ function TreeCanvasInner({
         <CanvasPanel position="bottom-left">
           <ZoomControls fitBounds={fitBounds} />
         </CanvasPanel>
+        {failedDraft?.error !== undefined ? (
+          <CanvasPanel position="bottom-right">
+            <div
+              className="union-toolbar"
+              style={{
+                maxWidth: 'min(360px, 80vw)',
+                margin: 'var(--doru-space-5)',
+                overflowWrap: 'anywhere',
+                whiteSpace: 'pre-wrap',
+              }}
+            >
+              <InlineError>{`${nls.t('features.tree.autosaveFailed')} ${failedDraft.error}`}</InlineError>
+            </div>
+          </CanvasPanel>
+        ) : null}
         {selectedCard && selectedRect && pendingAction === null && (
           <CanvasOverlay anchor={selectedRect} position="top" offset={8}>
             <CardToolbar personId={selectedCard.person.id} onAction={handleAction} />
@@ -661,14 +703,7 @@ function DraftPersonCard({
         label={label}
         editingContent={
           draft.editing ? (
-            <PersonCardEditor
-              autoFocus
-              label={label}
-              error={draft.error}
-              saving={draft.saving}
-              onSave={onSave}
-              onCancel={onCancel}
-            />
+            <PersonCardEditor autoFocus label={label} saving={draft.saving} onSave={onSave} onCancel={onCancel} />
           ) : undefined
         }
         tabIndex={draft.editing ? undefined : 0}

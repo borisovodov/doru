@@ -1,5 +1,5 @@
 ---
-source-hash: c4e889ef65dc
+source-hash: b5943e84b67a
 ---
 
 # Lavorare con l'albero
@@ -13,8 +13,7 @@ delle attività a sinistra.
 - **Panoramica** trascinando lo sfondo, **zoom** con la rotellina del mouse o
   il trackpad; i pulsanti dello zoom si trovano nell'angolo della tela.
 - **Ricentra** una persona con un doppio clic sulla sua scheda. I pulsanti Indietro/Avanti della finestra riportano alle schede e alle posizioni precedenti dell'albero.
-- **Antenati e discendenti** sono sempre mostrati insieme: genitori e nonni sopra il focus,
-  figli sotto.
+- **Antenati e discendenti** sono sempre mostrati insieme: quattro generazioni di genitori e nonni sopra il focus, quattro generazioni di figli sotto.
 - **Fratelli, sorelle e coniugi** di ogni persona diretta compaiono accanto alla sua scheda. Un piccolo indizio su una scheda laterale indica che ci sono altri parenti non espansi.
 - **Ricerca**: digita un nome nella casella di ricerca della barra degli
   strumenti e scegli un risultato per passare a quella persona.
@@ -30,15 +29,20 @@ diagrammi degli antenati; la cornice colorata segna la persona in focus.
 
 Seleziona una scheda per mostrare la barra degli strumenti delle azioni:
 
-- **Aggiungi figlio / coniuge / genitore** — una nuova scheda vuota appare
-  accanto alla persona; digita il nome direttamente nella scheda e confermalo
-  con il segno di spunta (la croce la scarta).
+- **Aggiungi figlio / coniuge / genitore / fratello o sorella** — una nuova scheda
+  vuota appare accanto alla persona; digita il nome direttamente nella scheda e
+  confermalo con il segno di spunta (la croce la scarta). **Aggiungi figlio**,
+  **Aggiungi genitore** e **Aggiungi fratello/sorella** aprono un piccolo selettore
+  quando la persona ha più unioni o famiglie di origine; **Aggiungi coniuge** crea
+  sempre una nuova unione.
 - **Modifica** — apre l'editor completo della persona come scheda: nomi,
   sesso, date di nascita/morte con un indicatore di qualità (*Esatta / Circa /
   Prima / Dopo*) e un campo di testo libero per la data (ad es. una data del
   calendario «23 Nivôse» che non corrisponde al gregoriano), famiglie, eventi,
   fonti, note e media.
 - **Collegare una persona esistente, rimuovere un membro della famiglia o eliminare la persona** si fa nell’editor della persona, non nella barra della scheda.
+
+Fai clic su una linea di unione per aprire la sua finestra a comparsa. Ha un'unica azione, **Apri famiglia**, che apre la scheda dell'editor della famiglia.
 
 Un albero nuovo (vuoto) mostra una scheda vuota: fai clic, digita il nome,
 conferma con il segno di spunta e la prima persona appare sulla tela.

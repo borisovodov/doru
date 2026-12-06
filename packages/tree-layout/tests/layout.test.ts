@@ -71,6 +71,43 @@ function expectNoCardOverlaps(layout: TreeLayoutResult): void {
   }
 }
 
+function spouseFamilyLayout(rightChildren: number, leftChildren: number): TreeLayoutResult {
+  const nodes: TreeLayoutNode[] = [
+    node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, partnerUnionKeys: ['F1', 'F2'] }),
+    node({ key: 'w1', personId: 'W1', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+    node({ key: 'w2', personId: 'W2', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+  ];
+  const rightKeys: string[] = [];
+  const leftKeys: string[] = [];
+  for (let index = 0; index < rightChildren; index += 1) {
+    const key = `r${index}`;
+    rightKeys.push(key);
+    nodes.push(node({ key, personId: key, role: 'descendant', generation: 1, parentUnionKeys: ['F1'] }));
+  }
+  for (let index = 0; index < leftChildren; index += 1) {
+    const key = `l${index}`;
+    leftKeys.push(key);
+    nodes.push(node({ key, personId: key, role: 'descendant', generation: 1, parentUnionKeys: ['F2'] }));
+  }
+  const unions = [
+    union({ key: 'F1', familyId: 'F1', kind: 'descendant', partnerKeys: ['focus', 'w1'], childKeys: rightKeys }),
+    union({ key: 'F2', familyId: 'F2', kind: 'descendant', partnerKeys: ['focus', 'w2'], childKeys: leftKeys }),
+  ];
+  return layoutFamilyTree(nodes, unions, 'focus');
+}
+
+function expectChildBusesDisjoint(layout: TreeLayoutResult): void {
+  const rightBus = layout.unions.find((entry) => entry.key === 'F1')?.childBus;
+  const leftBus = layout.unions.find((entry) => entry.key === 'F2')?.childBus;
+  expect(rightBus).toBeDefined();
+  expect(leftBus).toBeDefined();
+  if (rightBus && leftBus) {
+    const sameRow = rightBus.busY === leftBus.busY;
+    const intervalsOverlap = rightBus.left < leftBus.right && leftBus.left < rightBus.right;
+    expect(sameRow && intervalsOverlap).toBe(false);
+  }
+}
+
 function horizontalSegmentHitsRect(
   from: { x: number; y: number },
   to: { x: number; y: number },
@@ -197,6 +234,23 @@ describe('layoutFamilyTree', () => {
     const layout = layoutFamilyTree(nodes, unions, 'focus');
     expect(layout.unions[0]?.partnerLine).toBeUndefined();
     expect(layout.unions[0]?.childBus?.drops).toEqual([expect.objectContaining({ childKey: 'focus' })]);
+  });
+
+  it('includes union anchors and child buses in the vertical bounds', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({ key: 'focus', personId: 'C', role: 'focus', generation: 0, parentUnionKeys: ['F1'] }),
+    ];
+    const unions = [union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: [], childKeys: ['focus'] })];
+    const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const placed = layout.unions.find((entry) => entry.key === 'F1');
+
+    expect(placed?.childBus).toBeDefined();
+    if (placed?.childBus) {
+      expect(layout.minY).toBeLessThanOrEqual(placed.anchor.y);
+      expect(layout.minY).toBeLessThanOrEqual(placed.childBus.busY);
+      expect(layout.minY + layout.height).toBeGreaterThanOrEqual(placed.anchor.y);
+      expect(layout.minY + layout.height).toBeGreaterThanOrEqual(placed.childBus.busY);
+    }
   });
 
   it('does not recurse into side cards', () => {
@@ -364,6 +418,20 @@ describe('layoutFamilyTree', () => {
       expect(sameRow && busOverlaps).toBe(false);
       expect(firstBus.left).toBeGreaterThan(secondBus.right);
     }
+  });
+
+  it('separates child buses when the right union has more children', () => {
+    const layout = spouseFamilyLayout(3, 1);
+
+    expectChildBusesDisjoint(layout);
+    expectNoCardOverlaps(layout);
+  });
+
+  it('separates child buses when the left union has more children', () => {
+    const layout = spouseFamilyLayout(1, 3);
+
+    expectChildBusesDisjoint(layout);
+    expectNoCardOverlaps(layout);
   });
 
   it('keeps one child card when two unions of the focus share a child', () => {

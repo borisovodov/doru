@@ -1,5 +1,5 @@
 ---
-source-hash: c4e889ef65dc
+source-hash: b5943e84b67a
 ---
 
 # Práce se stromem
@@ -12,8 +12,7 @@ seznam osob žije v pohledu **Osoby** na levém panelu aktivit.
 - **Posouvejte** tažením pozadí, **přibližujte** kolečkem myši nebo
   trackpadem; tlačítka přiblížení jsou v rohu plátna.
 - **Znovu zaostřete** na osobu dvojklikem na její kartu. Tlačítka Zpět/Vpřed v okně vás vrátí na předchozí karty a pozice ve stromu.
-- **Předci a potomci** se vždy zobrazují společně: rodiče a prarodiče nad fokusem, děti pod
-  ním.
+- **Předci a potomci** se vždy zobrazují společně: čtyři generace rodičů a prarodičů nad fokusem, čtyři generace dětí pod ním.
 - **Sourozenci a manželé/manželky** každé přímé osoby se zobrazují vedle její karty. Malý náznak na boční kartě znamená, že existují další nerozbalení příbuzní.
 - **Hledání**: napište jméno do vyhledávacího pole na panelu nástrojů a
   vyberte výsledek, abyste na danou osobu přeskočili.
@@ -29,14 +28,18 @@ rámeček označuje osobu ve fokusu.
 
 Vyberte kartu a zobrazí se panel nástrojů akcí:
 
-- **Přidat dítě / partnera / rodiče** — vedle osoby se objeví nová prázdná
-  karta; napište jméno přímo do karty a potvrďte je zaškrtnutím (křížek ji
-  zahodí).
+- **Přidat dítě / manžela/manželku / rodiče / sourozence** — vedle osoby se objeví nová
+  prázdná karta; napište jméno přímo do karty a potvrďte je zaškrtnutím (křížek
+  ji zahodí). **Přidat dítě**, **Přidat rodiče** a **Přidat sourozence** otevřou
+  malý výběr, když má osoba několik svazků nebo rodin, v nichž je dítětem;
+  **Přidat manžela/manželku** vždy vytvoří nový svazek.
 - **Upravit** — otevře úplný editor osoby jako kartu: jména, pohlaví, data
   narození/úmrtí s ukazatelem kvality (*Přesně / Přibližně / Před / Po*) a pole
   volného textu pro datum (např. kalendářní datum „23 Nivôse“, které
   neodpovídá gregoriánskému), rodiny, události, prameny, poznámky a média.
 - **Propojit existující osobu, odebrat člena rodiny nebo osobu smazat** lze v editoru osoby, ne v liště karty.
+
+Kliknutím na linii svazku otevřete její vyskakovací okno. Má jednu akci, **Otevřít rodinu**, která otevře kartu editoru rodiny.
 
 Nový (prázdný) strom zobrazuje jednu prázdnou kartu: klikněte na ni, napište
 jméno, potvrďte zaškrtnutím a na plátně se objeví první osoba. Poté nechte

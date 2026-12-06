@@ -16,7 +16,13 @@ export function usePeopleActions(projectPath: string | null | undefined, refresh
       await window.doru.addRelative(projectPath, intent, person);
       // The write already committed; a failed snapshot reload must not make
       // the draft look like a failed save (a retry would duplicate the person).
-      await refreshTree().catch(() => undefined);
+      // Retry the reload once so the new relative can still appear, without
+      // ever repeating the mutation itself.
+      try {
+        await refreshTree();
+      } catch {
+        await refreshTree().catch(() => undefined);
+      }
     },
     [projectPath, refreshTree],
   );

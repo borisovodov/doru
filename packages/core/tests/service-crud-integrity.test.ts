@@ -1431,6 +1431,35 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('preserves a concurrent partner when the draft replaces another partner', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1'));
+      service.addPerson(person('P2'));
+      service.addPerson(person('P3'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
+      const before = repo.getFamily('F1')!;
+      const current = repo.getFamily('F1')!;
+      repo.updateFamily({
+        ...current,
+        partners: ['P1', 'P2'],
+        partnerLinks: [...(current.partnerLinks ?? []), { id: 'FP2', personId: 'P2' }],
+      });
+      service.updateFamily(before, { ...before, partners: ['P3'] });
+
+      const saved = repo.getFamily('F1')!;
+      expect(saved.partners).toHaveLength(2);
+      // The draft's new link is emitted before the preserved concurrent one;
+      // compare membership rather than display order.
+      expect([...saved.partners].sort()).toEqual(['P2', 'P3']);
+      expect(saved.partnerLinks?.map((link) => link.personId).sort()).toEqual(['P2', 'P3']);
+      expect(saved.partners).not.toContain('P1');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps concurrent additional-place removals when the draft did not edit the list', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

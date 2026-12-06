@@ -5,6 +5,7 @@ import { factOf } from '@doru/core/model';
 import { cx } from '../../lib/cx';
 import { Avatar } from '../../atoms/display/Avatar';
 import { Badge } from '../../atoms/display/Badge';
+import { Tooltip } from '../../atoms/tooltip/Tooltip';
 import { nls } from '../../nls';
 import { displayName, initials, years } from '../format/format';
 import type { PersonCounts } from './types';
@@ -106,13 +107,11 @@ export function PersonCardView({
       </div>
       <div className={styles['badges']}>
         {hint ? (
-          <span
-            className={styles['hint']}
-            title={nls.t('tree.canvas.hiddenRelatives')}
-            aria-label={nls.t('tree.canvas.hiddenRelatives')}
-          >
-            ···
-          </span>
+          <Tooltip label={nls.t('tree.canvas.hiddenRelatives')}>
+            <span role="img" className={styles['hint']} aria-label={nls.t('tree.canvas.hiddenRelatives')}>
+              ···
+            </span>
+          </Tooltip>
         ) : null}
         {BADGES.map(({ icon: Icon, count, title }) =>
           counts[count] > 0 ? (

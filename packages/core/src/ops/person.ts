@@ -213,6 +213,22 @@ export function addRelativeOp(
         ctx.repo.insertFamily(created);
       }
     },
+    redoSafe(ctx) {
+      // The inverse removed the person again; a person with this id means
+      // another writer reused it and the redo would overwrite their record.
+      if (ctx.repo.getPerson(person.id) !== undefined) {
+        return false;
+      }
+      // Replaying the captured family snapshots would drop links another
+      // writer added after the undo.
+      for (const link of familyLinks) {
+        const current = ctx.repo.getFamily(link.before.id);
+        if (current === undefined || !sameRecord(current, link.before)) {
+          return false;
+        }
+      }
+      return created === undefined || ctx.repo.getFamily(created.id) === undefined;
+    },
     inverse(ctx) {
       if (created) {
         ctx.repo.deleteFamily(created.id);

@@ -1,5 +1,5 @@
 ---
-source-hash: c4e889ef65dc
+source-hash: b5943e84b67a
 ---
 
 # Travailler avec l'arbre
@@ -13,8 +13,7 @@ la barre d'activité de gauche.
 - **Panoramique** en faisant glisser l'arrière-plan, **zoom** avec la molette ou
   le trackpad ; les boutons de zoom se trouvent dans le coin du canevas.
 - **Recentrer** sur une personne en double-cliquant sur sa carte. Les boutons Précédent/Suivant de la fenêtre ramènent aux onglets et positions précédents de l’arbre.
-- **Ancêtres et descendants** sont toujours affichés ensemble : parents et grands-parents
-  au-dessus du focus, enfants en dessous.
+- **Ancêtres et descendants** sont toujours affichés ensemble : quatre générations de parents et grands-parents au-dessus du focus, quatre générations d'enfants en dessous.
 - **Frères et sœurs et conjoints** de chaque personne directe apparaissent à côté de sa carte. Un petit indice sur une carte latérale signale d’autres parents non développés.
 - **Recherche** : saisissez un nom dans le champ de recherche de la barre d'outils
   et choisissez un résultat pour sauter à cette personne.
@@ -31,15 +30,20 @@ centre.
 
 Sélectionnez une carte pour révéler la barre d'actions :
 
-- **Ajouter un enfant / conjoint / parent** — une nouvelle carte vide apparaît à
-  côté de la personne ; saisissez le nom directement dans la carte et confirmez-le
-  avec la coche (la croix l'annule).
+- **Ajouter un enfant / conjoint / parent / frère ou sœur** — une nouvelle carte
+  vide apparaît à côté de la personne ; saisissez le nom directement dans la carte
+  et confirmez-le avec la coche (la croix l'annule). **Ajouter un enfant**,
+  **Ajouter un parent** et **Ajouter un frère ou une sœur** ouvrent un petit
+  sélecteur lorsque la personne a plusieurs unions ou familles d'origine ;
+  **Ajouter un conjoint** crée toujours une nouvelle union.
 - **Modifier** — ouvre l'éditeur complet de la personne en onglet : noms, sexe,
   dates de naissance/décès avec un marqueur de qualité (*Exacte / Environ / Avant
   / Après*) et un champ de texte libre (par exemple une date calendaire « 23 Nivôse » qui
   ne correspond pas au calendrier grégorien), familles, événements, sources,
   notes et médias.
 - **Lier une personne existante, retirer un membre de la famille ou supprimer la personne** se fait dans l’éditeur de personne, pas dans la barre de la carte.
+
+Cliquez sur une ligne d'union pour ouvrir sa fenêtre contextuelle. Elle propose une seule action, **Ouvrir la famille**, qui ouvre l'onglet de l'éditeur de famille.
 
 Un nouvel arbre (vide) affiche une carte vide : cliquez dessus, saisissez le nom,
 confirmez avec la coche, et la première personne apparaît sur le canevas. Ensuite,

@@ -70,6 +70,28 @@ describe('TreeService', () => {
     }
   });
 
+  it('rejects a new parent family whose target child is not the anchor', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('K1'));
+      service.addPerson(person('K2'));
+
+      expect(() =>
+        service.addRelative('parent', 'K1', person('P1'), { kind: 'new-parent-family', childId: 'K2' }),
+      ).toThrow(/does not match the anchor/);
+      expect(service.getPerson('P1')).toBeUndefined();
+      expect(service.listFamilies()).toEqual([]);
+
+      service.addRelative('parent', 'K1', person('P1'));
+      const families = service.listFamilies();
+      expect(families).toHaveLength(1);
+      expect(families[0]?.partners).toEqual(['P1']);
+      expect(families[0]?.children).toEqual(['K1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('adds a spouse as a new union instead of a third partner', () => {
     const { fixture, service } = makeService();
     try {
@@ -81,7 +103,8 @@ describe('TreeService', () => {
       const families = service.listFamilies();
       expect(families).toHaveLength(2);
       expect(fixture.repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
-      expect(families.some((family) => family.partners.includes('P3') && family.id !== 'F1')).toBe(true);
+      const union = families.find((family) => family.id !== 'F1');
+      expect(union?.partners).toEqual(['P1', 'P3']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -103,6 +126,24 @@ describe('TreeService', () => {
     }
   });
 
+  it('prefers the single-parent family over a parentless one for a new parent', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('K1'));
+      service.addPerson(person('P1', 'M'));
+      service.addFamily({ id: 'F0', partners: [], children: ['K1'] });
+      service.addFamily({ id: 'F1', partners: ['P1'], children: ['K1'] });
+
+      service.addRelative('parent', 'K1', person('P2', 'F'));
+      expect(service.listFamilies()).toHaveLength(2);
+      expect(fixture.repo.getFamily('F0')?.partners).toEqual([]);
+      expect(fixture.repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
+      expect(fixture.repo.getFamily('F1')?.children).toEqual(['K1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('adds a sibling to the parent family', () => {
     const { fixture, service } = makeService();
     try {
@@ -114,6 +155,52 @@ describe('TreeService', () => {
       service.addRelative('sibling', 'K1', person('S1'));
       expect(service.listFamilies()).toHaveLength(1);
       expect(fixture.repo.getFamily('F1')?.children).toEqual(['K1', 'S1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('redoes an added relative when the family did not change', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('C'));
+      service.addFamily({ id: 'F1', partners: [], children: ['C'] });
+      service.addRelative('sibling', 'C', person('S'));
+      service.undo();
+
+      const redone = service.redo();
+      expect(redone.redoBlocked).toBeUndefined();
+      expect(fixture.repo.getPerson('S')).toBeDefined();
+      expect(fixture.repo.getFamily('F1')?.children).toEqual(['C', 'S']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('refuses to redo an added relative after another writer extended the family', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('C'));
+      service.addPerson(person('T'));
+      service.addFamily({ id: 'F1', partners: [], children: ['C'] });
+      service.addRelative('sibling', 'C', person('S'));
+      service.undo();
+
+      const family = repo.getFamily('F1')!;
+      repo.updateFamily({
+        ...family,
+        children: [...family.children, 'T'],
+        childLinks: [...(family.childLinks ?? []), { id: 'FC-T', childId: 'T' }],
+      });
+
+      const refused = service.redo();
+      expect(refused.redoBlocked).toBe(true);
+      expect(refused.canRedo).toBe(false);
+      expect(repo.getPerson('S')).toBeUndefined();
+      const current = repo.getFamily('F1')!;
+      expect(current.children).toEqual(['C', 'T']);
+      expect(current.childLinks?.map((link) => link.childId)).toEqual(['C', 'T']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -159,6 +246,39 @@ describe('TreeService', () => {
         FamilyPartnerLimitError,
       );
       expect(service.listFamilies()).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('allows metadata edits and partner removal on a legacy over-limit family', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      for (const id of ['P1', 'P2', 'P3', 'P4']) {
+        service.addPerson(person(id));
+      }
+      repo.insertFamily({ id: 'F1', partners: ['P1', 'P2', 'P3'], children: [] });
+
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, { ...before, preferred: true });
+      expect(repo.getFamily('F1')?.preferred).toBe(true);
+      expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2', 'P3']);
+
+      const overLimit = repo.getFamily('F1')!;
+      expect(() => service.updateFamily(overLimit, { ...overLimit, partners: ['P1', 'P2', 'P3', 'P4'] })).toThrow(
+        FamilyPartnerLimitError,
+      );
+
+      const current = repo.getFamily('F1')!;
+      service.updateFamily(current, { ...current, partners: ['P1', 'P2'] });
+      expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
+
+      const reduced = repo.getFamily('F1')!;
+      expect(() => service.updateFamily(reduced, { ...reduced, partners: ['P1', 'P2', 'P4'] })).toThrow(
+        FamilyPartnerLimitError,
+      );
+      expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
     } finally {
       cleanupRepo(fixture);
     }

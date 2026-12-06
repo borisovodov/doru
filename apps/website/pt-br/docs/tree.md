@@ -1,5 +1,5 @@
 ---
-source-hash: c4e889ef65dc
+source-hash: b5943e84b67a
 ---
 
 # Trabalhando com a árvore
@@ -12,8 +12,7 @@ lista de pessoas fica na visão **Pessoas** da barra de atividades à esquerda.
 - **Desloque** arrastando o fundo, **aplique zoom** com a roda do mouse ou o
   trackpad; os botões de zoom ficam no canto da tela.
 - **Recentralize** uma pessoa com um clique duplo no cartão dela. Os botões Voltar/Avançar da janela retornam às abas e posições anteriores da árvore.
-- **Ancestrais e descendentes** são sempre exibidos juntos: pais e avós acima do foco,
-  filhos abaixo.
+- **Ancestrais e descendentes** são sempre exibidos juntos: quatro gerações de pais e avós acima do foco, quatro gerações de filhos abaixo.
 - **Irmãos e cônjuges** de cada pessoa direta aparecem ao lado do cartão dela. Uma pequena dica em um cartão lateral indica que há mais parentes não expandidos.
 - **Pesquisa**: digite um nome na caixa de pesquisa da barra de ferramentas e
   escolha um resultado para ir até essa pessoa.
@@ -29,15 +28,20 @@ gráficos de antepassados; a moldura de destaque marca a pessoa em foco.
 
 Selecione um cartão para revelar a barra de ferramentas de ações:
 
-- **Adicionar filho / cônjuge / pai** — um novo cartão vazio aparece ao lado da
-  pessoa; digite o nome diretamente no cartão e confirme com a marca de
-  seleção (o X descarta o cartão).
+- **Adicionar filho / cônjuge / pai/mãe / irmão/irmã** — um novo cartão vazio
+  aparece ao lado da pessoa; digite o nome diretamente no cartão e confirme com a
+  marca de seleção (o X descarta o cartão). **Adicionar filho**,
+  **Adicionar pai/mãe** e **Adicionar irmão/irmã** abrem um pequeno seletor quando
+  a pessoa tem várias uniões ou famílias de origem; **Adicionar cônjuge** sempre
+  cria uma nova união.
 - **Editar** — abre o editor completo da pessoa como uma aba: nomes, sexo,
   datas de nascimento/morte com um marcador de qualidade (*Exata / Aproximada
   / Antes / Depois*) e um campo de texto livre para a data (por exemplo, uma
   data do calendário “23 Nivôse” que não corresponde ao gregoriano), famílias,
   eventos, fontes, notas e mídia.
 - **Vincular uma pessoa existente, remover um membro da família ou excluir a pessoa** é feito no editor de pessoa, não na barra do cartão.
+
+Clique em uma linha de união para abrir sua janela pop-up. Ela tem uma única ação, **Abrir família**, que abre a aba do editor de família.
 
 Uma árvore nova (vazia) mostra um cartão vazio: clique nele, digite o nome,
 confirme com a marca de seleção e a primeira pessoa aparece na tela. Depois

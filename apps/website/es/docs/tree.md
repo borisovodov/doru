@@ -1,5 +1,5 @@
 ---
-source-hash: c4e889ef65dc
+source-hash: b5943e84b67a
 ---
 
 # Trabajar con el árbol
@@ -13,8 +13,7 @@ actividad izquierda.
 - **Desplazamiento** arrastrando el fondo, **zoom** con la rueda del ratón o el
   trackpad; los botones de zoom están en la esquina del lienzo.
 - **Recentrar** en una persona haciendo doble clic en su tarjeta. Los botones Atrás/Adelante de la ventana vuelven a pestañas y posiciones anteriores del árbol.
-- **Antepasados y descendientes** se muestran siempre juntos: padres y abuelos encima del
-  foco, hijos debajo.
+- **Antepasados y descendientes** se muestran siempre juntos: cuatro generaciones de padres y abuelos encima del foco, cuatro generaciones de hijos debajo.
 - **Hermanos y cónyuges** de cada persona directa aparecen junto a su tarjeta. Una pequeña pista en una tarjeta lateral indica que hay más familiares sin expandir.
 - **Buscar**: escribe un nombre en el cuadro de búsqueda de la barra de
   herramientas y elige un resultado para saltar a esa persona.
@@ -31,15 +30,20 @@ central.
 
 Selecciona una tarjeta para mostrar la barra de acciones:
 
-- **Añadir hijo / cónyuge / progenitor** — aparece una nueva tarjeta vacía junto a
-  la persona; escribe el nombre directamente en la tarjeta y confírmalo con la
-  marca de verificación (la cruz la descarta).
+- **Añadir hijo / cónyuge / progenitor / hermano/a** — aparece una nueva tarjeta
+  vacía junto a la persona; escribe el nombre directamente en la tarjeta y
+  confírmalo con la marca de verificación (la cruz la descarta). **Añadir hijo**,
+  **Añadir progenitor** y **Añadir hermano/a** abren un pequeño selector cuando la
+  persona tiene varias uniones o familias de origen; **Añadir cónyuge** siempre
+  crea una unión nueva.
 - **Editar** — abre el editor completo de la persona como pestaña: nombres, sexo,
   fechas de nacimiento/fallecimiento con un marcador de calidad (*Exacta /
   Aproximada / Antes / Después*) y un campo de texto libre (por ejemplo, una
   fecha de calendario «23 Nivôse» que no se corresponde con el gregoriano),
   familias, eventos, fuentes, notas y multimedia.
 - **Vincular una persona existente, quitar a un miembro de la familia o eliminar a la persona** se hace en el editor de persona, no en la barra de la tarjeta.
+
+Haz clic en una línea de unión para abrir su ventana emergente. Tiene una sola acción, **Abrir familia**, que abre la pestaña del editor de familias.
 
 Un árbol nuevo (vacío) muestra una tarjeta vacía: haz clic en ella, escribe el
 nombre, confirma con la marca de verificación y la primera persona aparece en el

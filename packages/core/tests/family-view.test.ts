@@ -55,6 +55,23 @@ describe('buildFamilyView', () => {
     expect(view?.unions.filter((entry) => entry.kind === 'ancestor')).toHaveLength(2);
   });
 
+  it('keeps one sibling card shared by several parent families', () => {
+    const persons = [person('C'), person('A'), person('B'), person('D'), person('E'), person('S')];
+    const families = [family('F1', ['A', 'B'], ['C', 'S']), family('F2', ['D', 'E'], ['C', 'S'])];
+    const view = buildFamilyView('C', persons, families);
+
+    const siblings = view?.persons.filter((node) => node.personId === 'S');
+    expect(siblings).toHaveLength(1);
+    const sibling = siblings?.[0];
+    expect(sibling).toMatchObject({ role: 'side', sideKind: 'sibling', sideOfKey: 'focus' });
+    expect(sibling?.hasHiddenRelatives).toBe(false);
+    const unions = view?.unions.filter((entry) => entry.kind === 'ancestor');
+    expect(unions).toHaveLength(2);
+    for (const union of unions ?? []) {
+      expect(union.childKeys).toContain(sibling?.key);
+    }
+  });
+
   it('keeps one focus card and side spouses for several unions', () => {
     const persons = [person('C'), person('S1', 'F'), person('S2', 'F'), person('K1'), person('K2')];
     const families = [family('F1', ['C', 'S1'], ['K1']), family('F2', ['C', 'S2'], ['K2'])];
@@ -147,6 +164,134 @@ describe('buildFamilyView', () => {
     const child = view?.persons.find((node) => node.personId === 'C');
     expect(child?.hasHiddenRelatives).toBe(true);
     expect(view?.persons.find((node) => node.personId === 'A')).toBeUndefined();
+  });
+
+  it("shows siblings from a descendant's other parent families", () => {
+    const persons = [
+      person('P'),
+      person('Q'),
+      person('C'),
+      person('A'),
+      person('B'),
+      person('H'),
+      person('W'),
+      person('K'),
+    ];
+    const families = [
+      family('F1', ['P', 'Q'], ['C']),
+      family('F2', ['A', 'B'], ['C', 'H']),
+      family('F3', ['H', 'W'], ['K']),
+    ];
+    const view = buildFamilyView('P', persons, families);
+
+    const child = view?.persons.find((node) => node.personId === 'C');
+    expect(child).toMatchObject({ role: 'descendant', generation: 1 });
+    expect(child?.hasHiddenRelatives).toBe(true);
+    const sibling = view?.persons.find((node) => node.personId === 'H');
+    expect(sibling).toMatchObject({
+      role: 'side',
+      sideKind: 'sibling',
+      generation: 1,
+      sideOfKey: child?.key,
+    });
+    expect(sibling?.hasHiddenRelatives).toBe(true);
+    expect(view?.persons.find((node) => node.personId === 'A')).toBeUndefined();
+    expect(view?.persons.find((node) => node.personId === 'B')).toBeUndefined();
+    expect(view?.persons.find((node) => node.personId === 'W')).toBeUndefined();
+    expect(view?.persons.find((node) => node.personId === 'K')).toBeUndefined();
+    expect(view?.unions.find((entry) => entry.familyId === 'F2')).toBeUndefined();
+  });
+
+  it('shows a boundary sibling but stops above four ancestor generations', () => {
+    const persons = [
+      person('focus'),
+      person('p1'),
+      person('p2'),
+      person('gp1'),
+      person('gp2'),
+      person('ggp1'),
+      person('ggp2'),
+      person('gggp1'),
+      person('gggp2'),
+      person('boundarySibling'),
+      person('fifth1'),
+      person('fifth2'),
+    ];
+    const families = [
+      family('F1', ['p1', 'p2'], ['focus']),
+      family('F2', ['gp1', 'gp2'], ['p1']),
+      family('F3', ['ggp1', 'ggp2'], ['gp1']),
+      family('F4', ['gggp1', 'gggp2'], ['ggp1']),
+      family('F5', ['fifth1', 'fifth2'], ['gggp1', 'boundarySibling']),
+    ];
+    const view = buildFamilyView('focus', persons, families);
+
+    const boundaryAnchor = view?.persons.find((node) => node.personId === 'gggp1');
+    expect(boundaryAnchor).toMatchObject({ role: 'ancestor', generation: -4 });
+    const sibling = view?.persons.find((node) => node.personId === 'boundarySibling');
+    expect(sibling).toMatchObject({
+      role: 'side',
+      sideKind: 'sibling',
+      generation: -4,
+      sideOfKey: boundaryAnchor?.key,
+    });
+    expect(sibling?.hasHiddenRelatives).toBe(true);
+    expect(view?.persons.some((node) => node.generation < -4)).toBe(false);
+    expect(view?.persons.find((node) => node.personId === 'fifth1')).toBeUndefined();
+    expect(view?.persons.find((node) => node.personId === 'fifth2')).toBeUndefined();
+  });
+
+  it('shows a boundary spouse but stops below four descendant generations', () => {
+    const persons = [
+      person('focus'),
+      person('w1'),
+      person('c1'),
+      person('w2'),
+      person('c2'),
+      person('w3'),
+      person('c3'),
+      person('w4'),
+      person('c4'),
+      person('w5'),
+      person('c5'),
+      person('otherParentA'),
+      person('otherParentB'),
+      person('boundarySibling'),
+    ];
+    const families = [
+      family('F1', ['focus', 'w1'], ['c1']),
+      family('F2', ['c1', 'w2'], ['c2']),
+      family('F3', ['c2', 'w3'], ['c3']),
+      family('F4', ['c3', 'w4'], ['c4']),
+      family('F5', ['c4', 'w5'], ['c5']),
+      family('F6', ['otherParentA', 'otherParentB'], ['c4', 'boundarySibling']),
+    ];
+    const view = buildFamilyView('focus', persons, families);
+
+    const boundary = view?.persons.find((node) => node.personId === 'c4');
+    expect(boundary).toMatchObject({ role: 'descendant', generation: 4 });
+    const spouse = view?.persons.find((node) => node.personId === 'w5');
+    expect(spouse).toMatchObject({
+      role: 'side',
+      sideKind: 'spouse',
+      generation: 4,
+      sideOfKey: boundary?.key,
+    });
+    expect(spouse?.hasHiddenRelatives).toBe(true);
+    const boundaryUnion = view?.unions.find((entry) => entry.familyId === 'F5');
+    expect(boundaryUnion).toMatchObject({ kind: 'side', partnerKeys: [boundary?.key, spouse?.key], childKeys: [] });
+    expect(view?.persons.find((node) => node.personId === 'c5')).toBeUndefined();
+    expect(view?.persons.some((node) => node.generation > 4)).toBe(false);
+
+    const sibling = view?.persons.find((node) => node.personId === 'boundarySibling');
+    expect(sibling).toMatchObject({
+      role: 'side',
+      sideKind: 'sibling',
+      generation: 4,
+      sideOfKey: boundary?.key,
+    });
+    expect(view?.persons.find((node) => node.personId === 'otherParentA')).toBeUndefined();
+    expect(view?.persons.find((node) => node.personId === 'otherParentB')).toBeUndefined();
   });
 
   it('stops on cycles without adding see-also edges', () => {

@@ -1,5 +1,5 @@
 ---
-source-hash: c4e889ef65dc
+source-hash: b5943e84b67a
 ---
 
 # A családfa használata
@@ -10,8 +10,7 @@ A fa interaktív vászonként nyílik meg. Az alábbiak mind a vásznon történ
 
 - **Eltolás** a háttér húzásával, **nagyítás** a görgővel vagy az érintőpaddal; a nagyítás gombjai a vászon sarkában vannak.
 - **Fókuszálás** egy személyre a kártyájára való dupla kattintással. Az ablak Vissza/Előre gombjai visszavisznek a korábbi lapokhoz és fahelyzetekhez.
-- **Ősök és utódok** mindig együtt láthatók: szülők és nagyszülők a fókusz felett, gyermekek
-  alatta.
+- **Ősök és utódok** mindig együtt láthatók: négy generáció szülő és nagyszülő a fókusz felett, négy generáció gyermek alatta.
 - **Testvérek és házastársak** minden közvetlen személy kártyája mellett jelennek meg. Egy kis jelzés az oldalsó kártyán azt jelzi, hogy vannak még ki nem bontott rokonok.
 - **Keresés**: írjon be egy nevet az eszköztár keresőmezőjébe, és válasszon egy találatot az adott személyhez ugráshoz.
 
@@ -23,9 +22,11 @@ Minden kártya egy monogram-avatart, a nevet, az élettartam éveit (elhunyt sze
 
 Válasszon ki egy kártyát a műveleti eszköztár megjelenítéséhez:
 
-- **Gyermek / házastárs / szülő hozzáadása** — egy új, üres kártya jelenik meg a személy mellett; írja be a nevet közvetlenül a kártyára, és erősítse meg a pipával (az X elveti).
+- **Gyermek / házastárs / szülő / testvér hozzáadása** — egy új, üres kártya jelenik meg a személy mellett; írja be a nevet közvetlenül a kártyára, és erősítse meg a pipával (az X elveti). **Gyermek hozzáadása**, **Szülő hozzáadása** és **Testvér hozzáadása** kis választót nyit, ha a személynek több kapcsolata vagy származási családja van; **Házastárs hozzáadása** mindig új kapcsolatot hoz létre.
 - **Szerkesztés** — megnyitja a teljes személyszerkesztőt lapként: nevek, nem, születési/halálozási dátumok minőségjelölővel (*Pontos / Körülbelül / Előtt / Után*) és szabad szöveges formával (például egy „23 Nivôse” naptári dátum, amely nem feleltethető meg a Gergely-naptárnak), családok, események, források, jegyzetek és média.
 - **Meglévő személy összekapcsolása, családtag eltávolítása vagy a személy törlése** a személyszerkesztőben történik, nem a kártya eszköztárában.
+
+Kattintson egy kapcsolatvonalra a felugró ablakának megnyitásához. Egyetlen művelete van, a **Család megnyitása**, amely megnyitja a családszerkesztő lapját.
 
 Egy új (üres) fa egyetlen üres kártyát mutat: kattintson rá, írja be a nevet, erősítse meg a pipával, és az első személy megjelenik a vásznon. Ezután a fát magukról a kártyákról növesztheti.
 

@@ -124,11 +124,38 @@ export function buildFamilyView(
     }
   };
 
+  // One occurrence per direct anchor: a sibling shared by several of the
+  // anchor's parent families is the same side card in every union.
+  const addSiblingSideCards = (
+    node: PersonOccurrence,
+    family: FamilyRecord,
+    drawnParentFamilyIds: ReadonlySet<string>,
+    path: Set<string>,
+  ): string[] => {
+    const keys: string[] = [];
+    const siblingIds = orderChildren(family.children, personById).filter(
+      (id) => id !== node.personId && personById.has(id) && !path.has(id),
+    );
+    for (const siblingId of siblingIds) {
+      const siblingKey = `${node.key}/sibling:${siblingId}`;
+      const hidden = hasHiddenRelativesForSibling(siblingId, drawnParentFamilyIds, index);
+      keys.push(addSide(siblingId, siblingKey, node.key, 'sibling', node.generation, node.side, hidden).key);
+    }
+    return keys;
+  };
+
   const buildAncestors = (node: PersonOccurrence, path: Set<string>): void => {
+    const parentFamilies = orderParentFamilies(index.byChild.get(node.personId) ?? [], node.personId);
     if (node.generation <= -generations) {
+      // The boundary card still shows the direct person's siblings, but the
+      // next parent row is outside the chart.
+      const noDrawnParentFamilies = new Set<string>();
+      for (const family of parentFamilies) {
+        addSiblingSideCards(node, family, noDrawnParentFamilies, path);
+      }
       return;
     }
-    const parentFamilies = orderParentFamilies(index.byChild.get(node.personId) ?? [], node.personId);
+    const drawnParentFamilyIds = new Set(parentFamilies.map((family) => family.id));
     for (const family of parentFamilies) {
       const partnerIds = orderPartners(
         family.partners.filter((id) => id !== node.personId && personById.has(id)),
@@ -147,16 +174,7 @@ export function buildFamilyView(
         }
       }
 
-      const childKeys: string[] = [node.key];
-      const siblingIds = orderChildren(family.children, personById).filter(
-        (id) => id !== node.personId && personById.has(id) && !path.has(id),
-      );
-      for (const siblingId of siblingIds) {
-        const siblingKey = `${node.key}/sibling:${family.id}/${siblingId}`;
-        const hidden = hasHiddenRelativesForSibling(siblingId, family.id, index);
-        const sibling = addSide(siblingId, siblingKey, node.key, 'sibling', node.generation, node.side, hidden);
-        childKeys.push(sibling.key);
-      }
+      const childKeys: string[] = [node.key, ...addSiblingSideCards(node, family, drawnParentFamilyIds, path)];
 
       addUnion({
         key: unionKey,
@@ -216,8 +234,50 @@ export function buildFamilyView(
     }
   };
 
+  const addDescendantBoundarySpouses = (node: PersonOccurrence): void => {
+    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], node.personId);
+    for (const family of partnerFamilies) {
+      const partners = orderPartners(
+        family.partners.filter((id) => id !== node.personId && personById.has(id)),
+        personById,
+      );
+      if (partners.length === 0) {
+        continue;
+      }
+      const unionKey = `${node.key}/side-union:${family.id}`;
+      const partnerKeys = [node.key];
+      // The next child row is outside the chart, so the spouse card must
+      // advertise its children as hidden relatives.
+      const hiddenChildren = family.children.some((childId) => personById.has(childId));
+      for (const partnerId of partners) {
+        const spouseKey = `${node.key}/spouse:${family.id}/${partnerId}`;
+        addSide(
+          partnerId,
+          spouseKey,
+          node.key,
+          'spouse',
+          node.generation,
+          null,
+          hiddenChildren || hasHiddenRelativesForSpouse(partnerId, family.id, index),
+        );
+        partnerKeys.push(spouseKey);
+      }
+      addUnion({
+        key: unionKey,
+        familyId: family.id,
+        kind: 'side',
+        partnerKeys,
+        childKeys: [],
+      });
+      node.partnerUnionKeys.push(unionKey);
+    }
+  };
+
   const buildDescendants = (node: PersonOccurrence, path: Set<string>): void => {
     if (node.generation >= generations) {
+      addDescendantBoundarySpouses(node);
+      // Siblings from the boundary person's other parent families are added by
+      // the parent's child loop, once every shown parent union is known.
       return;
     }
     const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], node.personId);
@@ -279,6 +339,16 @@ export function buildFamilyView(
     for (const [childId, child] of childOccurrences) {
       const shown = shownParentFamilies.get(childId) ?? new Set<string>();
       child.hasHiddenRelatives = (index.byChild.get(childId) ?? []).some((entry) => !shown.has(entry.id));
+      // Siblings of every direct descendant are visible even when they come
+      // from a parent family that is not one of the shown unions. They stay
+      // non-recursive side cards.
+      const childPath = new Set(path).add(childId);
+      for (const family of orderParentFamilies(index.byChild.get(childId) ?? [], childId)) {
+        if (shown.has(family.id)) {
+          continue;
+        }
+        addSiblingSideCards(child, family, shown, childPath);
+      }
     }
   };
 
@@ -387,11 +457,15 @@ function lineFor(personId: string, inherited: FamilyTreeLine, personById: Map<st
   return sex === 'M' ? 'paternal' : sex === 'F' ? 'maternal' : null;
 }
 
-function hasHiddenRelativesForSibling(siblingId: string, sharedFamilyId: string, index: Index): boolean {
+function hasHiddenRelativesForSibling(
+  siblingId: string,
+  drawnParentFamilyIds: ReadonlySet<string>,
+  index: Index,
+): boolean {
   if ((index.byPartner.get(siblingId)?.length ?? 0) > 0) {
     return true;
   }
-  return (index.byChild.get(siblingId) ?? []).some((family) => family.id !== sharedFamilyId);
+  return (index.byChild.get(siblingId) ?? []).some((family) => !drawnParentFamilyIds.has(family.id));
 }
 
 function hasHiddenRelativesForSpouse(spouseId: string, shownFamilyId: string, index: Index): boolean {

@@ -199,6 +199,7 @@ export function layoutFamilyTree(
     .map((union) => placeUnionGeometry(context, union))
     .filter((union): union is PlacedUnion => union !== undefined)
     .sort((a, b) => a.key.localeCompare(b.key));
+  staggerOverlappingChildBuses(placedUnions, merged);
 
   const bandMap = new Map<number, number>();
   for (const card of cards) {
@@ -660,6 +661,73 @@ function placeUnionGeometry(context: LayoutContext, union: TreeLayoutUnion): Pla
   return placed;
 }
 
+type ChildBus = NonNullable<PlacedUnion['childBus']>;
+
+interface BusGap {
+  bottom: number;
+  top: number;
+  buses: ChildBus[];
+}
+
+/**
+ * Assigns distinct horizontal lanes to child buses that would otherwise
+ * overlap at the same `busY`.
+ *
+ * Child groups are packed by card extents, but a bus also reaches from its
+ * union anchor to the child group. Two neighbouring unions with different
+ * numbers of children can therefore produce overlapping horizontal segments
+ * even when their child groups are separated. Moving cards would break the
+ * measured centering, so only the bus row moves: overlapping buses in one
+ * row gap get evenly spaced lanes between the partner row and the child row.
+ * Buses whose spans already do not overlap keep their default row.
+ */
+function staggerOverlappingChildBuses(unions: PlacedUnion[], options: ResolvedTreeLayoutOptions): void {
+  const gaps = new Map<string, BusGap>();
+  for (const union of unions) {
+    const bus = union.childBus;
+    const drop = bus?.drops[0];
+    if (!bus || !drop) {
+      continue;
+    }
+    // Child drops end on the child card's top edge. One row gap above that
+    // edge is the bottom edge of the partner row, which is also the vertical
+    // bound the bus has to stay between.
+    const top = drop.y;
+    const bottom = top - options.rowGap;
+    const key = `${bottom}:${top}`;
+    const gap = gaps.get(key);
+    if (gap) {
+      gap.buses.push(bus);
+    } else {
+      gaps.set(key, { bottom, top, buses: [bus] });
+    }
+  }
+
+  for (const gap of gaps.values()) {
+    const ordered = [...gap.buses].sort((a, b) => a.left - b.left || a.right - b.right);
+    let cluster: ChildBus[] = [];
+    let clusterRight = Number.NEGATIVE_INFINITY;
+    const flush = (): void => {
+      if (cluster.length > 1) {
+        const spacing = (gap.top - gap.bottom) / (cluster.length + 1);
+        cluster.forEach((bus, index) => {
+          bus.busY = gap.bottom + spacing * (index + 1);
+        });
+      }
+      cluster = [];
+      clusterRight = Number.NEGATIVE_INFINITY;
+    };
+    for (const bus of ordered) {
+      if (cluster.length > 0 && bus.left >= clusterRight) {
+        flush();
+      }
+      cluster.push(bus);
+      clusterRight = Math.max(clusterRight, bus.right);
+    }
+    flush();
+  }
+}
+
 function boundsOf(
   cards: PlacedCard[],
   unions: PlacedUnion[],
@@ -670,16 +738,30 @@ function boundsOf(
   }
   let minX = Math.min(...cards.map((card) => card.x)) - options.cardWidth / 2;
   let maxX = Math.max(...cards.map((card) => card.x)) + options.cardWidth / 2;
-  const minY = Math.min(...cards.map((card) => card.y)) - options.cardHeight / 2;
-  const maxY = Math.max(...cards.map((card) => card.y)) + options.cardHeight / 2;
+  let minY = Math.min(...cards.map((card) => card.y)) - options.cardHeight / 2;
+  let maxY = Math.max(...cards.map((card) => card.y)) + options.cardHeight / 2;
   for (const union of unions) {
+    minX = Math.min(minX, union.anchor.x);
+    maxX = Math.max(maxX, union.anchor.x);
+    minY = Math.min(minY, union.anchor.y);
+    maxY = Math.max(maxY, union.anchor.y);
     if (union.partnerLine) {
       minX = Math.min(minX, union.partnerLine.from.x, union.partnerLine.to.x);
       maxX = Math.max(maxX, union.partnerLine.from.x, union.partnerLine.to.x);
+      minY = Math.min(minY, union.partnerLine.from.y, union.partnerLine.to.y);
+      maxY = Math.max(maxY, union.partnerLine.from.y, union.partnerLine.to.y);
     }
     if (union.childBus) {
       minX = Math.min(minX, union.childBus.left);
       maxX = Math.max(maxX, union.childBus.right);
+      minY = Math.min(minY, union.childBus.busY);
+      maxY = Math.max(maxY, union.childBus.busY);
+      for (const drop of union.childBus.drops) {
+        minX = Math.min(minX, drop.x);
+        maxX = Math.max(maxX, drop.x);
+        minY = Math.min(minY, drop.y);
+        maxY = Math.max(maxY, drop.y);
+      }
     }
   }
   return { width: maxX - minX, height: maxY - minY, minX, minY };

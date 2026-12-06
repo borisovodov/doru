@@ -489,9 +489,12 @@ export class TreeService {
         : { kind: 'new-parent-family', childId: anchorId };
     }
     if (relation === 'parent') {
-      const parentFamily = this.repo
+      const candidates = this.repo
         .listFamiliesForPerson(anchorId)
-        .find((family) => family.children.includes(anchorId) && family.partners.length < 2);
+        .filter((family) => family.children.includes(anchorId) && family.partners.length < 2);
+      // Prefer completing a single-parent family over filling a parentless
+      // one: the anchor already has one known parent there.
+      const parentFamily = candidates.find((family) => family.partners.length === 1) ?? candidates[0];
       return parentFamily
         ? { kind: 'family', familyId: parentFamily.id }
         : { kind: 'new-parent-family', childId: anchorId };
@@ -572,9 +575,17 @@ export class TreeService {
     if (intent.relation !== 'parent' && intent.relation !== 'sibling') {
       throw new Error('A new parent family can only be used for a parent or a sibling');
     }
+    if (
+      intent.relation === 'parent' &&
+      intent.target.kind === 'new-parent-family' &&
+      intent.target.childId !== intent.anchorPersonId
+    ) {
+      throw new Error(
+        `Cannot add a parent: the target child ${intent.target.childId} does not match the anchor ${intent.anchorPersonId}`,
+      );
+    }
     const partners = intent.relation === 'parent' ? [person.id] : [];
-    const childId = intent.target.kind === 'new-parent-family' ? intent.target.childId : intent.anchorPersonId;
-    const children = intent.relation === 'parent' ? [childId] : [intent.anchorPersonId, person.id];
+    const children = intent.relation === 'parent' ? [intent.anchorPersonId] : [intent.anchorPersonId, person.id];
     return { links: [], created: stampNewRecord<FamilyRecord>(this.newFamily(partners, children), now) };
   }
 
@@ -740,7 +751,7 @@ export class TreeService {
       }
       // Validate against the graph inside the write transaction: another
       // connection must not close a cycle between the check and the write.
-      this.assertPartnerLimit(candidate);
+      this.assertPartnerUpdateLimit(current, candidate);
       this.assertFamilyAcyclic(candidate);
       if (sameRecordContent(current, candidate)) {
         return undefined;
@@ -1531,6 +1542,28 @@ export class TreeService {
     if (family.partners.length > 2 || (family.partnerLinks?.length ?? 0) > 2) {
       throw new FamilyPartnerLimitError(family.id);
     }
+  }
+
+  /**
+   * Updates may keep a legacy family that already has more than two partners,
+   * but only for metadata edits and membership reductions. Introducing a new
+   * partner (even by swapping one out) or growing the link set stays rejected.
+   */
+  private assertPartnerUpdateLimit(current: FamilyRecord, next: FamilyRecord): void {
+    const currentPartners = this.partnerIds(current);
+    const nextPartners = this.partnerIds(next);
+    const currentLinks = current.partnerLinks?.length ?? 0;
+    const nextLinks = next.partnerLinks?.length ?? 0;
+    if (nextPartners.length <= 2 && nextLinks <= 2) {
+      return;
+    }
+    const currentSet = new Set(currentPartners);
+    const introducesPartner = nextPartners.some((personId) => !currentSet.has(personId));
+    const currentOverLimit = currentPartners.length > 2 || currentLinks > 2;
+    if (currentOverLimit && !introducesPartner && nextLinks <= currentLinks) {
+      return;
+    }
+    throw new FamilyPartnerLimitError(next.id);
   }
 
   /**
