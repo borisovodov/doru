@@ -5,6 +5,10 @@ import { importGedcomDataset } from '../src/import/gedcom';
 import { cleanupRepo, makeRepo } from './helpers';
 
 type PlaceCard = { tag: string; payload: string; form?: string };
+type EventWithPlace = {
+  tag: string;
+  detail?: { place?: { payload: string[]; form?: string[] } };
+};
 
 function parseDataset(lines: string[]) {
   const result = parse(new TextEncoder().encode(lines.join('\n')));
@@ -45,6 +49,34 @@ describe('place fields', () => {
     }
   });
 
+  it('keeps a place card full FORM instead of only its short NAME', () => {
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(
+        parseDataset([
+          '0 HEAD',
+          '1 GEDC',
+          '2 VERS 7.0',
+          '0 @L1@ _PLC',
+          '1 NAME Tving',
+          '1 FORM Tving, Karlskrona, Blekinge län, Sverige',
+          '0 @I1@ INDI',
+          '1 NAME Ivan /Petrov/',
+          '1 BIRT',
+          '2 PLAC Tving',
+          '0 TRLR',
+        ]),
+        fixture.repo,
+      );
+
+      expect(fixture.repo.listPlaces()).toEqual([
+        expect.objectContaining({ place: 'Tving, Karlskrona, Blekinge län, Sverige' }),
+      ]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('exports an imported-only place verbatim without a FORM', () => {
     const fixture = makeRepo();
     try {
@@ -76,6 +108,26 @@ describe('place fields', () => {
       const record = dataset.records.find((entry) => entry.tag === '_PLAC') as PlaceCard;
       expect(record.payload).toBe('Golzow, Amt Brück, Potsdam Mittelmark, Brandenburg, Deutschland');
       expect(record.form).toBe('Place, Municipality, County, State, Country');
+
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [],
+        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' }],
+      });
+      const event = buildGedcomDataset(fixture.repo)
+        .records.filter((entry) => entry.tag === 'INDI')
+        .flatMap((entry) => (entry as { events?: EventWithPlace[] }).events ?? [])
+        .find((entry) => entry.tag === 'BIRT');
+      expect(event?.detail?.place?.payload).toEqual([
+        'Golzow',
+        'Amt Brück',
+        'Potsdam Mittelmark',
+        'Brandenburg',
+        'Deutschland',
+      ]);
+      expect(event?.detail?.place?.form).toEqual(['Place', 'Municipality', 'County', 'State', 'Country']);
+
       const serialized = serializeGedcom70(dataset);
       expect(serialized.ok).toBe(true);
       if (serialized.ok) {

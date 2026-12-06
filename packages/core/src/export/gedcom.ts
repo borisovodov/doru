@@ -1164,7 +1164,7 @@ function buildPlace(repo: TreeRepository, placeId: string, xrefs: Xrefs): PlaceS
       : undefined;
   return {
     tag: 'PLAC',
-    payload: lines.length > 0 ? [lines.join(', ')] : [''],
+    payload: lines.length > 0 ? lines : [''],
     ...(form !== undefined ? { form } : {}),
     ...(place?.latitude !== undefined && place.longitude !== undefined
       ? {

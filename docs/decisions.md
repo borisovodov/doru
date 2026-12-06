@@ -373,9 +373,13 @@ without a confirmation; undo restores them.
 A place row has one full `place` string and four optional refinements:
 `municipality`, `county`, `state`, and `country`. Import stores the complete
 GEDCOM `PLAC` payload in `place` and leaves the structured fields empty; the
-user may fill them afterwards. Export joins the non-empty fields in that order
-and writes a `FORM` only when at least one structured field is filled. A place
-with only `place` exports its text verbatim without a `FORM`.
+user may fill them afterwards. A shared place card is authoritative: when its
+vendor `FORM` carries a fuller hierarchical spelling than the short `NAME`,
+that text is preferred, and both spellings remain matchable by name. A `FORM`
+with the same component count is our own label list, not a place text. Export
+joins the non-empty fields in that order and writes a `FORM` only when at least
+one structured field is filled. A place with only `place` exports its text
+verbatim without a `FORM`.
 
 This deliberately drops GEDCOM-L place-name variants (`TRAN`/`FONE`/`ROMN`),
 name dates, abbreviations and additions, `_LOC` parent links, and `_POST`

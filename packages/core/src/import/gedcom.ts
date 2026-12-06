@@ -2294,9 +2294,19 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
     if (record.xref !== undefined) {
       ctx.placeCardIds.set(record.xref, id);
     }
-    const placeText = record.payload !== '' ? record.payload : (record.names?.[0]?.name ?? '');
-    if (placeText !== '' && !ctx.placeIds.has(placeText)) {
-      ctx.placeIds.set(placeText, id);
+    // A place-card FORM may be the vendor's full hierarchical spelling; keep
+    // it when it has more components than the short NAME so jurisdictions are
+    // not lost. A FORM with the same component count is our own label list
+    // (`Place, Country`), not a place text.
+    const shortName = record.payload !== '' ? record.payload : (record.names?.[0]?.name ?? '');
+    const form = record.form?.trim() ?? '';
+    const placeText =
+      form !== '' && (shortName === '' || form.split(',').length > shortName.split(',').length) ? form : shortName;
+    // Both spellings remain matchable by name for events without a _LOC pointer.
+    for (const name of new Set([placeText, shortName])) {
+      if (name !== '' && !ctx.placeIds.has(name)) {
+        ctx.placeIds.set(name, id);
+      }
     }
     const verified = record.extensions?.some(
       (extension) => extension.tag === '_VERI' && (extension.payload === 'Y' || extension.payload === '1'),
@@ -2325,6 +2335,9 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
 function importPlace(place: PlaceStructure, ctx: ImportContext): string | undefined {
   const cardId = place.location !== undefined ? ctx.placeCardIds.get(place.location) : undefined;
   if (cardId !== undefined) {
+    // The shared card is authoritative; its FORM (when present) already
+    // supplied the detailed place text. Do not overwrite it with the event
+    // payload, which may be a shorter or longer local spelling.
     return cardId;
   }
   const joined = mapPlaceText(place);
