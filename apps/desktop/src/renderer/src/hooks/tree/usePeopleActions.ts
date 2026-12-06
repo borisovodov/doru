@@ -14,22 +14,26 @@ export function usePeopleActions(projectPath: string | null | undefined, refresh
         return { refreshFailed: false };
       }
       await window.doru.addRelative(projectPath, intent, person);
-      // The write already committed; a failed snapshot reload must not make
-      // the draft look like a failed save (a retry would duplicate the person).
-      // Retry the reload once so the new relative can still appear, without
-      // ever repeating the mutation itself. A double failure is reported to
-      // the canvas so it can offer the reload again.
+      // The write already committed; a failed or discarded snapshot reload must
+      // not make the draft look like a failed save (a retry would duplicate the
+      // person). Retry the reload once so the new relative can still appear,
+      // without ever repeating the mutation itself. A double failure is
+      // reported to the canvas so it can offer the reload again.
       try {
-        await refreshTree();
-        return { refreshFailed: false };
-      } catch {
-        try {
-          await refreshTree();
+        if (await refreshTree()) {
           return { refreshFailed: false };
-        } catch {
-          return { refreshFailed: true };
         }
+      } catch {
+        // Retry below.
       }
+      try {
+        if (await refreshTree()) {
+          return { refreshFailed: false };
+        }
+      } catch {
+        // Report the stale view below.
+      }
+      return { refreshFailed: true };
     },
     [projectPath, refreshTree],
   );

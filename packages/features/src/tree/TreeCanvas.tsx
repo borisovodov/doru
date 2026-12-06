@@ -41,6 +41,14 @@ function cardsOverlap(ax: number, ay: number, bx: number, by: number): boolean {
   return Math.abs(ax - bx) < CARD_WIDTH && Math.abs(ay - by) < CARD_HEIGHT;
 }
 
+/**
+ * A retry clears the stale-view notice only when its reload actually published
+ * and no newer committed relative write happened while it was in flight.
+ */
+export function shouldClearStaleView(published: boolean, startedAt: number, currentGeneration: number): boolean {
+  return published && startedAt === currentGeneration;
+}
+
 type DraftRelation = 'new' | RelativeRelation;
 
 interface DraftCard {
@@ -96,6 +104,9 @@ function TreeCanvasInner({
   // is not on the canvas yet. The notice retries the reload, never the write.
   const [viewStale, setViewStale] = useState(false);
   const [viewRetrying, setViewRetrying] = useState(false);
+  // Every committed relative write bumps the generation so an older Retry
+  // cannot clear a notice that belongs to a newer write.
+  const relativeWriteGenerationRef = useRef(0);
   // The selection a save started from. An async save must not steal a selection
   // the user made while it was in flight.
   const selectionRef = useRef({ selectedKey, selectedUnionKey, pendingAction });
@@ -323,6 +334,7 @@ function TreeCanvasInner({
       }
       setDrafts((current) => current.filter((entry) => entry.id !== draft.id));
       if (draft.relation !== 'new') {
+        relativeWriteGenerationRef.current += 1;
         setViewStale(refreshFailed);
       }
       const currentSelection = selectionRef.current;
@@ -345,10 +357,13 @@ function TreeCanvasInner({
     if (viewRetrying) {
       return;
     }
+    const startedAt = relativeWriteGenerationRef.current;
     setViewRetrying(true);
     try {
-      await refreshTree();
-      setViewStale(false);
+      const published = await refreshTree();
+      if (shouldClearStaleView(published, startedAt, relativeWriteGenerationRef.current)) {
+        setViewStale(false);
+      }
     } catch {
       // Keep the stale-view notice visible; the button becomes available again.
     } finally {
@@ -609,26 +624,21 @@ function TreeCanvasInner({
         </CanvasPanel>
         {failedDraft?.error !== undefined || viewStale ? (
           <CanvasPanel position="bottom-right">
-            {failedDraft?.error !== undefined ? (
-              <div
-                className="union-toolbar"
-                style={{
-                  maxWidth: 'min(360px, 80vw)',
-                  margin: 'var(--doru-space-5)',
-                  overflowWrap: 'anywhere',
-                  whiteSpace: 'pre-wrap',
-                }}
-              >
-                <InlineError>{`${nls.t('features.tree.autosaveFailed')} ${failedDraft.error}`}</InlineError>
-              </div>
-            ) : (
-              <div className="tree-view-notice">
-                <InlineError>{nls.t('features.tree.viewRefreshFailed')}</InlineError>
-                <Button variant="link" size="sm" disabled={viewRetrying} onClick={() => void handleRetryView()}>
-                  {nls.t('features.tree.retry')}
-                </Button>
-              </div>
-            )}
+            <div className="tree-view-notices">
+              {failedDraft?.error !== undefined ? (
+                <div className="tree-view-notice" style={{ whiteSpace: 'pre-wrap' }}>
+                  <InlineError>{`${nls.t('features.tree.autosaveFailed')} ${failedDraft.error}`}</InlineError>
+                </div>
+              ) : null}
+              {viewStale ? (
+                <div className="tree-view-notice">
+                  <InlineError>{nls.t('features.tree.viewRefreshFailed')}</InlineError>
+                  <Button variant="link" size="sm" disabled={viewRetrying} onClick={() => void handleRetryView()}>
+                    {nls.t('features.tree.retry')}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
           </CanvasPanel>
         ) : null}
         {selectedCard && selectedRect && pendingAction === null && (

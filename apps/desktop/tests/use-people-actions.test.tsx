@@ -43,6 +43,7 @@ describe('usePeopleActions.addRelative', () => {
       if (attempts === 1) {
         throw new Error('refresh failed');
       }
+      return true;
     });
 
     const { result } = renderHook(() => usePeopleActions('/project.doru', refreshTree));
@@ -54,12 +55,44 @@ describe('usePeopleActions.addRelative', () => {
     expect(refreshTree).toHaveBeenCalledTimes(2);
   });
 
+  it('retries once when the first reload is discarded and reports the published retry', async () => {
+    const addRelative = vi.fn(async () => undefined);
+    window.doru = { addRelative } as unknown as typeof window.doru;
+    let attempts = 0;
+    const refreshTree = vi.fn(async () => {
+      attempts += 1;
+      return attempts > 1;
+    });
+
+    const { result } = renderHook(() => usePeopleActions('/project.doru', refreshTree));
+
+    await act(async () => {
+      await expect(result.current.addRelative(intent, person)).resolves.toEqual({ refreshFailed: false });
+    });
+    expect(addRelative).toHaveBeenCalledTimes(1);
+    expect(refreshTree).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a stale view when both reloads are discarded without repeating the write', async () => {
+    const addRelative = vi.fn(async () => undefined);
+    window.doru = { addRelative } as unknown as typeof window.doru;
+    const refreshTree = vi.fn(async () => false);
+
+    const { result } = renderHook(() => usePeopleActions('/project.doru', refreshTree));
+
+    await act(async () => {
+      await expect(result.current.addRelative(intent, person)).resolves.toEqual({ refreshFailed: true });
+    });
+    expect(addRelative).toHaveBeenCalledTimes(1);
+    expect(refreshTree).toHaveBeenCalledTimes(2);
+  });
+
   it('propagates a failed write without refreshing or retrying', async () => {
     const addRelative = vi.fn(async () => {
       throw new Error('write failed');
     });
     window.doru = { addRelative } as unknown as typeof window.doru;
-    const refreshTree = vi.fn(async () => undefined);
+    const refreshTree = vi.fn(async () => true);
 
     const { result } = renderHook(() => usePeopleActions('/project.doru', refreshTree));
 
@@ -73,7 +106,7 @@ describe('usePeopleActions.addRelative', () => {
   it('does nothing without a project path', async () => {
     const addRelative = vi.fn(async () => undefined);
     window.doru = { addRelative } as unknown as typeof window.doru;
-    const refreshTree = vi.fn(async () => undefined);
+    const refreshTree = vi.fn(async () => true);
 
     const { result } = renderHook(() => usePeopleActions(null, refreshTree));
 

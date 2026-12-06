@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatSessionMeta, ChatTranscriptMessage } from '@doru/ai';
+import type { RefreshTree } from './tree/types';
 
 /**
  * The chat panel hook: owns the session list and the transcript of the
@@ -7,7 +8,7 @@ import type { ChatSessionMeta, ChatTranscriptMessage } from '@doru/ai';
  * the JSONL store); the renderer only mirrors what it is told and streams
  * deltas of the active session into the transcript.
  */
-export function useChat(projectPath: string | null | undefined, refreshTree: () => Promise<void>) {
+export function useChat(projectPath: string | null | undefined, refreshTree: RefreshTree) {
   const [sessions, setSessions] = useState<ChatSessionMeta[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatTranscriptMessage[]>([]);

@@ -69,6 +69,8 @@ export function CanvasOverlay({ anchor, position = 'top', offset = 8, className,
     spaceBelow: measurement.canvasHeight - below,
   });
   const top = placement.position === 'top' ? above : below;
+  // Only a height-constrained overlay has its own scroll to run; an
+  // unconstrained one stays in the canvas pan gesture.
   return (
     <div
       ref={overlayRef}
@@ -82,6 +84,7 @@ export function CanvasOverlay({ anchor, position = 'top', offset = 8, className,
       }}
       data-canvas-overlay
       data-canvas-no-pan
+      data-canvas-no-wheel={placement.maxHeight === undefined ? undefined : true}
     >
       {children}
     </div>

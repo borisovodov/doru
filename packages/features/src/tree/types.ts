@@ -14,8 +14,12 @@ export interface TreeCanvasApi {
    * the canvas can offer another reload without repeating the write.
    */
   addRelative(intent: RelativeIntent, person: PersonRecord): Promise<{ refreshFailed: boolean }>;
-  /** Reloads the tree snapshot (used to recover a stale view after a save). */
-  refreshTree(): Promise<void>;
+  /**
+   * Reloads the tree snapshot (used to recover a stale view after a save).
+   * Resolves `true` when the snapshot was published, `false` when the reload
+   * was discarded as obsolete.
+   */
+  refreshTree(): Promise<boolean>;
   /** Badge counts (notes, sources, media) for the given persons. */
   getPersonCounts(personIds: string[]): Promise<Record<string, PersonCounts>>;
   /** Opens the full person editor (a PersonTab). */
