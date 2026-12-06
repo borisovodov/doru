@@ -145,7 +145,9 @@ describe('PersonEditor', () => {
 
     renderUi(element([person]));
     await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByText('BIRT', { selector: 'span.event-type' }));
+    // The facts load asynchronously too; wait for the row before clicking it
+    // instead of racing the fact-list render on slower CI runners.
+    fireEvent.click(await screen.findByText('BIRT', { selector: 'span.event-type' }));
 
     expect(await screen.findByText(nls.t('features.tree.place.loadFailed'))).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.retry') }));
