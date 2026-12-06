@@ -1,4 +1,4 @@
-import { Baby, Pencil, Trash2, UserPlus, Users } from 'lucide-react';
+import { Baby, Pencil, UserPlus, UserRoundPlus, Users } from 'lucide-react';
 import { IconButton } from '@doru/ui';
 import type { CardAction } from '@doru/ui/domain';
 import { nls } from '../nls';
@@ -7,8 +7,8 @@ const ACTIONS = [
   { kind: 'child', icon: Baby, key: 'tree.canvas.addChild' },
   { kind: 'spouse', icon: UserPlus, key: 'tree.canvas.addSpouse' },
   { kind: 'parent', icon: Users, key: 'tree.canvas.addParent' },
+  { kind: 'sibling', icon: UserRoundPlus, key: 'tree.canvas.addSibling' },
   { kind: 'edit', icon: Pencil, key: 'tree.canvas.edit' },
-  { kind: 'delete', icon: Trash2, key: 'tree.canvas.deletePerson' },
 ] as const satisfies ReadonlyArray<{ kind: CardAction; icon: typeof Baby; key: string }>;
 
 export function CardToolbar({
@@ -24,7 +24,7 @@ export function CardToolbar({
         <IconButton
           key={kind}
           size="sm"
-          variant={kind === 'delete' ? 'danger' : 'ghost'}
+          variant="ghost"
           label={nls.t(key)}
           icon={<Icon size={14} aria-hidden="true" />}
           onClick={(event) => {

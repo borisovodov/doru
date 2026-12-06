@@ -1,6 +1,6 @@
 import type { KeyboardEventHandler, ReactNode } from 'react';
 import { BookOpenText, Image as ImageIcon, StickyNote } from 'lucide-react';
-import type { PedigreeLine, PersonRecord } from '@doru/core';
+import type { PersonRecord } from '@doru/core';
 import { factOf } from '@doru/core/model';
 import { cx } from '../../lib/cx';
 import { Avatar } from '../../atoms/display/Avatar';
@@ -12,7 +12,7 @@ import styles from './PersonCardView.module.css';
 
 export interface PersonCardViewProps {
   person: PersonRecord;
-  line: PedigreeLine;
+  line: 'paternal' | 'maternal' | null;
   isFocus: boolean;
   counts: PersonCounts;
   /** The primary media URL, when the person has a main photo. */
@@ -20,6 +20,10 @@ export interface PersonCardViewProps {
   selected?: boolean | undefined;
   isDraft?: boolean | undefined;
   isEditing?: boolean | undefined;
+  /** The card has additional relatives that are not displayed. */
+  hint?: boolean | undefined;
+  /** Accessible/draft label override (Add child, Add sibling, …). */
+  label?: string | undefined;
   /** The in-card draft form shown while `isEditing` is true. */
   editingContent?: ReactNode;
   /** Keyboard focus support for the canvas; omitted in the gallery. */
@@ -43,6 +47,8 @@ export function PersonCardView({
   selected = false,
   isDraft = false,
   isEditing = false,
+  hint = false,
+  label,
   editingContent,
   tabIndex,
   onKeyDown,
@@ -55,7 +61,7 @@ export function PersonCardView({
       <div
         className={cx(styles['card'], styles['editing'])}
         role="group"
-        aria-label={nls.t('tree.canvas.addFirstPerson')}
+        aria-label={label ?? nls.t('tree.canvas.addFirstPerson')}
         aria-current={isFocus ? 'true' : undefined}
       >
         {editingContent}
@@ -75,7 +81,7 @@ export function PersonCardView({
         isDraft && styles['draft'],
       )}
       role="group"
-      aria-label={isDraft ? nls.t('tree.canvas.addFirstPerson') : displayName(person)}
+      aria-label={isDraft ? (label ?? nls.t('tree.canvas.addFirstPerson')) : displayName(person)}
       aria-current={isFocus ? 'true' : undefined}
       tabIndex={tabIndex}
       onKeyDown={onKeyDown}
@@ -88,7 +94,9 @@ export function PersonCardView({
         {...(photo !== undefined ? { src: photo } : {})}
       />
       <div className={styles['body']}>
-        <span className={styles['name']}>{isDraft ? nls.t('tree.canvas.addFirstPerson') : displayName(person)}</span>
+        <span className={styles['name']}>
+          {isDraft ? (label ?? nls.t('tree.canvas.addFirstPerson')) : displayName(person)}
+        </span>
         {!isDraft && dates !== '' ? (
           <span className={styles['years']}>
             {deceased ? '† ' : ''}
@@ -97,6 +105,15 @@ export function PersonCardView({
         ) : null}
       </div>
       <div className={styles['badges']}>
+        {hint ? (
+          <span
+            className={styles['hint']}
+            title={nls.t('tree.canvas.hiddenRelatives')}
+            aria-label={nls.t('tree.canvas.hiddenRelatives')}
+          >
+            ···
+          </span>
+        ) : null}
         {BADGES.map(({ icon: Icon, count, title }) =>
           counts[count] > 0 ? (
             <Badge key={count} icon={<Icon size={11} aria-hidden="true" />} title={nls.t(title)}>

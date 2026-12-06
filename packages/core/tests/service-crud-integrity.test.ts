@@ -1419,13 +1419,13 @@ describe('TreeService CRUD integrity', () => {
       const current = repo.getFamily('F1')!;
       repo.updateFamily({
         ...current,
-        partners: ['P1', 'P2'],
-        partnerLinks: [...(current.partnerLinks ?? []), { id: 'FL2', personId: 'P2' }],
+        children: ['P2'],
+        childLinks: [...(current.childLinks ?? []), { id: 'FC2', childId: 'P2' }],
       });
-      service.updateFamily(before, { ...before, partners: ['P1', 'P3'] });
+      service.updateFamily(before, { ...before, children: ['P3'] });
 
-      const partners = repo.getFamily('F1')!.partnerLinks?.map((link) => link.personId) ?? [];
-      expect(partners).toEqual(expect.arrayContaining(['P1', 'P2', 'P3']));
+      const children = repo.getFamily('F1')!.childLinks?.map((link) => link.childId) ?? [];
+      expect(children).toEqual(expect.arrayContaining(['P2', 'P3']));
     } finally {
       cleanupRepo(fixture);
     }

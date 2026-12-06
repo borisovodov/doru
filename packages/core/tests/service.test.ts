@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OpQueue } from '../src/ops/op';
-import { TreeService } from '../src/service/tree';
+import { FamilyPartnerLimitError, TreeService } from '../src/service/tree';
 import type { PersonRecord } from '../src/model/types';
 import { cleanupRepo, makeRepo } from './helpers';
 
@@ -65,6 +65,116 @@ describe('TreeService', () => {
       expect(families).toHaveLength(1);
       expect(families[0]?.partners).toEqual(['F1']);
       expect(families[0]?.children).toEqual(['K1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('adds a spouse as a new union instead of a third partner', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('P1', 'M'));
+      service.addPerson(person('P2', 'F'));
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: [] });
+
+      service.addRelative('spouse', 'P1', person('P3', 'F'));
+      const families = service.listFamilies();
+      expect(families).toHaveLength(2);
+      expect(fixture.repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
+      expect(families.some((family) => family.partners.includes('P3') && family.id !== 'F1')).toBe(true);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('adds a second parent to the existing single-parent family', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('P1', 'M'));
+      service.addPerson(person('K1'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: ['K1'] });
+
+      service.addRelative('parent', 'K1', person('P2', 'F'));
+      expect(service.listFamilies()).toHaveLength(1);
+      expect(fixture.repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
+      expect(fixture.repo.getFamily('F1')?.children).toEqual(['K1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('adds a sibling to the parent family', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('P1', 'M'));
+      service.addPerson(person('P2', 'F'));
+      service.addPerson(person('K1'));
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: ['K1'] });
+
+      service.addRelative('sibling', 'K1', person('S1'));
+      expect(service.listFamilies()).toHaveLength(1);
+      expect(fixture.repo.getFamily('F1')?.children).toEqual(['K1', 'S1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('creates a parentless family for a sibling when the anchor has no parents', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('K1'));
+      service.addRelative('sibling', 'K1', person('S1'));
+      const families = service.listFamilies();
+      expect(families).toHaveLength(1);
+      expect(families[0]?.partners).toEqual([]);
+      expect(families[0]?.children).toEqual(['K1', 'S1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('refuses a third partner when a full family is explicitly selected', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('P1', 'M'));
+      service.addPerson(person('P2', 'F'));
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: [] });
+
+      expect(() => service.addRelative('spouse', 'P1', person('P3'), { kind: 'family', familyId: 'F1' })).toThrow(
+        FamilyPartnerLimitError,
+      );
+      expect(fixture.repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('refuses to create a family with more than two partners', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('P1'));
+      service.addPerson(person('P2'));
+      service.addPerson(person('P3'));
+      expect(() => service.addFamily({ id: 'F1', partners: ['P1', 'P2', 'P3'], children: [] })).toThrow(
+        FamilyPartnerLimitError,
+      );
+      expect(service.listFamilies()).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('uses the explicitly selected family for a child', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('P1', 'M'));
+      service.addPerson(person('P2', 'F'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
+      service.addFamily({ id: 'F2', partners: ['P1', 'P2'], children: [] });
+
+      service.addRelative('child', 'P1', person('K1'), { kind: 'family', familyId: 'F2' });
+      expect(fixture.repo.getFamily('F1')?.children).toEqual([]);
+      expect(fixture.repo.getFamily('F2')?.children).toEqual(['K1']);
     } finally {
       cleanupRepo(fixture);
     }

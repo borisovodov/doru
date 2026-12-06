@@ -10,10 +10,23 @@ export interface PersonCardEditorProps {
   onSave: (person: PersonRecord) => void;
   onCancel: () => void;
   autoFocus?: boolean;
+  /** Accessible name for the draft form (Add child, Add sibling, …). */
+  label?: string | undefined;
+  /** The last save failed; keep the form open. */
+  error?: string | undefined;
+  /** The save is running; block a duplicate submit. */
+  saving?: boolean | undefined;
 }
 
 /** The compact name form that appears inside a draft person card. */
-export function PersonCardEditor({ onSave, onCancel, autoFocus = false }: PersonCardEditorProps) {
+export function PersonCardEditor({
+  onSave,
+  onCancel,
+  autoFocus = false,
+  label,
+  error,
+  saving = false,
+}: PersonCardEditorProps) {
   const [given, setGiven] = useState('');
   const [surname, setSurname] = useState('');
 
@@ -39,7 +52,7 @@ export function PersonCardEditor({ onSave, onCancel, autoFocus = false }: Person
   };
 
   return (
-    <form className={styles['form']} onSubmit={save} aria-label={nls.t('tree.canvas.addFirstPerson')}>
+    <form className={styles['form']} onSubmit={save} aria-label={label ?? nls.t('tree.canvas.addFirstPerson')}>
       <div className={styles['fields']}>
         <Input
           controlSize="sm"
@@ -63,7 +76,7 @@ export function PersonCardEditor({ onSave, onCancel, autoFocus = false }: Person
           size="sm"
           label={nls.t('features.tree.save')}
           icon={<Check size={14} aria-hidden="true" />}
-          disabled={!given.trim() && !surname.trim()}
+          disabled={saving || (!given.trim() && !surname.trim())}
         />
         <IconButton
           type="button"
@@ -73,6 +86,7 @@ export function PersonCardEditor({ onSave, onCancel, autoFocus = false }: Person
           onClick={onCancel}
         />
       </div>
+      {error !== undefined ? <span className={styles['error']}>{error}</span> : null}
     </form>
   );
 }

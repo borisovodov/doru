@@ -1,29 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import type { LaidOutCard, PedigreeEdge, PedigreeLayout, PersonRecord } from '@doru/core';
+import type { PlacedCard, PlacedUnion, TreeLayoutResult } from '@doru/tree-layout';
+import type { PersonRecord } from '@doru/core';
 import type { PersonCounts } from '../src/tree/types';
 import { buildTreeView } from '../src/tree/view';
 
 const person = (id: string): PersonRecord => ({ id, names: [], sex: 'U', facts: [] });
 
-function card(overrides: Partial<LaidOutCard> = {}): LaidOutCard {
+function card(overrides: Partial<PlacedCard> = {}): PlacedCard {
   return {
     key: 'focus',
     personId: 'P1',
     role: 'focus',
-    familyId: null,
     generation: 0,
-    line: null,
+    side: null,
     x: 0,
     y: 0,
+    parentUnionKeys: [],
+    partnerUnionKeys: [],
     ...overrides,
   };
 }
 
-function layout(overrides: Partial<PedigreeLayout> = {}): PedigreeLayout {
+function layout(overrides: Partial<TreeLayoutResult> = {}): TreeLayoutResult {
   return {
-    cards: [],
-    edges: [],
     focusKey: 'focus',
+    cards: [],
+    unions: [],
+    bands: [],
     width: 360,
     height: 176,
     minX: -180,
@@ -33,23 +36,13 @@ function layout(overrides: Partial<PedigreeLayout> = {}): PedigreeLayout {
 }
 
 describe('buildTreeView', () => {
-  it('emits generation bands per row, sorted by card position', () => {
-    const view = buildTreeView(
-      layout({
-        cards: [
-          card({ key: 'focus', generation: 0, x: 0, y: 0 }),
-          card({ key: 'anc', personId: 'P2', generation: 1, x: 0, y: -112 }),
-        ],
-      }),
-      [person('P1'), person('P2')],
-      {},
-      new Map(),
-    );
-
-    expect(view.bands).toEqual([
-      { generation: 1, y: -112 },
+  it('passes generation bands through', () => {
+    const bands = [
+      { generation: -1, y: -112 },
       { generation: 0, y: 0 },
-    ]);
+    ];
+    const view = buildTreeView(layout({ bands }), [person('P1')], {}, new Map());
+    expect(view.bands).toEqual(bands);
   });
 
   it('maps cards to persons, focus, counts and photos', () => {
@@ -91,16 +84,16 @@ describe('buildTreeView', () => {
     expect(view.cards[0]?.photo).toBeUndefined();
   });
 
-  it('passes the precomputed edges through unchanged', () => {
-    const edge: PedigreeEdge = {
-      id: 'e1',
-      kind: 'marriage',
-      source: 'a',
-      target: 'b',
+  it('passes the precomputed unions through unchanged', () => {
+    const union: PlacedUnion = {
+      key: 'F1',
       familyId: 'F1',
-      geometry: { from: { x: 0, y: 0 }, to: { x: 100, y: 0 } },
+      kind: 'descendant',
+      partnerKeys: ['focus'],
+      childKeys: [],
+      anchor: { x: 0, y: 0 },
     };
-    const view = buildTreeView(layout({ edges: [edge] }), [], {}, new Map());
-    expect(view.edges).toEqual([edge]);
+    const view = buildTreeView(layout({ unions: [union] }), [], {}, new Map());
+    expect(view.unions).toEqual([union]);
   });
 });

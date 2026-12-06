@@ -10,7 +10,21 @@
   stroke-width: 1.5;
 }
 
-.seeAlso {
-  stroke: var(--doru-fg-faint);
-  stroke-dasharray: 4 4;
+.hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+  cursor: pointer;
+  outline: none;
+}
+
+.hit:focus-visible {
+  stroke: var(--doru-accent);
+  stroke-width: 4;
+}
+
+.selected {
+  stroke: var(--doru-accent-alpha);
+  stroke-width: 10;
 }

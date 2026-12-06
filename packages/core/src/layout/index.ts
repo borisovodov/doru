@@ -1,12 +1,12 @@
 export {
-  layoutPedigree,
-  suggestFocusPerson,
-  type LaidOutCard,
-  type PedigreeCard,
-  type PedigreeCardRole,
-  type PedigreeEdge,
-  type PedigreeEdgeKind,
-  type PedigreeLayout,
-  type PedigreeLayoutOptions,
-  type PedigreeLine,
-} from './pedigree';
+  buildFamilyView,
+  FAMILY_TREE_GENERATIONS,
+  type FamilyTreeLine,
+  type FamilyTreeRole,
+  type FamilyTreeSideKind,
+  type FamilyTreeUnionKind,
+  type FamilyView,
+  type PersonOccurrence,
+  type UnionOccurrence,
+} from './familyView';
+export { suggestFocusPerson } from './focus';

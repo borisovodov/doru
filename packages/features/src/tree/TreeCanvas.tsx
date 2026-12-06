@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { layoutPedigree, suggestFocusPerson } from '@doru/core/layout';
-import type { PedigreeLayout, PersonRecord } from '@doru/core';
+import { buildFamilyView, suggestFocusPerson } from '@doru/core/layout';
+import { layoutFamilyTree, type TreeLayoutResult } from '@doru/tree-layout';
+import type { FamilyTarget, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/core';
+import { familyLabel, PersonCardEditor, PersonCardView, type CardAction, type PersonCounts } from '@doru/ui/domain';
 import { Minus, Plus, Scan } from 'lucide-react';
 import {
   Canvas,
@@ -13,19 +15,19 @@ import {
   useCanvas,
   type Rect,
 } from '@doru/canvas';
-import { IconButton } from '@doru/ui';
-import { PersonCardEditor, PersonCardView, type CardAction } from '@doru/ui/domain';
+import { Button, IconButton } from '@doru/ui';
 import { nls } from '../nls';
 import { CardToolbar } from './CardToolbar';
+import { FamilyTargetPicker } from './FamilyTargetPicker';
 import { PersonCard } from './PersonCard';
-import { TreeEdges } from './PedigreeEdges';
+import { TreeEdges } from './TreeEdges';
 import { CARD_HEIGHT, CARD_WIDTH, ROW_HEIGHT } from './sizes';
 import { buildTreeView } from './view';
 import treeCanvasStyles from './TreeCanvas.module.css';
-import type { PersonCounts, RelativeRelation, TreeCanvasProps } from './types';
+import type { TreeCanvasProps } from './types';
 import './TreeCanvas.css';
 
-export type { PersonCounts, RelativeRelation, TreeCanvasApi, TreeCanvasProps } from './types';
+export type { PersonCounts, TreeCanvasApi, TreeCanvasProps } from './types';
 
 /** The never-saved placeholder card shown on an empty (new) tree. */
 const DRAFT_CARD_ID = 'draft:new';
@@ -34,25 +36,34 @@ const EMPTY_COUNTS: Record<string, PersonCounts> = {};
 const EMPTY_PERSON_COUNTS: PersonCounts = { notes: 0, sources: 0, media: 0 };
 const FIT_OPTIONS = { padding: 0.12, maxZoom: 1 } as const;
 
-/**
- * A never-persisted card in which a new person is typed right on the canvas
- * (first person of an empty tree, or a child/spouse/parent quick-add). The
- * card renders name inputs with save/cancel controls; saving creates the
- * real person and the draft disappears with the next projection.
- */
+type DraftRelation = 'new' | RelativeRelation;
+
 interface DraftCard {
   id: string;
-  relation: RelativeRelation | 'new';
-  anchorId: string;
+  relation: DraftRelation;
+  anchorKey: string;
+  anchorPersonId: string;
+  target: FamilyTarget | null;
   editing: boolean;
+  saving: boolean;
+  error?: string | undefined;
 }
 
 const IDLE_NEW_DRAFT: DraftCard = {
   id: DRAFT_CARD_ID,
   relation: 'new',
-  anchorId: '',
+  anchorKey: '',
+  anchorPersonId: '',
+  target: null,
   editing: false,
+  saving: false,
 };
+
+interface PendingAction {
+  action: Exclude<CardAction, 'edit'>;
+  personId: string;
+  cardKey: string;
+}
 
 export function TreeCanvas(props: TreeCanvasProps) {
   return (
@@ -70,17 +81,18 @@ function TreeCanvasInner({
   focusPersonId,
   onFocusPerson,
 }: TreeCanvasProps) {
-  const { addPerson, addRelative, deletePerson, getPersonCounts, openEditor } = api;
+  const { addPerson, addRelative, getPersonCounts, openEditor, openFamily } = api;
   const [drafts, setDrafts] = useState<DraftCard[]>([]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selectedUnionKey, setSelectedUnionKey] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [pendingRevealPersonId, setPendingRevealPersonId] = useState<string | null>(null);
   const [countResult, setCountResult] = useState<{
-    layout: PedigreeLayout;
+    layout: TreeLayoutResult;
     counts: Record<string, PersonCounts>;
   } | null>(null);
 
   const suggested = suggestFocusPerson(persons, families);
-  // Fall back to the suggested focus when the navigation history points at a
-  // person that no longer exists (deleted by an edit or an agent).
   const effectiveFocus =
     focusPersonId !== null && persons.some((person) => person.id === focusPersonId) ? focusPersonId : suggested;
 
@@ -88,10 +100,14 @@ function TreeCanvasInner({
     if (!effectiveFocus) {
       return null;
     }
-    return layoutPedigree(effectiveFocus, persons, families, {
-      maxGenerations: 4,
-      nodeWidth: CARD_WIDTH,
-      nodeHeight: CARD_HEIGHT,
+    const familyView = buildFamilyView(effectiveFocus, persons, families);
+    if (!familyView) {
+      return null;
+    }
+    return layoutFamilyTree(familyView.persons, familyView.unions, familyView.focusKey, {
+      cardWidth: CARD_WIDTH,
+      cardHeight: CARD_HEIGHT,
+      rowGap: ROW_HEIGHT - CARD_HEIGHT,
     });
   }, [effectiveFocus, persons, families]);
 
@@ -106,9 +122,6 @@ function TreeCanvasInner({
 
   const isEmpty = persons.length === 0;
 
-  // An empty tree always shows one idle placeholder card. It is derived here
-  // instead of stored in state, so no effect has to synchronize it with the
-  // person list; the editing copy is added to `drafts` on first interaction.
   const visibleDrafts = useMemo(() => {
     const relatives = drafts.filter((draft) => draft.relation !== 'new');
     if (!isEmpty) {
@@ -119,7 +132,14 @@ function TreeCanvasInner({
   }, [drafts, isEmpty]);
 
   const cardKeySet = useMemo(() => new Set(view?.cards.map((entry) => entry.card.key) ?? []), [view]);
-  const effectiveSelectedKey = selectedKey !== null && cardKeySet.has(selectedKey) ? selectedKey : null;
+  const revealCard =
+    pendingRevealPersonId === null ? undefined : view?.cards.find((entry) => entry.person.id === pendingRevealPersonId);
+  const effectiveSelectedKey =
+    revealCard?.card.key ?? (selectedKey !== null && cardKeySet.has(selectedKey) ? selectedKey : null);
+  const effectiveUnionKey =
+    selectedUnionKey !== null && (layout?.unions.some((union) => union.key === selectedUnionKey) ?? false)
+      ? selectedUnionKey
+      : null;
 
   useEffect(() => {
     if (!layout) {
@@ -137,51 +157,149 @@ function TreeCanvasInner({
     };
   }, [layout, getPersonCounts]);
 
-  const handleAction = useCallback(
-    (action: CardAction, personId: string) => {
-      const person = persons.find((entry) => entry.id === personId);
-      if (!person) {
-        return;
-      }
-      if (action === 'edit') {
-        openEditor(personId);
-      } else if (action === 'delete') {
-        void deletePerson(person);
-      } else {
-        // child | spouse | parent: a draft card to type the name into.
-        setDrafts((current) => [
-          ...current,
-          {
-            id: `draft:${action}:${personId}:${crypto.randomUUID()}`,
-            relation: action,
-            anchorId: personId,
-            editing: true,
-          },
-        ]);
-      }
+  // If the new person is outside the current view (for example a parent of a
+  // descendant with a full parent set), refocus the canvas. Visible results
+  // are selected directly via revealCard above, without an extra render.
+  useEffect(() => {
+    if (pendingRevealPersonId === null || view === null) {
+      return;
+    }
+    if (view.cards.some((entry) => entry.person.id === pendingRevealPersonId)) {
+      return;
+    }
+    if (persons.some((person) => person.id === pendingRevealPersonId)) {
+      onFocusPerson(pendingRevealPersonId);
+    }
+  }, [pendingRevealPersonId, view, persons, onFocusPerson]);
+
+  const startDraft = useCallback(
+    (relation: Exclude<DraftRelation, 'new'>, anchorPersonId: string, anchorKey: string, target: FamilyTarget) => {
+      setDrafts((current) => [
+        ...current,
+        {
+          id: `draft:${relation}:${anchorPersonId}:${crypto.randomUUID()}`,
+          relation,
+          anchorKey,
+          anchorPersonId,
+          target,
+          editing: true,
+          saving: false,
+        },
+      ]);
+      setPendingAction(null);
     },
-    [persons, openEditor, deletePerson],
+    [],
   );
 
-  /** Saving a draft card creates the real person it stands for. */
-  const handleDraftSave = useCallback(
-    (draft: DraftCard, person: PersonRecord) => {
-      if (draft.relation === 'new') {
-        void addPerson(person);
-      } else {
-        void addRelative(draft.relation, draft.anchorId, person);
+  const handleAction = useCallback(
+    (action: CardAction, personId: string) => {
+      const cardKey = effectiveSelectedKey ?? '';
+      if (action === 'edit') {
+        openEditor(personId);
+        return;
       }
-      setDrafts((current) => current.filter((entry) => entry.id !== draft.id));
+      const partnerFamilies = families.filter((family) => family.partners.includes(personId));
+      const parentFamilies = families.filter((family) => family.children.includes(personId));
+      if (action === 'child') {
+        if (partnerFamilies.length > 1) {
+          setPendingAction({ action, personId, cardKey });
+          return;
+        }
+        const family = partnerFamilies[0];
+        startDraft(
+          action,
+          personId,
+          cardKey,
+          family ? { kind: 'family', familyId: family.id } : { kind: 'new-union', anchorPersonId: personId },
+        );
+        return;
+      }
+      if (action === 'spouse') {
+        startDraft(action, personId, cardKey, { kind: 'new-union', anchorPersonId: personId });
+        return;
+      }
+      if (action === 'sibling') {
+        if (parentFamilies.length > 1) {
+          setPendingAction({ action, personId, cardKey });
+          return;
+        }
+        const family = parentFamilies[0];
+        startDraft(
+          action,
+          personId,
+          cardKey,
+          family ? { kind: 'family', familyId: family.id } : { kind: 'new-parent-family', childId: personId },
+        );
+        return;
+      }
+      // parent
+      if (parentFamilies.length > 1) {
+        setPendingAction({ action, personId, cardKey });
+        return;
+      }
+      const family = parentFamilies[0];
+      if (family && family.partners.length < 2) {
+        startDraft(action, personId, cardKey, { kind: 'family', familyId: family.id });
+      } else {
+        startDraft(action, personId, cardKey, { kind: 'new-parent-family', childId: personId });
+      }
+    },
+    [effectiveSelectedKey, families, openEditor, startDraft],
+  );
+
+  const handlePickerPick = useCallback(
+    (familyId: string | null) => {
+      if (pendingAction === null) {
+        return;
+      }
+      const { action, personId, cardKey } = pendingAction;
+      const target: FamilyTarget =
+        familyId === null
+          ? action === 'parent' || action === 'sibling'
+            ? { kind: 'new-parent-family', childId: personId }
+            : { kind: 'new-union', anchorPersonId: personId }
+          : { kind: 'family', familyId };
+      startDraft(action, personId, cardKey, target);
+    },
+    [pendingAction, startDraft],
+  );
+
+  const handleDraftSave = useCallback(
+    async (draft: DraftCard, person: PersonRecord) => {
+      if (draft.saving) {
+        return;
+      }
+      setDrafts((current) => current.map((entry) => (entry.id === draft.id ? { ...entry, saving: true } : entry)));
+      try {
+        if (draft.relation === 'new') {
+          await addPerson(person);
+        } else if (draft.target !== null) {
+          const intent: RelativeIntent = {
+            relation: draft.relation,
+            anchorPersonId: draft.anchorPersonId,
+            target: draft.target,
+          };
+          await addRelative(intent, person);
+        }
+        setDrafts((current) => current.filter((entry) => entry.id !== draft.id));
+        setPendingRevealPersonId(person.id);
+      } catch (error) {
+        setDrafts((current) =>
+          current.map((entry) =>
+            entry.id === draft.id
+              ? { ...entry, saving: false, error: error instanceof Error ? error.message : String(error) }
+              : entry,
+          ),
+        );
+      }
     },
     [addPerson, addRelative],
   );
 
-  /** Cancelling a relative draft removes the card; the first-person draft
-   *  just stops editing and stays as the placeholder card. */
   const handleDraftCancel = useCallback((draft: DraftCard) => {
     setDrafts((current) =>
       draft.relation === 'new'
-        ? current.map((entry) => (entry.id === draft.id ? { ...entry, editing: false } : entry))
+        ? current.map((entry) => (entry.id === draft.id ? { ...entry, editing: false, error: undefined } : entry))
         : current.filter((entry) => entry.id !== draft.id),
     );
   }, []);
@@ -198,16 +316,30 @@ function TreeCanvasInner({
 
   const handleSelect = useCallback((cardKey: string) => {
     setSelectedKey(cardKey);
+    setSelectedUnionKey(null);
+    setPendingAction(null);
+    setPendingRevealPersonId(null);
   }, []);
 
   const handleClearSelection = useCallback(() => {
     setSelectedKey(null);
+    setSelectedUnionKey(null);
+    setPendingAction(null);
+    setPendingRevealPersonId(null);
+  }, []);
+
+  const handleSelectUnion = useCallback((unionKey: string) => {
+    setSelectedKey(null);
+    setSelectedUnionKey(unionKey);
+    setPendingAction(null);
+    setPendingRevealPersonId(null);
   }, []);
 
   const handleActivate = useCallback(
     (cardKey: string) => {
       const entry = view?.cards.find((card) => card.card.key === cardKey);
       if (entry) {
+        setPendingRevealPersonId(null);
         onFocusPerson(entry.person.id);
       }
     },
@@ -224,9 +356,6 @@ function TreeCanvasInner({
     return undefined;
   }, [layout, isEmpty]);
 
-  // Only the shape of the chart triggers a fit. Renames and date edits
-  // recompute the layout but keep the same card set and bounds, so the
-  // user's camera survives them.
   const shapeKey = useMemo(() => {
     if (!layout) {
       return isEmpty ? 'empty' : 'none';
@@ -234,6 +363,7 @@ function TreeCanvasInner({
     return [
       layout.focusKey,
       layout.cards.map((card) => card.key).join('|'),
+      layout.unions.map((union) => union.key).join('|'),
       layout.minX,
       layout.minY,
       layout.width,
@@ -251,10 +381,37 @@ function TreeCanvasInner({
       }
     : null;
 
+  const selectedUnion = layout?.unions.find((union) => union.key === effectiveUnionKey);
+  const selectedUnionRect = selectedUnion
+    ? { x: selectedUnion.anchor.x - 1, y: selectedUnion.anchor.y - 1, width: 2, height: 2 }
+    : null;
+
+  const unionLabels = useMemo(() => {
+    const personById = new Map(persons.map((person) => [person.id, person]));
+    const familyById = new Map(families.map((family) => [family.id, family]));
+    const labels = new Map<string, string>();
+    for (const union of layout?.unions ?? []) {
+      const family = familyById.get(union.familyId);
+      labels.set(union.key, family ? familyLabel(family, personById) : union.familyId);
+    }
+    return labels;
+  }, [layout, persons, families]);
+
+  const pendingFamilies = useMemo(() => {
+    if (pendingAction === null) {
+      return [];
+    }
+    const all = families.filter((family) =>
+      pendingAction.action === 'child'
+        ? family.partners.includes(pendingAction.personId)
+        : family.children.includes(pendingAction.personId),
+    );
+    return pendingAction.action === 'parent' ? all.filter((family) => family.partners.length < 2) : all;
+  }, [pendingAction, families]);
+
   const draftItems = useMemo(() => {
     return visibleDrafts.map((draft, index) => {
-      const anchor =
-        draft.relation === 'new' ? undefined : view?.cards.find((entry) => entry.person.id === draft.anchorId)?.card;
+      const anchor = view?.cards.find((entry) => entry.card.key === draft.anchorKey)?.card;
       const cascade = index * 16;
       let x: number;
       let y: number;
@@ -267,12 +424,15 @@ function TreeCanvasInner({
         if (draft.relation === 'child') {
           x = left;
           y = top + CARD_HEIGHT + 24 + cascade;
-        } else if (draft.relation === 'spouse') {
-          x = left - CARD_WIDTH - 24;
+        } else if (draft.relation === 'spouse' || draft.relation === 'sibling') {
+          x = left + CARD_WIDTH + 24;
           y = top + cascade;
-        } else {
+        } else if (draft.relation === 'parent') {
           x = left;
           y = top - CARD_HEIGHT - 24 + cascade;
+        } else {
+          x = left;
+          y = top + cascade;
         }
       }
       return { draft, x, y };
@@ -315,13 +475,16 @@ function TreeCanvasInner({
             ))}
           {layout && view && (
             <TreeEdges
-              edges={view.edges}
+              unions={view.unions}
               bounds={{
                 minX: layout.minX,
                 minY: layout.minY,
                 width: layout.width,
                 height: layout.height,
               }}
+              selectedUnionKey={effectiveUnionKey}
+              labels={unionLabels}
+              onSelectUnion={handleSelectUnion}
             />
           )}
           {view?.cards.map((entry) => (
@@ -345,7 +508,7 @@ function TreeCanvasInner({
               x={x}
               y={y}
               onStartEditing={() => startDraftEditing(draft.id)}
-              onSave={(person) => handleDraftSave(draft, person)}
+              onSave={(person) => void handleDraftSave(draft, person)}
               onCancel={() => handleDraftCancel(draft)}
             />
           ))}
@@ -353,9 +516,36 @@ function TreeCanvasInner({
         <CanvasPanel position="bottom-left">
           <ZoomControls fitBounds={fitBounds} />
         </CanvasPanel>
-        {selectedCard && selectedRect && (
+        {selectedCard && selectedRect && pendingAction === null && (
           <CanvasOverlay anchor={selectedRect} position="top" offset={8}>
             <CardToolbar personId={selectedCard.person.id} onAction={handleAction} />
+          </CanvasOverlay>
+        )}
+        {selectedUnion && selectedUnionRect && (
+          <CanvasOverlay anchor={selectedUnionRect} position="top" offset={8}>
+            <div className="union-toolbar">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  openFamily(selectedUnion.familyId);
+                  handleClearSelection();
+                }}
+              >
+                {nls.t('tree.canvas.openFamily')}
+              </Button>
+            </div>
+          </CanvasOverlay>
+        )}
+        {pendingAction && selectedRect && (
+          <CanvasOverlay anchor={selectedRect} position="top" offset={8}>
+            <FamilyTargetPicker
+              title={nls.t(pendingAction.action === 'child' ? 'tree.canvas.chooseUnion' : 'tree.canvas.chooseFamily')}
+              families={pendingFamilies}
+              persons={persons}
+              allowNew={pendingAction.action === 'parent' || pendingAction.action === 'sibling'}
+              onPick={handlePickerPick}
+            />
           </CanvasOverlay>
         )}
       </Canvas>
@@ -408,6 +598,7 @@ function DraftPersonCard({
   onSave(person: PersonRecord): void;
   onCancel(): void;
 }) {
+  const label = draftLabel(draft.relation);
   return (
     <CanvasItem
       x={x}
@@ -427,7 +618,19 @@ function DraftPersonCard({
         counts={EMPTY_PERSON_COUNTS}
         isDraft
         isEditing={draft.editing}
-        editingContent={draft.editing ? <PersonCardEditor autoFocus onSave={onSave} onCancel={onCancel} /> : undefined}
+        label={label}
+        editingContent={
+          draft.editing ? (
+            <PersonCardEditor
+              autoFocus
+              label={label}
+              error={draft.error}
+              saving={draft.saving}
+              onSave={onSave}
+              onCancel={onCancel}
+            />
+          ) : undefined
+        }
         tabIndex={draft.editing ? undefined : 0}
         onKeyDown={(event) => {
           if (draft.editing) {
@@ -443,4 +646,19 @@ function DraftPersonCard({
       />
     </CanvasItem>
   );
+}
+
+function draftLabel(relation: DraftCard['relation']): string {
+  switch (relation) {
+    case 'child':
+      return nls.t('tree.canvas.addChild');
+    case 'spouse':
+      return nls.t('tree.canvas.addSpouse');
+    case 'parent':
+      return nls.t('tree.canvas.addParent');
+    case 'sibling':
+      return nls.t('tree.canvas.addSibling');
+    default:
+      return nls.t('tree.canvas.addFirstPerson');
+  }
 }

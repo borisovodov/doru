@@ -1,5 +1,5 @@
 ---
-source-hash: ed563b62e8e1
+source-hash: c4e889ef65dc
 ---
 
 # Trabalhando com a árvore
@@ -14,6 +14,7 @@ lista de pessoas fica na visão **Pessoas** da barra de atividades à esquerda.
 - **Recentralize** uma pessoa com um clique duplo no cartão dela. Os botões Voltar/Avançar da janela retornam às abas e posições anteriores da árvore.
 - **Ancestrais e descendentes** são sempre exibidos juntos: pais e avós acima do foco,
   filhos abaixo.
+- **Irmãos e cônjuges** de cada pessoa direta aparecem ao lado do cartão dela. Uma pequena dica em um cartão lateral indica que há mais parentes não expandidos.
 - **Pesquisa**: digite um nome na caixa de pesquisa da barra de ferramentas e
   escolha um resultado para ir até essa pessoa.
 
@@ -36,7 +37,7 @@ Selecione um cartão para revelar a barra de ferramentas de ações:
   / Antes / Depois*) e um campo de texto livre para a data (por exemplo, uma
   data do calendário “23 Nivôse” que não corresponde ao gregoriano), famílias,
   eventos, fontes, notas e mídia.
-- **Excluir** — remove a pessoa da árvore e de todas as famílias.
+- **Vincular uma pessoa existente, remover um membro da família ou excluir a pessoa** é feito no editor de pessoa, não na barra do cartão.
 
 Uma árvore nova (vazia) mostra um cartão vazio: clique nele, digite o nome,
 confirme com a marca de seleção e a primeira pessoa aparece na tela. Depois

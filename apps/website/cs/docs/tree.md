@@ -1,5 +1,5 @@
 ---
-source-hash: ed563b62e8e1
+source-hash: c4e889ef65dc
 ---
 
 # Práce se stromem
@@ -14,6 +14,7 @@ seznam osob žije v pohledu **Osoby** na levém panelu aktivit.
 - **Znovu zaostřete** na osobu dvojklikem na její kartu. Tlačítka Zpět/Vpřed v okně vás vrátí na předchozí karty a pozice ve stromu.
 - **Předci a potomci** se vždy zobrazují společně: rodiče a prarodiče nad fokusem, děti pod
   ním.
+- **Sourozenci a manželé/manželky** každé přímé osoby se zobrazují vedle její karty. Malý náznak na boční kartě znamená, že existují další nerozbalení příbuzní.
 - **Hledání**: napište jméno do vyhledávacího pole na panelu nástrojů a
   vyberte výsledek, abyste na danou osobu přeskočili.
 
@@ -35,7 +36,7 @@ Vyberte kartu a zobrazí se panel nástrojů akcí:
   narození/úmrtí s ukazatelem kvality (*Přesně / Přibližně / Před / Po*) a pole
   volného textu pro datum (např. kalendářní datum „23 Nivôse“, které
   neodpovídá gregoriánskému), rodiny, události, prameny, poznámky a média.
-- **Smazat** — odstraní osobu ze stromu a ze všech rodin.
+- **Propojit existující osobu, odebrat člena rodiny nebo osobu smazat** lze v editoru osoby, ne v liště karty.
 
 Nový (prázdný) strom zobrazuje jednu prázdnou kartu: klikněte na ni, napište
 jméno, potvrďte zaškrtnutím a na plátně se objeví první osoba. Poté nechte

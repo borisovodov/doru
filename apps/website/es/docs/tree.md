@@ -1,5 +1,5 @@
 ---
-source-hash: ed563b62e8e1
+source-hash: c4e889ef65dc
 ---
 
 # Trabajar con el árbol
@@ -15,6 +15,7 @@ actividad izquierda.
 - **Recentrar** en una persona haciendo doble clic en su tarjeta. Los botones Atrás/Adelante de la ventana vuelven a pestañas y posiciones anteriores del árbol.
 - **Antepasados y descendientes** se muestran siempre juntos: padres y abuelos encima del
   foco, hijos debajo.
+- **Hermanos y cónyuges** de cada persona directa aparecen junto a su tarjeta. Una pequeña pista en una tarjeta lateral indica que hay más familiares sin expandir.
 - **Buscar**: escribe un nombre en el cuadro de búsqueda de la barra de
   herramientas y elige un resultado para saltar a esa persona.
 
@@ -38,7 +39,7 @@ Selecciona una tarjeta para mostrar la barra de acciones:
   Aproximada / Antes / Después*) y un campo de texto libre (por ejemplo, una
   fecha de calendario «23 Nivôse» que no se corresponde con el gregoriano),
   familias, eventos, fuentes, notas y multimedia.
-- **Eliminar** — quita a la persona del árbol y de todas las familias.
+- **Vincular una persona existente, quitar a un miembro de la familia o eliminar a la persona** se hace en el editor de persona, no en la barra de la tarjeta.
 
 Un árbol nuevo (vacío) muestra una tarjeta vacía: haz clic en ella, escribe el
 nombre, confirma con la marca de verificación y la primera persona aparece en el

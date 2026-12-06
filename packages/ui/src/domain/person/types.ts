@@ -5,7 +5,7 @@ export interface MediaWithPath extends MediaRecord {
   absolutePath: string;
 }
 
-export type CardAction = 'child' | 'spouse' | 'parent' | 'edit' | 'delete';
+export type CardAction = 'child' | 'spouse' | 'parent' | 'sibling' | 'edit';
 
 export interface PersonCounts {
   notes: number;

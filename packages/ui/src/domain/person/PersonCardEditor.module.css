@@ -20,3 +20,15 @@
   flex-direction: column;
   gap: var(--doru-space-2);
 }
+
+.error {
+  position: absolute;
+  left: var(--doru-space-4);
+  right: var(--doru-space-4);
+  top: calc(100% + var(--doru-space-1));
+  overflow: hidden;
+  color: var(--doru-danger);
+  font-size: var(--doru-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

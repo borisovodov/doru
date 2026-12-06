@@ -1,5 +1,5 @@
 ---
-source-hash: ed563b62e8e1
+source-hash: c4e889ef65dc
 ---
 
 # Ağaçla çalışma
@@ -12,6 +12,7 @@ Ağaç, etkileşimli bir tuval olarak açılır. Aşağıdaki her şey tuvalin k
 - Bir kişinin kartına çift tıklayarak **yeniden odaklanın**. Penceredeki Geri/İleri düğmeleri önceki sekmelere ve ağaç konumlarına döndürür.
 - **Atalar ve torunlar** her zaman birlikte gösterilir: odak kişinin üstünde ebeveynler ve
   büyükanne/büyükbabalar, altında çocuklar.
+- **Kardeşler ve eşler** her doğrudan kişinin kartının yanında görünür. Yan karttaki küçük bir işaret, açılmamış daha fazla akraba olduğunu gösterir.
 - **Arama**: araç çubuğundaki arama kutusuna bir ad yazın ve o kişiye gitmek için bir sonuç seçin.
 
 ## Kartlar
@@ -24,7 +25,7 @@ Eylem araç çubuğunu göstermek için bir kart seçin:
 
 - **Çocuk / eş / ebeveyn ekle** — kişinin yanında yeni boş bir kart belirir; adı doğrudan karta yazın ve onay işaretiyle onaylayın (çarpı onu atar).
 - **Düzenle** — tam kişi düzenleyicisini sekme olarak açar: adlar, cinsiyet, kalite işaretli doğum/ölüm tarihleri (*Kesin / Yaklaşık / Önce / Sonra*) ve serbest metin formu (ör. Gregoryen takvime karşılık gelmeyen “23 Nivôse” takvim tarihi), aileler, olaylar, kaynaklar, notlar ve medya.
-- **Sil** — kişiyi ağaçtan ve her aileden kaldırır.
+- **Mevcut bir kişiyi bağlamak, bir aile üyesini çıkarmak veya kişiyi silmek** kart araç çubuğunda değil, kişi düzenleyicisinde yapılır.
 
 Yeni (boş) bir ağaç tek bir boş kart gösterir: karta tıklayın, adı yazın, onay işaretiyle onaylayın ve ilk kişi tuvalde görünür. Ardından ağacı kartların kendisinden büyütün.
 

@@ -307,7 +307,9 @@ decisions about what we deliberately do **not** build, see
   that owns the viewport (`d3-zoom`), the transformed world layer and
   screen-space panels/overlays. It has no domain imports and no node/edge
   data model; see [canvas.md](canvas.md).
-- Layout stays pure math in `@doru/core`: positions are computed, never
+- The domain view-graph (persons/families → card occurrences) lives in
+  `@doru/core/layout`. Positions and edge geometry come from the pure,
+  domain-free `@doru/tree-layout` package: positions are computed, never
   stored, and cards have fixed sizes. The canvas never measures a card and
   never runs a per-node `ResizeObserver`.
 - Fit is a camera command: it runs on first show and when the chart shape

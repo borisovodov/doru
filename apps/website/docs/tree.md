@@ -10,8 +10,12 @@ activity bar.
   trackpad; the zoom buttons sit in the canvas corner.
 - **Refocus** on a person by double-clicking their card. The window's
   Back/Forward buttons return to previous tabs and tree locations.
-- **Ancestors and descendants** are always shown together: parents and
-  grandparents above the focus, children below.
+- **Ancestors and descendants** are always shown together: four generations
+  of parents and grandparents above the focus, four generations of children
+  below.
+- **Siblings and spouses** of each direct person appear beside their cards.
+  A small hint on a side card means it has more relatives that are not
+  expanded.
 - **Search**: type a name into the toolbar search box and pick a result to
   jump to that person.
 
@@ -26,14 +30,19 @@ charts; the accent frame marks the focus person.
 
 Select a card to reveal the action toolbar:
 
-- **Add child / spouse / parent** — a new empty card appears next to the
-  person; type the name right in the card and confirm it with the checkmark
-  (the cross discards it).
+- **Add child / spouse / parent / sibling** — a new empty card appears next
+  to the person; type the name right in the card and confirm it with the
+  checkmark (the cross discards it). If a person has several unions or
+  parent families, a small picker asks which one to use.
 - **Edit** — opens the full person editor as a tab: names, sex, birth/death
   dates with a quality marker (*Exact / About / Before / After*) and a
   free-text form (e.g. a calendar date “23 Nivôse” that does not map to
   Gregorian), families, events, sources, notes and media.
-- **Delete** — removes the person from the tree and every family.
+- Linking an existing person, removing a family member and deleting the
+  person are done in the person editor, not in the card toolbar.
+
+Click a union line to open its popup. It has one action, **Open family**,
+which opens the family editor tab.
 
 A new (empty) tree shows one empty card: click it, type the name, confirm
 with the checkmark, and the first person appears on the canvas. After that,

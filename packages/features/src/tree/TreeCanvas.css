@@ -41,7 +41,8 @@
 
 /* ── Card quick-action toolbar ────────────────────────────────────── */
 
-.card-toolbar {
+.card-toolbar,
+.union-toolbar {
   display: flex;
   gap: var(--doru-space-1);
   padding: var(--doru-space-2);

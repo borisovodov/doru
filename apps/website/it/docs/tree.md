@@ -1,5 +1,5 @@
 ---
-source-hash: ed563b62e8e1
+source-hash: c4e889ef65dc
 ---
 
 # Lavorare con l'albero
@@ -15,6 +15,7 @@ delle attività a sinistra.
 - **Ricentra** una persona con un doppio clic sulla sua scheda. I pulsanti Indietro/Avanti della finestra riportano alle schede e alle posizioni precedenti dell'albero.
 - **Antenati e discendenti** sono sempre mostrati insieme: genitori e nonni sopra il focus,
   figli sotto.
+- **Fratelli, sorelle e coniugi** di ogni persona diretta compaiono accanto alla sua scheda. Un piccolo indizio su una scheda laterale indica che ci sono altri parenti non espansi.
 - **Ricerca**: digita un nome nella casella di ricerca della barra degli
   strumenti e scegli un risultato per passare a quella persona.
 
@@ -37,7 +38,7 @@ Seleziona una scheda per mostrare la barra degli strumenti delle azioni:
   Prima / Dopo*) e un campo di testo libero per la data (ad es. una data del
   calendario «23 Nivôse» che non corrisponde al gregoriano), famiglie, eventi,
   fonti, note e media.
-- **Elimina** — rimuove la persona dall'albero e da ogni famiglia.
+- **Collegare una persona esistente, rimuovere un membro della famiglia o eliminare la persona** si fa nell’editor della persona, non nella barra della scheda.
 
 Un albero nuovo (vuoto) mostra una scheda vuota: fai clic, digita il nome,
 conferma con il segno di spunta e la prima persona appare sulla tela.

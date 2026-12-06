@@ -1,5 +1,5 @@
 ---
-source-hash: ed563b62e8e1
+source-hash: c4e889ef65dc
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -15,6 +15,7 @@ der linken Aktivitätsleiste.
 - **Neu zentrieren** auf eine Person durch Doppelklick auf ihre Karte. Die Schaltflächen Zurück/Vorwärts im Fenster führen zu vorherigen Tabs und Baumpositionen zurück.
 - **Vorfahren und Nachkommen** werden immer zusammen angezeigt: Eltern und Großeltern über
   dem Fokus, Kinder darunter.
+- **Geschwister und Ehepartner** jeder direkten Person erscheinen neben ihrer Karte. Ein kleiner Hinweis auf einer Seitenkarte bedeutet, dass dort weitere, nicht aufgeklappte Verwandte vorhanden sind.
 - **Suche**: Geben Sie einen Namen in das Suchfeld der Symbolleiste ein und
   wählen Sie ein Ergebnis, um zu dieser Person zu springen.
 
@@ -37,7 +38,7 @@ Wählen Sie eine Karte aus, um die Aktionsleiste einzublenden:
   Ungefähr / Vor / Nach*) und einer Freitextform (z. B. ein Kalenderdatum
   „23 Nivôse“, das sich nicht in den gregorianischen Kalender übertragen lässt), Familien,
   Ereignisse, Quellen, Notizen und Medien.
-- **Löschen** — entfernt die Person aus dem Stammbaum und allen Familien.
+- **Eine bestehende Person verknüpfen, ein Familienmitglied entfernen oder die Person löschen** erfolgt im Personen-Editor, nicht in der Kartenleiste.
 
 Ein neuer (leerer) Stammbaum zeigt eine leere Karte: Klicken Sie darauf, geben Sie
 den Namen ein, bestätigen Sie mit dem Häkchen, und die erste Person erscheint auf

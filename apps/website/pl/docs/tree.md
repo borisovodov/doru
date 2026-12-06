@@ -1,5 +1,5 @@
 ---
-source-hash: ed563b62e8e1
+source-hash: c4e889ef65dc
 ---
 
 # Praca z drzewem
@@ -15,6 +15,7 @@ aktywności.
 - **Wyśrodkuj** osobę dwukrotnym kliknięciem jej karty. Przyciski Wstecz/Dalej w oknie wracają do poprzednich kart i pozycji w drzewie.
 - **Przodkowie i potomkowie** są zawsze pokazywani razem: rodzice i dziadkowie nad fokusem,
   dzieci pod nim.
+- **Rodzeństwo i małżonkowie** każdej bezpośredniej osoby pojawiają się obok jej karty. Mała wskazówka na bocznej karcie oznacza, że są tam kolejni, nierozwinięci krewni.
 - **Wyszukiwanie**: wpisz imię w polu wyszukiwania na pasku narzędzi i wybierz
   wynik, aby przejść do tej osoby.
 
@@ -37,7 +38,7 @@ Wybierz kartę, aby pokazać pasek narzędzi akcji:
   pole tekstu swobodnego dla daty (np. data kalendarzowa „23 Nivôse”, która
   nie odpowiada gregoriańskiej), rodziny, wydarzenia, źródła, notatki i
   multimedia.
-- **Usuń** — usuwa osobę z drzewa i z każdej rodziny.
+- **Połączyć istniejącą osobę, usunąć członka rodziny lub usunąć osobę** można w edytorze osoby, a nie na pasku karty.
 
 Nowe (puste) drzewo pokazuje jedną pustą kartę: kliknij ją, wpisz imię i
 nazwisko, zatwierdź znacznikiem wyboru, a pierwsza osoba pojawi się na płótnie.

@@ -1,25 +1,19 @@
-import type { LaidOutCard, PedigreeEdge, PedigreeLayout, PersonRecord } from '@doru/core';
+import type { PlacedCard, PlacedUnion, TreeLayoutBand, TreeLayoutResult } from '@doru/tree-layout';
+import type { PersonRecord } from '@doru/core';
 import type { PersonCounts } from './types';
 
 export interface TreeCardView {
-  card: LaidOutCard;
+  card: PlacedCard;
   person: PersonRecord;
   photo?: string;
   isFocus: boolean;
   counts: PersonCounts;
 }
 
-export interface TreeBand {
-  generation: number;
-  /** Card-center y for this generation; bands sit around it. */
-  y: number;
-}
-
 export interface TreeView {
-  /** Generation rows that need a background band, sorted top to bottom. */
-  bands: TreeBand[];
+  bands: TreeLayoutBand[];
   cards: TreeCardView[];
-  edges: PedigreeEdge[];
+  unions: PlacedUnion[];
 }
 
 const EMPTY_COUNTS: PersonCounts = { notes: 0, sources: 0, media: 0 };
@@ -27,25 +21,16 @@ const EMPTY_COUNTS: PersonCounts = { notes: 0, sources: 0, media: 0 };
 const fallbackPerson = (id: string): PersonRecord => ({ id, names: [], sex: 'U', facts: [] });
 
 /**
- * Maps a pure pedigree layout to the data the canvas renders. All visual state
- * (selection) stays in the canvas component; this is only the domain-to-view
- * mapping.
+ * Maps the pure layout to render data. Selection and interaction state stay
+ * in the canvas component; this is only the domain-to-view projection.
  */
 export function buildTreeView(
-  layout: PedigreeLayout,
+  layout: TreeLayoutResult,
   persons: PersonRecord[],
   counts: Record<string, PersonCounts>,
   photos: ReadonlyMap<string, string>,
 ): TreeView {
   const personById = new Map(persons.map((person) => [person.id, person]));
-  const bandY = new Map<number, number>();
-  for (const card of layout.cards) {
-    const current = bandY.get(card.generation);
-    if (current === undefined || card.y < current) {
-      bandY.set(card.generation, card.y);
-    }
-  }
-  const bands = [...bandY].map(([generation, y]) => ({ generation, y })).sort((a, b) => a.y - b.y);
   const cards = layout.cards.map((card): TreeCardView => {
     const photo = photos.get(card.personId);
     return {
@@ -56,5 +41,5 @@ export function buildTreeView(
       counts: counts[card.personId] ?? EMPTY_COUNTS,
     };
   });
-  return { bands, cards, edges: layout.edges };
+  return { bands: layout.bands, cards, unions: layout.unions };
 }

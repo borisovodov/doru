@@ -1,11 +1,12 @@
 import { memo, type KeyboardEvent } from 'react';
-import type { LaidOutCard, PersonRecord } from '@doru/core';
+import type { PlacedCard } from '@doru/tree-layout';
+import type { PersonRecord } from '@doru/core';
 import { CanvasItem } from '@doru/canvas';
 import { PersonCardView, type PersonCounts } from '@doru/ui/domain';
 import { CARD_HEIGHT, CARD_WIDTH } from './sizes';
 
 export interface PersonCardProps {
-  card: LaidOutCard;
+  card: PlacedCard;
   person: PersonRecord;
   counts: PersonCounts;
   photo?: string | undefined;
@@ -61,9 +62,10 @@ export const PersonCard = memo(function PersonCard({
     >
       <PersonCardView
         person={person}
-        line={card.line}
+        line={card.side}
         isFocus={isFocus}
         counts={counts}
+        hint={card.hasHiddenRelatives === true}
         {...(photo === undefined ? {} : { photo })}
         selected={selected}
         tabIndex={0}

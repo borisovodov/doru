@@ -1056,6 +1056,29 @@ export interface TaskRecord {
 }
 
 // ---------------------------------------------------------------------------
+// Family-aware relative creation
+// ---------------------------------------------------------------------------
+
+/** A relative that can be created from a person card on the canvas. */
+export type RelativeRelation = 'child' | 'spouse' | 'parent' | 'sibling';
+
+/**
+ * The family context for a quick-add operation. `family` links to an existing
+ * union; `new-union` creates a union around the anchor; `new-parent-family`
+ * creates a parent family for a child.
+ */
+export type FamilyTarget =
+  | { kind: 'family'; familyId: string }
+  | { kind: 'new-union'; anchorPersonId: string }
+  | { kind: 'new-parent-family'; childId: string };
+
+export interface RelativeIntent {
+  relation: RelativeRelation;
+  anchorPersonId: string;
+  target: FamilyTarget;
+}
+
+// ---------------------------------------------------------------------------
 // Whole-tree helpers
 // ---------------------------------------------------------------------------
 

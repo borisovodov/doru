@@ -29,6 +29,7 @@
     "@doru/canvas": "*",
     "@doru/core": "*",
     "@doru/platform": "*",
+    "@doru/tree-layout": "*",
     "@doru/ui": "*",
     "@opencode-ai/models": "0.0.111",
     "lucide-react": "1.57.0",

@@ -35,7 +35,6 @@ export function CanvasOverlay({ anchor, position = 'top', offset = 8, className,
       }}
       data-canvas-overlay
       data-canvas-no-pan
-      data-canvas-no-wheel
     >
       {children}
     </div>

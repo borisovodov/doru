@@ -42,3 +42,7 @@ export const Default: DemoCase = {};
 export const Deceased: DemoCase = {
   args: { isFocus: false, selected: false },
 };
+
+export const HiddenRelativesHint: DemoCase = {
+  args: { isFocus: false, selected: false, hint: true },
+};

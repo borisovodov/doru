@@ -1,20 +1,19 @@
 import { useCallback } from 'react';
-import type { PersonRecord } from '@doru/core';
+import type { PersonRecord, RelativeIntent } from '@doru/core';
 import type { RefreshTree } from './types';
 
 export function usePeopleActions(projectPath: string | null | undefined, refreshTree: RefreshTree) {
   /**
-   * Creates a person and links them to `anchorId`: as a child, as a spouse
-   * (reusing the anchor's family or creating one), or as a parent (a new
-   * family with the anchor as the child). A single compound op — one undo
-   * removes the person and the link.
+   * Creates a person and links them using the selected family target. The
+   * canvas picks the union or parent family before opening the draft; one
+   * undo removes the person and the link.
    */
   const addRelative = useCallback(
-    async (relation: 'child' | 'spouse' | 'parent', anchorId: string, person: PersonRecord) => {
+    async (intent: RelativeIntent, person: PersonRecord) => {
       if (!projectPath) {
         return;
       }
-      await window.doru.addRelative(projectPath, relation, anchorId, person);
+      await window.doru.addRelative(projectPath, intent, person);
       await refreshTree();
     },
     [projectPath, refreshTree],
