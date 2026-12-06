@@ -12,8 +12,14 @@ export interface TreeCanvasApi {
    * Creates a person and links them using the selected family target.
    * `refreshFailed` reports a committed write whose snapshot reload failed, so
    * the canvas can offer another reload without repeating the write.
+   * `isLatestWrite` is false when a newer relative write committed while this
+   * one's reload was still pending; only the newest write may publish the
+   * stale-view notice or the reveal.
    */
-  addRelative(intent: RelativeIntent, person: PersonRecord): Promise<{ refreshFailed: boolean }>;
+  addRelative(
+    intent: RelativeIntent,
+    person: PersonRecord,
+  ): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }>;
   /**
    * Reloads the tree snapshot (used to recover a stale view after a save).
    * Resolves `true` when the snapshot was published, `false` when the reload

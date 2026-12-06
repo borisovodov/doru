@@ -104,8 +104,9 @@ function TreeCanvasInner({
   // is not on the canvas yet. The notice retries the reload, never the write.
   const [viewStale, setViewStale] = useState(false);
   const [viewRetrying, setViewRetrying] = useState(false);
-  // Every committed relative write bumps the generation so an older Retry
-  // cannot clear a notice that belongs to a newer write.
+  // The newest committed relative write bumps the generation so an older Retry
+  // cannot clear a notice that belongs to a newer write. An older save that
+  // finishes late does not bump it, so it cannot invalidate that Retry either.
   const relativeWriteGenerationRef = useRef(0);
   // The selection a save started from. An async save must not steal a selection
   // the user made while it was in flight.
@@ -159,8 +160,12 @@ function TreeCanvasInner({
 
   const cardKeySet = useMemo(() => new Set(view?.cards.map((entry) => entry.card.key) ?? []), [view]);
   const failedDraft = drafts.find((draft) => draft.error !== undefined);
+  // A pending picker owns the toolbar anchor. Never let a stale saved person
+  // that appears later replace the card the user is acting on.
   const revealCard =
-    pendingRevealPersonId === null ? undefined : view?.cards.find((entry) => entry.person.id === pendingRevealPersonId);
+    pendingRevealPersonId === null || pendingAction !== null
+      ? undefined
+      : view?.cards.find((entry) => entry.person.id === pendingRevealPersonId);
   const effectiveSelectedKey =
     revealCard?.card.key ?? (selectedKey !== null && cardKeySet.has(selectedKey) ? selectedKey : null);
   const effectiveUnionKey =
@@ -171,7 +176,7 @@ function TreeCanvasInner({
   // A visible reveal becomes the real selection exactly once. Adjusting state
   // during render (with the pending value as the guard) avoids a second paint
   // where the card is visible but not selected.
-  if (pendingRevealPersonId !== null && revealCard !== undefined) {
+  if (pendingRevealPersonId !== null && pendingAction === null && revealCard !== undefined) {
     setSelectedKey(revealCard.card.key);
     setPendingRevealPersonId(null);
   }
@@ -196,7 +201,7 @@ function TreeCanvasInner({
   // descendant with a full parent set), refocus the canvas. Visible results
   // are committed above; this path only handles the initial reveal.
   useEffect(() => {
-    if (pendingRevealPersonId === null || view === null) {
+    if (pendingRevealPersonId === null || pendingAction !== null || view === null) {
       return;
     }
     if (view.cards.some((entry) => entry.person.id === pendingRevealPersonId)) {
@@ -205,10 +210,13 @@ function TreeCanvasInner({
     if (persons.some((person) => person.id === pendingRevealPersonId)) {
       onFocusPerson(pendingRevealPersonId);
     }
-  }, [pendingRevealPersonId, view, persons, onFocusPerson]);
+  }, [pendingRevealPersonId, pendingAction, view, persons, onFocusPerson]);
 
   const startDraft = useCallback(
     (relation: Exclude<DraftRelation, 'new'>, anchorPersonId: string, anchorKey: string, target: FamilyTarget) => {
+      // A new draft owns the canvas; a saved person that only shows up after a
+      // later retry must not take the selection away from its anchor.
+      setPendingRevealPersonId(null);
       setDrafts((current) => [
         ...current,
         {
@@ -229,6 +237,10 @@ function TreeCanvasInner({
   const handleAction = useCallback(
     (action: CardAction, personId: string) => {
       const cardKey = effectiveSelectedKey ?? '';
+      // Any card action starts from the current selection. A reveal still
+      // waiting for a failed refresh belongs to an older save and must not
+      // replace this action's anchor when the retry finally publishes.
+      setPendingRevealPersonId(null);
       if (action === 'edit') {
         openEditor(personId);
         return;
@@ -307,6 +319,10 @@ function TreeCanvasInner({
       const savedFrom = selectionRef.current;
       setDrafts((current) => current.map((entry) => (entry.id === draft.id ? { ...entry, saving: true } : entry)));
       let refreshFailed = false;
+      // An older relative save must still close its draft, but its reload may
+      // finish after a newer save already published. Only the newest committed
+      // write owns the stale notice and the reveal.
+      let isLatestWrite = true;
       try {
         if (draft.relation === 'new') {
           await addPerson(person);
@@ -318,6 +334,7 @@ function TreeCanvasInner({
           };
           const result = await addRelative(intent, person);
           refreshFailed = result.refreshFailed;
+          isLatestWrite = result.isLatestWrite;
         }
       } catch (error) {
         // Only the mutation itself is reported here. A committed write whose
@@ -333,7 +350,7 @@ function TreeCanvasInner({
         return;
       }
       setDrafts((current) => current.filter((entry) => entry.id !== draft.id));
-      if (draft.relation !== 'new') {
+      if (draft.relation !== 'new' && isLatestWrite) {
         relativeWriteGenerationRef.current += 1;
         setViewStale(refreshFailed);
       }
@@ -341,6 +358,7 @@ function TreeCanvasInner({
       // A picker or union toolbar that was already open must keep its anchor:
       // revealing the new card would move it and could show two toolbars.
       if (
+        isLatestWrite &&
         savedFrom.selectedUnionKey === null &&
         savedFrom.pendingAction === null &&
         currentSelection.selectedKey === savedFrom.selectedKey &&

@@ -1,17 +1,23 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import type { PersonRecord, RelativeIntent } from '@doru/core';
 import type { RefreshTree } from './types';
 
 export function usePeopleActions(projectPath: string | null | undefined, refreshTree: RefreshTree) {
+  // Counts relative writes in commit order. A reload can outlive a later
+  // write, so the promise resolution order cannot tell which save is newest.
+  const writeSequenceRef = useRef(0);
   /**
    * Creates a person and links them using the selected family target. The
    * canvas picks the union or parent family before opening the draft; one
    * undo removes the person and the link.
    */
   const addRelative = useCallback(
-    async (intent: RelativeIntent, person: PersonRecord): Promise<{ refreshFailed: boolean }> => {
+    async (
+      intent: RelativeIntent,
+      person: PersonRecord,
+    ): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }> => {
       if (!projectPath) {
-        return { refreshFailed: false };
+        return { refreshFailed: false, isLatestWrite: true };
       }
       await window.doru.addRelative(projectPath, intent, person);
       // The write already committed; a failed or discarded snapshot reload must
@@ -19,21 +25,29 @@ export function usePeopleActions(projectPath: string | null | undefined, refresh
       // person). Retry the reload once so the new relative can still appear,
       // without ever repeating the mutation itself. A double failure is
       // reported to the canvas so it can offer the reload again.
+      //
+      // Capture the commit position now: the reload may still be pending when
+      // a newer write commits, and only the newest write may publish the
+      // stale-view notice or the reveal.
+      writeSequenceRef.current += 1;
+      const writeSequence = writeSequenceRef.current;
+      let published = false;
       try {
-        if (await refreshTree()) {
-          return { refreshFailed: false };
-        }
+        published = await refreshTree();
       } catch {
         // Retry below.
       }
-      try {
-        if (await refreshTree()) {
-          return { refreshFailed: false };
+      if (!published) {
+        try {
+          published = await refreshTree();
+        } catch {
+          // Report the stale view below.
         }
-      } catch {
-        // Report the stale view below.
       }
-      return { refreshFailed: true };
+      return {
+        refreshFailed: !published,
+        isLatestWrite: writeSequence === writeSequenceRef.current,
+      };
     },
     [projectPath, refreshTree],
   );
