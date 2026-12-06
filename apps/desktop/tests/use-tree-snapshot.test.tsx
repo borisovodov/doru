@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { FamilyRecord, PersonRecord } from '@doru/core';
+import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/core';
 import { useTreeSnapshot } from '../src/renderer/src/hooks/tree/useTreeSnapshot';
 
 const ada: PersonRecord = {
@@ -33,7 +33,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function installDoru(all?: () => Promise<TreeData>) {
+function installDoru(all?: () => Promise<TreeData>, facts: FactRecord[] = []) {
   const callbacks = new Set<() => void>();
   let loadCount = 0;
   const empty = async () => [];
@@ -42,7 +42,7 @@ function installDoru(all?: () => Promise<TreeData>) {
       loadCount += 1;
       return all !== undefined ? all() : { persons: [ada], families: [] };
     },
-    getAllFacts: empty,
+    getAllFacts: async () => facts,
     getSources: empty,
     getAllMedia: empty,
     getAllCitations: empty,
@@ -119,6 +119,34 @@ describe('useTreeSnapshot', () => {
       await Promise.resolve();
     });
     expect(result.current.persons).toEqual([grace]);
+  });
+
+  it('keeps a patched place link when an older reload resolves', async () => {
+    const fact: FactRecord = { id: 'f1', personId: 'p1', tag: 'BIRT', placeId: 'PL1' };
+    const person: PersonRecord = { ...ada, facts: [fact] };
+    const pending = deferred<TreeData>();
+    let call = 0;
+    const doru = installDoru(() => {
+      call += 1;
+      return call === 1 ? Promise.resolve({ persons: [person], families: [] }) : pending.promise;
+    }, [fact]);
+    const { result } = renderHook(() => useTreeSnapshot('tree.doru'));
+
+    await waitFor(() => expect(result.current.facts[0]?.placeId).toBe('PL1'));
+    const refresh = result.current.refreshTree();
+    await waitFor(() => expect(doru.loadCount()).toBe(2));
+
+    await act(async () => {
+      result.current.patchFactPlace('f1', 'PL2');
+    });
+    expect(result.current.facts[0]?.placeId).toBe('PL2');
+
+    pending.resolve({ persons: [person], families: [] });
+    await act(async () => {
+      await refresh;
+    });
+    expect(result.current.facts[0]?.placeId).toBe('PL2');
+    expect(result.current.persons[0]?.facts[0]?.placeId).toBe('PL2');
   });
 
   it('unsubscribes from external changes on unmount', async () => {

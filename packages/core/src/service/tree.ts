@@ -878,7 +878,10 @@ export class TreeService {
       ) {
         return undefined;
       }
-      return setFactPlaceOp(factId, placeId);
+      if (placeId !== undefined && this.repo.getPlace(placeId) === undefined) {
+        throw new Error(`place ${placeId} no longer exists`);
+      }
+      return setFactPlaceOp(factId, placeId, this.factOwnerStamps([current], Date.now()));
     });
     return this.repo.getFact(factId)?.placeId;
   }
@@ -890,18 +893,29 @@ export class TreeService {
     expectedPlaceId?: string,
   ): string | undefined {
     this.applyAfterCommit(() => {
-      const status = this.repo
+      const family = this.repo
         .listFamilies()
-        .flatMap((family) => family.marriageStatuses ?? [])
-        .find((entry) => entry.id === statusId);
+        .find((entry) => (entry.marriageStatuses ?? []).some((status) => status.id === statusId));
+      const status = family?.marriageStatuses?.find((entry) => entry.id === statusId);
       if (
+        family === undefined ||
         status === undefined ||
         (expectedPlaceId !== undefined && status.placeId !== expectedPlaceId) ||
         status.placeId === placeId
       ) {
         return undefined;
       }
-      return setFamilyMarriageStatusPlaceOp(statusId, placeId);
+      if (placeId !== undefined && this.repo.getPlace(placeId) === undefined) {
+        throw new Error(`place ${placeId} no longer exists`);
+      }
+      return setFamilyMarriageStatusPlaceOp(statusId, placeId, [
+        {
+          targetType: 'family',
+          targetId: family.id,
+          before: family.updatedAt,
+          after: Date.now(),
+        },
+      ]);
     });
     const status = this.repo
       .listFamilies()

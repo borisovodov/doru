@@ -17,8 +17,8 @@ export type Sex = 'M' | 'F' | 'X' | 'U';
  * Dóru-local epoch-millisecond instants, not genealogical dates and not a
  * change log: `createdAt` records the first write (the GEDCOM creation date
  * when import can parse one, otherwise the import instant), and `updatedAt`
- * the last edit of the aggregate's own content. Attachment and link changes
- * do not update it.
+ * the last content edit of the aggregate, including a nested fact or marriage
+ * status. Attachment changes do not update it.
  */
 export interface RecordTimestamps {
   /** Creation instant, epoch milliseconds. */
