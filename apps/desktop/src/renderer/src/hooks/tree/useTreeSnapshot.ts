@@ -126,7 +126,10 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   }, []);
 
   const patchFactPlace = useCallback(
-    (factId: string, placeId: string | undefined): void => {
+    (projectPath: string, factId: string, placeId: string | undefined): void => {
+      if (projectPath !== activeProjectPathRef.current) {
+        return;
+      }
       invalidateReload();
       const patch = (fact: FactRecord): FactRecord => (fact.id === factId ? { ...fact, placeId } : fact);
       setFacts((current) => current.map(patch));
@@ -140,7 +143,10 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   );
 
   const patchFamilyMarriageStatusPlace = useCallback(
-    (statusId: string, placeId: string | undefined): void => {
+    (projectPath: string, statusId: string, placeId: string | undefined): void => {
+      if (projectPath !== activeProjectPathRef.current) {
+        return;
+      }
       invalidateReload();
       setFamilies((current) =>
         current.map((family) => {
