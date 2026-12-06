@@ -1,15 +1,14 @@
 import { IconButton } from '@doru/ui';
 import { EmptyText } from '@doru/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Checkbox, Field, FieldGrid, InlineForm, Input, ReorderButtons, Select, SectionCard, Subcard } from '@doru/ui';
 import { Paperclip, Plus, Trash2, Unlink, Users, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/core';
-import { placeName } from '@doru/core/model';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './FamilyEditor.css';
-import { DateEditor, FactsSection, displayName } from '@doru/ui/domain';
+import { DateEditor, FactsSection, PlaceSection, displayName } from '@doru/ui/domain';
 import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { CitationAttachments } from '../attachments/TargetAttachments';
 import { Button, EntityViewCard } from '@doru/ui';
@@ -44,6 +43,7 @@ export function FamilyEditor({
   renderStatusAttachments,
   notice,
   onOpenSource,
+  onOpenPlace,
   onRowsChanged,
 }: {
   draft: FamilyDraft;
@@ -58,11 +58,15 @@ export function FamilyEditor({
   /** Inline notice rendered under the header (autosave failure). */
   notice?: ReactNode;
   onOpenSource: (sourceId: string) => void;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
   /** Requests a save after a focused row-remove button disappears. */
   onRowsChanged?: (() => void) | undefined;
 }) {
   const [facts, setFacts] = useState<FactRecord[]>([]);
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
+  const [placesLoaded, setPlacesLoaded] = useState(false);
+  const [placesError, setPlacesError] = useState(false);
+  const placesRequestRef = useRef(0);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [newPartnerId, setNewPartnerId] = useState('');
   const [newChildId, setNewChildId] = useState('');
@@ -70,6 +74,25 @@ export function FamilyEditor({
   const [expandedStatusId, setExpandedStatusId] = useState<string | null>(null);
 
   const set = (patch: Partial<FamilyDraft>) => onChange({ ...draft, ...patch });
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+
+  /** Applies an async place selection to the current draft, not a stale one. */
+  const patchStatusPlace = (statusId: string, placeId: string | undefined): boolean => {
+    const current = draftRef.current;
+    if (!current.marriageStatuses.some((status) => status.id === statusId)) {
+      return false;
+    }
+    onChange({
+      ...current,
+      marriageStatuses: current.marriageStatuses.map((status) =>
+        status.id === statusId ? { ...status, placeId: placeId ?? '' } : status,
+      ),
+    });
+    return true;
+  };
 
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
   const memberIds = new Set([
@@ -78,13 +101,33 @@ export function FamilyEditor({
   ]);
   const candidates = persons.filter((person) => !memberIds.has(person.id));
 
+  const refreshPlaces = useCallback(async () => {
+    const request = ++placesRequestRef.current;
+    setPlacesLoaded(false);
+    setPlacesError(false);
+    try {
+      const loaded = await api.getPlaces();
+      if (request !== placesRequestRef.current) {
+        return;
+      }
+      setPlaces(loaded);
+      setPlacesLoaded(true);
+    } catch {
+      if (request === placesRequestRef.current) {
+        setPlacesError(true);
+      }
+    }
+  }, [api]);
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- start a new external place-list request
+    void refreshPlaces();
+  }, [draft.id, persons, refreshPlaces]);
+
   useEffect(() => {
     let cancelled = false;
     void api.getFacts(undefined, draft.id).then((loaded) => {
       if (!cancelled) setFacts(loaded);
-    });
-    void api.getPlaces().then((loaded) => {
-      if (!cancelled) setPlaces(loaded);
     });
     void api.getAddresses().then((loaded) => {
       if (!cancelled) setAddresses(loaded);
@@ -254,23 +297,28 @@ export function FamilyEditor({
                 })
               }
             />
-            <Select
-              value={status.placeId}
-              onChange={(event) =>
-                set({
-                  marriageStatuses: draft.marriageStatuses.map((entry, i) =>
-                    i === index ? { ...entry, placeId: event.target.value } : entry,
-                  ),
-                })
-              }
-            >
-              <option value="">{nls.t('features.tree.fact.placeLink.none')}</option>
-              {places.map((place) => (
-                <option key={place.id} value={place.id}>
-                  {placeName(place)}
-                </option>
-              ))}
-            </Select>
+            {status.status.trim() !== '' && (
+              <PlaceSection
+                label={nls.t('features.tree.field.place')}
+                placeId={status.placeId === '' ? undefined : status.placeId}
+                places={places}
+                placesLoaded={placesLoaded}
+                placesError={placesError}
+                onRetryPlaces={() => void refreshPlaces()}
+                api={{ addPlace: api.addPlace }}
+                onSelect={(placeId) => {
+                  if (patchStatusPlace(status.id, placeId)) {
+                    onRowsChanged?.();
+                  }
+                }}
+                onCreated={(place) =>
+                  setPlaces((current) =>
+                    current.some((entry) => entry.id === place.id) ? current : [...current, place],
+                  )
+                }
+                onOpenPlace={onOpenPlace}
+              />
+            )}
           </Subcard>
         ))}
         <Button
@@ -489,11 +537,19 @@ export function FamilyEditor({
         persons={persons}
         families={families}
         places={places}
+        placeApi={{ addPlace: api.addPlace, updateFactWithPlace: api.updateFactWithPlace }}
+        placesLoaded={placesLoaded}
+        placesError={placesError}
+        onRetryPlaces={() => void refreshPlaces()}
         addresses={addresses}
         refresh={refreshFacts}
         onAddFact={api.addFact}
         onUpdateFact={api.updateFact}
         onDeleteFact={api.deleteFact}
+        onPlaceCreated={(place) =>
+          setPlaces((current) => (current.some((entry) => entry.id === place.id) ? current : [...current, place]))
+        }
+        onOpenPlace={onOpenPlace}
         onAddAddress={async (address) => {
           const created = await api.addAddress(address);
           setAddresses(await api.getAddresses());

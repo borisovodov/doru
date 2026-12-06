@@ -408,6 +408,14 @@ export function registerTreeIpc(): void {
     },
   );
 
+  ipcMain.handle(
+    'tree:updateFactWithPlace',
+    async (_event, options: { projectPath: string; before: FactRecord; after: FactRecord; place: PlaceRecord }) => {
+      const { runtime } = await ensureRuntime(options.projectPath);
+      return runtime.service.updateFactWithPlace(options.before, options.after, options.place);
+    },
+  );
+
   ipcMain.handle('tree:deleteFact', async (_event, options: { projectPath: string; fact: FactRecord }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.deleteFact(options.fact);

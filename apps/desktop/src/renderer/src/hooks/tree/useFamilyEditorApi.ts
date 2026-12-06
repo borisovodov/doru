@@ -27,6 +27,13 @@ export function useFamilyEditorApi(
         await window.doru.updateFact(projectPath, before, after);
         await refreshTree();
       },
+      updateFactWithPlace: async (before, after, place) => {
+        if (!projectPath) {
+          return;
+        }
+        await window.doru.updateFactWithPlace(projectPath, before, after, place);
+        await refreshTree().catch(() => undefined);
+      },
       deleteFact: async (fact) => {
         if (!projectPath) {
           return;
@@ -35,6 +42,13 @@ export function useFamilyEditorApi(
         await refreshTree();
       },
       getPlaces: () => (projectPath ? window.doru.getPlaces(projectPath) : Promise.resolve([])),
+      addPlace: async (place) => {
+        if (!projectPath) {
+          return;
+        }
+        await window.doru.addPlace(projectPath, place);
+        await refreshTree().catch(() => undefined);
+      },
       getAddresses: () => (projectPath ? window.doru.listAddresses(projectPath) : Promise.resolve([])),
       addAddress: async (address) => {
         if (projectPath) {

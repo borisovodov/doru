@@ -9,12 +9,13 @@ describe('fact ops', () => {
     try {
       const ctx = { repo: fixture.repo };
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      fixture.repo.insertPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] });
       const fact = {
         id: 'E1',
         personId: 'P1',
         tag: 'BURI',
         date: { kind: 'exact' as const, component: { year: 1901 } },
-        place: 'Moscow',
+        placeId: 'PL1',
         value: 'Vagankovo cemetery',
       };
       const add = addFactOp(fact);
@@ -22,7 +23,7 @@ describe('fact ops', () => {
 
       const facts = fixture.repo.listFactsForPerson('P1');
       expect(facts).toHaveLength(1);
-      expect(facts[0]?.place).toBe('Moscow');
+      expect(facts[0]?.placeId).toBe('PL1');
       expect(facts[0]?.date?.component?.year).toBe(1901);
 
       const del = deleteFactOp(fact);

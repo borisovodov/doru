@@ -83,6 +83,7 @@ export interface PersonEditorApi extends AttachmentsApi {
   getFacts(personId?: string, familyId?: string): Promise<FactRecord[]>;
   addFact(fact: FactRecord): Promise<void>;
   updateFact(before: FactRecord, after: FactRecord): Promise<void>;
+  updateFactWithPlace(before: FactRecord, after: FactRecord, place: PlaceRecord): Promise<void>;
   deleteFact(fact: FactRecord): Promise<void>;
   getMedia(personId: string): Promise<MediaWithPath[]>;
   addMedia(personId: string): Promise<void>;
@@ -91,6 +92,7 @@ export interface PersonEditorApi extends AttachmentsApi {
   addAlias(personId: string, aliasId: string): Promise<void>;
   deleteAlias(id: string, personId: string, aliasId: string): Promise<void>;
   getPlaces(): Promise<PlaceRecord[]>;
+  addPlace(place: PlaceRecord): Promise<void>;
   getAddresses(): Promise<AddressRecord[]>;
   getAddress(id: string): Promise<AddressRecord | undefined>;
   addAddress(address: AddressRecord): Promise<AddressRecord>;
@@ -135,8 +137,10 @@ export interface FamilyEditorApi extends AttachmentsApi {
   getFacts(personId?: string, familyId?: string): Promise<FactRecord[]>;
   addFact(fact: FactRecord): Promise<void>;
   updateFact(before: FactRecord, after: FactRecord): Promise<void>;
+  updateFactWithPlace(before: FactRecord, after: FactRecord, place: PlaceRecord): Promise<void>;
   deleteFact(fact: FactRecord): Promise<void>;
   getPlaces(): Promise<PlaceRecord[]>;
+  addPlace(place: PlaceRecord): Promise<void>;
   getAddresses(): Promise<AddressRecord[]>;
   addAddress(address: AddressRecord): Promise<AddressRecord>;
   updateAddress(before: AddressRecord, after: AddressRecord): Promise<AddressRecord>;

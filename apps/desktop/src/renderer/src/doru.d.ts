@@ -162,6 +162,12 @@ declare global {
       getAllFacts(projectPath: string): Promise<FactRecord[]>;
       addFact(projectPath: string, fact: FactRecord): Promise<UndoRedoState>;
       updateFact(projectPath: string, before: FactRecord, after: FactRecord): Promise<UndoRedoState>;
+      updateFactWithPlace(
+        projectPath: string,
+        before: FactRecord,
+        after: FactRecord,
+        place: PlaceRecord,
+      ): Promise<UndoRedoState>;
       deleteFact(projectPath: string, fact: FactRecord): Promise<UndoRedoState>;
       getMedia(projectPath: string, targetType: string, targetId: string): Promise<MediaWithPath[]>;
       getAllMedia(projectPath: string): Promise<MediaWithPath[]>;

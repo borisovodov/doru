@@ -24,7 +24,6 @@ interface FactRow {
   negation: number;
   primary_flag: number;
   place_id: string | null;
-  place_text: string | null;
   address_id: string | null;
   agency: string | null;
   religious_affiliation: string | null;
@@ -46,7 +45,7 @@ interface FactRow {
 }
 
 const FACT_COLUMNS = `id, person_id, family_id, tag, type, value, negation, primary_flag,
-  place_id, place_text, address_id, agency,
+  place_id, address_id, agency,
   religious_affiliation, cause, sentence, quality, place_prefix, event_number,
   birth_length, birth_weight, cemetery, fna, description_aware, map_latitude,
   map_longitude, date_id, sort_date_id, rowid`;
@@ -99,11 +98,11 @@ export class FactRepo {
     this.db
       .prepare(
         `INSERT INTO fact (id, person_id, family_id, tag, type, value, negation, primary_flag,
-           place_id, place_text, address_id, agency,
+           place_id, address_id, agency,
            religious_affiliation, cause, sentence, quality, place_prefix, event_number,
            birth_length, birth_weight, cemetery, fna, description_aware, map_latitude,
            map_longitude, date_id, sort_date_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(fact.id, ...factValueParams(fact), dateId, sortDateId);
     this.replaceSubRows(fact);
@@ -128,7 +127,7 @@ export class FactRepo {
     this.db
       .prepare(
         `UPDATE fact SET person_id = ?, family_id = ?, tag = ?, type = ?, value = ?, negation = ?,
-           primary_flag = ?, place_id = ?, place_text = ?, address_id = ?,
+           primary_flag = ?, place_id = ?, address_id = ?,
            agency = ?, religious_affiliation = ?, cause = ?, sentence = ?, quality = ?,
            place_prefix = ?, event_number = ?, birth_length = ?, birth_weight = ?, cemetery = ?,
            fna = ?, description_aware = ?, map_latitude = ?, map_longitude = ?,
@@ -188,42 +187,14 @@ export class FactRepo {
     return facts;
   }
 
-  /** Stored positions of a place within each fact's additional places. */
-  listFactPlaceRows(placeId: string): Array<{ factId: string; position: number }> {
-    const rows = this.db
-      .prepare('SELECT fact_id, position FROM fact_place WHERE place_id = ?')
-      .all(placeId) as unknown as { fact_id: string; position: number }[];
-    return rows.map((row) => ({ factId: row.fact_id, position: row.position }));
-  }
-
-  /** Detaches one deleted place from the current fact, preserving later edits. */
-  detachFactPlace(factId: string, placeId: string): void {
-    this.transactions.run(() => {
-      this.db.prepare('UPDATE fact SET place_id = NULL WHERE id = ? AND place_id = ?').run(factId, placeId);
-      this.db.prepare('DELETE FROM fact_place WHERE fact_id = ? AND place_id = ?').run(factId, placeId);
-    });
+  /** Clears the deleted place from the current fact, preserving later edits. */
+  clearFactPlaceId(factId: string, placeId: string): void {
+    this.db.prepare('UPDATE fact SET place_id = NULL WHERE id = ? AND place_id = ?').run(factId, placeId);
   }
 
   /** Reconnects a fact to its place without rewriting other fields. */
   setFactPlaceId(factId: string, placeId: string | undefined): void {
     this.db.prepare('UPDATE fact SET place_id = ? WHERE id = ? AND place_id IS NULL').run(placeId ?? null, factId);
-  }
-
-  /** Re-adds one additional place row to a surviving fact. */
-  insertFactPlace(factId: string, placeId: string, position: number): void {
-    this.transactions.run(() => {
-      const occupied =
-        this.db.prepare('SELECT 1 FROM fact_place WHERE fact_id = ? AND position = ?').get(factId, position) !==
-        undefined;
-      if (occupied) {
-        this.db
-          .prepare('UPDATE fact_place SET position = position + 1 WHERE fact_id = ? AND position >= ?')
-          .run(factId, position);
-      }
-      this.db
-        .prepare('INSERT INTO fact_place (id, fact_id, place_id, position) VALUES (?, ?, ?, ?)')
-        .run(crypto.randomUUID(), factId, placeId, position);
-    });
   }
 
   /** Fact ids that reference an address, for targeted delete/undo snapshots. */
@@ -240,18 +211,6 @@ export class FactRepo {
       .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE place_id = ?`)
       .all(placeId) as unknown as FactRow[];
     return this.hydrate(rows);
-  }
-
-  /** Facts that list the place among their additional places. */
-  listFactsWithAdditionalPlace(placeId: string): FactRecord[] {
-    const rows = this.db
-      .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE id IN (SELECT fact_id FROM fact_place WHERE place_id = ?)`)
-      .all(placeId) as unknown as FactRow[];
-    const facts: FactRecord[] = [];
-    for (let index = 0; index < rows.length; index += 400) {
-      facts.push(...this.hydrate(rows.slice(index, index + 400)));
-    }
-    return facts;
   }
 
   /** Participants that point at a person, with the fact they belong to. */
@@ -377,11 +336,10 @@ export class FactRepo {
     const agesByFact = this.agesForFacts(factIds);
     const participantsByFact = this.participantsForFacts(factIds);
     const flagsByFact = this.flagsForFacts(factIds);
-    const placesByFact = this.additionalPlacesForFacts(factIds);
     const familyLinksByFact = this.familyLinksForFacts(factIds);
     return rows
       .map((row) => ({
-        fact: rowToFact(row, dates, agesByFact, participantsByFact, flagsByFact, placesByFact, familyLinksByFact),
+        fact: rowToFact(row, dates, agesByFact, participantsByFact, flagsByFact, familyLinksByFact),
         rowid: row.rowid,
       }))
       .sort((a, b) => compareFactDates(a.fact, b.fact) || a.rowid - b.rowid)
@@ -392,12 +350,7 @@ export class FactRepo {
     this.db.prepare('DELETE FROM fact_age WHERE fact_id = ?').run(fact.id);
     this.db.prepare('DELETE FROM fact_participant WHERE fact_id = ?').run(fact.id);
     this.db.prepare('DELETE FROM fact_flag WHERE fact_id = ?').run(fact.id);
-    this.db.prepare('DELETE FROM fact_place WHERE fact_id = ?').run(fact.id);
     this.db.prepare('DELETE FROM fact_event_family WHERE fact_id = ?').run(fact.id);
-    const insertPlace = this.db.prepare('INSERT INTO fact_place (id, fact_id, place_id, position) VALUES (?, ?, ?, ?)');
-    (fact.additionalPlaceIds ?? []).forEach((placeId, position) => {
-      insertPlace.run(crypto.randomUUID(), fact.id, placeId, position);
-    });
     const insertAge = this.db.prepare(
       `INSERT INTO fact_age (id, fact_id, role, bound, years, months, weeks, days, phrase)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -449,23 +402,6 @@ export class FactRepo {
          VALUES (?, ?, ?, ?, ?, ?)`,
       )
       .run(link.id, factId, link.familyId, link.adoptedBy ?? null, link.phrase ?? null, link.position);
-  }
-
-  private additionalPlacesForFacts(factIds: string[]): Map<string, string[]> {
-    const byFact = new Map<string, string[]>();
-    if (factIds.length === 0) {
-      return byFact;
-    }
-    const placeholders = factIds.map(() => '?').join(', ');
-    const rows = this.db
-      .prepare(`SELECT fact_id, place_id FROM fact_place WHERE fact_id IN (${placeholders}) ORDER BY position`)
-      .all(...factIds) as unknown as { fact_id: string; place_id: string }[];
-    for (const row of rows) {
-      const list = byFact.get(row.fact_id) ?? [];
-      list.push(row.place_id);
-      byFact.set(row.fact_id, list);
-    }
-    return byFact;
   }
 
   private agesForFacts(factIds: string[]): Map<string, FactAge[]> {
@@ -608,7 +544,6 @@ function factValueParams(fact: FactRecord): Array<string | number | null> {
     fact.negation ? 1 : 0,
     fact.primary ? 1 : 0,
     fact.placeId ?? null,
-    fact.place ?? null,
     fact.addressId ?? null,
     fact.agency ?? null,
     fact.religiousAffiliation ?? null,
@@ -798,13 +733,11 @@ function rowToFact(
   agesByFact: Map<string, FactAge[]>,
   participantsByFact: Map<string, FactParticipant[]>,
   flagsByFact: Map<string, FactFlag[]>,
-  placesByFact: Map<string, string[]>,
   familyLinksByFact: Map<string, FactFamilyLink[]>,
 ): FactRecord {
   const ages = agesByFact.get(row.id);
   const participants = participantsByFact.get(row.id);
   const flags = flagsByFact.get(row.id);
-  const additionalPlaceIds = placesByFact.get(row.id);
   const familyLinks = familyLinksByFact.get(row.id);
   return {
     id: row.id,
@@ -817,7 +750,6 @@ function rowToFact(
     primary: row.primary_flag === 1 ? true : undefined,
     date: row.date_id !== null ? dates.get(row.date_id) : undefined,
     sortDate: row.sort_date_id !== null ? dates.get(row.sort_date_id) : undefined,
-    ...(additionalPlaceIds !== undefined ? { additionalPlaceIds } : {}),
     placePrefix: row.place_prefix ?? undefined,
     eventNumber: row.event_number ?? undefined,
     birthLength: row.birth_length ?? undefined,
@@ -830,7 +762,6 @@ function rowToFact(
         ? { latitude: row.map_latitude, longitude: row.map_longitude }
         : undefined,
     placeId: row.place_id ?? undefined,
-    place: row.place_text ?? undefined,
     addressId: row.address_id ?? undefined,
     agency: row.agency ?? undefined,
     religiousAffiliation: row.religious_affiliation ?? undefined,

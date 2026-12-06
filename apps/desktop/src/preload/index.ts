@@ -205,6 +205,8 @@ const api = {
     ipcRenderer.invoke('tree:addFact', { projectPath, fact }),
   updateFact: (projectPath: string, before: unknown, after: unknown): Promise<unknown> =>
     ipcRenderer.invoke('tree:updateFact', { projectPath, before, after }),
+  updateFactWithPlace: (projectPath: string, before: unknown, after: unknown, place: unknown): Promise<unknown> =>
+    ipcRenderer.invoke('tree:updateFactWithPlace', { projectPath, before, after, place }),
   deleteFact: (projectPath: string, fact: unknown): Promise<unknown> =>
     ipcRenderer.invoke('tree:deleteFact', { projectPath, fact }),
   getMedia: (projectPath: string, targetType: string, targetId: string): Promise<unknown> =>

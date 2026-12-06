@@ -38,15 +38,19 @@ test('full workflow through the desktop APIs and UI sections', async () => {
         throw new Error('family missing');
       }
 
+      await window.doru.addPlace(project, {
+        id: 'E2EPL1',
+        names: [{ id: 'E2EPN1', kind: 'official', position: 0, value: 'Testville' }],
+      });
       await window.doru.addFact(project, {
         id: 'E2EEV1',
         personId: 'E2E1',
         tag: 'BURI',
         date: { kind: 'exact', component: { year: 2000 } },
-        place: 'Testville',
+        placeId: 'E2EPL1',
       });
       const events = await window.doru.getFacts(project, 'E2E1');
-      if (events.length !== 1 || events[0]?.place !== 'Testville') {
+      if (events.length !== 1 || events[0]?.placeId !== 'E2EPL1') {
         throw new Error('event missing');
       }
 

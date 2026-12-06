@@ -35,10 +35,8 @@ const draft = (overrides: Partial<PersonDraft> = {}): PersonDraft => ({
   namesTouched: true,
   sex: 'U',
   birth: emptyDate(),
-  birthPlace: '',
   birthTouched: true,
   death: emptyDate(),
-  deathPlace: '',
   deathTouched: true,
   isNew: false,
   ...overrides,
@@ -192,7 +190,7 @@ describe('personToDraft', () => {
           personId: 'P1',
           tag: 'BIRT',
           date: { kind: 'exact', component: { year: 1923 } },
-          place: 'Moscow',
+          placeId: 'PL1',
         },
         { id: 'E2', personId: 'P1', tag: 'OCCU', value: 'smith' },
       ],
@@ -202,7 +200,6 @@ describe('personToDraft', () => {
       id: 'P1',
       sex: 'M',
       birth: { ...emptyDate(), year: '1923' },
-      birthPlace: 'Moscow',
       death: emptyDate(),
       isNew: false,
     });
@@ -226,7 +223,7 @@ describe('personDraftMatches', () => {
     names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }],
     sex: 'M',
     facts: [
-      { id: 'E1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } }, place: 'Moscow' },
+      { id: 'E1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } }, placeId: 'PL1' },
     ],
   });
 
@@ -244,7 +241,6 @@ describe('personDraftMatches', () => {
     expect(personDraftMatches(renamed, source)).toBe(false);
     expect(personDraftMatches({ ...base, sex: 'F', sexTouched: true }, source)).toBe(false);
     expect(personDraftMatches({ ...base, birthTouched: true, birth: dateDraft({ year: '1924' }) }, source)).toBe(false);
-    expect(personDraftMatches({ ...base, birthTouched: true, birthPlace: 'Tula' }, source)).toBe(false);
   });
 
   it('detects added, removed and reordered names', () => {
@@ -364,7 +360,6 @@ describe('draftToRecord', () => {
         names: [nameDraft({ id: 'N1' })],
         sex: 'M',
         birth: dateDraft({ year: '1923' }),
-        birthPlace: 'Moscow',
         death: dateDraft(),
       }),
       existing,
@@ -373,18 +368,16 @@ describe('draftToRecord', () => {
     expect(record.facts.find((fact) => fact.tag === 'BIRT')).toMatchObject({
       id: 'E1',
       date: { kind: 'exact', component: { year: 1923 } },
-      place: 'Moscow',
     });
-    // An emptied draft clears the stored date/place but keeps the fact:
-    // the quick editor must not delete data it cannot show.
+    // An emptied draft clears the stored date but keeps the fact: the quick
+    // editor must not delete data it cannot show.
     expect(record.facts.find((fact) => fact.tag === 'DEAT')).toMatchObject({
       id: 'E3',
       date: undefined,
-      place: undefined,
     });
   });
 
-  it('keeps the date independent from the place', () => {
+  it('keeps the place link independent from the date', () => {
     const existing = person({
       facts: [
         {
@@ -392,27 +385,14 @@ describe('draftToRecord', () => {
           personId: 'P1',
           tag: 'BIRT',
           date: { id: 'D1', kind: 'exact', component: { year: 1900 } },
-          place: 'Moscow',
           placeId: 'PL1',
         },
       ],
     });
-    const base = personToDraft(existing);
-
-    const placeOnly = draftToRecord(draft({ birth: base.birth, birthPlace: 'Kazan' }), existing);
-    const placeFact = placeOnly.facts.find((fact) => fact.tag === 'BIRT');
-    expect(placeFact).toMatchObject({
-      id: 'E1',
-      date: { id: 'D1', kind: 'exact', component: { year: 1900 } },
-      place: 'Kazan',
-    });
-    expect(placeFact?.placeId).toBeUndefined();
-
-    const dateOnly = draftToRecord(draft({ birth: dateDraft({ year: '1901' }), birthPlace: 'Moscow' }), existing);
+    const dateOnly = draftToRecord(draft({ birth: dateDraft({ year: '1901' }) }), existing);
     expect(dateOnly.facts.find((fact) => fact.tag === 'BIRT')).toMatchObject({
       id: 'E1',
       date: { id: 'D1', kind: 'exact', component: { year: 1901 } },
-      place: 'Moscow',
       placeId: 'PL1',
     });
   });
@@ -423,7 +403,6 @@ describe('draftToRecord', () => {
       personId: 'P1',
       tag: 'BIRT',
       date: { id: 'D1', kind: 'exact', component: { year: 1900 } },
-      place: 'Moscow',
       placeId: 'PL1',
       addressId: 'A1',
       sortDate: { kind: 'exact', component: { year: 1899 } },
@@ -441,7 +420,6 @@ describe('draftToRecord', () => {
       draft({
         names: [nameDraft({ id: 'N1', parts: [part('given', 'Vanya'), part('surname', 'Petrov')] })],
         birth: source.birth,
-        birthPlace: source.birthPlace,
       }),
       existing,
     );
@@ -475,25 +453,6 @@ describe('draftToRecord', () => {
     });
   });
 
-  it('drops the place link when the place text changes', () => {
-    const existing = person({
-      facts: [
-        {
-          id: 'E1',
-          personId: 'P1',
-          tag: 'BIRT',
-          date: { kind: 'exact', component: { year: 1900 } },
-          place: 'Moscow',
-          placeId: 'PL1',
-        },
-      ],
-    });
-    const record = draftToRecord(draft({ birth: dateDraft({ year: '1900' }), birthPlace: 'Kazan' }), existing);
-    const birth = record.facts.find((fact) => fact.tag === 'BIRT');
-    expect(birth).toMatchObject({ id: 'E1', place: 'Kazan' });
-    expect(birth?.placeId).toBeUndefined();
-  });
-
   it('creates fresh birth/death facts when there is no existing person', () => {
     const record = draftToRecord(draft({ birth: dateDraft({ year: '1923' }) }));
     expect(record.facts).toEqual([
@@ -502,14 +461,13 @@ describe('draftToRecord', () => {
         personId: 'P1',
         tag: 'BIRT',
         date: { kind: 'exact', component: { year: 1923 } },
-        place: undefined,
       },
     ]);
   });
 
-  it('keeps a place-only fact without a date', () => {
-    const record = draftToRecord(draft({ birthPlace: 'Moscow' }));
-    expect(record.facts[0]).toMatchObject({ tag: 'BIRT', place: 'Moscow', date: undefined });
+  it('does not create a fact without a date', () => {
+    const record = draftToRecord(draft());
+    expect(record.facts).toEqual([]);
   });
 
   it('trims part values typed through the form', () => {

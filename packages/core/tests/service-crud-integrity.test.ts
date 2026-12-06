@@ -94,15 +94,7 @@ describe('TreeService CRUD integrity', () => {
       service.addPlace(other);
       service.addPerson(
         person('P1', {
-          facts: [
-            { id: 'FACT1', personId: 'P1', tag: 'BIRT', placeId: 'PL1', place: 'Parent' },
-            {
-              id: 'FACT2',
-              personId: 'P1',
-              tag: 'RESI',
-              additionalPlaceIds: ['PL1', 'PL3'],
-            },
-          ],
+          facts: [{ id: 'FACT1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' }],
         }),
       );
       service.addFamily(family);
@@ -124,7 +116,6 @@ describe('TreeService CRUD integrity', () => {
 
       expect(repo.getPlace('PL1')).toBeUndefined();
       expect(repo.listFactsForPerson('P1').find((fact) => fact.id === 'FACT1')?.placeId).toBeUndefined();
-      expect(repo.listFactsForPerson('P1').find((fact) => fact.id === 'FACT2')?.additionalPlaceIds).toEqual(['PL3']);
       expect(repo.getFamily('F1')).toBeDefined();
       expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBeUndefined();
       expect(repo.getSource('S1')).toBeDefined();
@@ -143,10 +134,6 @@ describe('TreeService CRUD integrity', () => {
       expect(repo.getPlace('PL1')?.names[0]?.value).toBe('Parent');
       expect(repo.getPlace('PL1')?.postalCodes?.[0]?.code).toBe('101000');
       expect(repo.listFactsForPerson('P1').find((fact) => fact.id === 'FACT1')?.placeId).toBe('PL1');
-      expect(repo.listFactsForPerson('P1').find((fact) => fact.id === 'FACT2')?.additionalPlaceIds).toEqual([
-        'PL1',
-        'PL3',
-      ]);
       expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBe('PL1');
       expect(repo.getPlace('PL2')?.hierarchy?.[0]?.parentId).toBe('PL1');
       expect(repo.listNotesFor('place', 'PL1').map((entry) => entry.id)).toEqual(['N1']);
@@ -684,7 +671,7 @@ describe('TreeService CRUD integrity', () => {
       const owner = repo.getPerson('P1')!;
       repo.updatePerson({
         ...owner,
-        facts: [{ id: 'F1', personId: 'P1', tag: 'EVEN', placeId: 'PL2', additionalPlaceIds: ['PL1'] }],
+        facts: [{ id: 'F1', personId: 'P1', tag: 'EVEN', placeId: 'PL2' }],
       });
 
       service.deletePlace(repo.getPlace('PL1')!);
@@ -694,7 +681,6 @@ describe('TreeService CRUD integrity', () => {
       expect(repo.getPlace('PL1')).toBeDefined();
       expect(repo.getPlace('PL2')).toBeUndefined();
       expect(repo.getFact('F1')?.placeId).toBeUndefined();
-      expect(repo.getFact('F1')?.additionalPlaceIds).toEqual(['PL1']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -784,7 +770,7 @@ describe('TreeService CRUD integrity', () => {
             personId: 'P1',
             tag: 'BIRT',
             date: { kind: 'exact', component: { year: 1900 } },
-            place: 'Old place',
+            value: 'old draft',
           },
           { id: 'RES1', personId: 'P1', tag: 'RESI', value: 'Moscow' },
         ],
@@ -796,7 +782,7 @@ describe('TreeService CRUD integrity', () => {
         facts: [
           {
             ...current.facts[0]!,
-            place: 'New place',
+            value: 'new concurrent',
           },
         ],
       });
@@ -809,7 +795,7 @@ describe('TreeService CRUD integrity', () => {
             personId: 'P1',
             tag: 'BIRT',
             date: { kind: 'exact', component: { year: 1901 } },
-            place: 'Old place',
+            value: 'old draft',
           },
           { id: 'RES1', personId: 'P1', tag: 'RESI', value: 'Moscow' },
         ],
@@ -817,7 +803,7 @@ describe('TreeService CRUD integrity', () => {
 
       const birth = repo.getPerson('P1')?.facts.find((fact) => fact.tag === 'BIRT');
       expect(birth?.date).toMatchObject({ component: { year: 1901 } });
-      expect(birth?.place).toBe('New place');
+      expect(birth?.value).toBe('new concurrent');
       expect(repo.getPerson('P1')?.facts.some((fact) => fact.id === 'RES1')).toBe(false);
     } finally {
       cleanupRepo(fixture);
@@ -1255,48 +1241,6 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('keeps concurrent additional places when the draft extends the list', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      for (const id of ['A', 'B', 'C']) {
-        service.addPlace({ id, names: [{ id: `PN-${id}`, kind: 'official', position: 0, value: id }] });
-      }
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', additionalPlaceIds: ['A'] });
-      const before = repo.getPerson('P1')!;
-      repo.updateFact({ ...before.facts[0]!, additionalPlaceIds: ['A', 'C'] });
-
-      service.updatePerson(before, {
-        ...before,
-        facts: [{ ...before.facts[0]!, additionalPlaceIds: ['A', 'B'] }],
-      });
-      expect(repo.getPerson('P1')?.facts[0]?.additionalPlaceIds).toEqual(['A', 'B', 'C']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('preserves repeated additional-place occurrences when appending', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      for (const id of ['A', 'B']) {
-        service.addPlace({ id, names: [{ id: `PN-${id}`, kind: 'official', position: 0, value: id }] });
-      }
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', additionalPlaceIds: ['A', 'A'] });
-      const before = repo.getPerson('P1')!;
-      service.updatePerson(before, {
-        ...before,
-        facts: [{ ...before.facts[0]!, additionalPlaceIds: ['A', 'A', 'B'] }],
-      });
-      expect(repo.getPerson('P1')?.facts[0]?.additionalPlaceIds).toEqual(['A', 'A', 'B']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('remaps an adoption slot when family partners are reordered', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -1359,27 +1303,6 @@ describe('TreeService CRUD integrity', () => {
       const before = repo.getPerson('P1')!;
       service.updatePerson(before, { ...before, names: [{ id: 'N3', given: 'New' }, ...before.names] });
       expect(repo.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N3', 'N1', 'N2']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('keeps a concurrent additional-place reorder when the draft appends', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      for (const id of ['A', 'B', 'C']) {
-        service.addPlace({ id, names: [{ id: `PN-${id}`, kind: 'official', position: 0, value: id }] });
-      }
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', additionalPlaceIds: ['A', 'B'] });
-      const before = repo.getPerson('P1')!;
-      repo.updateFact({ ...before.facts[0]!, additionalPlaceIds: ['B', 'A'] });
-      service.updatePerson(before, {
-        ...before,
-        facts: [{ ...before.facts[0]!, additionalPlaceIds: ['A', 'B', 'C'] }],
-      });
-      expect(repo.getPerson('P1')?.facts[0]?.additionalPlaceIds).toEqual(['B', 'A', 'C']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -1455,27 +1378,6 @@ describe('TreeService CRUD integrity', () => {
       expect([...saved.partners].sort()).toEqual(['P2', 'P3']);
       expect(saved.partnerLinks?.map((link) => link.personId).sort()).toEqual(['P2', 'P3']);
       expect(saved.partners).not.toContain('P1');
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('keeps concurrent additional-place removals when the draft did not edit the list', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPlace({ id: 'A', names: [{ id: 'PNA', kind: 'official', position: 0, value: 'A' }] });
-      service.addPlace({ id: 'C', names: [{ id: 'PNC', kind: 'official', position: 0, value: 'C' }] });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', value: 'draft', additionalPlaceIds: ['A'] });
-      const before = repo.getPerson('P1')!;
-      repo.updateFact({ ...before.facts[0]!, additionalPlaceIds: ['C'] });
-
-      service.updatePerson(before, {
-        ...before,
-        facts: [{ ...before.facts[0]!, value: 'edited' }],
-      });
-      expect(repo.getPerson('P1')?.facts[0]?.additionalPlaceIds).toEqual(['C']);
     } finally {
       cleanupRepo(fixture);
     }

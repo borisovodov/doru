@@ -23,8 +23,6 @@ describe('emptyFactDraft', () => {
       negation: false,
       date: emptyDate(),
       sortDate: emptyDate(),
-      place: '',
-      placeIdTouched: false,
       agency: '',
       religiousAffiliation: '',
       cause: '',
@@ -50,9 +48,7 @@ describe('factToDraft / factDraftToRecord', () => {
       negation: true,
       date: { kind: 'range', component: { year: 1990 }, end: { year: 1992 } },
       sortDate: { kind: 'exact', component: { year: 1991 } },
-      place: 'Moscow',
       placeId: 'PL1',
-      additionalPlaceIds: ['PL2'],
       addressId: 'AD1',
       placePrefix: 'near',
       eventNumber: '7',
@@ -89,9 +85,7 @@ describe('factToDraft / factDraftToRecord', () => {
       negation: true,
       date: { ...emptyDate(), year: '1990', endYear: '1992', kind: 'range' },
       sortDate: { ...emptyDate(), year: '1991' },
-      place: 'Moscow',
       placeId: 'PL1',
-      additionalPlaceIds: ['PL2'],
       addressId: 'AD1',
       placePrefix: 'near',
       eventNumber: '7',
@@ -132,7 +126,6 @@ describe('factToDraft / factDraftToRecord', () => {
       negation: undefined,
       date: undefined,
       sortDate: undefined,
-      place: undefined,
       placeId: undefined,
       addressId: undefined,
       agency: undefined,
@@ -152,11 +145,10 @@ describe('factToDraft / factDraftToRecord', () => {
     expect(record.tag).toBe('EVEN');
   });
 
-  it('reads the place separately from the date', () => {
-    const draft = factToDraft(fact({ date: { kind: 'exact', component: { year: 1900 } }, place: 'Tula' }));
-    draft.place = 'Kazan';
+  it('keeps the place link separate from the date', () => {
+    const draft = factToDraft(fact({ date: { kind: 'exact', component: { year: 1900 } }, placeId: 'PL1' }));
     const record = factDraftToRecord(draft);
-    expect(record.place).toBe('Kazan');
+    expect(record.placeId).toBe('PL1');
     expect(record.sortDate).toBeUndefined();
   });
 
@@ -176,7 +168,6 @@ describe('factToDraft / factDraftToRecord', () => {
         calendar: 'julian',
         component: { year: 1900, month: 'OCT', day: 5 },
       },
-      place: 'Tula',
       placeId: 'PL1',
       sortDate: { kind: 'exact', component: { year: 1899 } },
     });
@@ -208,31 +199,18 @@ describe('factToDraft / factDraftToRecord', () => {
     });
   });
 
-  it('keeps a newly picked place link while the text changes', () => {
-    const source = fact({ place: 'Moscow', placeId: 'PL1' });
+  it('keeps a newly selected place link', () => {
+    const source = fact({ placeId: 'PL1' });
     const draft = factToDraft(source);
-    draft.place = 'Tula';
     draft.placeId = 'PL2';
-    draft.placeIdTouched = true;
-    expect(factDraftToRecord(draft, source)).toMatchObject({ place: 'Tula', placeId: 'PL2' });
+    expect(factDraftToRecord(draft, source)).toMatchObject({ placeId: 'PL2' });
   });
 
-  it('keeps an explicitly reselected place link when its name changed', () => {
-    const source = fact({ place: 'Tula', placeId: 'PL1' });
+  it('drops the place link when it is cleared', () => {
+    const source = fact({ placeId: 'PL1' });
     const draft = factToDraft(source);
-    draft.place = 'Moscow';
-    draft.placeId = 'PL1';
-    draft.placeIdTouched = true;
-    expect(factDraftToRecord(draft, source)).toMatchObject({ place: 'Moscow', placeId: 'PL1' });
-  });
-
-  it('drops the place link when the place text changes', () => {
-    const source = fact({ place: 'Tula', placeId: 'PL1' });
-    const draft = factToDraft(source);
-    draft.place = 'Kazan';
-    const record = factDraftToRecord(draft, source);
-    expect(record.place).toBe('Kazan');
-    expect(record.placeId).toBeUndefined();
+    draft.placeId = undefined;
+    expect(factDraftToRecord(draft, source).placeId).toBeUndefined();
   });
 });
 

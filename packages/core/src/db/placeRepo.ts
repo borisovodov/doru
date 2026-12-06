@@ -143,10 +143,10 @@ export class PlaceRepo {
   }
 
   deletePlace(id: string): boolean {
-    // fact.place_id is ON DELETE SET NULL — facts detach automatically and
-    // keep their raw place_text. The op that deletes a place restores the
-    // link on undo. The place's names, hierarchy rows on either side and
-    // postal codes cascade; their dates are collected and deleted here.
+    // fact.place_id is ON DELETE SET NULL — facts detach automatically. The
+    // op that deletes a place restores the link on undo. The place's names,
+    // hierarchy rows on either side and postal codes cascade; their dates
+    // are collected and deleted here.
     return this.transactions.run(() => {
       const nameDates = this.db
         .prepare('SELECT date_id FROM place_name WHERE place_id = ?')

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { useState, useRef, type ReactNode } from 'react';
 import {
   AutoSaveTabProvider,
@@ -40,6 +40,31 @@ function DeferredField({ onSave }: { onSave: (value: string) => void }) {
 }
 
 describe('autosave lifecycle', () => {
+  it('saveSoon reads the latest render after an onChange update', async () => {
+    const saves: string[] = [];
+    function Harness() {
+      const [value, setValue] = useState('before');
+      const savedRef = useRef('');
+      const auto = useAutoSaveOnBlur({
+        enabled: true,
+        isDirty: () => value !== savedRef.current,
+        save: () => {
+          savedRef.current = value;
+          saves.push(value);
+        },
+      });
+      return { auto, setValue };
+    }
+
+    const { result } = renderHook(() => Harness(), { wrapper: provider('person:p1') });
+    act(() => {
+      result.current.setValue('after');
+      result.current.auto.saveSoon();
+    });
+
+    await waitFor(() => expect(saves).toEqual(['after']));
+  });
+
   it('keeps a cancelled editor dirty and blocks closing until its delete is released', async () => {
     const dirty = { value: true };
     const save = vi.fn(async () => undefined);
