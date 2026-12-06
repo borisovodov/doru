@@ -38,39 +38,13 @@ function dateRow(fixture: RepoFixture, id: string | undefined): unknown {
 }
 
 describe('TreeService CRUD integrity', () => {
-  it('restores every place reference, attachment and date on undo', () => {
+  it('restores every place reference and attachment on undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
-      const parent: PlaceRecord = {
-        id: 'PL1',
-        names: [
-          {
-            id: 'PN1',
-            kind: 'official',
-            position: 0,
-            value: 'Parent',
-            date: { kind: 'exact', component: { year: 1900 } },
-          },
-        ],
-        postalCodes: [{ id: 'PC1', code: '101000', date: { kind: 'exact', component: { year: 1901 } } }],
-      };
-      const child: PlaceRecord = {
-        id: 'PL2',
-        names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Child' }],
-        hierarchy: [
-          {
-            id: 'PH2',
-            parentId: 'PL1',
-            type: 'poli',
-            date: { kind: 'exact', component: { year: 1902 } },
-          },
-        ],
-      };
-      const other: PlaceRecord = {
-        id: 'PL3',
-        names: [{ id: 'PN3', kind: 'official', position: 0, value: 'Other' }],
-      };
+      const parent: PlaceRecord = { id: 'PL1', place: 'Parent' };
+      const child: PlaceRecord = { id: 'PL2', place: 'Child' };
+      const other: PlaceRecord = { id: 'PL3', place: 'Other' };
       const source: SourceRecord = {
         id: 'S1',
         title: 'Register',
@@ -79,14 +53,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['P1'],
         children: [],
-        marriageStatuses: [
-          {
-            id: 'MS1',
-            status: 'married',
-            placeId: 'PL1',
-            date: { kind: 'exact', component: { year: 1920 } },
-          },
-        ],
+        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL1' }],
       };
 
       service.addPlace(parent);
@@ -100,67 +67,39 @@ describe('TreeService CRUD integrity', () => {
       service.addFamily(family);
       service.addSource(source);
       service.addNote(note('N1', 'place', 'PL1'));
-      service.addNote(note('N2', 'place_name', 'PN1'));
-      service.addNote(note('N3', 'place_hierarchy', 'PH2'));
-      service.addNote(note('N4', 'family_marriage_status', 'MS1'));
+      service.addNote(note('N2', 'family_marriage_status', 'MS1'));
 
-      const stored = repo.getPlace('PL1')!;
-      const nameDateId = stored.names[0]?.date?.id;
-      const postalDateId = stored.postalCodes?.[0]?.date?.id;
-      const hierarchyDateId = repo.getPlace('PL2')?.hierarchy?.[0]?.date?.id;
-      for (const id of [nameDateId, postalDateId, hierarchyDateId]) {
-        expect(id).toBeDefined();
-        expect(dateRow(fixture, id)).toBeDefined();
-      }
-      service.deletePlace(stored);
+      service.deletePlace(repo.getPlace('PL1')!);
 
       expect(repo.getPlace('PL1')).toBeUndefined();
       expect(repo.listFactsForPerson('P1').find((fact) => fact.id === 'FACT1')?.placeId).toBeUndefined();
-      expect(repo.getFamily('F1')).toBeDefined();
       expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBeUndefined();
       expect(repo.getSource('S1')).toBeDefined();
-      expect(repo.getPlace('PL2')).toBeDefined();
-      expect(repo.getPlace('PL2')?.hierarchy).toBeUndefined();
       expect(repo.listNotesFor('place', 'PL1')).toEqual([]);
-      expect(repo.listNotesFor('place_name', 'PN1')).toEqual([]);
-      expect(repo.listNotesFor('place_hierarchy', 'PH2')).toEqual([]);
-      // The place's name/postal dates and the parent-side hierarchy date go.
-      expect(dateRow(fixture, nameDateId)).toBeUndefined();
-      expect(dateRow(fixture, postalDateId)).toBeUndefined();
-      expect(dateRow(fixture, hierarchyDateId)).toBeUndefined();
+      expect(repo.listNotesFor('family_marriage_status', 'MS1')).toHaveLength(1);
 
       service.undo();
 
-      expect(repo.getPlace('PL1')?.names[0]?.value).toBe('Parent');
-      expect(repo.getPlace('PL1')?.postalCodes?.[0]?.code).toBe('101000');
+      expect(repo.getPlace('PL1')).toMatchObject(parent);
       expect(repo.listFactsForPerson('P1').find((fact) => fact.id === 'FACT1')?.placeId).toBe('PL1');
       expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBe('PL1');
-      expect(repo.getPlace('PL2')?.hierarchy?.[0]?.parentId).toBe('PL1');
       expect(repo.listNotesFor('place', 'PL1').map((entry) => entry.id)).toEqual(['N1']);
-      expect(repo.listNotesFor('place_name', 'PN1').map((entry) => entry.id)).toEqual(['N2']);
-      expect(repo.listNotesFor('place_hierarchy', 'PH2').map((entry) => entry.id)).toEqual(['N3']);
-      expect(repo.listNotesFor('family_marriage_status', 'MS1').map((entry) => entry.id)).toEqual(['N4']);
-      expect(repo.getPlace('PL1')?.names[0]?.date?.component?.year).toBe(1900);
-      expect(repo.getPlace('PL1')?.postalCodes?.[0]?.date?.component?.year).toBe(1901);
-      expect(repo.getPlace('PL2')?.hierarchy?.[0]?.date?.component?.year).toBe(1902);
+      expect(repo.listNotesFor('family_marriage_status', 'MS1').map((entry) => entry.id)).toEqual(['N2']);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('restores media owned by a deleted place-name row, including media attachments', () => {
+  it('restores media owned by a deleted place, including media attachments', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
-      service.addPlace({
-        id: 'PL1',
-        names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Tula' }],
-      });
+      service.addPlace({ id: 'PL1', place: 'Tula' });
       service.addMedia({
         id: 'M1',
         path: 'media/photo.jpg',
-        targetType: 'place_name',
-        targetId: 'PN1',
+        targetType: 'place',
+        targetId: 'PL1',
       });
       service.addNote({ id: 'NM1', text: 'media note', targetType: 'media', targetId: 'M1' });
 
@@ -169,42 +108,8 @@ describe('TreeService CRUD integrity', () => {
 
       service.undo();
       expect(repo.getMedia('M1')?.id).toBe('M1');
-      expect(repo.listAttachmentsFor('place_name', 'PN1').mediaLinks.some((entry) => entry.media.id === 'M1')).toBe(
-        true,
-      );
+      expect(repo.listAttachmentsFor('place', 'PL1').mediaLinks.some((entry) => entry.media.id === 'M1')).toBe(true);
       expect(repo.listNotesFor('media', 'M1').map((entry) => entry.id)).toEqual(['NM1']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('restores media shared by several removed place-name rows', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPlace({
-        id: 'PL1',
-        names: [
-          { id: 'PN1', kind: 'official', position: 0, value: 'Tula' },
-          { id: 'PN2', kind: 'official', position: 1, value: 'Tula Oblast' },
-        ],
-      });
-      service.addMedia({
-        id: 'M1',
-        path: 'media/photo.jpg',
-        links: [
-          { id: 'ML1', mediaId: 'M1', targetType: 'place_name', targetId: 'PN1' },
-          { id: 'ML2', mediaId: 'M1', targetType: 'place_name', targetId: 'PN2' },
-        ],
-      });
-      service.addNote({ id: 'NM1', text: 'media note', targetType: 'media', targetId: 'M1' });
-
-      service.deletePlace(repo.getPlace('PL1')!);
-      expect(repo.getMedia('M1')?.links).toEqual([]);
-      service.undo();
-      expect(repo.listNotesFor('media', 'M1').map((entry) => entry.id)).toEqual(['NM1']);
-      expect(repo.listAttachmentsFor('place_name', 'PN1').mediaLinks).toHaveLength(1);
-      expect(repo.listAttachmentsFor('place_name', 'PN2').mediaLinks).toHaveLength(1);
     } finally {
       cleanupRepo(fixture);
     }
@@ -331,45 +236,6 @@ describe('TreeService CRUD integrity', () => {
         ['FF1', 'F1'],
         ['FF2', 'F2'],
       ]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('cleans and restores place-name and place-hierarchy attachments on update', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPlace({ id: 'PL2', names: [{ id: 'PNP', kind: 'official', position: 0, value: 'Parent' }] });
-      service.addPlace({
-        id: 'PL1',
-        names: [
-          { id: 'PN1', kind: 'official', position: 0, value: 'One' },
-          { id: 'PN2', kind: 'official', position: 1, value: 'Two' },
-        ],
-        hierarchy: [{ id: 'PH1', parentId: 'PL2', type: 'poli' }],
-      });
-      service.addNote(note('N1', 'place_name', 'PN2'));
-      service.addNote(note('N2', 'place_hierarchy', 'PH1'));
-
-      const before = repo.getPlace('PL1')!;
-      service.updatePlace(before, {
-        ...before,
-        names: before.names.filter((name) => name.id === 'PN1'),
-        hierarchy: undefined,
-      });
-
-      expect(repo.getPlace('PL1')?.names.map((name) => name.id)).toEqual(['PN1']);
-      expect(repo.getPlace('PL1')?.hierarchy).toBeUndefined();
-      expect(repo.listNotesFor('place_name', 'PN2')).toEqual([]);
-      expect(repo.listNotesFor('place_hierarchy', 'PH1')).toEqual([]);
-
-      service.undo();
-
-      expect(repo.getPlace('PL1')?.names.map((name) => name.id)).toEqual(['PN1', 'PN2']);
-      expect(repo.getPlace('PL1')?.hierarchy?.[0]?.id).toBe('PH1');
-      expect(repo.listNotesFor('place_name', 'PN2').map((entry) => entry.id)).toEqual(['N1']);
-      expect(repo.listNotesFor('place_hierarchy', 'PH1').map((entry) => entry.id)).toEqual(['N2']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -657,69 +523,11 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('skips a deleted child place and unrelated place references on undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Tula' }] });
-      service.addPlace({ id: 'PL2', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Tula Oblast' }] });
-      repo.updatePlace({
-        ...repo.getPlace('PL2')!,
-        hierarchy: [{ id: 'H1', parentId: 'PL1', type: 'poli' }],
-      });
-      service.addPerson(person('P1'));
-      const owner = repo.getPerson('P1')!;
-      repo.updatePerson({
-        ...owner,
-        facts: [{ id: 'F1', personId: 'P1', tag: 'EVEN', placeId: 'PL2' }],
-      });
-
-      service.deletePlace(repo.getPlace('PL1')!);
-      repo.deletePlace('PL2');
-      service.undo();
-
-      expect(repo.getPlace('PL1')).toBeDefined();
-      expect(repo.getPlace('PL2')).toBeUndefined();
-      expect(repo.getFact('F1')?.placeId).toBeUndefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('does not overwrite a conflicting hierarchy date on place undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Tula' }] });
-      service.addPlace({ id: 'PL2', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Moscow' }] });
-      service.addPlace({ id: 'PC', names: [{ id: 'PNC', kind: 'official', position: 0, value: 'District' }] });
-      repo.updatePlace({
-        ...repo.getPlace('PC')!,
-        hierarchy: [{ id: 'H1', parentId: 'PL1', type: 'poli', date: { kind: 'exact', component: { year: 1800 } } }],
-      });
-
-      service.deletePlace(repo.getPlace('PL1')!);
-      repo.updatePlace({
-        ...repo.getPlace('PC')!,
-        hierarchy: [{ id: 'H1', parentId: 'PL2', type: 'poli', date: { kind: 'exact', component: { year: 2000 } } }],
-      });
-      service.undo();
-
-      expect(repo.getPlace('PC')?.hierarchy?.[0]).toMatchObject({
-        id: 'H1',
-        parentId: 'PL2',
-        date: { component: { year: 2000 } },
-      });
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('preserves later fact edits when redoing a place deletion', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
-      service.addPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Tula' }] });
+      service.addPlace({ id: 'PL1', place: 'Tula' });
       service.addPerson(person('P1'));
       const p1 = repo.getPerson('P1')!;
       repo.updatePerson({ ...p1, facts: [{ id: 'F1', personId: 'P1', tag: 'EVEN', placeId: 'PL1' }] });
@@ -833,34 +641,6 @@ describe('TreeService CRUD integrity', () => {
       service.undo();
       expect(repo.getFamily('F1')?.marriageStatuses?.map((status) => status.id)).toEqual(['MS2']);
       expect(repo.listNotesFor('family_marriage_status', 'MS2').map((entry) => entry.id)).toEqual(['N2']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('restores externally added place names and their notes on undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Tula' }] });
-      const stale = repo.getPlace('PL1')!;
-      repo.updatePlace({
-        ...stale,
-        names: [...stale.names, { id: 'PN2', kind: 'official', position: 1, value: 'Tula Oblast' }],
-      });
-      repo.insertNote({
-        id: 'N2',
-        text: 'late name note',
-        targetType: 'place_name',
-        targetId: 'PN2',
-      });
-
-      service.updatePlace(stale, { ...stale, names: [stale.names[0]!] });
-      expect(repo.listNotesFor('place_name', 'PN2')).toEqual([]);
-
-      service.undo();
-      expect(repo.getPlace('PL1')?.names.map((name) => name.id)).toEqual(['PN1', 'PN2']);
-      expect(repo.listNotesFor('place_name', 'PN2').map((entry) => entry.id)).toEqual(['N2']);
     } finally {
       cleanupRepo(fixture);
     }

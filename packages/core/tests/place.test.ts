@@ -5,33 +5,25 @@ import { cleanupRepo, makeRepo } from './helpers';
 
 const moscow: PlaceRecord = {
   id: 'PL1',
+  place: 'Moscow',
+  country: 'Russia',
   latitude: 55.7558,
   longitude: 37.6173,
-  names: [
-    { id: 'PN1', kind: 'official', position: 0, value: 'Moscow' },
-    { id: 'PN2', kind: 'official', position: 1, value: 'Russia' },
-  ],
 };
 
 describe('placeName', () => {
-  it('joins the official names smallest-first and skips empty values', () => {
+  it('joins the non-empty fields in fixed order', () => {
     expect(placeName(undefined)).toBe('');
-    expect(placeName({ id: 'P1', names: [] })).toBe('');
-    const place: PlaceRecord = {
-      id: 'P1',
-      names: [
-        { id: 'N2', kind: 'official', position: 1, value: 'Russia' },
-        { id: 'N1', kind: 'official', position: 0, value: 'Moscow' },
-        { id: 'N3', kind: 'translation', position: 0, value: 'Москва' },
-        { id: 'N4', kind: 'official', position: 2, value: '' },
-      ],
-    };
-    expect(placeName(place)).toBe('Moscow, Russia');
+    expect(placeName({ id: 'P1', place: '' })).toBe('');
+    expect(placeName(moscow)).toBe('Moscow, Russia');
+    expect(placeName({ id: 'P2', place: 'Tula', municipality: 'Tula', county: 'Tula Oblast' })).toBe(
+      'Tula, Tula, Tula Oblast',
+    );
   });
 });
 
 describe('PlaceRepo', () => {
-  it('round-trips places with hierarchical names', () => {
+  it('round-trips the flat place fields', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -40,26 +32,20 @@ describe('PlaceRepo', () => {
       const read = repo.getPlace('PL1');
       expect(read).toEqual({
         id: 'PL1',
+        place: 'Moscow',
+        country: 'Russia',
         latitude: 55.7558,
         longitude: 37.6173,
-        names: [
-          { id: 'PN1', kind: 'official', position: 0, value: 'Moscow' },
-          { id: 'PN2', kind: 'official', position: 1, value: 'Russia' },
-        ],
       });
 
       repo.updatePlace({
         ...moscow,
         verified: true,
-        names: [
-          { id: 'PN1', kind: 'official', position: 0, value: 'Москва' },
-          { id: 'PN2', kind: 'official', position: 1, value: 'Россия' },
-          { id: 'PN3', kind: 'translation', language: 'en', position: 0, value: 'Moscow' },
-        ],
+        country: 'Россия',
       });
       const updated = repo.getPlace('PL1')!;
       expect(updated.verified).toBe(true);
-      expect(updated.names.map((name) => name.value)).toEqual(['Москва', 'Россия', 'Moscow']);
+      expect(updated.country).toBe('Россия');
     } finally {
       cleanupRepo(fixture);
     }

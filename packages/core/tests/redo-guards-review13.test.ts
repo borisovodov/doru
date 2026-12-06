@@ -51,26 +51,6 @@ describe('redo guards for nested attachment targets', () => {
     }
   });
 
-  it('blocks place redo when a hierarchy row type changed', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPlace({ id: 'PARENT', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Parent' }] });
-      service.addPlace({
-        id: 'CHILD',
-        names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Child' }],
-        hierarchy: [{ id: 'H1', parentId: 'PARENT', type: 'poli' }],
-      });
-      service.deletePlace(repo.getPlace('PARENT')!);
-      service.undo();
-      const child = repo.getPlace('CHILD')!;
-      repo.updatePlace({ ...child, hierarchy: child.hierarchy?.map((link) => ({ ...link, type: 'geog' })) });
-      expect(service.redo().redoBlocked).toBe(true);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('blocks update redo when the edited row or an endpoint is gone', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -85,27 +65,6 @@ describe('redo guards for nested attachment targets', () => {
       service.updateSource(repo.getSource('S1')!, { ...repo.getSource('S1')!, title: 'B' });
       service.undo();
       repo.deleteSource('S1');
-      expect(service.redo().redoBlocked).toBe(true);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('blocks place-update redo when a removed name gained evidence', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPlace({
-        id: 'PL1',
-        names: [
-          { id: 'PN1', kind: 'official', position: 0, value: 'One' },
-          { id: 'PN2', kind: 'official', position: 1, value: 'Two' },
-        ],
-      });
-      const before = repo.getPlace('PL1')!;
-      service.updatePlace(before, { ...before, names: [before.names[0]!] });
-      service.undo();
-      repo.insertNote({ id: 'N1', text: 'new', targetType: 'place_name', targetId: 'PN2' });
       expect(service.redo().redoBlocked).toBe(true);
     } finally {
       cleanupRepo(fixture);
@@ -246,8 +205,8 @@ describe('redo guards for nested attachment targets', () => {
     const { repo } = fixture;
     try {
       service.addPerson(person('P1'));
-      service.addPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'A' }] });
-      service.addPlace({ id: 'PL2', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'B' }] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
       service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
       service.deletePlace(repo.getPlace('PL1')!);
       repo.updateFact({ ...repo.getFact('F1')!, placeId: 'PL2' });
@@ -352,8 +311,8 @@ describe('redo guards for nested attachment targets', () => {
     const { repo } = fixture;
     try {
       service.addPerson(person('P1'));
-      service.addPlace({ id: 'P1P', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'A' }] });
-      service.addPlace({ id: 'P2P', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'B' }] });
+      service.addPlace({ id: 'P1P', place: 'A' });
+      service.addPlace({ id: 'P2P', place: 'B' });
       service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'P1P' });
       service.deletePlace(repo.getPlace('P1P')!);
       repo.updateFact({ ...repo.getFact('F1')!, placeId: 'P2P' });

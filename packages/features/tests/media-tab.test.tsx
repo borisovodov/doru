@@ -401,8 +401,8 @@ describe('MediaTab', () => {
         data={{
           ...targetData,
           places: [
-            { id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] },
-            { id: 'PL2', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Kazan' }] },
+            { id: 'PL1', place: 'Moscow' },
+            { id: 'PL2', place: 'Kazan' },
           ],
         }}
       >
@@ -446,8 +446,8 @@ describe('MediaTab', () => {
         data={{
           ...targetData,
           places: [
-            { id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] },
-            { id: 'PL2', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Kazan' }] },
+            { id: 'PL1', place: 'Moscow' },
+            { id: 'PL2', place: 'Kazan' },
           ],
         }}
       >
@@ -481,7 +481,7 @@ describe('MediaTab', () => {
       <TargetDirectoryProvider
         data={{
           ...targetData,
-          places: [{ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] }],
+          places: [{ id: 'PL1', place: 'Moscow' }],
         }}
       >
         <MediaTab
@@ -541,7 +541,7 @@ describe('MediaTab', () => {
       <TargetDirectoryProvider
         data={{
           ...targetData,
-          places: [{ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] }],
+          places: [{ id: 'PL1', place: 'Moscow' }],
         }}
       >
         <MediaTab

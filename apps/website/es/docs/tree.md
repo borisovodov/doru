@@ -79,6 +79,4 @@ Un registro multimedia puede estar vinculado a varios destinos o a ninguno. **De
 
 ## Orden
 
-Las listas cuyo orden importa — nombres, parejas e hijos de una familia, nombres de
-lugares y participantes de un hecho —
-tienen controles arriba/abajo. El orden se guarda como la posición de la fila.
+Las listas cuyo orden importa — nombres, parejas e hijos de una familia y participantes de un hecho — tienen controles arriba/abajo. El orden se guarda como la posición de la fila.

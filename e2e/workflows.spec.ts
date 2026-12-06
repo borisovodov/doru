@@ -38,10 +38,7 @@ test('full workflow through the desktop APIs and UI sections', async () => {
         throw new Error('family missing');
       }
 
-      await window.doru.addPlace(project, {
-        id: 'E2EPL1',
-        names: [{ id: 'E2EPN1', kind: 'official', position: 0, value: 'Testville' }],
-      });
+      await window.doru.addPlace(project, { id: 'E2EPL1', place: 'Testville' });
       await window.doru.addFact(project, {
         id: 'E2EEV1',
         personId: 'E2E1',

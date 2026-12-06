@@ -114,6 +114,12 @@ export interface PlaceEditorApi extends AttachmentsApi {
   addPlace(place: PlaceRecord): Promise<void>;
   updatePlace(before: PlaceRecord, after: PlaceRecord): Promise<void>;
   deletePlace(place: PlaceRecord): Promise<void>;
+  /** Re-reads the owner's facts before a relation-only write. */
+  getFacts(personId?: string, familyId?: string): Promise<FactRecord[]>;
+  updateFact(before: FactRecord, after: FactRecord): Promise<void>;
+  /** Re-reads families before a marriage-status place write. */
+  getFamilies(): Promise<FamilyRecord[]>;
+  updateFamily(before: FamilyRecord, after: FamilyRecord): Promise<void>;
 }
 
 /** The service surface the registries view needs from its host application. */

@@ -36,7 +36,7 @@ function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } 
 
 const linkedPlace: PlaceRecord = {
   id: 'place-b',
-  names: [{ id: 'place-name-b', kind: 'official', position: 0, value: 'Place B' }],
+  place: 'Place B',
 };
 
 function deferred<T>() {

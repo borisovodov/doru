@@ -58,8 +58,6 @@ import type {
   FamilyPartnerLink,
   NamePart,
   PersonName,
-  PlaceName,
-  PlaceRecord,
   Sex,
   TaskRecord,
 } from '../model/types';
@@ -154,8 +152,6 @@ interface ImportContext {
   placeIds: Map<string, string>;
   /** Place-card xref → place id. */
   placeCardIds: Map<string, string>;
-  /** Place id → parent links resolved after all cards are imported. */
-  placeParents: Map<string, Array<{ parentXref: string; type?: string | undefined; date?: DateValue | undefined }>>;
   /** Media record xref → the one or more cards split from that record. */
   mediaIds: Map<string, ImportedMediaCard[]>;
   /** Number of media cards created (after multi-FILE splitting). */
@@ -232,7 +228,6 @@ export function importGedcomDataset(
     noteTexts: new Map(),
     placeIds: new Map(),
     placeCardIds: new Map(),
-    placeParents: new Map(),
     mediaIds: new Map(),
     mediaCreated: 0,
     mediaPaths,
@@ -273,7 +268,6 @@ export function importGedcomDataset(
     }
     linkFactFamilies(ctx);
     importPersonRelations(dataset.records, ctx);
-    linkPlaceHierarchy(ctx);
     importResearchRecords(dataset.records, ctx);
     const cycles = detectParentCycles(repo.toTreeDocument());
     if (cycles.length > 0) {
@@ -2184,20 +2178,6 @@ function mapPlaceText(place: PlaceStructure | undefined): string | undefined {
   return place.payload.join(', ');
 }
 
-/** Postal codes with their optional dated validity rows. */
-function mapPostalCodes(
-  codes: Array<{ code: string; date?: DateStructure | undefined }>,
-): NonNullable<PlaceRecord['postalCodes']> {
-  return codes.map((postal) => {
-    const date = postal.date !== undefined ? mapDate(postal.date) : undefined;
-    return {
-      id: crypto.randomUUID(),
-      code: postal.code,
-      ...(date !== undefined ? { date } : {}),
-    };
-  });
-}
-
 /** Signed coordinate from a GEDCOM MAP direction (S/W are negative). */
 function mapCoordinate(
   value: { direction: string; degrees: number } | undefined,
@@ -2314,45 +2294,9 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
     if (record.xref !== undefined) {
       ctx.placeCardIds.set(record.xref, id);
     }
-    const names = (record.names ?? []).map((entry, position) => {
-      const abbreviation = entry.abbreviations?.[0];
-      return {
-        id: crypto.randomUUID(),
-        kind: (extensionText(entry.extensions, '_KIND') ?? 'official') as PlaceName['kind'],
-        ...(entry.language !== undefined ? { language: entry.language } : {}),
-        ...(extensionText(entry.extensions, '_TYPE') !== undefined
-          ? { type: extensionText(entry.extensions, '_TYPE') as string }
-          : {}),
-        position,
-        value: entry.name,
-        ...(entry.date !== undefined ? { date: mapDate(entry.date) } : {}),
-        ...(entry.addition !== undefined ? { addition: entry.addition } : {}),
-        ...(abbreviation !== undefined
-          ? {
-              abbreviation: abbreviation.abbreviation,
-              ...(abbreviation.type !== undefined ? { abbreviationType: abbreviation.type } : {}),
-            }
-          : {}),
-      };
-    });
-    if (names.length === 0 && record.payload !== '') {
-      names.push({ id: crypto.randomUUID(), kind: 'official', position: 0, value: record.payload });
-    }
-    const official = names
-      .filter((name) => name.kind === 'official')
-      .sort((a, b) => a.position - b.position)
-      .map((name) => name.value);
-    const joined = official.length > 0 ? official.join(', ') : record.payload;
-    const rememberPlace = (name: string): void => {
-      if (!ctx.placeIds.has(name)) {
-        ctx.placeIds.set(name, id);
-      }
-    };
-    if (joined !== '') {
-      rememberPlace(joined);
-    }
-    if (record.xref !== undefined && record.payload !== '') {
-      rememberPlace(record.payload);
+    const placeText = record.payload !== '' ? record.payload : (record.names?.[0]?.name ?? '');
+    if (placeText !== '' && !ctx.placeIds.has(placeText)) {
+      ctx.placeIds.set(placeText, id);
     }
     const verified = record.extensions?.some(
       (extension) => extension.tag === '_VERI' && (extension.payload === 'Y' || extension.payload === '1'),
@@ -2361,65 +2305,22 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
     const longitude = mapCoordinate(record.map?.longitude, 'W');
     ctx.repo.insertPlace({
       id,
+      place: placeText,
       ...(latitude !== undefined ? { latitude } : {}),
       ...(longitude !== undefined ? { longitude } : {}),
       ...(verified === true ? { verified: true } : {}),
-      ...(record.form !== undefined ? { form: record.form.split(',') } : {}),
-      ...(record.abbreviation !== undefined ? { abbreviation: record.abbreviation } : {}),
-      ...(record.preposition !== undefined ? { preposition: record.preposition } : {}),
-      ...(record.maidenhead !== undefined ? { maidenhead: record.maidenhead } : {}),
-      ...(record.types !== undefined && record.types.length > 0 ? { placeType: record.types[0]?.type } : {}),
-      names,
-      ...(record.postalCodes !== undefined && record.postalCodes.length > 0
-        ? { postalCodes: mapPostalCodes(record.postalCodes) }
-        : {}),
       ...importedRecordTimes(record, ctx),
     });
     importCitations(record.citations, 'place', id, ctx);
     importNotes(record.notes, 'place', id, ctx);
     importMediaLinks(record.media, 'place', id, ctx);
-    if (record.parents !== undefined && record.parents.length > 0) {
-      ctx.placeParents.set(
-        id,
-        record.parents.map((parent) => ({
-          parentXref: parent.parent,
-          ...(parent.type !== undefined ? { type: parent.type.toLowerCase() } : {}),
-          ...(parent.date !== undefined ? { date: mapDate(parent.date) } : {}),
-        })),
-      );
-    }
-  }
-}
-
-/** Resolves card parent links after every card has an id. */
-function linkPlaceHierarchy(ctx: ImportContext): void {
-  for (const [childId, parents] of ctx.placeParents) {
-    const place = ctx.repo.getPlace(childId);
-    if (place === undefined) {
-      continue;
-    }
-    const hierarchy = parents.flatMap((parent) => {
-      const parentId = ctx.placeCardIds.get(parent.parentXref);
-      return parentId !== undefined
-        ? [
-            {
-              id: crypto.randomUUID(),
-              parentId,
-              ...(parent.type !== undefined ? { type: parent.type } : {}),
-              ...(parent.date !== undefined ? { date: parent.date } : {}),
-            },
-          ]
-        : [];
-    });
-    if (hierarchy.length > 0) {
-      ctx.repo.updatePlace({ ...place, hierarchy });
-    }
   }
 }
 
 /**
  * Creates (or reuses, by joined name) the place row for a GEDCOM place
- * structure, carrying the jurisdiction names, coordinates and variants.
+ * structure. The full payload is stored as one string; the structured
+ * municipality/county/state/country fields are left empty.
  */
 function importPlace(place: PlaceStructure, ctx: ImportContext): string | undefined {
   const cardId = place.location !== undefined ? ctx.placeCardIds.get(place.location) : undefined;
@@ -2435,48 +2336,14 @@ function importPlace(place: PlaceStructure, ctx: ImportContext): string | undefi
     return existing;
   }
   const id = crypto.randomUUID();
-  const names = place.payload.map((value, position) => ({
-    id: crypto.randomUUID(),
-    kind: 'official' as const,
-    ...(place.language !== undefined ? { language: place.language } : {}),
-    position,
-    value,
-  }));
-  const variants = [
-    ...(place.translations ?? []).map((translation) => ({
-      id: crypto.randomUUID(),
-      kind: 'translation' as const,
-      language: translation.language,
-      position: 0,
-      value: translation.payload.join(', '),
-    })),
-    ...(place.phonetic ?? []).map((variation) => ({
-      id: crypto.randomUUID(),
-      kind: 'phonetic' as const,
-      type: variation.type,
-      position: 0,
-      value: variation.payload.join(', '),
-    })),
-    ...(place.romanized ?? []).map((variation) => ({
-      id: crypto.randomUUID(),
-      kind: 'romanized' as const,
-      type: variation.type,
-      position: 0,
-      value: variation.payload.join(', '),
-    })),
-  ];
   const latitude = mapCoordinate(place.map?.latitude, 'S');
   const longitude = mapCoordinate(place.map?.longitude, 'W');
   ctx.repo.insertPlace({
     id,
+    place: joined,
     ...(latitude !== undefined ? { latitude } : {}),
     ...(longitude !== undefined ? { longitude } : {}),
     ...(place.verified === true ? { verified: true } : {}),
-    ...(place.form !== undefined && place.form.length > 0 ? { form: place.form } : {}),
-    names: [...names, ...variants],
-    ...(place.postalCodes !== undefined && place.postalCodes.length > 0
-      ? { postalCodes: mapPostalCodes(place.postalCodes) }
-      : {}),
     createdAt: ctx.importedAt,
     updatedAt: ctx.importedAt,
   });

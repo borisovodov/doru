@@ -23,8 +23,6 @@ export const NOTE_TARGET_TYPES = [
   'citation',
   'media',
   'place',
-  'place_name',
-  'place_hierarchy',
   'repository',
   'address',
   'task',
@@ -46,8 +44,6 @@ export const CITATION_TARGET_TYPES = [
   'name_part',
   'media',
   'place',
-  'place_name',
-  'place_hierarchy',
   'address',
 ] as const;
 
@@ -67,8 +63,6 @@ export const MEDIA_LINK_TARGET_TYPES = [
   'name_part',
   'source',
   'place',
-  'place_name',
-  'place_hierarchy',
   'address',
   'task',
 ] as const;
@@ -96,8 +90,6 @@ export const TASK_LINK_TARGET_TYPES = [
   'source',
   'media',
   'place',
-  'place_name',
-  'place_hierarchy',
   'address',
 ] as const;
 

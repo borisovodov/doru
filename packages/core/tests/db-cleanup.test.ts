@@ -45,26 +45,21 @@ describe('db cleanup paths', () => {
     }
   });
 
-  it('restores each target note independently after a place cascade', () => {
+  it('restores the place note after a place cascade', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      repo.insertPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertNote({ id: 'N1', text: 'place note', targetType: 'place', targetId: 'PL1' });
-      repo.insertNote({ id: 'N2', text: 'name note', targetType: 'place_name', targetId: 'PN1' });
       const placeSnapshot = repo.listAttachmentsFor('place', 'PL1');
-      const nameSnapshot = repo.listAttachmentsFor('place_name', 'PN1');
 
       repo.deletePlace('PL1');
       expect(repo.getNote('N1')).toBeUndefined();
-      expect(repo.getNote('N2')).toBeUndefined();
 
-      repo.insertPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.restoreAttachments(placeSnapshot);
-      repo.restoreAttachments(nameSnapshot);
 
       expect(repo.listNotesFor('place', 'PL1').map((note) => note.text)).toEqual(['place note']);
-      expect(repo.listNotesFor('place_name', 'PN1').map((note) => note.text)).toEqual(['name note']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -240,23 +235,6 @@ describe('date cleanup on delete/update', () => {
         facts: [],
       });
       repo.deletePerson('P1');
-      const count = (fixture.store.db.prepare('SELECT COUNT(*) AS n FROM date').get() as { n: number }).n;
-      expect(count).toBe(0);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('deletes postal-code dates with the place', () => {
-    const fixture = makeRepo();
-    try {
-      const { repo } = fixture;
-      repo.insertPlace({
-        id: 'PL1',
-        names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
-        postalCodes: [{ id: 'PC1', code: '101000', date: { kind: 'exact', component: { year: 1920 } } }],
-      });
-      repo.deletePlace('PL1');
       const count = (fixture.store.db.prepare('SELECT COUNT(*) AS n FROM date').get() as { n: number }).n;
       expect(count).toBe(0);
     } finally {

@@ -26,7 +26,6 @@ export type {
   NoteRecord,
   PersonName,
   PersonRecord,
-  PlaceName,
   PlaceRecord,
   RecordTimestamps,
   RelativeIntent,
@@ -67,6 +66,8 @@ export {
   normalizeMediaUrl,
   normalizeTaskPriority,
   normalizeTaskStatus,
+  placeFieldLabels,
+  placeLines,
   placeName,
   dateYear,
 } from './types';

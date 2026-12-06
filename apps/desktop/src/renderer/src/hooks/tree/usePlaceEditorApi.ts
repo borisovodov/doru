@@ -33,6 +33,23 @@ export function usePlaceEditorApi(
         await window.doru.deletePlace(projectPath, place);
         await refreshTree();
       },
+      getFacts: (personId, familyId) =>
+        projectPath ? window.doru.getFacts(projectPath, personId, familyId) : Promise.resolve([]),
+      updateFact: async (before, after) => {
+        if (!projectPath) {
+          return;
+        }
+        await window.doru.updateFact(projectPath, before, after);
+        await refreshTree();
+      },
+      getFamilies: () => (projectPath ? window.doru.getFamilies(projectPath) : Promise.resolve([])),
+      updateFamily: async (before, after) => {
+        if (!projectPath) {
+          return;
+        }
+        await window.doru.updateFamily(projectPath, before, after);
+        await refreshTree();
+      },
     }),
     [projectPath, refreshTree, attachmentMethods],
   );

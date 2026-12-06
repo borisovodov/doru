@@ -80,6 +80,4 @@ Un enregistrement média peut être lié à plusieurs cibles, ou à aucune. **D�
 
 ## Ordre
 
-Les listes dont l'ordre importe — noms, partenaires et enfants d'une famille, noms
-de lieux et participants d'un fait — ont des
-contrôles haut/bas. L'ordre est stocké comme position de ligne.
+Les listes dont l'ordre importe — noms, partenaires et enfants d'une famille et participants d'un fait — ont des contrôles haut/bas. L'ordre est stocké comme position de ligne.

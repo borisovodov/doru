@@ -34,15 +34,7 @@ const data: TargetData = {
     },
   ],
   sources: [{ id: 'S1', title: 'Ivanovka parish register, 1890–1910' }],
-  places: [
-    {
-      id: 'L1',
-      names: [
-        { id: 'LN1', kind: 'official', position: 0, value: 'Ivanovka' },
-        { id: 'LN2', kind: 'official', position: 1, value: 'Tula Oblast' },
-      ],
-    },
-  ],
+  places: [{ id: 'L1', place: 'Ivanovka, Tula Oblast' }],
   repositories: [{ id: 'R1', name: 'State Archive of Tula Oblast' }],
   facts: [],
   citations: [],

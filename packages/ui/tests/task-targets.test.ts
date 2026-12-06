@@ -29,13 +29,7 @@ const data: TargetData = {
     },
   ],
   sources: [],
-  places: [
-    {
-      id: 'PL1',
-      names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
-      hierarchy: [{ id: 'PH1', parentId: 'PL1', type: 'administrative' }],
-    },
-  ],
+  places: [{ id: 'PL1', place: 'Moscow' }],
   repositories: [],
   facts: [{ id: 'FA1', personId: 'P1', tag: 'BIRT', addressId: 'A1' }],
   citations: [],
@@ -96,14 +90,6 @@ describe('resolveTargetRecord', () => {
     expect(resolveTargetRecord({ targetType: 'family_marriage_status', targetId: 'FMS1' }, data)).toEqual({
       targetType: 'family',
       targetId: 'F1',
-    });
-    expect(resolveTargetRecord({ targetType: 'place_name', targetId: 'PN1' }, data)).toEqual({
-      targetType: 'place',
-      targetId: 'PL1',
-    });
-    expect(resolveTargetRecord({ targetType: 'place_hierarchy', targetId: 'PH1' }, data)).toEqual({
-      targetType: 'place',
-      targetId: 'PL1',
     });
     expect(resolveTargetRecord({ targetType: 'address', targetId: 'A1' }, data)).toEqual({
       targetType: 'person',

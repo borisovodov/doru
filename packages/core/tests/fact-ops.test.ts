@@ -9,7 +9,7 @@ describe('fact ops', () => {
     try {
       const ctx = { repo: fixture.repo };
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      fixture.repo.insertPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] });
+      fixture.repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       const fact = {
         id: 'E1',
         personId: 'P1',

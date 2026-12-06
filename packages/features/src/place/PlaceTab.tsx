@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/core';
-import { AttachmentsPanel, CitationAttachments, useAttachments } from '../attachments';
+import type { FactRecord, FamilyRecord, PlaceRecord, SourceRecord, TargetRef } from '@doru/core';
+import { CitationAttachments, useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { EntityTab } from '../sidebar';
-import { Button, DangerZone, InlineError, useAutoSaveOnBlur } from '@doru/ui';
+import { Button, DangerZone, InlineError, SectionCard, useAutoSaveOnBlur } from '@doru/ui';
 import type { MediaTargetApi, PlaceEditorApi } from '../person/types';
 import { PlaceEditor } from './PlaceEditor';
-import { PlaceFactsList } from './PlaceFactsList';
 import {
   emptyPlaceDraft,
   mergePlaceDraft,
@@ -18,29 +17,26 @@ import {
   type PlaceDraft,
 } from './placeDraft';
 import type { MediaWithPath } from '@doru/ui/domain';
-import { NotesSection, SourcesSection, TasksSection } from '@doru/ui/domain';
+import { NotesSection, SourcesSection, TargetPicker, TasksSection } from '@doru/ui/domain';
 import { nls } from '../nls';
 
-/** A new place starts with the placeholder text as the first name value. */
+/** The records that can name this place: events and marriage statuses. */
+const PLACE_RELATED_TARGET_TYPES = ['fact', 'family_marriage_status'] as const;
+
+/** A new place starts with the placeholder text in the full place field. */
 function newPlaceDraft(): PlaceDraft {
-  const draft = emptyPlaceDraft();
-  const first = draft.names[0];
-  return first === undefined
-    ? draft
-    : { ...draft, names: [{ ...first, value: nls.t('features.tree.place.newPlace') }] };
+  return { ...emptyPlaceDraft(), place: nls.t('features.tree.place.newPlace') };
 }
 
 export function PlaceTab({
   entityId,
   places,
   api,
-  persons,
   families,
   facts,
   sources,
   media,
   mediaApi,
-  onOpenPerson,
   onOpenMedia,
   onOpenSource,
   onClose,
@@ -49,13 +45,11 @@ export function PlaceTab({
   entityId: string;
   places: PlaceRecord[];
   api: PlaceEditorApi;
-  persons: PersonRecord[];
   families: FamilyRecord[];
   facts: FactRecord[];
   sources: SourceRecord[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
-  onOpenPerson: (personId: string) => void;
   onOpenMedia: (mediaId: string) => void;
   onOpenSource: (sourceId: string) => void;
   onClose: () => void;
@@ -71,15 +65,12 @@ export function PlaceTab({
     <PlaceTabBody
       record={record}
       isNew={isNew}
-      places={places}
       api={api}
-      persons={persons}
       families={families}
       facts={facts}
       sources={sources}
       media={media}
       mediaApi={mediaApi}
-      onOpenPerson={onOpenPerson}
       onOpenMedia={onOpenMedia}
       onOpenSource={onOpenSource}
       onClose={onClose}
@@ -91,15 +82,12 @@ export function PlaceTab({
 function PlaceTabBody({
   record,
   isNew,
-  places,
   api,
-  persons,
   families,
   facts,
   sources,
   media,
   mediaApi,
-  onOpenPerson,
   onOpenMedia,
   onOpenSource,
   onClose,
@@ -107,15 +95,12 @@ function PlaceTabBody({
 }: {
   record: PlaceRecord | undefined;
   isNew: boolean;
-  places: PlaceRecord[];
   api: PlaceEditorApi;
-  persons: PersonRecord[];
   families: FamilyRecord[];
   facts: FactRecord[];
   sources: SourceRecord[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
-  onOpenPerson: (personId: string) => void;
   onOpenMedia: (mediaId: string) => void;
   onOpenSource: (sourceId: string) => void;
   onClose: () => void;
@@ -126,6 +111,8 @@ function PlaceTabBody({
   );
   const [lastSaved, setLastSaved] = useState<PlaceRecord | undefined>(record);
   const [saveError, setSaveError] = useState(false);
+  const [linkError, setLinkError] = useState(false);
+  const [linkPending, setLinkPending] = useState(false);
   const recordRef = useRef(record);
   const draftRef = useRef(draft);
   const baselineRef = useRef(record);
@@ -200,7 +187,7 @@ function PlaceTabBody({
     try {
       const target = lastSaved ?? record;
       const base = lastSaved ?? record ?? baselineRef.current;
-      const next = placeDraftToRecord(draftRef.current, base);
+      const next = placeDraftToRecord(draftRef.current);
       if (isNew && lastSaved === undefined) {
         await api.addPlace(next);
         onCreated(next.id);
@@ -256,7 +243,7 @@ function PlaceTabBody({
       if (persisted === undefined) {
         return false;
       }
-      const normalized = placeToDraft(placeDraftToRecord(draft, persisted));
+      const normalized = placeToDraft(placeDraftToRecord(draft));
       return !placeDraftMatches(normalized, persisted);
     },
     save,
@@ -271,13 +258,45 @@ function PlaceTabBody({
 
   const deletion = useEntityDelete(autoSave, remove, onClose);
 
-  const currentPlace = lastSaved ?? record;
-  const factsAtPlace = currentPlace !== undefined ? facts.filter((fact) => fact.placeId === currentPlace.id) : [];
+  const relatedFacts = targetId !== undefined ? facts.filter((fact) => fact.placeId === targetId) : [];
+  const relatedStatuses =
+    targetId !== undefined
+      ? families.flatMap((family) =>
+          (family.marriageStatuses ?? []).filter((status) => status.placeId === targetId).map((status) => status.id),
+        )
+      : [];
+  const relatedTargets: TargetRef[] = [
+    ...relatedFacts.map((fact) => ({ targetType: 'fact', targetId: fact.id })),
+    ...relatedStatuses.map((statusId) => ({ targetType: 'family_marriage_status', targetId: statusId })),
+  ];
+
+  const updateRelatedTargets = (next: TargetRef[]) => {
+    if (targetId === undefined || linkPending) {
+      return;
+    }
+    const currentKeys = new Set(relatedTargets.map(targetKey));
+    const nextKeys = new Set(next.map(targetKey));
+    const changes: RelatedTargetChange[] = [
+      ...next.filter((target) => !currentKeys.has(targetKey(target))).map((target) => ({ ...target, linked: true })),
+      ...relatedTargets
+        .filter((target) => !nextKeys.has(targetKey(target)))
+        .map((target) => ({ ...target, linked: false })),
+    ];
+    if (changes.length === 0) {
+      return;
+    }
+    setLinkError(false);
+    setLinkPending(true);
+    void applyRelatedChanges(targetId, api, changes, facts, families)
+      .catch(() => setLinkError(true))
+      .finally(() => setLinkPending(false));
+  };
 
   return (
     <EntityTab label={nls.t('workbench.activityBar.places')} onBlur={autoSave.onBlur}>
       <PlaceEditor
         draft={draft}
+        saved={lastSaved !== undefined || record !== undefined}
         notice={
           <>
             <AutoSaveError failed={autoSave.failed} retryDisabled={autoSave.pendingDelete} onRetry={autoSave.retry} />
@@ -289,76 +308,61 @@ function PlaceTabBody({
           setSaveError(false);
           setDraft(next);
         }}
-        onRowRemoved={autoSave.saveSoon}
-        places={places}
         onSave={() => void save().catch(() => undefined)}
-        renderAttachments={(linkId) => (
-          <AttachmentsPanel
-            targetType="place_hierarchy"
-            targetId={linkId}
-            api={api}
-            sources={sources}
-            onOpenSource={onOpenSource}
-          />
-        )}
-        renderNameAttachments={(nameId) => (
-          <AttachmentsPanel
-            targetType="place_name"
-            targetId={nameId}
-            api={api}
-            sources={sources}
-            onOpenSource={onOpenSource}
-          />
-        )}
       />
-      {(lastSaved !== undefined || record !== undefined) && (
+      {(lastSaved !== undefined || record !== undefined) && targetId !== undefined && (
         <>
-          <PlaceFactsList facts={factsAtPlace} persons={persons} families={families} onOpenPerson={onOpenPerson} />
-          {targetId !== undefined && (
-            <>
-              <SourcesSection
-                targetType="place"
-                targetId={targetId}
-                sources={sources}
-                citations={placeCitations}
-                refresh={refreshAttachments}
-                onAddSource={api.addSource}
-                onAttachSource={api.attachSource}
-                onDetachCitation={api.detachCitation}
-                onUpdateCitation={api.updateCitation}
-                onOpenSource={onOpenSource}
-                renderCitationAttachments={(citation) => (
-                  <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={onOpenSource} />
-                )}
-              />
-              <NotesSection
-                notes={placeNotes}
-                onAdd={async (text) => {
-                  await api.addNote({ id: crypto.randomUUID(), text, targetType: 'place', targetId });
-                  await refreshAttachments();
-                }}
-                onUpdate={async (before, after) => {
-                  await api.updateNote(before, after);
-                  await refreshAttachments();
-                }}
-                onDelete={async (note) => {
-                  await api.deleteNote(note);
-                  await refreshAttachments();
-                }}
-              />
-              <MediaSection
-                targetType="place"
-                targetId={targetId}
-                media={media.filter((item) =>
-                  item.links?.some((link) => link.targetType === 'place' && link.targetId === targetId),
-                )}
-                api={mediaApi}
-                refresh={async () => undefined}
-                onOpenMedia={onOpenMedia}
-              />
-              <TasksSection targetType="place" targetId={targetId} api={api} />
-            </>
-          )}
+          <SourcesSection
+            targetType="place"
+            targetId={targetId}
+            sources={sources}
+            citations={placeCitations}
+            refresh={refreshAttachments}
+            onAddSource={api.addSource}
+            onAttachSource={api.attachSource}
+            onDetachCitation={api.detachCitation}
+            onUpdateCitation={api.updateCitation}
+            onOpenSource={onOpenSource}
+            renderCitationAttachments={(citation) => (
+              <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={onOpenSource} />
+            )}
+          />
+          <NotesSection
+            notes={placeNotes}
+            onAdd={async (text) => {
+              await api.addNote({ id: crypto.randomUUID(), text, targetType: 'place', targetId });
+              await refreshAttachments();
+            }}
+            onUpdate={async (before, after) => {
+              await api.updateNote(before, after);
+              await refreshAttachments();
+            }}
+            onDelete={async (note) => {
+              await api.deleteNote(note);
+              await refreshAttachments();
+            }}
+          />
+          <MediaSection
+            targetType="place"
+            targetId={targetId}
+            media={media.filter((item) =>
+              item.links?.some((link) => link.targetType === 'place' && link.targetId === targetId),
+            )}
+            api={mediaApi}
+            refresh={async () => undefined}
+            onOpenMedia={onOpenMedia}
+          />
+          <TasksSection targetType="place" targetId={targetId} api={api} />
+          <SectionCard title={nls.t('features.tasks.target')}>
+            <TargetPicker
+              allowedTypes={PLACE_RELATED_TARGET_TYPES}
+              value={relatedTargets}
+              onChange={updateRelatedTargets}
+              disabled={linkPending}
+              ariaLabel={nls.t('features.tasks.target')}
+            />
+            {linkError ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
+          </SectionCard>
         </>
       )}
       {(!isNew || lastSaved !== undefined) && (
@@ -376,4 +380,100 @@ function PlaceTabBody({
       )}
     </EntityTab>
   );
+}
+
+type RelatedTargetChange = TargetRef & { linked: boolean };
+
+function targetKey(target: TargetRef): string {
+  return `${target.targetType}:${target.targetId}`;
+}
+
+async function applyRelatedChanges(
+  placeId: string,
+  api: PlaceEditorApi,
+  changes: RelatedTargetChange[],
+  facts: readonly FactRecord[],
+  families: readonly FamilyRecord[],
+): Promise<void> {
+  await applyFactChanges(placeId, api, changes, facts);
+  await applyStatusChanges(placeId, api, changes, families);
+}
+
+/** Moves facts in or out of the place, re-reading the owner first so a
+ *  concurrent edit is not overwritten by a relation-only change. */
+async function applyFactChanges(
+  placeId: string,
+  api: PlaceEditorApi,
+  changes: RelatedTargetChange[],
+  facts: readonly FactRecord[],
+): Promise<void> {
+  const factChanges = changes.filter((change) => change.targetType === 'fact');
+  if (factChanges.length === 0) {
+    return;
+  }
+  const snapshot = new Map(facts.map((fact) => [fact.id, fact]));
+  for (const change of factChanges) {
+    const original = snapshot.get(change.targetId);
+    if (original === undefined) {
+      continue;
+    }
+    const latest = await api.getFacts(original.personId, original.familyId);
+    const current = latest.find((fact) => fact.id === change.targetId);
+    if (current === undefined) {
+      continue;
+    }
+    const nextPlaceId = change.linked ? placeId : undefined;
+    if (current.placeId === nextPlaceId) {
+      continue;
+    }
+    // A fact moved to another place meanwhile keeps that reference.
+    if (!change.linked && current.placeId !== placeId) {
+      continue;
+    }
+    await api.updateFact(current, { ...current, placeId: nextPlaceId });
+  }
+}
+
+/** Moves marriage statuses in or out of the place, re-reading the family
+ *  before each write so a concurrent edit is not overwritten. */
+async function applyStatusChanges(
+  placeId: string,
+  api: PlaceEditorApi,
+  changes: RelatedTargetChange[],
+  families: readonly FamilyRecord[],
+): Promise<void> {
+  const statusChanges = changes.filter((change) => change.targetType === 'family_marriage_status');
+  if (statusChanges.length === 0) {
+    return;
+  }
+  const familyByStatus = new Map<string, string>();
+  for (const family of families) {
+    for (const status of family.marriageStatuses ?? []) {
+      familyByStatus.set(status.id, family.id);
+    }
+  }
+  for (const change of statusChanges) {
+    const familyId = familyByStatus.get(change.targetId);
+    if (familyId === undefined) {
+      continue;
+    }
+    const latest = await api.getFamilies();
+    const family = latest.find((entry) => entry.id === familyId);
+    const status = family?.marriageStatuses?.find((entry) => entry.id === change.targetId);
+    if (family === undefined || status === undefined) {
+      continue;
+    }
+    const nextPlaceId = change.linked ? placeId : undefined;
+    if (status.placeId === nextPlaceId) {
+      continue;
+    }
+    // A status moved to another place meanwhile keeps that reference.
+    if (!change.linked && status.placeId !== placeId) {
+      continue;
+    }
+    const nextStatuses = (family.marriageStatuses ?? []).map((entry) =>
+      entry.id === change.targetId ? { ...entry, placeId: nextPlaceId } : entry,
+    );
+    await api.updateFamily(family, { ...family, marriageStatuses: nextStatuses });
+  }
 }

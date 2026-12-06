@@ -78,7 +78,7 @@ export function PlaceSection({
     setPending(true);
     const place: PlaceRecord = {
       id: crypto.randomUUID(),
-      names: [{ id: crypto.randomUUID(), kind: 'official', position: 0, value: trimmed }],
+      place: trimmed,
     };
     if (onCreatePlace !== undefined) {
       try {

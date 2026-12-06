@@ -38,8 +38,8 @@
  * - Names are normalized into `person_name` rows plus `name_part` piece rows
  *   (any number of given names, surnames, …). The flat pieces exposed by the
  *   model (given, surname, …) are projections of the parts.
- * - Places are first-class entities with hierarchical names
- *   (`place_name` rows, one jurisdiction per row).
+ * - Places are first-class entities with one full place string and four
+ *   optional refinements (municipality, county, state, country).
  * - Notes, citations and media attach to their targets through a
  *   `(target_type, target_id)` pair — the polymorphic attachment shape, kept
  *   plain so SQLite needs no polymorphic FK tricks. A note stores its target
@@ -56,10 +56,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 41; the previous release wrote 40 and the old model reached 18,
+ * version 42; the previous release wrote 41 and the old model reached 18,
  * so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 41;
+export const SCHEMA_VERSION = 42;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -216,45 +216,15 @@ CREATE TABLE IF NOT EXISTS fact_event_family (
 
 CREATE TABLE IF NOT EXISTS place (
   id TEXT PRIMARY KEY,
+  place TEXT NOT NULL DEFAULT '',
+  municipality TEXT,
+  county TEXT,
+  state TEXT,
+  country TEXT,
   latitude REAL, longitude REAL,
   verified INTEGER NOT NULL DEFAULT 0,
-  form TEXT,
-  abbreviation TEXT,
-  preposition TEXT,
-  maidenhead TEXT,
-  place_type TEXT,
   created_at INTEGER,
   updated_at INTEGER
-);
-
-CREATE TABLE IF NOT EXISTS place_name (
-  id TEXT PRIMARY KEY,
-  place_id TEXT NOT NULL REFERENCES place(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL DEFAULT 'official',   -- official | translation | phonetic | romanized
-  language TEXT,
-  type TEXT,                                -- phonetic type
-  position INTEGER NOT NULL,                -- jurisdiction: 0 = smallest
-  value TEXT NOT NULL,
-  addition TEXT,
-  abbreviation TEXT,
-  abbreviation_type TEXT,
-  date_id TEXT REFERENCES date(id) ON DELETE RESTRICT
-);
-
-CREATE TABLE IF NOT EXISTS place_hierarchy (
-  id TEXT PRIMARY KEY,
-  parent_id TEXT NOT NULL REFERENCES place(id) ON DELETE CASCADE,
-  child_id TEXT NOT NULL REFERENCES place(id) ON DELETE CASCADE,
-  type TEXT,                -- poli | reli | geog | cult
-  date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
-  UNIQUE (parent_id, child_id, type)
-);
-
-CREATE TABLE IF NOT EXISTS place_postal_code (
-  id TEXT PRIMARY KEY,
-  place_id TEXT NOT NULL REFERENCES place(id) ON DELETE CASCADE,
-  code TEXT NOT NULL,
-  date_id TEXT REFERENCES date(id) ON DELETE RESTRICT
 );
 
 -- Notes: a leaf annotation owned by exactly one target. Shared GEDCOM
@@ -446,10 +416,6 @@ CREATE INDEX IF NOT EXISTS idx_fact_person ON fact(person_id);
 CREATE INDEX IF NOT EXISTS idx_fact_family ON fact(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_place_ref ON fact(place_id);
 CREATE INDEX IF NOT EXISTS idx_fact_address ON fact(address_id);
-CREATE INDEX IF NOT EXISTS idx_place_name_place ON place_name(place_id, position);
-CREATE INDEX IF NOT EXISTS idx_place_hierarchy_parent ON place_hierarchy(parent_id);
-CREATE INDEX IF NOT EXISTS idx_place_hierarchy_child ON place_hierarchy(child_id);
-CREATE INDEX IF NOT EXISTS idx_place_postal_code_place ON place_postal_code(place_id);
 CREATE INDEX IF NOT EXISTS idx_family_marriage_status_family ON family_marriage_status(family_id);
 CREATE INDEX IF NOT EXISTS idx_family_witness_family ON family_witness(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_age_fact ON fact_age(fact_id);
@@ -473,9 +439,6 @@ CREATE INDEX IF NOT EXISTS idx_family_partner_date ON family_partner(date_id);
 CREATE INDEX IF NOT EXISTS idx_family_marriage_status_date ON family_marriage_status(date_id);
 CREATE INDEX IF NOT EXISTS idx_fact_date ON fact(date_id);
 CREATE INDEX IF NOT EXISTS idx_fact_sort_date ON fact(sort_date_id);
-CREATE INDEX IF NOT EXISTS idx_place_name_date ON place_name(date_id);
-CREATE INDEX IF NOT EXISTS idx_place_hierarchy_date ON place_hierarchy(date_id);
-CREATE INDEX IF NOT EXISTS idx_place_postal_code_date ON place_postal_code(date_id);
 CREATE INDEX IF NOT EXISTS idx_source_publication_date ON source(publication_date_id);
 CREATE INDEX IF NOT EXISTS idx_media_date ON media(date_id);
 CREATE INDEX IF NOT EXISTS idx_task_remind_at ON task(remind_at);

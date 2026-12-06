@@ -7,7 +7,7 @@ import { cleanupRepo, makeRepo } from './helpers';
 
 const moscow: PlaceRecord = {
   id: 'PL1',
-  names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
+  place: 'Moscow',
 };
 
 function makeService() {
@@ -26,11 +26,11 @@ describe('place ops', () => {
       const before = repo.getFact('F1')!;
       const place: PlaceRecord = {
         id: 'PL2',
-        names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Tula' }],
+        place: 'Tula',
       };
 
       service.updateFactWithPlace(before, { ...before, placeId: 'PL2' }, place);
-      expect(repo.getPlace('PL2')?.names).toEqual(place.names);
+      expect(repo.getPlace('PL2')).toMatchObject(place);
       expect(repo.getFact('F1')?.placeId).toBe('PL2');
 
       service.undo();
@@ -38,7 +38,7 @@ describe('place ops', () => {
       expect(repo.getFact('F1')?.placeId).toBeUndefined();
 
       service.redo();
-      expect(repo.getPlace('PL2')?.names).toEqual(place.names);
+      expect(repo.getPlace('PL2')).toMatchObject(place);
       expect(repo.getFact('F1')?.placeId).toBe('PL2');
     } finally {
       cleanupRepo(fixture);
@@ -56,14 +56,14 @@ describe('place ops', () => {
       const renamed: PlaceRecord = {
         ...moscow,
         verified: true,
-        names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Москва' }],
+        place: 'Москва',
       };
       updatePlaceOp(moscow, renamed).apply(ctx);
       expect(fixture.repo.getPlace('PL1')?.verified).toBe(true);
-      expect(fixture.repo.getPlace('PL1')?.names[0]?.value).toBe('Москва');
+      expect(fixture.repo.getPlace('PL1')?.place).toBe('Москва');
 
       updatePlaceOp(moscow, renamed).inverse(ctx);
-      expect(fixture.repo.getPlace('PL1')?.names[0]?.value).toBe('Moscow');
+      expect(fixture.repo.getPlace('PL1')?.place).toBe('Moscow');
 
       const del = deletePlaceOp(moscow, []);
       del.apply(ctx);
@@ -171,7 +171,7 @@ describe('place ops', () => {
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPlace(moscow);
-      service.addPlace({ id: 'PL2', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Tula' }] });
+      service.addPlace({ id: 'PL2', place: 'Tula' });
       service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
       service.deletePlace(moscow);
       service.undo();
@@ -179,32 +179,6 @@ describe('place ops', () => {
       repo.updateFact({ ...repo.getFact('F1')!, placeId: 'PL2' });
       expect(service.redo().redoBlocked).toBe(true);
       expect(repo.getPlace('PL1')).toBeDefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('gives each place name its own date row even when a date id is reused', () => {
-    const { fixture, service } = makeService();
-    try {
-      const date = { id: 'SHARED-DATE', kind: 'exact' as const, component: { year: 1900 } };
-      service.addPlace({
-        id: 'PL1',
-        names: [{ id: 'PN1', kind: 'official', position: 0, value: 'One', date }],
-      });
-      service.addPlace({
-        id: 'PL2',
-        names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Two', date }],
-      });
-      const secondDateId = fixture.repo.getPlace('PL2')?.names[0]?.date?.id;
-      expect(secondDateId).toBeDefined();
-      expect(secondDateId).not.toBe('SHARED-DATE');
-
-      service.deletePlace(fixture.repo.getPlace('PL1')!);
-      expect(fixture.repo.getPlace('PL2')?.names[0]?.date).toMatchObject({
-        id: secondDateId,
-        component: { year: 1900 },
-      });
     } finally {
       cleanupRepo(fixture);
     }

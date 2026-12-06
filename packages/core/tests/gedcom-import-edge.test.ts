@@ -235,11 +235,9 @@ describe('importGedcomDataset edge coverage', () => {
         component: { year: 5785, month: 'TSH', day: 1 },
       });
 
-      // The place carries its variants; the bare second PLAC dropped.
-      const birthPlace = repo.listPlaces().find((place) => place.names.some((name) => name.value === 'Moscow'))!;
-      expect(birthPlace.names.map((name) => name.kind)).toEqual(
-        expect.arrayContaining(['official', 'translation', 'phonetic', 'romanized']),
-      );
+      // The full payload is stored; place-name variants are not kept.
+      const birthPlace = repo.listPlaces().find((place) => place.place.startsWith('Moscow'))!;
+      expect(birthPlace.place).toContain('Moscow');
 
       // @doru/gedcom parses NOTE.LANG/MIME/TRAN and the SNOTE xref, but the tree keeps text only.
       const note = repo.listNotesFor('person', ivan.id)[0]!;

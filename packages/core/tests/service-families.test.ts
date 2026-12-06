@@ -285,10 +285,7 @@ describe('TreeService families, persons and facts', () => {
   it('lists and gets places through the service', () => {
     const { fixture, service } = makeService();
     try {
-      service.addPlace({
-        id: 'PL1',
-        names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
-      });
+      service.addPlace({ id: 'PL1', place: 'Moscow' });
       expect(service.listPlaces().map((place) => place.id)).toEqual(['PL1']);
       expect(service.getPlace('PL1')?.id).toBe('PL1');
       expect(service.getPlace('missing')).toBeUndefined();

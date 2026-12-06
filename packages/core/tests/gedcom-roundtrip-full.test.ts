@@ -73,12 +73,9 @@ describe('buildGedcomDataset kitchen sink', () => {
 
         const places = target.repo.listPlaces();
         expect(places).toHaveLength(2);
-        const moscow = places.find((place) => place.names.some((name) => name.value === 'Moscow'));
-        const russia = places.find((place) => place.id !== moscow?.id);
+        const moscow = places.find((place) => place.place.startsWith('Moscow'));
+        expect(moscow?.place).toBe('Moscow, Russia');
         expect(moscow?.verified).toBe(true);
-        expect(moscow?.hierarchy).toEqual([expect.objectContaining({ parentId: russia?.id, type: 'poli' })]);
-        expect(moscow?.postalCodes?.[0]?.code).toBe('101000');
-        expect(moscow?.names.some((name) => name.kind === 'translation')).toBe(true);
 
         const media = target.repo.listAllMedia();
         expect(media).toHaveLength(1);

@@ -5,8 +5,8 @@ import type { Demo, DemoMeta } from '../../../gallery/types';
 import { PlaceSection } from './PlaceSection';
 
 const initialPlaces: PlaceRecord[] = [
-  { id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow, Russia' }] },
-  { id: 'PL2', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Tula' }] },
+  { id: 'PL1', place: 'Moscow, Russia' },
+  { id: 'PL2', place: 'Tula' },
 ];
 
 function StatefulPlaceSection(args: Parameters<typeof PlaceSection>[0]) {
