@@ -23,9 +23,15 @@ interface ModelServer {
   close: () => Promise<void>;
 }
 
-/** Serves a 2 MB payload slowly, honoring single-range requests (resume). */
-function startModelServer(chunkSize = 64 * 1024, delayMs = 120): Promise<ModelServer> {
-  const payload = randomBytes(chunkSize * 32);
+/**
+ * Serves a 512 KiB payload with a short drip, honoring single-range requests
+ * (resume). The drip only has to keep the progress bar observable long enough
+ * to cancel and to leave a non-empty .part for the Range resume: a fast local
+ * transfer would finish before the test could click. Eight 50 ms chunks give
+ * that window without dominating the suite.
+ */
+function startModelServer(chunkSize = 64 * 1024, chunkCount = 8, delayMs = 50): Promise<ModelServer> {
+  const payload = randomBytes(chunkSize * chunkCount);
   const sha256 = createHash('sha256').update(payload).digest('hex');
   const rangeRequests: string[] = [];
   const server: Server = createHttpServer((req, res) => {
@@ -76,7 +82,13 @@ function startModelServer(chunkSize = 64 * 1024, delayMs = 120): Promise<ModelSe
         sha256,
         size: payload.length,
         rangeRequests,
-        close: () => new Promise((resolveClose) => server.close(() => resolveClose())),
+        close: () =>
+          new Promise((resolveClose) => {
+            server.close(() => resolveClose());
+            // The app's fetch keeps the response socket alive; waiting for
+            // the keep-alive timeout would add seconds to every download test.
+            server.closeAllConnections();
+          }),
       });
     });
   });
