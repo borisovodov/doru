@@ -71,6 +71,29 @@ describe('buildFamilyView', () => {
     expect(view?.unions.filter((entry) => entry.kind === 'descendant')).toHaveLength(2);
   });
 
+  it('keeps one child card and one subtree when two unions share a child', () => {
+    const persons = [person('P'), person('W1', 'F'), person('W2', 'F'), person('K'), person('KS', 'F'), person('G')];
+    const families = [
+      family('F1', ['P', 'W1'], ['K']),
+      family('F2', ['P', 'W2'], ['K']),
+      family('F3', ['K', 'KS'], ['G']),
+    ];
+    const view = buildFamilyView('P', persons, families);
+
+    const childCards = view?.persons.filter((node) => node.personId === 'K');
+    expect(childCards).toHaveLength(1);
+    const child = childCards?.[0];
+    expect(view?.persons.filter((node) => node.personId === 'G')).toHaveLength(1);
+    expect(view?.persons.filter((node) => node.personId === 'KS')).toHaveLength(1);
+    expect(child?.hasHiddenRelatives).toBe(false);
+    const focusUnions = view?.unions.filter(
+      (entry) => entry.kind === 'descendant' && (entry.familyId === 'F1' || entry.familyId === 'F2'),
+    );
+    expect(focusUnions).toHaveLength(2);
+    expect(focusUnions?.every((entry) => entry.childKeys.length === 1 && entry.childKeys[0] === child?.key)).toBe(true);
+    expect(child?.parentUnionKeys).toEqual(expect.arrayContaining(focusUnions?.map((entry) => entry.key) ?? []));
+  });
+
   it('adds hidden-relative hints to side cards', () => {
     const persons = [person('C'), person('F', 'M'), person('M', 'F'), person('S'), person('SS')];
     const families = [family('F1', ['F', 'M'], ['C', 'S']), family('F2', ['S', 'SS'], [])];
@@ -86,7 +109,19 @@ describe('buildFamilyView', () => {
     const view = buildFamilyView('C', persons, families);
     const extraSpouse = view?.persons.find((node) => node.personId === 'W');
     expect(extraSpouse).toMatchObject({ role: 'side', sideKind: 'spouse' });
+    expect(extraSpouse?.hasHiddenRelatives).toBe(false);
     expect(view?.unions.some((entry) => entry.kind === 'side' && entry.familyId === 'F2')).toBe(true);
+  });
+
+  it('hints at hidden children of an ancestor extra family', () => {
+    const persons = [person('C'), person('F', 'M'), person('M', 'F'), person('W', 'F'), person('X')];
+    const families = [family('F1', ['F', 'M'], ['C']), family('F2', ['F', 'W'], ['X'])];
+    const view = buildFamilyView('C', persons, families);
+
+    const extraSpouse = view?.persons.find((node) => node.personId === 'W');
+    expect(extraSpouse?.hasHiddenRelatives).toBe(true);
+    expect(view?.persons.find((node) => node.personId === 'X')).toBeUndefined();
+    expect(view?.unions.find((entry) => entry.familyId === 'F2' && entry.kind === 'side')?.childKeys).toEqual([]);
   });
 
   it('keeps a parentless family with children visible', () => {

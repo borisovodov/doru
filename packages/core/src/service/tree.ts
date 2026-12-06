@@ -1526,17 +1526,18 @@ export class TreeService {
     return ops;
   }
 
-  /**
-   * Rejects a family whose partner/child links would close a parent cycle.
-   * The family itself is part of the graph so a single update that reverses
-   * an existing parent/child pair is caught too.
-   */
+  /** Rejects a family with more than the two supported partner slots. */
   private assertPartnerLimit(family: FamilyRecord): void {
     if (family.partners.length > 2 || (family.partnerLinks?.length ?? 0) > 2) {
       throw new FamilyPartnerLimitError(family.id);
     }
   }
 
+  /**
+   * Rejects a family whose partner/child links would close a parent cycle.
+   * The family itself is part of the graph so a single update that reverses
+   * an existing parent/child pair is caught too.
+   */
   private assertFamilyAcyclic(family: FamilyRecord): void {
     const graph = [...this.repo.listFamilies().filter((entry) => entry.id !== family.id), family];
     for (const childId of this.activeChildIds(family)) {

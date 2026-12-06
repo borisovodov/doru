@@ -14,7 +14,9 @@ export function usePeopleActions(projectPath: string | null | undefined, refresh
         return;
       }
       await window.doru.addRelative(projectPath, intent, person);
-      await refreshTree();
+      // The write already committed; a failed snapshot reload must not make
+      // the draft look like a failed save (a retry would duplicate the person).
+      await refreshTree().catch(() => undefined);
     },
     [projectPath, refreshTree],
   );

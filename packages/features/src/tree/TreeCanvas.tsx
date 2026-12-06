@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { buildFamilyView, suggestFocusPerson } from '@doru/core/layout';
-import { layoutFamilyTree, type TreeLayoutResult } from '@doru/tree-layout';
+import { DEFAULT_TREE_LAYOUT_OPTIONS, layoutFamilyTree, type TreeLayoutResult } from '@doru/tree-layout';
 import type { FamilyTarget, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/core';
 import { familyLabel, PersonCardEditor, PersonCardView, type CardAction, type PersonCounts } from '@doru/ui/domain';
 import { Minus, Plus, Scan } from 'lucide-react';
@@ -35,6 +35,11 @@ const DRAFT_CARD_ID = 'draft:new';
 const EMPTY_COUNTS: Record<string, PersonCounts> = {};
 const EMPTY_PERSON_COUNTS: PersonCounts = { notes: 0, sources: 0, media: 0 };
 const FIT_OPTIONS = { padding: 0.12, maxZoom: 1 } as const;
+
+/** Whether two fixed-size cards centred at the given points overlap. */
+function cardsOverlap(ax: number, ay: number, bx: number, by: number): boolean {
+  return Math.abs(ax - bx) < CARD_WIDTH && Math.abs(ay - by) < CARD_HEIGHT;
+}
 
 type DraftRelation = 'new' | RelativeRelation;
 
@@ -281,9 +286,10 @@ function TreeCanvasInner({
           };
           await addRelative(intent, person);
         }
-        setDrafts((current) => current.filter((entry) => entry.id !== draft.id));
-        setPendingRevealPersonId(person.id);
       } catch (error) {
+        // Only the mutation itself is reported here. The API methods absorb a
+        // failed snapshot refresh after the write committed, so reaching the
+        // success path below never hides a failed save.
         setDrafts((current) =>
           current.map((entry) =>
             entry.id === draft.id
@@ -291,7 +297,10 @@ function TreeCanvasInner({
               : entry,
           ),
         );
+        return;
       }
+      setDrafts((current) => current.filter((entry) => entry.id !== draft.id));
+      setPendingRevealPersonId(person.id);
     },
     [addPerson, addRelative],
   );
@@ -410,8 +419,12 @@ function TreeCanvasInner({
   }, [pendingAction, families]);
 
   const draftItems = useMemo(() => {
+    const cards = view?.cards ?? [];
+    const sideStep = CARD_WIDTH + DEFAULT_TREE_LAYOUT_OPTIONS.sideGap;
+    const placed: Array<{ x: number; y: number }> = [];
+    const pendingSpouses = new Map<string, number>();
     return visibleDrafts.map((draft, index) => {
-      const anchor = view?.cards.find((entry) => entry.card.key === draft.anchorKey)?.card;
+      const anchor = cards.find((entry) => entry.card.key === draft.anchorKey)?.card;
       const cascade = index * 16;
       let x: number;
       let y: number;
@@ -424,12 +437,39 @@ function TreeCanvasInner({
         if (draft.relation === 'child') {
           x = left;
           y = top + CARD_HEIGHT + 24 + cascade;
-        } else if (draft.relation === 'spouse' || draft.relation === 'sibling') {
-          x = left + CARD_WIDTH + 24;
-          y = top + cascade;
         } else if (draft.relation === 'parent') {
           x = left;
           y = top - CARD_HEIGHT - 24 + cascade;
+        } else if (draft.relation === 'spouse' || draft.relation === 'sibling') {
+          // Spouses alternate right/left around the anchor (first right,
+          // second left); siblings always go left. Keep moving outwards until
+          // the draft clears every card already on that row, including other
+          // open drafts, so the form never covers a relative.
+          const existingSpouses =
+            draft.relation === 'spouse'
+              ? cards.filter(
+                  (entry) =>
+                    entry.card.role === 'side' &&
+                    entry.card.sideKind === 'spouse' &&
+                    entry.card.sideOfKey === draft.anchorKey,
+                ).length
+              : 0;
+          const pending = pendingSpouses.get(draft.anchorKey) ?? 0;
+          const direction: 1 | -1 = draft.relation === 'sibling' || (existingSpouses + pending) % 2 === 1 ? -1 : 1;
+          if (draft.relation === 'spouse') {
+            pendingSpouses.set(draft.anchorKey, pending + 1);
+          }
+          const centerY = anchor.y + cascade;
+          let centerX = anchor.x + direction * sideStep;
+          while (
+            cards.some((entry) => cardsOverlap(centerX, centerY, entry.card.x, entry.card.y)) ||
+            placed.some((entry) => cardsOverlap(centerX, centerY, entry.x, entry.y))
+          ) {
+            centerX += direction * sideStep;
+          }
+          x = centerX - CARD_WIDTH / 2;
+          y = top + cascade;
+          placed.push({ x: centerX, y: centerY });
         } else {
           x = left;
           y = top + cascade;

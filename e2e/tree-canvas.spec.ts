@@ -79,6 +79,34 @@ test('adds a sibling to the parent family', async () => {
   await app.close();
 });
 
+test('the add-spouse draft does not cover the existing spouse card', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-spouse-draft-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  const maria = page.getByRole('group', { name: 'Maria Ivanova', exact: true });
+  await expect(maria).toBeVisible({ timeout: 20_000 });
+
+  const box = await ivan.boundingBox();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.getByRole('button', { name: 'Add spouse', exact: true }).click();
+  const draft = page.getByRole('form', { name: 'Add spouse', exact: true });
+  await expect(draft).toBeVisible();
+
+  const draftBox = await draft.boundingBox();
+  const spouseBox = await maria.boundingBox();
+  expect(draftBox).not.toBeNull();
+  expect(spouseBox).not.toBeNull();
+  const overlaps =
+    draftBox!.x < spouseBox!.x + spouseBox!.width &&
+    draftBox!.x + draftBox!.width > spouseBox!.x &&
+    draftBox!.y < spouseBox!.y + spouseBox!.height &&
+    draftBox!.y + draftBox!.height > spouseBox!.y;
+  expect(overlaps).toBe(false);
+  await app.close();
+});
+
 test('shows side siblings and spouses and opens a union from its line', async () => {
   const project = join(mkdtempSync(join(tmpdir(), 'doru-side-relatives-e2e-')), 'family.doru');
   const { app, page } = await launchApp({ project });

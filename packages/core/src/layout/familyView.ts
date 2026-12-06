@@ -191,6 +191,9 @@ export function buildFamilyView(
       const partnerKeys = [node.key];
       for (const partnerId of partners) {
         const spouseKey = `${unionKey}/sp:${partnerId}`;
+        // Children of this side union are not expanded on the canvas, so the
+        // spouse card must advertise them as hidden relatives.
+        const hiddenChildren = family.children.some((childId) => personById.has(childId));
         addSide(
           partnerId,
           spouseKey,
@@ -198,7 +201,7 @@ export function buildFamilyView(
           'spouse',
           node.generation,
           null,
-          hasHiddenRelativesForSpouse(partnerId, family.id, index),
+          hiddenChildren || hasHiddenRelativesForSpouse(partnerId, family.id, index),
         );
         partnerKeys.push(spouseKey);
       }
@@ -218,6 +221,10 @@ export function buildFamilyView(
       return;
     }
     const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], node.personId);
+    // One card per child even when the child belongs to several unions of this
+    // person; every one of those unions connects to the same card.
+    const childOccurrences = new Map<string, PersonOccurrence>();
+    const shownParentFamilies = new Map<string, Set<string>>();
     for (const family of partnerFamilies) {
       const unionKey = `${node.key}/union:${family.id}`;
       const partnerKeys = [node.key];
@@ -244,11 +251,20 @@ export function buildFamilyView(
         if (!personById.has(childId) || path.has(childId)) {
           continue;
         }
-        const childKey = `${node.key}/child:${family.id}/${childId}`;
-        const child = addDirect(childId, childKey, 'descendant', node.generation + 1, null);
-        child.hasHiddenRelatives = (index.byChild.get(childId) ?? []).some((entry) => entry.id !== family.id);
+        let child = childOccurrences.get(childId);
+        if (child === undefined) {
+          const childKey = `${node.key}/child:${childId}`;
+          child = addDirect(childId, childKey, 'descendant', node.generation + 1, null);
+          childOccurrences.set(childId, child);
+          buildDescendants(child, new Set(path).add(childId));
+        }
         childKeys.push(child.key);
-        buildDescendants(child, new Set(path).add(childId));
+        if (!child.parentUnionKeys.includes(unionKey)) {
+          child.parentUnionKeys.push(unionKey);
+        }
+        const shown = shownParentFamilies.get(childId) ?? new Set<string>();
+        shown.add(family.id);
+        shownParentFamilies.set(childId, shown);
       }
 
       addUnion({
@@ -259,6 +275,10 @@ export function buildFamilyView(
         childKeys,
       });
       node.partnerUnionKeys.push(unionKey);
+    }
+    for (const [childId, child] of childOccurrences) {
+      const shown = shownParentFamilies.get(childId) ?? new Set<string>();
+      child.hasHiddenRelatives = (index.byChild.get(childId) ?? []).some((entry) => !shown.has(entry.id));
     }
   };
 

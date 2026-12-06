@@ -129,6 +129,13 @@ interface Extent {
   right: number;
 }
 
+interface RowSides {
+  leftSpouses: TreeLayoutNode[];
+  rightSpouses: TreeLayoutNode[];
+  leftSiblings: TreeLayoutNode[];
+  rightSiblings: TreeLayoutNode[];
+}
+
 interface LayoutContext {
   nodes: Map<string, TreeLayoutNode>;
   unions: Map<string, TreeLayoutUnion>;
@@ -323,21 +330,84 @@ function measureUnion(context: LayoutContext, union: TreeLayoutUnion, kind: 'anc
 }
 
 function measureRow(context: LayoutContext, key: string): Extent {
-  const sides = context.sideByDirect.get(key) ?? [];
-  const siblings = sides.filter((node) => node.sideKind === 'sibling');
-  // Alternate spouses around the direct card so two partner lines do not run
-  // through each other. The first spouse stays on the right, as before.
-  const spouses = sides.filter((node) => node.sideKind === 'spouse');
-  const leftSpouses = spouses.filter((_, index) => index % 2 === 1);
-  const rightSpouses = spouses.filter((_, index) => index % 2 === 0);
+  const node = context.nodes.get(key);
+  const sides = node ? rowSides(context, node) : undefined;
+  if (!sides) {
+    return { left: context.options.cardWidth / 2, right: context.options.cardWidth / 2 };
+  }
   const cardWidth = context.options.cardWidth;
   const sideGap = context.options.sideGap;
   const extent = (count: number): number =>
     count === 0 ? cardWidth / 2 : Math.max(cardWidth / 2, (count + 0.5) * cardWidth + count * sideGap);
   return {
-    left: extent(siblings.length + leftSpouses.length),
-    right: extent(rightSpouses.length),
+    left: extent(sides.leftSpouses.length + sides.leftSiblings.length),
+    right: extent(sides.rightSpouses.length + sides.rightSiblings.length),
   };
+}
+
+/**
+ * Splits a direct card's side cards into the left and right stacks.
+ *
+ * Spouses alternate sides (first right, second left) as long as the direct
+ * card has no direct partner in the same row. When it does — an ancestor card
+ * beside its co-parent — all side cards move to the side away from that
+ * partner, so partner lines never run through a side card.
+ */
+function rowSides(context: LayoutContext, node: TreeLayoutNode): RowSides {
+  const sides = context.sideByDirect.get(node.key) ?? [];
+  const siblings = sides.filter((side) => side.sideKind === 'sibling');
+  const spouses = sides.filter((side) => side.sideKind === 'spouse');
+  const partnerSide = directPartnerSide(context, node);
+  const leftSpouses: TreeLayoutNode[] = [];
+  const rightSpouses: TreeLayoutNode[] = [];
+  if (partnerSide === 'right') {
+    leftSpouses.push(...spouses);
+  } else if (partnerSide === 'left') {
+    rightSpouses.push(...spouses);
+  } else {
+    spouses.forEach((spouse, index) => (index % 2 === 0 ? rightSpouses : leftSpouses).push(spouse));
+  }
+  const siblingsOnRight = partnerSide === 'left';
+  return {
+    leftSpouses,
+    rightSpouses,
+    leftSiblings: siblingsOnRight ? [] : siblings,
+    rightSiblings: siblingsOnRight ? siblings : [],
+  };
+}
+
+/**
+ * The side of a direct card that holds its direct partners in the same row.
+ * `both` means the card sits between two direct partners; in that case there
+ * is no free side and the default alternation is used.
+ */
+function directPartnerSide(context: LayoutContext, node: TreeLayoutNode): 'left' | 'right' | 'both' | 'none' {
+  let left = false;
+  let right = false;
+  for (const union of context.unions.values()) {
+    const index = union.partnerKeys.indexOf(node.key);
+    if (index < 0) {
+      continue;
+    }
+    for (const [otherIndex, key] of union.partnerKeys.entries()) {
+      if (otherIndex === index) {
+        continue;
+      }
+      const other = context.nodes.get(key);
+      if (!other || other.role === 'side') {
+        continue;
+      }
+      if (otherIndex < index) {
+        left = true;
+      } else {
+        right = true;
+      }
+    }
+  }
+  if (left && right) {
+    return 'both';
+  }
+  return left ? 'left' : right ? 'right' : 'none';
 }
 
 function placeFocus(context: LayoutContext, focusKey: string): void {
@@ -400,8 +470,9 @@ function placeUnionGroup(
   if (unions.length === 0) {
     return;
   }
+  const ordered = kind === 'descendant' ? orderDescendantUnions(context, unions) : unions;
   let cursor = centerX - groupWidth / 2;
-  for (const union of unions) {
+  for (const union of ordered) {
     const width = measureUnion(context, union, kind);
     const unionCenter = cursor + width / 2;
     if (kind === 'ancestor') {
@@ -413,6 +484,38 @@ function placeUnionGroup(
   }
 }
 
+/**
+ * Orders the child groups of one person by the position of each union's side
+ * spouse. The first spouse sits on the right and the second on the left, so
+ * the second union's children must be laid out left of the first union's
+ * children; otherwise the two child buses would cross on the same bus row.
+ */
+function orderDescendantUnions(context: LayoutContext, unions: TreeLayoutUnion[]): TreeLayoutUnion[] {
+  const position = (union: TreeLayoutUnion): number => {
+    let sum = 0;
+    let count = 0;
+    for (const key of union.partnerKeys) {
+      const card = context.cards.get(key);
+      const node = context.nodes.get(key);
+      if (card && node?.role === 'side') {
+        sum += card.x;
+        count += 1;
+      }
+    }
+    if (count > 0) {
+      return sum / count;
+    }
+    for (const key of union.partnerKeys) {
+      const card = context.cards.get(key);
+      if (card) {
+        return card.x;
+      }
+    }
+    return 0;
+  };
+  return [...unions].sort((a, b) => position(a) - position(b) || a.key.localeCompare(b.key));
+}
+
 function placeAncestorUnion(context: LayoutContext, union: TreeLayoutUnion, centerX: number): void {
   const partners = union.partnerKeys
     .map((key) => context.nodes.get(key))
@@ -420,16 +523,18 @@ function placeAncestorUnion(context: LayoutContext, union: TreeLayoutUnion, cent
   if (partners.length === 0) {
     return;
   }
-  const widths = partners.map((partner) => {
-    const extent = measureAncestor(context, partner.key);
-    return extent.left + extent.right;
-  });
-  const total = widths.reduce((sum, width) => sum + width, 0) + context.options.coupleGap * (partners.length - 1);
+  const extents = partners.map((partner) => measureAncestor(context, partner.key));
+  const total =
+    extents.reduce((sum, extent) => sum + extent.left + extent.right, 0) +
+    context.options.coupleGap * (partners.length - 1);
   let cursor = centerX - total / 2;
   partners.forEach((partner, index) => {
-    const width = widths[index] ?? context.options.cardWidth;
-    placeAncestor(context, partner.key, cursor + width / 2);
-    cursor += width + context.options.coupleGap;
+    const extent = extents[index] ?? { left: context.options.cardWidth / 2, right: context.options.cardWidth / 2 };
+    // The cursor is the left edge of this partner's measured block, so the
+    // card center sits `left` inside it. Half-width would push asymmetric
+    // side stacks outside their block.
+    placeAncestor(context, partner.key, cursor + extent.left);
+    cursor += extent.left + extent.right + context.options.coupleGap;
   });
 }
 
@@ -440,16 +545,15 @@ function placeDescendantUnion(context: LayoutContext, union: TreeLayoutUnion, ce
   if (children.length === 0) {
     return;
   }
-  const widths = children.map((child) => {
-    const extent = measureDescendant(context, child.key);
-    return extent.left + extent.right;
-  });
-  const total = widths.reduce((sum, width) => sum + width, 0) + context.options.columnGap * (children.length - 1);
+  const extents = children.map((child) => measureDescendant(context, child.key));
+  const total =
+    extents.reduce((sum, extent) => sum + extent.left + extent.right, 0) +
+    context.options.columnGap * (children.length - 1);
   let cursor = centerX - total / 2;
   children.forEach((child, index) => {
-    const width = widths[index] ?? context.options.cardWidth;
-    placeDescendant(context, child.key, cursor + width / 2);
-    cursor += width + context.options.columnGap;
+    const extent = extents[index] ?? { left: context.options.cardWidth / 2, right: context.options.cardWidth / 2 };
+    placeDescendant(context, child.key, cursor + extent.left);
+    cursor += extent.left + extent.right + context.options.columnGap;
   });
 }
 
@@ -460,13 +564,9 @@ function placeRow(context: LayoutContext, node: TreeLayoutNode, centerX: number)
   const y = node.generation * context.rowHeight;
   context.cards.set(node.key, { ...node, x: centerX, y });
 
-  const sides = context.sideByDirect.get(node.key) ?? [];
-  const siblings = sides.filter((side) => side.sideKind === 'sibling');
-  const spouses = sides.filter((side) => side.sideKind === 'spouse');
-  const leftSpouses = spouses.filter((_, index) => index % 2 === 1);
-  const rightSpouses = spouses.filter((_, index) => index % 2 === 0);
+  const sides = rowSides(context, node);
   const step = context.options.cardWidth + context.options.sideGap;
-  const leftCards = [...leftSpouses, ...siblings];
+  const leftCards = [...sides.leftSpouses, ...sides.leftSiblings];
   leftCards.forEach((side, index) => {
     context.cards.set(side.key, {
       ...side,
@@ -474,9 +574,10 @@ function placeRow(context: LayoutContext, node: TreeLayoutNode, centerX: number)
       y,
     });
   });
-  rightSpouses.forEach((spouse, index) => {
-    context.cards.set(spouse.key, {
-      ...spouse,
+  const rightCards = [...sides.rightSpouses, ...sides.rightSiblings];
+  rightCards.forEach((side, index) => {
+    context.cards.set(side.key, {
+      ...side,
       x: centerX + context.options.cardWidth + context.options.sideGap + index * step,
       y,
     });
@@ -510,13 +611,17 @@ function placeUnionGeometry(context: LayoutContext, union: TreeLayoutUnion): Pla
   }
 
   const partnerY = partners.length > 0 ? (partners[0]?.y ?? 0) : (children[0]?.y ?? 0) - context.rowHeight;
+  // A parentless union has no partner row of its own. Start its virtual bus at
+  // the bottom edge of that row so the stem cannot cut through cards that
+  // belong to another parent family.
+  const anchorY = partners.length > 0 ? partnerY : partnerY + context.options.cardHeight / 2;
   const anchor: TreeLayoutPoint =
     partners.length > 0
       ? {
           x: partners.reduce((sum, card) => sum + card.x, 0) / partners.length,
-          y: partnerY,
+          y: anchorY,
         }
-      : { x: children.reduce((sum, card) => sum + card.x, 0) / children.length, y: partnerY };
+      : { x: children.reduce((sum, card) => sum + card.x, 0) / children.length, y: anchorY };
 
   const placed: PlacedUnion = {
     key: union.key,
