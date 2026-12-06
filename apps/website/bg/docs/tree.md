@@ -1,5 +1,5 @@
 ---
-source-hash: 2e71ef56d6fa
+source-hash: 317638aa599a
 ---
 
 # Работа с дървото
