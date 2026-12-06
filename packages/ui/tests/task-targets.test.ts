@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { TASK_LINK_TARGET_TYPES } from '@doru/core/model';
-import { resolveTargetRecord, TASK_TARGET_TYPES, type TargetData } from '../src/domain/task/taskTargets';
+import {
+  resolveTargetRecord,
+  TASK_TARGET_TYPES,
+  taskTargetOptions,
+  type TargetData,
+} from '../src/domain/task/taskTargets';
 
 const data: TargetData = {
   persons: [
@@ -25,7 +30,7 @@ const data: TargetData = {
       children: [],
       partnerLinks: [{ id: 'FP1', personId: 'P1' }],
       childLinks: [{ id: 'FC1', childId: 'P1' }],
-      marriageStatuses: [{ id: 'FMS1', status: 'married' }],
+      marriageStatuses: [{ id: 'FMS1', status: 'married', date: { kind: 'exact', component: { year: 1900 } } }],
     },
   ],
   sources: [],
@@ -51,6 +56,14 @@ describe('TASK_TARGET_TYPES', () => {
     expect(TASK_TARGET_TYPES).toContain('person');
     expect(TASK_TARGET_TYPES).not.toContain('citation');
     expect(TASK_TARGET_TYPES).not.toContain('repository');
+  });
+});
+
+describe('taskTargetOptions', () => {
+  it('includes the date in marriage-status labels', () => {
+    const status = taskTargetOptions('family_marriage_status', data).find((option) => option.id === 'FMS1');
+    expect(status?.label).toContain('married');
+    expect(status?.label).toContain('1900');
   });
 });
 

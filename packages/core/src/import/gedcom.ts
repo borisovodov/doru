@@ -150,6 +150,8 @@ interface ImportContext {
   noteTexts: Map<string, ImportedSharedNote>;
   /** Dedupe of places by their joined name within this import. */
   placeIds: Map<string, string>;
+  /** Place rows actually inserted (not spelling aliases). */
+  placesCreated: number;
   /** Place-card xref → place id. */
   placeCardIds: Map<string, string>;
   /** Media record xref → the one or more cards split from that record. */
@@ -227,6 +229,7 @@ export function importGedcomDataset(
     individualNames: new Map(),
     noteTexts: new Map(),
     placeIds: new Map(),
+    placesCreated: 0,
     placeCardIds: new Map(),
     mediaIds: new Map(),
     mediaCreated: 0,
@@ -278,7 +281,7 @@ export function importGedcomDataset(
     importedPersons,
     importedFamilies,
     importedSources,
-    importedPlaces: ctx.placeIds.size,
+    importedPlaces: ctx.placesCreated,
     importedMedia: ctx.mediaCreated,
     totalPersons: repo.countPersons(),
     droppedStructures: ctx.dropped,
@@ -2321,6 +2324,7 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
       ...(verified === true ? { verified: true } : {}),
       ...importedRecordTimes(record, ctx),
     });
+    ctx.placesCreated += 1;
     importCitations(record.citations, 'place', id, ctx);
     importNotes(record.notes, 'place', id, ctx);
     importMediaLinks(record.media, 'place', id, ctx);
@@ -2360,6 +2364,7 @@ function importPlace(place: PlaceStructure, ctx: ImportContext): string | undefi
     createdAt: ctx.importedAt,
     updatedAt: ctx.importedAt,
   });
+  ctx.placesCreated += 1;
   importCitations(place.citations, 'place', id, ctx);
   importNotes(place.notes, 'place', id, ctx);
   if (!ctx.placeIds.has(joined)) {

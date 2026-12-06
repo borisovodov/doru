@@ -114,6 +114,33 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     }
     return false;
   }, [reloadTree]);
+
+  const patchFactPlace = useCallback((factId: string, placeId: string | undefined): void => {
+    const patch = (fact: FactRecord): FactRecord => (fact.id === factId ? { ...fact, placeId } : fact);
+    setFacts((current) => current.map(patch));
+    setPersons((current) =>
+      current.map((person) =>
+        person.facts.some((fact) => fact.id === factId) ? { ...person, facts: person.facts.map(patch) } : person,
+      ),
+    );
+  }, []);
+
+  const patchFamilyMarriageStatusPlace = useCallback((statusId: string, placeId: string | undefined): void => {
+    setFamilies((current) =>
+      current.map((family) => {
+        if (!(family.marriageStatuses ?? []).some((status) => status.id === statusId)) {
+          return family;
+        }
+        return {
+          ...family,
+          marriageStatuses: (family.marriageStatuses ?? []).map((status) =>
+            status.id === statusId ? { ...status, placeId } : status,
+          ),
+        };
+      }),
+    );
+  }, []);
+
   return {
     persons,
     families,
@@ -127,5 +154,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     addresses,
     tasks,
     refreshTree,
+    patchFactPlace,
+    patchFamilyMarriageStatusPlace,
   };
 }

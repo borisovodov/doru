@@ -184,6 +184,72 @@ describe('place ops', () => {
     }
   });
 
+  it('changes only a fact place link and restores it on undo', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', value: 'keep me', placeId: 'PL1' });
+
+      expect(service.setFactPlace('F1', 'PL2')).toBe('PL2');
+      expect(fixture.repo.getFact('F1')).toMatchObject({ value: 'keep me', placeId: 'PL2' });
+
+      service.undo();
+      expect(fixture.repo.getFact('F1')).toMatchObject({ value: 'keep me', placeId: 'PL1' });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('does not clear a fact moved to another place', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL2' });
+
+      expect(service.setFactPlace('F1', undefined, 'PL1')).toBe('PL2');
+      expect(fixture.repo.getFact('F1')?.placeId).toBe('PL2');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('changes only a marriage status place link and restores it on undo', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFamily({
+        id: 'FAM1',
+        partners: ['P1'],
+        children: [],
+        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL1' }],
+      });
+
+      expect(service.setFamilyMarriageStatusPlace('MS1', 'PL2')).toBe('PL2');
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]).toMatchObject({
+        status: 'married',
+        placeId: 'PL2',
+      });
+
+      service.undo();
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]).toMatchObject({
+        status: 'married',
+        placeId: 'PL1',
+      });
+
+      expect(service.setFamilyMarriageStatusPlace('MS1', undefined)).toBeUndefined();
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]?.status).toBe('married');
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]?.placeId).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('updates a place through the service with undo', () => {
     const { fixture, service } = makeService();
     try {

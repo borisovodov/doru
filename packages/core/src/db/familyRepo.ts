@@ -106,6 +106,11 @@ export class FamilyRepo {
       .run(placeId ?? null, statusId);
   }
 
+  /** Changes only the status's place link, including a move between places. */
+  updateMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void {
+    this.db.prepare('UPDATE family_marriage_status SET place_id = ? WHERE id = ?').run(placeId ?? null, statusId);
+  }
+
   /** Bumps the aggregate edit instant without rewriting partner or child links. */
   setUpdatedAt(id: string, updatedAt: number | undefined): void {
     this.db.prepare('UPDATE family SET updated_at = ? WHERE id = ?').run(updatedAt ?? null, id);

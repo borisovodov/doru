@@ -379,7 +379,9 @@ that text is preferred, and both spellings remain matchable by name. A `FORM`
 with the same component count is our own label list, not a place text. Export
 joins the non-empty fields in that order and writes a `FORM` only when at least
 one structured field is filled. A place with only `place` exports its text
-verbatim without a `FORM`.
+verbatim, including surrounding spaces, without a `FORM`. A structured field
+containing a comma suppresses `FORM` as well: GEDCOM has no escaping for a
+component and the labels could no longer match the comma-separated payload.
 
 This deliberately drops GEDCOM-L place-name variants (`TRAN`/`FONE`/`ROMN`),
 name dates, abbreviations and additions, `_LOC` parent links, and `_POST`

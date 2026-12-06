@@ -54,6 +54,8 @@ export interface TreeRepository {
   updateFamily(family: FamilyRecord): void;
   /** Reconnects a surviving marriage-status row to its place. */
   setFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void;
+  /** Changes only the status's place link, including a move between places. */
+  updateFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void;
   /** Bumps a family's aggregate edit instant without rewriting links or facts. */
   setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void;
   getFamily(id: string): FamilyRecord | undefined;
@@ -68,6 +70,8 @@ export interface TreeRepository {
   setFactAddressId(factId: string, addressId: string | undefined): void;
   /** Reconnects a fact to its primary place without rewriting other fields. */
   setFactPlaceId(factId: string, placeId: string | undefined): void;
+  /** Changes only the fact's place link, including a move between places. */
+  updateFactPlaceId(factId: string, placeId: string | undefined): void;
   /** Clears the deleted place from the current fact. */
   clearFactPlaceId(factId: string, placeId: string): void;
   deleteFact(id: string): boolean;
@@ -367,6 +371,10 @@ export class SqliteTreeRepository implements TreeRepository {
     this.families.setMarriageStatusPlaceId(statusId, placeId);
   }
 
+  updateFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void {
+    this.families.updateMarriageStatusPlaceId(statusId, placeId);
+  }
+
   setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void {
     this.families.setUpdatedAt(familyId, updatedAt);
   }
@@ -452,6 +460,10 @@ export class SqliteTreeRepository implements TreeRepository {
 
   setFactPlaceId(factId: string, placeId: string | undefined): void {
     this.facts.setFactPlaceId(factId, placeId);
+  }
+
+  updateFactPlaceId(factId: string, placeId: string | undefined): void {
+    this.facts.updateFactPlaceId(factId, placeId);
   }
 
   clearFactPlaceId(factId: string, placeId: string): void {

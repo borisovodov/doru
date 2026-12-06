@@ -70,6 +70,8 @@ import {
   deletePersonOp,
   deletePlaceOp,
   deleteRepositoryOp,
+  setFactPlaceOp,
+  setFamilyMarriageStatusPlaceOp,
   deleteSourceOp,
   deleteTaskLinkOp,
   deleteTaskOp,
@@ -860,6 +862,52 @@ export class TreeService {
       const attachments = this.repo.listAttachmentsFor('place', current.id);
       return deletePlaceOp(current, facts, attachments, families);
     });
+  }
+
+  /**
+   * Changes only one fact's place link. `expectedPlaceId` makes an unlink a
+   * no-op when another writer already moved the fact elsewhere.
+   */
+  setFactPlace(factId: string, placeId: string | undefined, expectedPlaceId?: string): string | undefined {
+    this.applyAfterCommit(() => {
+      const current = this.repo.getFact(factId);
+      if (
+        current === undefined ||
+        (expectedPlaceId !== undefined && current.placeId !== expectedPlaceId) ||
+        current.placeId === placeId
+      ) {
+        return undefined;
+      }
+      return setFactPlaceOp(factId, placeId);
+    });
+    return this.repo.getFact(factId)?.placeId;
+  }
+
+  /** Changes only one marriage status's place link. */
+  setFamilyMarriageStatusPlace(
+    statusId: string,
+    placeId: string | undefined,
+    expectedPlaceId?: string,
+  ): string | undefined {
+    this.applyAfterCommit(() => {
+      const status = this.repo
+        .listFamilies()
+        .flatMap((family) => family.marriageStatuses ?? [])
+        .find((entry) => entry.id === statusId);
+      if (
+        status === undefined ||
+        (expectedPlaceId !== undefined && status.placeId !== expectedPlaceId) ||
+        status.placeId === placeId
+      ) {
+        return undefined;
+      }
+      return setFamilyMarriageStatusPlaceOp(statusId, placeId);
+    });
+    const status = this.repo
+      .listFamilies()
+      .flatMap((family) => family.marriageStatuses ?? [])
+      .find((entry) => entry.id === statusId);
+    return status?.placeId;
   }
 
   // --- sources and citations ------------------------------------------------

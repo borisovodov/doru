@@ -52,7 +52,7 @@ describe('place fields', () => {
   it('keeps a place card full FORM instead of only its short NAME', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(
+      const result = importGedcomDataset(
         parseDataset([
           '0 HEAD',
           '1 GEDC',
@@ -69,6 +69,7 @@ describe('place fields', () => {
         fixture.repo,
       );
 
+      expect(result.importedPlaces).toBe(1);
       expect(fixture.repo.listPlaces()).toEqual([
         expect.objectContaining({ place: 'Tving, Karlskrona, Blekinge län, Sverige' }),
       ]);
@@ -82,12 +83,26 @@ describe('place fields', () => {
     try {
       fixture.repo.insertPlace({
         id: 'PL1',
-        place: 'Golzow, Amt Brück, Potsdam Mittelmark, Brandenburg, Deutschland',
+        place: '  Golzow, Amt Brück, Potsdam Mittelmark, Brandenburg, Deutschland  ',
       });
       const dataset = buildGedcomDataset(fixture.repo);
       const record = dataset.records.find((entry) => entry.tag === '_PLAC') as PlaceCard;
-      expect(record.payload).toBe('Golzow, Amt Brück, Potsdam Mittelmark, Brandenburg, Deutschland');
+      expect(record.payload).toBe('  Golzow, Amt Brück, Potsdam Mittelmark, Brandenburg, Deutschland  ');
       expect(record.form).toBeUndefined();
+
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [],
+        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' }],
+      });
+      const event = buildGedcomDataset(fixture.repo)
+        .records.filter((entry) => entry.tag === 'INDI')
+        .flatMap((entry) => (entry as { events?: EventWithPlace[] }).events ?? [])
+        .find((entry) => entry.tag === 'BIRT');
+      expect(event?.detail?.place?.payload).toEqual([
+        '  Golzow, Amt Brück, Potsdam Mittelmark, Brandenburg, Deutschland  ',
+      ]);
     } finally {
       cleanupRepo(fixture);
     }
@@ -133,6 +148,24 @@ describe('place fields', () => {
       if (serialized.ok) {
         expect(serialized.value).toContain('1 FORM Place, Municipality, County, State, Country');
       }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('omits FORM when a structured value contains a comma', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPlace({
+        id: 'PL1',
+        place: 'Golzow',
+        municipality: 'Amt Brück, Nord',
+        country: 'Deutschland',
+      });
+      const dataset = buildGedcomDataset(fixture.repo);
+      const record = dataset.records.find((entry) => entry.tag === '_PLAC') as PlaceCard;
+      expect(record.payload).toBe('Golzow, Amt Brück, Nord, Deutschland');
+      expect(record.form).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

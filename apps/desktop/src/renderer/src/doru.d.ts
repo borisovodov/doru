@@ -168,6 +168,18 @@ declare global {
         after: FactRecord,
         place: PlaceRecord,
       ): Promise<UndoRedoState>;
+      setFactPlace(
+        projectPath: string,
+        factId: string,
+        placeId?: string,
+        expectedPlaceId?: string,
+      ): Promise<string | undefined>;
+      setFamilyMarriageStatusPlace(
+        projectPath: string,
+        statusId: string,
+        placeId?: string,
+        expectedPlaceId?: string,
+      ): Promise<string | undefined>;
       deleteFact(projectPath: string, fact: FactRecord): Promise<UndoRedoState>;
       getMedia(projectPath: string, targetType: string, targetId: string): Promise<MediaWithPath[]>;
       getAllMedia(projectPath: string): Promise<MediaWithPath[]>;

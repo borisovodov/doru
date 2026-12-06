@@ -92,7 +92,9 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       return data.families.flatMap((family) =>
         (family.marriageStatuses ?? []).map((status) => ({
           id: status.id,
-          label: `${familyLabel(family, personById)} · ${status.status}`,
+          label: [familyLabel(family, personById), status.status, status.date ? formatDate(status.date) : '']
+            .filter((part) => part !== '')
+            .join(' · '),
         })),
       );
     case 'fact':

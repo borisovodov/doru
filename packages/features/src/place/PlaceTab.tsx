@@ -287,7 +287,7 @@ function PlaceTabBody({
     }
     setLinkError(false);
     setLinkPending(true);
-    void applyRelatedChanges(targetId, api, changes, facts, families)
+    void applyRelatedChanges(targetId, api, changes)
       .catch(() => setLinkError(true))
       .finally(() => setLinkPending(false));
   };
@@ -392,88 +392,16 @@ async function applyRelatedChanges(
   placeId: string,
   api: PlaceEditorApi,
   changes: RelatedTargetChange[],
-  facts: readonly FactRecord[],
-  families: readonly FamilyRecord[],
 ): Promise<void> {
-  await applyFactChanges(placeId, api, changes, facts);
-  await applyStatusChanges(placeId, api, changes, families);
-}
-
-/** Moves facts in or out of the place, re-reading the owner first so a
- *  concurrent edit is not overwritten by a relation-only change. */
-async function applyFactChanges(
-  placeId: string,
-  api: PlaceEditorApi,
-  changes: RelatedTargetChange[],
-  facts: readonly FactRecord[],
-): Promise<void> {
-  const factChanges = changes.filter((change) => change.targetType === 'fact');
-  if (factChanges.length === 0) {
-    return;
-  }
-  const snapshot = new Map(facts.map((fact) => [fact.id, fact]));
-  for (const change of factChanges) {
-    const original = snapshot.get(change.targetId);
-    if (original === undefined) {
-      continue;
-    }
-    const latest = await api.getFacts(original.personId, original.familyId);
-    const current = latest.find((fact) => fact.id === change.targetId);
-    if (current === undefined) {
-      continue;
-    }
+  for (const change of changes) {
     const nextPlaceId = change.linked ? placeId : undefined;
-    if (current.placeId === nextPlaceId) {
-      continue;
+    // On unlink, only clear a link that still points here. A concurrent move
+    // to another place must win.
+    const expectedPlaceId = change.linked ? undefined : placeId;
+    if (change.targetType === 'fact') {
+      await api.setFactPlace(change.targetId, nextPlaceId, expectedPlaceId);
+    } else if (change.targetType === 'family_marriage_status') {
+      await api.setFamilyMarriageStatusPlace(change.targetId, nextPlaceId, expectedPlaceId);
     }
-    // A fact moved to another place meanwhile keeps that reference.
-    if (!change.linked && current.placeId !== placeId) {
-      continue;
-    }
-    await api.updateFact(current, { ...current, placeId: nextPlaceId });
-  }
-}
-
-/** Moves marriage statuses in or out of the place, re-reading the family
- *  before each write so a concurrent edit is not overwritten. */
-async function applyStatusChanges(
-  placeId: string,
-  api: PlaceEditorApi,
-  changes: RelatedTargetChange[],
-  families: readonly FamilyRecord[],
-): Promise<void> {
-  const statusChanges = changes.filter((change) => change.targetType === 'family_marriage_status');
-  if (statusChanges.length === 0) {
-    return;
-  }
-  const familyByStatus = new Map<string, string>();
-  for (const family of families) {
-    for (const status of family.marriageStatuses ?? []) {
-      familyByStatus.set(status.id, family.id);
-    }
-  }
-  for (const change of statusChanges) {
-    const familyId = familyByStatus.get(change.targetId);
-    if (familyId === undefined) {
-      continue;
-    }
-    const latest = await api.getFamilies();
-    const family = latest.find((entry) => entry.id === familyId);
-    const status = family?.marriageStatuses?.find((entry) => entry.id === change.targetId);
-    if (family === undefined || status === undefined) {
-      continue;
-    }
-    const nextPlaceId = change.linked ? placeId : undefined;
-    if (status.placeId === nextPlaceId) {
-      continue;
-    }
-    // A status moved to another place meanwhile keeps that reference.
-    if (!change.linked && status.placeId !== placeId) {
-      continue;
-    }
-    const nextStatuses = (family.marriageStatuses ?? []).map((entry) =>
-      entry.id === change.targetId ? { ...entry, placeId: nextPlaceId } : entry,
-    );
-    await api.updateFamily(family, { ...family, marriageStatuses: nextStatuses });
   }
 }

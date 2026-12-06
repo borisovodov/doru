@@ -197,6 +197,11 @@ export class FactRepo {
     this.db.prepare('UPDATE fact SET place_id = ? WHERE id = ? AND place_id IS NULL').run(placeId ?? null, factId);
   }
 
+  /** Changes only the place link, including moving between places. */
+  updateFactPlaceId(factId: string, placeId: string | undefined): void {
+    this.db.prepare('UPDATE fact SET place_id = ? WHERE id = ?').run(placeId ?? null, factId);
+  }
+
   /** Fact ids that reference an address, for targeted delete/undo snapshots. */
   listFactIdsForAddress(addressId: string): string[] {
     const rows = this.db.prepare('SELECT id FROM fact WHERE address_id = ? ORDER BY id').all(addressId) as unknown as {

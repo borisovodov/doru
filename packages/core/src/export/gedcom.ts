@@ -1154,18 +1154,27 @@ function buildAddress(
   };
 }
 
+function placeExportParts(place: PlaceRecord): { lines: string[]; form?: string[] } {
+  const structured = [place.municipality, place.county, place.state, place.country].some(
+    (value) => (value ?? '').trim() !== '',
+  );
+  if (!structured) {
+    return { lines: place.place !== '' ? [place.place] : [] };
+  }
+  const lines = placeLines(place);
+  // A comma inside a field becomes an extra PLAC component after the
+  // serializer joins the list, so the labels can no longer line up.
+  const form = lines.some((line) => line.includes(',')) ? undefined : placeFieldLabels(place);
+  return { lines, ...(form !== undefined ? { form } : {}) };
+}
+
 function buildPlace(repo: TreeRepository, placeId: string, xrefs: Xrefs): PlaceStructure {
   const place = repo.getPlace(placeId);
-  const lines = place !== undefined ? placeLines(place) : [];
-  const form =
-    place !== undefined &&
-    [place.municipality, place.county, place.state, place.country].some((value) => (value ?? '').trim() !== '')
-      ? placeFieldLabels(place)
-      : undefined;
+  const parts = place !== undefined ? placeExportParts(place) : { lines: [] };
   return {
     tag: 'PLAC',
-    payload: lines.length > 0 ? lines : [''],
-    ...(form !== undefined ? { form } : {}),
+    payload: parts.lines.length > 0 ? parts.lines : [''],
+    ...(parts.form !== undefined ? { form: parts.form } : {}),
     ...(place?.latitude !== undefined && place.longitude !== undefined
       ? {
           map: {
@@ -1180,15 +1189,12 @@ function buildPlace(repo: TreeRepository, placeId: string, xrefs: Xrefs): PlaceS
 }
 
 function buildPlaceRecord(place: PlaceRecord, repo: TreeRepository, xrefs: Xrefs): GedcomPlaceRecord {
-  const lines = placeLines(place);
-  const structured = [place.municipality, place.county, place.state, place.country].some(
-    (value) => (value ?? '').trim() !== '',
-  );
+  const parts = placeExportParts(place);
   return {
     tag: '_PLAC',
     xref: xrefs.of(place.id),
-    payload: lines.join(', '),
-    ...(structured ? { form: placeFieldLabels(place).join(', ') } : {}),
+    payload: parts.lines.join(', '),
+    ...(parts.form !== undefined ? { form: parts.form.join(', ') } : {}),
     ...(place.latitude !== undefined && place.longitude !== undefined
       ? {
           map: {

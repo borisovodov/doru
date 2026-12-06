@@ -50,8 +50,6 @@ function apiStub(overrides: Partial<PlaceEditorApi> = {}): PlaceEditorApi {
     getTasksFor: async () => [],
     getAllTasks: async () => [],
     getPlaces: async () => [place],
-    getFacts: async () => [fact],
-    getFamilies: async () => [family],
     ...overrides,
   });
 }
@@ -116,53 +114,50 @@ describe('PlaceTab', () => {
 
   it('moves a fact into the place from Related to', async () => {
     const otherFact: FactRecord = { id: 'FACT2', personId: 'P1', tag: 'DEAT' };
-    const updateFact = vi.fn(async (_before: FactRecord, _after: FactRecord) => undefined);
+    const setFactPlace = vi.fn(async (_factId: string, placeId?: string) => placeId);
     renderPlace({
       facts: [fact, otherFact],
-      api: apiStub({ getFacts: async () => [otherFact], updateFact }),
+      api: apiStub({ setFactPlace }),
       directory: targetDirectory({ facts: [fact, otherFact] }),
     });
 
     fireEvent.focus(relatedPicker());
     fireEvent.click(screen.getByRole('option', { name: /DEAT/ }));
 
-    await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(1));
-    expect(updateFact.mock.calls[0]?.[1]).toMatchObject({ id: 'FACT2', placeId: 'PL1' });
+    await waitFor(() => expect(setFactPlace).toHaveBeenCalledTimes(1));
+    expect(setFactPlace).toHaveBeenCalledWith('FACT2', 'PL1', undefined);
   });
 
   it('clears the place when a fact is removed from Related to', async () => {
-    const updateFact = vi.fn(async (_before: FactRecord, _after: FactRecord) => undefined);
-    renderPlace({ families: [], api: apiStub({ updateFact }) });
+    const setFactPlace = vi.fn(async (_factId: string, placeId?: string) => placeId);
+    renderPlace({ families: [], api: apiStub({ setFactPlace }) });
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.remove') }));
 
-    await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(1));
-    expect(updateFact.mock.calls[0]?.[1].placeId).toBeUndefined();
+    await waitFor(() => expect(setFactPlace).toHaveBeenCalledTimes(1));
+    expect(setFactPlace).toHaveBeenCalledWith('FACT1', undefined, 'PL1');
   });
 
   it('clears the place when a marriage status is removed from Related to', async () => {
-    const updateFamily = vi.fn(async (_before: FamilyRecord, _after: FamilyRecord) => undefined);
-    renderPlace({ facts: [], api: apiStub({ updateFamily }) });
+    const setFamilyMarriageStatusPlace = vi.fn(async (_statusId: string, placeId?: string) => placeId);
+    renderPlace({ facts: [], api: apiStub({ setFamilyMarriageStatusPlace }) });
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.remove') }));
 
-    await waitFor(() => expect(updateFamily).toHaveBeenCalledTimes(1));
-    expect(updateFamily.mock.calls[0]?.[1].marriageStatuses?.[0]?.placeId).toBeUndefined();
+    await waitFor(() => expect(setFamilyMarriageStatusPlace).toHaveBeenCalledTimes(1));
+    expect(setFamilyMarriageStatusPlace).toHaveBeenCalledWith('MS1', undefined, 'PL1');
   });
 
-  it('does not clear a marriage status moved to another place meanwhile', async () => {
-    const movedFamily: FamilyRecord = {
-      ...family,
-      marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL2' }],
-    };
-    const getFamilies = vi.fn(async () => [movedFamily]);
-    const updateFamily = vi.fn(async (_before: FamilyRecord, _after: FamilyRecord) => undefined);
-    renderPlace({ facts: [], api: apiStub({ getFamilies, updateFamily }) });
+  it('passes the current place as the guard when unlinking', async () => {
+    const setFamilyMarriageStatusPlace = vi.fn(
+      async (_statusId: string, placeId?: string, _expectedPlaceId?: string) => placeId,
+    );
+    renderPlace({ facts: [], api: apiStub({ setFamilyMarriageStatusPlace }) });
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.remove') }));
 
-    await waitFor(() => expect(getFamilies).toHaveBeenCalledTimes(1));
-    expect(updateFamily).not.toHaveBeenCalled();
+    await waitFor(() => expect(setFamilyMarriageStatusPlace).toHaveBeenCalledTimes(1));
+    expect(setFamilyMarriageStatusPlace.mock.calls[0]?.[2]).toBe('PL1');
   });
 
   it('moves a marriage status into the place from Related to', async () => {
@@ -170,19 +165,18 @@ describe('PlaceTab', () => {
       ...family,
       marriageStatuses: [{ id: 'MS1', status: 'married' }],
     };
-    const getFamilies = vi.fn(async () => [freeStatus]);
-    const updateFamily = vi.fn(async (_before: FamilyRecord, _after: FamilyRecord) => undefined);
+    const setFamilyMarriageStatusPlace = vi.fn(async (_statusId: string, placeId?: string) => placeId);
     renderPlace({
       facts: [],
       families: [freeStatus],
-      api: apiStub({ getFamilies, updateFamily }),
+      api: apiStub({ setFamilyMarriageStatusPlace }),
       directory: targetDirectory({ families: [freeStatus] }),
     });
 
     fireEvent.focus(relatedPicker());
     fireEvent.click(screen.getByRole('option', { name: /married/ }));
 
-    await waitFor(() => expect(updateFamily).toHaveBeenCalledTimes(1));
-    expect(updateFamily.mock.calls[0]?.[1].marriageStatuses?.[0]?.placeId).toBe('PL1');
+    await waitFor(() => expect(setFamilyMarriageStatusPlace).toHaveBeenCalledTimes(1));
+    expect(setFamilyMarriageStatusPlace).toHaveBeenCalledWith('MS1', 'PL1', undefined);
   });
 });

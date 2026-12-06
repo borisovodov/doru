@@ -7,6 +7,8 @@ export function usePlaceEditorApi(
   projectPath: string | null | undefined,
   refreshTree: RefreshTree,
   attachmentMethods: ReturnType<typeof useAttachmentMethods>,
+  patchFactPlace: (factId: string, placeId: string | undefined) => void,
+  patchFamilyMarriageStatusPlace: (statusId: string, placeId: string | undefined) => void,
 ): PlaceEditorApi {
   const placeApi = useMemo<PlaceEditorApi>(
     () => ({
@@ -33,25 +35,26 @@ export function usePlaceEditorApi(
         await window.doru.deletePlace(projectPath, place);
         await refreshTree();
       },
-      getFacts: (personId, familyId) =>
-        projectPath ? window.doru.getFacts(projectPath, personId, familyId) : Promise.resolve([]),
-      updateFact: async (before, after) => {
+      setFactPlace: async (factId, placeId, expectedPlaceId) => {
         if (!projectPath) {
-          return;
+          return undefined;
         }
-        await window.doru.updateFact(projectPath, before, after);
-        await refreshTree();
+        const actual = await window.doru.setFactPlace(projectPath, factId, placeId, expectedPlaceId);
+        patchFactPlace(factId, actual);
+        await refreshTree().catch(() => undefined);
+        return actual;
       },
-      getFamilies: () => (projectPath ? window.doru.getFamilies(projectPath) : Promise.resolve([])),
-      updateFamily: async (before, after) => {
+      setFamilyMarriageStatusPlace: async (statusId, placeId, expectedPlaceId) => {
         if (!projectPath) {
-          return;
+          return undefined;
         }
-        await window.doru.updateFamily(projectPath, before, after);
-        await refreshTree();
+        const actual = await window.doru.setFamilyMarriageStatusPlace(projectPath, statusId, placeId, expectedPlaceId);
+        patchFamilyMarriageStatusPlace(statusId, actual);
+        await refreshTree().catch(() => undefined);
+        return actual;
       },
     }),
-    [projectPath, refreshTree, attachmentMethods],
+    [projectPath, refreshTree, attachmentMethods, patchFactPlace, patchFamilyMarriageStatusPlace],
   );
   return placeApi;
 }
