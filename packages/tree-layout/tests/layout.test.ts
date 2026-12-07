@@ -578,6 +578,20 @@ describe('layoutFamilyTree', () => {
     }
   });
 
+  it('keeps child buses clear when one union has more children', () => {
+    const layout = focusSpousesLayout([2, 4]);
+
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+  });
+
+  it('does not reserve child-bus corridors for unions that will be detoured', () => {
+    const layout = focusSpousesLayout([1, 2, 2, 0, 2]);
+
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+  });
+
   it('keeps five side spouses clear when the child bus shares the lower gap', () => {
     const layout = ancestorSideSpousesLayout(5);
 

@@ -782,7 +782,8 @@ function routePartnerPaths(context: LayoutContext, unions: PlacedUnion[]): void 
   );
 
   const sideCounts = new Map<number, { above: number; below: number }>();
-  const usedCorridors = initialChildBusCorridors(unions);
+  const blockedKeys = new Set(routes.map((route) => route.union.key));
+  const usedCorridors = initialChildBusCorridors(unions, blockedKeys);
   for (const route of routes) {
     const counts = sideCounts.get(route.left.y) ?? { above: 0, below: 0 };
     // Child unions keep their route above the row so the child stem can drop
@@ -827,11 +828,14 @@ function routePartnerPaths(context: LayoutContext, unions: PlacedUnion[]): void 
  * Reserves the gaps already used by straight child buses, so a detoured
  * child bus does not drop through the same vertical corridor.
  */
-function initialChildBusCorridors(unions: PlacedUnion[]): Map<number, Set<number>> {
+function initialChildBusCorridors(
+  unions: PlacedUnion[],
+  blockedUnionKeys: ReadonlySet<string>,
+): Map<number, Set<number>> {
   const corridors = new Map<number, Set<number>>();
   for (const union of unions) {
     const bus = union.childBus;
-    if (!bus || union.partnerPath?.length !== 2) {
+    if (!bus || union.partnerPath?.length !== 2 || blockedUnionKeys.has(union.key)) {
       continue;
     }
     const rowY = bus.from.y;
@@ -1048,6 +1052,163 @@ function edgeOverlap(first: EdgeSegment, second: EdgeSegment): number {
   return Math.max(0, Math.min(first.right, second.right) - Math.max(first.left, second.left));
 }
 
+interface EdgeAssignment {
+  segment: EdgeSegment;
+  y: number;
+}
+
+function edgeConflicts(segment: EdgeSegment, y: number, assigned: readonly EdgeAssignment[]): boolean {
+  const verticals = segment.verticalAt(y);
+  return assigned.some((other) => {
+    if (other.y === y && edgeConflict(segment, other.segment)) {
+      return true;
+    }
+    const otherVerticals = other.segment.verticalAt(other.y);
+    return verticals.some((first) =>
+      otherVerticals.some(
+        (second) =>
+          Math.abs(first.x - second.x) < EDGE_CLEARANCE &&
+          Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom),
+      ),
+    );
+  });
+}
+
+function edgeConflictScore(segment: EdgeSegment, y: number, assigned: readonly EdgeAssignment[]): number {
+  const verticals = segment.verticalAt(y);
+  let score = 0;
+  for (const other of assigned) {
+    if (other.y === y && edgeConflict(segment, other.segment)) {
+      score += edgeOverlap(segment, other.segment) + 1;
+    }
+    const otherVerticals = other.segment.verticalAt(other.y);
+    for (const first of verticals) {
+      for (const second of otherVerticals) {
+        if (
+          Math.abs(first.x - second.x) < EDGE_CLEARANCE &&
+          Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom)
+        ) {
+          score += 1;
+        }
+      }
+    }
+  }
+  return score;
+}
+
+function preferredSlots(segment: EdgeSegment, slots: readonly number[]): number[] {
+  return segment.preferredEdge === 'bottom' ? [...slots] : [...slots].reverse();
+}
+
+function greedyAssign(order: readonly EdgeSegment[], slots: readonly number[]): EdgeAssignment[] | null {
+  const assigned: EdgeAssignment[] = [];
+  for (const segment of order) {
+    const chosen = preferredSlots(segment, slots).find((y) => !edgeConflicts(segment, y, assigned));
+    if (chosen === undefined) {
+      return null;
+    }
+    assigned.push({ segment, y: chosen });
+  }
+  return assigned;
+}
+
+function fallbackAssign(order: readonly EdgeSegment[], slots: readonly number[]): EdgeAssignment[] {
+  const assigned: EdgeAssignment[] = [];
+  for (const segment of order) {
+    const options = preferredSlots(segment, slots);
+    let chosen = options[0] ?? 0;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const y of options) {
+      const score = edgeConflictScore(segment, y, assigned);
+      if (score < bestScore) {
+        bestScore = score;
+        chosen = y;
+      }
+    }
+    assigned.push({ segment, y: chosen });
+  }
+  return assigned;
+}
+
+function busAnchorX(segment: EdgeSegment): number {
+  return segment.union.childBus?.from.x ?? segment.left;
+}
+
+function groupOrders(group: { segments: EdgeSegment[] }): EdgeSegment[][] {
+  const byLeft = (a: EdgeSegment, b: EdgeSegment): number =>
+    a.left - b.left || a.right - b.right || a.union.key.localeCompare(b.union.key);
+  const partners = group.segments.filter((segment) => segment.kind === 'partner').sort(byLeft);
+  const buses = group.segments.filter((segment) => segment.kind === 'bus');
+  const busOrders = [
+    [...buses].sort(byLeft),
+    [...buses].sort((a, b) => -byLeft(a, b)),
+    [...buses].sort((a, b) => busAnchorX(a) - busAnchorX(b) || byLeft(a, b)),
+    [...buses].sort((a, b) => busAnchorX(b) - busAnchorX(a) || byLeft(a, b)),
+    [...buses].sort((a, b) => a.right - b.right || byLeft(a, b)),
+    [...buses].sort((a, b) => b.right - a.right || byLeft(a, b)),
+  ];
+  const orders = busOrders.map((order) => [...partners, ...order]);
+  for (const order of busOrders.slice(0, 2)) {
+    orders.push([...[...partners].reverse(), ...order]);
+  }
+  orders.push(
+    [...group.segments].sort(byLeft),
+    [...group.segments].sort((a, b) => -byLeft(a, b)),
+  );
+  return orders;
+}
+
+function backtrackingAssign(group: { segments: EdgeSegment[] }, slots: readonly number[]): EdgeAssignment[] | null {
+  if (group.segments.length > 12) {
+    return null;
+  }
+  let budget = 5000;
+  const search = (remaining: EdgeSegment[], assigned: EdgeAssignment[]): EdgeAssignment[] | null => {
+    if (remaining.length === 0) {
+      return [...assigned];
+    }
+    if (budget <= 0) {
+      return null;
+    }
+    budget -= 1;
+
+    let selectedIndex = -1;
+    let selectedOptions: number[] | null = null;
+    for (let index = 0; index < remaining.length; index += 1) {
+      const segment = remaining[index];
+      if (!segment) {
+        continue;
+      }
+      const options = preferredSlots(segment, slots).filter((y) => !edgeConflicts(segment, y, assigned));
+      if (options.length === 0) {
+        return null;
+      }
+      if (selectedOptions === null || options.length < selectedOptions.length) {
+        selectedIndex = index;
+        selectedOptions = options;
+      }
+    }
+    if (selectedIndex < 0 || selectedOptions === null) {
+      return null;
+    }
+    const segment = remaining[selectedIndex];
+    if (!segment) {
+      return null;
+    }
+    const rest = [...remaining.slice(0, selectedIndex), ...remaining.slice(selectedIndex + 1)];
+    for (const y of selectedOptions) {
+      assigned.push({ segment, y });
+      const result = search(rest, assigned);
+      if (result) {
+        return result;
+      }
+      assigned.pop();
+    }
+    return null;
+  };
+  return search([...group.segments], []);
+}
+
 /**
  * Assigns all horizontal edge segments in one row gap to distinct vertical
  * tracks. Partner lanes get the first choice; child buses take the remaining
@@ -1080,75 +1241,25 @@ function assignEdgeLanes(context: LayoutContext, unions: PlacedUnion[]): boolean
       continue;
     }
 
-    const assigned: Array<{ segment: EdgeSegment; y: number }> = [];
-    const ordered = [...group.segments].sort((a, b) => {
-      if (a.kind !== b.kind) {
-        return a.kind === 'partner' ? -1 : 1;
+    let assignment: EdgeAssignment[] | null = null;
+    for (const order of groupOrders(group)) {
+      assignment = greedyAssign(order, slots);
+      if (assignment) {
+        break;
       }
-      return a.left - b.left || a.right - b.right || a.union.key.localeCompare(b.union.key);
-    });
-    const conflicts = (segment: EdgeSegment, y: number): boolean => {
-      const verticals = segment.verticalAt(y);
-      return assigned.some((other) => {
-        if (other.y === y && edgeConflict(segment, other.segment)) {
-          return true;
-        }
-        const otherVerticals = other.segment.verticalAt(other.y);
-        return verticals.some((first) =>
-          otherVerticals.some(
-            (second) =>
-              Math.abs(first.x - second.x) < EDGE_CLEARANCE &&
-              Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom),
-          ),
-        );
-      });
-    };
-    const conflictScore = (segment: EdgeSegment, y: number): number => {
-      const verticals = segment.verticalAt(y);
-      let score = 0;
-      for (const other of assigned) {
-        if (other.y === y && edgeConflict(segment, other.segment)) {
-          score += edgeOverlap(segment, other.segment) + 1;
-        }
-        const otherVerticals = other.segment.verticalAt(other.y);
-        for (const first of verticals) {
-          for (const second of otherVerticals) {
-            if (
-              Math.abs(first.x - second.x) < EDGE_CLEARANCE &&
-              Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom)
-            ) {
-              score += 1;
-            }
-          }
-        }
-      }
-      return score;
-    };
-
-    for (const segment of ordered) {
-      const order = segment.preferredEdge === 'bottom' ? slots : [...slots].reverse();
-      let chosen: number | undefined;
-      for (const y of order) {
-        if (!conflicts(segment, y)) {
-          chosen = y;
-          break;
-        }
-      }
-      if (chosen === undefined) {
-        capacityOk = false;
-        let best = order[0] ?? (group.bottom + group.top) / 2;
-        let bestScore = Number.POSITIVE_INFINITY;
-        for (const y of order) {
-          const score = conflictScore(segment, y);
-          if (score < bestScore) {
-            bestScore = score;
-            best = y;
-          }
-        }
-        chosen = best;
-      }
-      assigned.push({ segment, y: chosen });
-      segment.apply(chosen);
+    }
+    if (!assignment) {
+      assignment = backtrackingAssign(group, slots);
+    }
+    if (!assignment) {
+      capacityOk = false;
+      assignment = fallbackAssign(
+        [...group.segments].sort((a, b) => a.left - b.left),
+        slots,
+      );
+    }
+    for (const { segment, y } of assignment) {
+      segment.apply(y);
     }
   }
   return capacityOk;
