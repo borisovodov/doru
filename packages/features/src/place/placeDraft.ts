@@ -158,6 +158,7 @@ function parseCoordinate(value: string, min: number, max: number): number | unde
   if (trimmed === '') {
     return undefined;
   }
-  const number = Number(trimmed);
+  // The UI follows the OS locale, so accept both decimal separators.
+  const number = Number(trimmed.replace(',', '.'));
   return Number.isFinite(number) && number >= min && number <= max ? number : undefined;
 }

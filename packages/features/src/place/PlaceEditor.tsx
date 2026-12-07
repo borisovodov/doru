@@ -77,7 +77,12 @@ export function PlaceEditor({
           label={nls.t('features.tree.field.place')}
           {...(contentError !== undefined ? { error: contentError } : {})}
         >
-          <Input ref={nameInputRef} value={draft.place} onChange={(event) => set({ place: event.target.value })} />
+          <Input
+            ref={nameInputRef}
+            invalid={contentError !== undefined}
+            value={draft.place}
+            onChange={(event) => set({ place: event.target.value })}
+          />
         </Field>
         <FieldGrid columns={2}>
           <Field label={nls.t('features.tree.field.municipality')}>
@@ -101,13 +106,21 @@ export function PlaceEditor({
             label={nls.t('features.tree.place.latitude')}
             {...(latitudeError !== undefined ? { error: latitudeError } : {})}
           >
-            <Input value={draft.latitude} onChange={(event) => set({ latitude: event.target.value })} />
+            <Input
+              invalid={latitudeError !== undefined}
+              value={draft.latitude}
+              onChange={(event) => set({ latitude: event.target.value })}
+            />
           </Field>
           <Field
             label={nls.t('features.tree.place.longitude')}
             {...(longitudeError !== undefined ? { error: longitudeError } : {})}
           >
-            <Input value={draft.longitude} onChange={(event) => set({ longitude: event.target.value })} />
+            <Input
+              invalid={longitudeError !== undefined}
+              value={draft.longitude}
+              onChange={(event) => set({ longitude: event.target.value })}
+            />
           </Field>
         </FieldGrid>
       </SectionCard>

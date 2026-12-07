@@ -152,6 +152,8 @@ interface ImportContext {
   placeIds: Map<string, string>;
   /** Per-place keys of the citations already imported onto that place. */
   placeCitationKeys: Map<string, Set<string>>;
+  /** Per-place note texts already imported, for dedupe without re-reading the DB. */
+  placeNoteTexts: Map<string, Set<string>>;
   /** Place rows actually inserted (not spelling aliases). */
   placesCreated: number;
   /** Place-card xref → place id. */
@@ -232,6 +234,7 @@ export function importGedcomDataset(
     noteTexts: new Map(),
     placeIds: new Map(),
     placeCitationKeys: new Map(),
+    placeNoteTexts: new Map(),
     placesCreated: 0,
     placeCardIds: new Map(),
     mediaIds: new Map(),
@@ -1903,10 +1906,25 @@ function importNotes(
 function citationDedupeKey(citation: SourceCitation, ctx: ImportContext): string {
   const text = (citation.data?.texts ?? []).find((entry) => entry.payload !== '')?.payload ?? '';
   // The tree keeps the citation's notes too, so citations that differ only in
-  // their notes are distinct and must not be collapsed.
-  const notes = (citation.notes ?? [])
-    .map((note) => ('note' in note ? (ctx.noteTexts.get(note.note)?.text ?? note.note) : note.payload))
-    .join('\u0000');
+  // their notes are distinct and must not be collapsed. Mirror importNotes:
+  // a repeated reference to the same shared note is one stored note, and an
+  // unresolved shared note is skipped.
+  const notes: string[] = [];
+  const copied = new Set<string>();
+  for (const note of citation.notes ?? []) {
+    if ('note' in note) {
+      if (copied.has(note.note)) {
+        continue;
+      }
+      copied.add(note.note);
+      const shared = ctx.noteTexts.get(note.note);
+      if (shared !== undefined) {
+        notes.push(shared.text);
+      }
+      continue;
+    }
+    notes.push(note.payload);
+  }
   return JSON.stringify([
     citation.source,
     citation.page?.payload ?? '',
@@ -1949,7 +1967,11 @@ function importPlaceNotes(targetId: string, notes: NoteStructure[] | undefined, 
   if (notes === undefined || notes.length === 0) {
     return;
   }
-  const existing = new Set(ctx.repo.listNotesFor('place', targetId).map((note) => note.text));
+  let existing = ctx.placeNoteTexts.get(targetId);
+  if (existing === undefined) {
+    existing = new Set(ctx.repo.listNotesFor('place', targetId).map((note) => note.text));
+    ctx.placeNoteTexts.set(targetId, existing);
+  }
   for (const structure of notes) {
     const text = noteText(structure, ctx);
     if (text === undefined || existing.has(text)) {

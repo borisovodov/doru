@@ -56,12 +56,24 @@ describe('placeDraftValid', () => {
   it('rejects unparseable and out-of-range coordinates', () => {
     const draft = { ...emptyPlaceDraft(), place: 'Tula' };
     expect(placeDraftCoordinatesInvalid({ ...draft, latitude: 'abc' })).toBe(true);
-    expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '37,6' })).toBe(true);
+    expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '37,6x' })).toBe(true);
     expect(placeDraftCoordinatesInvalid({ ...draft, latitude: '91' })).toBe(true);
     expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '181' })).toBe(true);
     expect(placeDraftValid({ ...draft, latitude: '91', longitude: '37.6' })).toBe(false);
-    expect(placeDraftValid({ ...draft, latitude: '54,19', longitude: '37.6' })).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '54,19', longitude: '37.6' })).toBe(true);
     expect(placeDraftValid({ ...draft, latitude: '90', longitude: '-180' })).toBe(true);
+  });
+
+  it('accepts comma decimals', () => {
+    const draft = { ...emptyPlaceDraft(), place: 'Tula', latitude: '54,19', longitude: '37,6' };
+    expect(placeDraftCoordinatesInvalid(draft)).toBe(false);
+    expect(placeDraftValid(draft)).toBe(true);
+    expect(placeDraftToRecord(draft)).toEqual({
+      id: draft.id,
+      place: 'Tula',
+      latitude: 54.19,
+      longitude: 37.6,
+    });
   });
 });
 
@@ -112,7 +124,7 @@ describe('placeToDraft / placeDraftToRecord', () => {
   it('drops the pair when either coordinate is invalid or out of range', () => {
     const cases: Array<[string, string]> = [
       ['54.19', 'abc'],
-      ['54,19', '37.6173'],
+      ['54,19x', '37.6173'],
       ['91', '37.6173'],
       ['54.19', '181'],
     ];

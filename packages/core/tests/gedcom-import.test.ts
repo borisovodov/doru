@@ -1115,6 +1115,42 @@ describe('importGedcomDataset', () => {
     }
   });
 
+  it('dedupes repeated shared-note references in place citations and notes', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @N1@ SNOTE shared place note',
+        '0 @S1@ SOUR',
+        '1 TITL Parish register',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 PLAC Moscow',
+        '3 SOUR @S1@',
+        '3 NOTE @N1@',
+        '3 NOTE @N1@',
+        '1 DEAT',
+        '2 PLAC Moscow',
+        '3 SOUR @S1@',
+        '3 NOTE @N1@',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(gedcom), repo);
+
+      const places = repo.listPlaces();
+      expect(places).toHaveLength(1);
+      const place = places[0]!;
+      expect(repo.listCitationRecordsFor('place', place.id)).toHaveLength(1);
+      expect(repo.listNotesFor('place', place.id).map((note) => note.text)).toEqual(['shared place note']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('merges event place data into a shared _LOC card', () => {
     const fixture = makeRepo();
     try {
