@@ -69,7 +69,6 @@ function savedEditor(getPlaces: () => Promise<PlaceRecord[]>) {
     getMediaFor: async () => [],
     getAllMedia: async () => [],
     getContacts: async () => [],
-    getAliases: async () => [],
     getTasksFor: async () => [],
     getAllTasks: async () => [],
   });

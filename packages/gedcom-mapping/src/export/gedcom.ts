@@ -226,7 +226,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...withNoteList(repo, 'person', person.id),
     ...withMediaLinks(repo, 'person', person.id, xrefs),
     ...withGedcomTodoStructures(repo, 'person', person.id),
-    ...withAliases(repo, person.id, xrefs),
     ...withChildFamilies(repo, person.id, xrefs),
     ...withSpouseFamilies(repo, person.id, xrefs),
   };
@@ -670,17 +669,6 @@ function taskTimestampToDateStructure(value: number | undefined): DateStructure 
 // ---------------------------------------------------------------------------
 // Relations exported as records
 // ---------------------------------------------------------------------------
-
-function withAliases(
-  repo: TreeRepository,
-  personId: string,
-  xrefs: Xrefs,
-): { aliases?: Array<{ tag: 'ALIA'; individual: string }> } {
-  const aliases = repo
-    .listAliasesFor(personId)
-    .map((alias) => ({ tag: 'ALIA' as const, individual: xrefs.of(alias.aliasId) }));
-  return aliases.length > 0 ? { aliases } : {};
-}
 
 function withChildFamilies(
   repo: TreeRepository,

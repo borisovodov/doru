@@ -24,7 +24,6 @@ function renderTab(
     getPlaces: async () => [],
     getAddresses: async () => [],
     getNotes: async () => [],
-    getAliases: async () => [],
     getCitations: async () => [],
     getContacts: async () => [],
     getTasksFor: async () => [],

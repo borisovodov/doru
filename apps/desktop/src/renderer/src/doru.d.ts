@@ -46,9 +46,6 @@ declare global {
       updatePerson(projectPath: string, before: PersonRecord, after: PersonRecord): Promise<UndoRedoState>;
       deletePerson(projectPath: string, person: PersonRecord): Promise<UndoRedoState>;
       addRelative(projectPath: string, intent: RelativeIntent, person: PersonRecord): Promise<UndoRedoState>;
-      getAliases(projectPath: string, personId: string): Promise<Array<{ id: string; aliasId: string }>>;
-      addAlias(projectPath: string, personId: string, aliasId: string): Promise<UndoRedoState>;
-      deleteAlias(projectPath: string, id: string, personId: string, aliasId: string): Promise<UndoRedoState>;
       exportGedcom(projectPath: string, format?: 'ged' | 'gdz'): Promise<{ path: string } | null>;
       sendChat(projectPath: string, sessionId: string, text: string): Promise<ChatSendResult>;
       cancelChat(projectPath: string, sessionId: string): void;

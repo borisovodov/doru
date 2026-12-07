@@ -17,7 +17,7 @@ in its README; that guarantee does not extend to the tree database.
 
 ## At a glance
 
-- **29 tables**, **45 explicit indexes**, and no date-delete triggers.
+- **25 tables**, **36 explicit indexes**, and no date-delete triggers.
 - The core genealogy model is `person` → `person_name` / `fact`, with
   `family` joining people through `family_partner` and `family_child`.
 - Dates are normalized into one `date` value table; owner rows reference
@@ -103,9 +103,9 @@ does not synthesize `CHAN` or `CREA`.
 
 ---
 
-## Persons, names, and aliases
+## Persons and names
 
-A person row is intentionally thin: names, facts, and aliases are separate
+A person row is intentionally thin: names and facts are separate
 rows. A person may have several names; each name
 may have several ordered parts and any number of nested translation,
 phonetic, or romanized variants.
@@ -115,8 +115,6 @@ erDiagram
     person ||--o{ person_name : "has names"
     person_name ||--o{ name_part : "has parts"
     person_name |o--o{ person_name : "variant of"
-    person ||--o{ person_alias : "person_id"
-    person ||--o{ person_alias : "alias_id"
 
     person {
         TEXT id PK
@@ -156,18 +154,11 @@ erDiagram
         TEXT value "NOT NULL"
         INTEGER position "NOT NULL"
     }
-
-    person_alias {
-        TEXT id PK
-        TEXT person_id FK "UNIQUE with alias_id"
-        TEXT alias_id FK "UNIQUE with person_id"
-    }
 ```
 
 The flat name fields exposed by the model (`given`, `surname`, `prefix`, …)
 are projections of the first part of each kind; the stored source of truth is
-`name_part`. `person_alias` links two person rows and is not a merge: both
-people keep their own facts and attachments.
+`name_part`.
 
 ## Families
 
@@ -877,7 +868,7 @@ snapshot.
 Most child rows are removed with their parent:
 
 - `person` → names, name parts, family partner/child links, facts,
-  fact participants, aliases.
+  fact participants.
 - `family` → partner/child links, marriage statuses, witnesses, facts,
   event-family links.
 - `source` → citations (its text is a column).
@@ -903,7 +894,7 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 38 regular indexes:
+The schema has 36 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `name_part`, `family_partner`, `family_child`, `fact_*`,
@@ -924,7 +915,7 @@ edited inside a parent card or through an attachment section.
 
 | Tab prefix | Main tables |
 |---|---|
-| `person:` | `person`, `person_name`, `name_part`, `fact` + fact children, `person_alias`, attachments |
+| `person:` | `person`, `person_name`, `name_part`, `fact` + fact children, attachments |
 | `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `family_witness`, `fact` |
 | `source:` | `source`, `citation` |
 | `place:` | `place` |

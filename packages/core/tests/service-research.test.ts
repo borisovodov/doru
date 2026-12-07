@@ -25,23 +25,6 @@ const task = (overrides: Partial<TaskRecord> = {}): TaskRecord => ({
 });
 
 describe('TreeService research layer', () => {
-  it('links and unlinks an alias', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addAlias('P1', 'P2');
-      expect(fixture.repo.listAliasesFor('P1')).toEqual([{ id: expect.any(String), aliasId: 'P2' }]);
-
-      const [alias] = fixture.repo.listAliasesFor('P1');
-      service.deleteAlias(alias!.id, 'P1', 'P2');
-      expect(fixture.repo.listAliasesFor('P1')).toEqual([]);
-
-      service.undo();
-      expect(fixture.repo.listAliasesFor('P1')).toHaveLength(1);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('stores explicit open and medium defaults when a new task has neither', () => {
     const { fixture, service } = makeService();
     try {

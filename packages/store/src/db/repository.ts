@@ -31,7 +31,6 @@ import { NameRepo } from './nameRepo';
 import { NoteRepo } from './noteRepo';
 import { PersonRepo, type PersonQuery, type PersonRow } from './personRepo';
 import { PlaceRepo } from './placeRepo';
-import { RelationRepo } from './relationRepo';
 import { RepositoryRepo } from './repositoryRepo';
 import { ResearchRepo } from './researchRepo';
 import { SourceRepo } from './sourceRepo';
@@ -148,11 +147,6 @@ export interface TreeRepository {
   deleteContact(id: string): boolean;
   updateContact(contact: ContactRecord): void;
   listContactsFor(targetType: string, targetId: string): ContactRecord[];
-  insertAlias(id: string, personId: string, aliasId: string): void;
-  deleteAlias(id: string): boolean;
-  listAliasesFor(personId: string): Array<{ id: string; aliasId: string }>;
-  /** Exact direction of every alias link involving a person, for snapshots. */
-  listAliasRowsFor(personId: string): Array<{ id: string; personId: string; aliasId: string }>;
   insertTask(task: TaskRecord): void;
   updateTask(task: TaskRecord): void;
   getTask(id: string): TaskRecord | undefined;
@@ -197,7 +191,6 @@ export class SqliteTreeRepository implements TreeRepository {
   private readonly media: MediaRepo;
   private readonly attachments: AttachmentRepo;
   private readonly repositories: RepositoryRepo;
-  private readonly relations: RelationRepo;
   private readonly research: ResearchRepo;
   private readonly addresses: AddressRepo;
 
@@ -214,7 +207,6 @@ export class SqliteTreeRepository implements TreeRepository {
     this.media = new MediaRepo(db, dates, this.transactions);
     this.attachments = new AttachmentRepo(db);
     this.repositories = new RepositoryRepo(db);
-    this.relations = new RelationRepo(db);
     this.research = new ResearchRepo(db, this.transactions);
     this.addresses = new AddressRepo(db);
   }
@@ -316,7 +308,6 @@ export class SqliteTreeRepository implements TreeRepository {
       this.deleteAttachmentsFor('person', id);
       this.names.deleteNamesForPerson(id);
       this.facts.deleteFactsForPerson(id);
-      this.relations.deleteAliasesForPerson(id);
       for (const family of this.families.listFamiliesForPerson(id)) {
         this.updateFamily({
           ...family,
@@ -750,22 +741,6 @@ export class SqliteTreeRepository implements TreeRepository {
 
   listContactsFor(targetType: string, targetId: string): ContactRecord[] {
     return this.attachments.listContactsFor(targetType, targetId);
-  }
-
-  insertAlias(id: string, personId: string, aliasId: string): void {
-    this.relations.insertAlias(id, personId, aliasId);
-  }
-
-  deleteAlias(id: string): boolean {
-    return this.relations.deleteAlias(id);
-  }
-
-  listAliasesFor(personId: string): Array<{ id: string; aliasId: string }> {
-    return this.relations.listAliasesFor(personId);
-  }
-
-  listAliasRowsFor(personId: string): Array<{ id: string; personId: string; aliasId: string }> {
-    return this.relations.listAliasRowsFor(personId);
   }
 
   insertTask(task: TaskRecord): void {

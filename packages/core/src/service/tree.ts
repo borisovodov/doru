@@ -39,7 +39,6 @@ import {
 import { isAttachmentTargetAllowed, type AttachmentTargetKind } from '@doru/domain';
 import {
   addAddressOp,
-  addAliasOp,
   addContactOp,
   addFactOp,
   addFamilyOp,
@@ -61,7 +60,6 @@ import {
   attachMediaOp,
   composeOps,
   deleteAddressOp,
-  deleteAliasOp,
   deleteContactOp,
   updateContactOp,
   deleteFactOp,
@@ -428,14 +426,13 @@ export class TreeService {
           attachments: this.repo.listAttachmentsFor('fact', fact.id),
         });
       }
-      const aliases = this.repo.listAliasRowsFor(current.id);
       const ownFactIds = new Set(this.repo.listFactsForPerson(current.id).map((fact) => fact.id));
       const participants = this.repo
         .listParticipantsForPerson(current.id)
         .filter((entry) => !ownFactIds.has(entry.factId));
       const linkAttachments = links.flatMap(({ before, after }) => this.removedLinkAttachments(before, after));
       return composeOps([
-        deletePersonOp(current, links, attachments, nested, linkAttachments, aliases, participants),
+        deletePersonOp(current, links, attachments, nested, linkAttachments, participants),
         ...this.addressDeletionOps(current.facts.map((fact) => fact.addressId)),
       ]);
     });
@@ -1439,18 +1436,6 @@ export class TreeService {
       };
       return deleteAddressOp(current, attachments, consumers);
     });
-  }
-
-  addAlias(personId: string, aliasId: string): UndoRedoState {
-    return this.apply(addAliasOp(crypto.randomUUID(), personId, aliasId));
-  }
-
-  listAliasesFor(personId: string): Array<{ id: string; aliasId: string }> {
-    return this.repo.listAliasesFor(personId);
-  }
-
-  deleteAlias(id: string, personId: string, aliasId: string): UndoRedoState {
-    return this.apply(deleteAliasOp(id, personId, aliasId));
   }
 
   addTask(task: TaskRecord): UndoRedoState {

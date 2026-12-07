@@ -146,14 +146,6 @@ export function restoreCitation(ctx: MutationContext, citation: CitationRecord):
   return true;
 }
 
-export function restoreAlias(ctx: MutationContext, id: string, personId: string, aliasId: string): boolean {
-  if (ctx.repo.getPerson(personId) === undefined || ctx.repo.getPerson(aliasId) === undefined) {
-    return false;
-  }
-  ctx.repo.insertAlias(id, personId, aliasId);
-  return true;
-}
-
 export function restoreTask(ctx: MutationContext, task: TaskRecord): void {
   ctx.repo.insertTask({
     ...task,

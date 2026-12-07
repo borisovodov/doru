@@ -209,21 +209,6 @@ export function usePersonEditorApi(
         }
         await window.doru.updateContact(projectPath, before, after);
       },
-      getAliases: (personId) => (projectPath ? window.doru.getAliases(projectPath, personId) : Promise.resolve([])),
-      addAlias: async (personId, aliasId) => {
-        if (!projectPath) {
-          return;
-        }
-        await window.doru.addAlias(projectPath, personId, aliasId);
-        await refreshTree().catch(() => undefined);
-      },
-      deleteAlias: async (id, personId, aliasId) => {
-        if (!projectPath) {
-          return;
-        }
-        await window.doru.deleteAlias(projectPath, id, personId, aliasId);
-        await refreshTree().catch(() => undefined);
-      },
       getPlaces: () => (projectPath ? window.doru.getPlaces(projectPath) : Promise.resolve([])),
       addPlace: async (place) => {
         if (!projectPath) {

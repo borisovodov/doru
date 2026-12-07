@@ -2,7 +2,7 @@ import type { AttachmentsSnapshot, FactParticipant, FamilyRecord, PersonRecord }
 import { emptyAttachments } from '@doru/domain';
 import type { FamilyLinkAttachments } from './family';
 import type { NestedAttachments, Op } from './op';
-import { attachmentTargetExists, attachmentsMatch, restoreAlias, restorePerson, sameRecord } from './restore';
+import { attachmentTargetExists, attachmentsMatch, restorePerson, sameRecord } from './restore';
 
 export function updatePersonOp(
   before: PersonRecord,
@@ -53,7 +53,6 @@ export function deletePersonOp(
   attachments: AttachmentsSnapshot = emptyAttachments(),
   nestedAttachments: NestedAttachments[] = [],
   linkAttachments: FamilyLinkAttachments[] = [],
-  aliases: Array<{ id: string; personId: string; aliasId: string }> = [],
   participants: Array<{ factId: string; participant: FactParticipant }> = [],
 ): Op {
   let baselinePerson = person;
@@ -120,12 +119,6 @@ export function deletePersonOp(
           return false;
         }
       }
-      const capturedAliases = new Set(aliases.map((alias) => alias.id));
-      for (const alias of ctx.repo.listAliasRowsFor(person.id)) {
-        if (!capturedAliases.has(alias.id)) {
-          return false;
-        }
-      }
       const capturedParticipants = new Map(
         baselineParticipants.map((entry) => [`${entry.factId}\u0000${entry.participant.id}`, entry.participant]),
       );
@@ -150,9 +143,6 @@ export function deletePersonOp(
     },
     inverse(ctx) {
       restorePerson(ctx, person);
-      for (const alias of aliases) {
-        restoreAlias(ctx, alias.id, alias.personId, alias.aliasId);
-      }
       for (const entry of [...participants].sort(
         (left, right) => left.participant.position - right.participant.position,
       )) {
