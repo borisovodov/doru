@@ -343,10 +343,23 @@ test('asks which union when adding a child to a person with several unions', asy
   await page.waitForTimeout(500);
   const box = await ivan.boundingBox();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await addRelative(page, 'Child');
+  await page.getByRole('button', { name: 'Add relative', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Child', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
   const submenu = page.getByRole('menu', { name: 'Add child with', exact: true });
   await expect(submenu).toBeVisible();
-  await submenu.getByRole('menuitem', { name: 'Olga Ivanova', exact: true }).click();
+  await expect(submenu.getByRole('menuitem', { name: 'Maria Ivanova', exact: true })).toBeFocused();
+
+  // Panning the canvas moves the root menu and must reposition the portalled
+  // submenu rather than dismiss either surface.
+  await page.mouse.move(120, 600);
+  await page.mouse.wheel(0, 120);
+  await expect(submenu).toBeVisible();
+  await expect(submenu.getByRole('menuitem', { name: 'Maria Ivanova', exact: true })).toBeFocused();
+
+  await page.keyboard.press('ArrowDown');
+  await expect(submenu.getByRole('menuitem', { name: 'Olga Ivanova', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
   const draft = page.getByRole('form', { name: 'Add child', exact: true });
   await expect(draft).toBeVisible();
   await draft.getByRole('textbox', { name: 'Given name' }).fill('Third');

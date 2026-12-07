@@ -50,6 +50,11 @@ export interface MenuProps {
   onClose(): void;
   /** The trigger element; outside pointerdown on it is not a dismissal. */
   triggerId?: string | undefined;
+  /**
+   * Changes when the menu's anchor moves on screen, for example during canvas
+   * pan/zoom. A portalled submenu re-measures against the moved root surface.
+   */
+  repositionKey?: string | number | undefined;
   className?: string | undefined;
 }
 
@@ -76,7 +81,7 @@ function clampNumber(value: number, minimum: number, maximum: number): number {
  * the trigger, and selection or an outside click deliberately leaves focus
  * where it is so a draft editor's autoFocus can win.
  */
-export function Menu({ title, subtitle, entries, onClose, triggerId, className }: MenuProps) {
+export function Menu({ title, subtitle, entries, onClose, triggerId, repositionKey, className }: MenuProps) {
   const baseId = useId();
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const titleId = `${baseId}-title`;
@@ -129,6 +134,7 @@ export function Menu({ title, subtitle, entries, onClose, triggerId, className }
         autoFocus
         onClose={onClose}
         onRestoreTriggerFocus={restoreTriggerFocus}
+        repositionKey={repositionKey}
         rootSurfaceRef={surfaceRef}
       />
     </div>
@@ -145,8 +151,12 @@ interface MenuListProps {
   onClose(): void;
   /** Called by Escape or ArrowLeft inside a submenu. */
   onCloseSubmenu?: (() => void) | undefined;
-  /** Escape and Tab return focus to the menu trigger. */
+  /** Escape and submenu Tab return focus to the menu trigger. */
   onRestoreTriggerFocus?: (() => void) | undefined;
+  /** Submenus are portalled, so their Tab behavior must not rely on DOM order. */
+  isSubmenu?: boolean | undefined;
+  /** Re-measure a portalled submenu when its anchor moves on screen. */
+  repositionKey?: string | number | undefined;
   rootSurfaceRef: RefObject<HTMLDivElement | null>;
 }
 
@@ -159,6 +169,8 @@ function MenuList({
   onClose,
   onCloseSubmenu,
   onRestoreTriggerFocus,
+  isSubmenu = false,
+  repositionKey,
   rootSurfaceRef,
 }: MenuListProps) {
   const itemRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -263,11 +275,19 @@ function MenuList({
         break;
       }
       case 'Tab':
-        // Do not let the menu unmount under the focused item and drop focus
-        // to the document body.
-        event.preventDefault();
-        onRestoreTriggerFocus?.();
-        onClose();
+        if (isSubmenu) {
+          // The submenu is portalled to the end of <body>, so the browser's
+          // default Tab target is not the trigger. Close the whole menu and
+          // put focus back on the control that opened it.
+          event.preventDefault();
+          onRestoreTriggerFocus?.();
+          onClose();
+          return;
+        }
+        // Let the browser move focus to the next/previous control first;
+        // closing synchronously would remove the focused item before the
+        // default Tab action runs.
+        queueMicrotask(onClose);
         break;
       default:
         break;
@@ -343,6 +363,7 @@ function MenuList({
                 entries={entry.submenu}
                 anchorRef={submenuAnchorRef}
                 rootSurfaceRef={rootSurfaceRef}
+                repositionKey={repositionKey}
                 onClose={onClose}
                 onCloseSubmenu={closeSubmenu}
                 onRestoreTriggerFocus={onRestoreTriggerFocus}
@@ -361,6 +382,7 @@ interface SubmenuProps {
   entries: readonly MenuEntry[];
   anchorRef: RefObject<HTMLButtonElement | null>;
   rootSurfaceRef: RefObject<HTMLDivElement | null>;
+  repositionKey?: string | number | undefined;
   onClose(): void;
   onCloseSubmenu(): void;
   onRestoreTriggerFocus?: (() => void) | undefined;
@@ -381,6 +403,7 @@ function Submenu({
   entries,
   anchorRef,
   rootSurfaceRef,
+  repositionKey,
   onClose,
   onCloseSubmenu,
   onRestoreTriggerFocus,
@@ -453,7 +476,7 @@ function Submenu({
       view?.removeEventListener('resize', update);
       document.removeEventListener('scroll', update, true);
     };
-  }, [anchorRef, rootSurfaceRef]);
+  }, [anchorRef, repositionKey, rootSurfaceRef]);
 
   return createPortal(
     <div
@@ -479,10 +502,13 @@ function Submenu({
         entries={entries}
         labelledBy={titleId}
         baseId={baseId}
-        autoFocus
+        // Focus only after the layout effect removes visibility:hidden; a
+        // focus() call on a hidden element is ignored by the browser.
+        autoFocus={geometry !== null}
         onClose={onClose}
         onCloseSubmenu={onCloseSubmenu}
         onRestoreTriggerFocus={onRestoreTriggerFocus}
+        isSubmenu
         rootSurfaceRef={rootSurfaceRef}
       />
     </div>,

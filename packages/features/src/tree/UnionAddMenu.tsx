@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Baby, Heart } from 'lucide-react';
 import type { FamilyRecord, FamilyTarget, RelativeRelation } from '@doru/domain';
 import { useCanvasViewport } from '@doru/canvas';
@@ -21,16 +21,9 @@ export interface UnionAddMenuProps {
  */
 export function UnionAddMenu({ family, subtitle, onSelect, onClose, triggerId }: UnionAddMenuProps) {
   const viewport = useCanvasViewport();
-  const initialViewport = useRef({ x: viewport.x, y: viewport.y, zoom: viewport.zoom });
-
-  useEffect(() => {
-    const start = initialViewport.current;
-    if (viewport.x !== start.x || viewport.y !== start.y || viewport.zoom !== start.zoom) {
-      // The submenu is portalled and fixed; panning or zooming would detach it
-      // from the union line that opened it, so dismiss the menu instead.
-      onClose();
-    }
-  }, [onClose, viewport.x, viewport.y, viewport.zoom]);
+  // Keep the root menu mounted while canvas pan/zoom moves it; the portalled
+  // submenu re-measures through this key.
+  const repositionKey = `${viewport.x}:${viewport.y}:${viewport.zoom}`;
 
   const entries = useMemo(() => {
     const target: FamilyTarget = { kind: 'family', familyId: family.id };
@@ -53,6 +46,7 @@ export function UnionAddMenu({ family, subtitle, onSelect, onClose, triggerId }:
       subtitle={subtitle}
       entries={entries}
       triggerId={triggerId}
+      repositionKey={repositionKey}
       onClose={onClose}
     />
   );

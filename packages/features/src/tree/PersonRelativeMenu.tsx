@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Baby, Heart, Plus, UserRound, Users } from 'lucide-react';
 import type { FamilyRecord, FamilyTarget, PersonRecord, RelativeRelation } from '@doru/domain';
 import { useCanvasViewport } from '@doru/canvas';
@@ -66,16 +66,10 @@ export function PersonRelativeMenu({
   triggerId,
 }: PersonRelativeMenuProps) {
   const viewport = useCanvasViewport();
-  const initialViewport = useRef({ x: viewport.x, y: viewport.y, zoom: viewport.zoom });
-
-  useEffect(() => {
-    const start = initialViewport.current;
-    if (viewport.x !== start.x || viewport.y !== start.y || viewport.zoom !== start.zoom) {
-      // The submenu is portalled and fixed; panning or zooming would detach it
-      // from the row that opened it, so dismiss the menu instead.
-      onClose();
-    }
-  }, [onClose, viewport.x, viewport.y, viewport.zoom]);
+  // The submenu is portalled and fixed; re-measure it when canvas pan/zoom
+  // moves the menu surface. The root menu itself stays mounted and follows
+  // the canvas overlay.
+  const repositionKey = `${viewport.x}:${viewport.y}:${viewport.zoom}`;
 
   const entries = useMemo(() => {
     return RELATIONS.map(({ relation, icon: Icon, labelKey, hintKey }): MenuEntry => {
@@ -146,6 +140,7 @@ export function PersonRelativeMenu({
       subtitle={displayName(person)}
       entries={entries}
       triggerId={triggerId}
+      repositionKey={repositionKey}
       onClose={onClose}
     />
   );

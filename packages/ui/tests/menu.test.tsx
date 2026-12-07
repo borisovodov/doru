@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Menu, type MenuEntry } from '../src/patterns/menu/Menu';
 import { MenuButton } from '../src/patterns/menu/MenuButton';
@@ -45,10 +45,11 @@ function renderOpenMenu() {
 
   renderUi(
     <>
+      {/* The app renders the menu before the toolbar trigger in the overlay stack. */}
+      <Menu title="Add relative" subtitle="Pat Anchor" entries={entries} triggerId="menu-trigger" onClose={onClose} />
       <button id="menu-trigger" type="button">
         Open
       </button>
-      <Menu title="Add relative" subtitle="Pat Anchor" entries={entries} triggerId="menu-trigger" onClose={onClose} />
     </>,
   );
 
@@ -145,12 +146,14 @@ describe('Menu', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('closes on Tab and returns focus to the trigger', () => {
+  it('closes on Tab after the browser moves focus to the next control', async () => {
+    const user = userEvent.setup();
     const { onClose } = renderOpenMenu();
     const child = screen.getByRole('menuitem', { name: 'Child' });
-    fireEvent.keyDown(child, { key: 'Tab' });
+    expect(child).toHaveFocus();
 
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await user.tab();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
   });
 

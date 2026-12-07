@@ -87,6 +87,14 @@
   flex-direction: column-reverse;
 }
 
+/* CanvasOverlay clamps the whole stack horizontally. Counter-shift the
+   toolbar so it stays over the card while only the menu moves away from the
+   canvas edge; the arrow still points at the card centre. */
+.canvas-overlay-stack > .card-toolbar,
+.canvas-overlay-stack > .union-toolbar {
+  transform: translateX(calc(-1 * var(--canvas-overlay-shift, 0px)));
+}
+
 .canvas-menu-anchor {
   position: relative;
   display: flex;
