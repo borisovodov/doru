@@ -37,7 +37,7 @@ import type {
   TodoRecord as GedcomTodoRecord,
   TodoStructure,
 } from '@doru/gedcom';
-import type { TreeRepository } from '../db/repository';
+import type { TreeRepository } from '@doru/store';
 import {
   isImagePath,
   mediaTitleFromPath,

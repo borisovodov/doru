@@ -26,8 +26,6 @@ import type {
   TreeStats,
   UndoRedoState,
 } from '@doru/domain';
-import type { PersonQuery, TreeRepository } from '../db/repository';
-import { partsFromFlat } from '../db/nameRepo';
 import {
   collectNameIds,
   collectNamePartIds,
@@ -90,11 +88,16 @@ import {
   updateRepositoryOp,
   updateSourceOp,
   updateTaskOp,
+  partsFromFlat,
+  sameRecord,
   type FactOwnerStamp,
   type FamilyLinkAttachments,
-} from '../ops';
-import { OpQueue, type NestedAttachments, type Op } from '../ops/op';
-import { sameRecord } from '../ops/restore';
+  type NestedAttachments,
+  type Op,
+  type OpQueue,
+  type PersonQuery,
+  type TreeRepository,
+} from '@doru/store';
 
 /** A family link would make a person their own ancestor. */
 export class ParentCycleError extends Error {

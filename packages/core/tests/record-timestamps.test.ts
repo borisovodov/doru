@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OpQueue } from '../src/ops/op';
+import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import type {
   AddressRecord,

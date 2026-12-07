@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OpQueue } from '../src/ops/op';
+import { OpQueue } from '@doru/store';
 import { FamilyPartnerLimitError, TreeService } from '../src/service/tree';
 import type { PersonRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';

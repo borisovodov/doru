@@ -3,7 +3,7 @@ import { parse, serializeGedcom70, type IndividualRecord } from '@doru/gedcom';
 import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
 import { placeName } from '@doru/domain';
-import { OpQueue } from '../src/ops/op';
+import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
 

@@ -34,7 +34,7 @@ import type {
   SpouseFamilyLink,
   PedigreeEnum,
 } from '@doru/gedcom';
-import type { TreeRepository } from '../db/repository';
+import type { TreeRepository } from '@doru/store';
 import { normalizeTaskPriority, normalizeTaskStatus, placeFieldLabels, placeLines } from '@doru/domain';
 import type {
   DateComponent,

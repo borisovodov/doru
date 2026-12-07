@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MutationContext, Op } from '@doru/core';
+import type { MutationContext, Op } from '@doru/store';
 import { isSelfWriteEcho, markSelfWrite, StampedOpQueue } from '../src/main/tree-watcher';
 
 const context = {} as MutationContext;

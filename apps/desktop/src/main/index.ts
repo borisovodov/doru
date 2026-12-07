@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { DoruMcpServer, TreeMcpBackend } from '@doru/ai';
-import { RecentProjects } from '@doru/core';
+import { RecentProjects } from '@doru/store';
 import {
   flushWindowBeforeClose,
   forgetFlushedBeforeClose,

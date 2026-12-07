@@ -137,7 +137,8 @@ decisions about what we deliberately do **not** build, see
   (GEDCOM 5.5.1, GEDCOM 7.0, GEDZIP; the GEDCOM 5.5.5 vocabulary parses
   on 5.x import), kept free of runtime dependencies and of Electron. The
   desktop import/export layer maps the GEDCOM dataset to and from the tree
-  database in `@doru/core`; the format package itself stays storage-free.
+  database through `@doru/store`; the format package itself stays
+  storage-free.
   The mapping is intentionally lossy: fields the tree model does not
   represent are dropped. The format package, not the tree database, owns
   wire-level fidelity.
@@ -429,14 +430,16 @@ decisions about what we deliberately do **not** build, see
 ## Processes
 
 - SQLite is touched only by the Electron main process; the renderer and
-  agents go through IPC/MCP tools. `core` and `platform` must stay free of
-  Electron imports — that is the guarantee that keeps a future mobile client
-  (and a plugin host) possible.
+  agents go through IPC/MCP tools. `store`, `core` and `platform` must stay
+  free of Electron imports — that is the guarantee that keeps a future mobile
+  client (and a plugin host) possible.
 - The pure tree model lives in `@doru/domain`: record shapes, date and media
   helpers, the polymorphic attachment target policy, parent-cycle validation
   and the service DTOs (`TreeStats`, `UndoRedoState`, `PersonCounts`). Project
   identity and file-layout DTOs (`ProjectBinding`, `ProjectSummary`,
   `RecentProject`, `TREE_FILE_EXTENSION`, `MEDIA_DIR_NAME`) live in the
   dependency-free `@doru/project`. Both packages are renderer-safe; neither
-  imports Node, Electron, React or another `@doru/*` package. `@doru/core`
-  consumes them but re-exports neither.
+  imports Node, Electron, React or another `@doru/*` package. The Node-only
+  `@doru/store` owns the SQLite tree file, its repositories and the mutation
+  ops, and consumes those shapes; the thin `@doru/core` service facade builds
+  on the store. Neither re-exports the pure packages.

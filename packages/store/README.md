@@ -1,0 +1,49 @@
+# `@doru/store`
+
+The Node-only persistence layer of Dóru: the SQLite-backed `.doru` tree
+store, its repositories, the mutation ops and the project-file classes.
+
+The package owns everything that touches a project database. It runs in the
+Electron main process (and in tests); the renderer never imports it and talks
+to the tree through IPC instead.
+
+## Input
+
+- a `.doru` file path and a `TreeStoreFactory` for `ProjectOpener`;
+- domain records from `@doru/domain` for every repository and op;
+- project DTOs and file-layout constants from `@doru/project`;
+- an `IFileSystem` implementation for project and recent-file bookkeeping.
+
+## Output
+
+- `TreeStore` — opens the SQLite database, brands it with the Dóru
+  application id, checks the schema version and creates the schema;
+- `SqliteTreeRepository` and `TreeRepository` — the hydrated record read and
+  write surface over the normalized tables;
+- `OpQueue`, `Op` and every mutation op — the command pattern with inverses
+  behind undo/redo;
+- `ProjectOpener` and `RecentProjects` — opening project files and keeping
+  `recent.json`;
+- `IFileSystem` and the schema constants (`SCHEMA_VERSION`, `SCHEMA_SQL`,
+  `DORU_APPLICATION_ID`).
+
+## Boundaries
+
+- Node-only: uses `node:sqlite`, `node:path` and the global Web Crypto
+  `randomUUID`;
+- imports only `@doru/domain` and `@doru/project`;
+- no Electron, React or DOM APIs;
+- no service facade, GEDCOM mapping, layout or view-graph code.
+
+`@doru/core` is the service facade above this package: it composes the
+repository and ops into `TreeService` and holds the not-yet-extracted
+GEDCOM mapping and layout pieces.
+
+## Non-goals
+
+- product rules and validation of a user edit — those live in the service
+  and the domain;
+- GEDCOM parsing and mapping;
+- renderer state, view models and layout;
+- recent-project bookmarks themselves (the platform supplies the bookmark
+  data; this package stores it).

@@ -29,6 +29,7 @@
     "@doru/gedcom": "*",
     "@doru/platform": "*",
     "@doru/project": "*",
+    "@doru/store": "*",
     "@doru/ui": "*",
     "@doru/workbench": "*",
     "electron-log": "5.4.4",

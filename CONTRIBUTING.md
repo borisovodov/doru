@@ -47,8 +47,10 @@ npm run e2e         # Playwright smoke test against the built app
 - `packages/domain` — pure genealogy model: records, helpers, attachment target
   policy and parent-cycle validation
 - `packages/project` — pure project identity, file-layout DTOs and constants
-- `packages/core` — service facade, ops, SQLite tree store, GEDCOM mapping,
-  project self-healing (no UI dependencies)
+- `packages/store` — SQLite tree store, repositories, ops and project-file
+  classes (Node-only)
+- `packages/core` — service facade, GEDCOM mapping, layout and pedigree
+  (no UI dependencies)
 - `packages/workbench` — the desktop workbench UI shell (activity bar,
   sidebars, editor area, tabs)
 - `packages/features` — domain UI

@@ -4,7 +4,7 @@
 // and the final tree state. Prompts mix English and Russian on purpose: the
 // shipped model must handle both.
 import type { FamilyRecord, PersonRecord } from '@doru/domain';
-import { OpQueue, addFamilyOp, addPersonOp, type SqliteTreeRepository, type TreeRepository } from '@doru/core';
+import { OpQueue, addFamilyOp, addPersonOp, type SqliteTreeRepository, type TreeRepository } from '@doru/store';
 
 /** A tool call that must appear, in order, as a subsequence of the run. */
 export interface ExpectedCall {

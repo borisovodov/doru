@@ -38,7 +38,7 @@ lives in GitHub issues.
   every rename or container resize. A rename or date edit recomputes the
   layout but keeps the same shape key, so the user's zoom and pan survive.
 - **Every mutation is one compound op.** Adding a relative is one op in
-  `packages/core/src/ops/person.ts`; one Cmd+Z removes the person and the
+  `packages/store/src/ops/person.ts`; one Cmd+Z removes the person and the
   family link. The optional `FamilyTarget` selects the union or parent family;
   ambiguous actions show a small family picker.
 - **Bulk reads.** `tree:all` (all persons + families) and

@@ -1,7 +1,8 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { OpQueue, SqliteTreeRepository, TreeService, TreeStore } from '@doru/core';
+import { TreeService } from '@doru/core';
+import { OpQueue, SqliteTreeRepository, TreeStore } from '@doru/store';
 
 export interface AiFixture {
   repo: SqliteTreeRepository;

@@ -1,4 +1,4 @@
-import type { TreeRepository } from './db/repository';
+import type { TreeRepository } from '@doru/store';
 
 export interface PedigreeNode {
   id: string;

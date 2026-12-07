@@ -5,7 +5,7 @@ file lives and what the renderer receives over IPC when a project is opened.
 
 This package is deliberately not a storage package. It carries only value
 shapes and file-layout constants; opening, saving, recent-project bookkeeping
-and SQLite stay in `@doru/core`.
+and SQLite stay in `@doru/store`.
 
 ## Input
 
@@ -31,7 +31,7 @@ and SQLite stay in `@doru/core`.
 - no genealogy records — those live in `@doru/domain`.
 
 `ProjectOpener`, `RecentProjects`, `IFileSystem`, `ProjectLogger` and
-`OpenedProject` remain in `@doru/core`; they use these shapes but add
+`OpenedProject` live in `@doru/store`; they use these shapes but add
 behavior.
 
 ## Non-goals

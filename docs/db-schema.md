@@ -3,7 +3,7 @@
 A Dóru project is a single `.doru` file: a SQLite database branded with
 `application_id = 0x444F5255` ("DORU") and versioned with `user_version`.
 This document is the field-level reference for the schema. The source of
-truth is [`packages/core/src/db/schema.ts`](../packages/core/src/db/schema.ts);
+truth is [`packages/store/src/db/schema.ts`](../packages/store/src/db/schema.ts);
 the domain shapes that the repositories map onto the rows live in
 [`packages/domain/src/types.ts`](../packages/domain/src/types.ts).
 
@@ -961,7 +961,7 @@ older builds cannot read files written by newer ones.
 
 When adding a table or column, keep the following checklist:
 
-1. Bump `SCHEMA_VERSION` in `packages/core/src/db/schema.ts`.
+1. Bump `SCHEMA_VERSION` in `packages/store/src/db/schema.ts`.
 2. Give the row a UUID primary key unless its identity is inherently a
    composite pair.
 3. Add `position` when the rows are user-ordered.
