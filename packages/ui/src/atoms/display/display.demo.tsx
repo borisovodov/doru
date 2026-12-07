@@ -28,10 +28,17 @@ export const Avatars: DemoCase = {
 
 export const Chips: DemoCase = {
   render: () => (
-    <div style={{ display: 'flex', gap: 8 }}>
-      <Chip>BIRT</Chip>
-      <Chip variant="neutral">1923</Chip>
-      <Chip variant="raised">Marriage</Chip>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <Chip>BIRT</Chip>
+        <Chip variant="neutral">1923</Chip>
+        <Chip variant="raised">Marriage</Chip>
+      </div>
+      <div style={{ maxWidth: 180 }}>
+        <Chip variant="raised" wrap>
+          Marriage — Nikolskoye, Kostroma Governorate, Russian Empire
+        </Chip>
+      </div>
     </div>
   ),
 };

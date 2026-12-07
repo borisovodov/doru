@@ -11,13 +11,6 @@
   max-width: 100%;
 }
 
-.family-chip-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .family-actions,
 .family-add {
   display: flex;

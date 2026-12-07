@@ -174,10 +174,8 @@ function FamilyCard({
         {family.partners
           .filter((id) => id !== personId)
           .map((partnerId) => (
-            <Chip key={partnerId} variant="raised" className="family-chip">
-              <span className="family-chip-label">
-                {displayName(persons.find((person) => person.id === partnerId))}
-              </span>
+            <Chip key={partnerId} variant="raised" wrap className="family-chip">
+              {displayName(persons.find((person) => person.id === partnerId))}
               <IconButton
                 size="sm"
                 label={nls.t('features.tree.family.removeMember')}
@@ -187,8 +185,8 @@ function FamilyCard({
             </Chip>
           ))}
         {family.children.map((childId) => (
-          <Chip key={childId} variant="accent" className="family-chip">
-            <span className="family-chip-label">{displayName(persons.find((person) => person.id === childId))}</span>
+          <Chip key={childId} variant="accent" wrap className="family-chip">
+            {displayName(persons.find((person) => person.id === childId))}
             <IconButton
               size="sm"
               label={nls.t('features.tree.family.removeMember')}
@@ -215,11 +213,9 @@ function FamilyCard({
       <div className="family-events">
         <span className="family-events-label">{nls.t('features.tree.families.marriage')}</span>
         {familyFacts.map((fact) => (
-          <Chip key={fact.id} variant="raised" className="family-chip">
-            <span className="family-chip-label">
-              {fact.date ? formatDate(fact.date) : ''}
-              {placeLabel(fact.placeId)}
-            </span>
+          <Chip key={fact.id} variant="raised" wrap className="family-chip">
+            {fact.date ? formatDate(fact.date) : ''}
+            {placeLabel(fact.placeId)}
             <IconButton
               size="sm"
               label={nls.t('features.tree.events.remove')}

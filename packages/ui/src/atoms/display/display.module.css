@@ -66,11 +66,17 @@
   display: inline-flex;
   align-items: center;
   gap: var(--doru-space-2);
+  box-sizing: border-box;
   padding: 0 var(--doru-space-3);
   border-radius: 999px;
   font-size: var(--doru-font-size-xs);
   line-height: 18px;
   white-space: nowrap;
+}
+
+.chip-wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .chip-accent {
