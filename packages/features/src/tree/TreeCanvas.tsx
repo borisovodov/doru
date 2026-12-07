@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildFamilyView, suggestFocusPerson } from '@doru/core/layout';
-import { DEFAULT_TREE_LAYOUT_OPTIONS, layoutFamilyTree, type TreeLayoutResult } from '@doru/tree-layout';
+import {
+  DEFAULT_TREE_LAYOUT_OPTIONS,
+  layoutFamilyTree,
+  type TreeLayoutPoint,
+  type TreeLayoutResult,
+} from '@doru/tree-layout';
 import type { FamilyTarget, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/core';
 import { familyLabel, PersonCardEditor, PersonCardView, type CardAction, type PersonCounts } from '@doru/ui/domain';
 import { Minus, Plus, Scan } from 'lucide-react';
@@ -21,7 +26,7 @@ import { CardToolbar } from './CardToolbar';
 import { FamilyTargetPicker } from './FamilyTargetPicker';
 import { PersonCard } from './PersonCard';
 import { TreeEdges } from './TreeEdges';
-import { CARD_HEIGHT, CARD_WIDTH, ROW_HEIGHT } from './sizes';
+import { CARD_HEIGHT, CARD_WIDTH, ROW_GAP } from './sizes';
 import { buildTreeView } from './view';
 import treeCanvasStyles from './TreeCanvas.module.css';
 import type { TreeCanvasProps } from './types';
@@ -134,7 +139,7 @@ function TreeCanvasInner({
     return layoutFamilyTree(familyView.persons, familyView.unions, familyView.focusKey, {
       cardWidth: CARD_WIDTH,
       cardHeight: CARD_HEIGHT,
-      rowGap: ROW_HEIGHT - CARD_HEIGHT,
+      rowGap: ROW_GAP,
     });
   }, [effectiveFocus, persons, families]);
 
@@ -475,8 +480,9 @@ function TreeCanvasInner({
     : null;
 
   const selectedUnion = layout?.unions.find((union) => union.key === effectiveUnionKey);
-  const selectedUnionRect = selectedUnion
-    ? { x: selectedUnion.anchor.x - 1, y: selectedUnion.anchor.y - 1, width: 2, height: 2 }
+  const selectedUnionAnchor = selectedUnion?.labelPoint ?? selectedUnion?.anchor;
+  const selectedUnionRect = selectedUnionAnchor
+    ? { x: selectedUnionAnchor.x - 1, y: selectedUnionAnchor.y - 1, width: 2, height: 2 }
     : null;
 
   const unionLabels = useMemo(() => {
@@ -505,8 +511,44 @@ function TreeCanvasInner({
   const draftItems = useMemo(() => {
     const cards = view?.cards ?? [];
     const sideStep = CARD_WIDTH + DEFAULT_TREE_LAYOUT_OPTIONS.sideGap;
+    const rowGap = layout ? layout.rowHeight - CARD_HEIGHT : ROW_GAP;
     const placed: Array<{ x: number; y: number }> = [];
     const pendingSpouses = new Map<string, number>();
+    const coversConnector = (centerX: number, centerY: number): boolean => {
+      const left = centerX - CARD_WIDTH / 2;
+      const right = centerX + CARD_WIDTH / 2;
+      const top = centerY - CARD_HEIGHT / 2;
+      const bottom = centerY + CARD_HEIGHT / 2;
+      for (const union of view?.unions ?? []) {
+        const bus = union.childBus;
+        if (!bus) {
+          continue;
+        }
+        const verticals: Array<[TreeLayoutPoint, TreeLayoutPoint]> = [
+          [bus.from, { x: bus.from.x, y: bus.busY }],
+          ...bus.drops.map(
+            (drop) =>
+              [
+                { x: drop.x, y: bus.busY },
+                { x: drop.x, y: drop.y },
+              ] as [TreeLayoutPoint, TreeLayoutPoint],
+          ),
+        ];
+        for (const [from, to] of verticals) {
+          if (from.x !== to.x || from.x <= left || from.x >= right) {
+            continue;
+          }
+          if (Math.min(from.y, to.y) < bottom && Math.max(from.y, to.y) > top) {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+    const collides = (centerX: number, centerY: number): boolean =>
+      cards.some((entry) => cardsOverlap(centerX, centerY, entry.card.x, entry.card.y)) ||
+      placed.some((entry) => cardsOverlap(centerX, centerY, entry.x, entry.y)) ||
+      coversConnector(centerX, centerY);
     return visibleDrafts.map((draft, index) => {
       const anchor = cards.find((entry) => entry.card.key === draft.anchorKey)?.card;
       const cascade = index * 16;
@@ -518,12 +560,33 @@ function TreeCanvasInner({
       } else {
         const left = anchor.x - CARD_WIDTH / 2;
         const top = anchor.y - CARD_HEIGHT / 2;
-        if (draft.relation === 'child') {
-          x = left;
-          y = top + CARD_HEIGHT + 24 + cascade;
-        } else if (draft.relation === 'parent') {
-          x = left;
-          y = top - CARD_HEIGHT - 24 + cascade;
+        if (draft.relation === 'child' || draft.relation === 'parent') {
+          // The draft card is the same height as a normal card. Centre it in
+          // the row gap instead of pushing it into the neighbouring row.
+          const gapOffset = Math.max(0, (rowGap - CARD_HEIGHT) / 2);
+          const verticalDirection = draft.relation === 'child' ? 1 : -1;
+          const centerY = anchor.y + verticalDirection * (CARD_HEIGHT + gapOffset);
+          const candidates = [anchor.x];
+          for (let step = 1; step <= 16; step += 1) {
+            const distance = Math.ceil(step / 2) * sideStep;
+            candidates.push(anchor.x + (step % 2 === 1 ? distance : -distance));
+          }
+          const leftBoundary = Math.min(
+            layout?.minX ?? anchor.x - CARD_WIDTH,
+            ...placed.map((entry) => entry.x - CARD_WIDTH / 2),
+          );
+          const rightBoundary = Math.max(
+            layout ? layout.minX + layout.width : anchor.x + CARD_WIDTH,
+            ...placed.map((entry) => entry.x + CARD_WIDTH / 2),
+          );
+          const fallbackLeft = leftBoundary - CARD_WIDTH / 2 - sideStep;
+          const fallbackRight = rightBoundary + CARD_WIDTH / 2 + sideStep;
+          const fallback =
+            Math.abs(anchor.x - fallbackLeft) <= Math.abs(anchor.x - fallbackRight) ? fallbackLeft : fallbackRight;
+          const centerX = candidates.find((candidate) => !collides(candidate, centerY)) ?? fallback;
+          x = centerX - CARD_WIDTH / 2;
+          y = centerY - CARD_HEIGHT / 2;
+          placed.push({ x: centerX, y: centerY });
         } else if (draft.relation === 'spouse' || draft.relation === 'sibling') {
           // Spouses alternate right/left around the anchor (first right,
           // second left); siblings always go left. Keep moving outwards until
@@ -545,10 +608,7 @@ function TreeCanvasInner({
           }
           const centerY = anchor.y + cascade;
           let centerX = anchor.x + direction * sideStep;
-          while (
-            cards.some((entry) => cardsOverlap(centerX, centerY, entry.card.x, entry.card.y)) ||
-            placed.some((entry) => cardsOverlap(centerX, centerY, entry.x, entry.y))
-          ) {
+          while (collides(centerX, centerY)) {
             centerX += direction * sideStep;
           }
           x = centerX - CARD_WIDTH / 2;
@@ -561,7 +621,7 @@ function TreeCanvasInner({
       }
       return { draft, x, y };
     });
-  }, [visibleDrafts, view]);
+  }, [visibleDrafts, view, layout]);
 
   return (
     <div className="tree-view">
@@ -591,9 +651,9 @@ function TreeCanvasInner({
                 className={generation % 2 === 0 ? 'generation-band even' : 'generation-band odd'}
                 style={{
                   left: layout.minX - 240,
-                  top: y - ROW_HEIGHT / 2,
+                  top: y - layout.rowHeight / 2,
                   width: layout.width + 480,
-                  height: ROW_HEIGHT,
+                  height: layout.rowHeight,
                 }}
               />
             ))}

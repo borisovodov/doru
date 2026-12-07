@@ -67,10 +67,10 @@ export interface ResolvedTreeLayoutOptions {
 export const DEFAULT_TREE_LAYOUT_OPTIONS: ResolvedTreeLayoutOptions = {
   cardWidth: 180,
   cardHeight: 64,
-  rowGap: 48,
-  coupleGap: 16,
-  columnGap: 24,
-  sideGap: 16,
+  rowGap: 64,
+  coupleGap: 24,
+  columnGap: 32,
+  sideGap: 24,
 };
 
 export interface TreeLayoutPoint {
@@ -93,8 +93,14 @@ export interface PlacedUnion {
   childKeys: readonly string[];
   /** Union point between the partners (or a virtual point for a parentless family). */
   anchor: TreeLayoutPoint;
-  /** Horizontal partner line between two partner cards. */
-  partnerLine?: { from: TreeLayoutPoint; to: TreeLayoutPoint } | undefined;
+  /**
+   * Orthogonal partner route between two partner cards. Two points are a
+   * straight line between adjacent partners; four points are a detour around
+   * intervening cards.
+   */
+  partnerPath?: TreeLayoutPoint[] | undefined;
+  /** Point on the partner route where the selected-union overlay should sit. */
+  labelPoint?: TreeLayoutPoint | undefined;
   /** Parent-child bus down to the child cards. */
   childBus?:
     | {
@@ -118,6 +124,8 @@ export interface TreeLayoutResult {
   cards: PlacedCard[];
   unions: PlacedUnion[];
   bands: TreeLayoutBand[];
+  /** Card-center distance between generations used by this layout. */
+  rowHeight: number;
   width: number;
   height: number;
   minX: number;
@@ -147,6 +155,11 @@ interface LayoutContext {
   measuring: Set<string>;
 }
 
+interface BuiltLayout {
+  layout: TreeLayoutResult;
+  capacityOk: boolean;
+}
+
 export function layoutFamilyTree(
   nodes: readonly TreeLayoutNode[],
   unions: readonly TreeLayoutUnion[],
@@ -161,6 +174,30 @@ export function layoutFamilyTree(
     columnGap: options.columnGap ?? DEFAULT_TREE_LAYOUT_OPTIONS.columnGap,
     sideGap: options.sideGap ?? DEFAULT_TREE_LAYOUT_OPTIONS.sideGap,
   };
+
+  // The probe pass finds the horizontal edge demand from the card positions.
+  // Card x positions do not depend on the vertical gap, so the required gap
+  // can be computed once and used for the final pass.
+  const probe = buildFamilyTreeLayout(nodes, unions, focusKey, merged);
+  const demand = maxEdgeLaneDemand(probe.layout.unions, merged);
+  let rowGap = Math.max(merged.rowGap, 24 * demand + 12);
+  if (rowGap === merged.rowGap && probe.capacityOk) {
+    return probe.layout;
+  }
+  let built = buildFamilyTreeLayout(nodes, unions, focusKey, { ...merged, rowGap });
+  for (let attempt = 0; attempt < 2 && !built.capacityOk; attempt += 1) {
+    rowGap += 12;
+    built = buildFamilyTreeLayout(nodes, unions, focusKey, { ...merged, rowGap });
+  }
+  return built.layout;
+}
+
+function buildFamilyTreeLayout(
+  nodes: readonly TreeLayoutNode[],
+  unions: readonly TreeLayoutUnion[],
+  focusKey: string,
+  merged: ResolvedTreeLayoutOptions,
+): BuiltLayout {
   const nodeMap = new Map(nodes.map((node) => [node.key, node]));
   const unionMap = new Map(unions.map((union) => [union.key, union]));
   const focus = nodeMap.get(focusKey);
@@ -199,7 +236,8 @@ export function layoutFamilyTree(
     .map((union) => placeUnionGeometry(context, union))
     .filter((union): union is PlacedUnion => union !== undefined)
     .sort((a, b) => a.key.localeCompare(b.key));
-  staggerOverlappingChildBuses(placedUnions, merged);
+  routePartnerPaths(context, placedUnions);
+  const capacityOk = assignEdgeLanes(context, placedUnions);
 
   const bandMap = new Map<number, number>();
   for (const card of cards) {
@@ -211,11 +249,15 @@ export function layoutFamilyTree(
 
   const bounds = boundsOf(cards, placedUnions, merged);
   return {
-    focusKey,
-    cards,
-    unions: placedUnions,
-    bands,
-    ...bounds,
+    layout: {
+      focusKey,
+      cards,
+      unions: placedUnions,
+      bands,
+      rowHeight: context.rowHeight,
+      ...bounds,
+    },
+    capacityOk,
   };
 }
 
@@ -634,10 +676,10 @@ function placeUnionGeometry(context: LayoutContext, union: TreeLayoutUnion): Pla
   };
 
   if (partners.length === 2 && partners[0] && partners[1]) {
-    placed.partnerLine = {
-      from: { x: partners[0].x + context.options.cardWidth / 2, y: partnerY },
-      to: { x: partners[1].x - context.options.cardWidth / 2, y: partnerY },
-    };
+    placed.partnerPath = [
+      { x: partners[0].x + context.options.cardWidth / 2, y: partnerY },
+      { x: partners[1].x - context.options.cardWidth / 2, y: partnerY },
+    ];
   }
 
   if (children.length > 0) {
@@ -661,71 +703,594 @@ function placeUnionGeometry(context: LayoutContext, union: TreeLayoutUnion): Pla
   return placed;
 }
 
-type ChildBus = NonNullable<PlacedUnion['childBus']>;
+interface PartnerRoute {
+  union: PlacedUnion;
+  left: PlacedCard;
+  right: PlacedCard;
+  leftPort: number;
+  rightPort: number;
+}
 
-interface BusGap {
-  bottom: number;
-  top: number;
-  buses: ChildBus[];
+interface PartnerRouteEndpoint {
+  route: PartnerRoute;
+  card: PlacedCard;
+  side: 'left' | 'right';
+  sign: -1 | 1;
+  distance: number;
+}
+
+interface PartnerLane {
+  side: -1 | 1;
+  y: number;
 }
 
 /**
- * Assigns distinct horizontal lanes to child buses that would otherwise
- * overlap at the same `busY`.
+ * Routes partner lines around cards that sit between the two partners.
  *
- * Child groups are packed by card extents, but a bus also reaches from its
- * union anchor to the child group. Two neighbouring unions with different
- * numbers of children can therefore produce overlapping horizontal segments
- * even when their child groups are separated. Moving cards would break the
- * measured centering, so only the bus row moves: overlapping buses in one
- * row gap get evenly spaced lanes between the partner row and the child row.
- * Buses whose spans already do not overlap keep their default row.
+ * A straight segment is the default and stays untouched. When another card
+ * blocks it, the route leaves through the top or bottom edge of each partner
+ * card, runs along a free lane in the row gap, and enters the other card from
+ * the same side. Separate edge ports keep the invisible hit areas of nearby
+ * unions from overlapping.
  */
-function staggerOverlappingChildBuses(unions: PlacedUnion[], options: ResolvedTreeLayoutOptions): void {
-  const gaps = new Map<string, BusGap>();
+function routePartnerPaths(context: LayoutContext, unions: PlacedUnion[]): void {
+  const routes: PartnerRoute[] = [];
   for (const union of unions) {
-    const bus = union.childBus;
-    const drop = bus?.drops[0];
-    if (!bus || !drop) {
+    const path = union.partnerPath;
+    if (!path || path.length !== 2) {
       continue;
     }
-    // Child drops end on the child card's top edge. One row gap above that
-    // edge is the bottom edge of the partner row, which is also the vertical
-    // bound the bus has to stay between.
-    const top = drop.y;
-    const bottom = top - options.rowGap;
-    const key = `${bottom}:${top}`;
-    const gap = gaps.get(key);
-    if (gap) {
-      gap.buses.push(bus);
+    const partners = union.partnerKeys
+      .map((key) => context.cards.get(key))
+      .filter((card): card is PlacedCard => card !== undefined);
+    if (partners.length !== 2) {
+      continue;
+    }
+    const [left, right] = [...partners].sort((a, b) => a.x - b.x);
+    if (!left || !right || left.y !== right.y) {
+      continue;
+    }
+    const from = path[0];
+    const to = path[1];
+    if (!from || !to || to.x <= from.x) {
+      continue;
+    }
+    const blocked = [...context.cards.values()].some(
+      (card) =>
+        card.key !== left.key &&
+        card.key !== right.key &&
+        card.y === left.y &&
+        card.x + context.options.cardWidth / 2 > from.x &&
+        card.x - context.options.cardWidth / 2 < to.x,
+    );
+    if (blocked) {
+      routes.push({ union, left, right, leftPort: 0, rightPort: 0 });
+    }
+  }
+  if (routes.length === 0) {
+    return;
+  }
+
+  assignPartnerPorts(routes, context.options);
+  routes.sort(
+    (a, b) =>
+      a.left.y - b.left.y ||
+      Math.abs(a.right.x - a.left.x) - Math.abs(b.right.x - b.left.x) ||
+      a.left.x - b.left.x ||
+      a.right.x - b.right.x ||
+      a.union.key.localeCompare(b.union.key),
+  );
+
+  const sideCounts = new Map<number, { above: number; below: number }>();
+  const blockedKeys = new Set(routes.map((route) => route.union.key));
+  const usedCorridors = initialChildBusCorridors(unions, blockedKeys);
+  for (const route of routes) {
+    const counts = sideCounts.get(route.left.y) ?? { above: 0, below: 0 };
+    // Child unions keep their route above the row so the child stem can drop
+    // through a card gap. Other detours balance above and below.
+    const side: -1 | 1 = route.union.childBus !== undefined || counts.above <= counts.below ? -1 : 1;
+    if (side === -1) {
+      counts.above += 1;
     } else {
-      gaps.set(key, { bottom, top, buses: [bus] });
+      counts.below += 1;
+    }
+    sideCounts.set(route.left.y, counts);
+    const lane: PartnerLane = {
+      side,
+      y: route.left.y + side * (context.options.cardHeight / 2 + context.options.rowGap / 2),
+    };
+    const edgeY = route.left.y + (lane.side * context.options.cardHeight) / 2;
+    route.union.partnerPath = [
+      { x: route.leftPort, y: edgeY },
+      { x: route.leftPort, y: lane.y },
+      { x: route.rightPort, y: lane.y },
+      { x: route.rightPort, y: edgeY },
+    ];
+
+    const bus = route.union.childBus;
+    if (bus) {
+      const from = chooseChildBusAnchor(context, route, lane, usedCorridors);
+      bus.from = from;
+      const dropXs = bus.drops.map((drop) => drop.x);
+      bus.left = Math.min(from.x, ...dropXs);
+      bus.right = Math.max(from.x, ...dropXs);
+      route.union.labelPoint = from;
+    } else {
+      route.union.labelPoint = {
+        x: (route.leftPort + route.rightPort) / 2,
+        y: lane.y,
+      };
+    }
+  }
+}
+
+/**
+ * Reserves gap centres already used by straight partner lines and child buses,
+ * so a detoured child bus does not drop through a straight connector.
+ */
+function initialChildBusCorridors(
+  unions: PlacedUnion[],
+  blockedUnionKeys: ReadonlySet<string>,
+): Map<number, Set<number>> {
+  const corridors = new Map<number, Set<number>>();
+  for (const union of unions) {
+    const path = union.partnerPath;
+    if (!path || path.length !== 2 || blockedUnionKeys.has(union.key)) {
+      continue;
+    }
+    const first = path[0];
+    const second = path[1];
+    if (!first || !second) {
+      continue;
+    }
+    const rowY = first.y;
+    const used = corridors.get(rowY) ?? new Set<number>();
+    used.add((first.x + second.x) / 2);
+    corridors.set(rowY, used);
+  }
+  return corridors;
+}
+
+function assignPartnerPorts(routes: PartnerRoute[], options: ResolvedTreeLayoutOptions): void {
+  const endpoints = new Map<string, PartnerRouteEndpoint[]>();
+  const add = (
+    route: PartnerRoute,
+    card: PlacedCard,
+    other: PlacedCard,
+    side: 'left' | 'right',
+    sign: -1 | 1,
+  ): void => {
+    const key = `${card.key}:${sign}`;
+    const list = endpoints.get(key) ?? [];
+    list.push({ route, card, side, sign, distance: Math.abs(other.x - card.x) });
+    endpoints.set(key, list);
+  };
+  for (const route of routes) {
+    add(route, route.left, route.right, 'left', 1);
+    add(route, route.right, route.left, 'right', -1);
+  }
+
+  for (const list of endpoints.values()) {
+    list.sort((a, b) => a.distance - b.distance || a.route.union.key.localeCompare(b.route.union.key));
+    const minOffset = 12;
+    const maxOffset = options.cardWidth / 2 - 12;
+    const count = list.length;
+    const step = count <= 1 ? 0 : Math.min(16, (maxOffset - minOffset) / (count - 1));
+    const start = count <= 1 ? 24 : Math.min(24, maxOffset - step * (count - 1));
+    list.forEach((endpoint, index) => {
+      const offset = start + index * step;
+      const x = endpoint.card.x + endpoint.sign * (options.cardWidth / 2 - offset);
+      if (endpoint.side === 'left') {
+        endpoint.route.leftPort = x;
+      } else {
+        endpoint.route.rightPort = x;
+      }
+    });
+  }
+}
+
+/**
+ * Places a child bus junction on the partner route above a gap between cards.
+ * The stem can then descend without crossing a card, and the junction stays
+ * visually connected to the detoured partner line.
+ */
+function chooseChildBusAnchor(
+  context: LayoutContext,
+  route: PartnerRoute,
+  lane: PartnerLane,
+  usedCorridors: Map<number, Set<number>>,
+): TreeLayoutPoint {
+  const cards = [...context.cards.values()].filter((card) => card.y === route.left.y).sort((a, b) => a.x - b.x);
+  const spanLeft = Math.min(route.leftPort, route.rightPort);
+  const spanRight = Math.max(route.leftPort, route.rightPort);
+  const gaps: Array<{ center: number }> = [];
+  for (let index = 0; index < cards.length - 1; index += 1) {
+    const first = cards[index];
+    const second = cards[index + 1];
+    if (!first || !second) {
+      continue;
+    }
+    const left = first.x + context.options.cardWidth / 2;
+    const right = second.x - context.options.cardWidth / 2;
+    const center = (left + right) / 2;
+    if (right > left && center >= spanLeft && center <= spanRight) {
+      gaps.push({ center });
     }
   }
 
-  for (const gap of gaps.values()) {
-    const ordered = [...gap.buses].sort((a, b) => a.left - b.left || a.right - b.right);
-    let cluster: ChildBus[] = [];
-    let clusterRight = Number.NEGATIVE_INFINITY;
-    const flush = (): void => {
-      if (cluster.length > 1) {
-        const spacing = (gap.top - gap.bottom) / (cluster.length + 1);
-        cluster.forEach((bus, index) => {
-          bus.busY = gap.bottom + spacing * (index + 1);
+  const dropXs = route.union.childBus?.drops.map((drop) => drop.x) ?? [];
+  const target =
+    dropXs.length > 0 ? dropXs.reduce((sum, x) => sum + x, 0) / dropXs.length : (route.left.x + route.right.x) / 2;
+  gaps.sort((a, b) => Math.abs(a.center - target) - Math.abs(b.center - target) || a.center - b.center);
+
+  const used = usedCorridors.get(route.left.y) ?? new Set<number>();
+  usedCorridors.set(route.left.y, used);
+  const gap = gaps.find((entry) => !used.has(entry.center)) ?? gaps[0];
+  if (gap) {
+    used.add(gap.center);
+    return { x: gap.center, y: lane.y };
+  }
+  return { x: target, y: lane.y };
+}
+
+const EDGE_CLEARANCE = 12;
+const EDGE_MARGIN = 6;
+
+interface EdgeSegment {
+  union: PlacedUnion;
+  kind: 'partner' | 'bus';
+  gapBottom: number;
+  gapTop: number;
+  left: number;
+  right: number;
+  preferredEdge: 'bottom' | 'top';
+  apply(y: number): void;
+  verticalAt(y: number): Array<{ x: number; top: number; bottom: number }>;
+}
+
+/**
+ * One horizontal edge segment per partner lane or child bus. Both kinds share
+ * the same row gap and must be assigned distinct vertical tracks.
+ */
+function edgeSegments(unions: PlacedUnion[], options: ResolvedTreeLayoutOptions): EdgeSegment[] {
+  const segments: EdgeSegment[] = [];
+  for (const union of unions) {
+    const path = union.partnerPath;
+    if (path && path.length === 4) {
+      const edge = path[0];
+      const lane = path[1];
+      const opposite = path[2];
+      if (edge && lane && opposite) {
+        const above = lane.y < edge.y;
+        const rowY = above ? edge.y + options.cardHeight / 2 : edge.y - options.cardHeight / 2;
+        const gapBottom = above ? rowY - options.cardHeight / 2 - options.rowGap : rowY + options.cardHeight / 2;
+        const gapTop = gapBottom + options.rowGap;
+        segments.push({
+          union,
+          kind: 'partner',
+          gapBottom,
+          gapTop,
+          left: Math.min(lane.x, opposite.x),
+          right: Math.max(lane.x, opposite.x),
+          preferredEdge: above ? 'top' : 'bottom',
+          apply: (y) => {
+            lane.y = y;
+            opposite.y = y;
+            if (union.childBus) {
+              union.childBus.from.y = y;
+              if (union.labelPoint) {
+                union.labelPoint = { x: union.labelPoint.x, y };
+              }
+            } else if (union.labelPoint) {
+              union.labelPoint = { x: union.labelPoint.x, y };
+            }
+          },
+          verticalAt: (y) => [
+            { x: edge.x, top: Math.min(edge.y, y), bottom: Math.max(edge.y, y) },
+            { x: path[3]?.x ?? edge.x, top: Math.min(edge.y, y), bottom: Math.max(edge.y, y) },
+          ],
         });
       }
-      cluster = [];
-      clusterRight = Number.NEGATIVE_INFINITY;
-    };
-    for (const bus of ordered) {
-      if (cluster.length > 0 && bus.left >= clusterRight) {
-        flush();
-      }
-      cluster.push(bus);
-      clusterRight = Math.max(clusterRight, bus.right);
     }
-    flush();
+
+    const bus = union.childBus;
+    const drop = bus?.drops[0];
+    if (bus && drop) {
+      const gapTop = drop.y;
+      const gapBottom = gapTop - options.rowGap;
+      segments.push({
+        union,
+        kind: 'bus',
+        gapBottom,
+        gapTop,
+        left: bus.left,
+        right: bus.right,
+        preferredEdge: 'bottom',
+        apply: (y) => {
+          bus.busY = y;
+        },
+        verticalAt: (y) => [
+          { x: bus.from.x, top: gapBottom, bottom: Math.max(gapBottom, y) },
+          ...bus.drops.map((entry) => ({
+            x: entry.x,
+            top: Math.min(y, entry.y),
+            bottom: Math.max(y, entry.y),
+          })),
+        ],
+      });
+    }
   }
+  return segments;
+}
+
+function maxEdgeLaneDemand(unions: PlacedUnion[], options: ResolvedTreeLayoutOptions): number {
+  const groups = new Map<string, Array<{ left: number; right: number }>>();
+  for (const segment of edgeSegments(unions, options)) {
+    const key = `${segment.gapBottom}:${segment.gapTop}`;
+    const list = groups.get(key) ?? [];
+    list.push({ left: segment.left, right: segment.right });
+    groups.set(key, list);
+  }
+
+  let maximum = 0;
+  for (const intervals of groups.values()) {
+    const events: Array<{ x: number; delta: number }> = [];
+    for (const interval of intervals) {
+      events.push({ x: interval.left, delta: 1 });
+      events.push({ x: interval.right + EDGE_CLEARANCE, delta: -1 });
+    }
+    events.sort((a, b) => a.x - b.x || a.delta - b.delta);
+    let count = 0;
+    for (const event of events) {
+      count += event.delta;
+      maximum = Math.max(maximum, count);
+    }
+  }
+  return maximum;
+}
+
+function edgeConflict(first: EdgeSegment, second: EdgeSegment): boolean {
+  return first.left < second.right + EDGE_CLEARANCE && first.right + EDGE_CLEARANCE > second.left;
+}
+
+function edgeOverlap(first: EdgeSegment, second: EdgeSegment): number {
+  return Math.max(0, Math.min(first.right, second.right) - Math.max(first.left, second.left));
+}
+
+interface EdgeAssignment {
+  segment: EdgeSegment;
+  y: number;
+}
+
+function edgeCrosses(segment: EdgeSegment, y: number, other: EdgeSegment, otherY: number): boolean {
+  if (segment.union === other.union) {
+    return false;
+  }
+  for (const vertical of other.verticalAt(otherY)) {
+    if (vertical.x > segment.left && vertical.x < segment.right && y > vertical.top && y < vertical.bottom) {
+      return true;
+    }
+  }
+  for (const vertical of segment.verticalAt(y)) {
+    if (vertical.x > other.left && vertical.x < other.right && otherY > vertical.top && otherY < vertical.bottom) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function edgeConflicts(segment: EdgeSegment, y: number, assigned: readonly EdgeAssignment[]): boolean {
+  const verticals = segment.verticalAt(y);
+  return assigned.some((other) => {
+    if (other.y === y && edgeConflict(segment, other.segment)) {
+      return true;
+    }
+    if (edgeCrosses(segment, y, other.segment, other.y)) {
+      return true;
+    }
+    const otherVerticals = other.segment.verticalAt(other.y);
+    return verticals.some((first) =>
+      otherVerticals.some(
+        (second) =>
+          Math.abs(first.x - second.x) < EDGE_CLEARANCE &&
+          Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom),
+      ),
+    );
+  });
+}
+
+function edgeConflictScore(segment: EdgeSegment, y: number, assigned: readonly EdgeAssignment[]): number {
+  const verticals = segment.verticalAt(y);
+  let score = 0;
+  for (const other of assigned) {
+    if (other.y === y && edgeConflict(segment, other.segment)) {
+      score += edgeOverlap(segment, other.segment) + 1;
+    }
+    if (edgeCrosses(segment, y, other.segment, other.y)) {
+      score += 1;
+    }
+    const otherVerticals = other.segment.verticalAt(other.y);
+    for (const first of verticals) {
+      for (const second of otherVerticals) {
+        if (
+          Math.abs(first.x - second.x) < EDGE_CLEARANCE &&
+          Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom)
+        ) {
+          score += 1;
+        }
+      }
+    }
+  }
+  return score;
+}
+
+function preferredSlots(segment: EdgeSegment, slots: readonly number[]): number[] {
+  return segment.preferredEdge === 'bottom' ? [...slots] : [...slots].reverse();
+}
+
+function greedyAssign(order: readonly EdgeSegment[], slots: readonly number[]): EdgeAssignment[] | null {
+  const assigned: EdgeAssignment[] = [];
+  for (const segment of order) {
+    const chosen = preferredSlots(segment, slots).find((y) => !edgeConflicts(segment, y, assigned));
+    if (chosen === undefined) {
+      return null;
+    }
+    assigned.push({ segment, y: chosen });
+  }
+  return assigned;
+}
+
+function fallbackAssign(order: readonly EdgeSegment[], slots: readonly number[]): EdgeAssignment[] {
+  const assigned: EdgeAssignment[] = [];
+  for (const segment of order) {
+    const options = preferredSlots(segment, slots);
+    let chosen = options[0] ?? 0;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const y of options) {
+      const score = edgeConflictScore(segment, y, assigned);
+      if (score < bestScore) {
+        bestScore = score;
+        chosen = y;
+      }
+    }
+    assigned.push({ segment, y: chosen });
+  }
+  return assigned;
+}
+
+function busAnchorX(segment: EdgeSegment): number {
+  return segment.union.childBus?.from.x ?? segment.left;
+}
+
+function groupOrders(group: { segments: EdgeSegment[] }): EdgeSegment[][] {
+  const byLeft = (a: EdgeSegment, b: EdgeSegment): number =>
+    a.left - b.left || a.right - b.right || a.union.key.localeCompare(b.union.key);
+  const partners = group.segments.filter((segment) => segment.kind === 'partner').sort(byLeft);
+  const buses = group.segments.filter((segment) => segment.kind === 'bus');
+  const busOrders = [
+    [...buses].sort(byLeft),
+    [...buses].sort((a, b) => -byLeft(a, b)),
+    [...buses].sort((a, b) => busAnchorX(a) - busAnchorX(b) || byLeft(a, b)),
+    [...buses].sort((a, b) => busAnchorX(b) - busAnchorX(a) || byLeft(a, b)),
+    [...buses].sort((a, b) => a.right - b.right || byLeft(a, b)),
+    [...buses].sort((a, b) => b.right - a.right || byLeft(a, b)),
+  ];
+  const orders = busOrders.map((order) => [...partners, ...order]);
+  for (const order of busOrders.slice(0, 2)) {
+    orders.push([...[...partners].reverse(), ...order]);
+  }
+  orders.push(
+    [...group.segments].sort(byLeft),
+    [...group.segments].sort((a, b) => -byLeft(a, b)),
+  );
+  return orders;
+}
+
+function backtrackingAssign(group: { segments: EdgeSegment[] }, slots: readonly number[]): EdgeAssignment[] | null {
+  if (group.segments.length > 12) {
+    return null;
+  }
+  let budget = 5000;
+  const search = (remaining: EdgeSegment[], assigned: EdgeAssignment[]): EdgeAssignment[] | null => {
+    if (remaining.length === 0) {
+      return [...assigned];
+    }
+    if (budget <= 0) {
+      return null;
+    }
+    budget -= 1;
+
+    let selectedIndex = -1;
+    let selectedOptions: number[] | null = null;
+    for (let index = 0; index < remaining.length; index += 1) {
+      const segment = remaining[index];
+      if (!segment) {
+        continue;
+      }
+      const options = preferredSlots(segment, slots).filter((y) => !edgeConflicts(segment, y, assigned));
+      if (options.length === 0) {
+        return null;
+      }
+      if (selectedOptions === null || options.length < selectedOptions.length) {
+        selectedIndex = index;
+        selectedOptions = options;
+      }
+    }
+    if (selectedIndex < 0 || selectedOptions === null) {
+      return null;
+    }
+    const segment = remaining[selectedIndex];
+    if (!segment) {
+      return null;
+    }
+    const rest = [...remaining.slice(0, selectedIndex), ...remaining.slice(selectedIndex + 1)];
+    for (const y of selectedOptions) {
+      assigned.push({ segment, y });
+      const result = search(rest, assigned);
+      if (result) {
+        return result;
+      }
+      assigned.pop();
+    }
+    return null;
+  };
+  return search([...group.segments], []);
+}
+
+/**
+ * Assigns all horizontal edge segments in one row gap to distinct vertical
+ * tracks. Partner lanes get the first choice; child buses take the remaining
+ * tracks. Returns false when the gap is too small, so the caller can retry
+ * with a larger dynamic rowGap.
+ */
+function assignEdgeLanes(context: LayoutContext, unions: PlacedUnion[]): boolean {
+  const groups = new Map<string, { bottom: number; top: number; segments: EdgeSegment[] }>();
+  for (const segment of edgeSegments(unions, context.options)) {
+    const key = `${segment.gapBottom}:${segment.gapTop}`;
+    const group = groups.get(key);
+    if (group) {
+      group.segments.push(segment);
+    } else {
+      groups.set(key, { bottom: segment.gapBottom, top: segment.gapTop, segments: [segment] });
+    }
+  }
+
+  let capacityOk = true;
+  for (const group of groups.values()) {
+    const slots: number[] = [];
+    for (let y = group.bottom + EDGE_MARGIN; y <= group.top - EDGE_MARGIN + 1e-6; y += EDGE_CLEARANCE) {
+      slots.push(y);
+    }
+    if (slots.length === 0) {
+      capacityOk = false;
+      for (const segment of group.segments) {
+        segment.apply((group.bottom + group.top) / 2);
+      }
+      continue;
+    }
+
+    let assignment: EdgeAssignment[] | null = null;
+    for (const order of groupOrders(group)) {
+      assignment = greedyAssign(order, slots);
+      if (assignment) {
+        break;
+      }
+    }
+    if (!assignment) {
+      assignment = backtrackingAssign(group, slots);
+    }
+    if (!assignment) {
+      capacityOk = false;
+      assignment = fallbackAssign(
+        [...group.segments].sort((a, b) => a.left - b.left),
+        slots,
+      );
+    }
+    for (const { segment, y } of assignment) {
+      segment.apply(y);
+    }
+  }
+  return capacityOk;
 }
 
 function boundsOf(
@@ -745,17 +1310,25 @@ function boundsOf(
     maxX = Math.max(maxX, union.anchor.x);
     minY = Math.min(minY, union.anchor.y);
     maxY = Math.max(maxY, union.anchor.y);
-    if (union.partnerLine) {
-      minX = Math.min(minX, union.partnerLine.from.x, union.partnerLine.to.x);
-      maxX = Math.max(maxX, union.partnerLine.from.x, union.partnerLine.to.x);
-      minY = Math.min(minY, union.partnerLine.from.y, union.partnerLine.to.y);
-      maxY = Math.max(maxY, union.partnerLine.from.y, union.partnerLine.to.y);
+    if (union.partnerPath) {
+      for (const point of union.partnerPath) {
+        minX = Math.min(minX, point.x);
+        maxX = Math.max(maxX, point.x);
+        minY = Math.min(minY, point.y);
+        maxY = Math.max(maxY, point.y);
+      }
+    }
+    if (union.labelPoint) {
+      minX = Math.min(minX, union.labelPoint.x);
+      maxX = Math.max(maxX, union.labelPoint.x);
+      minY = Math.min(minY, union.labelPoint.y);
+      maxY = Math.max(maxY, union.labelPoint.y);
     }
     if (union.childBus) {
-      minX = Math.min(minX, union.childBus.left);
-      maxX = Math.max(maxX, union.childBus.right);
-      minY = Math.min(minY, union.childBus.busY);
-      maxY = Math.max(maxY, union.childBus.busY);
+      minX = Math.min(minX, union.childBus.from.x, union.childBus.left);
+      maxX = Math.max(maxX, union.childBus.from.x, union.childBus.right);
+      minY = Math.min(minY, union.childBus.from.y, union.childBus.busY);
+      maxY = Math.max(maxY, union.childBus.from.y, union.childBus.busY);
       for (const drop of union.childBus.drops) {
         minX = Math.min(minX, drop.x);
         maxX = Math.max(maxX, drop.x);
