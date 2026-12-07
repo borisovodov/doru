@@ -3,9 +3,12 @@ import type { PlaceRecord } from '@doru/core';
 import {
   emptyPlaceDraft,
   mergePlaceDraft,
+  placeDraftContentMissing,
+  placeDraftCoordinatesIncomplete,
   placeDraftMatches,
   placeDraftName,
   placeDraftToRecord,
+  placeDraftValid,
   placeToDraft,
 } from '../src/place/placeDraft';
 
@@ -27,8 +30,26 @@ describe('emptyPlaceDraft', () => {
       country: '',
       latitude: '',
       longitude: '',
-      verified: false,
     });
+  });
+});
+
+describe('placeDraftValid', () => {
+  it('requires at least one place text field', () => {
+    const draft = emptyPlaceDraft();
+    expect(placeDraftContentMissing(draft)).toBe(true);
+    expect(placeDraftValid(draft)).toBe(false);
+    expect(placeDraftValid({ ...draft, country: 'Russia' })).toBe(true);
+  });
+
+  it('requires both coordinates or neither', () => {
+    const draft = { ...emptyPlaceDraft(), place: 'Tula' };
+    expect(placeDraftCoordinatesIncomplete({ ...draft, latitude: '54.19' })).toBe(true);
+    expect(placeDraftValid({ ...draft, latitude: '54.19' })).toBe(false);
+    expect(placeDraftCoordinatesIncomplete({ ...draft, longitude: '37.6' })).toBe(true);
+    expect(placeDraftValid({ ...draft, longitude: '37.6' })).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '54.19', longitude: '37.6' })).toBe(true);
+    expect(placeDraftValid(draft)).toBe(true);
   });
 });
 
@@ -43,7 +64,6 @@ describe('placeToDraft / placeDraftToRecord', () => {
       country: 'Deutschland',
       latitude: 52.28,
       longitude: 12.6,
-      verified: true,
     };
     const draft = placeToDraft(stored);
     expect(draft).toMatchObject({
@@ -55,7 +75,6 @@ describe('placeToDraft / placeDraftToRecord', () => {
       country: 'Deutschland',
       latitude: '52.28',
       longitude: '12.6',
-      verified: true,
     });
     expect(placeDraftToRecord(draft)).toEqual(stored);
   });
@@ -74,7 +93,6 @@ describe('placeToDraft / placeDraftToRecord', () => {
       place: 'Tula',
       municipality: 'Tula',
       latitude: 54.19,
-      verified: undefined,
     });
   });
 

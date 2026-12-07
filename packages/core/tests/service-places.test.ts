@@ -55,11 +55,9 @@ describe('place ops', () => {
 
       const renamed: PlaceRecord = {
         ...moscow,
-        verified: true,
         place: 'Москва',
       };
       updatePlaceOp(moscow, renamed).apply(ctx);
-      expect(fixture.repo.getPlace('PL1')?.verified).toBe(true);
       expect(fixture.repo.getPlace('PL1')?.place).toBe('Москва');
 
       updatePlaceOp(moscow, renamed).inverse(ctx);

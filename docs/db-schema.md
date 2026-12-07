@@ -462,7 +462,6 @@ erDiagram
         TEXT country
         REAL latitude
         REAL longitude
-        INTEGER verified "NOT NULL, default 0"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
     }

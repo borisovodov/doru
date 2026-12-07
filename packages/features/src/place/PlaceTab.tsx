@@ -13,6 +13,7 @@ import {
   mergePlaceDraft,
   placeDraftMatches,
   placeDraftToRecord,
+  placeDraftValid,
   placeToDraft,
   type PlaceDraft,
 } from './placeDraft';
@@ -183,6 +184,9 @@ function PlaceTabBody({
   }, [record, isNew]);
 
   const save = async () => {
+    if (!placeDraftValid(draftRef.current)) {
+      return;
+    }
     setSaveError(false);
     try {
       const target = lastSaved ?? record;
@@ -246,6 +250,7 @@ function PlaceTabBody({
       const normalized = placeToDraft(placeDraftToRecord(draft));
       return !placeDraftMatches(normalized, persisted);
     },
+    isValid: () => placeDraftValid(draftRef.current),
     save,
   });
 

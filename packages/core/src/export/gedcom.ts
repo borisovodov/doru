@@ -132,7 +132,7 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
   const families = repo.listFamilies();
   const sources = repo.listSources();
   const repositories = repo.listRepositories();
-  const places = repo.listPlaces();
+  const places = repo.listPlaces().filter((place) => placeLines(place).length > 0);
   const media = repo.listAllMedia().filter((entry) => entry.path !== '');
   // Only free-standing tasks become top-level `_TODO` records. Person and
   // family targets carry embedded structures; tasks whose targets have no
@@ -506,14 +506,17 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...(family.witnesses !== undefined && family.witnesses.length > 0 ? { witnesses: family.witnesses } : {}),
     ...(family.marriageStatuses !== undefined && family.marriageStatuses.length > 0
       ? {
-          marriageStatuses: family.marriageStatuses.map((status) => ({
-            tag: '_STAT' as const,
-            payload: status.status,
-            ...(status.date !== undefined ? { date: buildDate(status.date) } : {}),
-            ...(status.placeId !== undefined ? { place: buildPlace(repo, status.placeId, xrefs) } : {}),
-            ...withNoteList(repo, 'family_marriage_status', status.id),
-            ...withCitationList(repo, 'family_marriage_status', status.id, xrefs),
-          })) as import('@doru/gedcom').MarriageStatusStructure[],
+          marriageStatuses: family.marriageStatuses.map((status) => {
+            const place = status.placeId !== undefined ? buildPlace(repo, status.placeId, xrefs) : undefined;
+            return {
+              tag: '_STAT' as const,
+              payload: status.status,
+              ...(status.date !== undefined ? { date: buildDate(status.date) } : {}),
+              ...(place !== undefined ? { place } : {}),
+              ...withNoteList(repo, 'family_marriage_status', status.id),
+              ...withCitationList(repo, 'family_marriage_status', status.id, xrefs),
+            };
+          }) as import('@doru/gedcom').MarriageStatusStructure[],
         }
       : {}),
     ...(husband !== undefined ? { husband } : {}),
@@ -1168,14 +1171,17 @@ function placeExportParts(place: PlaceRecord): { lines: string[]; form?: string[
   return { lines, ...(form !== undefined ? { form } : {}) };
 }
 
-function buildPlace(repo: TreeRepository, placeId: string, xrefs: Xrefs): PlaceStructure {
+function buildPlace(repo: TreeRepository, placeId: string, xrefs: Xrefs): PlaceStructure | undefined {
   const place = repo.getPlace(placeId);
-  const parts = place !== undefined ? placeExportParts(place) : { lines: [] };
+  if (place === undefined || placeLines(place).length === 0) {
+    return undefined;
+  }
+  const parts = placeExportParts(place);
   return {
     tag: 'PLAC',
-    payload: parts.lines.length > 0 ? parts.lines : [''],
+    payload: parts.lines,
     ...(parts.form !== undefined ? { form: parts.form } : {}),
-    ...(place?.latitude !== undefined && place.longitude !== undefined
+    ...(place.latitude !== undefined && place.longitude !== undefined
       ? {
           map: {
             latitude: { direction: place.latitude >= 0 ? 'N' : 'S', degrees: Math.abs(place.latitude) },
@@ -1183,8 +1189,7 @@ function buildPlace(repo: TreeRepository, placeId: string, xrefs: Xrefs): PlaceS
           },
         }
       : {}),
-    ...(place?.verified === true ? { verified: true } : {}),
-    ...(place !== undefined ? { location: xrefs.of(place.id) } : {}),
+    location: xrefs.of(place.id),
   };
 }
 
@@ -1203,7 +1208,6 @@ function buildPlaceRecord(place: PlaceRecord, repo: TreeRepository, xrefs: Xrefs
           },
         }
       : {}),
-    ...(place.verified === true ? { extensions: [{ tag: '_VERI', payload: 'Y', children: [] }] } : {}),
     ...withCitationList(repo, 'place', place.id, xrefs),
     ...withNoteTargets(repo, placeNoteTargets(place)),
     ...withMediaLinks(repo, 'place', place.id, xrefs),

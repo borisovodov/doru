@@ -383,6 +383,13 @@ verbatim, including surrounding spaces, without a `FORM`. A structured field
 containing a comma suppresses `FORM` as well: GEDCOM has no escaping for a
 component and the labels could no longer match the comma-separated payload.
 
+The structured fields are refinements of `place`, not a parsed split of it.
+Import never fills them from the GEDCOM payload or `FORM`, and a user who fills
+one while the same text remains in `place` will see it twice in `placeName` and
+in the exported `PLAC`. This is intentional: there is no automatic split or
+deduplication of overlapping text, and shortening `place` is the user's
+explicit edit.
+
 This deliberately drops GEDCOM-L place-name variants (`TRAN`/`FONE`/`ROMN`),
 name dates, abbreviations and additions, `_LOC` parent links, and `_POST`
 postal codes. The corpus shows that these extensions are nearly absent from

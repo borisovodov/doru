@@ -541,7 +541,6 @@ export interface PlaceRecord extends RecordTimestamps {
   country?: string | undefined;
   latitude?: number | undefined;
   longitude?: number | undefined;
-  verified?: boolean | undefined;
 }
 
 /** The non-empty place fields in export order. */

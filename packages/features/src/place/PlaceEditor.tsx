@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
 import { MapPin } from 'lucide-react';
-import { Button, Checkbox, EntityViewCard, Field, FieldGrid, Input, SectionCard, useAutoFocusSelect } from '@doru/ui';
+import { Button, EntityViewCard, Field, FieldGrid, Input, SectionCard, useAutoFocusSelect } from '@doru/ui';
 import { nls } from '../nls';
-import { placeDraftName, type PlaceDraft } from './placeDraft';
+import {
+  placeDraftContentMissing,
+  placeDraftCoordinatesIncomplete,
+  placeDraftName,
+  type PlaceDraft,
+} from './placeDraft';
 
 /** The full place form: the full place text, four optional structured fields
  *  and coordinates. Imported places start with the complete string in Place. */
@@ -25,6 +30,12 @@ export function PlaceEditor({
   const name = placeDraftName(draft);
   const displayTitle = name !== '' ? name : saved ? '—' : nls.t('features.tree.place.newPlace');
   const subtitle = [draft.latitude.trim(), draft.longitude.trim()].filter((part) => part !== '').join(', ');
+  const contentMissing = placeDraftContentMissing(draft);
+  const coordinatesIncomplete = placeDraftCoordinatesIncomplete(draft);
+  const contentError = contentMissing ? nls.t('features.tree.place.contentRequired') : undefined;
+  const coordinatesError = coordinatesIncomplete ? nls.t('features.tree.place.coordinatesPair') : undefined;
+  const latitudeError = coordinatesIncomplete && draft.latitude.trim() === '' ? coordinatesError : undefined;
+  const longitudeError = coordinatesIncomplete && draft.longitude.trim() === '' ? coordinatesError : undefined;
 
   return (
     <>
@@ -34,7 +45,13 @@ export function PlaceEditor({
         subtitle={subtitle !== '' ? subtitle : null}
         actions={
           saved ? undefined : (
-            <Button variant="primary" size="sm" data-autosave-skip="true" onClick={onSave}>
+            <Button
+              variant="primary"
+              size="sm"
+              data-autosave-skip="true"
+              disabled={contentMissing || coordinatesIncomplete}
+              onClick={onSave}
+            >
               {nls.t('features.tree.create')}
             </Button>
           )
@@ -43,7 +60,10 @@ export function PlaceEditor({
       {notice}
 
       <SectionCard title={nls.t('features.tree.place.section')}>
-        <Field label={nls.t('features.tree.field.place')}>
+        <Field
+          label={nls.t('features.tree.field.place')}
+          {...(contentError !== undefined ? { error: contentError } : {})}
+        >
           <Input ref={nameInputRef} value={draft.place} onChange={(event) => set({ place: event.target.value })} />
         </Field>
         <FieldGrid columns={2}>
@@ -64,17 +84,18 @@ export function PlaceEditor({
 
       <SectionCard title={nls.t('features.tree.place.coordinates')}>
         <FieldGrid columns={2}>
-          <Field label={nls.t('features.tree.place.latitude')}>
+          <Field
+            label={nls.t('features.tree.place.latitude')}
+            {...(latitudeError !== undefined ? { error: latitudeError } : {})}
+          >
             <Input value={draft.latitude} onChange={(event) => set({ latitude: event.target.value })} />
           </Field>
-          <Field label={nls.t('features.tree.place.longitude')}>
+          <Field
+            label={nls.t('features.tree.place.longitude')}
+            {...(longitudeError !== undefined ? { error: longitudeError } : {})}
+          >
             <Input value={draft.longitude} onChange={(event) => set({ longitude: event.target.value })} />
           </Field>
-          <Checkbox
-            label={nls.t('features.tree.place.verified')}
-            checked={draft.verified}
-            onChange={(event) => set({ verified: event.target.checked })}
-          />
         </FieldGrid>
       </SectionCard>
     </>

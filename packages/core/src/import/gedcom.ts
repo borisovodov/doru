@@ -150,6 +150,8 @@ interface ImportContext {
   noteTexts: Map<string, ImportedSharedNote>;
   /** Dedupe of places by their joined name within this import. */
   placeIds: Map<string, string>;
+  /** Per-place keys of the citations already imported onto that place. */
+  placeCitationKeys: Map<string, Set<string>>;
   /** Place rows actually inserted (not spelling aliases). */
   placesCreated: number;
   /** Place-card xref → place id. */
@@ -229,6 +231,7 @@ export function importGedcomDataset(
     individualNames: new Map(),
     noteTexts: new Map(),
     placeIds: new Map(),
+    placeCitationKeys: new Map(),
     placesCreated: 0,
     placeCardIds: new Map(),
     mediaIds: new Map(),
@@ -1896,6 +1899,67 @@ function importNotes(
   }
 }
 
+/** The key of the simplified citation the tree stores (see importCitation). */
+function citationDedupeKey(citation: SourceCitation, ctx: ImportContext): string {
+  const text = (citation.data?.texts ?? []).find((entry) => entry.payload !== '')?.payload ?? '';
+  // The tree keeps the citation's notes too, so citations that differ only in
+  // their notes are distinct and must not be collapsed.
+  const notes = (citation.notes ?? [])
+    .map((note) => ('note' in note ? (ctx.noteTexts.get(note.note)?.text ?? note.note) : note.payload))
+    .join('\u0000');
+  return JSON.stringify([
+    citation.source,
+    citation.page?.payload ?? '',
+    text,
+    mapCitationQuality(citation.quality) ?? '',
+    notes,
+  ]);
+}
+
+/** Imports citations onto a place, skipping the ones already attached to it. */
+function importPlaceCitations(targetId: string, citations: SourceCitation[] | undefined, ctx: ImportContext): void {
+  if (citations === undefined || citations.length === 0) {
+    return;
+  }
+  let keys = ctx.placeCitationKeys.get(targetId);
+  if (keys === undefined) {
+    keys = new Set();
+    ctx.placeCitationKeys.set(targetId, keys);
+  }
+  for (const citation of citations) {
+    const key = citationDedupeKey(citation, ctx);
+    if (keys.has(key)) {
+      continue;
+    }
+    keys.add(key);
+    importCitations([citation], 'place', targetId, ctx);
+  }
+}
+
+/** The text of a note structure, resolving shared notes. */
+function noteText(structure: NoteStructure, ctx: ImportContext): string | undefined {
+  if ('note' in structure) {
+    return ctx.noteTexts.get(structure.note)?.text;
+  }
+  return structure.payload;
+}
+
+/** Imports notes onto a place, skipping duplicated text. */
+function importPlaceNotes(targetId: string, notes: NoteStructure[] | undefined, ctx: ImportContext): void {
+  if (notes === undefined || notes.length === 0) {
+    return;
+  }
+  const existing = new Set(ctx.repo.listNotesFor('place', targetId).map((note) => note.text));
+  for (const structure of notes) {
+    const text = noteText(structure, ctx);
+    if (text === undefined || existing.has(text)) {
+      continue;
+    }
+    existing.add(text);
+    importNotes([structure], 'place', targetId, ctx);
+  }
+}
+
 /**
  * The contact details of an address block. The parser canonicalizes contacts
  * that sit beside an ADDR into the address itself, so every owner that imports
@@ -2178,7 +2242,8 @@ function mapPlaceText(place: PlaceStructure | undefined): string | undefined {
   if (!place || place.payload.length === 0) {
     return undefined;
   }
-  return place.payload.join(', ');
+  const text = place.payload.join(', ');
+  return text.trim() === '' ? undefined : text;
 }
 
 /** Signed coordinate from a GEDCOM MAP direction (S/W are negative). */
@@ -2293,10 +2358,6 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
     if (!isPlaceRecord(record)) {
       continue;
     }
-    const id = crypto.randomUUID();
-    if (record.xref !== undefined) {
-      ctx.placeCardIds.set(record.xref, id);
-    }
     // A place-card FORM may be the vendor's full hierarchical spelling; keep
     // it when it has more components than the short NAME so jurisdictions are
     // not lost. A FORM with the same component count is our own label list
@@ -2305,15 +2366,21 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
     const form = record.form?.trim() ?? '';
     const placeText =
       form !== '' && (shortName === '' || form.split(',').length > shortName.split(',').length) ? form : shortName;
+    if (placeText.trim() === '') {
+      // A nameless card has no place to attach; a _LOC pointer to it falls
+      // back to the event payload instead of creating an empty place row.
+      continue;
+    }
+    const id = crypto.randomUUID();
+    if (record.xref !== undefined) {
+      ctx.placeCardIds.set(record.xref, id);
+    }
     // Both spellings remain matchable by name for events without a _LOC pointer.
     for (const name of new Set([placeText, shortName])) {
       if (name !== '' && !ctx.placeIds.has(name)) {
         ctx.placeIds.set(name, id);
       }
     }
-    const verified = record.extensions?.some(
-      (extension) => extension.tag === '_VERI' && (extension.payload === 'Y' || extension.payload === '1'),
-    );
     const latitude = mapCoordinate(record.map?.latitude, 'S');
     const longitude = mapCoordinate(record.map?.longitude, 'W');
     ctx.repo.insertPlace({
@@ -2321,14 +2388,52 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
       place: placeText,
       ...(latitude !== undefined ? { latitude } : {}),
       ...(longitude !== undefined ? { longitude } : {}),
-      ...(verified === true ? { verified: true } : {}),
       ...importedRecordTimes(record, ctx),
     });
     ctx.placesCreated += 1;
-    importCitations(record.citations, 'place', id, ctx);
-    importNotes(record.notes, 'place', id, ctx);
+    importPlaceCitations(id, record.citations, ctx);
+    importPlaceNotes(id, record.notes, ctx);
     importMediaLinks(record.media, 'place', id, ctx);
   }
+}
+
+/**
+ * Fills the coordinates a place is missing. A complete pair from a later
+ * occurrence replaces a partial pair; otherwise the first non-empty value of
+ * each axis wins.
+ */
+function mergePlaceCoordinates(placeId: string, place: PlaceStructure, ctx: ImportContext): void {
+  const current = ctx.repo.getPlace(placeId);
+  if (current === undefined) {
+    return;
+  }
+  if (current.latitude !== undefined && current.longitude !== undefined) {
+    return;
+  }
+  const latitude = mapCoordinate(place.map?.latitude, 'S');
+  const longitude = mapCoordinate(place.map?.longitude, 'W');
+  if (latitude === undefined && longitude === undefined) {
+    return;
+  }
+  const complete = latitude !== undefined && longitude !== undefined;
+  const nextLatitude = complete ? latitude : (current.latitude ?? latitude);
+  const nextLongitude = complete ? longitude : (current.longitude ?? longitude);
+  if (nextLatitude === current.latitude && nextLongitude === current.longitude) {
+    return;
+  }
+  ctx.repo.updatePlace({
+    ...current,
+    ...(nextLatitude !== undefined ? { latitude: nextLatitude } : {}),
+    ...(nextLongitude !== undefined ? { longitude: nextLongitude } : {}),
+    updatedAt: ctx.importedAt,
+  });
+}
+
+/** Merges the event-level place data into the shared row. */
+function mergePlaceData(placeId: string, place: PlaceStructure, ctx: ImportContext): void {
+  mergePlaceCoordinates(placeId, place, ctx);
+  importPlaceCitations(placeId, place.citations, ctx);
+  importPlaceNotes(placeId, place.notes, ctx);
 }
 
 /**
@@ -2337,19 +2442,27 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
  * municipality/county/state/country fields are left empty.
  */
 function importPlace(place: PlaceStructure, ctx: ImportContext): string | undefined {
+  const joined = mapPlaceText(place);
   const cardId = place.location !== undefined ? ctx.placeCardIds.get(place.location) : undefined;
   if (cardId !== undefined) {
     // The shared card is authoritative; its FORM (when present) already
     // supplied the detailed place text. Do not overwrite it with the event
-    // payload, which may be a shorter or longer local spelling.
+    // payload, which may be a shorter or longer local spelling. Coordinates
+    // and attachments the card lacks still come from the event.
+    mergePlaceData(cardId, place, ctx);
+    // Keep the event spelling matchable by later events without a _LOC
+    // pointer, so they reuse the card instead of creating a duplicate row.
+    if (joined !== undefined && !ctx.placeIds.has(joined)) {
+      ctx.placeIds.set(joined, cardId);
+    }
     return cardId;
   }
-  const joined = mapPlaceText(place);
   if (joined === undefined) {
     return undefined;
   }
   const existing = ctx.placeIds.get(joined);
   if (existing !== undefined) {
+    mergePlaceData(existing, place, ctx);
     return existing;
   }
   const id = crypto.randomUUID();
@@ -2360,13 +2473,12 @@ function importPlace(place: PlaceStructure, ctx: ImportContext): string | undefi
     place: joined,
     ...(latitude !== undefined ? { latitude } : {}),
     ...(longitude !== undefined ? { longitude } : {}),
-    ...(place.verified === true ? { verified: true } : {}),
     createdAt: ctx.importedAt,
     updatedAt: ctx.importedAt,
   });
   ctx.placesCreated += 1;
-  importCitations(place.citations, 'place', id, ctx);
-  importNotes(place.notes, 'place', id, ctx);
+  importPlaceCitations(id, place.citations, ctx);
+  importPlaceNotes(id, place.notes, ctx);
   if (!ctx.placeIds.has(joined)) {
     ctx.placeIds.set(joined, id);
   }
