@@ -21,7 +21,7 @@ import { CardToolbar } from './CardToolbar';
 import { FamilyTargetPicker } from './FamilyTargetPicker';
 import { PersonCard } from './PersonCard';
 import { TreeEdges } from './TreeEdges';
-import { CARD_HEIGHT, CARD_WIDTH, ROW_HEIGHT } from './sizes';
+import { CARD_HEIGHT, CARD_WIDTH, ROW_GAP } from './sizes';
 import { buildTreeView } from './view';
 import treeCanvasStyles from './TreeCanvas.module.css';
 import type { TreeCanvasProps } from './types';
@@ -134,7 +134,7 @@ function TreeCanvasInner({
     return layoutFamilyTree(familyView.persons, familyView.unions, familyView.focusKey, {
       cardWidth: CARD_WIDTH,
       cardHeight: CARD_HEIGHT,
-      rowGap: ROW_HEIGHT - CARD_HEIGHT,
+      rowGap: ROW_GAP,
     });
   }, [effectiveFocus, persons, families]);
 
@@ -475,8 +475,9 @@ function TreeCanvasInner({
     : null;
 
   const selectedUnion = layout?.unions.find((union) => union.key === effectiveUnionKey);
-  const selectedUnionRect = selectedUnion
-    ? { x: selectedUnion.anchor.x - 1, y: selectedUnion.anchor.y - 1, width: 2, height: 2 }
+  const selectedUnionAnchor = selectedUnion?.labelPoint ?? selectedUnion?.anchor;
+  const selectedUnionRect = selectedUnionAnchor
+    ? { x: selectedUnionAnchor.x - 1, y: selectedUnionAnchor.y - 1, width: 2, height: 2 }
     : null;
 
   const unionLabels = useMemo(() => {
@@ -505,8 +506,12 @@ function TreeCanvasInner({
   const draftItems = useMemo(() => {
     const cards = view?.cards ?? [];
     const sideStep = CARD_WIDTH + DEFAULT_TREE_LAYOUT_OPTIONS.sideGap;
+    const rowGap = layout ? layout.rowHeight - CARD_HEIGHT : ROW_GAP;
     const placed: Array<{ x: number; y: number }> = [];
     const pendingSpouses = new Map<string, number>();
+    const collides = (centerX: number, centerY: number): boolean =>
+      cards.some((entry) => cardsOverlap(centerX, centerY, entry.card.x, entry.card.y)) ||
+      placed.some((entry) => cardsOverlap(centerX, centerY, entry.x, entry.y));
     return visibleDrafts.map((draft, index) => {
       const anchor = cards.find((entry) => entry.card.key === draft.anchorKey)?.card;
       const cascade = index * 16;
@@ -518,12 +523,20 @@ function TreeCanvasInner({
       } else {
         const left = anchor.x - CARD_WIDTH / 2;
         const top = anchor.y - CARD_HEIGHT / 2;
-        if (draft.relation === 'child') {
-          x = left;
-          y = top + CARD_HEIGHT + 24 + cascade;
-        } else if (draft.relation === 'parent') {
-          x = left;
-          y = top - CARD_HEIGHT - 24 + cascade;
+        if (draft.relation === 'child' || draft.relation === 'parent') {
+          // The draft card is the same height as a normal card. Centre it in
+          // the row gap instead of pushing it into the neighbouring row.
+          const gapOffset = Math.max(0, (rowGap - CARD_HEIGHT) / 2);
+          const verticalDirection = draft.relation === 'child' ? 1 : -1;
+          const centerY = anchor.y + verticalDirection * (CARD_HEIGHT + gapOffset);
+          let centerX = anchor.x;
+          for (let step = 1; step <= 16 && collides(centerX, centerY); step += 1) {
+            const distance = Math.ceil(step / 2) * sideStep;
+            centerX = anchor.x + (step % 2 === 1 ? distance : -distance);
+          }
+          x = centerX - CARD_WIDTH / 2;
+          y = centerY - CARD_HEIGHT / 2;
+          placed.push({ x: centerX, y: centerY });
         } else if (draft.relation === 'spouse' || draft.relation === 'sibling') {
           // Spouses alternate right/left around the anchor (first right,
           // second left); siblings always go left. Keep moving outwards until
@@ -545,10 +558,7 @@ function TreeCanvasInner({
           }
           const centerY = anchor.y + cascade;
           let centerX = anchor.x + direction * sideStep;
-          while (
-            cards.some((entry) => cardsOverlap(centerX, centerY, entry.card.x, entry.card.y)) ||
-            placed.some((entry) => cardsOverlap(centerX, centerY, entry.x, entry.y))
-          ) {
+          while (collides(centerX, centerY)) {
             centerX += direction * sideStep;
           }
           x = centerX - CARD_WIDTH / 2;
@@ -561,7 +571,7 @@ function TreeCanvasInner({
       }
       return { draft, x, y };
     });
-  }, [visibleDrafts, view]);
+  }, [visibleDrafts, view, layout]);
 
   return (
     <div className="tree-view">
@@ -591,9 +601,9 @@ function TreeCanvasInner({
                 className={generation % 2 === 0 ? 'generation-band even' : 'generation-band odd'}
                 style={{
                   left: layout.minX - 240,
-                  top: y - ROW_HEIGHT / 2,
+                  top: y - layout.rowHeight / 2,
                   width: layout.width + 480,
-                  height: ROW_HEIGHT,
+                  height: layout.rowHeight,
                 }}
               />
             ))}

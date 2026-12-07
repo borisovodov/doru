@@ -227,7 +227,7 @@ describe('buildFamilyView', () => {
     const view = buildFamilyView('focus', persons, families);
 
     const boundaryAnchor = view?.persons.find((node) => node.personId === 'gggp1');
-    expect(boundaryAnchor).toMatchObject({ role: 'ancestor', generation: -4 });
+    expect(boundaryAnchor).toMatchObject({ role: 'ancestor', generation: -4, hasHiddenRelatives: true });
     const sibling = view?.persons.find((node) => node.personId === 'boundarySibling');
     expect(sibling).toMatchObject({
       role: 'side',
@@ -269,7 +269,7 @@ describe('buildFamilyView', () => {
     const view = buildFamilyView('focus', persons, families);
 
     const boundary = view?.persons.find((node) => node.personId === 'c4');
-    expect(boundary).toMatchObject({ role: 'descendant', generation: 4 });
+    expect(boundary).toMatchObject({ role: 'descendant', generation: 4, hasHiddenRelatives: true });
     const spouse = view?.persons.find((node) => node.personId === 'w5');
     expect(spouse).toMatchObject({
       role: 'side',
@@ -292,6 +292,22 @@ describe('buildFamilyView', () => {
     });
     expect(view?.persons.find((node) => node.personId === 'otherParentA')).toBeUndefined();
     expect(view?.persons.find((node) => node.personId === 'otherParentB')).toBeUndefined();
+  });
+
+  it('hints at a boundary descendant whose hidden child has no shown spouse', () => {
+    const persons = ['focus', 'w1', 'c1', 'w2', 'c2', 'w3', 'c3', 'w4', 'c4', 'c5'].map((id) => person(id));
+    const families = [
+      family('F1', ['focus', 'w1'], ['c1']),
+      family('F2', ['c1', 'w2'], ['c2']),
+      family('F3', ['c2', 'w3'], ['c3']),
+      family('F4', ['c3', 'w4'], ['c4']),
+      family('F5', ['c4'], ['c5']),
+    ];
+    const view = buildFamilyView('focus', persons, families);
+    const boundary = view?.persons.find((node) => node.personId === 'c4');
+
+    expect(boundary).toMatchObject({ role: 'descendant', generation: 4, hasHiddenRelatives: true });
+    expect(view?.persons.find((node) => node.personId === 'c5')).toBeUndefined();
   });
 
   it('stops on cycles without adding see-also edges', () => {

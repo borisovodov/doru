@@ -18,7 +18,7 @@ GEDCOM, names, React or the Dóru domain model.
 ## Output
 
 - positioned cards and union anchors;
-- partner lines and parent-child buses;
+- orthogonal partner routes and parent-child buses;
 - generation bands and a bounding box.
 
 ## Boundaries

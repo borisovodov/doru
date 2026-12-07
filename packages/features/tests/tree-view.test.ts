@@ -27,6 +27,7 @@ function layout(overrides: Partial<TreeLayoutResult> = {}): TreeLayoutResult {
     cards: [],
     unions: [],
     bands: [],
+    rowHeight: 112,
     width: 360,
     height: 176,
     minX: -180,

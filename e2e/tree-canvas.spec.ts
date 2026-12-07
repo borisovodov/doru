@@ -107,6 +107,55 @@ test('the add-spouse draft does not cover the existing spouse card', async () =>
   await app.close();
 });
 
+test('child and parent drafts stay clear of existing cards', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-draft-clearance-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  const maria = page.getByRole('group', { name: 'Maria Ivanova', exact: true });
+  const petr = page.getByRole('group', { name: 'Petr Ivanov', exact: true });
+  await expect(petr).toBeVisible({ timeout: 20_000 });
+  await ivan.dblclick();
+  await page.waitForTimeout(600);
+
+  const overlaps = (
+    first: { x: number; y: number; width: number; height: number },
+    second: { x: number; y: number; width: number; height: number },
+  ): boolean =>
+    first.x < second.x + second.width &&
+    first.x + first.width > second.x &&
+    first.y < second.y + second.height &&
+    first.y + first.height > second.y;
+
+  const ivanBox = await ivan.boundingBox();
+  await page.mouse.click(ivanBox!.x + ivanBox!.width / 2, ivanBox!.y + ivanBox!.height / 2);
+  await page.getByRole('button', { name: 'Add child', exact: true }).click();
+  const childForm = page.getByRole('form', { name: 'Add child', exact: true });
+  await expect(childForm).toBeVisible();
+  const childBox = await childForm.boundingBox();
+  const petrBox = await petr.boundingBox();
+  expect(childBox).not.toBeNull();
+  expect(petrBox).not.toBeNull();
+  expect(overlaps(childBox!, petrBox!)).toBe(false);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+  await petr.click();
+  await page.getByRole('button', { name: 'Add parent', exact: true }).click();
+  const parentForm = page.getByRole('form', { name: 'Add parent', exact: true });
+  await expect(parentForm).toBeVisible();
+  const parentBox = await parentForm.boundingBox();
+  const ivanAgain = await ivan.boundingBox();
+  const mariaBox = await maria.boundingBox();
+  expect(parentBox).not.toBeNull();
+  expect(ivanAgain).not.toBeNull();
+  expect(mariaBox).not.toBeNull();
+  expect(overlaps(parentBox!, ivanAgain!)).toBe(false);
+  expect(overlaps(parentBox!, mariaBox!)).toBe(false);
+  await app.close();
+});
+
 test('shows side siblings and spouses and opens a union from its line', async () => {
   const project = join(mkdtempSync(join(tmpdir(), 'doru-side-relatives-e2e-')), 'family.doru');
   const { app, page } = await launchApp({ project });
@@ -160,6 +209,64 @@ test('shows side siblings and spouses and opens a union from its line', async ()
   expect(await unionLine.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('none');
   await page.getByRole('button', { name: 'Open family', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Ivan Ivanov & Maria Ivanova' })).toBeVisible();
+  await app.close();
+});
+
+test('routes partner lines around side spouses and keeps union clicks distinct', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-partner-route-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    const persons = [
+      ['P', 'Pavel', 'Petrov', 'M'],
+      ['W1', 'Anna', 'Ivanova', 'F'],
+      ['W2', 'Bella', 'Petrova', 'F'],
+      ['W3', 'Clara', 'Sidorova', 'F'],
+    ] as const;
+    for (const [id, given, surname, sex] of persons) {
+      await window.doru.addPerson(projectPath, {
+        id,
+        names: [{ id: `N-${id}`, given, surname }],
+        sex,
+        facts: [],
+      });
+    }
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: ['P', 'W1'], children: [] });
+    await window.doru.addFamily(projectPath, { id: 'F2', partners: ['P', 'W2'], children: [] });
+    await window.doru.addFamily(projectPath, { id: 'F3', partners: ['P', 'W3'], children: [] });
+  }, project);
+  await page.reload();
+
+  const pavel = page.getByRole('group', { name: 'Pavel Petrov', exact: true });
+  await expect(pavel).toBeVisible({ timeout: 20_000 });
+  await pavel.dblclick();
+  await page.waitForTimeout(500);
+
+  const annaUnion = page.getByRole('button', { name: 'Pavel Petrov & Anna Ivanova', exact: true });
+  const claraUnion = page.getByRole('button', { name: 'Pavel Petrov & Clara Sidorova', exact: true });
+  await expect(annaUnion).toHaveCount(1);
+  await expect(claraUnion).toHaveCount(1);
+
+  // The P–W3 route used to run through the P–W1 gap and steal this click.
+  const pavelBox = await pavel.boundingBox();
+  await page.mouse.click(pavelBox!.x + pavelBox!.width + 8, pavelBox!.y + pavelBox!.height / 2);
+  await expect(annaUnion).toHaveAttribute('aria-pressed', 'true');
+  await expect(claraUnion).toHaveAttribute('aria-pressed', 'false');
+
+  // The middle of the detour lane belongs to P–W3.
+  const point = await claraUnion.evaluate((element) => {
+    const path = element as SVGPathElement;
+    const local = path.getPointAtLength(path.getTotalLength() / 2);
+    const matrix = path.getScreenCTM();
+    return matrix === null
+      ? { x: 0, y: 0 }
+      : {
+          x: local.x * matrix.a + local.y * matrix.c + matrix.e,
+          y: local.x * matrix.b + local.y * matrix.d + matrix.f,
+        };
+  });
+  await page.mouse.click(point.x, point.y);
+  await expect(claraUnion).toHaveAttribute('aria-pressed', 'true');
+  await expect(annaUnion).toHaveAttribute('aria-pressed', 'false');
   await app.close();
 });
 
@@ -383,7 +490,7 @@ test('the canvas does not emit ResizeObserver loop or attribution warnings', asy
   await page.getByRole('button', { name: 'Zoom in' }).click();
   let zoomed = await ivan.boundingBox();
   // Wait for the zoom transition to reach its final scale before hiding the tab.
-  await expect.poll(async () => (zoomed = await ivan.boundingBox())?.width ?? 0).toBe(216);
+  await expect.poll(async () => Math.abs(((zoomed = await ivan.boundingBox())?.width ?? 0) - 216)).toBeLessThan(0.01);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('tab', { name: 'Family Tree' }).click();
   await expect(ivan).toBeVisible();

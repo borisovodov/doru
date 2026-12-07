@@ -153,6 +153,9 @@ export function buildFamilyView(
       for (const family of parentFamilies) {
         addSiblingSideCards(node, family, noDrawnParentFamilies, path);
       }
+      if (parentFamilies.length > 0) {
+        node.hasHiddenRelatives = true;
+      }
       return;
     }
     const drawnParentFamilyIds = new Set(parentFamilies.map((family) => family.id));
@@ -276,6 +279,12 @@ export function buildFamilyView(
   const buildDescendants = (node: PersonOccurrence, path: Set<string>): void => {
     if (node.generation >= generations) {
       addDescendantBoundarySpouses(node);
+      const hasHiddenChildren = (index.byPartner.get(node.personId) ?? []).some((family) =>
+        family.children.some((childId) => personById.has(childId)),
+      );
+      if (hasHiddenChildren) {
+        node.hasHiddenRelatives = true;
+      }
       // Siblings from the boundary person's other parent families are added by
       // the parent's child loop, once every shown parent union is known.
       return;
@@ -338,7 +347,8 @@ export function buildFamilyView(
     }
     for (const [childId, child] of childOccurrences) {
       const shown = shownParentFamilies.get(childId) ?? new Set<string>();
-      child.hasHiddenRelatives = (index.byChild.get(childId) ?? []).some((entry) => !shown.has(entry.id));
+      child.hasHiddenRelatives =
+        child.hasHiddenRelatives === true || (index.byChild.get(childId) ?? []).some((entry) => !shown.has(entry.id));
       // Siblings of every direct descendant are visible even when they come
       // from a parent family that is not one of the shown unions. They stay
       // non-recursive side cards.

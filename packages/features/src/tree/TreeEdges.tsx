@@ -1,4 +1,4 @@
-import type { PlacedUnion } from '@doru/tree-layout';
+import type { PlacedUnion, TreeLayoutPoint } from '@doru/tree-layout';
 import styles from './TreeEdges.module.css';
 
 export interface TreeBounds {
@@ -74,16 +74,14 @@ function point(x: number, y: number, bounds: TreeBounds): string {
   return `${x - bounds.minX} ${y - bounds.minY}`;
 }
 
+function polyline(points: readonly TreeLayoutPoint[], bounds: TreeBounds): string {
+  return points.map((entry, index) => `${index === 0 ? 'M' : 'L'} ${point(entry.x, entry.y, bounds)}`).join(' ');
+}
+
 function unionPath(union: PlacedUnion, bounds: TreeBounds): string {
   const parts: string[] = [];
-  if (union.partnerLine) {
-    parts.push(
-      `M ${point(union.partnerLine.from.x, union.partnerLine.from.y, bounds)} L ${point(
-        union.partnerLine.to.x,
-        union.partnerLine.to.y,
-        bounds,
-      )}`,
-    );
+  if (union.partnerPath) {
+    parts.push(polyline(union.partnerPath, bounds));
   }
   if (union.childBus) {
     const bus = union.childBus;
