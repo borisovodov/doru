@@ -29,6 +29,7 @@
     "gallery": "vite --config gallery/vite.config.ts"
   },
   "dependencies": {
+    "@doru/date-text": "*",
     "@doru/domain": "*",
     "@doru/platform": "*",
     "@doru/project": "*",

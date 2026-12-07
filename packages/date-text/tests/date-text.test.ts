@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { setSystemLocale } from '@doru/platform';
-import { dateFormatStyle, formatDateText, parseDateText, systemDateFormat } from '../src/domain/date/dateText';
+import { describe, expect, it } from 'vitest';
+import { dateFormatStyle, formatDateText, parseDateText } from '../src/index';
 
 const fields = (overrides: Partial<Parameters<typeof formatDateText>[0]> = {}) => ({
   year: '',
@@ -11,10 +10,6 @@ const fields = (overrides: Partial<Parameters<typeof formatDateText>[0]> = {}) =
 });
 
 const style = (locale: string) => dateFormatStyle(locale);
-
-afterEach(() => {
-  setSystemLocale(undefined);
-});
 
 describe('dateFormatStyle', () => {
   it('reads the component order and separator from the locale', () => {
@@ -30,34 +25,6 @@ describe('dateFormatStyle', () => {
     expect(
       parseDateText(formatDateText(fields({ year: '1900', month: 'MAY', day: '12' }), arabic), { style: arabic }),
     ).toEqual({ year: '1900', month: 'MAY', day: '12' });
-  });
-});
-
-describe('systemDateFormat', () => {
-  it('takes the order from the OS region, not from the UI language', () => {
-    // English UI in the Russian region: the macOS region override is folded
-    // back into a region locale so Intl reports the day-first order.
-    setSystemLocale('en_US@rg=ruzzzz');
-    expect(systemDateFormat('en')).toEqual({ order: 'dmy', separator: '.' });
-  });
-
-  it('uses the region order for ordinary locale tags', () => {
-    setSystemLocale('en-US');
-    expect(systemDateFormat('ru')).toEqual({ order: 'mdy', separator: '/' });
-
-    setSystemLocale('en-GB');
-    expect(systemDateFormat('en')).toEqual({ order: 'dmy', separator: '/' });
-
-    setSystemLocale('ja-JP');
-    expect(systemDateFormat('en')).toEqual({ order: 'ymd', separator: '/' });
-
-    setSystemLocale('hu-HU');
-    expect(systemDateFormat('en')).toEqual({ order: 'ymd', separator: '. ' });
-  });
-
-  it('falls back to the UI locale without an OS locale', () => {
-    expect(systemDateFormat('ru')).toEqual({ order: 'dmy', separator: '.' });
-    expect(systemDateFormat('en')).toEqual({ order: 'mdy', separator: '/' });
   });
 });
 

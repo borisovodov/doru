@@ -183,6 +183,10 @@ decisions about what we deliberately do **not** build, see
   formats GEDCOM date text in that region's order. The macOS `@rg` region
   override is folded into the region's main language, because `Intl` ignores
   the suffix and would otherwise keep the English month-first pattern.
+  The numeric date parser, the regional date style and the local calendar
+  arithmetic live in the dependency-free `@doru/date-text` package;
+  `@doru/ui` keeps the thin wrappers that read the system locale from
+  `@doru/platform`.
 
 ## AI and agents
 

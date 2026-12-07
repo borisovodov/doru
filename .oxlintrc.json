@@ -686,6 +686,46 @@
       "plugins": ["typescript"]
     },
     {
+      "files": ["packages/date-text/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**", "electron", "react", "react-dom", "node:*"],
+                "message": "@doru/date-text must stay pure: no workspace, Node, Electron or React imports."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          { "name": "window", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "document", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "navigator", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "localStorage", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "sessionStorage", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "indexedDB", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "HTMLElement", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "requestAnimationFrame", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "cancelAnimationFrame", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "process", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "Buffer", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "global", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "__dirname", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "__filename", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "require", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "module", "message": "@doru/date-text must stay free of Node APIs." }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
       "files": ["packages/ui/src/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
@@ -701,6 +741,8 @@
                   "@doru/**",
                   "!@doru/ui",
                   "!@doru/ui/**",
+                  "!@doru/date-text",
+                  "!@doru/date-text/**",
                   "!@doru/domain",
                   "!@doru/domain/**",
                   "!@doru/project",
@@ -708,7 +750,7 @@
                   "!@doru/platform",
                   "!@doru/platform/**"
                 ],
-                "message": "@doru/ui may only import @doru/ui, @doru/domain, @doru/project and @doru/platform."
+                "message": "@doru/ui may only import @doru/ui, @doru/date-text, @doru/domain, @doru/project and @doru/platform."
               },
               {
                 "group": ["@doru/ai", "@doru/ai/*", "!@doru/ai/reasoning"],

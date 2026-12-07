@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { formatDateText, monthNumber, parseDateText, type DateFormatStyle } from '@doru/date-text';
 import type { DateKind } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { nls } from '../../nls';
@@ -7,7 +8,7 @@ import { Select } from '../../atoms/form/Select';
 import type { DateDraft } from '../person/draft';
 import { CalendarSystemMenu } from './CalendarSystemMenu';
 import { DatePicker } from './DatePicker';
-import { formatDateText, monthNumber, parseDateText, systemDateFormat, type DateFormatStyle } from './dateText';
+import { systemDateFormat } from './systemDate';
 import styles from './DateEditor.module.css';
 
 /** The calendars the editor can pick; '' is Gregorian. */

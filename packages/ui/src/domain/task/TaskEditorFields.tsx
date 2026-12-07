@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { inputToTimestamp } from '@doru/date-text';
 import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
 import { nls } from '../../nls';
 import { Field } from '../../atoms/field/Field';
@@ -7,7 +8,7 @@ import { DateTimePicker } from '../../atoms/date-time-picker/DateTimePicker';
 import { Select } from '../../atoms/form/Select';
 import { Textarea } from '../../atoms/form/Textarea';
 import { useAutoFocusSelect } from '../../lib/useAutoFocusSelect';
-import { inputToTimestamp, type TaskDraft } from './taskDraft';
+import type { TaskDraft } from './taskDraft';
 
 /**
  * The editable fields of a task, shared by the task tab editor: the text,

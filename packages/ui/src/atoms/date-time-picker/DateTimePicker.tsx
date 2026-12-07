@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
+import { inputToTimestamp, replaceInputDay } from '@doru/date-text';
 import { cx } from '../../lib/cx';
-import { inputToTimestamp, replaceInputDay } from '../../lib/datetime';
 import { CalendarPopover, type CalendarPopoverLabels } from '../calendar-popover/CalendarPopover';
 import { ClearButton } from '../clear-button/ClearButton';
 import { Input } from '../form/Input';

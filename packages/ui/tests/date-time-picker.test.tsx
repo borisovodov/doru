@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
+import { localDay } from '@doru/date-text';
 import { Calendar } from '../src/atoms/calendar/Calendar';
 import { DateTimePicker } from '../src/atoms/date-time-picker/DateTimePicker';
-import { localDay } from '../src/lib/datetime';
 import { renderUi } from '../../../test/ui/harness';
 
 const labels = {

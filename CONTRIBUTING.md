@@ -58,6 +58,8 @@ npm run e2e         # Playwright smoke test against the built app
 - `packages/agent-tools` — shared agent tool definitions, tree backend, MCP
   server and system prompt (Node-only)
 - `packages/graph` — pure view-graph and pedigree walk (renderer-safe)
+- `packages/date-text` — pure numeric date text, regional date order and local
+  calendar helpers (renderer-safe)
 - `packages/core` — service facade (no UI dependencies)
 - `packages/workbench` — the desktop workbench UI shell (activity bar,
   sidebars, editor area, tabs)

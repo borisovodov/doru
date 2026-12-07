@@ -1,8 +1,6 @@
+import { inputToTimestamp, timestampToInput } from '@doru/date-text';
 import type { TaskPriority, TaskRecord, TaskStatus } from '@doru/domain';
 import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
-import { inputToTimestamp, timestampToInput } from '../../lib/datetime';
-
-export { inputToTimestamp, timestampToInput } from '../../lib/datetime';
 
 /** The editable form of a task; empty strings mean "not set". */
 export interface TaskDraft {

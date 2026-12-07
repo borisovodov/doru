@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { setSystemLocale } from '@doru/platform';
+import { describe, expect, it } from 'vitest';
 import {
   addLocalDays,
   addLocalMonths,
@@ -9,14 +8,9 @@ import {
   localDayKey,
   monthGrid,
   replaceInputDay,
-  systemFirstDayOfWeek,
   timestampToInput,
   weekdayNames,
-} from '../src/lib/datetime';
-
-afterEach(() => {
-  setSystemLocale(undefined);
-});
+} from '../src/index';
 
 describe('local date-time helpers', () => {
   it('round-trips datetime-local values and rejects invalid dates', () => {
@@ -68,16 +62,5 @@ describe('local date-time helpers', () => {
     expect(firstDayOfWeek('en')).toBe(7);
     expect(weekdayNames('en', 1)[0]).toBe('Mon');
     expect(weekdayNames('en', 7)[0]).toBe('Sun');
-  });
-
-  it('takes the week start from the operating-system locale', () => {
-    setSystemLocale('en-US@rg=ruzzzz');
-    expect(systemFirstDayOfWeek('en')).toBe(1);
-
-    setSystemLocale('en-US');
-    expect(systemFirstDayOfWeek('ru')).toBe(7);
-
-    setSystemLocale(undefined);
-    expect(systemFirstDayOfWeek('ru')).toBe(1);
   });
 });

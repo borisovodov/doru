@@ -1,7 +1,6 @@
 import { useState } from 'react';
+import { MONTH_CODES, localDay, monthNumber } from '@doru/date-text';
 import { CalendarPopover, type CalendarPopoverLabels } from '../../atoms/calendar-popover/CalendarPopover';
-import { localDay } from '../../lib/datetime';
-import { MONTH_CODES, monthNumber } from './dateText';
 
 /** The start of the bound the picker edits. */
 export interface DatePickerFields {

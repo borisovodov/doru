@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { cx } from '../../lib/cx';
 import {
   addLocalDays,
   addLocalMonths,
@@ -9,9 +7,11 @@ import {
   localDayKey,
   monthGrid,
   sameLocalDay,
-  systemFirstDayOfWeek,
   weekdayNames,
-} from '../../lib/datetime';
+} from '@doru/date-text';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { cx } from '../../lib/cx';
+import { systemFirstDayOfWeek } from '../../lib/datetime';
 import { Select } from '../form/Select';
 import { IconButton } from '../icon-button/IconButton';
 import styles from './Calendar.module.css';

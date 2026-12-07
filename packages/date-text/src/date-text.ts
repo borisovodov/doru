@@ -1,13 +1,11 @@
 /**
- * Text form of a date bound inside `DateEditor`.
+ * Text form of a date bound inside a date editor.
  *
  * The editor keeps a plain text field as the primary input. Only structured
  * numeric dates are understood here — year, year-month, full dates and ISO
  * dates. The era and calendar are separate controls; anything else is
  * rejected by the editor instead of being stored as free text.
  */
-
-import { getSystemLocale, normalizeSystemLocale } from '@doru/platform';
 
 /** The canonical GEDCOM month codes in calendar order. */
 export const MONTH_CODES = [
@@ -95,47 +93,6 @@ export function dateFormatStyle(locale: string): DateFormatStyle {
     // A malformed locale falls back to the day-first order.
   }
   return { order: 'dmy', separator: '.' };
-}
-
-/** The region of a locale tag, including the macOS `@rg=XX` override. */
-function systemRegion(systemLocale: string): string | undefined {
-  const override = /@rg=([a-z]{2})/i.exec(systemLocale)?.[1];
-  if (override !== undefined) {
-    return override.toUpperCase();
-  }
-  try {
-    return new Intl.Locale(normalizeSystemLocale(systemLocale)).region;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * The numeric date style from the operating system's regional settings.
- *
- * The UI language stays in charge of month and weekday names, but the
- * numeric order and separator belong to the OS region. `normalizeSystemLocale`
- * alone is not enough on macOS: `en-US@rg=ruzzzz` becomes `en-RU`, which
- * `Intl` still formats month-first. The region override is folded into a
- * locale of that region's main language (`ru-RU`), whose date pattern is
- * day-first, matching the OS.
- */
-export function systemDateFormat(fallbackLocale: string): DateFormatStyle {
-  const systemLocale = getSystemLocale();
-  if (systemLocale === undefined) {
-    return dateFormatStyle(fallbackLocale);
-  }
-  const region = systemRegion(systemLocale);
-  if (region !== undefined) {
-    try {
-      const maximized = new Intl.Locale(`und-${region}`).maximize();
-      const regionLocale = `${maximized.language}-${maximized.region ?? region}`;
-      return dateFormatStyle(regionLocale);
-    } catch {
-      // Fall through to the normalized tag below.
-    }
-  }
-  return dateFormatStyle(normalizeSystemLocale(systemLocale));
 }
 
 /** Gregorian and Julian dates use the numeric day/month/year form; others keep codes. */
