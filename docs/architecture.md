@@ -133,12 +133,16 @@ decisions about what we deliberately do **not** build, see
 
 ## GEDCOM
 
-- GEDCOM import and export live in the dedicated `@doru/gedcom` package
-  (GEDCOM 5.5.1, GEDCOM 7.0, GEDZIP; the GEDCOM 5.5.5 vocabulary parses
-  on 5.x import), kept free of runtime dependencies and of Electron. The
-  desktop import/export layer maps the GEDCOM dataset to and from the tree
-  database through `@doru/store`; the format package itself stays
-  storage-free.
+- GEDCOM parsing and serialization live in the dedicated `@doru/gedcom`
+  package (GEDCOM 5.5.1, GEDCOM 7.0, GEDZIP; the GEDCOM 5.5.5 vocabulary
+  parses on 5.x import), kept free of `@doru/*` imports and Electron; its
+  only runtime dependency is the pure-TypeScript zip layer `fflate`. The
+  format package itself stays storage-free.
+- The GEDCOM-to-tree and tree-to-GEDCOM mapping lives in
+  `@doru/gedcom-mapping`: it is the single place where the wire model and the
+  tree model meet, and it reads and writes the tree through `@doru/store`.
+  `@doru/gedcom` remains independent; the dependency points from the mapping
+  package to the format package, never the other way around.
   The mapping is intentionally lossy: fields the tree model does not
   represent are dropped. The format package, not the tree database, owns
   wire-level fidelity.

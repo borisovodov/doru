@@ -663,7 +663,7 @@ erDiagram
 A media record stores only its title, path and historical date. Other GEDCOM
 metadata (`_PLAC`, `_TYPE`, `_DSCR`, `_KEYS`, `MEDI`, `_CTYP`, `_TEXT`) and
 file facts (MIME, size, dimensions) are not persisted: `@doru/gedcom` parses
-them, and the core mapping drops them. The standard fields `RESN`,
+them, and `@doru/gedcom-mapping` drops them. The standard fields `RESN`,
 `FILE.FORM` (MIME is derived from the stored path on export),
 `FORM.MEDI`/`PHRASE`, `FILE.TRAN`, `MultimediaLink.TITL` and the GEDCOM
 identifiers are deliberately not stored either. There is no `media.form` or

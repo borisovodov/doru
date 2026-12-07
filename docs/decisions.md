@@ -65,7 +65,8 @@ without a counter because they are wire metadata rather than tree records.
 This is a product decision, not an unfinished mapping: revisit it only when a
 concrete feature needs the wire metadata. The same applies to the LDS,
 research, census, event-definition, duplicate-candidate, published-site,
-group, tree-tag and GenoPro record families listed in `import/gedcom.ts`.
+group, tree-tag and GenoPro record families listed in
+`@doru/gedcom-mapping`.
 
 ## GEDCOM round-trip is not an application requirement
 
@@ -190,18 +191,20 @@ text, but no attachment may point at it, and a note row has no attachment
 panel. GEDCOM shared notes are copied per target on import, so the database
 never holds a note shared between records; export writes every note as an
 inline `NOTE`. GEDCOM 7 allows `SOUR` inside both `NOTE` and `SNOTE`;
-`@doru/gedcom` still parses it, but the core mapping drops it on import and
-never writes it on export. Vendor `_SUBM` links on notes are dropped the same way.
+`@doru/gedcom` still parses it, but `@doru/gedcom-mapping` drops it on import
+and never writes it on export. Vendor `_SUBM` links on notes are dropped the
+same way.
 
 ## Notes store text only
 
 A note's content is its text; it has no MIME type, language or translations.
 The row also keeps `created_at` and `updated_at` epoch-millisecond instants for
 provenance. GEDCOM `NOTE.LANG`/`SNOTE.LANG`, `NOTE.MIME`/`SNOTE.MIME` and
-`NOTE.TRAN`/`SNOTE.TRAN` are parsed by `@doru/gedcom` but dropped by the core
-mapping: Dóru has one note text and no translation editor. Citations attached
-to a note (`NOTE.SOUR` / `SNOTE.SOUR`) are standard GEDCOM 7 but are dropped
-too: a note is a leaf annotation and is not a citation target.
+`NOTE.TRAN`/`SNOTE.TRAN` are parsed by `@doru/gedcom` but dropped by
+`@doru/gedcom-mapping`: Dóru has one note text and no translation editor.
+Citations attached to a note (`NOTE.SOUR` / `SNOTE.SOUR`) are standard
+GEDCOM 7 but are dropped too: a note is a leaf annotation and is not a
+citation target.
 
 ## Notes are copied per target
 
@@ -597,7 +600,7 @@ The database stores only the media card itself: the title and the historical
 `_DATE`. Other GEDCOM metadata (`_PLAC`, `_TYPE`, `_DSCR`, `_KEYS`, `MEDI`,
 `_CTYP`, `_TEXT`) and the file's technical facts are not persisted: MIME type,
 byte size and image dimensions are derived from the file in the main process,
-and the parser's historical fields are dropped by the core mapping. The
+and the parser's historical fields are dropped by `@doru/gedcom-mapping`. The
 standard GEDCOM 7 fields `RESN`, `FILE.FORM`, `FORM.MEDI` and `MEDI.PHRASE`,
 `FILE.TRAN` and its `FORM`, and `MultimediaLink.TITL` are deliberately not
 stored either, and neither are the GEDCOM identifiers (`REFN`/`UID`/`EXID`).

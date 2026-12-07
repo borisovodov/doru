@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from '@doru/gedcom';
-import { importGedcomDataset } from '../src/import/gedcom';
+import { importGedcomDataset } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const HEAD = ['0 HEAD', '1 GEDC', '2 VERS 7.0', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8'];

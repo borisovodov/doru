@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from '@doru/gedcom';
-import { importGedcomDataset } from '../src/import/gedcom';
+import { importGedcomDataset } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const GEDCOM = [

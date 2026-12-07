@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70, type IndividualRecord } from '@doru/gedcom';
-import { buildGedcomDataset } from '../src/export/gedcom';
-import { importGedcomDataset } from '../src/import/gedcom';
+import { buildGedcomDataset, importGedcomDataset } from '../src';
 import { placeName } from '@doru/domain';
-import { OpQueue } from '@doru/store';
-import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const GEDCOM = [
@@ -1360,10 +1357,6 @@ describe('importGedcomDataset', () => {
       expect(link?.status).toBe('disproven');
       expect(second.children).not.toContain(p1.id);
       expect(fixture.repo.listNotesFor('family_child', link!.id).map((note) => note.text)).toEqual(['Disproven link']);
-
-      const service = new TreeService(fixture.repo, new OpQueue());
-      const parentFamily = fixture.repo.listFamilies().find((entry) => entry.partners.includes(p1.id))!;
-      expect(() => service.updateFamily(parentFamily, { ...parentFamily, preferred: true })).not.toThrow();
     } finally {
       cleanupRepo(fixture);
     }

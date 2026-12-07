@@ -379,12 +379,10 @@
                   "!@doru/core/**",
                   "!@doru/domain",
                   "!@doru/domain/**",
-                  "!@doru/gedcom",
-                  "!@doru/gedcom/**",
                   "!@doru/store",
                   "!@doru/store/**"
                 ],
-                "message": "@doru/core may only import @doru/core, @doru/domain, @doru/gedcom and @doru/store."
+                "message": "@doru/core may only import @doru/core, @doru/domain and @doru/store."
               },
               {
                 "group": ["electron", "react", "react-dom"],
@@ -393,6 +391,39 @@
               {
                 "group": ["node:sqlite"],
                 "message": "SQLite is only touched in @doru/store."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/gedcom-mapping/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@doru/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/gedcom",
+                  "!@doru/gedcom/**",
+                  "!@doru/store",
+                  "!@doru/store/**"
+                ],
+                "message": "@doru/gedcom-mapping may only import @doru/domain, @doru/gedcom and @doru/store."
+              },
+              {
+                "group": ["electron", "react", "react-dom"],
+                "message": "@doru/gedcom-mapping must stay free of Electron and React."
               },
               {
                 "group": ["@doru/*/src/**"],
@@ -800,10 +831,12 @@
                   "!@doru/ai/**",
                   "!@doru/gedcom",
                   "!@doru/gedcom/**",
+                  "!@doru/gedcom-mapping",
+                  "!@doru/gedcom-mapping/**",
                   "!@doru/platform",
                   "!@doru/platform/**"
                 ],
-                "message": "The main process may only import the core, store, domain, project, AI, GEDCOM and platform packages."
+                "message": "The main process may only import the core, store, domain, project, AI, GEDCOM, GEDCOM mapping and platform packages."
               },
               {
                 "group": ["react", "react-dom"],

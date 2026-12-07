@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70 } from '@doru/gedcom';
 import { mergeDateBounds, splitDateBounds, type DateValue } from '@doru/domain';
-import { buildGedcomDataset } from '../src/export/gedcom';
-import { importGedcomDataset } from '../src/import/gedcom';
+import { buildGedcomDataset, importGedcomDataset } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const exact = (year: number): DateValue => ({ kind: 'exact', component: { year } });

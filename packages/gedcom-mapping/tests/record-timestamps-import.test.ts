@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parse } from '@doru/gedcom';
-import { importGedcomDataset } from '../src/import/gedcom';
+import { importGedcomDataset } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const IMPORT_TIME = Date.UTC(2026, 0, 1, 0, 0, 0);

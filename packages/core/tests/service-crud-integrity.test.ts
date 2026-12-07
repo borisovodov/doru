@@ -1103,6 +1103,27 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('allows a metadata edit on a family with a disproven child link', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1'));
+      service.addPerson(person('P2'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['P1'],
+        children: [],
+        childLinks: [{ id: 'FC1', childId: 'P2', status: 'disproven', statusPhrase: 'no' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, { ...before, preferred: true });
+      expect(repo.getFamily('F1')?.preferred).toBe(true);
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({ id: 'FC1', status: 'disproven' });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('preserves concurrent family members when the draft changes the flat list', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

@@ -27,6 +27,7 @@
     "@doru/domain": "*",
     "@doru/features": "*",
     "@doru/gedcom": "*",
+    "@doru/gedcom-mapping": "*",
     "@doru/platform": "*",
     "@doru/project": "*",
     "@doru/store": "*",

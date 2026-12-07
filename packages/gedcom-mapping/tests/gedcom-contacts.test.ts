@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom551, serializeGedcom70, type GedcomDataset } from '@doru/gedcom';
-import { buildGedcomDataset } from '../src/export/gedcom';
-import { importGedcomDataset } from '../src/import/gedcom';
+import { buildGedcomDataset, importGedcomDataset } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const ADDRESS_CONTACTS_551 = [

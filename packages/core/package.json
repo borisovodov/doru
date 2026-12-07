@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@doru/domain": "*",
-    "@doru/gedcom": "*",
     "@doru/store": "*"
   }
 }

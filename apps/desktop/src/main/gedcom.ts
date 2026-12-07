@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { isIngestMediaPath } from '@doru/domain';
 import { MEDIA_DIR_NAME, type ProjectBinding } from '@doru/project';
-import { buildGedcomDataset, importGedcomDataset, type GedcomImportResult } from '@doru/core';
+import { buildGedcomDataset, importGedcomDataset, type GedcomImportResult } from '@doru/gedcom-mapping';
 import { SqliteTreeRepository } from '@doru/store';
 import {
   parseTolerant,
