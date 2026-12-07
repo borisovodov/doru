@@ -22,6 +22,7 @@
     "package:linux": "node ../../scripts/fetch-llama.ts && electron-vite build && electron-builder --linux --publish never"
   },
   "dependencies": {
+    "@doru/agent-tools": "*",
     "@doru/ai": "*",
     "@doru/core": "*",
     "@doru/domain": "*",
@@ -36,6 +37,8 @@
     "@doru/store": "*",
     "@doru/ui": "*",
     "@doru/workbench": "*",
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "ai": "7.0.148",
     "electron-log": "5.4.4",
     "jsonc-parser": "3.3.1",
     "koffi": "3.3.3",

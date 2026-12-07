@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TreeMcpBackend } from '../src/backend';
+import { TreeMcpBackend } from '../src';
 import { cleanupAiFixture, makeAiFixture } from './helpers';
 
 describe('TreeMcpBackend coverage', () => {

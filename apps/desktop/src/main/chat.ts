@@ -1,12 +1,11 @@
 import { app } from 'electron';
 import { dirname, resolve } from 'node:path';
 import type { ToolSet } from 'ai';
+import { SYSTEM_PROMPT, TreeMcpBackend } from '@doru/agent-tools';
 import {
   AcpAgentClient,
   DORU_AI_MODEL,
   DORU_CHAT_PROVIDER_OPTIONS,
-  SYSTEM_PROMPT,
-  TreeMcpBackend,
   buildLanguageModel,
   doruToolSet,
   runAgent,

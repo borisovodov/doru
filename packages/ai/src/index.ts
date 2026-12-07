@@ -33,12 +33,9 @@ export {
   REASONING_LEVELS,
   type ReasoningLevel,
 } from './reasoning';
-export { TreeMcpBackend, type TreeEditOp } from './backend';
-export { DoruMcpServer } from './server';
 export { AcpAgentClient, type AcpConnectorOptions, type AcpMcpServerEntry, type AcpPromptBlock } from './acp';
 export { AcpError, classifyError, type AcpErrorCode, type AiErrorCode } from './errors';
-export { doruTools, doruToolSet, type ToolDefinition } from './tools';
-export { SYSTEM_PROMPT } from './prompt';
+export { doruToolSet } from './toolset';
 export {
   DORU_AI_MODEL,
   doruAiDownloadUrl,

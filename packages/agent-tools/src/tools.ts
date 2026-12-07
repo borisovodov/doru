@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { jsonSchema, tool, type JSONSchema7, type ToolSet } from 'ai';
-import type { TreeMcpBackend } from './backend';
 
 export interface ToolDefinition {
   name: string;
@@ -11,10 +9,11 @@ export interface ToolDefinition {
 
 /**
  * The single source of truth for the agent toolset. Both surfaces register
- * from these definitions: the in-app AI SDK tool set (`doruToolSet`) derives
- * its JSON Schema via `z.toJSONSchema`, and the MCP server (`DoruMcpServer`)
- * takes the zod shape directly — so the two can never drift apart.
- * Descriptions target small local models: concrete, with explicit defaults.
+ * from these definitions: the in-app AI SDK tool set (`doruToolSet` in
+ * `@doru/ai`) derives its JSON Schema via `z.toJSONSchema`, and the MCP server
+ * (`DoruMcpServer`) takes the zod shape directly — so the two can never drift
+ * apart. Descriptions target small local models: concrete, with explicit
+ * defaults.
  */
 export const doruTools: ToolDefinition[] = [
   {
@@ -114,17 +113,3 @@ export const doruTools: ToolDefinition[] = [
     },
   },
 ];
-
-/** Builds the AI SDK tool set for the in-app agent from the shared definitions. */
-export function doruToolSet(backend: TreeMcpBackend): ToolSet {
-  return Object.fromEntries(
-    doruTools.map((definition) => [
-      definition.name,
-      tool({
-        description: definition.description,
-        inputSchema: jsonSchema(z.toJSONSchema(z.object(definition.inputSchema)) as unknown as JSONSchema7),
-        execute: async (args) => backend.invoke(definition.name, (args as Record<string, unknown> | undefined) ?? {}),
-      }),
-    ]),
-  );
-}

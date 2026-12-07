@@ -25,9 +25,9 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { z } from 'zod';
-import { SYSTEM_PROMPT, TreeMcpBackend, doruTools } from '@doru/ai';
+import { SYSTEM_PROMPT, TreeMcpBackend, doruTools } from '@doru/agent-tools';
 import { LlamaServer } from '@doru/llama';
-import { cleanupAiFixture, makeAiFixture } from '../packages/ai/tests/helpers';
+import { cleanupAiFixture, makeAiFixture } from '../packages/agent-tools/tests/helpers';
 import { EVAL_SCENARIOS, seedFixture, type EvalScenario } from './eval-ai-scenarios';
 
 type EvalMode = 'thinking' | 'plain';

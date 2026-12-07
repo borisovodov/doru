@@ -5,7 +5,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { DoruMcpServer, TreeMcpBackend } from '@doru/ai';
+import { DoruMcpServer, TreeMcpBackend } from '@doru/agent-tools';
 import { RecentProjects } from '@doru/store';
 import {
   flushWindowBeforeClose,

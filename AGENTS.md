@@ -133,9 +133,9 @@ non-goals: [docs/decisions.md](docs/decisions.md).
   and agent loops are a non-goal; the wire dialect derives from the provider
   registry.
 - **Agent tools have a single source.** `doruTools` in
-  `packages/ai/src/tools.ts` is the only definition list; both surfaces
-  register from it (the in-app AI SDK toolset and the MCP server). Never
-  define a tool twice. Permissions are removed for now — tools execute
+  `packages/agent-tools/src/tools.ts` is the only definition list; both
+  surfaces register from it (the in-app AI SDK toolset and the MCP server).
+  Never define a tool twice. Permissions are removed for now — tools execute
   directly and ACP `session/request_permission` auto-allows; if they return,
   restore the gate deliberately.
 - **The settings schema must be forward-compatible.** Any setting whose value

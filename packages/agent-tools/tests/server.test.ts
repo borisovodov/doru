@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { DoruMcpServer } from '../src/server';
-import { TreeMcpBackend } from '../src/backend';
+import { DoruMcpServer, TreeMcpBackend } from '../src';
 import { cleanupAiFixture, makeAiFixture } from './helpers';
 
 interface TextContent {

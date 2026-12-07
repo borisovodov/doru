@@ -55,12 +55,15 @@ npm run e2e         # Playwright smoke test against the built app
   containment (Node-only)
 - `packages/llama` — llama.cpp server lifecycle and verified model downloads
   (Node-only)
+- `packages/agent-tools` — shared agent tool definitions, tree backend, MCP
+  server and system prompt (Node-only)
 - `packages/graph` — pure view-graph and pedigree walk (renderer-safe)
 - `packages/core` — service facade (no UI dependencies)
 - `packages/workbench` — the desktop workbench UI shell (activity bar,
   sidebars, editor area, tabs)
 - `packages/features` — domain UI
-- `packages/ai` — agent layer: connectors, tools
+- `packages/ai` — agent layer: connectors, providers and the AI SDK toolset
+  adapter
 
 Note: `apps/website/public/icon.png` is generated from the app icon by the
 sync script (part of `npm run site:build`) — edit the icon source, not the

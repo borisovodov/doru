@@ -659,6 +659,14 @@ entry, not architecture. Minimum machine: 8 GB of RAM. The sidecar lifecycle
 and the resumable, verified download live in the Node-only `@doru/llama`
 package; the curated manifest and the product choice stay in `@doru/ai`.
 
+The agent-facing contract — the shared `doruTools` definitions, the narrow
+`TreeMcpBackend` over `TreeService`, the MCP server and the system prompt —
+lives in the Node-only `@doru/agent-tools` package. `@doru/ai` keeps the Vercel
+AI SDK adapter (`doruToolSet`), providers and the agent loop. The MCP server
+and the in-app toolset register from the same definitions, so names, schemas
+and descriptions cannot drift; this package boundary is what keeps the AI SDK
+out of the MCP-only path.
+
 ## GEDCOM vendor spellings
 
 The standard writers keep unknown standard tags from being emitted where a

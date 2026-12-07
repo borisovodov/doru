@@ -210,7 +210,8 @@ decisions about what we deliberately do **not** build, see
   `@ai-sdk/openai-compatible`.
   The wire dialect is derived from the provider registry, not stored in
   settings. The toolset comes from a single shared definition list
-  (`doruTools`), which feeds both the in-app AI SDK tools and the MCP server.
+  (`doruTools` in the Node-only `@doru/agent-tools` package), which feeds both
+  the in-app AI SDK tools and the MCP server.
 - **Chat sessions**: Dóru owns every conversation — transcripts live as JSONL
   files under `<userData>/sessions/<projectKeyHash>/` (never inside the
   `.doru` document; chat is not family data). The transcript is the single
