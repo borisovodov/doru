@@ -3,7 +3,7 @@ import { Input, useAutoFocusSelect } from '@doru/ui';
 import { SectionCard } from '@doru/ui';
 import { Field } from '@doru/ui';
 import { Archive } from 'lucide-react';
-import type { AddressRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/core';
+import type { AddressRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/domain';
 import { AttachmentsPanel, useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';

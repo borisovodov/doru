@@ -16,7 +16,7 @@ import type {
   TaskRecord,
   TaskTargetLink,
   TargetRef,
-} from '@doru/core';
+} from '@doru/domain';
 import { AttachmentsPanel } from '../attachments';
 import { EntityTab } from '../sidebar';
 import type { TaskEditorApi } from '../person/types';

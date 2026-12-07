@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { TaskRecord } from '@doru/core';
+import { inputToTimestamp, timestampToInput } from '@doru/date-text';
+import type { TaskRecord } from '@doru/domain';
 import {
   emptyTaskDraft,
-  inputToTimestamp,
   mergeTaskDraft,
   taskDraftHasInvalidTimestamp,
   taskDraftToRecord,
   taskToDraft,
-  timestampToInput,
 } from '../src/domain/task/taskDraft';
 
 const task = (overrides: Partial<TaskRecord> = {}): TaskRecord => ({

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonRecord } from '../src/model/types';
-import { OpQueue, TreeService } from '../src';
+import type { PersonRecord } from '@doru/domain';
+import { TreeService } from '../src';
+import { OpQueue } from '@doru/store';
 import { cleanupRepo, makeRepo } from './helpers';
 
 function person(id: string): PersonRecord {

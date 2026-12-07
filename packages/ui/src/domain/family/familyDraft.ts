@@ -1,4 +1,4 @@
-import type { FamilyChildLink, FamilyPartnerLink, FamilyRecord } from '@doru/core';
+import type { FamilyChildLink, FamilyPartnerLink, FamilyRecord } from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, toDateDraft, type DateDraft } from '../person/draft';
 
 /** The pedigree kinds of a child link (GEDCOM PEDI). */

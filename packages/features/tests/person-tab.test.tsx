@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { PersonTab } from '@doru/features/person';
-import type { PersonRecord } from '@doru/core';
+import type { PersonRecord } from '@doru/domain';
 import type { MediaTargetApi, PersonEditorApi } from '@doru/features/person';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';

@@ -11,17 +11,10 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  DORU_AI_MODEL,
-  DORU_CHAT_PROVIDER_OPTIONS,
-  LlamaServer,
-  SYSTEM_PROMPT,
-  TreeMcpBackend,
-  buildLanguageModel,
-  doruToolSet,
-  runAgent,
-} from '@doru/ai';
-import { cleanupAiFixture, makeAiFixture } from '../packages/ai/tests/helpers';
+import { SYSTEM_PROMPT, TreeMcpBackend } from '@doru/agent-tools';
+import { DORU_AI_MODEL, DORU_CHAT_PROVIDER_OPTIONS, buildLanguageModel, doruToolSet, runAgent } from '@doru/ai';
+import { LlamaServer } from '@doru/llama';
+import { cleanupAiFixture, makeAiFixture } from '../packages/agent-tools/tests/helpers';
 import { seedFixture } from './eval-ai-scenarios';
 
 const dir = process.env['DORU_EVAL_DIR'] ?? join(homedir(), 'Library/Caches/doru-ai-eval');

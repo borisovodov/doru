@@ -6,8 +6,8 @@ lives in GitHub issues.
 
 ## Architecture
 
-- **The domain view-graph lives in `packages/core/src/layout/`.**
-  `buildFamilyView` turns persons and families into card occurrences and union
+- **The domain view-graph lives in `@doru/graph` (`packages/graph/`).**
+  `buildTreeGraph` turns persons and families into card occurrences and union
   occurrences. It owns the product rules: the focus, the fixed ancestor and
   descendant depth, side siblings/spouses and hidden-relative hints.
 - **The layout engine is `@doru/tree-layout`.** It is a pure,
@@ -38,7 +38,7 @@ lives in GitHub issues.
   every rename or container resize. A rename or date edit recomputes the
   layout but keeps the same shape key, so the user's zoom and pan survive.
 - **Every mutation is one compound op.** Adding a relative is one op in
-  `packages/core/src/ops/person.ts`; one Cmd+Z removes the person and the
+  `packages/store/src/ops/person.ts`; one Cmd+Z removes the person and the
   family link. The optional `FamilyTarget` selects the union or parent family;
   ambiguous actions show a small family picker.
 - **Bulk reads.** `tree:all` (all persons + families) and
@@ -92,9 +92,10 @@ lives in GitHub issues.
     pointer events so the empty space between paths still pans/clears
     selection.
 - **Dóru specifics**
-  - `@doru/core`'s entry pulls `node:sqlite` into the renderer; runtime
-    imports from the renderer must use the pure `@doru/core/layout` subpath
-    and `@doru/tree-layout`.
+  - The renderer must not import `@doru/core` or `@doru/store` (both are
+    Node-only); runtime imports must use the pure `@doru/domain` (records and
+    rules), `@doru/project` (project DTOs), `@doru/graph` (view graph) and
+    `@doru/tree-layout`.
   - `listPersons` defaults to a limit of 100 — canvases need the full
     `tree:all` endpoint; keep paginated reads for lists.
   - E2E seeds use literal ids (`I1`, `F1`) — tests must not assume pretty ids.

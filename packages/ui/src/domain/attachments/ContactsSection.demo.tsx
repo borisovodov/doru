@@ -1,5 +1,5 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { ContactRecord } from '@doru/core';
+import type { ContactRecord } from '@doru/domain';
 import { ContactsSection } from './AttachmentsSection';
 
 const noop = async () => undefined;

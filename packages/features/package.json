@@ -27,8 +27,10 @@
   "dependencies": {
     "@doru/ai": "*",
     "@doru/canvas": "*",
-    "@doru/core": "*",
+    "@doru/domain": "*",
+    "@doru/graph": "*",
     "@doru/platform": "*",
+    "@doru/project": "*",
     "@doru/tree-layout": "*",
     "@doru/ui": "*",
     "@opencode-ai/models": "0.0.111",

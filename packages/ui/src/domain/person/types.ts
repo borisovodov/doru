@@ -1,4 +1,4 @@
-import type { MediaRecord } from '@doru/core';
+import type { MediaRecord } from '@doru/domain';
 
 export interface MediaWithPath extends MediaRecord {
   /** Absolute path of the single file; empty for external/unresolved media. */
@@ -6,9 +6,3 @@ export interface MediaWithPath extends MediaRecord {
 }
 
 export type CardAction = 'child' | 'spouse' | 'parent' | 'sibling' | 'edit';
-
-export interface PersonCounts {
-  notes: number;
-  sources: number;
-  media: number;
-}

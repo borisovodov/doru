@@ -9,9 +9,9 @@ import type {
   RepositoryRecord,
   SourceRecord,
   TaskRecord,
-} from '@doru/core';
+} from '@doru/domain';
 import { ListTodo } from 'lucide-react';
-import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/core/model';
+import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
 import { Chip } from '../../atoms/display/Chip';
 import { cx } from '../../lib/cx';
 import { EntityRow } from '../../patterns/entity-row/EntityRow';

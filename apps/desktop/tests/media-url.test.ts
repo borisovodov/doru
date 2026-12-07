@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { MediaRecord } from '@doru/core';
-import { MediaIngestError } from '../src/main/mediaIngest';
+import type { MediaRecord } from '@doru/domain';
+import { MediaIngestError } from '@doru/media';
 import { addRemoteMediaRecord, fetchRemoteMedia, RemoteMediaError } from '../src/main/mediaUrl';
 
 const bytes = new Uint8Array([1, 2, 3]);

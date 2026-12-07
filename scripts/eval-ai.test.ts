@@ -1,5 +1,5 @@
 // The local-model eval gate for "Dóru AI": drives the shared `LlamaServer`
-// controller from @doru/ai (the same sidecar architecture the app will ship)
+// controller from @doru/llama (the same sidecar architecture the app ships)
 // with candidate GGUF models through the real agent toolset (`doruTools` /
 // `TreeMcpBackend`) and scores each scenario on tool-call correctness and
 // final tree state, in two modes: Qwen3.5 thinking (default) and non-thinking
@@ -25,8 +25,9 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 import { z } from 'zod';
-import { LlamaServer, SYSTEM_PROMPT, TreeMcpBackend, doruTools } from '@doru/ai';
-import { cleanupAiFixture, makeAiFixture } from '../packages/ai/tests/helpers';
+import { SYSTEM_PROMPT, TreeMcpBackend, doruTools } from '@doru/agent-tools';
+import { LlamaServer } from '@doru/llama';
+import { cleanupAiFixture, makeAiFixture } from '../packages/agent-tools/tests/helpers';
 import { EVAL_SCENARIOS, seedFixture, type EvalScenario } from './eval-ai-scenarios';
 
 type EvalMode = 'thinking' | 'plain';

@@ -1,5 +1,5 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { NoteRecord } from '@doru/core';
+import type { NoteRecord } from '@doru/domain';
 import { NotesSection } from './NotesSection';
 
 const noop = async () => undefined;

@@ -1,4 +1,4 @@
-import type { CitationQuality } from '@doru/core';
+import type { CitationQuality } from '@doru/domain';
 import { nls } from '../../nls';
 
 /** The four standard GEDCOM `QUAY` certainty levels. */

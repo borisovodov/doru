@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SourceRecord } from '@doru/core';
+import type { SourceRecord } from '@doru/domain';
 import { emptyDate } from '../src/domain/person/draft';
 import {
   emptySourceDraft,

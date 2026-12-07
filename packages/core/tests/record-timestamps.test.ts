@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OpQueue } from '../src/ops/op';
+import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import type {
   AddressRecord,
@@ -10,7 +10,7 @@ import type {
   PlaceRecord,
   RepositoryRecord,
   SourceRecord,
-} from '../src/model/types';
+} from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const FIRST = new Date('2026-01-01T00:00:00Z').getTime();

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FocusEventHandler, type 
 import { BookOpenText, HelpCircle, Image as ImageIcon, Mars, StickyNote, UserRound, Venus } from 'lucide-react';
 import { Avatar } from '@doru/ui';
 import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select } from '@doru/ui';
-import { isVisibleMedia } from '@doru/core/model';
-import { collectNameIds } from '@doru/core/model';
+import { isVisibleMedia } from '@doru/domain';
+import { collectNameIds } from '@doru/domain';
 import type {
   AddressRecord,
   CitationRecord,
@@ -15,7 +15,7 @@ import type {
   PlaceRecord,
   Sex,
   SourceRecord,
-} from '@doru/core';
+} from '@doru/domain';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import { AliasesSection } from '@doru/ui/domain';

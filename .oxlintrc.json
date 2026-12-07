@@ -373,8 +373,16 @@
           {
             "patterns": [
               {
-                "group": ["@doru/**", "!@doru/core", "!@doru/core/**", "!@doru/gedcom", "!@doru/gedcom/**"],
-                "message": "@doru/core may only import @doru/core and @doru/gedcom."
+                "group": [
+                  "@doru/**",
+                  "!@doru/core",
+                  "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/store",
+                  "!@doru/store/**"
+                ],
+                "message": "@doru/core may only import @doru/core, @doru/domain and @doru/store."
               },
               {
                 "group": ["electron", "react", "react-dom"],
@@ -382,7 +390,7 @@
               },
               {
                 "group": ["node:sqlite"],
-                "message": "SQLite is only touched in packages/core/src/db."
+                "message": "SQLite is only touched in @doru/store."
               },
               {
                 "group": ["@doru/*/src/**"],
@@ -395,19 +403,52 @@
       "plugins": ["typescript"]
     },
     {
-      "files": ["packages/core/src/db/**/*.ts"],
+      "files": ["packages/gedcom-mapping/src/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": ["@doru/**", "!@doru/core", "!@doru/core/**", "!@doru/gedcom", "!@doru/gedcom/**"],
-                "message": "@doru/core may only import @doru/core and @doru/gedcom."
+                "group": [
+                  "@doru/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/gedcom",
+                  "!@doru/gedcom/**",
+                  "!@doru/store",
+                  "!@doru/store/**"
+                ],
+                "message": "@doru/gedcom-mapping may only import @doru/domain, @doru/gedcom and @doru/store."
               },
               {
                 "group": ["electron", "react", "react-dom"],
-                "message": "@doru/core must stay free of Electron and React."
+                "message": "@doru/gedcom-mapping must stay free of Electron and React."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/store/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**", "!@doru/domain", "!@doru/domain/**", "!@doru/project", "!@doru/project/**"],
+                "message": "@doru/store may only import @doru/domain and @doru/project."
+              },
+              {
+                "group": ["electron", "react", "react-dom"],
+                "message": "@doru/store must stay free of Electron and React."
               },
               {
                 "group": ["@doru/*/src/**"],
@@ -427,8 +468,16 @@
           {
             "patterns": [
               {
-                "group": ["@doru/**", "!@doru/ai", "!@doru/ai/**", "!@doru/core", "!@doru/core/**"],
-                "message": "@doru/ai may only import @doru/ai and @doru/core."
+                "group": [
+                  "@doru/**",
+                  "!@doru/agent-tools",
+                  "!@doru/agent-tools/**",
+                  "!@doru/ai",
+                  "!@doru/ai/**",
+                  "!@doru/llama",
+                  "!@doru/llama/**"
+                ],
+                "message": "@doru/ai may only import @doru/ai, @doru/agent-tools and @doru/llama."
               },
               {
                 "group": ["electron", "react", "react-dom"],
@@ -491,6 +540,229 @@
       "plugins": ["typescript"]
     },
     {
+      "files": ["packages/domain/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**", "electron", "react", "react-dom", "node:*"],
+                "message": "@doru/domain must stay pure: no workspace, Node, Electron or React imports."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/project/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**", "electron", "react", "react-dom", "node:*"],
+                "message": "@doru/project must stay pure: no workspace, Node, Electron or React imports."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/graph/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**", "!@doru/domain", "!@doru/domain/**"],
+                "message": "@doru/graph may only import @doru/domain."
+              },
+              {
+                "group": ["electron", "react", "react-dom", "node:*"],
+                "message": "@doru/graph must stay pure: no Node, Electron or React imports."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/media/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**"],
+                "message": "@doru/media is a standalone Node package: no workspace imports."
+              },
+              {
+                "group": ["electron", "react", "react-dom"],
+                "message": "@doru/media must stay free of Electron and React."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/llama/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**"],
+                "message": "@doru/llama is a standalone Node package: no workspace imports."
+              },
+              {
+                "group": ["electron", "react", "react-dom"],
+                "message": "@doru/llama must stay free of Electron, React and DOM APIs."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/agent-tools/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/ai", "@doru/ai/**"],
+                "message": "@doru/agent-tools is the shared contract: @doru/ai adapts it, not the other way around."
+              },
+              {
+                "group": ["@doru/**", "!@doru/core", "!@doru/core/**", "!@doru/domain", "!@doru/domain/**"],
+                "message": "@doru/agent-tools may only import @doru/core and @doru/domain."
+              },
+              {
+                "group": ["electron", "react", "react-dom"],
+                "message": "@doru/agent-tools must stay free of Electron and React."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/date-text/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**", "electron", "react", "react-dom", "node:*"],
+                "message": "@doru/date-text must stay pure: no workspace, Node, Electron or React imports."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          { "name": "window", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "document", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "navigator", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "localStorage", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "sessionStorage", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "indexedDB", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "HTMLElement", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "requestAnimationFrame", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "cancelAnimationFrame", "message": "@doru/date-text must stay free of DOM APIs." },
+          { "name": "process", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "Buffer", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "global", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "__dirname", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "__filename", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "require", "message": "@doru/date-text must stay free of Node APIs." },
+          { "name": "module", "message": "@doru/date-text must stay free of Node APIs." }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/chat-store/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**"],
+                "message": "@doru/chat-store is a standalone Node package: no workspace imports."
+              },
+              {
+                "group": ["electron", "react", "react-dom"],
+                "message": "@doru/chat-store must stay free of Electron, React and DOM APIs."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          { "name": "window", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "document", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "navigator", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "localStorage", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "sessionStorage", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "indexedDB", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "HTMLElement", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "requestAnimationFrame", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "cancelAnimationFrame", "message": "@doru/chat-store must stay free of DOM APIs." }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
       "files": ["packages/ui/src/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
@@ -506,12 +778,16 @@
                   "@doru/**",
                   "!@doru/ui",
                   "!@doru/ui/**",
-                  "!@doru/core",
-                  "!@doru/core/**",
+                  "!@doru/date-text",
+                  "!@doru/date-text/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/project",
+                  "!@doru/project/**",
                   "!@doru/platform",
                   "!@doru/platform/**"
                 ],
-                "message": "@doru/ui may only import @doru/ui, @doru/core and @doru/platform."
+                "message": "@doru/ui may only import @doru/ui, @doru/date-text, @doru/domain, @doru/project and @doru/platform."
               },
               {
                 "group": ["@doru/ai", "@doru/ai/*", "!@doru/ai/reasoning"],
@@ -546,8 +822,12 @@
                   "!@doru/features/**",
                   "!@doru/ui",
                   "!@doru/ui/**",
-                  "!@doru/core",
-                  "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/graph",
+                  "!@doru/graph/**",
+                  "!@doru/project",
+                  "!@doru/project/**",
                   "!@doru/platform",
                   "!@doru/platform/**",
                   "!@doru/ai",
@@ -557,7 +837,7 @@
                   "!@doru/tree-layout",
                   "!@doru/tree-layout/**"
                 ],
-                "message": "@doru/features may only import the UI, core, platform, AI, canvas and tree-layout packages."
+                "message": "@doru/features may only import the UI, domain, graph, project, platform, AI, canvas and tree-layout packages."
               },
               {
                 "group": ["@doru/ai", "@doru/ai/*", "!@doru/ai/reasoning"],
@@ -676,10 +956,14 @@
               {
                 "group": [
                   "@doru/**",
-                  "!@doru/core",
-                  "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/graph",
+                  "!@doru/graph/**",
                   "!@doru/platform",
                   "!@doru/platform/**",
+                  "!@doru/project",
+                  "!@doru/project/**",
                   "!@doru/ai",
                   "!@doru/ai/**",
                   "!@doru/ui",
@@ -689,7 +973,7 @@
                   "!@doru/workbench",
                   "!@doru/workbench/**"
                 ],
-                "message": "The renderer may only import the UI, workbench, platform, core and AI packages."
+                "message": "The renderer may only import the UI, workbench, platform, domain, graph, project and AI packages."
               },
               {
                 "group": ["@doru/ai", "@doru/ai/*", "!@doru/ai/reasoning"],
@@ -718,14 +1002,30 @@
                   "@doru/**",
                   "!@doru/core",
                   "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/project",
+                  "!@doru/project/**",
+                  "!@doru/store",
+                  "!@doru/store/**",
+                  "!@doru/agent-tools",
+                  "!@doru/agent-tools/**",
                   "!@doru/ai",
                   "!@doru/ai/**",
+                  "!@doru/chat-store",
+                  "!@doru/chat-store/**",
                   "!@doru/gedcom",
                   "!@doru/gedcom/**",
+                  "!@doru/gedcom-mapping",
+                  "!@doru/gedcom-mapping/**",
+                  "!@doru/media",
+                  "!@doru/media/**",
+                  "!@doru/llama",
+                  "!@doru/llama/**",
                   "!@doru/platform",
                   "!@doru/platform/**"
                 ],
-                "message": "The main process may only import the core, AI, GEDCOM and platform packages."
+                "message": "The main process may only import the core, store, domain, project, AI, agent tools, chat store, GEDCOM, GEDCOM mapping, media, llama and platform packages."
               },
               {
                 "group": ["react", "react-dom"],

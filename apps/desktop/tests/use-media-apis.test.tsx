@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import type { MediaRecord } from '@doru/core';
+import type { MediaRecord } from '@doru/domain';
 import { useMediaApis } from '../src/renderer/src/hooks/tree/useMediaApis';
 
 const record: MediaRecord = { id: 'M1', path: 'media/a.jpg' };

@@ -1,0 +1,281 @@
+import type {
+  AttachmentsSnapshot,
+  CitationRecord,
+  FactRecord,
+  FamilyRecord,
+  MediaRecord,
+  PersonName,
+  PlaceRecord,
+  PersonRecord,
+  SourceRecord,
+  TaskRecord,
+} from '@doru/domain';
+import type { MutationContext } from './op';
+
+/**
+ * Undo runs against a tree that may have changed since the snapshot was
+ * taken. Rows referencing a target deleted by another writer would trip a
+ * foreign key and abort the whole inverse, losing everything else in the
+ * same undo step. These helpers drop only the dangling references: the row
+ * itself and its attachments still come back, matching how the forward
+ * deletes leave the surviving fields intact.
+ */
+
+function sanitizeNames(names: PersonName[]): PersonName[] {
+  return names.map((name) => ({
+    ...name,
+    ...(name.variants !== undefined ? { variants: sanitizeNames(name.variants) } : {}),
+  }));
+}
+
+/** The owner being restored in the same call is not stored yet when facts are sanitized. */
+interface RestoringOwner {
+  personId?: string;
+  familyId?: string;
+}
+
+/** Drops fact references (place, address, family links, participants) whose rows are gone. */
+export function sanitizeFactForRestore(
+  ctx: MutationContext,
+  fact: FactRecord,
+  owner: RestoringOwner = {},
+): FactRecord | undefined {
+  if (
+    fact.personId !== undefined &&
+    fact.personId !== owner.personId &&
+    ctx.repo.getPerson(fact.personId) === undefined
+  ) {
+    return undefined;
+  }
+  if (
+    fact.familyId !== undefined &&
+    fact.familyId !== owner.familyId &&
+    ctx.repo.getFamily(fact.familyId) === undefined
+  ) {
+    return undefined;
+  }
+  const clean: FactRecord = { ...fact };
+  if (clean.placeId !== undefined && ctx.repo.getPlace(clean.placeId) === undefined) {
+    delete clean.placeId;
+  }
+  if (clean.addressId !== undefined && ctx.repo.getAddress(clean.addressId) === undefined) {
+    delete clean.addressId;
+  }
+  if (clean.familyLinks !== undefined) {
+    const links = clean.familyLinks.filter((link) => ctx.repo.getFamily(link.familyId) !== undefined);
+    if (links.length > 0) {
+      clean.familyLinks = links;
+    } else {
+      delete clean.familyLinks;
+    }
+  }
+  if (clean.participants !== undefined) {
+    clean.participants = clean.participants.map((participant) => {
+      if (
+        participant.personId === undefined ||
+        participant.personId === owner.personId ||
+        ctx.repo.getPerson(participant.personId) !== undefined
+      ) {
+        return participant;
+      }
+      const { personId: _personId, ...rest } = participant;
+      return rest;
+    });
+  }
+  return clean;
+}
+
+export function restoreFact(ctx: MutationContext, fact: FactRecord, owner: RestoringOwner = {}): boolean {
+  const clean = sanitizeFactForRestore(ctx, fact, owner);
+  if (clean === undefined) {
+    return false;
+  }
+  ctx.repo.insertFact(clean);
+  return true;
+}
+
+export function restorePerson(ctx: MutationContext, person: PersonRecord): void {
+  const clean: PersonRecord = { ...person, names: sanitizeNames(person.names) };
+  clean.facts = person.facts.flatMap((fact) => {
+    const restored = sanitizeFactForRestore(ctx, fact, { personId: person.id });
+    return restored === undefined ? [] : [restored];
+  });
+  ctx.repo.insertPerson(clean);
+}
+
+export function restorePlace(ctx: MutationContext, place: PlaceRecord): void {
+  ctx.repo.insertPlace(place);
+}
+
+export function restoreFamily(ctx: MutationContext, family: FamilyRecord): void {
+  const clean: FamilyRecord = { ...family };
+  if (clean.marriageStatuses !== undefined) {
+    clean.marriageStatuses = clean.marriageStatuses.map((status) => {
+      if (status.placeId === undefined || ctx.repo.getPlace(status.placeId) !== undefined) {
+        return status;
+      }
+      const { placeId: _placeId, ...rest } = status;
+      return rest;
+    });
+  }
+  ctx.repo.insertFamily(clean);
+}
+
+export function restoreMedia(ctx: MutationContext, media: MediaRecord): void {
+  const clean: MediaRecord = { ...media };
+  clean.links = (media.links ?? []).filter((link) => attachmentTargetExists(ctx, link.targetType, link.targetId));
+  ctx.repo.insertMedia(clean);
+}
+
+export function restoreSource(ctx: MutationContext, source: SourceRecord): void {
+  const clean: SourceRecord = { ...source };
+  if (clean.repositoryId !== undefined && ctx.repo.getRepository(clean.repositoryId) === undefined) {
+    delete clean.repositoryId;
+  }
+  ctx.repo.insertSource(clean);
+}
+
+export function restoreCitation(ctx: MutationContext, citation: CitationRecord): boolean {
+  if (ctx.repo.getSource(citation.sourceId) === undefined) {
+    return false;
+  }
+  if (!attachmentTargetExists(ctx, citation.targetType, citation.targetId)) {
+    return false;
+  }
+  ctx.repo.insertCitation(citation);
+  return true;
+}
+
+export function restoreAlias(ctx: MutationContext, id: string, personId: string, aliasId: string): boolean {
+  if (ctx.repo.getPerson(personId) === undefined || ctx.repo.getPerson(aliasId) === undefined) {
+    return false;
+  }
+  ctx.repo.insertAlias(id, personId, aliasId);
+  return true;
+}
+
+export function restoreTask(ctx: MutationContext, task: TaskRecord): void {
+  ctx.repo.insertTask({
+    ...task,
+    targets: task.targets.filter((link) => attachmentTargetExists(ctx, link.targetType, link.targetId)),
+  });
+}
+
+/** True when the target carries exactly the attachments captured before its delete. */
+export function attachmentsMatch(
+  ctx: MutationContext,
+  targetType: string,
+  targetId: string,
+  captured: AttachmentsSnapshot,
+): boolean {
+  const direct = (snapshot: AttachmentsSnapshot): unknown => ({
+    notes: snapshot.notes.map((entry) => JSON.stringify(entry)).sort(),
+    citations: snapshot.citations.map((entry) => JSON.stringify(entry)).sort(),
+    mediaLinks: snapshot.mediaLinks
+      .map((entry) => {
+        const { targetType: _targetType, targetId: _targetId, links: _links, ...media } = entry.media;
+        return [JSON.stringify(entry.link), JSON.stringify(media)];
+      })
+      .sort(),
+    contacts: snapshot.contacts.map((entry) => JSON.stringify(entry)).sort(),
+    taskLinks: snapshot.taskLinks.map((entry) => JSON.stringify(entry)).sort(),
+  });
+  const flatten = (snapshot: AttachmentsSnapshot, rootKey: string): string => {
+    const records = new Map<string, string>();
+    const edges: string[] = [];
+    const walk = (node: AttachmentsSnapshot, key: string): void => {
+      if (records.has(key)) {
+        return;
+      }
+      records.set(key, JSON.stringify(direct(node)));
+      for (const nested of [...node.citationAttachments, ...node.mediaAttachments]) {
+        const childKey = `${nested.targetType}\u0000${nested.targetId}`;
+        edges.push(`${key}>${childKey}`);
+        walk(nested.attachments, childKey);
+      }
+    };
+    walk(snapshot, rootKey);
+    return JSON.stringify({
+      records: [...records.entries()].sort(([left], [right]) => left.localeCompare(right)),
+      edges: edges.sort(),
+    });
+  };
+  const key = `${targetType}\u0000${targetId}`;
+  return flatten(ctx.repo.listAttachmentsFor(targetType, targetId), key) === flatten(captured, key);
+}
+
+/** True when the stored row still equals the record captured before its delete. */
+export function sameRecord(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** Whether a captured nested attachment target still exists to restore onto. */
+export function attachmentTargetExists(ctx: MutationContext, targetType: string, targetId: string): boolean {
+  const names = (): string[] => {
+    const result: string[] = [];
+    const visit = (name: PersonName): void => {
+      result.push(name.id);
+      for (const variant of name.variants ?? []) {
+        visit(variant);
+      }
+    };
+    for (const person of ctx.repo.listAllPersons()) {
+      person.names.forEach(visit);
+    }
+    return result;
+  };
+  const parts = (): string[] =>
+    ctx.repo.listAllPersons().flatMap((person) =>
+      person.names.flatMap((name) => {
+        const result: string[] = [];
+        const visit = (entry: PersonName): void => {
+          result.push(...(entry.parts ?? []).map((part) => part.id));
+          for (const variant of entry.variants ?? []) {
+            visit(variant);
+          }
+        };
+        visit(name);
+        return result;
+      }),
+    );
+  switch (targetType) {
+    case 'person':
+      return ctx.repo.getPerson(targetId) !== undefined;
+    case 'family':
+      return ctx.repo.getFamily(targetId) !== undefined;
+    case 'fact':
+      return ctx.repo.getFact(targetId) !== undefined;
+    case 'place':
+      return ctx.repo.getPlace(targetId) !== undefined;
+    case 'media':
+      return ctx.repo.getMedia(targetId) !== undefined;
+    case 'task':
+      return ctx.repo.getTask(targetId) !== undefined;
+    case 'source':
+      return ctx.repo.getSource(targetId) !== undefined;
+    case 'repository':
+      return ctx.repo.getRepository(targetId) !== undefined;
+    case 'address':
+      return ctx.repo.getAddress(targetId) !== undefined;
+    case 'citation':
+      return ctx.repo.getCitation(targetId) !== undefined;
+    case 'name':
+      return names().includes(targetId);
+    case 'name_part':
+      return parts().includes(targetId);
+    case 'family_partner':
+    case 'family_child':
+    case 'family_marriage_status':
+      return ctx.repo
+        .listFamilies()
+        .some((family) =>
+          [
+            ...(family.partnerLinks ?? []).map((link) => link.id),
+            ...(family.childLinks ?? []).map((link) => link.id),
+            ...(family.marriageStatuses ?? []).map((status) => status.id),
+          ].includes(targetId),
+        );
+    default:
+      return false;
+  }
+}

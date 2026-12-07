@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  AddressRecord,
-  FamilyRecord,
-  NoteRecord,
-  PersonRecord,
-  PlaceRecord,
-  SourceRecord,
-} from '../src/model/types';
-import { OpQueue } from '../src/ops/op';
+import type { AddressRecord, FamilyRecord, NoteRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
+import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
 import type { RepoFixture } from './helpers';
@@ -1105,6 +1098,27 @@ describe('TreeService CRUD integrity', () => {
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({ id: 'FC1' });
       expect(repo.getFamily('F1')?.childLinks?.[0]?.status).toBeUndefined();
       expect(repo.getFamily('F1')?.childLinks?.[0]?.statusPhrase).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('allows a metadata edit on a family with a disproven child link', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1'));
+      service.addPerson(person('P2'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['P1'],
+        children: [],
+        childLinks: [{ id: 'FC1', childId: 'P2', status: 'disproven', statusPhrase: 'no' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, { ...before, preferred: true });
+      expect(repo.getFamily('F1')?.preferred).toBe(true);
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({ id: 'FC1', status: 'disproven' });
     } finally {
       cleanupRepo(fixture);
     }

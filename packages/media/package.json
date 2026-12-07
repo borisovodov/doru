@@ -1,0 +1,17 @@
+{
+  "name": "@doru/media",
+  "version": "0.0.39",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "sharp": "0.35.5",
+    "undici": "6.29.1"
+  }
+}

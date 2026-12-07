@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react';
-import type { AddressRecord } from '@doru/core';
+import type { AddressRecord } from '@doru/domain';
 import type { Demo, DemoMeta } from '../../../gallery/types';
 import { AddressSection } from './AddressSection';
 import { addressToDraft, emptyAddressDraft } from './address';

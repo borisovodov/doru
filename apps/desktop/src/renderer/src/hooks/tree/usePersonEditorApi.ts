@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { CitationDetails, TargetRef, TaskRecord, TaskTargetLink } from '@doru/core';
+import type { CitationDetails, TargetRef, TaskRecord, TaskTargetLink } from '@doru/domain';
 import type { MediaTargetApi, PersonEditorApi } from '@doru/features';
 import type { RefreshTree } from './types';
 

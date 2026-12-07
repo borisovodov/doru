@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { FileImage } from 'lucide-react';
-import { isImagePath, mediaDisplayName, type MediaRecord, type PersonRecord } from '@doru/core/model';
+import { isImagePath, mediaDisplayName, type MediaRecord, type PersonRecord } from '@doru/domain';
 import { displayName } from '@doru/ui/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
 import './sidebar.css';

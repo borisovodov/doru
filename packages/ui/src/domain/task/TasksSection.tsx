@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2, Unlink } from 'lucide-react';
-import type { TaskRecord, TaskTargetLink } from '@doru/core';
-import { isAttachmentTargetAllowed, normalizeTaskPriority, normalizeTaskStatus } from '@doru/core/model';
+import type { TaskRecord, TaskTargetLink } from '@doru/domain';
+import { isAttachmentTargetAllowed, normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
 import { Button } from '../../atoms/button/Button';
 import { Chip } from '../../atoms/display/Chip';
 import { EmptyText } from '../../atoms/feedback/EmptyText';

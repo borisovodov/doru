@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { emptyFamilyDraft, emptyMarriageStatusDraft } from '@doru/ui/domain';
-import type { PersonRecord, PlaceRecord } from '@doru/core';
+import type { PersonRecord, PlaceRecord } from '@doru/domain';
 import { FamilyEditor } from '@doru/features';
 import type { FamilyEditorApi } from '@doru/features';
 import { nls } from '../src/nls';

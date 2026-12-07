@@ -6,7 +6,7 @@ import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import type { NoteRecord } from '@doru/core';
+import type { NoteRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import styles from './NotesSection.module.css';
 

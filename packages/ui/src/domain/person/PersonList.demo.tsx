@@ -1,5 +1,5 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { PersonRecord } from '@doru/core';
+import type { PersonRecord } from '@doru/domain';
 import { PersonList } from './PersonList';
 
 const persons: PersonRecord[] = [

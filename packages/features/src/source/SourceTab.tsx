@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CitationRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/core';
-import { CITATION_TARGET_TYPES } from '@doru/core/model';
+import type { CitationRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/domain';
+import { CITATION_TARGET_TYPES } from '@doru/domain';
 import { useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';

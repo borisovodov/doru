@@ -10,8 +10,8 @@ import type {
   RepositoryRecord,
   SourceRecord,
   TaskRecord,
-} from '@doru/core';
-import { mediaDisplayName, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/core/model';
+} from '@doru/domain';
+import { mediaDisplayName, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
 import { displayName, factOwnerName, familyLabel, formatAddress, formatDate } from '../format/format';
 
 /**

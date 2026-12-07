@@ -1,4 +1,4 @@
-import type { TargetRef } from '@doru/core';
+import type { TargetRef } from '@doru/domain';
 import { resolveTargetRecord, type TargetData } from '@doru/ui/domain';
 import type { EntityOpeners } from './types';
 

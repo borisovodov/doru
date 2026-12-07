@@ -3,15 +3,8 @@
 // set (`doruTools` / `TreeMcpBackend`), then checks the expected tool calls
 // and the final tree state. Prompts mix English and Russian on purpose: the
 // shipped model must handle both.
-import {
-  OpQueue,
-  addFamilyOp,
-  addPersonOp,
-  type FamilyRecord,
-  type PersonRecord,
-  type SqliteTreeRepository,
-  type TreeRepository,
-} from '@doru/core';
+import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import { OpQueue, addFamilyOp, addPersonOp, type SqliteTreeRepository, type TreeRepository } from '@doru/store';
 
 /** A tool call that must appear, in order, as a subsequence of the run. */
 export interface ExpectedCall {

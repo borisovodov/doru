@@ -52,7 +52,7 @@ remote work, and each file keeps its own 30-second timeout.
 
 ### 3. Security — Private-address validation was vulnerable to DNS rebinding
 
-**Where:** `apps/desktop/src/main/mediaDownload.ts`, `downloadRemoteMedia`.
+**Where:** `packages/media/src/mediaDownload.ts`, `downloadRemoteMedia`.
 
 The hostname was resolved and checked with `dns.lookup`, then a separate
 `fetch` resolved the same hostname again. A malicious GEDCOM could return a

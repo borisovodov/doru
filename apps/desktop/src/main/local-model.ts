@@ -1,20 +1,14 @@
 // The Dóru AI model manager: download, verify, install and delete the
 // offline model, and broadcast its state to every window. The download
-// itself lives in @doru/ai (Electron-free); this module owns the paths,
+// itself lives in @doru/llama (Electron-free); this module owns the paths,
 // the lifecycle and the IPC-facing state.
 import { app, BrowserWindow } from 'electron';
 import { statSync } from 'node:fs';
 import { mkdir, rm, stat } from 'node:fs/promises';
 import { totalmem } from 'node:os';
 import { join } from 'node:path';
-import {
-  DORU_AI_MODEL,
-  ModelDownloadError,
-  doruAiDownloadUrl,
-  downloadModel,
-  type DoruModelError,
-  type DoruModelState,
-} from '@doru/ai';
+import { DORU_AI_MODEL, doruAiDownloadUrl, type DoruModelError, type DoruModelState } from '@doru/ai';
+import { ModelDownloadError, downloadModel } from '@doru/llama';
 import { log } from './log';
 
 /**

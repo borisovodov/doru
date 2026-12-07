@@ -1,6 +1,7 @@
 import type { BrowserWindow } from 'electron';
 import type { AcpAgentClient } from '@doru/ai';
-import type { ITreeStore, RecentProjects, TreeService } from '@doru/core';
+import type { TreeService } from '@doru/core';
+import type { ITreeStore, RecentProjects } from '@doru/store';
 
 /**
  * Shared mutable state of the main process.

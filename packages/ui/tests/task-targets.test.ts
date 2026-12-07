@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TASK_LINK_TARGET_TYPES } from '@doru/core/model';
+import { TASK_LINK_TARGET_TYPES } from '@doru/domain';
 import {
   resolveTargetRecord,
   TASK_TARGET_TYPES,

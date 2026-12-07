@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
-import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/core';
+import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
 import { nls } from '../../nls';
-import { placeName } from '@doru/core/model';
+import { placeName } from '@doru/domain';
 import { DateEditor } from '../date/DateEditor';
 import type { PlaceSectionApi } from '../place/PlaceSection';
 

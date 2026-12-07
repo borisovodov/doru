@@ -1,5 +1,5 @@
 import { Archive } from 'lucide-react';
-import type { RepositoryRecord } from '@doru/core';
+import type { RepositoryRecord } from '@doru/domain';
 import { EntityRow, SideBarEmpty, SideBarList } from '@doru/ui';
 import { nls } from '../nls';
 import './sidebar.css';

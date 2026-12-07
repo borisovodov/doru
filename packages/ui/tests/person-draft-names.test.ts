@@ -14,7 +14,7 @@ import {
   setPartValue,
   variantDraftEmpty,
 } from '../src/domain/person/draft';
-import type { FactRecord, NamePart, PersonName, PersonRecord } from '@doru/core';
+import type { FactRecord, NamePart, PersonName, PersonRecord } from '@doru/domain';
 
 const part = (kind: NamePart['kind'], value: string, id = `${kind}-${value}`): NamePart => ({
   id,

@@ -7,7 +7,7 @@ import {
   type SaveDialogOptions,
 } from 'electron';
 import { basename, dirname, join } from 'node:path';
-import { MEDIA_DIR_NAME, TREE_FILE_EXTENSION, type ProjectBinding, type ProjectSummary } from '@doru/core';
+import { MEDIA_DIR_NAME, TREE_FILE_EXTENSION, type ProjectBinding, type ProjectSummary } from '@doru/project';
 import { GEDCOM_INTEROP_VISIBLE } from '@doru/platform';
 import { createBookmark, releaseBookmarkAccess, startAccessing } from './bookmarks';
 import { requestRendererAutosaves } from './closeGuard';

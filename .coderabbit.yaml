@@ -223,9 +223,9 @@ reviews:
       instructions: |
         The agent runtime is the Vercel AI SDK; hand-rolled agent loops and
         provider connectors are a non-goal.
-        - `doruTools` in `src/tools.ts` is the single tool definition list. Both
-          the in-app AI SDK toolset and the MCP server register from it; flag
-          any second definition or divergent schema.
+        - `doruTools` in `packages/agent-tools/src/tools.ts` is the single tool
+          definition list. Both the in-app AI SDK toolset and the MCP server
+          register from it; flag any second definition or divergent schema.
         - MCP tool names must match `^[a-zA-Z0-9_-]+$` (underscores, not dots
           or colons) and stay English; only descriptions are localized.
         - Tools execute directly; do not reintroduce permission gates.

@@ -30,7 +30,7 @@ import {
   type NameDraft,
   type NameVariantDraft,
 } from './draft';
-import type { NamePart, NamePartKind } from '@doru/core';
+import type { NamePart, NamePartKind } from '@doru/domain';
 import styles from './NamesSection.module.css';
 
 /** The vendor name fields kept verbatim on the name row. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FactRecord } from '@doru/core';
+import type { FactRecord } from '@doru/domain';
 import { emptyDate } from '../src/domain/person/draft';
 import { emptyFactDraft, factDraftToRecord, factKindLabel, factToDraft } from '../src/domain/fact/factDraft';
 

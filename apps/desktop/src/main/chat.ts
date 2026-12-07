@@ -1,12 +1,11 @@
 import { app } from 'electron';
 import { dirname, resolve } from 'node:path';
 import type { ToolSet } from 'ai';
+import { SYSTEM_PROMPT, TreeMcpBackend } from '@doru/agent-tools';
 import {
   AcpAgentClient,
   DORU_AI_MODEL,
   DORU_CHAT_PROVIDER_OPTIONS,
-  SYSTEM_PROMPT,
-  TreeMcpBackend,
   buildLanguageModel,
   doruToolSet,
   runAgent,
@@ -30,9 +29,9 @@ import { acpClients, acpSessionOwner, projectWindows } from './state';
 
 /**
  * The agent chat. Dóru owns every conversation as a persisted transcript
- * (see chat-sessions.ts); the provider is only a transport. Every turn
- * builds its context from the transcript, so the flow is the same for
- * models and ACP agents — the difference is one adapter block.
+ * (the JSONL store in `@doru/chat-store`); the provider is only a transport.
+ * Every turn builds its context from the transcript, so the flow is the same
+ * for models and ACP agents — the difference is one adapter block.
  */
 
 export type ChatEvent = { sessionId: string } & (

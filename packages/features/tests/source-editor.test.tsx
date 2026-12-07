@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { RepositoryRecord } from '@doru/core';
+import type { RepositoryRecord } from '@doru/domain';
 import { emptySourceDraft } from '@doru/ui/domain';
 import { SourceEditor } from '@doru/features';
 import { nls } from '../src/nls';

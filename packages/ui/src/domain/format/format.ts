@@ -6,8 +6,8 @@ import type {
   FamilyRecord,
   PersonName,
   PersonRecord,
-} from '@doru/core';
-import { factOf, factYear } from '@doru/core/model';
+} from '@doru/domain';
+import { factOf, factYear } from '@doru/domain';
 
 export function displayName(person: PersonRecord | undefined): string {
   if (!person) {

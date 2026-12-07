@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/core';
+import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
 import { PlaceTab } from '@doru/features/place';
 import type { PlaceEditorApi } from '../src/person';
 import { TargetDirectoryProvider, type TaskTargetData } from '@doru/ui/domain';

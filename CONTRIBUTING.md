@@ -44,12 +44,29 @@ npm run e2e         # Playwright smoke test against the built app
 - `apps/website` — VitePress site (landing + user guide)
 - `packages/platform` — base services: DI, commands, events, config, theming,
   localization (nls)
-- `packages/core` — genealogy domain: GEDCOM, ops, SQLite tree store, project
-  self-healing (no UI dependencies)
+- `packages/domain` — pure genealogy model: records, helpers, attachment target
+  policy and parent-cycle validation
+- `packages/project` — pure project identity, file-layout DTOs and constants
+- `packages/store` — SQLite tree store, repositories, ops and project-file
+  classes (Node-only)
+- `packages/gedcom-mapping` — GEDCOM-to-tree import and tree-to-GEDCOM export
+  mapping (Node-only)
+- `packages/media` — image ingest, SSRF-safe remote download and media path
+  containment (Node-only)
+- `packages/llama` — llama.cpp server lifecycle and verified model downloads
+  (Node-only)
+- `packages/agent-tools` — shared agent tool definitions, tree backend, MCP
+  server and system prompt (Node-only)
+- `packages/chat-store` — JSONL chat-session transcripts and index (Node-only)
+- `packages/graph` — pure view-graph and pedigree walk (renderer-safe)
+- `packages/date-text` — pure numeric date text, regional date order and local
+  calendar helpers (renderer-safe)
+- `packages/core` — service facade (no UI dependencies)
 - `packages/workbench` — the desktop workbench UI shell (activity bar,
   sidebars, editor area, tabs)
 - `packages/features` — domain UI
-- `packages/ai` — agent layer: connectors, tools
+- `packages/ai` — agent layer: connectors, providers and the AI SDK toolset
+  adapter
 
 Note: `apps/website/public/icon.png` is generated from the app icon by the
 sync script (part of `npm run site:build`) — edit the icon source, not the

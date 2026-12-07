@@ -1,6 +1,6 @@
 import { existsSync, statSync, watch, type FSWatcher } from 'node:fs';
 import { basename, dirname } from 'node:path';
-import { OpQueue, type Op } from '@doru/core';
+import { OpQueue, type Op } from '@doru/store';
 import { log } from './log';
 import { projectWindows } from './state';
 

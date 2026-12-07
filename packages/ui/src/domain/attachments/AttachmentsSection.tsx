@@ -7,7 +7,7 @@ import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import type { ContactRecord } from '@doru/core';
+import type { ContactRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import './AttachmentsSection.css';
 

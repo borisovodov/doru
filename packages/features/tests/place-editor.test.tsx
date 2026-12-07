@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
-import type { PlaceRecord } from '@doru/core';
+import type { PlaceRecord } from '@doru/domain';
 import { PlaceEditor } from '../src/place/PlaceEditor';
 import { placeToDraft } from '../src/place/placeDraft';
 import { nls } from '../src/nls';

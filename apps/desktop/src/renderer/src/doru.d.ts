@@ -10,10 +10,7 @@ import type {
   NoteRecord,
   PersonRecord,
   PlaceRecord,
-  ProjectBinding,
-  ProjectSummary,
   RelativeIntent,
-  RecentProject,
   RepositoryRecord,
   SourceRecord,
   TargetRef,
@@ -21,7 +18,8 @@ import type {
   TaskTargetLink,
   TreeStats,
   UndoRedoState,
-} from '@doru/core';
+} from '@doru/domain';
+import type { ProjectBinding, ProjectSummary, RecentProject } from '@doru/project';
 import type { AgentStep, ChatSendResult, ChatSessionMeta, ChatTranscriptMessage, DoruModelState } from '@doru/ai';
 import type { AiProviderInfo, AiSettingsState } from '@doru/features';
 import type { MediaWithPath } from '@doru/ui/domain';

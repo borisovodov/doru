@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import type { PersonRecord, RelativeIntent } from '@doru/core';
+import type { PersonRecord, RelativeIntent } from '@doru/domain';
 import type { RefreshTree } from './types';
 
 export function usePeopleActions(projectPath: string | null | undefined, refreshTree: RefreshTree) {

@@ -6,7 +6,7 @@ import { SectionCard } from '@doru/ui';
 import { Field, FieldGrid } from '@doru/ui';
 import { AttachExisting, AttachmentRow, IconButton, RowList } from '@doru/ui';
 import { BookOpenText, Unlink } from 'lucide-react';
-import type { RepositoryRecord } from '@doru/core';
+import type { RepositoryRecord } from '@doru/domain';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './SourceEditor.css';

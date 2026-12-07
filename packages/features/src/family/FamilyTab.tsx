@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FamilyRecord, PersonRecord, SourceRecord } from '@doru/core';
+import type { FamilyRecord, PersonRecord, SourceRecord } from '@doru/domain';
 import { AttachmentsPanel, CitationAttachments, useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
 import { EntityTab } from '../sidebar';

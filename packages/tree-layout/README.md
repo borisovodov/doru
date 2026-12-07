@@ -28,5 +28,5 @@ GEDCOM, names, React or the Dóru domain model.
 - no runtime dependencies;
 - no product decisions about who is shown — the caller builds the view graph.
 
-The domain view-graph lives in `@doru/core/layout`; the UI composition lives in
+The domain view-graph lives in `@doru/graph`; the UI composition lives in
 `@doru/features/tree` and `@doru/canvas`.

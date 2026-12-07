@@ -1,4 +1,4 @@
-import type { CitationRecord, SourceRecord } from '@doru/core';
+import type { CitationRecord, SourceRecord } from '@doru/domain';
 import { AttachmentsPanel, type AttachmentsPanelApi } from './AttachmentsPanel';
 
 /** Notes and other attachments on a citation. No sources here:

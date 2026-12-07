@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { PersonRecord } from '@doru/core';
+import type { PersonRecord } from '@doru/domain';
 import { registerAutoSaveFlush } from '@doru/ui';
 import { nls } from '@doru/workbench';
 import { useTabs } from '../src/renderer/src/hooks/useTabs';

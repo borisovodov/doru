@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { FamilyRecord, PersonRecord } from '@doru/core';
+import type { FamilyRecord, PersonRecord } from '@doru/domain';
 import { FamilyTab } from '@doru/features/family';
 import { emptyChildLinkDraft, emptyFamilyDraft } from '@doru/ui/domain';
 import { mergeFamilyDraft } from '../src/family/FamilyTab';

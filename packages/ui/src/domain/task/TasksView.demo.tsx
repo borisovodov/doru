@@ -1,5 +1,5 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { PersonRecord, TaskRecord } from '@doru/core';
+import type { PersonRecord, TaskRecord } from '@doru/domain';
 import { TasksView } from './TasksView';
 
 const tasks: TaskRecord[] = [

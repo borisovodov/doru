@@ -6,8 +6,8 @@ import { TargetDirectoryProvider, TargetNavigationProvider } from '@doru/ui/doma
 import { ChatPanel, ChatSetupPlaceholder, EmptyEditorPage, WelcomePage } from '@doru/features';
 import { Workbench, nls, type ActivityViewId } from '@doru/workbench';
 import { setSystemLocale } from '@doru/platform';
-import { suggestFocusPerson } from '@doru/core/layout';
-import type { ProjectBinding } from '@doru/core';
+import { suggestFocusPerson } from '@doru/graph';
+import type { ProjectBinding } from '@doru/project';
 import { SidebarView } from './components/SidebarView';
 import { useChat } from './hooks/useChat';
 import { useAiSettings } from './hooks/useAiSettings';

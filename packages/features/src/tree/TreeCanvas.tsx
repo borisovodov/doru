@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { buildFamilyView, suggestFocusPerson } from '@doru/core/layout';
+import { buildTreeGraph, suggestFocusPerson } from '@doru/graph';
 import {
   DEFAULT_TREE_LAYOUT_OPTIONS,
   layoutFamilyTree,
   type TreeLayoutPoint,
   type TreeLayoutResult,
 } from '@doru/tree-layout';
-import type { FamilyTarget, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/core';
-import { familyLabel, PersonCardEditor, PersonCardView, type CardAction, type PersonCounts } from '@doru/ui/domain';
+import type { FamilyTarget, PersonCounts, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/domain';
+import { familyLabel, PersonCardEditor, PersonCardView, type CardAction } from '@doru/ui/domain';
 import { Minus, Plus, Scan } from 'lucide-react';
 import {
   Canvas,
@@ -132,11 +132,11 @@ function TreeCanvasInner({
     if (!effectiveFocus) {
       return null;
     }
-    const familyView = buildFamilyView(effectiveFocus, persons, families);
-    if (!familyView) {
+    const graph = buildTreeGraph(effectiveFocus, persons, families);
+    if (!graph) {
       return null;
     }
-    return layoutFamilyTree(familyView.persons, familyView.unions, familyView.focusKey, {
+    return layoutFamilyTree(graph.persons, graph.unions, graph.focusKey, {
       cardWidth: CARD_WIDTH,
       cardHeight: CARD_HEIGHT,
       rowGap: ROW_GAP,

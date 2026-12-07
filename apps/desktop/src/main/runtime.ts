@@ -1,4 +1,6 @@
-import { OpQueue, ProjectOpener, SqliteTreeRepository, TreeService, TreeStore, type ProjectSummary } from '@doru/core';
+import type { ProjectSummary } from '@doru/project';
+import { TreeService } from '@doru/core';
+import { OpQueue, ProjectOpener, SqliteTreeRepository, TreeStore } from '@doru/store';
 import { releaseBookmarkAccess } from './bookmarks';
 import { NodeFileSystem } from './filesystem';
 import { log } from './log';

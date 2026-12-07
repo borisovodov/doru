@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { RecentProject } from '@doru/core';
+import type { RecentProject } from '@doru/project';
 
 export function useProject(projectPath: string | null | undefined, ensureTreeTab: () => void) {
   const [recent, setRecent] = useState<RecentProject[]>([]);

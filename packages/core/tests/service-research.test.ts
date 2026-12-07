@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { TaskRecord } from '../src/model/types';
-import { OpQueue } from '../src/ops/op';
+import type { TaskRecord } from '@doru/domain';
+import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
 

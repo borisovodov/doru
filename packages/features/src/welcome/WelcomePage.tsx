@@ -1,4 +1,4 @@
-import type { RecentProject } from '@doru/core';
+import type { RecentProject } from '@doru/project';
 import { Button, RecentProjectsList } from '@doru/ui';
 import { nls } from '../nls';
 import './WelcomePage.css';

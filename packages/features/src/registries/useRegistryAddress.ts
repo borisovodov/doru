@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AddressRecord } from '@doru/core';
+import type { AddressRecord } from '@doru/domain';
 import {
   addressDraftEmpty,
   addressDraftMatches,

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { NoteRecord } from '@doru/core';
+import type { NoteRecord } from '@doru/domain';
 import { NotesSection } from '../src/domain/notes/NotesSection';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';

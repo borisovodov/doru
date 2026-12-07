@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
-import type { CitationRecord } from '@doru/core';
+import type { CitationRecord } from '@doru/domain';
 import { CitationEditor } from '../src/domain/citation/CitationEditor';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';

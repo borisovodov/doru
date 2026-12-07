@@ -2,20 +2,20 @@ import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { rename, stat, unlink } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
+import { isIngestMediaPath, MEDIA_INGEST_EXTENSIONS, mediaTitleFromPath, type MediaRecord } from '@doru/domain';
+import { MEDIA_DIR_NAME } from '@doru/project';
 import {
-  isIngestMediaPath,
-  MEDIA_DIR_NAME,
-  MEDIA_INGEST_EXTENSIONS,
-  mediaTitleFromPath,
-  type MediaRecord,
-} from '@doru/core';
+  ingestMediaFile,
+  MediaIngestError,
+  redactMediaUrl,
+  resolveMediaPath,
+  symlinkChainResolvesTo,
+  type IngestedMedia,
+} from '@doru/media';
 import { NodeFileSystem } from './filesystem';
 import { log } from './log';
-import { ingestMediaFile, MediaIngestError, type IngestedMedia } from './mediaIngest';
 import { addStoredMedia, isMediaPathPending, type MediaTarget } from './mediaRecord';
-import { redactMediaUrl } from './mediaDownload';
 import { addRemoteMediaRecord, RemoteMediaError } from './mediaUrl';
-import { resolveMediaPath, symlinkChainResolvesTo } from './mediaPaths';
 import { nls } from './nls';
 import { ensureRuntime, runtimeFilePath } from './runtime';
 import { focusedWindow } from './windows';
@@ -33,7 +33,7 @@ export interface MediaWithPath extends MediaRecord {
  * that name an external URL.
  */
 function mediaAbsolutePath(projectDir: string, mediaPath: string): Promise<string | null> {
-  return resolveMediaPath(projectDir, mediaPath);
+  return resolveMediaPath(join(projectDir, MEDIA_DIR_NAME), mediaPath);
 }
 
 /**

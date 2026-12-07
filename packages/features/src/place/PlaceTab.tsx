@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FactRecord, FamilyRecord, PlaceRecord, SourceRecord, TargetRef } from '@doru/core';
+import type { FactRecord, FamilyRecord, PlaceRecord, SourceRecord, TargetRef } from '@doru/domain';
 import { CitationAttachments, useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
 import { AutoSaveError } from '../autoSaveFeedback';

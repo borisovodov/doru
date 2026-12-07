@@ -1,4 +1,4 @@
-import type { SourceRecord } from '@doru/core';
+import type { SourceRecord } from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, toDateDraft, type DateDraft } from '../person/draft';
 
 /** The editable form of a source record. */

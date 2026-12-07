@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, Unlink } from 'lucide-react';
-import type { PersonRecord } from '@doru/core';
+import type { PersonRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import { displayName } from '../format/format';
 import { Button } from '../../atoms/button/Button';

@@ -3,8 +3,8 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { MediaRecord } from '@doru/core';
-import { isProjectMediaPath } from '@doru/core/model';
+import type { MediaRecord } from '@doru/domain';
+import { isProjectMediaPath } from '@doru/domain';
 import { addStoredMedia, isMediaPathPending, type MediaRecordService } from '../src/main/mediaRecord';
 
 const tempDirs: string[] = [];

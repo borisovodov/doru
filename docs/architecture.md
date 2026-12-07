@@ -133,11 +133,16 @@ decisions about what we deliberately do **not** build, see
 
 ## GEDCOM
 
-- GEDCOM import and export live in the dedicated `@doru/gedcom` package
-  (GEDCOM 5.5.1, GEDCOM 7.0, GEDZIP; the GEDCOM 5.5.5 vocabulary parses
-  on 5.x import), kept free of runtime dependencies and of Electron. The
-  desktop import/export layer maps the GEDCOM dataset to and from the tree
-  database in `@doru/core`; the format package itself stays storage-free.
+- GEDCOM parsing and serialization live in the dedicated `@doru/gedcom`
+  package (GEDCOM 5.5.1, GEDCOM 7.0, GEDZIP; the GEDCOM 5.5.5 vocabulary
+  parses on 5.x import), kept free of `@doru/*` imports and Electron; its
+  only runtime dependency is the pure-TypeScript zip layer `fflate`. The
+  format package itself stays storage-free.
+- The GEDCOM-to-tree and tree-to-GEDCOM mapping lives in
+  `@doru/gedcom-mapping`: it is the single place where the wire model and the
+  tree model meet, and it reads and writes the tree through `@doru/store`.
+  `@doru/gedcom` remains independent; the dependency points from the mapping
+  package to the format package, never the other way around.
   The mapping is intentionally lossy: fields the tree model does not
   represent are dropped. The format package, not the tree database, owns
   wire-level fidelity.
@@ -178,6 +183,10 @@ decisions about what we deliberately do **not** build, see
   formats GEDCOM date text in that region's order. The macOS `@rg` region
   override is folded into the region's main language, because `Intl` ignores
   the suffix and would otherwise keep the English month-first pattern.
+  The numeric date parser, the regional date style and the local calendar
+  arithmetic live in the dependency-free `@doru/date-text` package;
+  `@doru/ui` keeps the thin wrappers that read the system locale from
+  `@doru/platform`.
 
 ## AI and agents
 
@@ -205,15 +214,18 @@ decisions about what we deliberately do **not** build, see
   `@ai-sdk/openai-compatible`.
   The wire dialect is derived from the provider registry, not stored in
   settings. The toolset comes from a single shared definition list
-  (`doruTools`), which feeds both the in-app AI SDK tools and the MCP server.
+  (`doruTools` in the Node-only `@doru/agent-tools` package), which feeds both
+  the in-app AI SDK tools and the MCP server.
 - **Chat sessions**: Dóru owns every conversation — transcripts live as JSONL
   files under `<userData>/sessions/<projectKeyHash>/` (never inside the
-  `.doru` document; chat is not family data). The transcript is the single
-  source of truth for every provider: models get it replayed as message
-  context each turn, and an ACP agent gets a fresh agent session with the
-  transcript replayed into it whenever the user switches chat sessions — no
-  `session/resume` bookkeeping. The panel header lists sessions with
-  auto-generated titles plus new/delete.
+  `.doru` document; chat is not family data). The Node-only
+  `@doru/chat-store` package owns the JSONL transcripts and the per-project
+  `index.json`; the main process only roots it at `<userData>/sessions`. The
+  transcript is the single source of truth for every provider: models get it
+  replayed as message context each turn, and an ACP agent gets a fresh agent
+  session with the transcript replayed into it whenever the user switches
+  chat sessions — no `session/resume` bookkeeping. The panel header lists
+  sessions with auto-generated titles plus new/delete.
 - **Model catalog**: `@opencode-ai/models` (the official models.dev package)
   ships the offline snapshot — provider lists, pricing, limits, capabilities
   and reasoning options — curated in `packages/ai/src/catalog.ts`. Providers
@@ -244,12 +256,12 @@ decisions about what we deliberately do **not** build, see
   (resumable, verified, in `<userData>/models/`) through
   `local-model.ts` + IPC; `configured` for `doru` simply means "model
   installed", and machines below the 8 GB manifest floor get a disabled
-  button. The `LlamaServer` controller (`packages/ai/src/llama-server.ts`,
-  Electron-free, injectable spawner) lazily starts the engine on a free
-  127.0.0.1 port, waits for `/health`, and stops on quit; the chat resolves
-  the endpoint at run time. The engine binary ships in the installers via
-  `extraResources` (pinned release, sha256-verified by
-  `scripts/fetch-llama.ts`, which the package scripts run first). Thinking
+  button. The Node-only `@doru/llama` package owns the `LlamaServer`
+  controller (injectable spawner) and the verified downloader: the controller
+  lazily starts the engine on a free 127.0.0.1 port, waits for `/health`, and
+  stops on quit; the chat resolves the endpoint at run time. The engine binary
+  ships in the installers via `extraResources` (pinned release, sha256-verified
+  by `scripts/fetch-llama.ts`, which the package scripts run first). Thinking
   mode is pinned off for the preset — Qwen3.5 thinks by default and the eval
   gate showed no scenario win at ~2.5x latency — via a `providerOptions`
   body extra (`DORU_CHAT_PROVIDER_OPTIONS`).
@@ -308,7 +320,7 @@ decisions about what we deliberately do **not** build, see
   screen-space panels/overlays. It has no domain imports and no node/edge
   data model; see [canvas.md](canvas.md).
 - The domain view-graph (persons/families → card occurrences) lives in
-  `@doru/core/layout`. Positions and edge geometry come from the pure,
+  `@doru/graph`. Positions and edge geometry come from the pure,
   domain-free `@doru/tree-layout` package: positions are computed, never
   stored, and cards have fixed sizes. The canvas never measures a card and
   never runs a per-node `ResizeObserver`.
@@ -429,6 +441,23 @@ decisions about what we deliberately do **not** build, see
 ## Processes
 
 - SQLite is touched only by the Electron main process; the renderer and
-  agents go through IPC/MCP tools. `core` and `platform` must stay free of
-  Electron imports — that is the guarantee that keeps a future mobile client
-  (and a plugin host) possible.
+  agents go through IPC/MCP tools. `store`, `core` and `platform` must stay
+  free of Electron imports — that is the guarantee that keeps a future mobile
+  client (and a plugin host) possible.
+- The pure tree model lives in `@doru/domain`: record shapes, date and media
+  helpers, the polymorphic attachment target policy, parent-cycle validation
+  and the service DTOs (`TreeStats`, `UndoRedoState`, `PersonCounts`). Project
+  identity and file-layout DTOs (`ProjectBinding`, `ProjectSummary`,
+  `RecentProject`, `TREE_FILE_EXTENSION`, `MEDIA_DIR_NAME`) live in the
+  dependency-free `@doru/project`. Both packages are renderer-safe; neither
+  imports Node, Electron, React or another `@doru/*` package. The pure view
+  graph and pedigree walk live in `@doru/graph`, which imports only
+  `@doru/domain`. The Node-only `@doru/store` owns the SQLite tree file, its
+  repositories and the mutation ops, and consumes those shapes; the thin
+  `@doru/core` service facade builds on the store. The Node-only
+  `@doru/media` package owns image ingest, SSRF-safe remote downloads and
+  media path containment, the Node-only `@doru/llama` package owns the
+  llama.cpp sidecar lifecycle and the resumable, verified model download, and
+  the Node-only `@doru/chat-store` package owns the JSONL chat transcripts
+  and their per-project index; the desktop main process composes them with the
+  tree service and IPC. None of these re-exports the pure packages.

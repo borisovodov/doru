@@ -1,4 +1,4 @@
-import type { CitationQuality } from '@doru/core';
+import type { CitationQuality } from '@doru/domain';
 import { Field } from '../../atoms/field/Field';
 import { FieldGrid } from '../../atoms/field-grid/FieldGrid';
 import { Input } from '../../atoms/form/Input';

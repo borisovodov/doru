@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { BookOpenText } from 'lucide-react';
-import type { CitationRecord, SourceRecord } from '@doru/core';
+import type { CitationRecord, SourceRecord } from '@doru/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
 import './sidebar.css';
 

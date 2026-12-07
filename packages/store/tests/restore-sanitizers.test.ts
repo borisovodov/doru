@@ -1,0 +1,348 @@
+import { describe, expect, it } from 'vitest';
+import { emptyAttachments } from '@doru/domain';
+import type { MutationContext } from '../src/ops/op';
+import {
+  attachmentsMatch,
+  restoreAlias,
+  restoreCitation,
+  restoreFact,
+  restoreFamily,
+  attachmentTargetExists,
+  restoreMedia,
+  restorePerson,
+  restorePlace,
+  restoreSource,
+  restoreTask,
+  sameRecord,
+} from '../src/ops/restore';
+import { cleanupRepo, makeRepo, type RepoFixture } from './helpers';
+
+function context(fixture: RepoFixture): MutationContext {
+  return { repo: fixture.repo };
+}
+
+describe('undo restore sanitizers', () => {
+  it('skips facts whose owner is gone and drops dangling references otherwise', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      expect(restoreFact(ctx, { id: 'F0', personId: 'missing', tag: 'BIRT' })).toBe(false);
+      expect(restoreFact(ctx, { id: 'F00', familyId: 'missing', tag: 'MARR' })).toBe(false);
+
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
+      repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
+
+      expect(
+        restoreFact(ctx, {
+          id: 'F1',
+          personId: 'P1',
+          tag: 'BIRT',
+          placeId: 'missing',
+          addressId: 'missing',
+          familyLinks: [{ id: 'FL1', familyId: 'missing', position: 0 }],
+          participants: [{ id: 'PT1', personId: 'missing', position: 0 }],
+        }),
+      ).toBe(true);
+      const stored = repo.getFact('F1')!;
+      expect(stored.placeId).toBeUndefined();
+      expect(stored.addressId).toBeUndefined();
+      expect(stored.familyLinks).toBeUndefined();
+      expect(stored.participants?.[0]).toMatchObject({ id: 'PT1' });
+      expect(stored.participants?.[0]?.personId).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('restores a place from its flat fields', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      restorePlace(ctx, { id: 'PL1', place: 'Child' });
+      expect(repo.getPlace('PL1')).toEqual({ id: 'PL1', place: 'Child' });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('restores a person without dangling fact references', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      restorePerson(ctx, {
+        id: 'P1',
+        sex: 'U',
+        names: [{ id: 'N1', given: 'Ada', variants: [{ id: 'N2', given: 'Ada', language: 'ru' }] }],
+        facts: [
+          { id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'missing' },
+          { id: 'F2', personId: 'missing', tag: 'DEAT' },
+        ],
+      });
+      const stored = repo.getPerson('P1')!;
+      expect(stored.names[0]?.variants?.[0]?.id).toBe('N2');
+      expect(stored.facts.map((fact) => fact.id)).toEqual(['F1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('drops missing places from family statuses, media and source events', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      restoreFamily(ctx, {
+        id: 'F1',
+        partners: ['P1'],
+        children: [],
+        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'missing' }],
+      });
+      expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.id).toBe('MS1');
+      expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBeUndefined();
+
+      restoreMedia(ctx, { id: 'M1', path: 'media/m1.jpg', title: 'Photo' });
+      expect(repo.getMedia('M1')?.title).toBe('Photo');
+
+      restoreSource(ctx, {
+        id: 'S1',
+        title: 'Book',
+        repositoryId: 'missing',
+      });
+      const source = repo.getSource('S1')!;
+      expect(source.repositoryId).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('restores sources and media when their optional targets survive', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
+      repo.insertRepository({ id: 'R1', name: 'Archive' });
+      restoreSource(ctx, {
+        id: 'S1',
+        title: 'Book',
+        repositoryId: 'R1',
+      });
+      expect(repo.getSource('S1')?.repositoryId).toBe('R1');
+
+      restoreMedia(ctx, { id: 'M1', path: 'media/m1.jpg', title: 'Photo' });
+      expect(repo.getMedia('M1')?.title).toBe('Photo');
+
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      restoreFamily(ctx, {
+        id: 'F1',
+        partners: ['P1'],
+        children: [],
+        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL1' }],
+      });
+      expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBe('PL1');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('skips citations and aliases whose targets vanished', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      expect(restoreCitation(ctx, { id: 'C0', sourceId: 'missing', targetType: 'person', targetId: 'P1' })).toBe(false);
+      repo.insertSource({ id: 'S1', title: 'Book' });
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      expect(restoreCitation(ctx, { id: 'C1', sourceId: 'S1', targetType: 'person', targetId: 'P1' })).toBe(true);
+      expect(repo.getCitation('C1')).toBeDefined();
+      expect(restoreCitation(ctx, { id: 'C2', sourceId: 'S1', targetType: 'person', targetId: 'missing' })).toBe(false);
+      expect(repo.getCitation('C2')).toBeUndefined();
+
+      repo.insertPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
+      repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
+      expect(restoreCitation(ctx, { id: 'C3', sourceId: 'S1', targetType: 'family', targetId: 'F1' })).toBe(true);
+
+      expect(restoreAlias(ctx, 'AL1', 'P1', 'P2')).toBe(true);
+      expect(restoreAlias(ctx, 'AL2', 'P1', 'missing')).toBe(false);
+      expect(restoreAlias(ctx, 'AL3', 'missing', 'P2')).toBe(false);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('restores tasks with live targets', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      repo.insertSource({ id: 'S1' });
+      restoreTask(ctx, { id: 'T1', text: 'Task', targets: [] });
+      restoreTask(ctx, {
+        id: 'T2',
+        text: 'Orphan task',
+        targets: [{ id: 'TL2', taskId: 'T2', targetType: 'person', targetId: 'missing' }],
+      });
+      restoreTask(ctx, {
+        id: 'T3',
+        text: 'Linked task',
+        targets: [{ id: 'TL3', taskId: 'T3', targetType: 'source', targetId: 'S1' }],
+      });
+      expect(repo.getTask('T1')?.id).toBe('T1');
+      expect(repo.getTask('T3')?.targets).toEqual([expect.objectContaining({ targetType: 'source', targetId: 'S1' })]);
+      expect(repo.getTask('T2')?.id).toBe('T2');
+      expect(repo.getTask('T2')?.targets).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('filters media links and clears a task target when it vanished', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      restoreMedia(ctx, {
+        id: 'M1',
+        path: 'media/m1.jpg',
+        title: 'Photo',
+        links: [
+          { id: 'L1', mediaId: 'M1', targetType: 'person', targetId: 'P1' },
+          { id: 'L2', mediaId: 'M1', targetType: 'person', targetId: 'missing' },
+        ],
+      });
+      expect(repo.getMedia('M1')?.links?.map((link) => link.id)).toEqual(['L1']);
+
+      restoreMedia(ctx, {
+        id: 'M2',
+        path: 'media/m2.jpg',
+        title: 'Standalone',
+        links: [{ id: 'L3', mediaId: 'M2', targetType: 'person', targetId: 'missing' }],
+      });
+      expect(repo.getMedia('M2')?.links).toEqual([]);
+
+      restoreTask(ctx, {
+        id: 'T1',
+        text: 'Task',
+        targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'missing' }],
+      });
+      expect(repo.getTask('T1')?.id).toBe('T1');
+      expect(repo.getTask('T1')?.targets).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('checks every nested target kind used by citations', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      repo.insertPerson({
+        id: 'P1',
+        names: [{ id: 'N1', given: 'Ada', parts: [{ id: 'NP1', kind: 'given', value: 'Ada', position: 0 }] }],
+        sex: 'U',
+        facts: [],
+      });
+      repo.insertFamily({
+        id: 'F1',
+        partners: ['P1'],
+        children: ['P1'],
+        partnerLinks: [{ id: 'FP1', personId: 'P1' }],
+        childLinks: [{ id: 'FC1', childId: 'P1' }],
+        marriageStatuses: [{ id: 'MS1', status: 'married' }],
+      });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
+      repo.insertAddress({ id: 'A1', address: 'Line' });
+
+      for (const [type, id] of [
+        ['family_partner', 'FP1'],
+        ['family_child', 'FC1'],
+        ['family_marriage_status', 'MS1'],
+        ['address', 'A1'],
+        ['name', 'N1'],
+        ['name_part', 'NP1'],
+      ] as const) {
+        expect(attachmentTargetExists(ctx, type, id)).toBe(true);
+      }
+      expect(attachmentTargetExists(ctx, 'family_partner', 'missing')).toBe(false);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('reports which attachment targets still exist', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
+      repo.insertSource({ id: 'S1', title: 'Book' });
+      repo.insertRepository({ id: 'R1', name: 'Archive' });
+      repo.insertAddress({ id: 'A1' });
+      repo.insertTask({ id: 'T1', text: 'Task', targets: [] });
+      repo.insertFact({ id: 'FACT1', personId: 'P1', tag: 'BIRT' });
+      repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', targetType: 'person', targetId: 'P1' });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
+
+      for (const [type, id] of [
+        ['fact', 'FACT1'],
+        ['person', 'P1'],
+        ['place', 'PL1'],
+        ['media', 'M1'],
+        ['task', 'T1'],
+        ['source', 'S1'],
+        ['repository', 'R1'],
+        ['address', 'A1'],
+      ] as const) {
+        expect(attachmentTargetExists(ctx, type, id)).toBe(true);
+      }
+      expect(attachmentTargetExists(ctx, 'fact', 'missing')).toBe(false);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('compares records and attachment snapshots for redo safety', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const ctx = context(fixture);
+      expect(sameRecord({ id: 'A' }, { id: 'A' })).toBe(true);
+      expect(sameRecord({ id: 'A' }, { id: 'B' })).toBe(false);
+
+      const empty = repo.listAttachmentsFor('person', 'P1');
+      expect(attachmentsMatch(ctx, 'person', 'P1', empty)).toBe(true);
+      repo.insertNote({ id: 'N1', text: 'Note', targetType: 'person', targetId: 'P1' });
+      expect(attachmentsMatch(ctx, 'person', 'P1', empty)).toBe(false);
+      expect(attachmentsMatch(ctx, 'person', 'P1', emptyAttachments())).toBe(false);
+
+      repo.insertTask({
+        id: 'T1',
+        text: 'Draft',
+        targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],
+      });
+      const withTask = repo.listAttachmentsFor('person', 'P1');
+      expect(attachmentsMatch(ctx, 'person', 'P1', withTask)).toBe(true);
+      repo.deleteTaskLink('TL1');
+      expect(attachmentsMatch(ctx, 'person', 'P1', withTask)).toBe(false);
+
+      repo.insertSource({ id: 'S1', title: 'Book' });
+      repo.insertCitation({ id: 'C1', sourceId: 'S1', targetType: 'person', targetId: 'P1', page: '1' });
+      repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', title: 'Photo', targetType: 'person', targetId: 'P1' });
+      repo.insertContact({ id: 'CT1', targetType: 'person', targetId: 'P1', kind: 'email', value: 'a@b.c' });
+      const rich = repo.listAttachmentsFor('person', 'P1');
+      expect(attachmentsMatch(ctx, 'person', 'P1', rich)).toBe(true);
+      repo.updateCitation({ ...rich.citations[0]!, page: '2' });
+      expect(attachmentsMatch(ctx, 'person', 'P1', rich)).toBe(false);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+});

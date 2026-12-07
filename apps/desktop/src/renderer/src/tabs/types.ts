@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { FamilyRecord, PersonRecord, PlaceRecord, RepositoryRecord, SourceRecord, TaskRecord } from '@doru/core';
+import type { FamilyRecord, PersonRecord, PlaceRecord, RepositoryRecord, SourceRecord, TaskRecord } from '@doru/domain';
 import type { MediaWithPath } from '@doru/ui/domain';
 import type { TabInfo } from '@doru/workbench';
 import type { useAiSettings } from '../hooks/useAiSettings';

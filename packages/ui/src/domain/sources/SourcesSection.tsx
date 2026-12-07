@@ -11,7 +11,7 @@ import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SourceLink } from './SourceLink';
 import { useRef, useState, type ReactNode } from 'react';
 import { Pencil, Plus, Unlink } from 'lucide-react';
-import type { CitationDetails, CitationRecord, SourceRecord } from '@doru/core';
+import type { CitationDetails, CitationRecord, SourceRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import { CitationEditor, CitationFields, type CitationFieldValues } from '../citation';
 import styles from './SourcesSection.module.css';

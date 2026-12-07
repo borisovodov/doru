@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
-import type { PersonRecord } from '@doru/core';
+import type { PersonRecord } from '@doru/domain';
 import { AliasesSection } from '../src/domain/person/AliasesSection';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';

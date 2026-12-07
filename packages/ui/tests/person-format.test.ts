@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, PersonRecord } from '@doru/core';
+import type { FamilyRecord, PersonRecord } from '@doru/domain';
 import {
   displayName,
   factOwnerName,

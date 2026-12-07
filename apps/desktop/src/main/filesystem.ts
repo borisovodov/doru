@@ -1,5 +1,5 @@
 import { access, appendFile, copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import type { IFileSystem } from '@doru/core';
+import type { IFileSystem } from '@doru/store';
 
 export class NodeFileSystem implements IFileSystem {
   async exists(path: string): Promise<boolean> {

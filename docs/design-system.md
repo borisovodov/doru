@@ -19,10 +19,10 @@ import { Button, Field, Input } from '@doru/ui';
 import { DateEditor, displayName } from '@doru/ui/domain';
 ```
 
-`@doru/ui` may import types and pure helpers from `@doru/core`, and NLS from
-`@doru/platform`. It must not import `@doru/features`, `@doru/workbench`,
-Electron APIs or services. `@doru/features` exports screens only; it does not
-re-export the library.
+`@doru/ui` may import types and pure helpers from `@doru/domain` and
+`@doru/project`, and NLS from `@doru/platform`. It must not import
+`@doru/features`, `@doru/workbench`, Electron APIs or services. `@doru/features`
+exports screens only; it does not re-export the library.
 
 ## Styling rules
 

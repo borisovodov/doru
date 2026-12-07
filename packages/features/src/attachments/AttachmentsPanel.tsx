@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { CitationRecord, SourceRecord } from '@doru/core';
-import { isAttachmentTargetAllowed, type AttachmentTargetKind } from '@doru/core/model';
+import type { CitationRecord, SourceRecord } from '@doru/domain';
+import { isAttachmentTargetAllowed, type AttachmentTargetKind } from '@doru/domain';
 import { ContactsSection, NotesSection, SourcesSection, TasksSection, type MediaWithPath } from '@doru/ui/domain';
 import { MediaSection } from '../media/MediaSection';
 import type { AttachmentsApi } from '../person/types';

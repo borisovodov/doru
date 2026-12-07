@@ -1,7 +1,7 @@
 import { BrowserWindow, Menu, app, type BaseWindow, type MenuItemConstructorOptions } from 'electron';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ProjectBinding } from '@doru/core';
+import type { ProjectBinding } from '@doru/project';
 import { APP_MENU, LocalizationService, menuPlatformOf, menuVisible, resolveLocale } from '@doru/platform';
 import { flushWindowBeforeClose, hasFlushedBeforeClose } from './closeGuard';
 import { closeProjectRuntime } from './runtime';
