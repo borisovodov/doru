@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ChatSessionsStore } from '../src/main/chat-sessions';
+import { ChatSessionsStore } from '../src';
 
 function makeStore(): { store: ChatSessionsStore; dir: string } {
   const dir = mkdtempSync(join(tmpdir(), 'doru-chat-sessions-'));

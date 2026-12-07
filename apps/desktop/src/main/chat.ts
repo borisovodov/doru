@@ -29,9 +29,9 @@ import { acpClients, acpSessionOwner, projectWindows } from './state';
 
 /**
  * The agent chat. Dóru owns every conversation as a persisted transcript
- * (see chat-sessions.ts); the provider is only a transport. Every turn
- * builds its context from the transcript, so the flow is the same for
- * models and ACP agents — the difference is one adapter block.
+ * (the JSONL store in `@doru/chat-store`); the provider is only a transport.
+ * Every turn builds its context from the transcript, so the flow is the same
+ * for models and ACP agents — the difference is one adapter block.
  */
 
 export type ChatEvent = { sessionId: string } & (

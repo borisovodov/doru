@@ -57,6 +57,7 @@ npm run e2e         # Playwright smoke test against the built app
   (Node-only)
 - `packages/agent-tools` — shared agent tool definitions, tree backend, MCP
   server and system prompt (Node-only)
+- `packages/chat-store` — JSONL chat-session transcripts and index (Node-only)
 - `packages/graph` — pure view-graph and pedigree walk (renderer-safe)
 - `packages/date-text` — pure numeric date text, regional date order and local
   calendar helpers (renderer-safe)

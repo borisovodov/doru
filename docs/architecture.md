@@ -218,12 +218,14 @@ decisions about what we deliberately do **not** build, see
   the in-app AI SDK tools and the MCP server.
 - **Chat sessions**: Dóru owns every conversation — transcripts live as JSONL
   files under `<userData>/sessions/<projectKeyHash>/` (never inside the
-  `.doru` document; chat is not family data). The transcript is the single
-  source of truth for every provider: models get it replayed as message
-  context each turn, and an ACP agent gets a fresh agent session with the
-  transcript replayed into it whenever the user switches chat sessions — no
-  `session/resume` bookkeeping. The panel header lists sessions with
-  auto-generated titles plus new/delete.
+  `.doru` document; chat is not family data). The Node-only
+  `@doru/chat-store` package owns the JSONL transcripts and the per-project
+  `index.json`; the main process only roots it at `<userData>/sessions`. The
+  transcript is the single source of truth for every provider: models get it
+  replayed as message context each turn, and an ACP agent gets a fresh agent
+  session with the transcript replayed into it whenever the user switches
+  chat sessions — no `session/resume` bookkeeping. The panel header lists
+  sessions with auto-generated titles plus new/delete.
 - **Model catalog**: `@opencode-ai/models` (the official models.dev package)
   ships the offline snapshot — provider lists, pricing, limits, capabilities
   and reasoning options — curated in `packages/ai/src/catalog.ts`. Providers
@@ -454,7 +456,8 @@ decisions about what we deliberately do **not** build, see
   repositories and the mutation ops, and consumes those shapes; the thin
   `@doru/core` service facade builds on the store. The Node-only
   `@doru/media` package owns image ingest, SSRF-safe remote downloads and
-  media path containment, and the Node-only `@doru/llama` package owns the
-  llama.cpp sidecar lifecycle and the resumable, verified model download; the
-  desktop main process composes them with the tree service and IPC. None of
-  these re-exports the pure packages.
+  media path containment, the Node-only `@doru/llama` package owns the
+  llama.cpp sidecar lifecycle and the resumable, verified model download, and
+  the Node-only `@doru/chat-store` package owns the JSONL chat transcripts
+  and their per-project index; the desktop main process composes them with the
+  tree service and IPC. None of these re-exports the pure packages.

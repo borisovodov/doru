@@ -21,6 +21,7 @@ export default defineConfig({
         include: ['sharp', 'undici'],
         exclude: [
           '@doru/agent-tools',
+          '@doru/chat-store',
           '@doru/core',
           '@doru/store',
           '@doru/domain',

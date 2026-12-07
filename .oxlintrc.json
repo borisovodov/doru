@@ -726,6 +726,43 @@
       "plugins": ["typescript"]
     },
     {
+      "files": ["packages/chat-store/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**"],
+                "message": "@doru/chat-store is a standalone Node package: no workspace imports."
+              },
+              {
+                "group": ["electron", "react", "react-dom"],
+                "message": "@doru/chat-store must stay free of Electron, React and DOM APIs."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          { "name": "window", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "document", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "navigator", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "localStorage", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "sessionStorage", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "indexedDB", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "HTMLElement", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "requestAnimationFrame", "message": "@doru/chat-store must stay free of DOM APIs." },
+          { "name": "cancelAnimationFrame", "message": "@doru/chat-store must stay free of DOM APIs." }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
       "files": ["packages/ui/src/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
@@ -975,6 +1012,8 @@
                   "!@doru/agent-tools/**",
                   "!@doru/ai",
                   "!@doru/ai/**",
+                  "!@doru/chat-store",
+                  "!@doru/chat-store/**",
                   "!@doru/gedcom",
                   "!@doru/gedcom/**",
                   "!@doru/gedcom-mapping",
@@ -986,7 +1025,7 @@
                   "!@doru/platform",
                   "!@doru/platform/**"
                 ],
-                "message": "The main process may only import the core, store, domain, project, AI, agent tools, GEDCOM, GEDCOM mapping, media, llama and platform packages."
+                "message": "The main process may only import the core, store, domain, project, AI, agent tools, chat store, GEDCOM, GEDCOM mapping, media, llama and platform packages."
               },
               {
                 "group": ["react", "react-dom"],

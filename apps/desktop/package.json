@@ -24,6 +24,7 @@
   "dependencies": {
     "@doru/agent-tools": "*",
     "@doru/ai": "*",
+    "@doru/chat-store": "*",
     "@doru/core": "*",
     "@doru/domain": "*",
     "@doru/features": "*",
