@@ -8,8 +8,9 @@ export default defineConfig({
       // View components (.tsx) and the Electron process files (main and
       // preload import 'electron' and cannot run under vitest) are
       // exercised by the Playwright e2e suite; the unit-coverage gate
-      // tracks the logic underneath them.
-      exclude: ['**/*.tsx', 'apps/desktop/src/main/**', 'apps/desktop/src/preload/**'],
+      // tracks the logic underneath them. The renderer HTML entry is not
+      // executable logic, and the V8 remapper cannot parse it.
+      exclude: ['**/*.tsx', '**/*.html', 'apps/desktop/src/main/**', 'apps/desktop/src/preload/**'],
       // `lcov` feeds Coveralls; the text and json-summary reporters stay for
       // local runs and the CI log.
       reporter: ['text', 'json-summary', 'lcov'],
