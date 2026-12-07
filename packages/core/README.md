@@ -1,7 +1,7 @@
 # `@doru/core`
 
 The Node-only service facade of Dóru: the single write path for a project's
-tree plus the tree-shaping pieces that have not been extracted yet.
+tree.
 
 `TreeService` composes the repository and ops from `@doru/store` into the
 operations the desktop main process, IPC handlers and agents call. It enforces
@@ -15,9 +15,7 @@ and owns undo/redo; it does not know about Electron, React or the renderer.
 
 ## Output
 
-- `TreeService`, `ParentCycleError` and `FamilyPartnerLimitError`;
-- the domain view-graph (`buildFamilyView`, `suggestFocusPerson`) and
-  `computePedigree`.
+- `TreeService`, `ParentCycleError` and `FamilyPartnerLimitError`.
 
 ## Boundaries
 
@@ -27,13 +25,14 @@ and owns undo/redo; it does not know about Electron, React or the renderer.
   `@doru/store`;
 - no UI code and no renderer imports.
 
-The renderer uses `@doru/core/layout` for the view graph; runtime tree access
-stays in the main process.
+The renderer does not import this package. It takes the view graph from
+`@doru/graph`; runtime tree access stays in the main process.
 
 ## Non-goals
 
-- persistence, schema and transactions;
-- GEDCOM wire parsing and serialization — those live in `@doru/gedcom`;
-- mapping between GEDCOM and the tree — that lives in `@doru/gedcom-mapping`;
-- layout coordinates — those come from `@doru/tree-layout`;
+- persistence, schema and transactions — `@doru/store`;
+- the view graph and pedigree walk — `@doru/graph`;
+- GEDCOM wire parsing and serialization — `@doru/gedcom`;
+- mapping between GEDCOM and the tree — `@doru/gedcom-mapping`;
+- layout coordinates — `@doru/tree-layout`;
 - renderer state and IPC transport.

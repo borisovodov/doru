@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FamilyRecord, PersonRecord } from '@doru/domain';
-import { buildFamilyView } from '../src/layout/familyView';
+import { buildTreeGraph } from '../src';
 
 const person = (id: string, sex: PersonRecord['sex'] = 'U', birthYear?: number): PersonRecord => ({
   id,
@@ -24,11 +24,11 @@ const family = (
   ...extra,
 });
 
-describe('buildFamilyView', () => {
+describe('buildTreeGraph', () => {
   it('shows both parents and a sibling next to the focus', () => {
     const persons = [person('C'), person('F', 'M'), person('M', 'F'), person('S')];
     const families = [family('F1', ['F', 'M'], ['C', 'S'])];
-    const view = buildFamilyView('C', persons, families);
+    const view = buildTreeGraph('C', persons, families);
 
     expect(view).not.toBeNull();
     expect(view?.focusKey).toBe('focus');
@@ -46,7 +46,7 @@ describe('buildFamilyView', () => {
       family('F1', ['A', 'B'], ['C'], { childLinks: [{ id: 'L1', childId: 'C', pedigree: 'birth' }] }),
       family('F2', ['D', 'E'], ['C'], { childLinks: [{ id: 'L2', childId: 'C', pedigree: 'adopted' }] }),
     ];
-    const view = buildFamilyView('C', persons, families);
+    const view = buildTreeGraph('C', persons, families);
 
     const focus = view?.persons.filter((node) => node.personId === 'C');
     expect(focus).toHaveLength(1);
@@ -58,7 +58,7 @@ describe('buildFamilyView', () => {
   it('keeps one sibling card shared by several parent families', () => {
     const persons = [person('C'), person('A'), person('B'), person('D'), person('E'), person('S')];
     const families = [family('F1', ['A', 'B'], ['C', 'S']), family('F2', ['D', 'E'], ['C', 'S'])];
-    const view = buildFamilyView('C', persons, families);
+    const view = buildTreeGraph('C', persons, families);
 
     const siblings = view?.persons.filter((node) => node.personId === 'S');
     expect(siblings).toHaveLength(1);
@@ -75,7 +75,7 @@ describe('buildFamilyView', () => {
   it('keeps one focus card and side spouses for several unions', () => {
     const persons = [person('C'), person('S1', 'F'), person('S2', 'F'), person('K1'), person('K2')];
     const families = [family('F1', ['C', 'S1'], ['K1']), family('F2', ['C', 'S2'], ['K2'])];
-    const view = buildFamilyView('C', persons, families);
+    const view = buildTreeGraph('C', persons, families);
 
     expect(view?.persons.filter((node) => node.personId === 'C')).toHaveLength(1);
     expect(view?.persons.filter((node) => node.role === 'side' && node.sideKind === 'spouse')).toHaveLength(2);
@@ -95,7 +95,7 @@ describe('buildFamilyView', () => {
       family('F2', ['P', 'W2'], ['K']),
       family('F3', ['K', 'KS'], ['G']),
     ];
-    const view = buildFamilyView('P', persons, families);
+    const view = buildTreeGraph('P', persons, families);
 
     const childCards = view?.persons.filter((node) => node.personId === 'K');
     expect(childCards).toHaveLength(1);
@@ -114,7 +114,7 @@ describe('buildFamilyView', () => {
   it('adds hidden-relative hints to side cards', () => {
     const persons = [person('C'), person('F', 'M'), person('M', 'F'), person('S'), person('SS')];
     const families = [family('F1', ['F', 'M'], ['C', 'S']), family('F2', ['S', 'SS'], [])];
-    const view = buildFamilyView('C', persons, families);
+    const view = buildTreeGraph('C', persons, families);
     const sibling = view?.persons.find((node) => node.personId === 'S');
     expect(sibling?.hasHiddenRelatives).toBe(true);
     expect(view?.persons.find((node) => node.personId === 'SS')).toBeUndefined();
@@ -123,7 +123,7 @@ describe('buildFamilyView', () => {
   it('adds an extra spouse of an ancestor as a side card', () => {
     const persons = [person('C'), person('F', 'M'), person('M', 'F'), person('W', 'F')];
     const families = [family('F1', ['F', 'M'], ['C']), family('F2', ['F', 'W'], [])];
-    const view = buildFamilyView('C', persons, families);
+    const view = buildTreeGraph('C', persons, families);
     const extraSpouse = view?.persons.find((node) => node.personId === 'W');
     expect(extraSpouse).toMatchObject({ role: 'side', sideKind: 'spouse' });
     expect(extraSpouse?.hasHiddenRelatives).toBe(false);
@@ -133,7 +133,7 @@ describe('buildFamilyView', () => {
   it('hints at hidden children of an ancestor extra family', () => {
     const persons = [person('C'), person('F', 'M'), person('M', 'F'), person('W', 'F'), person('X')];
     const families = [family('F1', ['F', 'M'], ['C']), family('F2', ['F', 'W'], ['X'])];
-    const view = buildFamilyView('C', persons, families);
+    const view = buildTreeGraph('C', persons, families);
 
     const extraSpouse = view?.persons.find((node) => node.personId === 'W');
     expect(extraSpouse?.hasHiddenRelatives).toBe(true);
@@ -144,7 +144,7 @@ describe('buildFamilyView', () => {
   it('keeps a parentless family with children visible', () => {
     const persons = [person('C')];
     const families = [family('F1', [], ['C'])];
-    const view = buildFamilyView('C', persons, families);
+    const view = buildTreeGraph('C', persons, families);
     expect(view?.persons).toHaveLength(1);
     expect(view?.unions).toEqual([
       {
@@ -160,7 +160,7 @@ describe('buildFamilyView', () => {
   it('hints at additional parent families of a descendant that are not expanded', () => {
     const persons = [person('P'), person('S'), person('C'), person('A'), person('B')];
     const families = [family('F1', ['P', 'S'], ['C']), family('F2', ['A', 'B'], ['C'])];
-    const view = buildFamilyView('P', persons, families);
+    const view = buildTreeGraph('P', persons, families);
     const child = view?.persons.find((node) => node.personId === 'C');
     expect(child?.hasHiddenRelatives).toBe(true);
     expect(view?.persons.find((node) => node.personId === 'A')).toBeUndefined();
@@ -182,7 +182,7 @@ describe('buildFamilyView', () => {
       family('F2', ['A', 'B'], ['C', 'H']),
       family('F3', ['H', 'W'], ['K']),
     ];
-    const view = buildFamilyView('P', persons, families);
+    const view = buildTreeGraph('P', persons, families);
 
     const child = view?.persons.find((node) => node.personId === 'C');
     expect(child).toMatchObject({ role: 'descendant', generation: 1 });
@@ -224,7 +224,7 @@ describe('buildFamilyView', () => {
       family('F4', ['gggp1', 'gggp2'], ['ggp1']),
       family('F5', ['fifth1', 'fifth2'], ['gggp1', 'boundarySibling']),
     ];
-    const view = buildFamilyView('focus', persons, families);
+    const view = buildTreeGraph('focus', persons, families);
 
     const boundaryAnchor = view?.persons.find((node) => node.personId === 'gggp1');
     expect(boundaryAnchor).toMatchObject({ role: 'ancestor', generation: -4, hasHiddenRelatives: true });
@@ -252,7 +252,7 @@ describe('buildFamilyView', () => {
       family('F4', ['gggp1', 'gggp2'], ['ggp1']),
       family('F5', [], ['gggp1', 'boundarySibling']),
     ];
-    const view = buildFamilyView('focus', persons, families);
+    const view = buildTreeGraph('focus', persons, families);
     const boundary = view?.persons.find((node) => node.personId === 'gggp1');
 
     expect(boundary).toMatchObject({ role: 'ancestor', generation: -4 });
@@ -263,7 +263,7 @@ describe('buildFamilyView', () => {
   it('does not hint at a boundary child that only closes a cycle', () => {
     const persons = [person('A'), person('B')];
     const families = [family('F1', ['A'], ['B']), family('F2', ['B'], ['A'])];
-    const view = buildFamilyView('A', persons, families, 1);
+    const view = buildTreeGraph('A', persons, families, 1);
     const boundary = view?.persons.find((node) => node.personId === 'B' && node.role === 'descendant');
 
     expect(boundary).toMatchObject({ role: 'descendant', generation: 1 });
@@ -295,7 +295,7 @@ describe('buildFamilyView', () => {
       family('F5', ['c4', 'w5'], ['c5']),
       family('F6', ['otherParentA', 'otherParentB'], ['c4', 'boundarySibling']),
     ];
-    const view = buildFamilyView('focus', persons, families);
+    const view = buildTreeGraph('focus', persons, families);
 
     const boundary = view?.persons.find((node) => node.personId === 'c4');
     expect(boundary).toMatchObject({ role: 'descendant', generation: 4, hasHiddenRelatives: true });
@@ -332,7 +332,7 @@ describe('buildFamilyView', () => {
       family('F4', ['c3', 'w4'], ['c4']),
       family('F5', ['c4'], ['c5']),
     ];
-    const view = buildFamilyView('focus', persons, families);
+    const view = buildTreeGraph('focus', persons, families);
     const boundary = view?.persons.find((node) => node.personId === 'c4');
 
     expect(boundary).toMatchObject({ role: 'descendant', generation: 4, hasHiddenRelatives: true });
@@ -342,7 +342,7 @@ describe('buildFamilyView', () => {
   it('stops on cycles without adding see-also edges', () => {
     const persons = [person('A'), person('B')];
     const families = [family('F1', ['A'], ['B']), family('F2', ['B'], ['A'])];
-    const view = buildFamilyView('A', persons, families);
+    const view = buildTreeGraph('A', persons, families);
     expect(view).not.toBeNull();
     expect(view?.persons.every((node) => !('seeAlso' in node))).toBe(true);
     expect(new Set(view?.persons.map((node) => node.key)).size).toBe(view?.persons.length);
@@ -364,7 +364,7 @@ describe('buildFamilyView', () => {
       family('F3', ['bp'], ['b']),
       family('F4', ['a', 'b'], ['focus']),
     ];
-    const view = buildFamilyView('focus', persons, families);
+    const view = buildTreeGraph('focus', persons, families);
     expect(new Set(view?.persons.map((node) => node.key)).size).toBe(view?.persons.length);
     expect(new Set(view?.unions.map((union) => union.key)).size).toBe(view?.unions.length);
   });

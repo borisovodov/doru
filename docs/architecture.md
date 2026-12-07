@@ -313,7 +313,7 @@ decisions about what we deliberately do **not** build, see
   screen-space panels/overlays. It has no domain imports and no node/edge
   data model; see [canvas.md](canvas.md).
 - The domain view-graph (persons/families → card occurrences) lives in
-  `@doru/core/layout`. Positions and edge geometry come from the pure,
+  `@doru/graph`. Positions and edge geometry come from the pure,
   domain-free `@doru/tree-layout` package: positions are computed, never
   stored, and cards have fixed sizes. The canvas never measures a card and
   never runs a per-node `ResizeObserver`.
@@ -443,7 +443,9 @@ decisions about what we deliberately do **not** build, see
   identity and file-layout DTOs (`ProjectBinding`, `ProjectSummary`,
   `RecentProject`, `TREE_FILE_EXTENSION`, `MEDIA_DIR_NAME`) live in the
   dependency-free `@doru/project`. Both packages are renderer-safe; neither
-  imports Node, Electron, React or another `@doru/*` package. The Node-only
-  `@doru/store` owns the SQLite tree file, its repositories and the mutation
-  ops, and consumes those shapes; the thin `@doru/core` service facade builds
-  on the store. Neither re-exports the pure packages.
+  imports Node, Electron, React or another `@doru/*` package. The pure view
+  graph and pedigree walk live in `@doru/graph`, which imports only
+  `@doru/domain`. The Node-only `@doru/store` owns the SQLite tree file, its
+  repositories and the mutation ops, and consumes those shapes; the thin
+  `@doru/core` service facade builds on the store. Neither re-exports the
+  pure packages.

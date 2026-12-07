@@ -1,15 +1,25 @@
-import type { TreeRepository } from '@doru/store';
+import type { FamilyRecord, PersonRecord } from '@doru/domain';
+
+/**
+ * The narrow read side of the tree a pedigree walk needs. `TreeRepository`
+ * from `@doru/store` structurally satisfies it, so callers pass the
+ * repository directly.
+ */
+export interface PedigreeSource {
+  getPerson(id: string): PersonRecord | undefined;
+  listFamilies(): FamilyRecord[];
+}
 
 export interface PedigreeNode {
   id: string;
   parents: PedigreeNode[];
 }
 
-export function computePedigree(repo: TreeRepository, personId: string, generations = 5): PedigreeNode | undefined {
-  if (!repo.getPerson(personId)) {
+export function computePedigree(source: PedigreeSource, personId: string, generations = 5): PedigreeNode | undefined {
+  if (!source.getPerson(personId)) {
     return undefined;
   }
-  const families = repo.listFamilies();
+  const families = source.listFamilies();
   const parentsByChild = new Map<string, string[]>();
   for (const family of families) {
     for (const childId of family.children) {

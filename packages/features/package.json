@@ -27,8 +27,8 @@
   "dependencies": {
     "@doru/ai": "*",
     "@doru/canvas": "*",
-    "@doru/core": "*",
     "@doru/domain": "*",
+    "@doru/graph": "*",
     "@doru/platform": "*",
     "@doru/project": "*",
     "@doru/tree-layout": "*",

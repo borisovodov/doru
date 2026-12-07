@@ -28,6 +28,7 @@
     "@doru/features": "*",
     "@doru/gedcom": "*",
     "@doru/gedcom-mapping": "*",
+    "@doru/graph": "*",
     "@doru/platform": "*",
     "@doru/project": "*",
     "@doru/store": "*",

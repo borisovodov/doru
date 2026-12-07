@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { buildFamilyView, suggestFocusPerson } from '@doru/core/layout';
+import { buildTreeGraph, suggestFocusPerson } from '@doru/graph';
 import {
   DEFAULT_TREE_LAYOUT_OPTIONS,
   layoutFamilyTree,
@@ -132,11 +132,11 @@ function TreeCanvasInner({
     if (!effectiveFocus) {
       return null;
     }
-    const familyView = buildFamilyView(effectiveFocus, persons, families);
-    if (!familyView) {
+    const graph = buildTreeGraph(effectiveFocus, persons, families);
+    if (!graph) {
       return null;
     }
-    return layoutFamilyTree(familyView.persons, familyView.unions, familyView.focusKey, {
+    return layoutFamilyTree(graph.persons, graph.unions, graph.focusKey, {
       cardWidth: CARD_WIDTH,
       cardHeight: CARD_HEIGHT,
       rowGap: ROW_GAP,

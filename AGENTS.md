@@ -155,7 +155,7 @@ non-goals: [docs/decisions.md](docs/decisions.md).
   finalizes it.
 - **The tree canvas is `@doru/canvas`, not a general node-graph framework.**
   The package owns viewport pan/zoom, the world transform and screen-space
-  overlays. `@doru/core/layout` builds the domain occurrence view; the
+  overlays. `@doru/graph` builds the domain occurrence view; the
   domain-free `@doru/tree-layout` package computes positions and edge
   geometry. Positions are never stored and never measured: cards have fixed
   sizes, layout is the only source of coordinates, and there is no free-form

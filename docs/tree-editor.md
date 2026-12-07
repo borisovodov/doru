@@ -6,8 +6,8 @@ lives in GitHub issues.
 
 ## Architecture
 
-- **The domain view-graph lives in `packages/core/src/layout/`.**
-  `buildFamilyView` turns persons and families into card occurrences and union
+- **The domain view-graph lives in `@doru/graph` (`packages/graph/`).**
+  `buildTreeGraph` turns persons and families into card occurrences and union
   occurrences. It owns the product rules: the focus, the fixed ancestor and
   descendant depth, side siblings/spouses and hidden-relative hints.
 - **The layout engine is `@doru/tree-layout`.** It is a pure,
@@ -94,7 +94,7 @@ lives in GitHub issues.
 - **Dóru specifics**
   - `@doru/core`'s entry pulls `node:sqlite` into the renderer; runtime
     imports from the renderer must use the pure `@doru/domain` (records and
-    rules), `@doru/project` (project DTOs), `@doru/core/layout` and
+    rules), `@doru/project` (project DTOs), `@doru/graph` (view graph) and
     `@doru/tree-layout`.
   - `listPersons` defaults to a limit of 100 — canvases need the full
     `tree:all` endpoint; keep paginated reads for lists.

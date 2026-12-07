@@ -1,12 +1,13 @@
 export {
-  buildFamilyView,
+  buildTreeGraph,
   FAMILY_TREE_GENERATIONS,
   type FamilyTreeLine,
   type FamilyTreeRole,
   type FamilyTreeSideKind,
   type FamilyTreeUnionKind,
-  type FamilyView,
   type PersonOccurrence,
+  type TreeGraph,
   type UnionOccurrence,
-} from './familyView';
+} from './graph';
 export { suggestFocusPerson } from './focus';
+export { computePedigree, type PedigreeNode, type PedigreeSource } from './pedigree';

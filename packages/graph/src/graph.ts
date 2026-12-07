@@ -30,7 +30,7 @@ export interface UnionOccurrence {
   childKeys: string[];
 }
 
-export interface FamilyView {
+export interface TreeGraph {
   focusKey: string;
   persons: PersonOccurrence[];
   unions: UnionOccurrence[];
@@ -51,12 +51,12 @@ interface Index {
  * A person is represented by one card even when they are a child in several
  * families; all parent families connect to that card through separate buses.
  */
-export function buildFamilyView(
+export function buildTreeGraph(
   focusId: string,
   persons: PersonRecord[],
   families: FamilyRecord[],
   generations: number = FAMILY_TREE_GENERATIONS,
-): FamilyView | null {
+): TreeGraph | null {
   const personById = new Map(persons.map((person) => [person.id, person]));
   if (!personById.has(focusId)) {
     return null;

@@ -51,7 +51,8 @@ npm run e2e         # Playwright smoke test against the built app
   classes (Node-only)
 - `packages/gedcom-mapping` — GEDCOM-to-tree import and tree-to-GEDCOM export
   mapping (Node-only)
-- `packages/core` — service facade, layout and pedigree (no UI dependencies)
+- `packages/graph` — pure view-graph and pedigree walk (renderer-safe)
+- `packages/core` — service facade (no UI dependencies)
 - `packages/workbench` — the desktop workbench UI shell (activity bar,
   sidebars, editor area, tabs)
 - `packages/features` — domain UI
