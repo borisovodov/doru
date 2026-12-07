@@ -1,5 +1,5 @@
 ---
-source-hash: 317638aa599a
+source-hash: ff50fdbd95a0
 ---
 
 # Trabajar con el árbol
@@ -30,12 +30,7 @@ central.
 
 Selecciona una tarjeta para mostrar la barra de acciones:
 
-- **Añadir hijo / cónyuge / progenitor / hermano/a** — aparece una nueva tarjeta
-  vacía junto a la persona; escribe el nombre directamente en la tarjeta y
-  confírmalo con la marca de verificación (la cruz la descarta). **Añadir hijo**
-  abre un pequeño selector cuando la persona tiene varias uniones; **Añadir
-  progenitor** y **Añadir hermano/a** lo abren cuando la persona tiene varias
-  familias de origen. **Añadir cónyuge** siempre crea una unión nueva.
+- **Añadir familiar** — abre un menú con **Hijo**, **Cónyuge**, **Progenitor** y **Hermano**. Aparece una nueva tarjeta vacía junto a la persona; escribe el nombre directamente en la tarjeta y confírmalo con la marca de verificación (la cruz la descarta). Cuando encajan varias uniones o familias de origen, el menú muestra un submenú con la familia concreta. **Cónyuge** siempre crea una unión nueva.
 - **Editar** — abre el editor completo de la persona como pestaña: nombres, sexo,
   fechas de nacimiento/fallecimiento con un marcador de calidad (*Exacta /
   Aproximada / Antes / Después*) y un campo de texto libre (por ejemplo, una
@@ -43,7 +38,7 @@ Selecciona una tarjeta para mostrar la barra de acciones:
   familias, eventos, fuentes, notas y multimedia.
 - **Vincular una persona existente, quitar a un miembro de la familia o eliminar a la persona** se hace en el editor de persona, no en la barra de la tarjeta.
 
-Haz clic en una línea de unión para abrir su ventana emergente. Tiene una sola acción, **Abrir familia**, que abre la pestaña del editor de familias.
+Haz clic en una línea de unión para abrir su barra de herramientas. **Añadir a la familia** añade un hijo o, cuando la familia monoparental ya tiene un hijo, el cónyuge que falta; **Editar familia** abre la pestaña del editor de familias.
 
 Un árbol nuevo (vacío) muestra una tarjeta vacía: haz clic en ella, escribe el
 nombre, confirma con la marca de verificación y la primera persona aparece en el

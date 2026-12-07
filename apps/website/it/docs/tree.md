@@ -1,5 +1,5 @@
 ---
-source-hash: 317638aa599a
+source-hash: ff50fdbd95a0
 ---
 
 # Lavorare con l'albero
@@ -29,12 +29,7 @@ diagrammi degli antenati; la cornice colorata segna la persona in focus.
 
 Seleziona una scheda per mostrare la barra degli strumenti delle azioni:
 
-- **Aggiungi figlio / coniuge / genitore / fratello o sorella** — una nuova scheda
-  vuota appare accanto alla persona; digita il nome direttamente nella scheda e
-  confermalo con il segno di spunta (la croce la scarta). **Aggiungi figlio**
-  apre un piccolo selettore quando la persona ha più unioni; **Aggiungi
-  genitore** e **Aggiungi fratello/sorella** ne aprono uno quando la persona ha
-  più famiglie di origine. **Aggiungi coniuge** crea sempre una nuova unione.
+- **Aggiungi parente** — apre un menu con **Figlio**, **Coniuge**, **Genitore** e **Fratello**. Accanto alla persona appare una nuova scheda vuota; digita il nome direttamente nella scheda e confermalo con il segno di spunta (la croce la scarta). Quando si adattano più unioni o famiglie di origine, il menu mostra un sottomenu con la famiglia concreta. **Coniuge** crea sempre una nuova unione.
 - **Modifica** — apre l'editor completo della persona come scheda: nomi,
   sesso, date di nascita/morte con un indicatore di qualità (*Esatta / Circa /
   Prima / Dopo*) e un campo di testo libero per la data (ad es. una data del
@@ -42,7 +37,7 @@ Seleziona una scheda per mostrare la barra degli strumenti delle azioni:
   fonti, note e media.
 - **Collegare una persona esistente, rimuovere un membro della famiglia o eliminare la persona** si fa nell’editor della persona, non nella barra della scheda.
 
-Fai clic su una linea di unione per aprire la sua finestra a comparsa. Ha un'unica azione, **Apri famiglia**, che apre la scheda dell'editor della famiglia.
+Fai clic su una linea di unione per aprire la sua barra degli strumenti. **Aggiungi alla famiglia** aggiunge un figlio o, quando la famiglia monoparentale ha già un figlio, il coniuge mancante; **Modifica famiglia** apre la scheda dell'editor della famiglia.
 
 Un albero nuovo (vuoto) mostra una scheda vuota: fai clic, digita il nome,
 conferma con il segno di spunta e la prima persona appare sulla tela.

@@ -34,13 +34,15 @@ const secondUnion: FamilyRecord = { id: 'family-second', partners: [pat.id, sky.
 
 const PAT_NAME = 'Pat Anchor';
 const SAVED_NAME = 'Robin Reveal';
-const CHOOSE_UNION = nls.t('tree.canvas.chooseUnion');
+const CHILD_WITH = nls.t('tree.canvas.relative.childWith');
 
 /** The overlay's inline `left`, which follows the selected card's center. */
-function pickerLeft(): number {
-  const overlay = screen.getByRole('group', { name: CHOOSE_UNION }).parentElement;
+function menuLeft(): number {
+  const overlay = screen
+    .getByRole('button', { name: nls.t('tree.canvas.addRelative') })
+    .closest<HTMLElement>('[data-canvas-overlay]');
   if (overlay === null) {
-    throw new Error('the picker is not inside a canvas overlay');
+    throw new Error('the menu trigger is not inside a canvas overlay');
   }
   return Number.parseFloat(overlay.style.left);
 }
@@ -89,11 +91,12 @@ function Harness() {
 }
 
 describe('TreeCanvas pending reveal', () => {
-  it('does not move an open picker to a person revealed by a stale-view retry', async () => {
+  it('does not move an open menu to a person revealed by a stale-view retry', async () => {
     renderUi(<Harness />);
 
     fireEvent.click(screen.getByRole('group', { name: PAT_NAME }));
-    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.addSpouse') }));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.addRelative') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.spouse') }));
 
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.field.given')), { target: { value: 'Robin' } });
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.field.surname')), { target: { value: 'Reveal' } });
@@ -101,18 +104,19 @@ describe('TreeCanvas pending reveal', () => {
 
     await waitFor(() => expect(screen.getByText(nls.t('features.tree.viewRefreshFailed'))).toBeInTheDocument());
 
-    // Two spouse families make Add child open a target picker instead of a draft.
-    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.addChild') }));
-    expect(screen.getByRole('group', { name: CHOOSE_UNION })).toBeInTheDocument();
-    expect(pickerLeft()).toBeCloseTo(cardCenterX(PAT_NAME));
+    // Two spouse families make the Child row open a family submenu.
+    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.addRelative') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.child') }));
+    expect(screen.getByRole('menu', { name: CHILD_WITH })).toBeInTheDocument();
+    expect(menuLeft()).toBeCloseTo(cardCenterX(PAT_NAME));
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.retry') }));
 
     await waitFor(() => expect(screen.getByRole('group', { name: SAVED_NAME })).toBeInTheDocument());
     expect(screen.queryByText(nls.t('features.tree.viewRefreshFailed'))).not.toBeInTheDocument();
 
-    // The picker still belongs to Pat; the retry must not reveal Robin over it.
-    expect(screen.getByRole('group', { name: CHOOSE_UNION })).toBeInTheDocument();
-    expect(pickerLeft()).toBeCloseTo(cardCenterX(PAT_NAME));
+    // The menu still belongs to Pat; the retry must not reveal Robin over it.
+    expect(screen.getByRole('menu', { name: CHILD_WITH })).toBeInTheDocument();
+    expect(menuLeft()).toBeCloseTo(cardCenterX(PAT_NAME));
   });
 });

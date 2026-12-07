@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { resolveOverlayPlacement } from './overlayPlacement';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { clampOverlayHorizontal, resolveOverlayPlacement } from './overlayPlacement';
 import type { OverlayPosition, Rect } from './types';
 import { useCanvasViewport } from './useCanvas';
 import styles from './canvas.module.css';
@@ -16,7 +16,9 @@ export interface CanvasOverlayProps {
 
 interface OverlayMeasurement {
   contentHeight: number;
+  contentWidth: number;
   canvasHeight: number;
+  canvasWidth: number;
 }
 
 /**
@@ -33,7 +35,12 @@ interface OverlayMeasurement {
 export function CanvasOverlay({ anchor, position = 'top', offset = 8, className, children }: CanvasOverlayProps) {
   const viewport = useCanvasViewport();
   const overlayRef = useRef<HTMLDivElement | null>(null);
-  const [measurement, setMeasurement] = useState<OverlayMeasurement>({ contentHeight: 0, canvasHeight: 0 });
+  const [measurement, setMeasurement] = useState<OverlayMeasurement>({
+    contentHeight: 0,
+    contentWidth: 0,
+    canvasHeight: 0,
+    canvasWidth: 0,
+  });
 
   // Pan/zoom and anchor movement change the overlay's available width, which
   // can rewrap its content; remeasure so the placement decision follows the
@@ -44,20 +51,29 @@ export function CanvasOverlay({ anchor, position = 'top', offset = 8, className,
     if (element === null) {
       return;
     }
-    const canvasHeight =
-      element.closest<HTMLElement>('[data-canvas-root]')?.clientHeight ??
-      element.ownerDocument.defaultView?.innerHeight ??
-      0;
+    const canvas = element.closest<HTMLElement>('[data-canvas-root]');
+    const canvasHeight = canvas?.clientHeight ?? element.ownerDocument.defaultView?.innerHeight ?? 0;
+    const canvasWidth = canvas?.clientWidth ?? element.ownerDocument.defaultView?.innerWidth ?? 0;
     const contentHeight = element.scrollHeight + (element.offsetHeight - element.clientHeight);
+    const contentWidth = element.offsetWidth;
     setMeasurement((current) =>
-      current.contentHeight === contentHeight && current.canvasHeight === canvasHeight
+      current.contentHeight === contentHeight &&
+      current.contentWidth === contentWidth &&
+      current.canvasHeight === canvasHeight &&
+      current.canvasWidth === canvasWidth
         ? current
-        : { contentHeight, canvasHeight },
+        : { contentHeight, contentWidth, canvasHeight, canvasWidth },
     );
   }, [children, viewport.x, viewport.y, viewport.zoom, anchor.x, anchor.y, anchor.width, anchor.height, offset]);
 
-  const centerX = anchor.x + anchor.width / 2;
-  const left = viewport.x + centerX * viewport.zoom;
+  const anchorCenterX = anchor.x + anchor.width / 2;
+  const desiredLeft = viewport.x + anchorCenterX * viewport.zoom;
+  const horizontal = clampOverlayHorizontal({
+    centerX: desiredLeft,
+    contentWidth: measurement.contentWidth,
+    canvasWidth: measurement.canvasWidth,
+  });
+  const left = horizontal.centerX;
   // Top overlays are translated up by their own height, so `above` is both
   // the top edge of a top-placed overlay and the space it can occupy.
   const above = viewport.y + anchor.y * viewport.zoom - offset;
@@ -75,14 +91,18 @@ export function CanvasOverlay({ anchor, position = 'top', offset = 8, className,
     <div
       ref={overlayRef}
       className={[styles['overlay'], className].filter(Boolean).join(' ')}
-      style={{
-        left,
-        top,
-        maxHeight: placement.maxHeight === undefined ? undefined : `${placement.maxHeight}px`,
-        overflowY: placement.maxHeight === undefined ? undefined : 'auto',
-        transform: placement.position === 'top' ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
-      }}
+      style={
+        {
+          left,
+          top,
+          '--canvas-overlay-shift': `${horizontal.shift}px`,
+          maxHeight: placement.maxHeight === undefined ? undefined : `${placement.maxHeight}px`,
+          overflowY: placement.maxHeight === undefined ? undefined : 'auto',
+          transform: placement.position === 'top' ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
+        } as CSSProperties
+      }
       data-canvas-overlay
+      data-placement={placement.position}
       data-canvas-no-pan
       data-canvas-no-wheel={placement.maxHeight === undefined ? undefined : true}
     >

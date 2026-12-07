@@ -21,4 +21,6 @@ export {
 } from './segmented-control/SegmentedControl';
 export { MediaTile, type MediaTileProps } from './media-tile/MediaTile';
 export { AppMenu, type AppMenuProps } from './app-menu/AppMenu';
+export { Menu, type MenuEntry, type MenuItemData, type MenuProps, type MenuSeparatorData } from './menu/Menu';
+export { MenuButton, type MenuButtonProps } from './menu/MenuButton';
 export { RecentProjectsList, type RecentProjectsListProps } from './recent-projects/RecentProjectsList';

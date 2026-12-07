@@ -1,5 +1,5 @@
 ---
-source-hash: 317638aa599a
+source-hash: ff50fdbd95a0
 ---
 
 # A családfa használata
@@ -22,11 +22,11 @@ Minden kártya egy monogram-avatart, a nevet, az élettartam éveit (elhunyt sze
 
 Válasszon ki egy kártyát a műveleti eszköztár megjelenítéséhez:
 
-- **Gyermek / házastárs / szülő / testvér hozzáadása** — egy új, üres kártya jelenik meg a személy mellett; írja be a nevet közvetlenül a kártyára, és erősítse meg a pipával (az X elveti). **Gyermek hozzáadása** kis választót nyit, ha a személynek több kapcsolata van; **Szülő hozzáadása** és **Testvér hozzáadása** akkor nyit ilyet, ha a személynek több származási családja van. **Házastárs hozzáadása** mindig új kapcsolatot hoz létre.
+- **Rokon hozzáadása** — menüt nyit a **Gyermek**, **Házastárs**, **Szülő** és **Testvér** elemekkel. A személy mellett új üres kártya jelenik meg; írja be a nevet közvetlenül a kártyára, és erősítse meg a pipával (az X elveti). Ha több kapcsolat vagy származási család illik, a menü almenüben mutatja a konkrét családot. **Házastárs** mindig új kapcsolatot hoz létre.
 - **Szerkesztés** — megnyitja a teljes személyszerkesztőt lapként: nevek, nem, születési/halálozási dátumok minőségjelölővel (*Pontos / Körülbelül / Előtt / Után*) és szabad szöveges formával (például egy „23 Nivôse” naptári dátum, amely nem feleltethető meg a Gergely-naptárnak), családok, események, források, jegyzetek és média.
 - **Meglévő személy összekapcsolása, családtag eltávolítása vagy a személy törlése** a személyszerkesztőben történik, nem a kártya eszköztárában.
 
-Kattintson egy kapcsolatvonalra a felugró ablakának megnyitásához. Egyetlen művelete van, a **Család megnyitása**, amely megnyitja a családszerkesztő lapját.
+Kattintson egy kapcsolatvonalra az eszköztárának megnyitásához. **Hozzáadás a családhoz** gyermeket ad hozzá, vagy ha az egyszülős családnak már van gyermeke, a hiányzó házastársat; **Család szerkesztése** megnyitja a családszerkesztő lapját.
 
 Egy új (üres) fa egyetlen üres kártyát mutat: kattintson rá, írja be a nevet, erősítse meg a pipával, és az első személy megjelenik a vásznon. Ezután a fát magukról a kártyákról növesztheti.
 

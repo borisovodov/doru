@@ -1,5 +1,5 @@
 ---
-source-hash: 317638aa599a
+source-hash: ff50fdbd95a0
 ---
 
 # Práce se stromem
@@ -28,18 +28,18 @@ rámeček označuje osobu ve fokusu.
 
 Vyberte kartu a zobrazí se panel nástrojů akcí:
 
-- **Přidat dítě / manžela/manželku / rodiče / sourozence** — vedle osoby se objeví nová
-  prázdná karta; napište jméno přímo do karty a potvrďte je zaškrtnutím (křížek
-  ji zahodí). **Přidat dítě** otevře malý výběr, když má osoba několik svazků;
-  **Přidat rodiče** a **Přidat sourozence** jej otevřou, když má osoba několik
-  rodin, z nichž pochází. **Přidat manžela/manželku** vždy vytvoří nový svazek.
+- **Přidat příbuzného** — otevře nabídku: **Dítě**, **Manžel/ka**, **Rodič**, **Sourozenec**.
+  Vedle osoby se objeví nová prázdná karta; napište jméno přímo do karty a
+  potvrďte je zaškrtnutím (křížek ji zahodí). Když připadá v úvahu několik
+  svazků nebo rodin, z nichž osoba pochází, nabídka zobrazí podnabídku s
+  konkrétní rodinou. **Manžel/ka** vždy vytvoří nový svazek.
 - **Upravit** — otevře úplný editor osoby jako kartu: jména, pohlaví, data
   narození/úmrtí s ukazatelem kvality (*Přesně / Přibližně / Před / Po*) a pole
   volného textu pro datum (např. kalendářní datum „23 Nivôse“, které
   neodpovídá gregoriánskému), rodiny, události, prameny, poznámky a média.
 - **Propojit existující osobu, odebrat člena rodiny nebo osobu smazat** lze v editoru osoby, ne v liště karty.
 
-Kliknutím na linii svazku otevřete její vyskakovací okno. Má jednu akci, **Otevřít rodinu**, která otevře kartu editoru rodiny.
+Kliknutím na linii svazku otevřete jeho panel nástrojů. **Přidat do rodiny** přidá dítě nebo, pokud jednorodičovská rodina už dítě má, chybějícího manžela/manželku; **Upravit rodinu** otevře kartu editoru rodiny.
 
 Nový (prázdný) strom zobrazuje jednu prázdnou kartu: klikněte na ni, napište
 jméno, potvrďte zaškrtnutím a na plátně se objeví první osoba. Poté nechte

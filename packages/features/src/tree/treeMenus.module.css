@@ -1,0 +1,5 @@
+.childCount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--doru-space-1);
+}
