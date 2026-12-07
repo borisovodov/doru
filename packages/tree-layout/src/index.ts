@@ -934,7 +934,7 @@ function chooseChildBusAnchor(
 }
 
 const EDGE_CLEARANCE = 12;
-const EDGE_MARGIN = 6;
+const EDGE_MARGIN = EDGE_CLEARANCE;
 
 interface EdgeSegment {
   union: PlacedUnion;
@@ -1257,9 +1257,18 @@ function assignEdgeLanes(context: LayoutContext, unions: PlacedUnion[]): boolean
 
   let capacityOk = true;
   for (const group of groups.values()) {
+    const preferredTop = group.segments.filter((segment) => segment.preferredEdge === 'top').length;
+    const anchorAtTop = preferredTop > group.segments.length - preferredTop;
     const slots: number[] = [];
-    for (let y = group.bottom + EDGE_MARGIN; y <= group.top - EDGE_MARGIN + 1e-6; y += EDGE_CLEARANCE) {
-      slots.push(y);
+    if (anchorAtTop) {
+      for (let y = group.top - EDGE_MARGIN; y >= group.bottom + EDGE_MARGIN - 1e-6; y -= EDGE_CLEARANCE) {
+        slots.push(y);
+      }
+      slots.sort((a, b) => a - b);
+    } else {
+      for (let y = group.bottom + EDGE_MARGIN; y <= group.top - EDGE_MARGIN + 1e-6; y += EDGE_CLEARANCE) {
+        slots.push(y);
+      }
     }
     if (slots.length === 0) {
       capacityOk = false;
