@@ -184,7 +184,15 @@ describe('importGedcomDataset edge coverage', () => {
       // Name phonetic/romanized variants survive.
       expect(ivan.names[0]?.variants?.map((variant) => variant.kind)).toEqual(['phonetic', 'romanized']);
 
-      // Associations and record-level aliases are dropped.
+      // Associations and record-level aliases are dropped. The ALIA pointer
+      // must not turn into a name, and export must not restore it.
+      expect(ivan.names.map((name) => name.given)).toEqual(['Ivan']);
+      const exported = buildGedcomDataset(repo);
+      const serialized = serializeGedcom70(exported);
+      expect(serialized.ok).toBe(true);
+      if (serialized.ok) {
+        expect(serialized.value).not.toMatch(/^\d+ ALIA\b/m);
+      }
 
       // Free-standing task with fields. The parser keeps `_UID`, but the tree
       // drops it.

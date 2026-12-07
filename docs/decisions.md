@@ -130,10 +130,9 @@ storage-free by design.
 `@doru/gedcom` parses and serializes the record-level `ALIA` person link, but
 the tree mapping ignores it: there is no alias table, no alias editor, and
 export never writes `ALIA`. This is deliberate, not a migration gap — Dóru
-does not model "same person as" links between person records. AKA and other
-name aliases (`NAME` `TYPE aka`, `_ALIA` under `NAME`, and text-payload
-`ALIA` normalized to an AKA name) are unaffected: they remain ordinary names
-of the same person.
+does not model "same person as" links between person records. AKA names
+(`NAME` `TYPE aka`) and record-level text-payload `ALIA` normalized to an AKA
+name are unaffected: they remain ordinary names of the same person.
 
 ## GEDCOM task repositories, categories, localities, titles, and types
 
