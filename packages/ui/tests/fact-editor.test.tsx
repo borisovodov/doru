@@ -226,4 +226,29 @@ describe('FactEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.fact.delete') }));
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith(fact));
   });
+
+  it('hides the event coordinates and preserves the stored map', async () => {
+    const fact = { ...makeFact(), map: { latitude: 55.75, longitude: 37.61 } };
+    const onSave = vi.fn(async () => {});
+    renderUi(
+      <FactEditor
+        fact={fact}
+        persons={[]}
+        families={[]}
+        places={[]}
+        placeApi={placeApi}
+        addresses={[]}
+        onSave={onSave}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    expect(screen.queryByLabelText(nls.t('features.tree.fact.mapLatitude'))).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(nls.t('features.tree.fact.mapLongitude'))).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ map: { latitude: 55.75, longitude: 37.61 } }));
+  });
 });

@@ -435,15 +435,8 @@ export function FactEditor({
           {nls.t('features.tree.fact.cemetery')}
           <Input value={draft.cemetery} onChange={(event) => set({ cemetery: event.target.value })} />
         </label>
-        <label className="fact-field">
-          {nls.t('features.tree.fact.mapLatitude')}
-          <Input value={draft.mapLatitude} onChange={(event) => set({ mapLatitude: event.target.value })} />
-        </label>
-        <label className="fact-field">
-          {nls.t('features.tree.fact.mapLongitude')}
-          <Input value={draft.mapLongitude} onChange={(event) => set({ mapLongitude: event.target.value })} />
-        </label>
       </div>
+      {/* Event map coordinates are not edited in the UI; the draft preserves the stored values. */}
       <div className="fact-editor-row">
         <Checkbox
           label={nls.t('features.tree.fact.fna')}

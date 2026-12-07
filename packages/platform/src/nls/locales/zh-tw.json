@@ -46,7 +46,6 @@
   "features.search.placeholder": "跨所有實體的搜尋結果將顯示在這裡。",
   "features.sidebar.children": "{0} 位子女",
   "features.sidebar.citations": "{0} 條引用",
-  "features.sidebar.geocoded": "已地理編碼",
   "features.sidebar.mentions": "{0} 處提及",
   "features.sources.notFound": "找不到來源",
   "features.sources.placeholder": "尚無來源。",

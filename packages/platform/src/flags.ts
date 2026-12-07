@@ -14,3 +14,11 @@ export const GEDCOM_INTEROP_VISIBLE: boolean = false;
  * hint) are hidden. Flip the flag back to `true` to restore them.
  */
 export const SEARCH_VISIBLE: boolean = false;
+
+/**
+ * Place coordinates stay imported, stored and exported; until the map layer
+ * is ready, their UI surfaces (the editor section and the header values) are
+ * hidden, and hidden values never block saving. Flip the flag back to `true`
+ * to restore them.
+ */
+export const PLACE_COORDINATES_VISIBLE: boolean = false;

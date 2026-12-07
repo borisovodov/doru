@@ -46,7 +46,6 @@
   "features.search.placeholder": "Zde se objeví výsledky hledání ve všech entitách.",
   "features.sidebar.children": "{0} dětí",
   "features.sidebar.citations": "{0} citací",
-  "features.sidebar.geocoded": "geokódováno",
   "features.sidebar.mentions": "{0} zmínek",
   "features.sources.notFound": "Pramen nenalezen",
   "features.sources.placeholder": "Zatím žádné prameny.",

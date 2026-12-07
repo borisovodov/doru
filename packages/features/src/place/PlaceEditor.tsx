@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { MapPin } from 'lucide-react';
+import { PLACE_COORDINATES_VISIBLE } from '@doru/platform';
 import { Button, EntityViewCard, Field, FieldGrid, Input, SectionCard, useAutoFocusSelect } from '@doru/ui';
 import { nls } from '../nls';
 import {
@@ -32,7 +33,9 @@ export function PlaceEditor({
   const nameInputRef = useAutoFocusSelect<HTMLInputElement>(!saved);
   const name = placeDraftName(draft);
   const displayTitle = name !== '' ? name : saved ? '—' : nls.t('features.tree.place.newPlace');
-  const subtitle = [draft.latitude.trim(), draft.longitude.trim()].filter((part) => part !== '').join(', ');
+  const subtitle = PLACE_COORDINATES_VISIBLE
+    ? [draft.latitude.trim(), draft.longitude.trim()].filter((part) => part !== '').join(', ')
+    : '';
   const contentMissing = placeDraftContentMissing(draft);
   const coordinatesIncomplete = placeDraftCoordinatesIncomplete(draft);
   const latitudeInvalid = placeDraftLatitudeInvalid(draft);
@@ -100,30 +103,32 @@ export function PlaceEditor({
         </FieldGrid>
       </SectionCard>
 
-      <SectionCard title={nls.t('features.tree.place.coordinates')}>
-        <FieldGrid columns={2}>
-          <Field
-            label={nls.t('features.tree.place.latitude')}
-            {...(latitudeError !== undefined ? { error: latitudeError } : {})}
-          >
-            <Input
-              invalid={latitudeError !== undefined}
-              value={draft.latitude}
-              onChange={(event) => set({ latitude: event.target.value })}
-            />
-          </Field>
-          <Field
-            label={nls.t('features.tree.place.longitude')}
-            {...(longitudeError !== undefined ? { error: longitudeError } : {})}
-          >
-            <Input
-              invalid={longitudeError !== undefined}
-              value={draft.longitude}
-              onChange={(event) => set({ longitude: event.target.value })}
-            />
-          </Field>
-        </FieldGrid>
-      </SectionCard>
+      {PLACE_COORDINATES_VISIBLE && (
+        <SectionCard title={nls.t('features.tree.place.coordinates')}>
+          <FieldGrid columns={2}>
+            <Field
+              label={nls.t('features.tree.place.latitude')}
+              {...(latitudeError !== undefined ? { error: latitudeError } : {})}
+            >
+              <Input
+                invalid={latitudeError !== undefined}
+                value={draft.latitude}
+                onChange={(event) => set({ latitude: event.target.value })}
+              />
+            </Field>
+            <Field
+              label={nls.t('features.tree.place.longitude')}
+              {...(longitudeError !== undefined ? { error: longitudeError } : {})}
+            >
+              <Input
+                invalid={longitudeError !== undefined}
+                value={draft.longitude}
+                onChange={(event) => set({ longitude: event.target.value })}
+              />
+            </Field>
+          </FieldGrid>
+        </SectionCard>
+      )}
     </>
   );
 }

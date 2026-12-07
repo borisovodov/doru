@@ -46,7 +46,6 @@
   "features.search.placeholder": "すべてのエンティティを対象とした検索結果がここに表示されます。",
   "features.sidebar.children": "{0}人の子供",
   "features.sidebar.citations": "{0}件の引用",
-  "features.sidebar.geocoded": "ジオコーディング済み",
   "features.sidebar.mentions": "{0}件の言及",
   "features.sources.notFound": "情報源が見つかりません",
   "features.sources.placeholder": "資料はまだありません。",

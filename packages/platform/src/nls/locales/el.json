@@ -46,7 +46,6 @@
   "features.search.placeholder": "Εδώ θα εμφανιστούν τα αποτελέσματα αναζήτησης σε όλες τις οντότητες.",
   "features.sidebar.children": "{0} παιδιά",
   "features.sidebar.citations": "{0} παραπομπές",
-  "features.sidebar.geocoded": "γεωκωδικοποιημένο",
   "features.sidebar.mentions": "{0} αναφορές",
   "features.sources.notFound": "Η πηγή δεν βρέθηκε",
   "features.sources.placeholder": "Δεν υπάρχουν πηγές ακόμα.",

@@ -46,7 +46,6 @@
   "features.search.placeholder": "Здесь появятся результаты поиска по всем сущностям.",
   "features.sidebar.children": "{0} детей",
   "features.sidebar.citations": "{0} цитат",
-  "features.sidebar.geocoded": "геокодировано",
   "features.sidebar.mentions": "{0} упоминаний",
   "features.sources.notFound": "Источник не найден",
   "features.sources.placeholder": "Источников пока нет.",

@@ -46,7 +46,6 @@
   "features.search.placeholder": "모든 항목에 대한 검색 결과가 여기에 표시됩니다.",
   "features.sidebar.children": "자녀 {0}명",
   "features.sidebar.citations": "인용 {0}건",
-  "features.sidebar.geocoded": "지오코딩됨",
   "features.sidebar.mentions": "언급 {0}건",
   "features.sources.notFound": "출처를 찾을 수 없습니다",
   "features.sources.placeholder": "아직 출처가 없습니다.",
