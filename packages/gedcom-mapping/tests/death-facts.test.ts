@@ -115,6 +115,41 @@ describe('death facts from person-level GEDCOM flags', () => {
     );
   });
 
+  it('adds a date-less living claim beside a dated negation', () => {
+    withImported(
+      individual(['0 @I1@ INDI', '1 NAME Ivan /Petrov/', '1 NO DEAT', '2 DATE FROM 1900 TO 1990', '1 _LIVING Y']),
+      (_fixture, person) => {
+        const facts = deathFacts(person);
+        expect(facts).toHaveLength(2);
+        expect(facts).toContainEqual(
+          expect.objectContaining({
+            tag: 'DEAT',
+            negation: true,
+            date: expect.objectContaining({ kind: 'period' }),
+          }),
+        );
+        expect(facts.some((fact) => fact.tag === 'DEAT' && fact.negation === true && fact.date === undefined)).toBe(
+          true,
+        );
+        expect(deathStatusOf(person)).toBe('alive');
+      },
+    );
+  });
+
+  it('adds a date-less living claim beside a dated negation from ISDEAD N', () => {
+    withImported(
+      individual(['0 @I1@ INDI', '1 NAME Ivan /Petrov/', '1 NO DEAT', '2 DATE FROM 1900 TO 1990', '1 ISDEAD N']),
+      (_fixture, person) => {
+        const facts = deathFacts(person);
+        expect(facts).toHaveLength(2);
+        expect(facts.some((fact) => fact.tag === 'DEAT' && fact.negation === true && fact.date === undefined)).toBe(
+          true,
+        );
+        expect(deathStatusOf(person)).toBe('alive');
+      },
+    );
+  });
+
   it('keeps _LIVING N as a generic fact instead of a living claim', () => {
     withImported(individual(['0 @I1@ INDI', '1 NAME Ivan /Petrov/', '1 _LIVING N']), (_fixture, person) => {
       expect(person.facts).toHaveLength(1);

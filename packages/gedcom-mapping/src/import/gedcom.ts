@@ -585,8 +585,8 @@ function isPositiveDeathFact(fact: FactRecord): boolean {
   return fact.tag === 'DEAT' && fact.negation !== true;
 }
 
-function isNegatedDeathFact(fact: FactRecord): boolean {
-  return fact.tag === 'DEAT' && fact.negation === true;
+function isDateLessNegatedDeathFact(fact: FactRecord): boolean {
+  return fact.tag === 'DEAT' && fact.negation === true && fact.date === undefined;
 }
 
 /**
@@ -699,14 +699,16 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   }
   // ISDEAD and _LIVING are person-level vital flags on the wire; Dóru stores
   // death as DEAT facts. Add the matching claim when it is missing, without
-  // removing anything: a contradiction stays as coexisting evidence.
+  // removing anything: a contradiction stays as coexisting evidence. For a
+  // negative flag only a date-less claim supersedes it — a dated `NO DEAT`
+  // is a scoped period claim, so the date-less flag still adds its own fact.
   if (record.deceased === true && !facts.some(isPositiveDeathFact)) {
     facts.push({ id: crypto.randomUUID(), personId: id, tag: 'DEAT' });
   }
-  if (record.deceased === false && !facts.some(isNegatedDeathFact)) {
+  if (record.deceased === false && !facts.some(isDateLessNegatedDeathFact)) {
     facts.push({ id: crypto.randomUUID(), personId: id, tag: 'DEAT', negation: true });
   }
-  if (livingMarkerDeclared && !facts.some(isNegatedDeathFact)) {
+  if (livingMarkerDeclared && !facts.some(isDateLessNegatedDeathFact)) {
     facts.push({ id: crypto.randomUUID(), personId: id, tag: 'DEAT', negation: true });
   }
   // PAF and similar exporters put the person's postal address directly under

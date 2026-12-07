@@ -30,6 +30,15 @@ describe('fact presets', () => {
     expect(factPresetExists(facts, { tag: 'BIRT' })).toBe(false);
   });
 
+  it('does not match a dated negation to a date-less preset', () => {
+    const dated = [{ tag: 'DEAT', negation: true, date: { kind: 'period' as const, component: { year: 1900 } } }];
+    expect(factPresetExists(dated, { tag: 'DEAT', negation: true, dateLess: true })).toBe(false);
+    expect(factPresetExists(dated, { tag: 'DEAT', negation: true })).toBe(true);
+    expect(factPresetExists([{ tag: 'DEAT', negation: true }], { tag: 'DEAT', negation: true, dateLess: true })).toBe(
+      true,
+    );
+  });
+
   it('builds a bare owned fact with the preset claim', () => {
     const dead = factFromPreset({ personId: 'P1' }, { tag: 'DEAT' });
     expect(dead).toMatchObject({ personId: 'P1', tag: 'DEAT' });

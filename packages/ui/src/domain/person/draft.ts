@@ -608,9 +608,12 @@ export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): Pers
         facts.splice(index, 1);
       }
     }
-    // A cleared death date removes the positive claim; negated DEAT facts
-    // (living assertions) are never touched by this editor.
-    if (!dateDraftBlank(draft.death)) {
+    // A cleared death date removes a dated positive claim. A bare positive
+    // claim survives: the quick editor cannot distinguish "no date" from
+    // "empty date", and a kind change on an empty draft must not delete it.
+    // Negated DEAT facts (living assertions) are never touched by this editor.
+    const storedDeath = existing ? factOf(existing, 'DEAT') : undefined;
+    if (!dateDraftBlank(draft.death) || storedDeath?.date === undefined) {
       const death = factFromDraft(draft, existing, 'DEAT', draft.death);
       if (death) {
         facts.push(death);

@@ -16,14 +16,25 @@ export const EVENT_TYPES = ['BIRT', 'DEAT', 'BURI', 'MARR', 'RESI', 'OCCU', 'EMI
 export interface FactPreset {
   tag: string;
   negation?: boolean | undefined;
+  /** Match only a fact without a date (the date-less Alive claim). */
+  dateLess?: boolean | undefined;
 }
 
 /**
- * True when the facts already carry an equivalent claim (same tag and same
- * negation). Presets are idempotent: adding an equivalent fact does nothing.
+ * True when the facts already carry an equivalent claim (same tag, same
+ * negation and, for a `dateLess` preset, no date). Presets are idempotent:
+ * adding an equivalent fact does nothing.
  */
-export function factPresetExists(facts: readonly Pick<FactRecord, 'tag' | 'negation'>[], preset: FactPreset): boolean {
-  return facts.some((fact) => fact.tag === preset.tag && (fact.negation === true) === (preset.negation === true));
+export function factPresetExists(
+  facts: readonly Pick<FactRecord, 'tag' | 'negation' | 'date'>[],
+  preset: FactPreset,
+): boolean {
+  return facts.some(
+    (fact) =>
+      fact.tag === preset.tag &&
+      (fact.negation === true) === (preset.negation === true) &&
+      (preset.dateLess !== true || fact.date === undefined),
+  );
 }
 
 /** Builds the bare fact a preset adds; dates and details stay empty. */

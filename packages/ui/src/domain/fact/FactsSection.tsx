@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
@@ -27,7 +27,7 @@ export type FactOwner = { personId: string; familyId?: undefined } | { familyId:
 
 const DEATH_PRESETS = [
   { label: 'features.tree.deathStatus.dead', tag: 'DEAT' },
-  { label: 'features.tree.deathStatus.alive', tag: 'DEAT', negation: true },
+  { label: 'features.tree.deathStatus.alive', tag: 'DEAT', negation: true, dateLess: true },
 ] as const;
 
 export function FactsSection({
@@ -79,6 +79,7 @@ export function FactsSection({
   const [date, setDate] = useState<DateDraft>(() => emptyDate());
   const [description, setDescription] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const presetPending = useRef(false);
   const placeLabel = (placeId: string | undefined): string => {
     const linked = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
     return linked !== undefined ? ` — ${placeName(linked)}` : '';
@@ -105,11 +106,16 @@ export function FactsSection({
   };
 
   const addPreset = async (preset: FactPreset) => {
-    if (factPresetExists(facts, preset)) {
+    if (presetPending.current || factPresetExists(facts, preset)) {
       return;
     }
-    await onAddFact(factFromPreset(owner, preset));
-    await refresh();
+    presetPending.current = true;
+    try {
+      await onAddFact(factFromPreset(owner, preset));
+      await refresh();
+    } finally {
+      presetPending.current = false;
+    }
   };
 
   const remove = async (fact: FactRecord) => {

@@ -419,6 +419,17 @@ describe('draftToRecord', () => {
     expect(record.facts.filter((fact) => fact.tag === 'DEAT')).toEqual([negated]);
   });
 
+  it('preserves a bare death claim when the empty date kind changes', () => {
+    const positive: FactRecord = { id: 'E2', personId: 'P1', tag: 'DEAT' };
+    const existing = person({ facts: [positive] });
+    const source = personToDraft(existing);
+    const record = draftToRecord(
+      { ...source, death: { ...source.death, kind: 'period' }, deathTouched: true },
+      existing,
+    );
+    expect(record.facts.filter((fact) => fact.tag === 'DEAT')).toEqual([positive]);
+  });
+
   it('preserves the positive death details when the date is unchanged', () => {
     const positive: FactRecord = {
       id: 'E2',

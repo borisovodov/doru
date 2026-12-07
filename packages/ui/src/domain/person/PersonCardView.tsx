@@ -96,10 +96,14 @@ export function PersonCardView({
         <span className={styles['name']}>
           {isDraft ? (label ?? nls.t('tree.canvas.addFirstPerson')) : displayName(person)}
         </span>
-        {!isDraft && dates !== '' ? (
-          <span className={styles['years']}>
-            {deceased ? '† ' : ''}
-            {dates}
+        {!isDraft && (dates !== '' || deceased) ? (
+          <span className={styles['vital']}>
+            {dates !== '' ? <span className={styles['years']}>{dates}</span> : null}
+            {deceased ? (
+              <span className={styles['deceasedMark']} aria-hidden="true">
+                †
+              </span>
+            ) : null}
           </span>
         ) : null}
       </div>

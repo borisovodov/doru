@@ -281,15 +281,18 @@ allowed evidence, not an error: the summary says dead when a positive exists,
 and no warning, dialog or hard validation is shown.
 
 GEDCOM import normalizes the person-level flags into that model. `ISDEAD Y`
-ensures a positive `DEAT` exists and `ISDEAD N` a negated one, adding the claim
-when absent and never deleting existing facts. The TNG `_LIVING` attribute
-(bare, `Y` or `YES`) becomes a negated `DEAT`; `_LIVING N` and descriptive
-values stay ordinary facts. Details and dates on the marker are dropped by
-this normalization. The corpus contradictions are deliberately accepted: a
-person with both `DEAT` and `_LIVING Y` keeps both claims. The facts screen
-offers idempotent Dead and Alive presets, editing a death date touches only
-the positive fact, and a date-less negated `DEAT` is shown as Alive; a dated
-negation keeps the generic "Did not happen" label next to its date.
+ensures a positive `DEAT` exists and `ISDEAD N` a date-less negated one,
+adding the claim when absent and never deleting existing facts. A dated
+`NO DEAT` does not suppress the person-level flag: the date-less claim is
+added beside it. The TNG `_LIVING` attribute (bare, `Y` or `YES`) becomes a
+date-less negated `DEAT`; `_LIVING N` and descriptive values stay ordinary
+facts. Details and dates on the marker are dropped by this normalization.
+The corpus contradictions are deliberately accepted: a person with both
+`DEAT` and `_LIVING Y` keeps both claims. The facts screen offers idempotent
+Dead and Alive presets (the Alive preset matches only a date-less negation),
+editing a death date touches only the positive fact, and a date-less negated
+`DEAT` is shown as Alive; a dated negation keeps the generic "Did not happen"
+label next to its date.
 
 Export writes a bare positive `DEAT` with no value, date or place as `DEAT Y`
 in both 7.0 and 5.5.1, so the assertion survives a round trip. A negated
