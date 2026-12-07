@@ -1,5 +1,5 @@
 ---
-source-hash: ff50fdbd95a0
+source-hash: 1a2834454b76
 ---
 
 # Praca z drzewem
@@ -37,7 +37,7 @@ Wybierz kartę, aby pokazać pasek narzędzi akcji:
   multimedia.
 - **Połączyć istniejącą osobę, usunąć członka rodziny lub usunąć osobę** można w edytorze osoby, a nie na pasku karty.
 
-Kliknij linię związku, aby otworzyć jej pasek narzędzi. **Dodaj do rodziny** dodaje dziecko lub, gdy rodzina niepełna ma już dziecko, brakującego małżonka; **Edytuj rodzinę** otwiera kartę edytora rodziny.
+Kliknij linię związku, aby otworzyć jej pasek narzędzi. Związek bez partnerów pokazuje tylko **Edytuj rodzinę**. **Dodaj do rodziny** otwiera menu: **Dziecko** dodaje dziecko, gdy związek ma partnera, a **Małżonek** dodaje brakującego małżonka, gdy rodzina niepełna ma już dziecko. **Edytuj rodzinę** otwiera kartę edytora rodziny.
 
 Nowe (puste) drzewo pokazuje jedną pustą kartę: kliknij ją, wpisz imię i
 nazwisko, zatwierdź znacznikiem wyboru, a pierwsza osoba pojawi się na płótnie.

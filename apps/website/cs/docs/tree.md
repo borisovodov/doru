@@ -1,5 +1,5 @@
 ---
-source-hash: ff50fdbd95a0
+source-hash: 1a2834454b76
 ---
 
 # Práce se stromem
@@ -39,7 +39,7 @@ Vyberte kartu a zobrazí se panel nástrojů akcí:
   neodpovídá gregoriánskému), rodiny, události, prameny, poznámky a média.
 - **Propojit existující osobu, odebrat člena rodiny nebo osobu smazat** lze v editoru osoby, ne v liště karty.
 
-Kliknutím na linii svazku otevřete jeho panel nástrojů. **Přidat do rodiny** přidá dítě nebo, pokud jednorodičovská rodina už dítě má, chybějícího manžela/manželku; **Upravit rodinu** otevře kartu editoru rodiny.
+Kliknutím na linii svazku otevřete jeho panel nástrojů. Svazek bez partnerů zobrazuje pouze **Upravit rodinu**. **Přidat do rodiny** otevře nabídku: **Dítě** přidá dítě, pokud má svazek partnera, a **Manžel/ka** přidá chybějícího manžela/manželku, pokud jednorodičovská rodina už má dítě. **Upravit rodinu** otevře kartu editoru rodiny.
 
 Nový (prázdný) strom zobrazuje jednu prázdnou kartu: klikněte na ni, napište
 jméno, potvrďte zaškrtnutím a na plátně se objeví první osoba. Poté nechte

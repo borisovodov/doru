@@ -348,14 +348,21 @@ test('asks which union when adding a child to a person with several unions', asy
   await page.keyboard.press('ArrowRight');
   const submenu = page.getByRole('menu', { name: 'Add child with', exact: true });
   await expect(submenu).toBeVisible();
-  await expect(submenu.getByRole('menuitem', { name: 'Maria Ivanova', exact: true })).toBeFocused();
+  const maria = submenu.getByRole('menuitem', { name: 'Maria Ivanova', exact: true });
+  await expect(maria).toBeFocused();
+
+  // The submenu is portalled, but its clicks must not reach the canvas pane
+  // handler and clear the selection.
+  await page.getByText('Add child with', { exact: true }).click();
+  await expect(submenu).toBeVisible();
+  await maria.focus();
 
   // Panning the canvas moves the root menu and must reposition the portalled
   // submenu rather than dismiss either surface.
   await page.mouse.move(120, 600);
   await page.mouse.wheel(0, 120);
   await expect(submenu).toBeVisible();
-  await expect(submenu.getByRole('menuitem', { name: 'Maria Ivanova', exact: true })).toBeFocused();
+  await expect(maria).toBeFocused();
 
   await page.keyboard.press('ArrowDown');
   await expect(submenu.getByRole('menuitem', { name: 'Olga Ivanova', exact: true })).toBeFocused();

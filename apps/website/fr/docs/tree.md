@@ -1,5 +1,5 @@
 ---
-source-hash: ff50fdbd95a0
+source-hash: 1a2834454b76
 ---
 
 # Travailler avec l'arbre
@@ -38,7 +38,7 @@ Sélectionnez une carte pour révéler la barre d'actions :
   notes et médias.
 - **Lier une personne existante, retirer un membre de la famille ou supprimer la personne** se fait dans l’éditeur de personne, pas dans la barre de la carte.
 
-Cliquez sur une ligne d'union pour ouvrir sa barre d'outils. **Ajouter à la famille** ajoute un enfant ou, lorsque la famille monoparentale a déjà un enfant, le conjoint manquant ; **Modifier la famille** ouvre l'onglet de l'éditeur de famille.
+Cliquez sur une ligne d'union pour ouvrir sa barre d'outils. Une union sans partenaire n'affiche que **Modifier la famille**. **Ajouter à la famille** ouvre un menu : **Enfant** ajoute un enfant lorsque l'union a un partenaire, et **Conjoint** ajoute le conjoint manquant lorsque la famille monoparentale a déjà un enfant. **Modifier la famille** ouvre l'onglet de l'éditeur de famille.
 
 Un nouvel arbre (vide) affiche une carte vide : cliquez dessus, saisissez le nom,
 confirmez avec la coche, et la première personne apparaît sur le canevas. Ensuite,

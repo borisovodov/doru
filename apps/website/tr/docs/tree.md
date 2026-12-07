@@ -1,5 +1,5 @@
 ---
-source-hash: ff50fdbd95a0
+source-hash: 1a2834454b76
 ---
 
 # Ağaçla çalışma
@@ -26,7 +26,7 @@ Eylem araç çubuğunu göstermek için bir kart seçin:
 - **Düzenle** — tam kişi düzenleyicisini sekme olarak açar: adlar, cinsiyet, kalite işaretli doğum/ölüm tarihleri (*Kesin / Yaklaşık / Önce / Sonra*) ve serbest metin formu (ör. Gregoryen takvime karşılık gelmeyen “23 Nivôse” takvim tarihi), aileler, olaylar, kaynaklar, notlar ve medya.
 - **Mevcut bir kişiyi bağlamak, bir aile üyesini çıkarmak veya kişiyi silmek** kart araç çubuğunda değil, kişi düzenleyicisinde yapılır.
 
-Araç çubuğunu açmak için bir birliktelik çizgisine tıklayın. **Aileye ekle** bir çocuk veya tek ebeveynli ailenin zaten bir çocuğu varsa eksik eşi ekler; **Aileyi düzenle** aile düzenleyicisi sekmesini açar.
+Bir birliktelik çizgisine tıklayarak araç çubuğunu açın. Ortağı olmayan bir birliktelik yalnızca **Aileyi düzenle** gösterir. **Aileye ekle** bir menü açar: **Çocuk**, birlikteliğin bir ortağı varsa çocuk ekler; **Eş** ise tek ebeveynli ailenin zaten bir çocuğu varsa eksik eşi ekler. **Aileyi düzenle** aile düzenleyicisi sekmesini açar.
 
 Yeni (boş) bir ağaç tek bir boş kart gösterir: karta tıklayın, adı yazın, onay işaretiyle onaylayın ve ilk kişi tuvalde görünür. Ardından ağacı kartların kendisinden büyütün.
 

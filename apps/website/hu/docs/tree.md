@@ -1,5 +1,5 @@
 ---
-source-hash: ff50fdbd95a0
+source-hash: 1a2834454b76
 ---
 
 # A családfa használata
@@ -26,7 +26,7 @@ Válasszon ki egy kártyát a műveleti eszköztár megjelenítéséhez:
 - **Szerkesztés** — megnyitja a teljes személyszerkesztőt lapként: nevek, nem, születési/halálozási dátumok minőségjelölővel (*Pontos / Körülbelül / Előtt / Után*) és szabad szöveges formával (például egy „23 Nivôse” naptári dátum, amely nem feleltethető meg a Gergely-naptárnak), családok, események, források, jegyzetek és média.
 - **Meglévő személy összekapcsolása, családtag eltávolítása vagy a személy törlése** a személyszerkesztőben történik, nem a kártya eszköztárában.
 
-Kattintson egy kapcsolatvonalra az eszköztárának megnyitásához. **Hozzáadás a családhoz** gyermeket ad hozzá, vagy ha az egyszülős családnak már van gyermeke, a hiányzó házastársat; **Család szerkesztése** megnyitja a családszerkesztő lapját.
+Kattintson egy kapcsolatvonalra az eszköztárának megnyitásához. A partners nélküli kapcsolat csak a **Család szerkesztése** lehetőséget mutatja. **Hozzáadás a családhoz** menüt nyit: a **Gyermek** gyermeket ad hozzá, ha a kapcsolatnak van partnere, a **Házastárs** pedig a hiányzó házastársat adja hozzá, ha az egyszülős családnak már van gyermeke. **Család szerkesztése** megnyitja a családszerkesztő lapját.
 
 Egy új (üres) fa egyetlen üres kártyát mutat: kattintson rá, írja be a nevet, erősítse meg a pipával, és az első személy megjelenik a vásznon. Ezután a fát magukról a kártyákról növesztheti.
 

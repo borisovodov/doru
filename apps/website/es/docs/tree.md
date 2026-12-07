@@ -1,5 +1,5 @@
 ---
-source-hash: ff50fdbd95a0
+source-hash: 1a2834454b76
 ---
 
 # Trabajar con el árbol
@@ -38,7 +38,7 @@ Selecciona una tarjeta para mostrar la barra de acciones:
   familias, eventos, fuentes, notas y multimedia.
 - **Vincular una persona existente, quitar a un miembro de la familia o eliminar a la persona** se hace en el editor de persona, no en la barra de la tarjeta.
 
-Haz clic en una línea de unión para abrir su barra de herramientas. **Añadir a la familia** añade un hijo o, cuando la familia monoparental ya tiene un hijo, el cónyuge que falta; **Editar familia** abre la pestaña del editor de familias.
+Haz clic en una línea de unión para abrir su barra de herramientas. Una unión sin pareja solo muestra **Editar familia**. **Añadir a la familia** abre un menú: **Hijo** añade un hijo cuando la unión tiene pareja, y **Cónyuge** añade el cónyuge que falta cuando la familia monoparental ya tiene un hijo. **Editar familia** abre la pestaña del editor de familias.
 
 Un árbol nuevo (vacío) muestra una tarjeta vacía: haz clic en ella, escribe el
 nombre, confirma con la marca de verificación y la primera persona aparece en el

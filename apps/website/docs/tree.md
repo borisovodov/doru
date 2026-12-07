@@ -42,9 +42,7 @@ Select a card to reveal the action toolbar:
 - Linking an existing person, removing a family member and deleting the
   person are done in the person editor, not in the card toolbar.
 
-Click a union line to open its toolbar. **Add to family** adds a child or,
-when the single-parent family already has a child, the missing spouse;
-**Edit family** opens the family editor tab.
+Click a union line to open its toolbar. A union without partners shows only **Edit family**. **Add to family** opens a menu: **Child** adds a child when the union has a partner, and **Spouse** adds the missing spouse when a single-parent family already has a child. **Edit family** opens the family editor tab.
 
 A new (empty) tree shows one empty card: click it, type the name, confirm
 with the checkmark, and the first person appears on the canvas. After that,

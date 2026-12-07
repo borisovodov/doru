@@ -1,5 +1,5 @@
 ---
-source-hash: ff50fdbd95a0
+source-hash: 1a2834454b76
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -37,7 +37,7 @@ Wählen Sie eine Karte aus, um die Aktionsleiste einzublenden:
   Ereignisse, Quellen, Notizen und Medien.
 - **Eine bestehende Person verknüpfen, ein Familienmitglied entfernen oder die Person löschen** erfolgt im Personen-Editor, nicht in der Kartenleiste.
 
-Klicken Sie auf eine Verbindungslinie, um ihre Werkzeugleiste zu öffnen. **Zur Familie hinzufügen** fügt ein Kind oder, wenn die Ein-Eltern-Familie bereits ein Kind hat, den fehlenden Ehepartner hinzu; **Familie bearbeiten** öffnet den Tab des Familien-Editors.
+Klicken Sie auf eine Verbindungslinie, um ihre Werkzeugleiste zu öffnen. Eine Partnerschaft ohne Partner zeigt nur **Familie bearbeiten**. **Zur Familie hinzufügen** öffnet ein Menü: **Kind** fügt ein Kind hinzu, wenn die Partnerschaft einen Partner hat, und **Ehepartner** fügt den fehlenden Ehepartner hinzu, wenn die Ein-Eltern-Familie bereits ein Kind hat. **Familie bearbeiten** öffnet den Tab des Familien-Editors.
 
 Ein neuer (leerer) Stammbaum zeigt eine leere Karte: Klicken Sie darauf, geben Sie
 den Namen ein, bestätigen Sie mit dem Häkchen, und die erste Person erscheint auf

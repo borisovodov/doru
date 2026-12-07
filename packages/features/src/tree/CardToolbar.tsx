@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { Pencil, UserRoundPlus } from 'lucide-react';
 import { IconButton, MenuButton } from '@doru/ui';
 import { nls } from '../nls';
+import treeMenuStyles from './treeMenus.module.css';
 
 export interface CardToolbarProps {
   menuOpen: boolean;
@@ -14,7 +15,7 @@ export interface CardToolbarProps {
 /** The two card actions: add a relative through the menu, or edit the person. */
 export function CardToolbar({ menuOpen, menuTriggerId, menuTriggerRef, onToggleMenu, onEdit }: CardToolbarProps) {
   return (
-    <div className="card-toolbar">
+    <div className={`card-toolbar ${treeMenuStyles['counterShift']}`}>
       <MenuButton
         ref={menuTriggerRef}
         id={menuTriggerId}

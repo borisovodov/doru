@@ -52,18 +52,29 @@ export function CanvasOverlay({ anchor, position = 'top', offset = 8, className,
       return;
     }
     const canvas = element.closest<HTMLElement>('[data-canvas-root]');
-    const canvasHeight = canvas?.clientHeight ?? element.ownerDocument.defaultView?.innerHeight ?? 0;
-    const canvasWidth = canvas?.clientWidth ?? element.ownerDocument.defaultView?.innerWidth ?? 0;
-    const contentHeight = element.scrollHeight + (element.offsetHeight - element.clientHeight);
-    const contentWidth = element.offsetWidth;
-    setMeasurement((current) =>
-      current.contentHeight === contentHeight &&
-      current.contentWidth === contentWidth &&
-      current.canvasHeight === canvasHeight &&
-      current.canvasWidth === canvasWidth
-        ? current
-        : { contentHeight, contentWidth, canvasHeight, canvasWidth },
-    );
+    const measure = (): void => {
+      const canvasHeight = canvas?.clientHeight ?? element.ownerDocument.defaultView?.innerHeight ?? 0;
+      const canvasWidth = canvas?.clientWidth ?? element.ownerDocument.defaultView?.innerWidth ?? 0;
+      const contentHeight = element.scrollHeight + (element.offsetHeight - element.clientHeight);
+      const contentWidth = element.offsetWidth;
+      setMeasurement((current) =>
+        current.contentHeight === contentHeight &&
+        current.contentWidth === contentWidth &&
+        current.canvasHeight === canvasHeight &&
+        current.canvasWidth === canvasWidth
+          ? current
+          : { contentHeight, contentWidth, canvasHeight, canvasWidth },
+      );
+    };
+    measure();
+    if (canvas === null) {
+      return;
+    }
+    // The canvas can resize without a viewport or anchor change; keep the
+    // clamped width in sync while an overlay is mounted.
+    const observer = new ResizeObserver(measure);
+    observer.observe(canvas);
+    return () => observer.disconnect();
   }, [children, viewport.x, viewport.y, viewport.zoom, anchor.x, anchor.y, anchor.width, anchor.height, offset]);
 
   const anchorCenterX = anchor.x + anchor.width / 2;

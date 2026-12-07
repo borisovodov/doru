@@ -157,6 +157,8 @@ interface MenuListProps {
   isSubmenu?: boolean | undefined;
   /** Re-measure a portalled submenu when its anchor moves on screen. */
   repositionKey?: string | number | undefined;
+  /** Ask a mounted submenu to focus its first actionable row again. */
+  focusTick?: number | undefined;
   rootSurfaceRef: RefObject<HTMLDivElement | null>;
 }
 
@@ -171,12 +173,15 @@ function MenuList({
   onRestoreTriggerFocus,
   isSubmenu = false,
   repositionKey,
+  focusTick,
   rootSurfaceRef,
 }: MenuListProps) {
   const itemRefs = useRef(new Map<string, HTMLButtonElement>());
   const submenuAnchorRef = useRef<HTMLButtonElement | null>(null);
   const [openSubmenuId, setOpenSubmenuId] = useState<string | null>(null);
+  const [submenuFocusTick, setSubmenuFocusTick] = useState(0);
   const autoFocusedRef = useRef(false);
+  const lastFocusTickRef = useRef(focusTick);
   const actionable = entries.filter(isActionable);
 
   useLayoutEffect(() => {
@@ -190,6 +195,17 @@ function MenuList({
     }
   }, [actionable, autoFocus]);
 
+  useLayoutEffect(() => {
+    if (focusTick === undefined || focusTick === lastFocusTickRef.current) {
+      return;
+    }
+    lastFocusTickRef.current = focusTick;
+    const first = actionable[0];
+    if (first !== undefined) {
+      itemRefs.current.get(first.id)?.focus();
+    }
+  }, [actionable, focusTick]);
+
   const focusEntry = (entry: MenuItemData | undefined): void => {
     if (entry !== undefined) {
       itemRefs.current.get(entry.id)?.focus();
@@ -198,6 +214,12 @@ function MenuList({
 
   const openSubmenu = (entry: MenuItemData): void => {
     submenuAnchorRef.current = itemRefs.current.get(entry.id) ?? null;
+    if (openSubmenuId === entry.id) {
+      // Clicking the already-open parent row should return focus to the
+      // submenu instead of leaving it on the parent button.
+      setSubmenuFocusTick((tick) => tick + 1);
+      return;
+    }
     setOpenSubmenuId(entry.id);
   };
 
@@ -364,6 +386,7 @@ function MenuList({
                 anchorRef={submenuAnchorRef}
                 rootSurfaceRef={rootSurfaceRef}
                 repositionKey={repositionKey}
+                focusTick={submenuFocusTick}
                 onClose={onClose}
                 onCloseSubmenu={closeSubmenu}
                 onRestoreTriggerFocus={onRestoreTriggerFocus}
@@ -383,6 +406,7 @@ interface SubmenuProps {
   anchorRef: RefObject<HTMLButtonElement | null>;
   rootSurfaceRef: RefObject<HTMLDivElement | null>;
   repositionKey?: string | number | undefined;
+  focusTick?: number | undefined;
   onClose(): void;
   onCloseSubmenu(): void;
   onRestoreTriggerFocus?: (() => void) | undefined;
@@ -404,6 +428,7 @@ function Submenu({
   anchorRef,
   rootSurfaceRef,
   repositionKey,
+  focusTick,
   onClose,
   onCloseSubmenu,
   onRestoreTriggerFocus,
@@ -432,8 +457,14 @@ function Submenu({
         right: view?.innerWidth ?? 0,
         bottom: view?.innerHeight ?? 0,
       };
+      // The inline maxHeight from the previous placement would cap
+      // offsetHeight; remove it while measuring so a grown canvas can use the
+      // natural submenu height before choosing the new top.
+      const previousMaxHeight = surface.style.maxHeight;
+      surface.style.maxHeight = 'none';
       const width = surface.offsetWidth;
       const height = surface.offsetHeight;
+      surface.style.maxHeight = previousMaxHeight;
       const rootRect = rootSurfaceRef.current?.getBoundingClientRect();
       if (
         anchorRect === undefined ||
@@ -491,7 +522,10 @@ function Submenu({
       data-menu-surface
       data-menu-submenu
       data-side={geometry?.side ?? 'start'}
+      data-canvas-no-pan
       data-canvas-no-wheel
+      onClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
     >
       <div className={styles['header']}>
         <span id={titleId} className={styles['title']}>
@@ -509,6 +543,7 @@ function Submenu({
         onCloseSubmenu={onCloseSubmenu}
         onRestoreTriggerFocus={onRestoreTriggerFocus}
         isSubmenu
+        focusTick={focusTick}
         rootSurfaceRef={rootSurfaceRef}
       />
     </div>,

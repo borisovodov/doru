@@ -1,5 +1,5 @@
 ---
-source-hash: ff50fdbd95a0
+source-hash: 1a2834454b76
 ---
 
 # Lavorare con l'albero
@@ -37,7 +37,7 @@ Seleziona una scheda per mostrare la barra degli strumenti delle azioni:
   fonti, note e media.
 - **Collegare una persona esistente, rimuovere un membro della famiglia o eliminare la persona** si fa nell’editor della persona, non nella barra della scheda.
 
-Fai clic su una linea di unione per aprire la sua barra degli strumenti. **Aggiungi alla famiglia** aggiunge un figlio o, quando la famiglia monoparentale ha già un figlio, il coniuge mancante; **Modifica famiglia** apre la scheda dell'editor della famiglia.
+Fai clic su una linea di unione per aprire la sua barra degli strumenti. Un'unione senza partner mostra solo **Modifica famiglia**. **Aggiungi alla famiglia** apre un menu: **Figlio** aggiunge un figlio quando l'unione ha un partner, e **Coniuge** aggiunge il coniuge mancante quando la famiglia monoparentale ha già un figlio. **Modifica famiglia** apre la scheda dell'editor della famiglia.
 
 Un albero nuovo (vuoto) mostra una scheda vuota: fai clic, digita il nome,
 conferma con il segno di spunta e la prima persona appare sulla tela.

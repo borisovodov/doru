@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { Pencil, UserRoundPlus } from 'lucide-react';
 import { IconButton, MenuButton } from '@doru/ui';
 import { nls } from '../nls';
+import treeMenuStyles from './treeMenus.module.css';
 
 export interface UnionToolbarProps {
   canAdd: boolean;
@@ -22,7 +23,7 @@ export function UnionToolbar({
   onEdit,
 }: UnionToolbarProps) {
   return (
-    <div className="union-toolbar">
+    <div className={`union-toolbar ${treeMenuStyles['counterShift']}`}>
       {canAdd ? (
         <MenuButton
           ref={menuTriggerRef}

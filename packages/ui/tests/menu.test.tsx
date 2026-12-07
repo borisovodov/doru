@@ -121,6 +121,18 @@ describe('Menu', () => {
     expect(screen.getByRole('menuitem', { name: 'Olga Ivanova' })).toHaveFocus();
   });
 
+  it('returns focus to an already-open submenu when its parent is activated again', () => {
+    renderOpenMenu();
+    const child = screen.getByRole('menuitem', { name: 'Child' });
+    fireEvent.click(child);
+    const olga = screen.getByRole('menuitem', { name: 'Olga Ivanova' });
+    expect(olga).toHaveFocus();
+
+    child.focus();
+    fireEvent.click(child);
+    expect(olga).toHaveFocus();
+  });
+
   it('closes the submenu on Escape before closing the whole menu on the next Escape', () => {
     const { onClose } = renderOpenMenu();
     const child = screen.getByRole('menuitem', { name: 'Child' });

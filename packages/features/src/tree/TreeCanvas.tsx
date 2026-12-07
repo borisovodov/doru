@@ -32,6 +32,7 @@ import { unionAddRelations } from './relativeTargets';
 import { CARD_HEIGHT, CARD_WIDTH, ROW_GAP } from './sizes';
 import { buildTreeView } from './view';
 import treeCanvasStyles from './TreeCanvas.module.css';
+import treeMenuStyles from './treeMenus.module.css';
 import type { TreeCanvasProps } from './types';
 import './TreeCanvas.css';
 
@@ -65,8 +66,8 @@ interface DraftCard {
   anchorKey: string;
   anchorPersonId: string;
   target: FamilyTarget | null;
-  /** A union line point; overrides the anchor card for placement. */
-  anchorPoint?: { x: number; y: number } | undefined;
+  /** Union occurrence for a child draft; its line is resolved from the layout. */
+  anchorUnionKey?: string | undefined;
   editing: boolean;
   saving: boolean;
   error?: string | undefined;
@@ -225,7 +226,7 @@ function TreeCanvasInner({
       anchorPersonId: string,
       anchorKey: string,
       target: FamilyTarget,
-      anchorPoint?: { x: number; y: number },
+      anchorUnionKey?: string,
     ) => {
       // A new draft owns the canvas; a saved person that only shows up after a
       // later retry must not take the selection away from its anchor.
@@ -238,7 +239,7 @@ function TreeCanvasInner({
           anchorKey,
           anchorPersonId,
           target,
-          ...(anchorPoint === undefined ? {} : { anchorPoint }),
+          ...(anchorUnionKey === undefined ? {} : { anchorUnionKey }),
           editing: true,
           saving: false,
         },
@@ -472,12 +473,16 @@ function TreeCanvasInner({
       if (anchorPersonId === undefined) {
         return;
       }
-      const anchorKey = view?.cards.find((entry) => entry.person.id === anchorPersonId)?.card.key ?? '';
-      // A union child draft sits under the union line rather than under an
-      // arbitrary partner card. A spouse draft uses the existing side
-      // placement around the sole partner.
-      const anchorPoint = relation === 'child' ? (selectedUnion.labelPoint ?? selectedUnion.anchor) : undefined;
-      startDraft(relation, anchorPersonId, anchorKey, target, anchorPoint);
+      // A person can appear in more than one card; use the occurrence that
+      // belongs to the selected union, not the first card for the person.
+      const anchorKey =
+        selectedUnion.partnerKeys.find((key) =>
+          view?.cards.some((entry) => entry.card.key === key && entry.person.id === anchorPersonId),
+        ) ?? '';
+      // A union child draft follows the selected union's current line point;
+      // a spouse draft uses the existing side placement around the partner.
+      const anchorUnionKey = relation === 'child' ? selectedUnion.key : undefined;
+      startDraft(relation, anchorPersonId, anchorKey, target, anchorUnionKey);
     },
     [selectedUnion, selectedFamily, view, startDraft],
   );
@@ -543,7 +548,11 @@ function TreeCanvasInner({
       coversConnector(centerX, centerY);
     return visibleDrafts.map((draft, index) => {
       const anchorCard = cards.find((entry) => entry.card.key === draft.anchorKey)?.card;
-      const anchor = draft.anchorPoint ?? anchorCard;
+      const unionAnchor =
+        draft.anchorUnionKey === undefined
+          ? undefined
+          : layout?.unions.find((union) => union.key === draft.anchorUnionKey);
+      const anchor = unionAnchor ? (unionAnchor.labelPoint ?? unionAnchor.anchor) : anchorCard;
       const cascade = index * 16;
       let x: number;
       let y: number;
@@ -713,9 +722,9 @@ function TreeCanvasInner({
           </CanvasPanel>
         ) : null}
         {selectedCard && selectedRect && (
-          <CanvasOverlay anchor={selectedRect} position="top" offset={8} className="canvas-overlay-stack">
+          <CanvasOverlay anchor={selectedRect} position="top" offset={8} className={treeMenuStyles['overlayStack']}>
             {menuOpen ? (
-              <div className="canvas-menu-anchor">
+              <div className={treeMenuStyles['menuAnchor']}>
                 <PersonRelativeMenu
                   person={selectedCard.person}
                   families={families}
@@ -736,9 +745,14 @@ function TreeCanvasInner({
           </CanvasOverlay>
         )}
         {selectedUnion && selectedUnionRect && (
-          <CanvasOverlay anchor={selectedUnionRect} position="top" offset={8} className="canvas-overlay-stack">
+          <CanvasOverlay
+            anchor={selectedUnionRect}
+            position="top"
+            offset={8}
+            className={treeMenuStyles['overlayStack']}
+          >
             {menuOpen && selectedFamily !== undefined && unionAddRelations(selectedFamily).length > 0 ? (
-              <div className="canvas-menu-anchor">
+              <div className={treeMenuStyles['menuAnchor']}>
                 <UnionAddMenu
                   family={selectedFamily}
                   subtitle={selectedFamilyLabel}
