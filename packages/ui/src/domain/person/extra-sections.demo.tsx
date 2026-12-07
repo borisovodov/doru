@@ -1,4 +1,5 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
+import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
 import { FactsSection } from '../fact/FactsSection';
 import { FamilySection } from '../family/FamilySection';
 import { FactEditor } from '../fact/FactEditor';
@@ -13,6 +14,26 @@ export default meta;
 type DemoCase = Demo;
 
 const noop = async () => undefined;
+
+const persons: PersonRecord[] = [
+  { id: 'P1', names: [{ id: 'N1', given: 'Ivan', surname: 'Ivanov' }], sex: 'M', facts: [] },
+  { id: 'P2', names: [{ id: 'N2', given: 'Maria', surname: 'Ivanova' }], sex: 'F', facts: [] },
+  { id: 'P3', names: [{ id: 'N3', given: 'Petr', surname: 'Ivanov' }], sex: 'M', facts: [] },
+];
+
+const places: PlaceRecord[] = [{ id: 'PL1', place: 'Nikolskoye, Kostroma' }];
+
+const family: FamilyRecord = { id: 'F1', partners: ['P1', 'P2'], children: ['P3'] };
+
+const marriage: FactRecord = {
+  id: 'M1',
+  familyId: 'F1',
+  tag: 'MARR',
+  date: { kind: 'exact', component: { year: 1900, month: 'MAY', day: 12 } },
+  placeId: 'PL1',
+};
+
+const familyFacts = async (_personId?: string, familyId?: string) => (familyId === 'F1' ? [marriage] : []);
 
 export const Facts: DemoCase = {
   render: () => (
@@ -36,14 +57,14 @@ export const Families: DemoCase = {
   render: () => (
     <FamilySection
       personId="P1"
-      persons={[]}
-      families={[]}
-      places={[]}
+      persons={persons}
+      families={[family]}
+      places={places}
       refresh={noop}
       onAddFamily={noop}
       onUpdateFamily={noop}
       onDeleteFamily={noop}
-      getFacts={async () => []}
+      getFacts={familyFacts}
       onAddFact={noop}
       onDeleteFact={noop}
     />

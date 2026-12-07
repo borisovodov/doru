@@ -64,6 +64,3 @@
 .event-type-input {
   max-width: 140px;
 }
-
-/* The marriage date editor inside the narrow family row: rows wrap and
-   the editor takes the remaining width instead of overflowing. */

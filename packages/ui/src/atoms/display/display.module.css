@@ -83,6 +83,12 @@
   color: var(--doru-fg-muted);
 }
 
+.chip-raised {
+  background: var(--doru-bg-raised);
+  box-shadow: var(--doru-ring);
+  color: var(--doru-fg);
+}
+
 .badge {
   display: inline-flex;
   align-items: center;

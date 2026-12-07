@@ -8,22 +8,14 @@
 }
 
 .family-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--doru-space-2);
-  background: var(--doru-bg-raised);
-  box-shadow: var(--doru-ring);
-  border-radius: 999px;
-  padding: var(--doru-space-1) var(--doru-space-5);
-  font-size: 12px;
+  max-width: 100%;
 }
 
-.family-chip.child {
-  background: var(--doru-accent-alpha);
-}
-
-.family-chip.event {
-  background: var(--doru-bg-raised);
+.family-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .family-actions,
@@ -76,4 +68,20 @@
 .family-events-label {
   font-size: var(--doru-font-size-sm);
   color: var(--doru-fg-muted);
+}
+
+/* The date editor owns a whole row: its layout container queries report a
+   zero intrinsic width when it is a flex item, so give it a definite box. */
+.family-event-form {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--doru-space-3);
+  min-width: 0;
+}
+
+.family-event-date {
+  flex: 1 1 50%;
+  min-width: 0;
 }

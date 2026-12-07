@@ -31,6 +31,7 @@ export const Chips: DemoCase = {
     <div style={{ display: 'flex', gap: 8 }}>
       <Chip>BIRT</Chip>
       <Chip variant="neutral">1923</Chip>
+      <Chip variant="raised">Marriage</Chip>
     </div>
   ),
 };
