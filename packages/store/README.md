@@ -36,8 +36,8 @@ to the tree through IPC instead.
 - no service facade, GEDCOM mapping, layout or view-graph code.
 
 `@doru/core` is the service facade above this package: it composes the
-repository and ops into `TreeService` and holds the not-yet-extracted layout
-pieces. GEDCOM tree mapping lives in `@doru/gedcom-mapping`.
+repository and ops into `TreeService`. The domain view graph and pedigree walk
+live in `@doru/graph`; GEDCOM tree mapping lives in `@doru/gedcom-mapping`.
 
 ## Non-goals
 

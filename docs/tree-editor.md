@@ -92,8 +92,8 @@ lives in GitHub issues.
     pointer events so the empty space between paths still pans/clears
     selection.
 - **Dóru specifics**
-  - `@doru/core`'s entry pulls `node:sqlite` into the renderer; runtime
-    imports from the renderer must use the pure `@doru/domain` (records and
+  - The renderer must not import `@doru/core` or `@doru/store` (both are
+    Node-only); runtime imports must use the pure `@doru/domain` (records and
     rules), `@doru/project` (project DTOs), `@doru/graph` (view graph) and
     `@doru/tree-layout`.
   - `listPersons` defaults to a limit of 100 — canvases need the full
