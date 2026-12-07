@@ -737,8 +737,6 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   for (const structure of record.todos ?? []) {
     importGedcomTodoStructure(structure, 'person', id, ctx);
   }
-  // Aliases need the other persons — deferred to importPersonRelations,
-  // resolved after every person and family exists.
 }
 
 interface EventFamilyRef {
@@ -1276,12 +1274,6 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
         childLinks: [...(family.childLinks ?? []), link],
       });
       importNotes(details.notes, 'family_child', link.id, ctx);
-    }
-    for (const alias of record.aliases ?? []) {
-      const aliasId = ctx.personIds.get(alias.individual);
-      if (aliasId !== undefined) {
-        ctx.repo.insertAlias(crypto.randomUUID(), personId, aliasId);
-      }
     }
   }
 }

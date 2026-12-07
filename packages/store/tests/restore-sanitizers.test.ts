@@ -3,7 +3,6 @@ import { emptyAttachments } from '@doru/domain';
 import type { MutationContext } from '../src/ops/op';
 import {
   attachmentsMatch,
-  restoreAlias,
   restoreCitation,
   restoreFact,
   restoreFamily,
@@ -150,7 +149,7 @@ describe('undo restore sanitizers', () => {
     }
   });
 
-  it('skips citations and aliases whose targets vanished', () => {
+  it('skips citations whose targets vanished', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -163,13 +162,8 @@ describe('undo restore sanitizers', () => {
       expect(restoreCitation(ctx, { id: 'C2', sourceId: 'S1', targetType: 'person', targetId: 'missing' })).toBe(false);
       expect(repo.getCitation('C2')).toBeUndefined();
 
-      repo.insertPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
       repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
       expect(restoreCitation(ctx, { id: 'C3', sourceId: 'S1', targetType: 'family', targetId: 'F1' })).toBe(true);
-
-      expect(restoreAlias(ctx, 'AL1', 'P1', 'P2')).toBe(true);
-      expect(restoreAlias(ctx, 'AL2', 'P1', 'missing')).toBe(false);
-      expect(restoreAlias(ctx, 'AL3', 'missing', 'P2')).toBe(false);
     } finally {
       cleanupRepo(fixture);
     }

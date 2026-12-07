@@ -56,10 +56,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 43; the previous release wrote 42 and the old model reached 18,
+ * version 44; the previous release wrote 43 and the old model reached 18,
  * so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 43;
+export const SCHEMA_VERSION = 44;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -366,14 +366,7 @@ CREATE TABLE IF NOT EXISTS fact_flag (
   PRIMARY KEY (fact_id, flag)
 );
 
--- Relations between persons, and the research layer.
-
-CREATE TABLE IF NOT EXISTS person_alias (
-  id TEXT PRIMARY KEY,
-  person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  alias_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  UNIQUE (person_id, alias_id)
-);
+-- The research layer.
 
 -- No repository_id, category, locality, title, type, or result text on
 -- purpose: GEDCOM TODO REPO becomes a repository link in task_link, while
@@ -425,8 +418,6 @@ CREATE INDEX IF NOT EXISTS idx_citation_target ON citation(target_type, target_i
 CREATE INDEX IF NOT EXISTS idx_media_link_media ON media_link(media_id);
 CREATE INDEX IF NOT EXISTS idx_media_link_target ON media_link(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_contact_target ON contact(target_type, target_id);
-CREATE INDEX IF NOT EXISTS idx_person_alias_person ON person_alias(person_id);
-CREATE INDEX IF NOT EXISTS idx_person_alias_alias ON person_alias(alias_id);
 CREATE INDEX IF NOT EXISTS idx_task_link_target ON task_link(target_type, target_id);
 
 -- Date owner columns. Every owner row references its date rows through

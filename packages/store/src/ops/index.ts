@@ -31,13 +31,5 @@ export {
   updateRepositoryOp,
   updateSourceOp,
 } from './attachments';
-export {
-  addAliasOp,
-  addTaskLinkOp,
-  addTaskOp,
-  deleteAliasOp,
-  deleteTaskLinkOp,
-  deleteTaskOp,
-  updateTaskOp,
-} from './research';
+export { addTaskLinkOp, addTaskOp, deleteTaskLinkOp, deleteTaskOp, updateTaskOp } from './research';
 export { OpQueue, composeOps, type MutationContext, type Op, type OpChange } from './op';

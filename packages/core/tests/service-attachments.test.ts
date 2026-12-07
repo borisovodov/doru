@@ -754,23 +754,6 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('restores aliases after a person delete', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addPerson({ id: 'P1', names: [{ id: 'N1', given: 'Ivan' }], sex: 'M', facts: [] });
-      service.addPerson({ id: 'P2', names: [{ id: 'N2', given: 'Maria' }], sex: 'F', facts: [] });
-      service.addAlias('P1', 'P2');
-
-      service.deletePerson(fixture.repo.getPerson('P1')!);
-      expect(fixture.repo.listAliasesFor('P1')).toEqual([]);
-
-      service.undo();
-      expect(fixture.repo.listAliasesFor('P1')).toHaveLength(1);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('cleans and restores address attachments on delete', () => {
     const { fixture, service } = makeService();
     try {

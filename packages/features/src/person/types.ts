@@ -88,9 +88,6 @@ export interface PersonEditorApi extends AttachmentsApi {
   getMedia(personId: string): Promise<MediaWithPath[]>;
   addMedia(personId: string): Promise<void>;
   deleteMedia(media: MediaRecord): Promise<void>;
-  getAliases(personId: string): Promise<Array<{ id: string; aliasId: string }>>;
-  addAlias(personId: string, aliasId: string): Promise<void>;
-  deleteAlias(id: string, personId: string, aliasId: string): Promise<void>;
   getPlaces(): Promise<PlaceRecord[]>;
   addPlace(place: PlaceRecord): Promise<void>;
   getAddresses(): Promise<AddressRecord[]>;

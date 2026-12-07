@@ -125,6 +125,16 @@ resolving GEDCOM pointers, and export assigns fresh `@…@` identifiers. The
 parser-level model and tests remain in the format package, which is
 storage-free by design.
 
+## GEDCOM person aliases are not stored
+
+`@doru/gedcom` parses and serializes the record-level `ALIA` person link, but
+the tree mapping ignores it: there is no alias table, no alias editor, and
+export never writes `ALIA`. This is deliberate, not a migration gap — Dóru
+does not model "same person as" links between person records. AKA and other
+name aliases (`NAME` `TYPE aka`, `_ALIA` under `NAME`, and text-payload
+`ALIA` normalized to an AKA name) are unaffected: they remain ordinary names
+of the same person.
+
 ## GEDCOM task repositories, categories, localities, titles, and types
 
 The GEDCOM-L `_TODO` `REPO` slot is parsed by `@doru/gedcom` but ignored on

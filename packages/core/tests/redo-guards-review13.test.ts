@@ -152,22 +152,6 @@ describe('redo guards for nested attachment targets', () => {
     }
   });
 
-  it('blocks alias redo when the same pair already exists under another id', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addAlias('P1', 'P2');
-      service.undo();
-      repo.insertAlias('AL2', 'P1', 'P2');
-      expect(service.redo().redoBlocked).toBe(true);
-      expect(repo.listAliasRowsFor('P1').filter((row) => row.aliasId === 'P2')).toHaveLength(1);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('blocks family redo when the live graph would gain a cycle', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -387,21 +371,6 @@ describe('redo guards for nested attachment targets', () => {
       expect(service.redo().redoBlocked).toBeUndefined();
       expect(repo.getFamily('F1')?.partners).toEqual(['B', 'A']);
       expect(repo.getFact('ADOP1')?.familyLinks?.[0]?.adoptedBy).toBe('WIFE');
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('blocks alias redo when an endpoint disappeared', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addAlias('P1', 'P2');
-      service.undo();
-      repo.deletePerson('P2');
-      expect(service.redo().redoBlocked).toBe(true);
     } finally {
       cleanupRepo(fixture);
     }

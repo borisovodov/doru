@@ -18,7 +18,6 @@ import type {
 } from '@doru/domain';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
-import { AliasesSection } from '@doru/ui/domain';
 import { ContactsSection } from '@doru/ui/domain';
 import { DateEditor } from '@doru/ui/domain';
 import { FactsSection } from '@doru/ui/domain';
@@ -74,7 +73,6 @@ export function PersonEditor({
 }: PersonEditorProps) {
   const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [families, setFamilies] = useState<FamilyRecord[]>([]);
-  const [aliases, setAliases] = useState<Array<{ id: string; aliasId: string }>>([]);
   const [sources, setSources] = useState<SourceRecord[]>([]);
   const [citations, setCitations] = useState<CitationRecord[]>([]);
   const [facts, setFacts] = useState<FactRecord[]>([]);
@@ -88,10 +86,6 @@ export function PersonEditor({
 
   const refreshFamilies = async () => {
     setFamilies(await api.getFamilies());
-  };
-
-  const refreshAliases = async () => {
-    setAliases(await api.getAliases(draft.id));
   };
 
   /** Reloads the universal contact list of the person. */
@@ -150,9 +144,6 @@ export function PersonEditor({
       if (!cancelled) {
         setNotes(loadedNotes);
       }
-    });
-    void api.getAliases(draft.id).then((loadedAliases) => {
-      if (!cancelled) setAliases(loadedAliases);
     });
     void api.getFamilies().then((loaded) => {
       if (!cancelled) setFamilies(loaded);
@@ -354,19 +345,6 @@ export function PersonEditor({
             getFacts={api.getFacts}
             onAddFact={api.addFact}
             onDeleteFact={api.deleteFact}
-          />
-          <AliasesSection
-            personId={draft.id}
-            aliases={aliases}
-            persons={persons}
-            onAdd={async (personId, aliasId) => {
-              await api.addAlias(personId, aliasId);
-              await refreshAliases();
-            }}
-            onDelete={async (id, personId, aliasId) => {
-              await api.deleteAlias(id, personId, aliasId);
-              await refreshAliases();
-            }}
           />
           <FactsSection
             owner={{ personId: draft.id }}

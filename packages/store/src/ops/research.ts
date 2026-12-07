@@ -1,7 +1,7 @@
 import type { AttachmentsSnapshot, TaskRecord, TaskTargetLink } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import type { Op } from './op';
-import { attachmentsMatch, restoreAlias, restoreTask, sameRecord } from './restore';
+import { attachmentsMatch, restoreTask, sameRecord } from './restore';
 
 function op(
   id: string,
@@ -22,38 +22,6 @@ function op(
     apply,
     inverse,
   };
-}
-
-export function addAliasOp(id: string, personId: string, aliasId: string): Op {
-  return op(
-    crypto.randomUUID(),
-    'alias.add',
-    (ctx) => {
-      if (!restoreAlias(ctx, id, personId, aliasId)) {
-        throw new Error(`cannot add alias ${id}: person ${personId} or ${aliasId} no longer exists`);
-      }
-    },
-    (ctx) => ctx.repo.deleteAlias(id),
-    { targetType: 'person', targetId: personId, kind: 'changed' },
-    (ctx) =>
-      ctx.repo.getPerson(personId) !== undefined &&
-      ctx.repo.getPerson(aliasId) !== undefined &&
-      !ctx.repo.listAliasRowsFor(personId).some((row) => row.personId === personId && row.aliasId === aliasId),
-  );
-}
-
-export function deleteAliasOp(id: string, personId: string, aliasId: string): Op {
-  return op(
-    crypto.randomUUID(),
-    'alias.delete',
-    (ctx) => ctx.repo.deleteAlias(id),
-    (ctx) => ctx.repo.insertAlias(id, personId, aliasId),
-    { targetType: 'person', targetId: personId, kind: 'changed' },
-    (ctx) =>
-      ctx.repo.getPerson(personId) !== undefined &&
-      ctx.repo.getPerson(aliasId) !== undefined &&
-      ctx.repo.listAliasRowsFor(personId).some((row) => row.id === id),
-  );
 }
 
 export function addTaskOp(task: TaskRecord): Op {

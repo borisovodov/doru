@@ -12,23 +12,6 @@ function service(fixture: ReturnType<typeof makeRepo>): TreeService {
   return new TreeService(fixture.repo, new OpQueue());
 }
 
-describe('Phase 3: relations', () => {
-  it('round-trips aliases', () => {
-    const fixture = makeRepo();
-    try {
-      const svc = service(fixture);
-      const repo = fixture.repo;
-      repo.insertPerson(person('P1'));
-      repo.insertPerson(person('P2'));
-
-      svc.addAlias('P1', 'P2');
-      expect(repo.listAliasesFor('P1').map((alias) => alias.aliasId)).toEqual(['P2']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-});
-
 describe('Phase 3: research layer', () => {
   it('round-trips tasks', () => {
     const fixture = makeRepo();

@@ -890,21 +890,6 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('does not add an undo entry for an alias that was not created', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      expect(() => service.addAlias('P1', 'missing')).toThrow(/cannot add alias/);
-      expect(repo.listAliasesFor('P1')).toEqual([]);
-
-      service.undo();
-      expect(repo.getPerson('P1')).toBeUndefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('rejects family, person, media and repository redo when attachments appeared', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

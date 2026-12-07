@@ -203,9 +203,6 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
   repo.insertContact({ id: 'CT4', targetType: 'person', targetId: 'P1', kind: 'url', value: 'https://ivan.example' });
   repo.insertContact({ id: 'CT5', targetType: 'person', targetId: 'P1', kind: 'other', value: 'unused' });
 
-  // Aliases.
-  repo.insertAlias('AL1', 'P1', 'P3');
-
   // Tasks: free-standing and attached.
   repo.insertTask({
     id: 'TD1',
