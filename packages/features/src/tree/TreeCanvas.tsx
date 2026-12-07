@@ -566,11 +566,24 @@ function TreeCanvasInner({
           const gapOffset = Math.max(0, (rowGap - CARD_HEIGHT) / 2);
           const verticalDirection = draft.relation === 'child' ? 1 : -1;
           const centerY = anchor.y + verticalDirection * (CARD_HEIGHT + gapOffset);
-          let centerX = anchor.x;
-          for (let step = 1; step <= 16 && collides(centerX, centerY); step += 1) {
+          const candidates = [anchor.x];
+          for (let step = 1; step <= 16; step += 1) {
             const distance = Math.ceil(step / 2) * sideStep;
-            centerX = anchor.x + (step % 2 === 1 ? distance : -distance);
+            candidates.push(anchor.x + (step % 2 === 1 ? distance : -distance));
           }
+          const leftBoundary = Math.min(
+            layout?.minX ?? anchor.x - CARD_WIDTH,
+            ...placed.map((entry) => entry.x - CARD_WIDTH / 2),
+          );
+          const rightBoundary = Math.max(
+            layout ? layout.minX + layout.width : anchor.x + CARD_WIDTH,
+            ...placed.map((entry) => entry.x + CARD_WIDTH / 2),
+          );
+          const fallbackLeft = leftBoundary - CARD_WIDTH / 2 - sideStep;
+          const fallbackRight = rightBoundary + CARD_WIDTH / 2 + sideStep;
+          const fallback =
+            Math.abs(anchor.x - fallbackLeft) <= Math.abs(anchor.x - fallbackRight) ? fallbackLeft : fallbackRight;
+          const centerX = candidates.find((candidate) => !collides(candidate, centerY)) ?? fallback;
           x = centerX - CARD_WIDTH / 2;
           y = centerY - CARD_HEIGHT / 2;
           placed.push({ x: centerX, y: centerY });
