@@ -37,9 +37,26 @@ export function placeDraftCoordinatesIncomplete(draft: PlaceDraft): boolean {
   return (draft.latitude.trim() === '') !== (draft.longitude.trim() === '');
 }
 
-/** True when the draft can be written: it has content and a complete coordinate pair. */
+/** True when a filled latitude is not a number in -90…90. */
+export function placeDraftLatitudeInvalid(draft: PlaceDraft): boolean {
+  return draft.latitude.trim() !== '' && parseCoordinate(draft.latitude, MIN_LATITUDE, MAX_LATITUDE) === undefined;
+}
+
+/** True when a filled longitude is not a number in -180…180. */
+export function placeDraftLongitudeInvalid(draft: PlaceDraft): boolean {
+  return draft.longitude.trim() !== '' && parseCoordinate(draft.longitude, MIN_LONGITUDE, MAX_LONGITUDE) === undefined;
+}
+
+/** True when either filled coordinate is unparseable or out of range. */
+export function placeDraftCoordinatesInvalid(draft: PlaceDraft): boolean {
+  return placeDraftLatitudeInvalid(draft) || placeDraftLongitudeInvalid(draft);
+}
+
+/** True when the draft can be written: it has content and a valid coordinate pair. */
 export function placeDraftValid(draft: PlaceDraft): boolean {
-  return !placeDraftContentMissing(draft) && !placeDraftCoordinatesIncomplete(draft);
+  return (
+    !placeDraftContentMissing(draft) && !placeDraftCoordinatesIncomplete(draft) && !placeDraftCoordinatesInvalid(draft)
+  );
 }
 
 export function placeToDraft(place: PlaceRecord): PlaceDraft {
@@ -57,6 +74,8 @@ export function placeToDraft(place: PlaceRecord): PlaceDraft {
 
 /** Builds the place record for a save; empty structured fields are dropped. */
 export function placeDraftToRecord(draft: PlaceDraft): PlaceRecord {
+  const latitude = parseCoordinate(draft.latitude, MIN_LATITUDE, MAX_LATITUDE);
+  const longitude = parseCoordinate(draft.longitude, MIN_LONGITUDE, MAX_LONGITUDE);
   return {
     id: draft.id,
     place: draft.place.trim(),
@@ -64,8 +83,8 @@ export function placeDraftToRecord(draft: PlaceDraft): PlaceRecord {
     ...(draft.county.trim() !== '' ? { county: draft.county.trim() } : {}),
     ...(draft.state.trim() !== '' ? { state: draft.state.trim() } : {}),
     ...(draft.country.trim() !== '' ? { country: draft.country.trim() } : {}),
-    ...(parseCoordinate(draft.latitude) !== undefined ? { latitude: parseCoordinate(draft.latitude) } : {}),
-    ...(parseCoordinate(draft.longitude) !== undefined ? { longitude: parseCoordinate(draft.longitude) } : {}),
+    // The coordinates are a pair: a partial or invalid pair is never written.
+    ...(latitude !== undefined && longitude !== undefined ? { latitude, longitude } : {}),
   };
 }
 
@@ -129,11 +148,16 @@ export function placeDraftMatches(draft: PlaceDraft, place: PlaceRecord): boolea
   );
 }
 
-function parseCoordinate(value: string): number | undefined {
+const MIN_LATITUDE = -90;
+const MAX_LATITUDE = 90;
+const MIN_LONGITUDE = -180;
+const MAX_LONGITUDE = 180;
+
+function parseCoordinate(value: string, min: number, max: number): number | undefined {
   const trimmed = value.trim();
   if (trimmed === '') {
     return undefined;
   }
   const number = Number(trimmed);
-  return Number.isFinite(number) ? number : undefined;
+  return Number.isFinite(number) && number >= min && number <= max ? number : undefined;
 }

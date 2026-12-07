@@ -5,7 +5,10 @@ import { nls } from '../nls';
 import {
   placeDraftContentMissing,
   placeDraftCoordinatesIncomplete,
+  placeDraftLatitudeInvalid,
+  placeDraftLongitudeInvalid,
   placeDraftName,
+  placeDraftValid,
   type PlaceDraft,
 } from './placeDraft';
 
@@ -32,10 +35,20 @@ export function PlaceEditor({
   const subtitle = [draft.latitude.trim(), draft.longitude.trim()].filter((part) => part !== '').join(', ');
   const contentMissing = placeDraftContentMissing(draft);
   const coordinatesIncomplete = placeDraftCoordinatesIncomplete(draft);
+  const latitudeInvalid = placeDraftLatitudeInvalid(draft);
+  const longitudeInvalid = placeDraftLongitudeInvalid(draft);
   const contentError = contentMissing ? nls.t('features.tree.place.contentRequired') : undefined;
   const coordinatesError = coordinatesIncomplete ? nls.t('features.tree.place.coordinatesPair') : undefined;
-  const latitudeError = coordinatesIncomplete && draft.latitude.trim() === '' ? coordinatesError : undefined;
-  const longitudeError = coordinatesIncomplete && draft.longitude.trim() === '' ? coordinatesError : undefined;
+  const latitudeError = latitudeInvalid
+    ? nls.t('features.tree.place.latitudeInvalid')
+    : coordinatesIncomplete && draft.latitude.trim() === ''
+      ? coordinatesError
+      : undefined;
+  const longitudeError = longitudeInvalid
+    ? nls.t('features.tree.place.longitudeInvalid')
+    : coordinatesIncomplete && draft.longitude.trim() === ''
+      ? coordinatesError
+      : undefined;
 
   return (
     <>
@@ -49,7 +62,7 @@ export function PlaceEditor({
               variant="primary"
               size="sm"
               data-autosave-skip="true"
-              disabled={contentMissing || coordinatesIncomplete}
+              disabled={!placeDraftValid(draft)}
               onClick={onSave}
             >
               {nls.t('features.tree.create')}

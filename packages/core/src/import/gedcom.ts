@@ -2403,6 +2403,9 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
  * each axis wins.
  */
 function mergePlaceCoordinates(placeId: string, place: PlaceStructure, ctx: ImportContext): void {
+  if (place.map === undefined) {
+    return;
+  }
   const current = ctx.repo.getPlace(placeId);
   if (current === undefined) {
     return;
@@ -2410,8 +2413,8 @@ function mergePlaceCoordinates(placeId: string, place: PlaceStructure, ctx: Impo
   if (current.latitude !== undefined && current.longitude !== undefined) {
     return;
   }
-  const latitude = mapCoordinate(place.map?.latitude, 'S');
-  const longitude = mapCoordinate(place.map?.longitude, 'W');
+  const latitude = mapCoordinate(place.map.latitude, 'S');
+  const longitude = mapCoordinate(place.map.longitude, 'W');
   if (latitude === undefined && longitude === undefined) {
     return;
   }

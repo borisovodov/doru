@@ -5,6 +5,7 @@ import {
   mergePlaceDraft,
   placeDraftContentMissing,
   placeDraftCoordinatesIncomplete,
+  placeDraftCoordinatesInvalid,
   placeDraftMatches,
   placeDraftName,
   placeDraftToRecord,
@@ -51,6 +52,17 @@ describe('placeDraftValid', () => {
     expect(placeDraftValid({ ...draft, latitude: '54.19', longitude: '37.6' })).toBe(true);
     expect(placeDraftValid(draft)).toBe(true);
   });
+
+  it('rejects unparseable and out-of-range coordinates', () => {
+    const draft = { ...emptyPlaceDraft(), place: 'Tula' };
+    expect(placeDraftCoordinatesInvalid({ ...draft, latitude: 'abc' })).toBe(true);
+    expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '37,6' })).toBe(true);
+    expect(placeDraftCoordinatesInvalid({ ...draft, latitude: '91' })).toBe(true);
+    expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '181' })).toBe(true);
+    expect(placeDraftValid({ ...draft, latitude: '91', longitude: '37.6' })).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '54,19', longitude: '37.6' })).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '90', longitude: '-180' })).toBe(true);
+  });
 });
 
 describe('placeToDraft / placeDraftToRecord', () => {
@@ -86,14 +98,33 @@ describe('placeToDraft / placeDraftToRecord', () => {
       municipality: '  Tula  ',
       county: '   ',
       latitude: '54.19',
-      longitude: 'abc',
+      longitude: '37.6173',
     });
     expect(record).toEqual({
       id: expect.any(String),
       place: 'Tula',
       municipality: 'Tula',
       latitude: 54.19,
+      longitude: 37.6173,
     });
+  });
+
+  it('drops the pair when either coordinate is invalid or out of range', () => {
+    const cases: Array<[string, string]> = [
+      ['54.19', 'abc'],
+      ['54,19', '37.6173'],
+      ['91', '37.6173'],
+      ['54.19', '181'],
+    ];
+    for (const [latitude, longitude] of cases) {
+      const record = placeDraftToRecord({
+        ...emptyPlaceDraft(),
+        place: 'Tula',
+        latitude,
+        longitude,
+      });
+      expect(record).toEqual({ id: expect.any(String), place: 'Tula' });
+    }
   });
 
   it('merges refreshed scalar fields into a dirty draft', () => {
