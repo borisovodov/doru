@@ -43,23 +43,26 @@ describe('placeDraftValid', () => {
     expect(placeDraftValid({ ...draft, country: 'Russia' })).toBe(true);
   });
 
-  it('requires both coordinates or neither', () => {
+  it('ignores hidden coordinates instead of blocking the save', () => {
+    // PLACE_COORDINATES_VISIBLE is off: the coordinate fields are hidden, so
+    // their values must not invalidate an otherwise complete place. When the
+    // flag is restored, these placeDraftValid expectations become false again.
     const draft = { ...emptyPlaceDraft(), place: 'Tula' };
     expect(placeDraftCoordinatesIncomplete({ ...draft, latitude: '54.19' })).toBe(true);
-    expect(placeDraftValid({ ...draft, latitude: '54.19' })).toBe(false);
     expect(placeDraftCoordinatesIncomplete({ ...draft, longitude: '37.6' })).toBe(true);
-    expect(placeDraftValid({ ...draft, longitude: '37.6' })).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '54.19' })).toBe(true);
+    expect(placeDraftValid({ ...draft, longitude: '37.6' })).toBe(true);
     expect(placeDraftValid({ ...draft, latitude: '54.19', longitude: '37.6' })).toBe(true);
     expect(placeDraftValid(draft)).toBe(true);
   });
 
-  it('rejects unparseable and out-of-range coordinates', () => {
+  it('keeps coordinate validation available for the hidden fields', () => {
     const draft = { ...emptyPlaceDraft(), place: 'Tula' };
     expect(placeDraftCoordinatesInvalid({ ...draft, latitude: 'abc' })).toBe(true);
     expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '37,6x' })).toBe(true);
     expect(placeDraftCoordinatesInvalid({ ...draft, latitude: '91' })).toBe(true);
     expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '181' })).toBe(true);
-    expect(placeDraftValid({ ...draft, latitude: '91', longitude: '37.6' })).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '91', longitude: '37.6' })).toBe(true);
     expect(placeDraftValid({ ...draft, latitude: '54,19', longitude: '37.6' })).toBe(true);
     expect(placeDraftValid({ ...draft, latitude: '90', longitude: '-180' })).toBe(true);
   });
@@ -101,6 +104,15 @@ describe('placeToDraft / placeDraftToRecord', () => {
       longitude: '12.6',
     });
     expect(placeDraftToRecord(draft)).toEqual(stored);
+  });
+
+  it('keeps hidden coordinates through a text edit', () => {
+    const stored = place({ place: 'Moscow', latitude: 55.7558, longitude: 37.6173 });
+    const draft = { ...placeToDraft(stored), place: 'Moscow city' };
+    expect(placeDraftToRecord(draft)).toEqual({
+      ...stored,
+      place: 'Moscow city',
+    });
   });
 
   it('trims fields, drops empty structured fields and parses coordinates', () => {

@@ -46,7 +46,6 @@
   "features.search.placeholder": "Aquí aparecerán los resultados de búsqueda de todas las entidades.",
   "features.sidebar.children": "{0} hijos",
   "features.sidebar.citations": "{0} citas",
-  "features.sidebar.geocoded": "geolocalizado",
   "features.sidebar.mentions": "{0} menciones",
   "features.sources.notFound": "Fuente no encontrada",
   "features.sources.placeholder": "Sin fuentes todavía.",

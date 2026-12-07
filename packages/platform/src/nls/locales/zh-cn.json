@@ -46,7 +46,6 @@
   "features.search.placeholder": "跨所有实体的搜索结果将显示在这里。",
   "features.sidebar.children": "{0} 个子女",
   "features.sidebar.citations": "{0} 条引用",
-  "features.sidebar.geocoded": "已地理编码",
   "features.sidebar.mentions": "{0} 处提及",
   "features.sources.notFound": "未找到来源",
   "features.sources.placeholder": "暂无来源。",

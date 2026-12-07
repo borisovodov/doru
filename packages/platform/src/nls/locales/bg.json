@@ -46,7 +46,6 @@
   "features.search.placeholder": "Тук ще се появят резултатите от търсенето във всички обекти.",
   "features.sidebar.children": "{0} деца",
   "features.sidebar.citations": "{0} цитата",
-  "features.sidebar.geocoded": "геокодирано",
   "features.sidebar.mentions": "{0} споменавания",
   "features.sources.notFound": "Източникът не е намерен",
   "features.sources.placeholder": "Все още няма източници.",

@@ -1,4 +1,5 @@
 import type { PlaceRecord } from '@doru/core';
+import { PLACE_COORDINATES_VISIBLE } from '@doru/platform';
 
 /** The editable form of a place: full text plus optional structured fields. */
 export interface PlaceDraft {
@@ -52,10 +53,15 @@ export function placeDraftCoordinatesInvalid(draft: PlaceDraft): boolean {
   return placeDraftLatitudeInvalid(draft) || placeDraftLongitudeInvalid(draft);
 }
 
-/** True when the draft can be written: it has content and a valid coordinate pair. */
+/** True when the draft can be written: it has content and, while the
+ *  coordinates are editable, a valid coordinate pair. Hidden coordinates are
+ *  never validated, so they cannot block saving an otherwise valid place. */
 export function placeDraftValid(draft: PlaceDraft): boolean {
+  if (placeDraftContentMissing(draft)) {
+    return false;
+  }
   return (
-    !placeDraftContentMissing(draft) && !placeDraftCoordinatesIncomplete(draft) && !placeDraftCoordinatesInvalid(draft)
+    !PLACE_COORDINATES_VISIBLE || (!placeDraftCoordinatesIncomplete(draft) && !placeDraftCoordinatesInvalid(draft))
   );
 }
 
