@@ -494,6 +494,7 @@ describe('layoutFamilyTree', () => {
     expect(second).toHaveLength(2);
     expect(third).toHaveLength(4);
     expect(third?.[1]?.y).toBeLessThan(0);
+    expect(Math.abs((third?.[1]?.y ?? 0) - (card(layout, 'focus').y - CARD_HEIGHT / 2))).toBe(12);
     expect(thirdUnion?.labelPoint).toBeDefined();
     if (thirdUnion?.labelPoint && third) {
       expect(pointOnPath(thirdUnion.labelPoint, third)).toBe(true);
