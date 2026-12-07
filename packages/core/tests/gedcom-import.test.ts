@@ -1131,11 +1131,15 @@ describe('importGedcomDataset', () => {
         '1 BIRT',
         '2 PLAC Moscow',
         '3 SOUR @S1@',
+        '4 NOTE @N1@',
+        '4 NOTE @N1@',
         '3 NOTE @N1@',
         '3 NOTE @N1@',
         '1 DEAT',
         '2 PLAC Moscow',
         '3 SOUR @S1@',
+        '4 NOTE @N1@',
+        '4 NOTE @S1@',
         '3 NOTE @N1@',
         '0 TRLR',
       ].join('\n');
@@ -1144,7 +1148,9 @@ describe('importGedcomDataset', () => {
       const places = repo.listPlaces();
       expect(places).toHaveLength(1);
       const place = places[0]!;
-      expect(repo.listCitationRecordsFor('place', place.id)).toHaveLength(1);
+      const citations = repo.listCitationRecordsFor('place', place.id);
+      expect(citations).toHaveLength(1);
+      expect(repo.listNotesFor('citation', citations[0]!.id).map((note) => note.text)).toEqual(['shared place note']);
       expect(repo.listNotesFor('place', place.id).map((note) => note.text)).toEqual(['shared place note']);
     } finally {
       cleanupRepo(fixture);
