@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FocusEventHandler, type 
 import { BookOpenText, HelpCircle, Image as ImageIcon, Mars, StickyNote, UserRound, Venus } from 'lucide-react';
 import { Avatar } from '@doru/ui';
 import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select } from '@doru/ui';
-import { isVisibleMedia } from '@doru/domain';
-import { collectNameIds } from '@doru/domain';
+import { collectNameIds, deathStatusOf, isVisibleMedia } from '@doru/domain';
 import type {
   AddressRecord,
   CitationRecord,
@@ -29,7 +28,14 @@ import { MediaSection } from '../media/MediaSection';
 import { NamesSection } from '@doru/ui/domain';
 import { SourcesSection } from '@doru/ui/domain';
 import { TasksSection } from '@doru/ui/domain';
-import { draftInitials, draftSpan, nameDraftDisplay, primaryNameDraft, type PersonDraft } from '@doru/ui/domain';
+import {
+  draftInitials,
+  draftSpan,
+  dateDraftBlank,
+  nameDraftDisplay,
+  primaryNameDraft,
+  type PersonDraft,
+} from '@doru/ui/domain';
 import type { MediaTargetApi, MediaWithPath, PersonEditorApi } from './types';
 
 export interface PersonEditorProps {
@@ -183,7 +189,7 @@ export function PersonEditor({
   const span = draftSpan(draft);
   const savedPerson = persons.find((person) => person.id === draft.id);
   const savedNameIds = new Set(savedPerson ? collectNameIds(savedPerson.names) : []);
-  const deceased = draft.deathStatus === 'dead' || draft.death.year !== '';
+  const deceased = (savedPerson !== undefined && deathStatusOf(savedPerson) === 'dead') || !dateDraftBlank(draft.death);
   const SexIcon = draft.sex === 'M' ? Mars : draft.sex === 'F' ? Venus : draft.sex === 'X' ? UserRound : HelpCircle;
   const sexTitle =
     draft.sex === 'M'
@@ -298,21 +304,6 @@ export function PersonEditor({
             <option value="M">{nls.t('features.tree.sex.M')}</option>
             <option value="F">{nls.t('features.tree.sex.F')}</option>
             <option value="X">{nls.t('features.tree.sex.X')}</option>
-          </Select>
-        </Field>
-        <Field label={nls.t('features.tree.field.deathStatus')}>
-          <Select
-            value={draft.deathStatus ?? ''}
-            onChange={(event) =>
-              set({
-                deathStatus: (event.target.value || undefined) as 'alive' | 'dead' | undefined,
-                deathStatusTouched: true,
-              })
-            }
-          >
-            <option value="">{nls.t('features.tree.deathStatus.unknown')}</option>
-            <option value="alive">{nls.t('features.tree.deathStatus.alive')}</option>
-            <option value="dead">{nls.t('features.tree.deathStatus.dead')}</option>
           </Select>
         </Field>
         {!draft.isNew && (

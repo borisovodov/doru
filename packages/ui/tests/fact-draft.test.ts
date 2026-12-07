@@ -1,13 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import type { FactRecord } from '@doru/domain';
 import { emptyDate } from '../src/domain/person/draft';
-import { emptyFactDraft, factDraftToRecord, factKindLabel, factToDraft } from '../src/domain/fact/factDraft';
+import {
+  emptyFactDraft,
+  factDraftToRecord,
+  factFromPreset,
+  factKindLabel,
+  factPresetExists,
+  factToDraft,
+} from '../src/domain/fact/factDraft';
 
 const fact = (overrides: Partial<FactRecord> = {}): FactRecord => ({
   id: 'F1',
   personId: 'P1',
   tag: 'BIRT',
   ...overrides,
+});
+
+describe('fact presets', () => {
+  it('matches an equivalent tag and negation only', () => {
+    const facts = [
+      { tag: 'DEAT', negation: undefined },
+      { tag: 'DEAT', negation: true },
+    ];
+    expect(factPresetExists(facts, { tag: 'DEAT' })).toBe(true);
+    expect(factPresetExists(facts, { tag: 'DEAT', negation: true })).toBe(true);
+    expect(factPresetExists([{ tag: 'DEAT', negation: true }], { tag: 'DEAT' })).toBe(false);
+    expect(factPresetExists([{ tag: 'DEAT' }], { tag: 'DEAT', negation: true })).toBe(false);
+    expect(factPresetExists(facts, { tag: 'BIRT' })).toBe(false);
+  });
+
+  it('builds a bare owned fact with the preset claim', () => {
+    const dead = factFromPreset({ personId: 'P1' }, { tag: 'DEAT' });
+    expect(dead).toMatchObject({ personId: 'P1', tag: 'DEAT' });
+    expect(dead.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(dead.negation).toBeUndefined();
+    expect(factFromPreset({ personId: 'P1' }, { tag: 'DEAT', negation: true })).toMatchObject({
+      personId: 'P1',
+      tag: 'DEAT',
+      negation: true,
+    });
+  });
 });
 
 describe('emptyFactDraft', () => {

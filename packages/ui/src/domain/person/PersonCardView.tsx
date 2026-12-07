@@ -1,6 +1,6 @@
 import type { KeyboardEventHandler, ReactNode } from 'react';
 import { BookOpenText, Image as ImageIcon, StickyNote } from 'lucide-react';
-import { factOf, type PersonCounts, type PersonRecord } from '@doru/domain';
+import { deathStatusOf, type PersonCounts, type PersonRecord } from '@doru/domain';
 import { cx } from '../../lib/cx';
 import { Avatar } from '../../atoms/display/Avatar';
 import { Badge } from '../../atoms/display/Badge';
@@ -52,7 +52,7 @@ export function PersonCardView({
   tabIndex,
   onKeyDown,
 }: PersonCardViewProps) {
-  const deceased = factOf(person, 'DEAT')?.date?.component?.year !== undefined;
+  const deceased = deathStatusOf(person) === 'dead';
   const dates = years(person);
 
   if (isEditing) {

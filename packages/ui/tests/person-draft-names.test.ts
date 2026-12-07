@@ -209,11 +209,25 @@ describe('personToDraft', () => {
     expect(result.names[1]).toMatchObject({ id: 'N2', type: 'aka' });
   });
 
+  it('ignores a negated DEAT when reading the death date', () => {
+    const source = person({
+      facts: [
+        {
+          id: 'E1',
+          personId: 'P1',
+          tag: 'DEAT',
+          negation: true,
+          date: { kind: 'exact', component: { year: 1990 } },
+        },
+      ],
+    });
+    expect(personToDraft(source).death).toEqual(emptyDate());
+  });
+
   it('keeps the X sex through the draft and back', () => {
     const source = person({ id: 'P1', sex: 'X', names: [], facts: [] });
     const draft = personToDraft(source);
     expect(draft.sex).toBe('X');
-    expect(draftToRecord({ ...draft, deathStatus: 'dead', deathStatusTouched: true }).deathStatus).toBe('dead');
     expect(draftToRecord(draft).sex).toBe('X');
   });
 });
@@ -346,7 +360,7 @@ describe('draftToRecord', () => {
     expect(record.names[1]).toMatchObject({ id: 'N2', type: 'aka', given: 'Vanya' });
   });
 
-  it('updates birth and death in place while preserving other facts', () => {
+  it('updates birth in place but removes the positive death when its date is cleared', () => {
     const existing = person({
       names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }],
       facts: [
@@ -364,17 +378,60 @@ describe('draftToRecord', () => {
       }),
       existing,
     );
-    expect(record.facts.map((fact) => fact.tag)).toEqual(['OCCU', 'BIRT', 'DEAT']);
+    expect(record.facts.map((fact) => fact.tag)).toEqual(['OCCU', 'BIRT']);
     expect(record.facts.find((fact) => fact.tag === 'BIRT')).toMatchObject({
       id: 'E1',
       date: { kind: 'exact', component: { year: 1923 } },
     });
-    // An emptied draft clears the stored date but keeps the fact: the quick
-    // editor must not delete data it cannot show.
-    expect(record.facts.find((fact) => fact.tag === 'DEAT')).toMatchObject({
+  });
+
+  it('adds a positive death when a date is entered and keeps the negated claim', () => {
+    const negated: FactRecord = {
       id: 'E3',
-      date: undefined,
+      personId: 'P1',
+      tag: 'DEAT',
+      negation: true,
+      date: { kind: 'exact', component: { year: 1990 } },
+    };
+    const existing = person({ facts: [negated] });
+    const source = personToDraft(existing);
+    const record = draftToRecord({ ...source, death: dateDraft({ year: '1950' }), deathTouched: true }, existing);
+    const deaths = record.facts.filter((fact) => fact.tag === 'DEAT');
+    expect(deaths).toHaveLength(2);
+    expect(deaths).toContainEqual(negated);
+    expect(deaths.find((fact) => fact.negation !== true)).toMatchObject({
+      tag: 'DEAT',
+      date: { kind: 'exact', component: { year: 1950 } },
     });
+  });
+
+  it('clears a positive death without touching a negated claim', () => {
+    const positive: FactRecord = {
+      id: 'E2',
+      personId: 'P1',
+      tag: 'DEAT',
+      date: { kind: 'exact', component: { year: 1950 } },
+    };
+    const negated: FactRecord = { id: 'E3', personId: 'P1', tag: 'DEAT', negation: true };
+    const existing = person({ facts: [positive, negated] });
+    const source = personToDraft(existing);
+    const record = draftToRecord({ ...source, death: emptyDate(), deathTouched: true }, existing);
+    expect(record.facts.filter((fact) => fact.tag === 'DEAT')).toEqual([negated]);
+  });
+
+  it('preserves the positive death details when the date is unchanged', () => {
+    const positive: FactRecord = {
+      id: 'E2',
+      personId: 'P1',
+      tag: 'DEAT',
+      date: { id: 'D1', kind: 'exact', component: { year: 1950 } },
+      placeId: 'PL1',
+      cause: 'pneumonia',
+    };
+    const existing = person({ facts: [positive] });
+    const source = personToDraft(existing);
+    const record = draftToRecord({ ...source, deathTouched: true }, existing);
+    expect(record.facts).toContainEqual(positive);
   });
 
   it('keeps the place link independent from the date', () => {
@@ -497,16 +554,14 @@ describe('draftToRecord', () => {
     expect(record.facts.find((fact) => fact.tag === 'BIRT')?.date).toMatchObject({ component: { year: 1901 } });
   });
 
-  it('keeps a refreshed death status when the draft did not edit it', () => {
-    const source = person({ deathStatus: 'alive' });
-    const existing = person({ deathStatus: 'dead' });
-    expect(draftToRecord(personToDraft(source), existing).deathStatus).toBe('dead');
-    expect(
-      draftToRecord({ ...personToDraft(source), deathStatusTouched: true, deathStatus: 'alive' }, existing).deathStatus,
-    ).toBe('alive');
-    expect(
-      draftToRecord({ ...personToDraft(source), deathStatusTouched: true, deathStatus: undefined }, existing)
-        .deathStatus,
-    ).toBeUndefined();
+  it('keeps a refreshed positive death fact when the draft did not edit it', () => {
+    const source = person({
+      facts: [{ id: 'D1', personId: 'P1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1950 } } }],
+    });
+    const existing = person({
+      facts: [{ id: 'D2', personId: 'P1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1960 } } }],
+    });
+    const record = draftToRecord(personToDraft(source), existing);
+    expect(record.facts.find((fact) => fact.tag === 'DEAT')?.date).toMatchObject({ component: { year: 1960 } });
   });
 });

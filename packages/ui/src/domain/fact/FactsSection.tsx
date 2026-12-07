@@ -17,13 +17,18 @@ import { Textarea } from '../../atoms/form/Textarea';
 import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { emptyDate, fromDateDraft, type DateDraft } from '../person/draft';
-import { EVENT_TYPES } from './factDraft';
+import { EVENT_TYPES, factFromPreset, factPresetExists, type FactPreset } from './factDraft';
 import { FactEditor } from './FactEditor';
 import { formatDate } from '../format/format';
 import './FactsSection.css';
 
 /** The owner of the facts edited here: a person or a family. */
 export type FactOwner = { personId: string; familyId?: undefined } | { familyId: string; personId?: undefined };
+
+const DEATH_PRESETS = [
+  { label: 'features.tree.deathStatus.dead', tag: 'DEAT' },
+  { label: 'features.tree.deathStatus.alive', tag: 'DEAT', negation: true },
+] as const;
 
 export function FactsSection({
   owner,
@@ -99,6 +104,14 @@ export function FactsSection({
     await refresh();
   };
 
+  const addPreset = async (preset: FactPreset) => {
+    if (factPresetExists(facts, preset)) {
+      return;
+    }
+    await onAddFact(factFromPreset(owner, preset));
+    await refresh();
+  };
+
   const remove = async (fact: FactRecord) => {
     await onDeleteFact(fact);
     if (expandedId === fact.id) {
@@ -142,7 +155,11 @@ export function FactsSection({
                   </span>
                   {fact.value ? <span className="event-description">{fact.value}</span> : null}
                   {fact.negation === true && (
-                    <span className="event-negation">{nls.t('features.tree.fact.negation')}</span>
+                    <span className="event-negation">
+                      {fact.tag === 'DEAT' && fact.date === undefined
+                        ? nls.t('features.tree.deathStatus.alive')
+                        : nls.t('features.tree.fact.negation')}
+                    </span>
                   )}
                 </div>
               }
@@ -181,6 +198,21 @@ export function FactsSection({
             </AttachmentRow>
           ))}
         </RowList>
+      )}
+      {owner.personId !== undefined && (
+        <div className="events-presets">
+          {DEATH_PRESETS.map((preset) => (
+            <Button
+              key={preset.label}
+              variant="secondary"
+              size="sm"
+              disabled={factPresetExists(facts, preset)}
+              onClick={() => void addPreset(preset)}
+            >
+              {nls.t(preset.label)}
+            </Button>
+          ))}
+        </div>
       )}
       <div className="events-add">
         <Input

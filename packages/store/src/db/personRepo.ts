@@ -18,7 +18,6 @@ export interface PersonQuery {
 export interface PersonRow {
   id: string;
   sex: Sex;
-  deathStatus?: 'alive' | 'dead' | undefined;
   createdAt?: number | undefined;
   updatedAt?: number | undefined;
 }
@@ -26,7 +25,6 @@ export interface PersonRow {
 interface PersonDbRow {
   id: string;
   sex: string | null;
-  death_status: string | null;
   created_at: number | null;
   updated_at: number | null;
 }
@@ -40,19 +38,16 @@ export class PersonRepo {
   insertPerson(person: PersonRow): void {
     this.transactions.run(() => {
       this.db
-        .prepare('INSERT INTO person (id, sex, death_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
-        .run(person.id, person.sex, person.deathStatus ?? null, person.createdAt ?? null, person.updatedAt ?? null);
+        .prepare('INSERT INTO person (id, sex, created_at, updated_at) VALUES (?, ?, ?, ?)')
+        .run(person.id, person.sex, person.createdAt ?? null, person.updatedAt ?? null);
     });
   }
 
   updatePerson(person: PersonRow): void {
     this.transactions.run(() => {
       this.db
-        .prepare(
-          `UPDATE person SET sex = ?, death_status = ?,
-             created_at = ?, updated_at = ? WHERE id = ?`,
-        )
-        .run(person.sex, person.deathStatus ?? null, person.createdAt ?? null, person.updatedAt ?? null, person.id);
+        .prepare('UPDATE person SET sex = ?, created_at = ?, updated_at = ? WHERE id = ?')
+        .run(person.sex, person.createdAt ?? null, person.updatedAt ?? null, person.id);
     });
   }
 
@@ -62,9 +57,9 @@ export class PersonRepo {
   }
 
   getPerson(id: string): PersonRow | undefined {
-    const row = this.db
-      .prepare('SELECT id, sex, death_status, created_at, updated_at FROM person WHERE id = ?')
-      .get(id) as PersonDbRow | undefined;
+    const row = this.db.prepare('SELECT id, sex, created_at, updated_at FROM person WHERE id = ?').get(id) as
+      | PersonDbRow
+      | undefined;
     return row ? toPerson(row) : undefined;
   }
 
@@ -92,7 +87,7 @@ export class PersonRepo {
       return matched.slice(offset, offset + limit).map(toPerson);
     }
     const params: Array<string | number> = [];
-    let sql = 'SELECT p.id, p.sex, p.death_status, p.created_at, p.updated_at FROM person p';
+    let sql = 'SELECT p.id, p.sex, p.created_at, p.updated_at FROM person p';
     if (query.sex) {
       sql += ' WHERE p.sex = ?';
       params.push(query.sex);
@@ -105,7 +100,7 @@ export class PersonRepo {
   /** Every person row in id order, optionally limited to one sex. */
   private listPersonRows(sex: Sex | undefined): PersonDbRow[] {
     const sql =
-      'SELECT p.id, p.sex, p.death_status, p.created_at, p.updated_at FROM person p' +
+      'SELECT p.id, p.sex, p.created_at, p.updated_at FROM person p' +
       (sex ? ' WHERE p.sex = ?' : '') +
       ' ORDER BY p.id';
     const rows = this.db.prepare(sql).all(...(sex ? [sex] : [])) as unknown as PersonDbRow[];
@@ -142,7 +137,7 @@ export class PersonRepo {
 
   listAllPersons(): PersonRow[] {
     const rows = this.db
-      .prepare('SELECT id, sex, death_status, created_at, updated_at FROM person ORDER BY id')
+      .prepare('SELECT id, sex, created_at, updated_at FROM person ORDER BY id')
       .all() as unknown as PersonDbRow[];
     return rows.map(toPerson);
   }
@@ -157,7 +152,6 @@ function toPerson(row: PersonDbRow): PersonRow {
   return {
     id: row.id,
     sex: (row.sex ?? 'U') as Sex,
-    deathStatus: row.death_status === 'alive' || row.death_status === 'dead' ? row.death_status : undefined,
     createdAt: row.created_at ?? undefined,
     updatedAt: row.updated_at ?? undefined,
   };

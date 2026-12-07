@@ -119,7 +119,6 @@ erDiagram
     person {
         TEXT id PK
         TEXT sex "M, F, X, U"
-        TEXT death_status "alive or dead"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
     }
@@ -159,6 +158,11 @@ erDiagram
 The flat name fields exposed by the model (`given`, `surname`, `prefix`, …)
 are projections of the first part of each kind; the stored source of truth is
 `name_part`.
+
+Death is a fact, not a person column: a positive `DEAT` means dead, a
+date-less negated `DEAT` (`NO DEAT`) means living, and anything else — no
+`DEAT` or only a period-scoped negation — leaves the summary unknown.
+Conflicting claims are stored side by side as evidence.
 
 ## Families
 
