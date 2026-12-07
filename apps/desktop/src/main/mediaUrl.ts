@@ -1,7 +1,12 @@
 import { mediaTitleFromPath, normalizeMediaUrl, type MediaRecord } from '@doru/domain';
+import {
+  downloadRemoteMedia,
+  ingestMediaBytes,
+  isAllowedRemoteMediaType,
+  MediaIngestError,
+  type IngestedMedia,
+} from '@doru/media';
 import { addStoredMedia, type MediaRecordService, type MediaTarget } from './mediaRecord';
-import { downloadRemoteMedia } from './mediaDownload';
-import { ingestMediaBytes, isAllowedRemoteMediaType, MediaIngestError, type IngestedMedia } from './mediaIngest';
 
 export type RemoteMediaFailure = 'invalid-url' | 'download-failed' | 'unsupported-media' | 'too-large';
 

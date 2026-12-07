@@ -609,6 +609,31 @@
       "plugins": ["typescript"]
     },
     {
+      "files": ["packages/media/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**"],
+                "message": "@doru/media is a standalone Node package: no workspace imports."
+              },
+              {
+                "group": ["electron", "react", "react-dom"],
+                "message": "@doru/media must stay free of Electron and React."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
       "files": ["packages/ui/src/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
@@ -858,10 +883,12 @@
                   "!@doru/gedcom/**",
                   "!@doru/gedcom-mapping",
                   "!@doru/gedcom-mapping/**",
+                  "!@doru/media",
+                  "!@doru/media/**",
                   "!@doru/platform",
                   "!@doru/platform/**"
                 ],
-                "message": "The main process may only import the core, store, domain, project, AI, GEDCOM, GEDCOM mapping and platform packages."
+                "message": "The main process may only import the core, store, domain, project, AI, GEDCOM, GEDCOM mapping, media and platform packages."
               },
               {
                 "group": ["react", "react-dom"],

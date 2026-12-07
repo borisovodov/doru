@@ -51,6 +51,8 @@ npm run e2e         # Playwright smoke test against the built app
   classes (Node-only)
 - `packages/gedcom-mapping` — GEDCOM-to-tree import and tree-to-GEDCOM export
   mapping (Node-only)
+- `packages/media` — image ingest, SSRF-safe remote download and media path
+  containment (Node-only)
 - `packages/graph` — pure view-graph and pedigree walk (renderer-safe)
 - `packages/core` — service facade (no UI dependencies)
 - `packages/workbench` — the desktop workbench UI shell (activity bar,

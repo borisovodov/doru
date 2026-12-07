@@ -12,16 +12,20 @@ import {
   type GedcomDataset,
   type GedzipMediaEntry,
 } from '@doru/gedcom';
-import { NodeFileSystem } from './filesystem';
-import { downloadRemoteMedia, isDownloadableMediaUrl, isExternalMediaUrl, redactMediaUrl } from './mediaDownload';
 import {
+  downloadRemoteMedia,
   ingestMediaBytes,
   isAllowedRemoteMediaType,
+  isDownloadableMediaUrl,
+  isExternalMediaUrl,
   mediaContentName,
   MediaIngestError,
+  redactMediaUrl,
+  resolveImportFile,
+  resolveMediaPath,
   type IngestedMedia,
-} from './mediaIngest';
-import { resolveImportFile, resolveMediaPath } from './mediaPaths';
+} from '@doru/media';
+import { NodeFileSystem } from './filesystem';
 import { log } from './log';
 import { nls } from './nls';
 import { ensureRuntime, openUntitledStore, runtimeFilePath } from './runtime';
@@ -398,7 +402,10 @@ export async function exportGedcom(
         if (seen.has(normalized) || !normalized.startsWith(`${MEDIA_DIR_NAME}/`) || normalized.includes('../')) {
           return;
         }
-        const absolute = await resolveMediaPath(dirname(runtimeFilePath(projectPath)), normalized);
+        const absolute = await resolveMediaPath(
+          join(dirname(runtimeFilePath(projectPath)), MEDIA_DIR_NAME),
+          normalized,
+        );
         if (absolute !== null && (await fs.exists(absolute))) {
           const info = await stat(absolute);
           if (!info.isFile()) {
@@ -407,7 +414,10 @@ export async function exportGedcom(
           const contents = await fs.readBinary(absolute);
           // Re-check containment after reading: a replaced ancestor must not
           // let bytes from outside the project reach the archive.
-          if ((await resolveMediaPath(dirname(runtimeFilePath(projectPath)), normalized)) !== absolute) {
+          if (
+            (await resolveMediaPath(join(dirname(runtimeFilePath(projectPath)), MEDIA_DIR_NAME), normalized)) !==
+            absolute
+          ) {
             return;
           }
           mediaFiles.push({ name: normalized, contents });

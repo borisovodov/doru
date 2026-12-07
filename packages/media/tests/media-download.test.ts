@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { downloadRemoteMedia, isDownloadableMediaUrl } from '../src/main/mediaDownload';
+import { downloadRemoteMedia, isDownloadableMediaUrl } from '../src';
 
 function response(body: Uint8Array | null, init: ResponseInit = {}): Response {
   return new Response(body === null ? null : (body.buffer as ArrayBuffer), init);

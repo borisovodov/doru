@@ -10,7 +10,7 @@ import {
   isAllowedRemoteMediaType,
   MediaIngestError,
   storeIngestedMedia,
-} from '../src/main/mediaIngest';
+} from '../src';
 
 const tempDirs: string[] = [];
 

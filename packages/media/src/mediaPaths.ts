@@ -1,6 +1,5 @@
 import { lstat, readlink, realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { MEDIA_DIR_NAME } from '@doru/project';
 
 /** True when `child` is a strict descendant of `parent`. */
 function isInside(parent: string, child: string): boolean {
@@ -39,13 +38,14 @@ export async function resolveImportFile(directory: string, candidate: string): P
 }
 
 /**
- * Resolves a stored media path under the project's media folder. Returns
- * null for anything that resolves to the media folder itself or outside it,
- * including paths escaping through a symlink.
+ * Resolves a stored media path under the project's media folder. The path is
+ * project-relative, so the project directory is the media folder's parent.
+ * Returns null for anything that resolves to the media folder itself or
+ * outside it, including paths escaping through a symlink.
  */
-export async function resolveMediaPath(projectDir: string, mediaPath: string): Promise<string | null> {
+export async function resolveMediaPath(mediaDir: string, mediaPath: string): Promise<string | null> {
   const normalized = mediaPath.replaceAll('\\', '/');
-  const mediaDir = join(projectDir, MEDIA_DIR_NAME);
+  const projectDir = dirname(mediaDir);
   const absolute = resolve(projectDir, normalized);
   if (!isInside(mediaDir, absolute)) {
     return null;

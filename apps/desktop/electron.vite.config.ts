@@ -5,8 +5,8 @@ import react from '@vitejs/plugin-react';
  * The main bundle inlines the workspace packages (they are excluded from
  * externalization), and their sources live outside the project tree, so
  * the dev watcher does not see edits there: a change in @doru/core,
- * @doru/store, @doru/gedcom or @doru/gedcom-mapping would leave the running
- * main process stale.
+ * @doru/store, @doru/gedcom, @doru/gedcom-mapping or @doru/media would leave
+ * the running main process stale.
  * Watch the workspace sources explicitly (both the real path and the
  * node_modules symlink form; the symlink resolution differs between builds).
  */
@@ -16,6 +16,9 @@ export default defineConfig({
   main: {
     build: {
       externalizeDeps: {
+        // Runtime dependencies of @doru/media, which is inlined below and no
+        // longer a direct dependency of the app manifest.
+        include: ['sharp', 'undici'],
         exclude: [
           '@doru/core',
           '@doru/store',
@@ -25,6 +28,7 @@ export default defineConfig({
           '@doru/ai',
           '@doru/gedcom',
           '@doru/gedcom-mapping',
+          '@doru/media',
         ],
       },
       watch: {

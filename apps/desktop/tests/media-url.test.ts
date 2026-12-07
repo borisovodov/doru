@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { MediaRecord } from '@doru/domain';
-import { MediaIngestError } from '../src/main/mediaIngest';
+import { MediaIngestError } from '@doru/media';
 import { addRemoteMediaRecord, fetchRemoteMedia, RemoteMediaError } from '../src/main/mediaUrl';
 
 const bytes = new Uint8Array([1, 2, 3]);

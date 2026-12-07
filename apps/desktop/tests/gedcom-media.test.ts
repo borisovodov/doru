@@ -3,9 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseGedcom70, type GedcomDataset } from '@doru/gedcom';
+import { MediaIngestError, type RemoteMediaOptions } from '@doru/media';
 import { prepareGedcomMedia } from '../src/main/gedcom';
-import { MediaIngestError } from '../src/main/mediaIngest';
-import type { RemoteMediaOptions } from '../src/main/mediaDownload';
 
 const encoder = new TextEncoder();
 const tempDirs: string[] = [];

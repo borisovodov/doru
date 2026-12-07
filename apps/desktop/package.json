@@ -29,6 +29,7 @@
     "@doru/gedcom": "*",
     "@doru/gedcom-mapping": "*",
     "@doru/graph": "*",
+    "@doru/media": "*",
     "@doru/platform": "*",
     "@doru/project": "*",
     "@doru/store": "*",
@@ -39,8 +40,6 @@
     "koffi": "3.3.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "sharp": "0.35.5",
-    "undici": "6.29.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

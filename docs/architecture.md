@@ -447,5 +447,7 @@ decisions about what we deliberately do **not** build, see
   graph and pedigree walk live in `@doru/graph`, which imports only
   `@doru/domain`. The Node-only `@doru/store` owns the SQLite tree file, its
   repositories and the mutation ops, and consumes those shapes; the thin
-  `@doru/core` service facade builds on the store. Neither re-exports the
-  pure packages.
+  `@doru/core` service facade builds on the store. The Node-only
+  `@doru/media` package owns image ingest, SSRF-safe remote downloads and
+  media path containment; the desktop main process composes it with the tree
+  service and IPC. None of these re-exports the pure packages.

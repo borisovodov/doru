@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { MediaRecord } from '@doru/domain';
 import { MEDIA_DIR_NAME } from '@doru/project';
-import { mediaContentName, storeIngestedMedia, type IngestedMedia } from './mediaIngest';
+import { mediaContentName, storeIngestedMedia, type IngestedMedia } from '@doru/media';
 
 export interface MediaTarget {
   targetType: string;
