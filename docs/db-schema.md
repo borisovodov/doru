@@ -162,10 +162,6 @@ erDiagram
         TEXT person_id FK "UNIQUE with alias_id"
         TEXT alias_id FK "UNIQUE with person_id"
     }
-
-    address {
-        TEXT id PK
-    }
 ```
 
 The flat name fields exposed by the model (`given`, `surname`, `prefix`, …)
@@ -723,10 +719,6 @@ erDiagram
         TEXT country
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
-    }
-
-    person {
-        TEXT id PK
     }
 
     repository {
