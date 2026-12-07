@@ -56,10 +56,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 42; the previous release wrote 41 and the old model reached 18,
+ * version 43; the previous release wrote 42 and the old model reached 18,
  * so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 42;
+export const SCHEMA_VERSION = 43;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -222,7 +222,6 @@ CREATE TABLE IF NOT EXISTS place (
   state TEXT,
   country TEXT,
   latitude REAL, longitude REAL,
-  verified INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER,
   updated_at INTEGER
 );

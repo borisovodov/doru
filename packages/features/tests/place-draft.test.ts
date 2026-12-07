@@ -3,9 +3,13 @@ import type { PlaceRecord } from '@doru/core';
 import {
   emptyPlaceDraft,
   mergePlaceDraft,
+  placeDraftContentMissing,
+  placeDraftCoordinatesIncomplete,
+  placeDraftCoordinatesInvalid,
   placeDraftMatches,
   placeDraftName,
   placeDraftToRecord,
+  placeDraftValid,
   placeToDraft,
 } from '../src/place/placeDraft';
 
@@ -27,7 +31,48 @@ describe('emptyPlaceDraft', () => {
       country: '',
       latitude: '',
       longitude: '',
-      verified: false,
+    });
+  });
+});
+
+describe('placeDraftValid', () => {
+  it('requires at least one place text field', () => {
+    const draft = emptyPlaceDraft();
+    expect(placeDraftContentMissing(draft)).toBe(true);
+    expect(placeDraftValid(draft)).toBe(false);
+    expect(placeDraftValid({ ...draft, country: 'Russia' })).toBe(true);
+  });
+
+  it('requires both coordinates or neither', () => {
+    const draft = { ...emptyPlaceDraft(), place: 'Tula' };
+    expect(placeDraftCoordinatesIncomplete({ ...draft, latitude: '54.19' })).toBe(true);
+    expect(placeDraftValid({ ...draft, latitude: '54.19' })).toBe(false);
+    expect(placeDraftCoordinatesIncomplete({ ...draft, longitude: '37.6' })).toBe(true);
+    expect(placeDraftValid({ ...draft, longitude: '37.6' })).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '54.19', longitude: '37.6' })).toBe(true);
+    expect(placeDraftValid(draft)).toBe(true);
+  });
+
+  it('rejects unparseable and out-of-range coordinates', () => {
+    const draft = { ...emptyPlaceDraft(), place: 'Tula' };
+    expect(placeDraftCoordinatesInvalid({ ...draft, latitude: 'abc' })).toBe(true);
+    expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '37,6x' })).toBe(true);
+    expect(placeDraftCoordinatesInvalid({ ...draft, latitude: '91' })).toBe(true);
+    expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '181' })).toBe(true);
+    expect(placeDraftValid({ ...draft, latitude: '91', longitude: '37.6' })).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '54,19', longitude: '37.6' })).toBe(true);
+    expect(placeDraftValid({ ...draft, latitude: '90', longitude: '-180' })).toBe(true);
+  });
+
+  it('accepts comma decimals', () => {
+    const draft = { ...emptyPlaceDraft(), place: 'Tula', latitude: '54,19', longitude: '37,6' };
+    expect(placeDraftCoordinatesInvalid(draft)).toBe(false);
+    expect(placeDraftValid(draft)).toBe(true);
+    expect(placeDraftToRecord(draft)).toEqual({
+      id: draft.id,
+      place: 'Tula',
+      latitude: 54.19,
+      longitude: 37.6,
     });
   });
 });
@@ -43,7 +88,6 @@ describe('placeToDraft / placeDraftToRecord', () => {
       country: 'Deutschland',
       latitude: 52.28,
       longitude: 12.6,
-      verified: true,
     };
     const draft = placeToDraft(stored);
     expect(draft).toMatchObject({
@@ -55,7 +99,6 @@ describe('placeToDraft / placeDraftToRecord', () => {
       country: 'Deutschland',
       latitude: '52.28',
       longitude: '12.6',
-      verified: true,
     });
     expect(placeDraftToRecord(draft)).toEqual(stored);
   });
@@ -67,15 +110,33 @@ describe('placeToDraft / placeDraftToRecord', () => {
       municipality: '  Tula  ',
       county: '   ',
       latitude: '54.19',
-      longitude: 'abc',
+      longitude: '37.6173',
     });
     expect(record).toEqual({
       id: expect.any(String),
       place: 'Tula',
       municipality: 'Tula',
       latitude: 54.19,
-      verified: undefined,
+      longitude: 37.6173,
     });
+  });
+
+  it('drops the pair when either coordinate is invalid or out of range', () => {
+    const cases: Array<[string, string]> = [
+      ['54.19', 'abc'],
+      ['54,19x', '37.6173'],
+      ['91', '37.6173'],
+      ['54.19', '181'],
+    ];
+    for (const [latitude, longitude] of cases) {
+      const record = placeDraftToRecord({
+        ...emptyPlaceDraft(),
+        place: 'Tula',
+        latitude,
+        longitude,
+      });
+      expect(record).toEqual({ id: expect.any(String), place: 'Tula' });
+    }
   });
 
   it('merges refreshed scalar fields into a dirty draft', () => {

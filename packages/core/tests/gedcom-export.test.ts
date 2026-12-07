@@ -56,6 +56,29 @@ describe('buildGedcomDataset', () => {
     }
   });
 
+  it('skips place rows with no place text or structured fields', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertPlace({ id: 'PL1', place: '' });
+      repo.insertPerson({
+        id: 'P1',
+        names: [],
+        sex: 'U',
+        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' }],
+      });
+
+      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).not.toMatch(/^\d+ (?:PLAC|_LOC|_PLAC)(?: |$)/m);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps an adoption phrase when no adopting parent is selected', () => {
     const fixture = makeRepo();
     try {

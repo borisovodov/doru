@@ -14,7 +14,6 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     id: 'PL1',
     latitude: 55.7558,
     longitude: -37.6173,
-    verified: true,
     place: 'Moscow',
     country: 'Russia',
   });

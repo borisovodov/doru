@@ -40,11 +40,9 @@ describe('PlaceRepo', () => {
 
       repo.updatePlace({
         ...moscow,
-        verified: true,
         country: 'Россия',
       });
       const updated = repo.getPlace('PL1')!;
-      expect(updated.verified).toBe(true);
       expect(updated.country).toBe('Россия');
     } finally {
       cleanupRepo(fixture);

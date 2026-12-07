@@ -75,7 +75,6 @@ describe('buildGedcomDataset kitchen sink', () => {
         expect(places).toHaveLength(2);
         const moscow = places.find((place) => place.place.startsWith('Moscow'));
         expect(moscow?.place).toBe('Moscow, Russia');
-        expect(moscow?.verified).toBe(true);
 
         const media = target.repo.listAllMedia();
         expect(media).toHaveLength(1);

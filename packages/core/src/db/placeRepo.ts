@@ -11,7 +11,6 @@ interface PlaceRow {
   country: string | null;
   latitude: number | null;
   longitude: number | null;
-  verified: number;
   created_at: number | null;
   updated_at: number | null;
 }
@@ -27,8 +26,8 @@ export class PlaceRepo {
     this.db
       .prepare(
         `INSERT INTO place (id, place, municipality, county, state, country,
-          latitude, longitude, verified, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          latitude, longitude, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(place.id, ...placeValues(place));
   }
@@ -37,7 +36,7 @@ export class PlaceRepo {
     const changed = this.db
       .prepare(
         `UPDATE place SET place = ?, municipality = ?, county = ?, state = ?, country = ?,
-          latitude = ?, longitude = ?, verified = ?, created_at = ?, updated_at = ?
+          latitude = ?, longitude = ?, created_at = ?, updated_at = ?
          WHERE id = ?`,
       )
       .run(...placeValues(place), place.id).changes;
@@ -64,7 +63,7 @@ export class PlaceRepo {
 }
 
 const PLACE_COLUMNS = `id, place, municipality, county, state, country, latitude, longitude,
-  verified, created_at, updated_at`;
+  created_at, updated_at`;
 
 function placeValues(place: PlaceRecord): Array<string | number | null> {
   return [
@@ -75,7 +74,6 @@ function placeValues(place: PlaceRecord): Array<string | number | null> {
     place.country ?? null,
     place.latitude ?? null,
     place.longitude ?? null,
-    place.verified ? 1 : 0,
     place.createdAt ?? null,
     place.updatedAt ?? null,
   ];
@@ -91,7 +89,6 @@ function hydrate(row: PlaceRow): PlaceRecord {
     ...(row.country !== null ? { country: row.country } : {}),
     ...(row.latitude !== null ? { latitude: row.latitude } : {}),
     ...(row.longitude !== null ? { longitude: row.longitude } : {}),
-    ...(row.verified === 1 ? { verified: true } : {}),
     ...(row.created_at !== null ? { createdAt: row.created_at } : {}),
     ...(row.updated_at !== null ? { updatedAt: row.updated_at } : {}),
   };

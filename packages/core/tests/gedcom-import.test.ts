@@ -1017,6 +1017,183 @@ describe('importGedcomDataset', () => {
     }
   });
 
+  it('drops the Legacy _VERI place flag on import and export', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 PLAC Moscow',
+        '3 _VERI Y',
+        '0 @PL1@ _PLAC Tula',
+        '1 _VERI Y',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(gedcom), repo);
+
+      const places = repo.listPlaces();
+      expect(places.map((place) => place.place).sort()).toEqual(['Moscow', 'Tula']);
+      for (const place of places) {
+        expect(place).not.toHaveProperty('verified');
+      }
+
+      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value.split('\n').filter((line) => line.includes('_VERI'))).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('does not create a place for an empty PLAC payload', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 PLAC',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(gedcom), repo);
+
+      expect(repo.listPlaces()).toEqual([]);
+      const person = repo.listAllPersons()[0]!;
+      expect(repo.listFactsForPerson(person.id).find((fact) => fact.tag === 'BIRT')?.placeId).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('merges coordinates and attachments from repeated place occurrences', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 PLAC Moscow',
+        '3 SOUR @S1@',
+        '3 NOTE first note',
+        '1 DEAT',
+        '2 PLAC Moscow',
+        '3 MAP',
+        '4 LATI N55.7558',
+        '4 LONG E37.6173',
+        '3 SOUR @S1@',
+        '3 NOTE first note',
+        '0 @S1@ SOUR',
+        '1 TITL Parish register',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(gedcom), repo);
+
+      const places = repo.listPlaces();
+      expect(places).toHaveLength(1);
+      const place = places[0]!;
+      expect(place).toMatchObject({ place: 'Moscow', latitude: 55.7558, longitude: 37.6173 });
+      expect(repo.listCitationRecordsFor('place', place.id)).toHaveLength(1);
+      expect(repo.listNotesFor('place', place.id).map((note) => note.text)).toEqual(['first note']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('dedupes repeated shared-note references in place citations and notes', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @N1@ SNOTE shared place note',
+        '0 @S1@ SOUR',
+        '1 TITL Parish register',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 PLAC Moscow',
+        '3 SOUR @S1@',
+        '4 NOTE @N1@',
+        '4 NOTE @N1@',
+        '3 NOTE @N1@',
+        '3 NOTE @N1@',
+        '1 DEAT',
+        '2 PLAC Moscow',
+        '3 SOUR @S1@',
+        '4 NOTE @N1@',
+        '4 NOTE @S1@',
+        '3 NOTE @N1@',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(gedcom), repo);
+
+      const places = repo.listPlaces();
+      expect(places).toHaveLength(1);
+      const place = places[0]!;
+      const citations = repo.listCitationRecordsFor('place', place.id);
+      expect(citations).toHaveLength(1);
+      expect(repo.listNotesFor('citation', citations[0]!.id).map((note) => note.text)).toEqual(['shared place note']);
+      expect(repo.listNotesFor('place', place.id).map((note) => note.text)).toEqual(['shared place note']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('merges event place data into a shared _LOC card', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @PL1@ _LOC',
+        '1 NAME Moscow',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 PLAC Moscow',
+        '3 _LOC @PL1@',
+        '3 MAP',
+        '4 LATI N55.7558',
+        '4 LONG E37.6173',
+        '3 SOUR @S1@',
+        '3 NOTE event note',
+        '0 @S1@ SOUR',
+        '1 TITL Parish register',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(gedcom), repo);
+
+      const places = repo.listPlaces();
+      expect(places).toHaveLength(1);
+      const place = places[0]!;
+      expect(place).toMatchObject({ place: 'Moscow', latitude: 55.7558, longitude: 37.6173 });
+      expect(repo.listCitationRecordsFor('place', place.id)).toHaveLength(1);
+      expect(repo.listNotesFor('place', place.id).map((note) => note.text)).toEqual(['event note']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps person-side FAMC details without a reciprocal CHIL row', () => {
     const gedcom = [
       '0 HEAD',
