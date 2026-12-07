@@ -1,6 +1,6 @@
 import { createServer as createHttpServer } from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LlamaServer, type ProcessSpawner, type SpawnedProcess } from '../src/llama-server';
+import { LlamaServer, type ProcessSpawner, type SpawnedProcess } from '../src';
 
 /** A scripted child process: records kills, dispatches exit/output events. */
 class FakeProcess implements SpawnedProcess {

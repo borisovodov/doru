@@ -29,6 +29,7 @@
     "@doru/gedcom": "*",
     "@doru/gedcom-mapping": "*",
     "@doru/graph": "*",
+    "@doru/llama": "*",
     "@doru/media": "*",
     "@doru/platform": "*",
     "@doru/project": "*",

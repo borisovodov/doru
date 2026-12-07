@@ -5,7 +5,7 @@ import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ModelDownloadError, downloadModel } from '../src/model-download';
+import { ModelDownloadError, downloadModel } from '../src';
 
 const PAYLOAD = randomBytes(64 * 1024);
 const PAYLOAD_SHA = createHash('sha256').update(PAYLOAD).digest('hex');

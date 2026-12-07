@@ -14,13 +14,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   DORU_AI_MODEL,
   DORU_CHAT_PROVIDER_OPTIONS,
-  LlamaServer,
   SYSTEM_PROMPT,
   TreeMcpBackend,
   buildLanguageModel,
   doruToolSet,
   runAgent,
 } from '@doru/ai';
+import { LlamaServer } from '@doru/llama';
 import { cleanupAiFixture, makeAiFixture } from '../packages/ai/tests/helpers';
 import { seedFixture } from './eval-ai-scenarios';
 

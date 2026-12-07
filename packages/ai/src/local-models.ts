@@ -4,7 +4,7 @@
 // product is "Dóru AI"; the details below are developer-facing and surface
 // in docs and notices. The choice is gated by the eval suite in scripts/
 // (Qwen3.5-4B Q4_K_M, non-thinking mode, see docs/decisions.md).
-import type { ModelDownloadErrorCode } from './model-download';
+import type { ModelDownloadErrorCode } from '@doru/llama';
 
 /** Download failure codes; the UI localizes them ('network' = anything else). */
 export type DoruModelError = ModelDownloadErrorCode | 'network';

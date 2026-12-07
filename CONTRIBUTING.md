@@ -53,6 +53,8 @@ npm run e2e         # Playwright smoke test against the built app
   mapping (Node-only)
 - `packages/media` — image ingest, SSRF-safe remote download and media path
   containment (Node-only)
+- `packages/llama` — llama.cpp server lifecycle and verified model downloads
+  (Node-only)
 - `packages/graph` — pure view-graph and pedigree walk (renderer-safe)
 - `packages/core` — service facade (no UI dependencies)
 - `packages/workbench` — the desktop workbench UI shell (activity bar,

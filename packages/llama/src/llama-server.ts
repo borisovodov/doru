@@ -2,8 +2,8 @@
 // "Dóru AI" offline assistant. The controller is Electron-free (plain Node)
 // and owns the whole lifecycle — lazy start, /health wait, model switch,
 // clean shutdown — on an OpenAI-compatible endpoint bound to 127.0.0.1.
-// The desktop main process will inject a UtilityProcess spawner, the
-// headless MCP helper and tests use child_process-based or fake spawners.
+// The desktop main process uses the default child_process spawner; tests and
+// other callers can inject their own ProcessSpawner.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 

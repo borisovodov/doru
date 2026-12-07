@@ -4,7 +4,7 @@
 // DORU_LLAMA_BINARY env var points at a downloaded build.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { LlamaServer } from '@doru/ai';
+import { LlamaServer } from '@doru/llama';
 import { doruModelFilePath } from './local-model';
 import { log } from './log';
 

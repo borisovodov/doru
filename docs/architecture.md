@@ -249,12 +249,12 @@ decisions about what we deliberately do **not** build, see
   (resumable, verified, in `<userData>/models/`) through
   `local-model.ts` + IPC; `configured` for `doru` simply means "model
   installed", and machines below the 8 GB manifest floor get a disabled
-  button. The `LlamaServer` controller (`packages/ai/src/llama-server.ts`,
-  Electron-free, injectable spawner) lazily starts the engine on a free
-  127.0.0.1 port, waits for `/health`, and stops on quit; the chat resolves
-  the endpoint at run time. The engine binary ships in the installers via
-  `extraResources` (pinned release, sha256-verified by
-  `scripts/fetch-llama.ts`, which the package scripts run first). Thinking
+  button. The Node-only `@doru/llama` package owns the `LlamaServer`
+  controller (injectable spawner) and the verified downloader: the controller
+  lazily starts the engine on a free 127.0.0.1 port, waits for `/health`, and
+  stops on quit; the chat resolves the endpoint at run time. The engine binary
+  ships in the installers via `extraResources` (pinned release, sha256-verified
+  by `scripts/fetch-llama.ts`, which the package scripts run first). Thinking
   mode is pinned off for the preset — Qwen3.5 thinks by default and the eval
   gate showed no scenario win at ~2.5x latency — via a `providerOptions`
   body extra (`DORU_CHAT_PROVIDER_OPTIONS`).
@@ -449,5 +449,7 @@ decisions about what we deliberately do **not** build, see
   repositories and the mutation ops, and consumes those shapes; the thin
   `@doru/core` service facade builds on the store. The Node-only
   `@doru/media` package owns image ingest, SSRF-safe remote downloads and
-  media path containment; the desktop main process composes it with the tree
-  service and IPC. None of these re-exports the pure packages.
+  media path containment, and the Node-only `@doru/llama` package owns the
+  llama.cpp sidecar lifecycle and the resumable, verified model download; the
+  desktop main process composes them with the tree service and IPC. None of
+  these re-exports the pure packages.
