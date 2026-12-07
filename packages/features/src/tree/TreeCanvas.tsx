@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildFamilyView, suggestFocusPerson } from '@doru/core/layout';
-import { DEFAULT_TREE_LAYOUT_OPTIONS, layoutFamilyTree, type TreeLayoutResult } from '@doru/tree-layout';
+import {
+  DEFAULT_TREE_LAYOUT_OPTIONS,
+  layoutFamilyTree,
+  type TreeLayoutPoint,
+  type TreeLayoutResult,
+} from '@doru/tree-layout';
 import type { FamilyTarget, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/core';
 import { familyLabel, PersonCardEditor, PersonCardView, type CardAction, type PersonCounts } from '@doru/ui/domain';
 import { Minus, Plus, Scan } from 'lucide-react';
@@ -509,9 +514,41 @@ function TreeCanvasInner({
     const rowGap = layout ? layout.rowHeight - CARD_HEIGHT : ROW_GAP;
     const placed: Array<{ x: number; y: number }> = [];
     const pendingSpouses = new Map<string, number>();
+    const coversConnector = (centerX: number, centerY: number): boolean => {
+      const left = centerX - CARD_WIDTH / 2;
+      const right = centerX + CARD_WIDTH / 2;
+      const top = centerY - CARD_HEIGHT / 2;
+      const bottom = centerY + CARD_HEIGHT / 2;
+      for (const union of view?.unions ?? []) {
+        const bus = union.childBus;
+        if (!bus) {
+          continue;
+        }
+        const verticals: Array<[TreeLayoutPoint, TreeLayoutPoint]> = [
+          [bus.from, { x: bus.from.x, y: bus.busY }],
+          ...bus.drops.map(
+            (drop) =>
+              [
+                { x: drop.x, y: bus.busY },
+                { x: drop.x, y: drop.y },
+              ] as [TreeLayoutPoint, TreeLayoutPoint],
+          ),
+        ];
+        for (const [from, to] of verticals) {
+          if (from.x !== to.x || from.x <= left || from.x >= right) {
+            continue;
+          }
+          if (Math.min(from.y, to.y) < bottom && Math.max(from.y, to.y) > top) {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
     const collides = (centerX: number, centerY: number): boolean =>
       cards.some((entry) => cardsOverlap(centerX, centerY, entry.card.x, entry.card.y)) ||
-      placed.some((entry) => cardsOverlap(centerX, centerY, entry.x, entry.y));
+      placed.some((entry) => cardsOverlap(centerX, centerY, entry.x, entry.y)) ||
+      coversConnector(centerX, centerY);
     return visibleDrafts.map((draft, index) => {
       const anchor = cards.find((entry) => entry.card.key === draft.anchorKey)?.card;
       const cascade = index * 16;

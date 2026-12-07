@@ -825,8 +825,8 @@ function routePartnerPaths(context: LayoutContext, unions: PlacedUnion[]): void 
 }
 
 /**
- * Reserves the gaps already used by straight child buses, so a detoured
- * child bus does not drop through the same vertical corridor.
+ * Reserves gap centres already used by straight partner lines and child buses,
+ * so a detoured child bus does not drop through a straight connector.
  */
 function initialChildBusCorridors(
   unions: PlacedUnion[],
@@ -834,13 +834,18 @@ function initialChildBusCorridors(
 ): Map<number, Set<number>> {
   const corridors = new Map<number, Set<number>>();
   for (const union of unions) {
-    const bus = union.childBus;
-    if (!bus || union.partnerPath?.length !== 2 || blockedUnionKeys.has(union.key)) {
+    const path = union.partnerPath;
+    if (!path || path.length !== 2 || blockedUnionKeys.has(union.key)) {
       continue;
     }
-    const rowY = bus.from.y;
+    const first = path[0];
+    const second = path[1];
+    if (!first || !second) {
+      continue;
+    }
+    const rowY = first.y;
     const used = corridors.get(rowY) ?? new Set<number>();
-    used.add(bus.from.x);
+    used.add((first.x + second.x) / 2);
     corridors.set(rowY, used);
   }
   return corridors;
@@ -1057,10 +1062,30 @@ interface EdgeAssignment {
   y: number;
 }
 
+function edgeCrosses(segment: EdgeSegment, y: number, other: EdgeSegment, otherY: number): boolean {
+  if (segment.union === other.union) {
+    return false;
+  }
+  for (const vertical of other.verticalAt(otherY)) {
+    if (vertical.x > segment.left && vertical.x < segment.right && y > vertical.top && y < vertical.bottom) {
+      return true;
+    }
+  }
+  for (const vertical of segment.verticalAt(y)) {
+    if (vertical.x > other.left && vertical.x < other.right && otherY > vertical.top && otherY < vertical.bottom) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function edgeConflicts(segment: EdgeSegment, y: number, assigned: readonly EdgeAssignment[]): boolean {
   const verticals = segment.verticalAt(y);
   return assigned.some((other) => {
     if (other.y === y && edgeConflict(segment, other.segment)) {
+      return true;
+    }
+    if (edgeCrosses(segment, y, other.segment, other.y)) {
       return true;
     }
     const otherVerticals = other.segment.verticalAt(other.y);
@@ -1080,6 +1105,9 @@ function edgeConflictScore(segment: EdgeSegment, y: number, assigned: readonly E
   for (const other of assigned) {
     if (other.y === y && edgeConflict(segment, other.segment)) {
       score += edgeOverlap(segment, other.segment) + 1;
+    }
+    if (edgeCrosses(segment, y, other.segment, other.y)) {
+      score += 1;
     }
     const otherVerticals = other.segment.verticalAt(other.y);
     for (const first of verticals) {

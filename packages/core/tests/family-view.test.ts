@@ -241,6 +241,35 @@ describe('buildFamilyView', () => {
     expect(view?.persons.find((node) => node.personId === 'fifth2')).toBeUndefined();
   });
 
+  it('does not hint at a boundary ancestor whose parent family has no partners', () => {
+    const persons = ['focus', 'p1', 'p2', 'gp1', 'gp2', 'ggp1', 'ggp2', 'gggp1', 'gggp2', 'boundarySibling'].map((id) =>
+      person(id),
+    );
+    const families = [
+      family('F1', ['p1', 'p2'], ['focus']),
+      family('F2', ['gp1', 'gp2'], ['p1']),
+      family('F3', ['ggp1', 'ggp2'], ['gp1']),
+      family('F4', ['gggp1', 'gggp2'], ['ggp1']),
+      family('F5', [], ['gggp1', 'boundarySibling']),
+    ];
+    const view = buildFamilyView('focus', persons, families);
+    const boundary = view?.persons.find((node) => node.personId === 'gggp1');
+
+    expect(boundary).toMatchObject({ role: 'ancestor', generation: -4 });
+    expect(boundary?.hasHiddenRelatives).not.toBe(true);
+    expect(view?.persons.some((node) => node.generation < -4)).toBe(false);
+  });
+
+  it('does not hint at a boundary child that only closes a cycle', () => {
+    const persons = [person('A'), person('B')];
+    const families = [family('F1', ['A'], ['B']), family('F2', ['B'], ['A'])];
+    const view = buildFamilyView('A', persons, families, 1);
+    const boundary = view?.persons.find((node) => node.personId === 'B' && node.role === 'descendant');
+
+    expect(boundary).toMatchObject({ role: 'descendant', generation: 1 });
+    expect(boundary?.hasHiddenRelatives).not.toBe(true);
+  });
+
   it('shows a boundary spouse but stops below four descendant generations', () => {
     const persons = [
       person('focus'),

@@ -134,7 +134,8 @@ test('child and parent drafts stay clear of existing cards', async () => {
   await page.getByRole('button', { name: 'Add child', exact: true }).click();
   const childForm = page.getByRole('form', { name: 'Add child', exact: true });
   await expect(childForm).toBeVisible();
-  const childBox = await childForm.boundingBox();
+  const childDraft = page.getByRole('group', { name: 'Add child', exact: true });
+  const childBox = await childDraft.boundingBox();
   const petrBox = await petr.boundingBox();
   expect(childBox).not.toBeNull();
   expect(petrBox).not.toBeNull();
@@ -145,7 +146,8 @@ test('child and parent drafts stay clear of existing cards', async () => {
   await page.getByRole('button', { name: 'Add parent', exact: true }).click();
   const parentForm = page.getByRole('form', { name: 'Add parent', exact: true });
   await expect(parentForm).toBeVisible();
-  const parentBox = await parentForm.boundingBox();
+  const parentDraft = page.getByRole('group', { name: 'Add parent', exact: true });
+  const parentBox = await parentDraft.boundingBox();
   const ivanAgain = await ivan.boundingBox();
   const mariaBox = await maria.boundingBox();
   expect(parentBox).not.toBeNull();
@@ -153,6 +155,42 @@ test('child and parent drafts stay clear of existing cards', async () => {
   expect(mariaBox).not.toBeNull();
   expect(overlaps(parentBox!, ivanAgain!)).toBe(false);
   expect(overlaps(parentBox!, mariaBox!)).toBe(false);
+  await app.close();
+});
+
+test('a child draft keeps a single-parent connector clear', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-single-parent-draft-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    await window.doru.addPerson(projectPath, {
+      id: 'P',
+      names: [{ id: 'NP', given: 'Parent', surname: 'One' }],
+      sex: 'U',
+      facts: [],
+    });
+    await window.doru.addPerson(projectPath, {
+      id: 'C',
+      names: [{ id: 'NC', given: 'Child', surname: 'One' }],
+      sex: 'U',
+      facts: [],
+    });
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: ['P'], children: ['C'] });
+  }, project);
+  await page.reload();
+
+  const parent = page.getByRole('group', { name: 'Parent One', exact: true });
+  await expect(parent).toBeVisible({ timeout: 20_000 });
+  await parent.dblclick();
+  await page.waitForTimeout(600);
+  await parent.click();
+  await page.getByRole('button', { name: 'Add child', exact: true }).click();
+  await expect(page.getByRole('form', { name: 'Add child', exact: true })).toBeVisible();
+  const draft = page.getByRole('group', { name: 'Add child', exact: true });
+  const draftBox = await draft.boundingBox();
+  const parentBox = await parent.boundingBox();
+  expect(draftBox).not.toBeNull();
+  expect(parentBox).not.toBeNull();
+  expect(draftBox!.x > parentBox!.x + parentBox!.width || draftBox!.x + draftBox!.width < parentBox!.x).toBe(true);
   await app.close();
 });
 
@@ -489,8 +527,21 @@ test('the canvas does not emit ResizeObserver loop or attribution warnings', asy
   // Zoom, hide the tab, come back: the camera survives a tab switch.
   await page.getByRole('button', { name: 'Zoom in' }).click();
   let zoomed = await ivan.boundingBox();
-  // Wait for the zoom transition to reach its final scale before hiding the tab.
-  await expect.poll(async () => Math.abs(((zoomed = await ivan.boundingBox())?.width ?? 0) - 216)).toBeLessThan(0.01);
+  // Record the baseline only after the zoom transition has settled.
+  await expect
+    .poll(async () => {
+      const next = await ivan.boundingBox();
+      const settled =
+        next !== null &&
+        zoomed !== null &&
+        Math.abs(next.width - zoomed.width) < 0.001 &&
+        Math.abs(next.width - 216) < 0.01;
+      if (next) {
+        zoomed = next;
+      }
+      return settled;
+    })
+    .toBe(true);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('tab', { name: 'Family Tree' }).click();
   await expect(ivan).toBeVisible();

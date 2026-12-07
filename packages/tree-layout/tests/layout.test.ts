@@ -291,14 +291,15 @@ function expectPartnerPathsClear(layout: TreeLayoutResult): void {
 
 interface TestEdgeSegment {
   unionKey: string;
+  kind: 'partner' | 'bus';
   from: TreeLayoutPoint;
   to: TreeLayoutPoint;
 }
 
 function edgeSegmentsOf(layout: TreeLayoutResult): TestEdgeSegment[] {
   const segments: TestEdgeSegment[] = [];
-  const add = (unionKey: string, from: TreeLayoutPoint, to: TreeLayoutPoint): void => {
-    segments.push({ unionKey, from, to });
+  const add = (unionKey: string, kind: 'partner' | 'bus', from: TreeLayoutPoint, to: TreeLayoutPoint): void => {
+    segments.push({ unionKey, kind, from, to });
   };
   for (const union of layout.unions) {
     if (union.partnerPath) {
@@ -306,20 +307,38 @@ function edgeSegmentsOf(layout: TreeLayoutResult): TestEdgeSegment[] {
         const from = union.partnerPath[index];
         const to = union.partnerPath[index + 1];
         if (from && to) {
-          add(union.key, from, to);
+          add(union.key, 'partner', from, to);
         }
       }
     }
     const bus = union.childBus;
     if (bus) {
-      add(union.key, bus.from, { x: bus.from.x, y: bus.busY });
-      add(union.key, { x: bus.left, y: bus.busY }, { x: bus.right, y: bus.busY });
+      add(union.key, 'bus', bus.from, { x: bus.from.x, y: bus.busY });
+      add(union.key, 'bus', { x: bus.left, y: bus.busY }, { x: bus.right, y: bus.busY });
       for (const drop of bus.drops) {
-        add(union.key, { x: drop.x, y: bus.busY }, { x: drop.x, y: drop.y });
+        add(union.key, 'bus', { x: drop.x, y: bus.busY }, { x: drop.x, y: drop.y });
       }
     }
   }
   return segments;
+}
+
+function segmentsCross(first: TestEdgeSegment, second: TestEdgeSegment): boolean {
+  const firstHorizontal = first.from.y === first.to.y;
+  const secondHorizontal = second.from.y === second.to.y;
+  if (firstHorizontal === secondHorizontal) {
+    return false;
+  }
+  const horizontal = firstHorizontal ? first : second;
+  const vertical = firstHorizontal ? second : first;
+  const x = vertical.from.x;
+  const y = horizontal.from.y;
+  return (
+    x > Math.min(horizontal.from.x, horizontal.to.x) &&
+    x < Math.max(horizontal.from.x, horizontal.to.x) &&
+    y > Math.min(vertical.from.y, vertical.to.y) &&
+    y < Math.max(vertical.from.y, vertical.to.y)
+  );
 }
 
 function expectNoEdgeCollisions(layout: TreeLayoutResult): void {
@@ -345,6 +364,8 @@ function expectNoEdgeCollisions(layout: TreeLayoutResult): void {
           Math.max(Math.min(a.from.y, a.to.y), Math.min(b.from.y, b.to.y)) <
           Math.min(Math.max(a.from.y, a.to.y), Math.max(b.from.y, b.to.y));
         expect(sameBand && yOverlap, `${a.unionKey} and ${b.unionKey} share a vertical band`).toBe(false);
+      } else if (a.kind === 'partner' && b.kind === 'partner') {
+        expect(segmentsCross(a, b), `${a.unionKey} and ${b.unionKey} cross`).toBe(false);
       }
     }
   }
@@ -473,6 +494,7 @@ describe('layoutFamilyTree', () => {
     expect(second).toHaveLength(2);
     expect(third).toHaveLength(4);
     expect(third?.[1]?.y).toBeLessThan(0);
+    expect(thirdUnion?.labelPoint).toBeDefined();
     if (thirdUnion?.labelPoint && third) {
       expect(pointOnPath(thirdUnion.labelPoint, third)).toBe(true);
     }
@@ -576,6 +598,23 @@ describe('layoutFamilyTree', () => {
         `F3 child bus hits ${placedCard.key}`,
       ).toBe(false);
     }
+  });
+
+  it('keeps a detoured child stem out of a straight partner line', () => {
+    const layout = focusSpousesLayout([0, 0, 1]);
+    const straight = layout.unions.find((entry) => entry.key === 'F0')?.partnerPath;
+    const childBus = layout.unions.find((entry) => entry.key === 'F2')?.childBus;
+
+    expect(straight).toHaveLength(2);
+    expect(childBus).toBeDefined();
+    if (!straight || !childBus) {
+      return;
+    }
+    const lineLeft = Math.min(straight[0]?.x ?? 0, straight[1]?.x ?? 0);
+    const lineRight = Math.max(straight[0]?.x ?? 0, straight[1]?.x ?? 0);
+    expect(childBus.from.x < lineLeft || childBus.from.x > lineRight).toBe(true);
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
   });
 
   it('keeps child buses clear when one union has more children', () => {

@@ -153,7 +153,10 @@ export function buildFamilyView(
       for (const family of parentFamilies) {
         addSiblingSideCards(node, family, noDrawnParentFamilies, path);
       }
-      if (parentFamilies.length > 0) {
+      const hasHiddenParents = parentFamilies.some((family) =>
+        family.partners.some((partnerId) => partnerId !== node.personId && personById.has(partnerId)),
+      );
+      if (hasHiddenParents) {
         node.hasHiddenRelatives = true;
       }
       return;
@@ -280,7 +283,7 @@ export function buildFamilyView(
     if (node.generation >= generations) {
       addDescendantBoundarySpouses(node);
       const hasHiddenChildren = (index.byPartner.get(node.personId) ?? []).some((family) =>
-        family.children.some((childId) => personById.has(childId)),
+        family.children.some((childId) => personById.has(childId) && !path.has(childId)),
       );
       if (hasHiddenChildren) {
         node.hasHiddenRelatives = true;
