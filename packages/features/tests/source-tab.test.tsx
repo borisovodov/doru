@@ -11,7 +11,7 @@ const targetDirectory: TaskTargetData = {
   persons: [],
   families: [],
   sources: [{ id: 'S1', title: 'Book' }],
-  places: [{ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] }],
+  places: [{ id: 'PL1', place: 'Moscow' }],
   repositories: [],
   facts: [],
   citations: [],

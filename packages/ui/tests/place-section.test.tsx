@@ -7,7 +7,7 @@ import { renderUi } from '../../../test/ui/harness';
 
 const moscow: PlaceRecord = {
   id: 'PL1',
-  names: [{ id: 'N1', kind: 'official', position: 0, value: 'Moscow' }],
+  place: 'Moscow',
 };
 
 describe('PlaceSection', () => {
@@ -45,7 +45,7 @@ describe('PlaceSection', () => {
 
     await waitFor(() => expect(addPlace).toHaveBeenCalledTimes(1));
     const created = addPlace.mock.calls[0]?.[0];
-    expect(created?.names).toEqual([expect.objectContaining({ kind: 'official', position: 0, value: 'Tula' })]);
+    expect(created?.place).toBe('Tula');
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith(created?.id));
     expect(onCreated).toHaveBeenCalledWith(created);
   });
@@ -112,9 +112,7 @@ describe('PlaceSection', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.place.add') }));
 
-    expect(onCreatePlace).toHaveBeenCalledWith(
-      expect.objectContaining({ names: [expect.objectContaining({ value: 'Tula' })] }),
-    );
+    expect(onCreatePlace).toHaveBeenCalledWith(expect.objectContaining({ place: 'Tula' }));
     expect(addPlace).not.toHaveBeenCalled();
     expect(onSelect).not.toHaveBeenCalled();
   });

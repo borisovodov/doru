@@ -104,16 +104,7 @@ export function restorePerson(ctx: MutationContext, person: PersonRecord): void 
 }
 
 export function restorePlace(ctx: MutationContext, place: PlaceRecord): void {
-  const clean: PlaceRecord = { ...place };
-  if (clean.hierarchy !== undefined) {
-    const links = clean.hierarchy.filter((link) => ctx.repo.getPlace(link.parentId) !== undefined);
-    if (links.length > 0) {
-      clean.hierarchy = links;
-    } else {
-      delete clean.hierarchy;
-    }
-  }
-  ctx.repo.insertPlace(clean);
+  ctx.repo.insertPlace(place);
 }
 
 export function restoreFamily(ctx: MutationContext, family: FamilyRecord): void {
@@ -283,13 +274,6 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
             ...(family.childLinks ?? []).map((link) => link.id),
             ...(family.marriageStatuses ?? []).map((status) => status.id),
           ].includes(targetId),
-        );
-    case 'place_name':
-    case 'place_hierarchy':
-      return ctx.repo
-        .listPlaces()
-        .some((place) =>
-          [...place.names.map((name) => name.id), ...(place.hierarchy ?? []).map((link) => link.id)].includes(targetId),
         );
     default:
       return false;

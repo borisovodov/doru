@@ -27,8 +27,6 @@ const ALL_TARGET_TYPES = [
   'citation',
   'media',
   'place',
-  'place_name',
-  'place_hierarchy',
   'repository',
   'address',
   'task',

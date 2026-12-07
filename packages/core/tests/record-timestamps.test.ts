@@ -47,7 +47,7 @@ const media = (id: string, overrides: Partial<MediaRecord> = {}): MediaRecord =>
 
 const place = (id: string, overrides: Partial<PlaceRecord> = {}): PlaceRecord => ({
   id,
-  names: [{ id: `${id}-name`, kind: 'official', position: 0, value: 'Moscow' }],
+  place: 'Moscow',
   ...overrides,
 });
 
@@ -105,7 +105,7 @@ describe('record timestamps', () => {
       service.updateMedia(service.getMedia('M1')!, { ...service.getMedia('M1')!, title: 'Edited' });
       service.updatePlace(service.getPlace('PL1')!, {
         ...service.getPlace('PL1')!,
-        names: [{ id: 'PL1-name', kind: 'official', position: 0, value: 'Tver' }],
+        place: 'Tver',
       });
       service.updateRepository(fixture.repo.getRepository('R1')!, {
         ...fixture.repo.getRepository('R1')!,

@@ -99,27 +99,12 @@ describe('schema v3 extra structures', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      repo.insertPlace({ id: 'PL2', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Russia' }] });
+      repo.insertPlace({ id: 'PL2', place: 'Russia' });
       repo.insertPlace({
         id: 'PL1',
-        form: ['city', 'region', 'country'],
-        abbreviation: 'TUL',
-        preposition: 'in',
-        maidenhead: 'KO91',
-        placeType: 'city',
-        names: [
-          {
-            id: 'PN1',
-            kind: 'official',
-            position: 0,
-            value: 'Tula',
-            addition: 'Tula Oblast',
-            abbreviation: 'Tul.',
-            abbreviationType: 'ISO',
-            date: { kind: 'exact', component: { year: 1800 } },
-          },
-        ],
-        hierarchy: [{ id: 'PH1', parentId: 'PL2', type: 'poli' }],
+        place: 'Tula',
+        municipality: 'Tula Oblast',
+        country: 'Russia',
       });
 
       repo.insertPerson({ id: 'P1', sex: 'U', names: [], facts: [] });
@@ -154,19 +139,10 @@ describe('schema v3 extra structures', () => {
       });
 
       expect(repo.getPlace('PL1')).toMatchObject({
-        form: ['city', 'region', 'country'],
-        abbreviation: 'TUL',
-        preposition: 'in',
-        maidenhead: 'KO91',
-        placeType: 'city',
+        place: 'Tula',
+        municipality: 'Tula Oblast',
+        country: 'Russia',
       });
-      expect(repo.getPlace('PL1')?.names[0]).toMatchObject({
-        addition: 'Tula Oblast',
-        abbreviation: 'Tul.',
-        abbreviationType: 'ISO',
-        date: expect.objectContaining({ component: { year: 1800 } }),
-      });
-      expect(repo.getPlace('PL1')?.hierarchy?.[0]).toMatchObject({ id: 'PH1', parentId: 'PL2', type: 'poli' });
       expect(repo.getPerson('P1')?.facts[0]).toMatchObject({
         date: expect.objectContaining({ kind: 'range', end: { year: 1920 } }),
         placeId: 'PL2',

@@ -114,6 +114,57 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     }
     return false;
   }, [reloadTree]);
+
+  /**
+   * A reload that started before a link write may still read the old row and
+   * publish it over the local patch. Bump both counters so it is treated as
+   * stale; the caller follows up with a fresh reload.
+   */
+  const invalidateReload = useCallback((): void => {
+    const request = ++requestRef.current;
+    publishedRef.current = request;
+  }, []);
+
+  const patchFactPlace = useCallback(
+    (projectPath: string, factId: string, placeId: string | undefined): void => {
+      if (projectPath !== activeProjectPathRef.current) {
+        return;
+      }
+      invalidateReload();
+      const patch = (fact: FactRecord): FactRecord => (fact.id === factId ? { ...fact, placeId } : fact);
+      setFacts((current) => current.map(patch));
+      setPersons((current) =>
+        current.map((person) =>
+          person.facts.some((fact) => fact.id === factId) ? { ...person, facts: person.facts.map(patch) } : person,
+        ),
+      );
+    },
+    [invalidateReload],
+  );
+
+  const patchFamilyMarriageStatusPlace = useCallback(
+    (projectPath: string, statusId: string, placeId: string | undefined): void => {
+      if (projectPath !== activeProjectPathRef.current) {
+        return;
+      }
+      invalidateReload();
+      setFamilies((current) =>
+        current.map((family) => {
+          if (!(family.marriageStatuses ?? []).some((status) => status.id === statusId)) {
+            return family;
+          }
+          return {
+            ...family,
+            marriageStatuses: (family.marriageStatuses ?? []).map((status) =>
+              status.id === statusId ? { ...status, placeId } : status,
+            ),
+          };
+        }),
+      );
+    },
+    [invalidateReload],
+  );
+
   return {
     persons,
     families,
@@ -127,5 +178,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     addresses,
     tasks,
     refreshTree,
+    patchFactPlace,
+    patchFamilyMarriageStatusPlace,
   };
 }

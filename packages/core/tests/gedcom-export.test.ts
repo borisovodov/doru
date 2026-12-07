@@ -121,12 +121,8 @@ describe('buildGedcomDataset', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      repo.insertPlace({ id: 'PL2', names: [{ id: 'PN2', value: 'Russia', position: 0 }] });
-      repo.insertPlace({
-        id: 'PL1',
-        names: [{ id: 'PN1', value: 'Moscow', position: 0 }],
-        hierarchy: [{ id: 'PH1', parentId: 'PL2' }],
-      });
+      repo.insertPlace({ id: 'PL2', place: 'Russia' });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertAddress({ id: 'AD1', address: '1 Main Street' });
       repo.insertPerson({
         id: 'P1',
@@ -154,8 +150,6 @@ describe('buildGedcomDataset', () => {
       const notes = [
         { targetType: 'name_part', targetId: 'NP1', text: 'name part note' },
         { targetType: 'name', targetId: 'NV1', text: 'name variant note' },
-        { targetType: 'place_name', targetId: 'PN1', text: 'place name note' },
-        { targetType: 'place_hierarchy', targetId: 'PH1', text: 'place hierarchy note' },
         { targetType: 'address', targetId: 'AD1', text: 'address note' },
         { targetType: 'media', targetId: 'M1', text: 'media note' },
       ];
@@ -204,13 +198,7 @@ describe('buildGedcomDataset', () => {
         ],
       };
       const spouse: PersonRecord = { id: 'P2', names: [{ id: 'N2', given: 'Maria' }], sex: 'F', facts: [] };
-      repo.insertPlace({
-        id: 'PL1',
-        names: [
-          { id: 'PN1', kind: 'official', position: 0, value: 'Moscow' },
-          { id: 'PN2', kind: 'official', position: 1, value: 'Russia' },
-        ],
-      });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow, Russia' });
       repo.insertPerson(person);
       repo.insertPerson(spouse);
       repo.insertFamily({ id: 'F1', partners: ['P1', 'P2'], children: [] });

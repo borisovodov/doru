@@ -102,8 +102,8 @@ with a gallery demo instead.
 ## Action icons
 
 - `Trash2` deletes the record and its owned attachments. A draft row that
-  will become a record (a place name, marriage status, name variant) uses
-  the same icon. Undo restores the record where the operation has an inverse.
+  will become a record (a marriage status, name variant) uses the same icon.
+  Undo restores the record where the operation has an inverse.
 - `Unlink` detaches a link from the current record while the linked record
   survives.
 - `X` removes a transient form or list row that never becomes a record.

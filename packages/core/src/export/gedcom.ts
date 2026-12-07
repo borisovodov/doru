@@ -27,7 +27,6 @@ import type {
   PersonalNameStructure,
   PhoneticNameVariation,
   PlaceRecord as GedcomPlaceRecord,
-  PlaceNameStructure,
   PlaceStructure,
   QualityEnum,
   SourceCitation,
@@ -36,7 +35,7 @@ import type {
   PedigreeEnum,
 } from '@doru/gedcom';
 import type { TreeRepository } from '../db/repository';
-import { normalizeTaskPriority, normalizeTaskStatus } from '../model/types';
+import { normalizeTaskPriority, normalizeTaskStatus, placeFieldLabels, placeLines } from '../model/types';
 import type {
   DateComponent,
   DateValue,
@@ -903,9 +902,9 @@ interface NoteTarget {
 
 /**
  * Notes on targets that have no GEDCOM note slot of their own (name parts and
- * variants, place names and hierarchy links) are emitted on the nearest
- * enclosing standard NOTE slot. Import attaches them back to that parent, so
- * the note text round-trips but the fine-grained target does not.
+ * variants) are emitted on the nearest enclosing standard NOTE slot. Import
+ * attaches them back to that parent, so the note text round-trips but the
+ * fine-grained target does not.
  */
 function withNoteTargets(repo: TreeRepository, targets: readonly NoteTarget[]): { notes: NoteStructure[] } {
   return { notes: targets.flatMap((target) => withNoteList(repo, target.targetType, target.targetId).notes) };
@@ -920,11 +919,7 @@ function nameNoteTargets(name: PersonName): NoteTarget[] {
 }
 
 function placeNoteTargets(place: PlaceRecord): NoteTarget[] {
-  return [
-    { targetType: 'place', targetId: place.id },
-    ...place.names.map((name) => ({ targetType: 'place_name', targetId: name.id })),
-    ...(place.hierarchy ?? []).map((link) => ({ targetType: 'place_hierarchy', targetId: link.id })),
-  ];
+  return [{ targetType: 'place', targetId: place.id }];
 }
 
 function addressNoteTargets(address: AddressRecord): NoteTarget[] {
@@ -1159,33 +1154,27 @@ function buildAddress(
   };
 }
 
+function placeExportParts(place: PlaceRecord): { lines: string[]; form?: string[] } {
+  const structured = [place.municipality, place.county, place.state, place.country].some(
+    (value) => (value ?? '').trim() !== '',
+  );
+  if (!structured) {
+    return { lines: place.place !== '' ? [place.place] : [] };
+  }
+  const lines = placeLines(place);
+  // A comma inside a field becomes an extra PLAC component after the
+  // serializer joins the list, so the labels can no longer line up.
+  const form = lines.some((line) => line.includes(',')) ? undefined : placeFieldLabels(place);
+  return { lines, ...(form !== undefined ? { form } : {}) };
+}
+
 function buildPlace(repo: TreeRepository, placeId: string, xrefs: Xrefs): PlaceStructure {
   const place = repo.getPlace(placeId);
-  const translations = (place?.names ?? [])
-    .filter((name) => name.kind === 'translation')
-    .map((name) => ({
-      payload: [name.value],
-      ...(name.language !== undefined ? { language: name.language } : {}),
-    }));
-  const phonetic = (place?.names ?? [])
-    .filter((name) => name.kind === 'phonetic')
-    .map((name) => ({
-      payload: [name.value],
-      ...(name.type !== undefined ? { type: name.type } : {}),
-    }));
-  const romanized = (place?.names ?? [])
-    .filter((name) => name.kind === 'romanized')
-    .map((name) => ({
-      payload: [name.value],
-      ...(name.type !== undefined ? { type: name.type } : {}),
-    }));
-  const officialName = place?.names.find((name) => name.kind === undefined || name.kind === 'official');
+  const parts = place !== undefined ? placeExportParts(place) : { lines: [] };
   return {
     tag: 'PLAC',
-    payload: place !== undefined ? officialPlaceNames(place) : [''],
-    ...(place !== undefined && place.names.some((name) => name.kind === 'translation') ? { translations } : {}),
-    ...(place !== undefined && place.names.some((name) => name.kind === 'phonetic') ? { phonetic } : {}),
-    ...(place !== undefined && place.names.some((name) => name.kind === 'romanized') ? { romanized } : {}),
+    payload: parts.lines.length > 0 ? parts.lines : [''],
+    ...(parts.form !== undefined ? { form: parts.form } : {}),
     ...(place?.latitude !== undefined && place.longitude !== undefined
       ? {
           map: {
@@ -1195,62 +1184,17 @@ function buildPlace(repo: TreeRepository, placeId: string, xrefs: Xrefs): PlaceS
         }
       : {}),
     ...(place?.verified === true ? { verified: true } : {}),
-    ...(place !== undefined && place.form !== undefined && place.form.length > 0 ? { form: place.form } : {}),
-    ...(officialName?.language !== undefined ? { language: officialName.language } : {}),
     ...(place !== undefined ? { location: xrefs.of(place.id) } : {}),
   };
 }
 
 function buildPlaceRecord(place: PlaceRecord, repo: TreeRepository, xrefs: Xrefs): GedcomPlaceRecord {
-  const names = [...place.names]
-    .sort((a, b) => a.position - b.position)
-    .map((name) => ({
-      name: name.value,
-      ...(name.language !== undefined ? { language: name.language } : {}),
-      ...(name.date !== undefined ? { date: buildDate(name.date) } : {}),
-      ...(name.addition !== undefined ? { addition: name.addition } : {}),
-      ...(name.abbreviation !== undefined
-        ? {
-            abbreviations: [
-              {
-                abbreviation: name.abbreviation,
-                ...(name.abbreviationType !== undefined ? { type: name.abbreviationType } : {}),
-              },
-            ],
-          }
-        : {}),
-      ...(name.kind !== undefined && name.kind !== 'official'
-        ? {
-            extensions: [
-              { tag: '_KIND', payload: name.kind, children: [] },
-              ...(name.type !== undefined ? [{ tag: '_TYPE', payload: name.type, children: [] }] : []),
-            ],
-          }
-        : {}),
-    })) as PlaceNameStructure[];
-  const parents = (place.hierarchy ?? []).map((link) => ({
-    tag: '_LOC' as const,
-    parent: xrefs.of(link.parentId),
-    ...(link.type !== undefined ? { type: link.type.toUpperCase() as 'POLI' | 'RELI' | 'GEOG' | 'CULT' } : {}),
-    ...(link.date !== undefined ? { date: buildDate(link.date) } : {}),
-  })) as NonNullable<GedcomPlaceRecord['parents']>;
-  const postalCodes = (place.postalCodes ?? []).map((postal) => {
-    const date = postal.date !== undefined ? buildDate(postal.date) : undefined;
-    return {
-      code: postal.code,
-      ...(date !== undefined ? { date } : {}),
-    };
-  }) as NonNullable<GedcomPlaceRecord['postalCodes']>;
+  const parts = placeExportParts(place);
   return {
     tag: '_PLAC',
     xref: xrefs.of(place.id),
-    payload: officialPlaceNames(place).join(', '),
-    ...(names.length > 0 ? { names } : {}),
-    ...(place.form !== undefined ? { form: place.form.join(', ') } : {}),
-    ...(place.abbreviation !== undefined ? { abbreviation: place.abbreviation } : {}),
-    ...(place.preposition !== undefined ? { preposition: place.preposition } : {}),
-    ...(place.maidenhead !== undefined ? { maidenhead: place.maidenhead } : {}),
-    ...(place.placeType !== undefined ? { types: [{ type: place.placeType }] } : {}),
+    payload: parts.lines.join(', '),
+    ...(parts.form !== undefined ? { form: parts.form.join(', ') } : {}),
     ...(place.latitude !== undefined && place.longitude !== undefined
       ? {
           map: {
@@ -1259,20 +1203,11 @@ function buildPlaceRecord(place: PlaceRecord, repo: TreeRepository, xrefs: Xrefs
           },
         }
       : {}),
-    ...(parents.length > 0 ? { parents } : {}),
-    ...(postalCodes.length > 0 ? { postalCodes } : {}),
     ...(place.verified === true ? { extensions: [{ tag: '_VERI', payload: 'Y', children: [] }] } : {}),
     ...withCitationList(repo, 'place', place.id, xrefs),
     ...withNoteTargets(repo, placeNoteTargets(place)),
     ...withMediaLinks(repo, 'place', place.id, xrefs),
   };
-}
-
-function officialPlaceNames(place: PlaceRecord): string[] {
-  return place.names
-    .filter((name) => name.kind === undefined || name.kind === 'official')
-    .sort((a, b) => a.position - b.position)
-    .map((name) => name.value);
 }
 
 function buildDate(date: DateValue | undefined): DateStructure | undefined {

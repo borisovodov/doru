@@ -131,7 +131,7 @@ describe('FactEditor', () => {
         fact={fact}
         persons={[]}
         families={[]}
-        places={[{ id: 'PL1', names: [{ id: 'N1', kind: 'official', position: 0, value: 'Tula' }] }]}
+        places={[{ id: 'PL1', place: 'Tula' }]}
         placeApi={placeApi}
         addresses={[]}
         onSave={onSave}
@@ -174,9 +174,7 @@ describe('FactEditor', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(addPlace).not.toHaveBeenCalled();
     expect(onSave.mock.calls[0]?.[0]).toMatchObject({ placeId: expect.any(String) });
-    expect(onSave.mock.calls[0]?.[1]).toMatchObject({
-      names: [expect.objectContaining({ value: 'Tula' })],
-    });
+    expect(onSave.mock.calls[0]?.[1]).toMatchObject({ place: 'Tula' });
   });
 
   it('does not commit a staged place when the fact is canceled', () => {

@@ -1,5 +1,5 @@
 ---
-source-hash: 2e71ef56d6fa
+source-hash: 317638aa599a
 ---
 
 # Lavorare con l'albero
@@ -78,6 +78,4 @@ Un record media può essere collegato a più destinatari o a nessuno. **Scollega
 
 ## Ordinamento
 
-Gli elenchi in cui l'ordine conta — nomi, partner e figli di una famiglia, nomi
-dei luoghi e partecipanti agli eventi —
-hanno controlli su/giù. L'ordine è memorizzato come posizione della riga.
+Gli elenchi in cui l'ordine conta — nomi, partner e figli di una famiglia e partecipanti agli eventi — hanno controlli su/giù. L'ordine è memorizzato come posizione della riga.

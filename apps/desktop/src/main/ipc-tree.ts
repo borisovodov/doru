@@ -416,6 +416,22 @@ export function registerTreeIpc(): void {
     },
   );
 
+  ipcMain.handle(
+    'tree:setFactPlace',
+    async (_event, options: { projectPath: string; factId: string; placeId?: string; expectedPlaceId?: string }) => {
+      const { runtime } = await ensureRuntime(options.projectPath);
+      return runtime.service.setFactPlace(options.factId, options.placeId, options.expectedPlaceId);
+    },
+  );
+
+  ipcMain.handle(
+    'tree:setFamilyMarriageStatusPlace',
+    async (_event, options: { projectPath: string; statusId: string; placeId?: string; expectedPlaceId?: string }) => {
+      const { runtime } = await ensureRuntime(options.projectPath);
+      return runtime.service.setFamilyMarriageStatusPlace(options.statusId, options.placeId, options.expectedPlaceId);
+    },
+  );
+
   ipcMain.handle('tree:deleteFact', async (_event, options: { projectPath: string; fact: FactRecord }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.deleteFact(options.fact);

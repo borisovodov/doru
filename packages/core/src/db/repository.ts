@@ -4,7 +4,6 @@ import type {
   AttachmentsSnapshot,
   CitationRecord,
   ContactRecord,
-  DateValue,
   FactFamilyLink,
   FactParticipant,
   FactRecord,
@@ -55,6 +54,8 @@ export interface TreeRepository {
   updateFamily(family: FamilyRecord): void;
   /** Reconnects a surviving marriage-status row to its place. */
   setFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void;
+  /** Changes only the status's place link, including a move between places. */
+  updateFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void;
   /** Bumps a family's aggregate edit instant without rewriting links or facts. */
   setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void;
   getFamily(id: string): FamilyRecord | undefined;
@@ -69,6 +70,8 @@ export interface TreeRepository {
   setFactAddressId(factId: string, addressId: string | undefined): void;
   /** Reconnects a fact to its primary place without rewriting other fields. */
   setFactPlaceId(factId: string, placeId: string | undefined): void;
+  /** Changes only the fact's place link, including a move between places. */
+  updateFactPlaceId(factId: string, placeId: string | undefined): void;
   /** Clears the deleted place from the current fact. */
   clearFactPlaceId(factId: string, placeId: string): void;
   deleteFact(id: string): boolean;
@@ -88,8 +91,6 @@ export interface TreeRepository {
   listParticipantsForPerson(personId: string): Array<{ factId: string; participant: FactParticipant }>;
   insertParticipant(factId: string, participant: FactParticipant): void;
   insertPlace(place: PlaceRecord): void;
-  /** Re-inserts one hierarchy row after a place-delete undo. */
-  insertPlaceHierarchy(childId: string, link: { id: string; parentId: string; type?: string; date?: DateValue }): void;
   updatePlace(place: PlaceRecord): void;
   getPlace(id: string): PlaceRecord | undefined;
   deletePlace(id: string): boolean;
@@ -207,7 +208,7 @@ export class SqliteTreeRepository implements TreeRepository {
     this.names = new NameRepo(db, dates, this.transactions);
     this.families = new FamilyRepo(db, this.transactions, dates);
     this.facts = new FactRepo(db, dates, this.transactions);
-    this.places = new PlaceRepo(db, dates, this.transactions);
+    this.places = new PlaceRepo(db, this.transactions);
     this.sources = new SourceRepo(db, dates, this.transactions);
     this.notes = new NoteRepo(db);
     this.media = new MediaRepo(db, dates, this.transactions);
@@ -370,6 +371,10 @@ export class SqliteTreeRepository implements TreeRepository {
     this.families.setMarriageStatusPlaceId(statusId, placeId);
   }
 
+  updateFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void {
+    this.families.updateMarriageStatusPlaceId(statusId, placeId);
+  }
+
   setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void {
     this.families.setUpdatedAt(familyId, updatedAt);
   }
@@ -457,6 +462,10 @@ export class SqliteTreeRepository implements TreeRepository {
     this.facts.setFactPlaceId(factId, placeId);
   }
 
+  updateFactPlaceId(factId: string, placeId: string | undefined): void {
+    this.facts.updateFactPlaceId(factId, placeId);
+  }
+
   clearFactPlaceId(factId: string, placeId: string): void {
     this.facts.clearFactPlaceId(factId, placeId);
   }
@@ -508,30 +517,8 @@ export class SqliteTreeRepository implements TreeRepository {
     this.places.insertPlace(place);
   }
 
-  insertPlaceHierarchy(childId: string, link: { id: string; parentId: string; type?: string; date?: DateValue }): void {
-    this.places.insertHierarchyLink(childId, link);
-  }
-
   updatePlace(place: PlaceRecord): void {
-    this.transactions.run(() => {
-      const before = this.places.getPlace(place.id);
-      this.places.updatePlace(place);
-      if (!before) {
-        return;
-      }
-      const nextNames = new Set(place.names.map((name) => name.id));
-      for (const name of before.names) {
-        if (!nextNames.has(name.id)) {
-          this.deleteAttachmentsFor('place_name', name.id);
-        }
-      }
-      const nextHierarchy = new Set((place.hierarchy ?? []).map((link) => link.id));
-      for (const link of before.hierarchy ?? []) {
-        if (!nextHierarchy.has(link.id)) {
-          this.deleteAttachmentsFor('place_hierarchy', link.id);
-        }
-      }
-    });
+    this.places.updatePlace(place);
   }
 
   getPlace(id: string): PlaceRecord | undefined {
@@ -540,17 +527,7 @@ export class SqliteTreeRepository implements TreeRepository {
 
   deletePlace(id: string): boolean {
     return this.transactions.run(() => {
-      const place = this.places.getPlace(id);
       this.deleteAttachmentsFor('place', id);
-      for (const name of place?.names ?? []) {
-        this.deleteAttachmentsFor('place_name', name.id);
-      }
-      for (const link of place?.hierarchy ?? []) {
-        this.deleteAttachmentsFor('place_hierarchy', link.id);
-      }
-      for (const link of this.places.listHierarchyLinksByParent(id)) {
-        this.deleteAttachmentsFor('place_hierarchy', link.id);
-      }
       return this.places.deletePlace(id);
     });
   }

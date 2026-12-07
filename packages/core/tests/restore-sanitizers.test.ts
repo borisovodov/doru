@@ -31,7 +31,7 @@ describe('undo restore sanitizers', () => {
       expect(restoreFact(ctx, { id: 'F00', familyId: 'missing', tag: 'MARR' })).toBe(false);
 
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      repo.insertPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
 
       expect(
@@ -56,21 +56,13 @@ describe('undo restore sanitizers', () => {
     }
   });
 
-  it('restores a place without hierarchy links to deleted parents', () => {
+  it('restores a place from its flat fields', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
       const ctx = context(fixture);
-      repo.insertPlace({ id: 'P1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Parent' }] });
-      restorePlace(ctx, {
-        id: 'PL1',
-        names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Child' }],
-        hierarchy: [
-          { id: 'H1', parentId: 'missing' },
-          { id: 'H2', parentId: 'P1' },
-        ],
-      });
-      expect(repo.getPlace('PL1')?.hierarchy?.map((link) => link.id)).toEqual(['H2']);
+      restorePlace(ctx, { id: 'PL1', place: 'Child' });
+      expect(repo.getPlace('PL1')).toEqual({ id: 'PL1', place: 'Child' });
     } finally {
       cleanupRepo(fixture);
     }
@@ -133,7 +125,7 @@ describe('undo restore sanitizers', () => {
     try {
       const { repo } = fixture;
       const ctx = context(fixture);
-      repo.insertPlace({ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertRepository({ id: 'R1', name: 'Archive' });
       restoreSource(ctx, {
         id: 'S1',
@@ -265,19 +257,13 @@ describe('undo restore sanitizers', () => {
         childLinks: [{ id: 'FC1', childId: 'P1' }],
         marriageStatuses: [{ id: 'MS1', status: 'married' }],
       });
-      repo.insertPlace({
-        id: 'PL1',
-        names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
-        hierarchy: [{ id: 'PH1', parentId: 'PL1' }],
-      });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertAddress({ id: 'A1', address: 'Line' });
 
       for (const [type, id] of [
         ['family_partner', 'FP1'],
         ['family_child', 'FC1'],
         ['family_marriage_status', 'MS1'],
-        ['place_name', 'PN1'],
-        ['place_hierarchy', 'PH1'],
         ['address', 'A1'],
         ['name', 'N1'],
         ['name_part', 'NP1'],
@@ -303,7 +289,7 @@ describe('undo restore sanitizers', () => {
       repo.insertTask({ id: 'T1', text: 'Task', targets: [] });
       repo.insertFact({ id: 'FACT1', personId: 'P1', tag: 'BIRT' });
       repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', targetType: 'person', targetId: 'P1' });
-      repo.insertPlace({ id: 'PL1', names: [] });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
 
       for (const [type, id] of [
         ['fact', 'FACT1'],

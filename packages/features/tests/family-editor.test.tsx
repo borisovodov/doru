@@ -23,7 +23,7 @@ const grace: PersonRecord = {
 
 const placeB: PlaceRecord = {
   id: 'place-b',
-  names: [{ id: 'place-name-b', kind: 'official', position: 0, value: 'Place B' }],
+  place: 'Place B',
 };
 
 function deferred<T>() {

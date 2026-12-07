@@ -213,10 +213,9 @@ writes inline `NOTE` structures and never emits `SNOTE` records or pointers.
 The note-link table and the split/attach/detach operations are gone.
 
 Some note targets have no GEDCOM note slot of their own: name parts and name
-variants, and place names and hierarchy links. Their notes are emitted on the
-nearest enclosing standard NOTE slot (`NAME`, `_PLAC`).
-Import attaches them back to that parent, so the text round-trips but the
-fine-grained target does not.
+variants. Their notes are emitted on the nearest enclosing standard NOTE slot
+(`NAME`). Import attaches them back to that parent, so the text round-trips
+but the fine-grained target does not.
 
 ## Contacts belong to their GEDCOM owner
 
@@ -364,11 +363,33 @@ fields in the text while refreshed hidden fields survive.
 
 A place is a separate `PlaceSection` link, not part of the date value. A fact
 or marriage status has at most one place, and every place mention is a link
-to a `place` row; free-text place strings are not stored. The section can
-create a place by name or attach an existing one. A fact draft stages a new
-place and creates it together with the fact in one undo step; deleting a place
-clears its fact and marriage-status links without a confirmation; undo
-restores them.
+to a `place` row. The section can create a place by name or attach an existing
+one. A fact draft stages a new place and creates it together with the fact in
+one undo step; deleting a place clears its fact and marriage-status links
+without a confirmation; undo restores them.
+
+## Places are five flat text fields
+
+A place row has one full `place` string and four optional refinements:
+`municipality`, `county`, `state`, and `country`. Import stores the complete
+GEDCOM `PLAC` payload in `place` and leaves the structured fields empty; the
+user may fill them afterwards. A shared place card is authoritative: when its
+vendor `FORM` carries a fuller hierarchical spelling than the short `NAME`,
+that text is preferred, and both spellings remain matchable by name. A `FORM`
+with the same component count is our own label list, not a place text. Export
+joins the non-empty fields in that order and writes a `FORM` only when at least
+one structured field is filled. A place with only `place` exports its text
+verbatim, including surrounding spaces, without a `FORM`. A structured field
+containing a comma suppresses `FORM` as well: GEDCOM has no escaping for a
+component and the labels could no longer match the comma-separated payload.
+
+This deliberately drops GEDCOM-L place-name variants (`TRAN`/`FONE`/`ROMN`),
+name dates, abbreviations and additions, `_LOC` parent links, and `_POST`
+postal codes. The corpus shows that these extensions are nearly absent from
+organic family trees and the simple fields cover the standard `PLAC`/`FORM`
+shape. The former `place_name`, `place_hierarchy`, and `place_postal_code`
+tables are gone; no migration reads them.
+
 `sortDate` stays in the data model and in GEDCOM import/export, but it is not
 edited in the UI: the fact draft preserves the stored value on save.
 
@@ -500,7 +521,7 @@ of their own; `citation` and `media_link` are the addressable exceptions.
 
 Editing a person's names or facts moves the person's instant even when the
 fact is saved through its own operation. Family partner/child links, media
-files, place names/hierarchy and the source text belong to their roots. Adding
+files, place fields and the source text belong to their roots. Adding
 a note, citation, media link, task link, or contact does not move
 the host's instant, and neither does the reference cleanup performed when
 another record is deleted. A citation edit moves only the citation's instant;

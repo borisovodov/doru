@@ -10,9 +10,9 @@ import './sidebar.css';
 
 const MAX_PER_GROUP = 6;
 
-/** A nonempty label for a place, including places with only translation names. */
+/** A nonempty label for a place. */
 function placeLabel(place: PlaceRecord): string {
-  return placeName(place) || place.names.find((name) => name.value.trim() !== '')?.value || place.id;
+  return placeName(place) || place.id;
 }
 
 /**
@@ -91,7 +91,7 @@ export function SidebarSearch({
     );
 
     const matchedPlaces = places
-      .filter((place) => matches(placeName(place)) || place.names.some((name) => matches(name.value)))
+      .filter((place) => matches(placeName(place)))
       .sort((left, right) => placeName(left).localeCompare(placeName(right)));
 
     return { matchedPersons, matchedFamilies, matchedSources, matchedFacts, matchedPlaces };

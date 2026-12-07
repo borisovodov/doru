@@ -153,7 +153,6 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(birth.placeId).toBeDefined();
       const place = repo.getPlace(birth.placeId!)!;
       expect(placeName(place)).toBe('Moscow, Russia');
-      expect(place.names.map((entry) => entry.value)).toEqual(['Moscow', 'Russia']);
       expect(place.latitude).toBeCloseTo(55.7558);
       expect(place.longitude).toBeCloseTo(37.6173);
       expect(birth.ages).toEqual([expect.objectContaining({ years: 0 })]);

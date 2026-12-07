@@ -70,6 +70,8 @@ import {
   deletePersonOp,
   deletePlaceOp,
   deleteRepositoryOp,
+  setFactPlaceOp,
+  setFamilyMarriageStatusPlaceOp,
   deleteSourceOp,
   deleteTaskLinkOp,
   deleteTaskOp,
@@ -835,15 +837,13 @@ export class TreeService {
       if (sameRecordContent(current, after)) {
         return undefined;
       }
-      const removed = this.removedPlaceChildAttachments(current, after);
-      return updatePlaceOp(current, stampRecordEdit(current, after, Date.now()), removed);
+      return updatePlaceOp(current, stampRecordEdit(current, after, Date.now()));
     });
   }
 
   /**
    * Deletes the place, detaching the facts and marriage statuses that
-   * reference it, and restores every affected link, attachment and date row
-   * on undo.
+   * reference it, and restores every affected link and attachment on undo.
    */
   deletePlace(place: PlaceRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
@@ -859,31 +859,69 @@ export class TreeService {
       const families = this.repo
         .listFamilies()
         .filter((family) => (family.marriageStatuses ?? []).some((status) => status.placeId === current.id));
-      const childPlaces = this.repo
-        .listPlaces()
-        .filter((child) => (child.hierarchy ?? []).some((link) => link.parentId === current.id));
-      const nested: NestedAttachments[] = [];
-      for (const name of current.names) {
-        nested.push({
-          targetType: 'place_name',
-          targetId: name.id,
-          attachments: this.repo.listAttachmentsFor('place_name', name.id),
-        });
-      }
-      const hierarchyLinks = [
-        ...(current.hierarchy ?? []),
-        ...childPlaces.flatMap((child) => (child.hierarchy ?? []).filter((link) => link.parentId === current.id)),
-      ];
-      for (const link of hierarchyLinks) {
-        nested.push({
-          targetType: 'place_hierarchy',
-          targetId: link.id,
-          attachments: this.repo.listAttachmentsFor('place_hierarchy', link.id),
-        });
-      }
       const attachments = this.repo.listAttachmentsFor('place', current.id);
-      return deletePlaceOp(current, facts, attachments, { families, childPlaces }, nested);
+      return deletePlaceOp(current, facts, attachments, families);
     });
+  }
+
+  /**
+   * Changes only one fact's place link. `expectedPlaceId` makes an unlink a
+   * no-op when another writer already moved the fact elsewhere.
+   */
+  setFactPlace(factId: string, placeId: string | undefined, expectedPlaceId?: string): string | undefined {
+    this.applyAfterCommit(() => {
+      const current = this.repo.getFact(factId);
+      if (
+        current === undefined ||
+        (expectedPlaceId !== undefined && current.placeId !== expectedPlaceId) ||
+        current.placeId === placeId
+      ) {
+        return undefined;
+      }
+      if (placeId !== undefined && this.repo.getPlace(placeId) === undefined) {
+        throw new Error(`place ${placeId} no longer exists`);
+      }
+      return setFactPlaceOp(factId, placeId, this.factOwnerStamps([current], Date.now()));
+    });
+    return this.repo.getFact(factId)?.placeId;
+  }
+
+  /** Changes only one marriage status's place link. */
+  setFamilyMarriageStatusPlace(
+    statusId: string,
+    placeId: string | undefined,
+    expectedPlaceId?: string,
+  ): string | undefined {
+    this.applyAfterCommit(() => {
+      const family = this.repo
+        .listFamilies()
+        .find((entry) => (entry.marriageStatuses ?? []).some((status) => status.id === statusId));
+      const status = family?.marriageStatuses?.find((entry) => entry.id === statusId);
+      if (
+        family === undefined ||
+        status === undefined ||
+        (expectedPlaceId !== undefined && status.placeId !== expectedPlaceId) ||
+        status.placeId === placeId
+      ) {
+        return undefined;
+      }
+      if (placeId !== undefined && this.repo.getPlace(placeId) === undefined) {
+        throw new Error(`place ${placeId} no longer exists`);
+      }
+      return setFamilyMarriageStatusPlaceOp(statusId, placeId, [
+        {
+          targetType: 'family',
+          targetId: family.id,
+          before: family.updatedAt,
+          after: Date.now(),
+        },
+      ]);
+    });
+    const status = this.repo
+      .listFamilies()
+      .flatMap((family) => family.marriageStatuses ?? [])
+      .find((entry) => entry.id === statusId);
+    return status?.placeId;
   }
 
   // --- sources and citations ------------------------------------------------
@@ -1885,32 +1923,6 @@ export class TreeService {
     return family.childLinks !== undefined
       ? family.childLinks.filter((link) => link.status !== 'disproven').map((link) => link.childId)
       : family.children;
-  }
-
-  /** Attachments of place-name and place-hierarchy rows that an update removes. */
-  private removedPlaceChildAttachments(before: PlaceRecord, after: PlaceRecord): NestedAttachments[] {
-    const removed: NestedAttachments[] = [];
-    const nextNames = new Set(after.names.map((name) => name.id));
-    for (const name of before.names) {
-      if (!nextNames.has(name.id)) {
-        removed.push({
-          targetType: 'place_name',
-          targetId: name.id,
-          attachments: this.repo.listAttachmentsFor('place_name', name.id),
-        });
-      }
-    }
-    const nextHierarchy = new Set((after.hierarchy ?? []).map((link) => link.id));
-    for (const link of before.hierarchy ?? []) {
-      if (!nextHierarchy.has(link.id)) {
-        removed.push({
-          targetType: 'place_hierarchy',
-          targetId: link.id,
-          attachments: this.repo.listAttachmentsFor('place_hierarchy', link.id),
-        });
-      }
-    }
-    return removed;
   }
 
   /** Attachments of the partner/child/status rows that a family update removes. */

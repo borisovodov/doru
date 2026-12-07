@@ -988,7 +988,7 @@ describe('importGedcomDataset', () => {
     }
   });
 
-  it('imports the hierarchy date of a place card', () => {
+  it('imports place cards but drops the hierarchy links', () => {
     const gedcom = [
       '0 HEAD',
       '1 GEDC',
@@ -1007,13 +1007,11 @@ describe('importGedcomDataset', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(result.value.dataset, fixture.repo);
-      const parent = fixture.repo.listPlaces().find((place) => place.names[0]?.value === 'Parent')!;
-      const child = fixture.repo.listPlaces().find((place) => place.names[0]?.value === 'Child')!;
-      expect(child.hierarchy?.[0]).toMatchObject({
-        parentId: parent.id,
-        type: 'poli',
-        date: { kind: 'period', component: { year: 1900 }, end: { year: 1910 } },
-      });
+      const parent = fixture.repo.listPlaces().find((place) => place.place === 'Parent')!;
+      const child = fixture.repo.listPlaces().find((place) => place.place === 'Child')!;
+      expect(parent.place).toBe('Parent');
+      expect(child.place).toBe('Child');
+      expect(child).not.toHaveProperty('hierarchy');
     } finally {
       cleanupRepo(fixture);
     }

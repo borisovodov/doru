@@ -9,28 +9,14 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
   const repo = fixture.repo;
 
   // Places and addresses.
-  repo.insertPlace({
-    id: 'PL2',
-    names: [{ id: 'PN0', kind: 'official', position: 0, value: 'Russia' }],
-  });
+  repo.insertPlace({ id: 'PL2', place: 'Russia' });
   repo.insertPlace({
     id: 'PL1',
     latitude: 55.7558,
     longitude: -37.6173,
     verified: true,
-    names: [
-      { id: 'PN1', kind: 'official', position: 0, value: 'Moscow' },
-      { id: 'PN2', kind: 'official', position: 1, value: 'Russia' },
-      { id: 'PN3', kind: 'translation', language: 'en', position: 0, value: 'Moscow' },
-    ],
-    hierarchy: [{ id: 'PH1', parentId: 'PL2', type: 'poli' }],
-    postalCodes: [
-      {
-        id: 'PC1',
-        code: '101000',
-        date: { kind: 'exact', component: { year: 1920 } },
-      },
-    ],
+    place: 'Moscow',
+    country: 'Russia',
   });
   repo.insertAddress({
     id: 'AD1',

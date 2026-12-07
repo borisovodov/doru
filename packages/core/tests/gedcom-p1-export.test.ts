@@ -19,10 +19,7 @@ describe('P1 GEDCOM export gaps', () => {
       const { repo } = fixture;
       repo.insertRepository({ id: 'R1', name: 'State Archive' });
       repo.insertSource({ id: 'S1', title: 'Register' });
-      repo.insertPlace({
-        id: 'PL1',
-        names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
-      });
+      repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertPerson({
         id: 'P1',
         names: [{ id: 'N1', given: 'Ivan' }],

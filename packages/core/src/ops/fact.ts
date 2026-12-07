@@ -16,7 +16,11 @@ export interface FactOwnerStamp {
   after: number;
 }
 
-function applyOwnerStamps(ctx: MutationContext, stamps: readonly FactOwnerStamp[], side: 'before' | 'after'): void {
+export function applyOwnerStamps(
+  ctx: MutationContext,
+  stamps: readonly FactOwnerStamp[],
+  side: 'before' | 'after',
+): void {
   for (const stamp of stamps) {
     if (stamp.targetType === 'person') {
       ctx.repo.setPersonUpdatedAt(stamp.targetId, stamp[side]);
@@ -32,7 +36,7 @@ function ownerTimestamp(ctx: MutationContext, stamp: FactOwnerStamp): number | u
     : ctx.repo.getFamily(stamp.targetId)?.updatedAt;
 }
 
-function ownerStampsMatch(ctx: MutationContext, stamps: readonly FactOwnerStamp[]): boolean {
+export function ownerStampsMatch(ctx: MutationContext, stamps: readonly FactOwnerStamp[]): boolean {
   return stamps.every((stamp) => ownerTimestamp(ctx, stamp) === stamp.before);
 }
 
@@ -40,7 +44,7 @@ function ownerStampsMatch(ctx: MutationContext, stamps: readonly FactOwnerStamp[
  * Undo restores the captured stamp only when the owner still has the edit
  * instant this operation wrote. A newer external edit stays untouched.
  */
-function restoreOwnerStamps(ctx: MutationContext, stamps: readonly FactOwnerStamp[]): void {
+export function restoreOwnerStamps(ctx: MutationContext, stamps: readonly FactOwnerStamp[]): void {
   for (const stamp of stamps) {
     if (ownerTimestamp(ctx, stamp) === stamp.after) {
       applyOwnerStamps(ctx, [stamp], 'before');

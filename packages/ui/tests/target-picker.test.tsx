@@ -15,7 +15,7 @@ const data: TargetData = {
   ],
   families: [],
   sources: [],
-  places: [{ id: 'PL1', names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }] }],
+  places: [{ id: 'PL1', place: 'Moscow' }],
   repositories: [],
   facts: [],
   citations: [],

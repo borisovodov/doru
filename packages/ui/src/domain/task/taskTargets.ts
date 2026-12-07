@@ -92,7 +92,9 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       return data.families.flatMap((family) =>
         (family.marriageStatuses ?? []).map((status) => ({
           id: status.id,
-          label: `${familyLabel(family, personById)} · ${status.status}`,
+          label: [familyLabel(family, personById), status.status, status.date ? formatDate(status.date) : '']
+            .filter((part) => part !== '')
+            .join(' · '),
         })),
       );
     case 'fact':
@@ -128,23 +130,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       return data.media.map((media) => ({ id: media.id, label: mediaDisplayName(media) ?? media.path }));
     case 'place':
       return data.places.map((place) => ({ id: place.id, label: placeName(place) }));
-    case 'place_name':
-      return data.places.flatMap((place) =>
-        place.names.map((name) => ({
-          id: name.id,
-          label: `${placeName(place)} · ${name.value}`,
-        })),
-      );
-    case 'place_hierarchy':
-      return data.places.flatMap((place) =>
-        (place.hierarchy ?? []).map((link) => {
-          const parent = data.places.find((entry) => entry.id === link.parentId);
-          return {
-            id: link.id,
-            label: `${placeName(place)} · ${parent ? placeName(parent) : link.parentId}`,
-          };
-        }),
-      );
     case 'repository':
       return data.repositories.map((repository) => ({ id: repository.id, label: repository.name }));
     case 'address':
@@ -221,14 +206,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
         (entry.marriageStatuses ?? []).some((status) => status.id === target.targetId),
       );
       return family === undefined ? undefined : ref('family', family.id);
-    }
-    case 'place_name': {
-      const place = data.places.find((entry) => entry.names.some((name) => name.id === target.targetId));
-      return place === undefined ? undefined : ref('place', place.id);
-    }
-    case 'place_hierarchy': {
-      const place = data.places.find((entry) => (entry.hierarchy ?? []).some((link) => link.id === target.targetId));
-      return place === undefined ? undefined : ref('place', place.id);
     }
     case 'citation': {
       const citation = data.citations.find((entry) => entry.id === target.targetId);

@@ -187,9 +187,9 @@ describe('GEDCOM import timestamps', () => {
         createdAt: IMPORT_TIME,
         updatedAt: IMPORT_TIME,
       });
-      const place = fixture.repo.listPlaces().find((entry) => entry.names.some((name) => name.value === 'Moscow'))!;
+      const place = fixture.repo.listPlaces().find((entry) => entry.place === 'Moscow')!;
       expect(place).toMatchObject({ createdAt: local(2015, 1, 1), updatedAt: local(2015, 1, 1) });
-      const kazan = fixture.repo.listPlaces().find((entry) => entry.names.some((name) => name.value === 'Kazan'))!;
+      const kazan = fixture.repo.listPlaces().find((entry) => entry.place === 'Kazan')!;
       expect(kazan).toMatchObject({ createdAt: local(2018, 1, 1), updatedAt: local(2018, 1, 1) });
       const task = fixture.repo.listTasks().find((entry) => entry.text === 'Task with change')!;
       expect(task).toMatchObject({

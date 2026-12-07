@@ -17,8 +17,8 @@ export type Sex = 'M' | 'F' | 'X' | 'U';
  * Dóru-local epoch-millisecond instants, not genealogical dates and not a
  * change log: `createdAt` records the first write (the GEDCOM creation date
  * when import can parse one, otherwise the import instant), and `updatedAt`
- * the last edit of the aggregate's own content. Attachment and link changes
- * do not update it.
+ * the last content edit of the aggregate, including a nested fact or marriage
+ * status. Attachment changes do not update it.
  */
 export interface RecordTimestamps {
   /** Creation instant, epoch milliseconds. */
@@ -527,41 +527,41 @@ export interface FamilyRecord extends RecordTimestamps {
 // ---------------------------------------------------------------------------
 
 /**
- * One name row of a place. Official rows are usually jurisdiction levels
- * ('Moscow' in 'Moscow, Russia'); inline creation from a fact section stores
- * the typed name verbatim as one official row. A place also carries
- * translations/phonetic/romanized rows.
+ * A place row. `place` is the full place text as imported or typed; the four
+ * structured fields are optional refinements that are joined after it on
+ * export. The order is fixed; empty fields are omitted.
  */
-export interface PlaceName {
-  id: string;
-  kind?: 'official' | 'translation' | 'phonetic' | 'romanized' | undefined;
-  language?: string | undefined;
-  type?: string | undefined;
-  position: number;
-  value: string;
-  /** The period the name was in force (GEDCOM-L NAME.DATE). */
-  date?: DateValue | undefined;
-  /** An addition to the name (GEDCOM-L NAMC). */
-  addition?: string | undefined;
-  /** A short form of the name (GEDCOM-L ABBR). */
-  abbreviation?: string | undefined;
-  abbreviationType?: string | undefined;
-}
-
 export interface PlaceRecord extends RecordTimestamps {
   id: string;
+  /** The full place text (GEDCOM PLAC payload). */
+  place: string;
+  municipality?: string | undefined;
+  county?: string | undefined;
+  state?: string | undefined;
+  country?: string | undefined;
   latitude?: number | undefined;
   longitude?: number | undefined;
   verified?: boolean | undefined;
-  /** The jurisdiction-type list (GEDCOM PLAC.FORM). */
-  form?: string[] | undefined;
-  abbreviation?: string | undefined;
-  preposition?: string | undefined;
-  maidenhead?: string | undefined;
-  placeType?: string | undefined;
-  names: PlaceName[];
-  hierarchy?: Array<{ id: string; parentId: string; type?: string; date?: DateValue }> | undefined;
-  postalCodes?: { id: string; code: string; date?: DateValue }[] | undefined;
+}
+
+/** The non-empty place fields in export order. */
+export function placeLines(place: PlaceRecord): string[] {
+  return [place.place, place.municipality, place.county, place.state, place.country]
+    .map((value) => value?.trim() ?? '')
+    .filter((value) => value !== '');
+}
+
+/** The field labels matching the non-empty place fields, in the same order. */
+export function placeFieldLabels(place: PlaceRecord): string[] {
+  return [
+    ['Place', place.place],
+    ['Municipality', place.municipality],
+    ['County', place.county],
+    ['State', place.state],
+    ['Country', place.country],
+  ]
+    .filter(([, value]) => (value ?? '').trim() !== '')
+    .map(([label]) => label as string);
 }
 
 /**
@@ -573,17 +573,9 @@ export function foldCase(value: string): string {
   return value.toLowerCase().replaceAll('ς', 'σ');
 }
 
-/** The joined display form of a place: jurisdictions smallest first. */
+/** The joined display form of a place: non-empty fields smallest first. */
 export function placeName(place: PlaceRecord | undefined): string {
-  if (!place) {
-    return '';
-  }
-  return place.names
-    .filter((name) => name.kind === undefined || name.kind === 'official')
-    .sort((a, b) => a.position - b.position)
-    .map((name) => name.value)
-    .filter((value) => value !== '')
-    .join(', ');
+  return place ? placeLines(place).join(', ') : '';
 }
 
 // ---------------------------------------------------------------------------

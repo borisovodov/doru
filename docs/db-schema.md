@@ -55,8 +55,8 @@ in its README; that guarantee does not extend to the tree database.
 - GEDCOM xrefs are not stored. Import uses them transiently to resolve
   pointers, and export generates fresh `@…@` identifiers for every record.
 - `position` preserves user-visible order in names, name parts, family
-  partners/children, marriage statuses, family witnesses, place names,
-  event-family links, and participants.
+  partners/children, marriage statuses, family witnesses, event-family links,
+  and participants.
 - Boolean-like columns are `INTEGER` with `0`/`1`; flags are stored in
   lowercase where they have a textual form.
 - Tag-like enum columns have no `CHECK` constraint. The only structural check
@@ -79,7 +79,7 @@ two addressable exceptions.
 `created_at` is the first write of the row: the application clock for a record
 created in Dóru, the import instant for an unparseable GEDCOM stamp. `updated_at`
 is the last edit of the aggregate's own content. Editing names, facts,
-partner/child links, files or place names moves the root's
+partner/child links, files or place fields moves the root's
 instant; adding or removing notes, citations, media links, task links,
 or contacts does not. Deleting a place, address or repository
 and detaching dangling references does not move the consumer's instant
@@ -415,9 +415,6 @@ The role of a date is the name of the column that references it:
 | `family_partner` | `date_id` |
 | `family_marriage_status` | `date_id` |
 | `fact` | `date_id`, `sort_date_id` |
-| `place_name` | `date_id` |
-| `place_hierarchy` | `date_id` |
-| `place_postal_code` | `date_id` |
 | `source` | `publication_date_id` |
 | `media` | `date_id` |
 
@@ -436,8 +433,7 @@ the owner row and release them explicitly:
   date copied into another slot gets a fresh id even when its source row was
   deleted earlier in the same update.
 - Delete: collect the date ids of the owner and every cascaded child — for a
-  source, its publication date; for a place, its names, hierarchy rows on
-  either side, and postal codes — delete the owner row, then delete all
+  source, its publication date — delete the owner row, then delete all
   collected date rows.
 
 A date row has exactly one owner by application convention. The schema cannot
@@ -449,59 +445,26 @@ cleanup in the repository.
 
 ## Places
 
-A place is a first-class entity with hierarchical names. `place_name` rows
-are jurisdiction levels (smallest first); `place_hierarchy` is a graph rather
-than a strict tree, because the same place can belong to several hierarchies
-with different types.
+A place is a first-class entity with one full place string and four optional
+refinements. `place` is the imported `PLAC` payload or the text the user
+typed; `municipality`, `county`, `state`, and `country` are optional labels
+joined after it on export. Empty structured fields are omitted. There is no
+place-name graph, place hierarchy, or place-level postal-code history.
 
 ```mermaid
 erDiagram
-    place ||--o{ place_name : "names and jurisdictions"
-    place ||--o{ place_postal_code : "postal codes"
-    place ||--o{ place_hierarchy : "parent"
-    place ||--o{ place_hierarchy : "child"
-
     place {
         TEXT id PK
+        TEXT place "NOT NULL, full PLAC payload"
+        TEXT municipality
+        TEXT county
+        TEXT state
+        TEXT country
         REAL latitude
         REAL longitude
         INTEGER verified "NOT NULL, default 0"
-        TEXT form "jurisdiction type list"
-        TEXT abbreviation
-        TEXT preposition
-        TEXT maidenhead
-        TEXT place_type
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
-    }
-
-    place_name {
-        TEXT id PK
-        TEXT place_id FK
-        TEXT kind "NOT NULL, default official: official, translation, phonetic, romanized"
-        TEXT language
-        TEXT type "phonetic type"
-        INTEGER position "NOT NULL: 0 = smallest jurisdiction"
-        TEXT value "NOT NULL"
-        TEXT addition
-        TEXT abbreviation
-        TEXT abbreviation_type
-        TEXT date_id FK "nullable, RESTRICT"
-    }
-
-    place_hierarchy {
-        TEXT id PK
-        TEXT parent_id FK
-        TEXT child_id FK
-        TEXT type "poli, reli, geog, cult; UNIQUE with parent and child"
-        TEXT date_id FK "nullable, RESTRICT"
-    }
-
-    place_postal_code {
-        TEXT id PK
-        TEXT place_id FK
-        TEXT code "NOT NULL"
-        TEXT date_id FK "nullable, RESTRICT"
     }
 ```
 
@@ -857,11 +820,11 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, place_name, place_hierarchy, repository, address, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, place_name, place_hierarchy, address |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, place_name, place_hierarchy, address, task |
+| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, citation, media, place, repository, address, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, media, place, address |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, place, address, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, place_name, place_hierarchy, address |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_part, source, media, place, address |
 
 `name` refers to the `person_name` table. `family_witness` is deliberately
 absent from every set: it is free text without stable identity. A note record
@@ -949,10 +912,10 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 47 regular indexes:
+The schema has 38 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
-  `name_part`, `family_partner`, `family_child`, `fact_*`, `place_*`,
+  `name_part`, `family_partner`, `family_child`, `fact_*`,
   `source_*`, `citation_*`, `media_*`, and the rest.
 - Ordered child lists use `(parent_id, position)`.
 - Polymorphic attachment tables use `(target_type, target_id)`.
@@ -973,7 +936,7 @@ edited inside a parent card or through an attachment section.
 | `person:` | `person`, `person_name`, `name_part`, `fact` + fact children, `person_alias`, attachments |
 | `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `family_witness`, `fact` |
 | `source:` | `source`, `citation` |
-| `place:` | `place`, `place_name`, `place_hierarchy`, `place_postal_code` |
+| `place:` | `place` |
 | `repository:` | `repository`, `address` |
 | `address:` | `address` |
 | `task:` | `task`, `task_link` |
@@ -981,7 +944,7 @@ edited inside a parent card or through an attachment section.
 
 The compact list card is `EntityCard`; the shared editor header is
 `EntityViewCard`; the canvas has its own `PersonCardView`. `Note`,
-`citation`, `fact`, `date`, person/place name rows,
+`citation`, `fact`, `date`, person name rows,
 family link rows, source child rows, media links, and contacts
 do not have their own tabs.
 

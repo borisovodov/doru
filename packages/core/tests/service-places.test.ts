@@ -7,7 +7,7 @@ import { cleanupRepo, makeRepo } from './helpers';
 
 const moscow: PlaceRecord = {
   id: 'PL1',
-  names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Moscow' }],
+  place: 'Moscow',
 };
 
 function makeService() {
@@ -26,11 +26,11 @@ describe('place ops', () => {
       const before = repo.getFact('F1')!;
       const place: PlaceRecord = {
         id: 'PL2',
-        names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Tula' }],
+        place: 'Tula',
       };
 
       service.updateFactWithPlace(before, { ...before, placeId: 'PL2' }, place);
-      expect(repo.getPlace('PL2')?.names).toEqual(place.names);
+      expect(repo.getPlace('PL2')).toMatchObject(place);
       expect(repo.getFact('F1')?.placeId).toBe('PL2');
 
       service.undo();
@@ -38,7 +38,7 @@ describe('place ops', () => {
       expect(repo.getFact('F1')?.placeId).toBeUndefined();
 
       service.redo();
-      expect(repo.getPlace('PL2')?.names).toEqual(place.names);
+      expect(repo.getPlace('PL2')).toMatchObject(place);
       expect(repo.getFact('F1')?.placeId).toBe('PL2');
     } finally {
       cleanupRepo(fixture);
@@ -56,14 +56,14 @@ describe('place ops', () => {
       const renamed: PlaceRecord = {
         ...moscow,
         verified: true,
-        names: [{ id: 'PN1', kind: 'official', position: 0, value: 'Москва' }],
+        place: 'Москва',
       };
       updatePlaceOp(moscow, renamed).apply(ctx);
       expect(fixture.repo.getPlace('PL1')?.verified).toBe(true);
-      expect(fixture.repo.getPlace('PL1')?.names[0]?.value).toBe('Москва');
+      expect(fixture.repo.getPlace('PL1')?.place).toBe('Москва');
 
       updatePlaceOp(moscow, renamed).inverse(ctx);
-      expect(fixture.repo.getPlace('PL1')?.names[0]?.value).toBe('Moscow');
+      expect(fixture.repo.getPlace('PL1')?.place).toBe('Moscow');
 
       const del = deletePlaceOp(moscow, []);
       del.apply(ctx);
@@ -171,7 +171,7 @@ describe('place ops', () => {
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPlace(moscow);
-      service.addPlace({ id: 'PL2', names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Tula' }] });
+      service.addPlace({ id: 'PL2', place: 'Tula' });
       service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
       service.deletePlace(moscow);
       service.undo();
@@ -184,27 +184,224 @@ describe('place ops', () => {
     }
   });
 
-  it('gives each place name its own date row even when a date id is reused', () => {
+  it('changes only a fact place link and restores it on undo', () => {
     const { fixture, service } = makeService();
     try {
-      const date = { id: 'SHARED-DATE', kind: 'exact' as const, component: { year: 1900 } };
-      service.addPlace({
-        id: 'PL1',
-        names: [{ id: 'PN1', kind: 'official', position: 0, value: 'One', date }],
-      });
-      service.addPlace({
-        id: 'PL2',
-        names: [{ id: 'PN2', kind: 'official', position: 0, value: 'Two', date }],
-      });
-      const secondDateId = fixture.repo.getPlace('PL2')?.names[0]?.date?.id;
-      expect(secondDateId).toBeDefined();
-      expect(secondDateId).not.toBe('SHARED-DATE');
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', value: 'keep me', placeId: 'PL1' });
+      fixture.repo.setPersonUpdatedAt('P1', 1);
 
-      service.deletePlace(fixture.repo.getPlace('PL1')!);
-      expect(fixture.repo.getPlace('PL2')?.names[0]?.date).toMatchObject({
-        id: secondDateId,
-        component: { year: 1900 },
+      expect(service.setFactPlace('F1', 'PL2')).toBe('PL2');
+      expect(fixture.repo.getFact('F1')).toMatchObject({ value: 'keep me', placeId: 'PL2' });
+      const linkedAt = fixture.repo.getPerson('P1')?.updatedAt;
+      expect(linkedAt).toBeGreaterThan(1);
+
+      // A direct repository edit after the link change must survive undo/redo.
+      const linked = fixture.repo.getFact('F1')!;
+      fixture.repo.updateFact({ ...linked, value: 'newer value' });
+
+      service.undo();
+      expect(fixture.repo.getFact('F1')).toMatchObject({ value: 'newer value', placeId: 'PL1' });
+      expect(fixture.repo.getPerson('P1')?.updatedAt).toBe(1);
+
+      const redone = service.redo();
+      expect(redone.redoBlocked).toBeUndefined();
+      expect(fixture.repo.getFact('F1')).toMatchObject({ value: 'newer value', placeId: 'PL2' });
+      expect(fixture.repo.getPerson('P1')?.updatedAt).toBe(linkedAt);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('leaves the owner timestamp alone when a fact place link is unchanged', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
+      service.setFactPlace('F1', 'PL2');
+      fixture.repo.setPersonUpdatedAt('P1', 42);
+
+      expect(service.setFactPlace('F1', 'PL2')).toBe('PL2');
+      expect(fixture.repo.getPerson('P1')?.updatedAt).toBe(42);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('blocks redo when the destination place was deleted', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
+      service.setFactPlace('F1', 'PL2');
+      service.undo();
+      fixture.repo.deletePlace('PL2');
+
+      const state = service.redo();
+      expect(state.redoBlocked).toBe(true);
+      expect(fixture.repo.getFact('F1')?.placeId).toBe('PL1');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('reports a blocked undo when the previous place was deleted', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
+      service.setFactPlace('F1', 'PL2');
+      fixture.repo.deletePlace('PL1');
+
+      const state = service.undo();
+      expect(state.undoBlocked).toBe(true);
+      expect(fixture.repo.getFact('F1')?.placeId).toBe('PL2');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('does not clear a fact moved to another place', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL2' });
+
+      expect(service.setFactPlace('F1', undefined, 'PL1')).toBe('PL2');
+      expect(fixture.repo.getFact('F1')?.placeId).toBe('PL2');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('changes only a marriage status place link and restores it on undo', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFamily({
+        id: 'FAM1',
+        partners: ['P1'],
+        children: [],
+        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL1' }],
       });
+      fixture.repo.setFamilyUpdatedAt('FAM1', 1);
+
+      expect(service.setFamilyMarriageStatusPlace('MS1', 'PL2')).toBe('PL2');
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]).toMatchObject({
+        status: 'married',
+        placeId: 'PL2',
+      });
+      const linkedAt = fixture.repo.getFamily('FAM1')?.updatedAt;
+      expect(linkedAt).toBeGreaterThan(1);
+
+      // A direct repository edit after the link change must survive undo/redo.
+      const linked = fixture.repo.getFamily('FAM1')!;
+      fixture.repo.updateFamily({
+        ...linked,
+        marriageStatuses: (linked.marriageStatuses ?? []).map((status) =>
+          status.id === 'MS1' ? { ...status, status: 'divorced' } : status,
+        ),
+      });
+
+      service.undo();
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]).toMatchObject({
+        status: 'divorced',
+        placeId: 'PL1',
+      });
+      expect(fixture.repo.getFamily('FAM1')?.updatedAt).toBe(1);
+
+      const redone = service.redo();
+      expect(redone.redoBlocked).toBeUndefined();
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]).toMatchObject({
+        status: 'divorced',
+        placeId: 'PL2',
+      });
+      expect(fixture.repo.getFamily('FAM1')?.updatedAt).toBe(linkedAt);
+
+      expect(service.setFamilyMarriageStatusPlace('MS1', undefined)).toBeUndefined();
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]?.status).toBe('divorced');
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]?.placeId).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('leaves the family timestamp alone when a status place link is unchanged', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFamily({
+        id: 'FAM1',
+        partners: ['P1'],
+        children: [],
+        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL1' }],
+      });
+      service.setFamilyMarriageStatusPlace('MS1', 'PL2');
+      fixture.repo.setFamilyUpdatedAt('FAM1', 42);
+
+      expect(service.setFamilyMarriageStatusPlace('MS1', 'PL2')).toBe('PL2');
+      expect(fixture.repo.getFamily('FAM1')?.updatedAt).toBe(42);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('blocks status redo when the destination place was deleted', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFamily({
+        id: 'FAM1',
+        partners: ['P1'],
+        children: [],
+        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL1' }],
+      });
+      service.setFamilyMarriageStatusPlace('MS1', 'PL2');
+      service.undo();
+      fixture.repo.deletePlace('PL2');
+
+      const state = service.redo();
+      expect(state.redoBlocked).toBe(true);
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]?.placeId).toBe('PL1');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('reports a blocked status undo when the previous place was deleted', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PL1', place: 'A' });
+      service.addPlace({ id: 'PL2', place: 'B' });
+      service.addFamily({
+        id: 'FAM1',
+        partners: ['P1'],
+        children: [],
+        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL1' }],
+      });
+      service.setFamilyMarriageStatusPlace('MS1', 'PL2');
+      fixture.repo.deletePlace('PL1');
+
+      const state = service.undo();
+      expect(state.undoBlocked).toBe(true);
+      expect(fixture.repo.getFamily('FAM1')?.marriageStatuses?.[0]?.placeId).toBe('PL2');
     } finally {
       cleanupRepo(fixture);
     }
