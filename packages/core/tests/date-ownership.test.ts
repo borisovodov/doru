@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonRecord } from '../src/model/types';
+import type { PersonRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo, type RepoFixture } from './helpers';
 
 const exact = (year: number) => ({ kind: 'exact' as const, component: { year } });

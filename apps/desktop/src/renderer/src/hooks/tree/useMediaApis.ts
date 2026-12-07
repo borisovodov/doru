@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import type { TargetRef } from '@doru/core';
+import type { TargetRef } from '@doru/domain';
 import type { MediaAdminApi, MediaTargetApi } from '@doru/features';
 import type { RefreshTree } from './types';
 

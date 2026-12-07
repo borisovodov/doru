@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import type { TargetRef } from '@doru/core/model';
+import type { TargetRef } from '@doru/domain';
 
 type TargetOpener = (target: TargetRef) => void;
 

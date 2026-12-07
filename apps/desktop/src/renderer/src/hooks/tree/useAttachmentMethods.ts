@@ -8,7 +8,7 @@ import type {
   TargetRef,
   TaskRecord,
   TaskTargetLink,
-} from '@doru/core';
+} from '@doru/domain';
 import type { MediaTargetApi } from '@doru/features';
 import type { RefreshTree } from './types';
 

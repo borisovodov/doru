@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { AddressRecord } from '../model/types';
+import type { AddressRecord } from '@doru/domain';
 
 /** Addresses: one ADDR payload text plus the optional structured pieces. */
 export class AddressRepo {

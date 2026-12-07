@@ -1,4 +1,4 @@
-import type { PlaceRecord } from '@doru/core';
+import type { PlaceRecord } from '@doru/domain';
 import { PLACE_COORDINATES_VISIBLE } from '@doru/platform';
 
 /** The editable form of a place: full text plus optional structured fields. */

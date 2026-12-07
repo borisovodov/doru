@@ -1,7 +1,7 @@
 import { MapPin } from 'lucide-react';
-import type { PlaceRecord } from '@doru/core';
+import type { PlaceRecord } from '@doru/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
-import { placeName } from '@doru/core/model';
+import { placeName } from '@doru/domain';
 import './sidebar.css';
 
 /**

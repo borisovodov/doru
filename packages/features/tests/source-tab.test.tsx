@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { RepositoryRecord, SourceRecord } from '@doru/core';
+import type { RepositoryRecord, SourceRecord } from '@doru/domain';
 import { SourceTab } from '@doru/features/source';
 import type { MediaTargetApi, SourceEditorApi } from '@doru/features/person';
 import { TargetDirectoryProvider, type TaskTargetData } from '@doru/ui/domain';

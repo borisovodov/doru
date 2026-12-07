@@ -44,8 +44,11 @@ npm run e2e         # Playwright smoke test against the built app
 - `apps/website` — VitePress site (landing + user guide)
 - `packages/platform` — base services: DI, commands, events, config, theming,
   localization (nls)
-- `packages/core` — genealogy domain: GEDCOM, ops, SQLite tree store, project
-  self-healing (no UI dependencies)
+- `packages/domain` — pure genealogy model: records, helpers, attachment target
+  policy and parent-cycle validation
+- `packages/project` — pure project identity, file-layout DTOs and constants
+- `packages/core` — service facade, ops, SQLite tree store, GEDCOM mapping,
+  project self-healing (no UI dependencies)
 - `packages/workbench` — the desktop workbench UI shell (activity bar,
   sidebars, editor area, tabs)
 - `packages/features` — domain UI

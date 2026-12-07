@@ -4,7 +4,7 @@ import { AutoSaveTabProvider, flushAutoSaves } from '@doru/ui';
 import { MediaTab } from '@doru/features/media';
 import type { MediaAdminApi } from '@doru/features/person';
 import type { AttachmentsPanelApi } from '../src/attachments';
-import type { MediaRecord } from '@doru/core';
+import type { MediaRecord } from '@doru/domain';
 import { TargetDirectoryProvider, type MediaWithPath } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';

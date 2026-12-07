@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { MediaRecord } from '@doru/core';
+import type { MediaRecord } from '@doru/domain';
 import { MediaIngestError } from '../src/main/mediaIngest';
 import { addRemoteMediaRecord, fetchRemoteMedia, RemoteMediaError } from '../src/main/mediaUrl';
 

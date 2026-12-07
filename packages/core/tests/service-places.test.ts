@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlaceRecord } from '../src/model/types';
+import type { PlaceRecord } from '@doru/domain';
 import { addPlaceOp, deletePlaceOp, updatePlaceOp } from '../src/ops/place';
 import { OpQueue } from '../src/ops/op';
 import { TreeService } from '../src/service/tree';

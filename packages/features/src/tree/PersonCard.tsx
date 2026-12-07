@@ -1,8 +1,8 @@
 import { memo, type KeyboardEvent } from 'react';
 import type { PlacedCard } from '@doru/tree-layout';
-import type { PersonRecord } from '@doru/core';
+import type { PersonCounts, PersonRecord } from '@doru/domain';
 import { CanvasItem } from '@doru/canvas';
-import { PersonCardView, type PersonCounts } from '@doru/ui/domain';
+import { PersonCardView } from '@doru/ui/domain';
 import { CARD_HEIGHT, CARD_WIDTH } from './sizes';
 
 export interface PersonCardProps {

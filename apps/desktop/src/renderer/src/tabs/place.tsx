@@ -1,4 +1,4 @@
-import { placeName } from '@doru/core/model';
+import { placeName } from '@doru/domain';
 import { nls } from '@doru/workbench';
 import { PlaceTab } from '@doru/features/place';
 import { ENTITY_TAB_PREFIX, entityTabId, type TabDescriptor } from './types';

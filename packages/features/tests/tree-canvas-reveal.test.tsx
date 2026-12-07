@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { FamilyRecord, PersonRecord, RelativeIntent } from '@doru/core';
+import type { FamilyRecord, PersonRecord, RelativeIntent } from '@doru/domain';
 import { TreeCanvas } from '@doru/features/tree';
 import type { TreeCanvasApi } from '../src/tree/TreeCanvas';
 import { nls } from '../src/nls';

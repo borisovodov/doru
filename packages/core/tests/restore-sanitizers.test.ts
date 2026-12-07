@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyAttachments } from '../src/model/types';
+import { emptyAttachments } from '@doru/domain';
 import type { MutationContext } from '../src/ops/op';
 import {
   attachmentsMatch,

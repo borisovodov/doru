@@ -6,8 +6,8 @@ import {
   type TreeLayoutPoint,
   type TreeLayoutResult,
 } from '@doru/tree-layout';
-import type { FamilyTarget, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/core';
-import { familyLabel, PersonCardEditor, PersonCardView, type CardAction, type PersonCounts } from '@doru/ui/domain';
+import type { FamilyTarget, PersonCounts, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/domain';
+import { familyLabel, PersonCardEditor, PersonCardView, type CardAction } from '@doru/ui/domain';
 import { Minus, Plus, Scan } from 'lucide-react';
 import {
   Canvas,

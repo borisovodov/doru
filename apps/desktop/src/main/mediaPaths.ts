@@ -1,6 +1,6 @@
 import { lstat, readlink, realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { MEDIA_DIR_NAME } from '@doru/core';
+import { MEDIA_DIR_NAME } from '@doru/project';
 
 /** True when `child` is a strict descendant of `parent`. */
 function isInside(parent: string, child: string): boolean {

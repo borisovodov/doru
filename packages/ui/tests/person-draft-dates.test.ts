@@ -20,7 +20,7 @@ import {
   toDateDraft,
   variantDraftEmpty,
 } from '../src/domain/person/draft';
-import type { NamePart } from '@doru/core';
+import type { NamePart } from '@doru/domain';
 
 const part = (kind: NamePart['kind'], value: string, id = `${kind}-${value}`): NamePart => ({
   id,

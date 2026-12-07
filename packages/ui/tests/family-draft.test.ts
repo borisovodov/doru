@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord } from '@doru/core';
+import type { FamilyRecord } from '@doru/domain';
 import { emptyDate } from '../src/domain/person/draft';
 import {
   emptyFamilyDraft,

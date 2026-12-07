@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { TaskRecord } from '@doru/core';
+import type { TaskRecord } from '@doru/domain';
 import { TasksSection } from '../src/domain/task/TasksSection';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';

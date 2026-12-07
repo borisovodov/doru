@@ -11,6 +11,7 @@ import type {
   MediaLinkRecord,
   MediaRecord,
   NoteRecord,
+  PersonCounts,
   PersonName,
   PersonRecord,
   PlaceRecord,
@@ -22,7 +23,9 @@ import type {
   TargetRef,
   TaskRecord,
   TaskTargetLink,
-} from '../model/types';
+  TreeStats,
+  UndoRedoState,
+} from '@doru/domain';
 import type { PersonQuery, TreeRepository } from '../db/repository';
 import { partsFromFlat } from '../db/nameRepo';
 import {
@@ -34,8 +37,8 @@ import {
   normalizeTaskStatus,
   stampNewRecord,
   stampRecordEdit,
-} from '../model/types';
-import { isAttachmentTargetAllowed, type AttachmentTargetKind } from '../model/targetPolicy';
+} from '@doru/domain';
+import { isAttachmentTargetAllowed, type AttachmentTargetKind } from '@doru/domain';
 import {
   addAddressOp,
   addAliasOp,
@@ -92,28 +95,6 @@ import {
 } from '../ops';
 import { OpQueue, type NestedAttachments, type Op } from '../ops/op';
 import { sameRecord } from '../ops/restore';
-
-export type { RelativeIntent, RelativeRelation, FamilyTarget } from '../model/types';
-
-export interface TreeStats {
-  persons: number;
-  families: number;
-}
-
-export interface UndoRedoState {
-  canUndo: boolean;
-  canRedo: boolean;
-  /** The last redo was refused because newer data would have been lost. */
-  redoBlocked?: boolean;
-  /** The last undo was dropped because its target no longer exists. */
-  undoBlocked?: boolean;
-}
-
-export interface PersonCounts {
-  notes: number;
-  sources: number;
-  media: number;
-}
 
 /** A family link would make a person their own ancestor. */
 export class ParentCycleError extends Error {

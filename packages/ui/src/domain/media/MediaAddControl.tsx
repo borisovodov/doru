@@ -1,6 +1,6 @@
 import { ChevronDown, FolderOpen, Link2, Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { normalizeMediaUrl } from '@doru/core/model';
+import { normalizeMediaUrl } from '@doru/domain';
 import { Button } from '../../atoms/button/Button';
 import { Field } from '../../atoms/field/Field';
 import { Input } from '../../atoms/form/Input';

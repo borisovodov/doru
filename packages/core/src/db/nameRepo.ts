@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { NamePart, PersonName } from '../model/types';
+import type { NamePart, PersonName } from '@doru/domain';
 import { dateOwnerKey, type DateRepo, type DateReservations } from './dateRepo';
 import type { TransactionScope } from './transaction';
 
@@ -238,7 +238,7 @@ export class NameRepo {
   private hydrate(
     row: NameRow,
     partsByName: Map<string, NamePart[]>,
-    dates: Map<string, import('../model/types').DateValue>,
+    dates: Map<string, import('@doru/domain').DateValue>,
     childrenByParent: Map<string, NameRow[]>,
   ): PersonName {
     const parts = partsByName.get(row.id) ?? [];

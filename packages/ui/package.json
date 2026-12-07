@@ -29,8 +29,9 @@
     "gallery": "vite --config gallery/vite.config.ts"
   },
   "dependencies": {
-    "@doru/core": "*",
+    "@doru/domain": "*",
     "@doru/platform": "*",
+    "@doru/project": "*",
     "lucide-react": "1.57.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"

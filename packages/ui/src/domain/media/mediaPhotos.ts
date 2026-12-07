@@ -1,5 +1,5 @@
-import type { MediaLinkRecord } from '@doru/core';
-import { isImagePath } from '@doru/core/model';
+import type { MediaLinkRecord } from '@doru/domain';
+import { isImagePath } from '@doru/domain';
 
 /** Primary photo URLs grouped by target type, then target id. */
 export type TargetPhotos = ReadonlyMap<string, ReadonlyMap<string, string>>;

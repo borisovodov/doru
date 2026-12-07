@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CitationRecord } from '@doru/core';
+import type { CitationRecord } from '@doru/domain';
 import { citationDraftToRecord, citationToDraft } from '../src/domain/citation/citationDraft';
 
 const citation = (overrides: Partial<CitationRecord> = {}): CitationRecord => ({

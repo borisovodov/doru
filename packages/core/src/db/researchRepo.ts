@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { TaskRecord, TaskTargetLink } from '../model/types';
+import type { TaskRecord, TaskTargetLink } from '@doru/domain';
 import type { TransactionScope } from './transaction';
 
 /** The research layer: tasks. */

@@ -8,7 +8,7 @@ import {
   TASK_LINK_TARGET_TYPES,
   isAttachmentTargetAllowed,
   type AttachmentTargetKind,
-} from '../src/model/targetPolicy';
+} from '../src';
 
 /**
  * The complete target vocabulary, written out in the test so the policy test

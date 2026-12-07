@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { NoteRecord } from '../model/types';
+import type { NoteRecord } from '@doru/domain';
 
 interface NoteRow {
   id: string;

@@ -6,7 +6,7 @@ import type {
   NoteRecord,
   RepositoryRecord,
   SourceRecord,
-} from '../src/model/types';
+} from '@doru/domain';
 import { OpQueue } from '../src/ops/op';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';

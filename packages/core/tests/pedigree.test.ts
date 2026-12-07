@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computePedigree } from '../src/pedigree';
-import type { PersonRecord } from '../src/model/types';
+import type { PersonRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const person = (id: string): PersonRecord => ({ id, names: [], sex: 'U', facts: [] });

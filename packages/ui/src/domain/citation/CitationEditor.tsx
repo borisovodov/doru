@@ -1,6 +1,6 @@
 import { Button } from '../../atoms/button/Button';
 import { useState, type ReactNode } from 'react';
-import type { CitationRecord } from '@doru/core';
+import type { CitationRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import { citationDraftToRecord, citationToDraft, type CitationDraft } from './citationDraft';
 import { CitationFields } from './CitationFields';

@@ -44,8 +44,8 @@ import {
   mergeDateBounds,
   normalizeTaskPriority,
   normalizeTaskStatus,
-} from '../model/types';
-import { detectParentCycles } from '../validate/validator';
+} from '@doru/domain';
+import { detectParentCycles } from '@doru/domain';
 import type {
   CitationQuality,
   CitationRecord,
@@ -60,7 +60,7 @@ import type {
   PersonName,
   Sex,
   TaskRecord,
-} from '../model/types';
+} from '@doru/domain';
 
 /**
  * GEDCOM dataset → tree mapping. The GEDCOM object model is the subject

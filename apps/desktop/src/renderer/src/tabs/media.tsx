@@ -1,4 +1,4 @@
-import { mediaDisplayName } from '@doru/core/model';
+import { mediaDisplayName } from '@doru/domain';
 import { MediaTab } from '@doru/features/media';
 import { ENTITY_TAB_PREFIX, type TabDescriptor } from './types';
 

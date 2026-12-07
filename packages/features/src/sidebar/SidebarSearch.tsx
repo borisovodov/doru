@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpenText, MapPin, Users } from 'lucide-react';
-import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/core';
-import { foldCase, placeName } from '@doru/core/model';
+import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
+import { foldCase, placeName } from '@doru/domain';
 import { Avatar } from '@doru/ui';
 import { Chip, EntityRow, SearchField, SideBarEmpty, SideBarLayout, SideBarList } from '@doru/ui';
 import { nls } from '../nls';

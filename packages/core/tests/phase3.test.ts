@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonRecord } from '../src/model/types';
+import type { PersonRecord } from '@doru/domain';
 import { OpQueue, TreeService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 

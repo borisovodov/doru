@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ContactRecord } from '../model/types';
+import type { ContactRecord } from '@doru/domain';
 
 /**
  * The universal attachment table: contacts, sharing the polymorphic

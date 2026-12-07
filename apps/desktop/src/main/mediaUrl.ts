@@ -1,4 +1,4 @@
-import { mediaTitleFromPath, normalizeMediaUrl, type MediaRecord } from '@doru/core';
+import { mediaTitleFromPath, normalizeMediaUrl, type MediaRecord } from '@doru/domain';
 import { addStoredMedia, type MediaRecordService, type MediaTarget } from './mediaRecord';
 import { downloadRemoteMedia } from './mediaDownload';
 import { ingestMediaBytes, isAllowedRemoteMediaType, MediaIngestError, type IngestedMedia } from './mediaIngest';

@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 import { Check, X } from 'lucide-react';
-import type { PersonRecord } from '@doru/core';
+import type { PersonRecord } from '@doru/domain';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
 import { nls } from '../../nls';

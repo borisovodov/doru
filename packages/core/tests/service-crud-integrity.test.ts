@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  AddressRecord,
-  FamilyRecord,
-  NoteRecord,
-  PersonRecord,
-  PlaceRecord,
-  SourceRecord,
-} from '../src/model/types';
+import type { AddressRecord, FamilyRecord, NoteRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
 import { OpQueue } from '../src/ops/op';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';

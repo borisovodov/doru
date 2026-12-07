@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { RepositoryTab } from '@doru/features/registries';
-import type { AddressRecord, SourceRecord } from '@doru/core';
+import type { AddressRecord, SourceRecord } from '@doru/domain';
 import type { RegistriesEditorApi } from '../src/person';
 import type { TaskTargetData } from '@doru/ui/domain';
 import { TargetDirectoryProvider } from '@doru/ui/domain';

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { isCitationQuality } from '../model/types';
-import type { CitationRecord, SourceRecord } from '../model/types';
+import { isCitationQuality } from '@doru/domain';
+import type { CitationRecord, SourceRecord } from '@doru/domain';
 import type { DateRepo } from './dateRepo';
 import type { TransactionScope } from './transaction';
 

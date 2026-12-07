@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70 } from '@doru/gedcom';
-import { mergeDateBounds, splitDateBounds, type DateValue } from '../src/model/types';
+import { mergeDateBounds, splitDateBounds, type DateValue } from '@doru/domain';
 import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
 import { cleanupRepo, makeRepo } from './helpers';

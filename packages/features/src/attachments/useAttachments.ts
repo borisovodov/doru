@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CitationRecord, ContactRecord, NoteRecord } from '@doru/core';
+import type { CitationRecord, ContactRecord, NoteRecord } from '@doru/domain';
 
 /** The read methods every entity editor needs for its attachment sections. */
 export interface AttachmentApi {

@@ -6,7 +6,7 @@ import {
   mediaFileName,
   mediaTitleFromPath,
   normalizeMediaUrl,
-} from '../src/model/types';
+} from '../src';
 
 describe('media names', () => {
   it('derives a title from a local file name without its extension', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70 } from '@doru/gedcom';
 import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
-import { placeName } from '../src/model/types';
+import { placeName } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 import type { RepoFixture } from './helpers';
 import { buildKitchenSinkTree } from './kitchen-sink';

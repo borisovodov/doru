@@ -1,4 +1,4 @@
-import type { PersonRecord } from '@doru/core';
+import type { PersonRecord } from '@doru/domain';
 import { Avatar } from '../../atoms/display/Avatar';
 import { EntityRow } from '../../patterns/entity-row/EntityRow';
 import { SideBarList } from '../../patterns/side-bar-list/SideBarList';

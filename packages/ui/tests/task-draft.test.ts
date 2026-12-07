@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TaskRecord } from '@doru/core';
+import type { TaskRecord } from '@doru/domain';
 import {
   emptyTaskDraft,
   inputToTimestamp,

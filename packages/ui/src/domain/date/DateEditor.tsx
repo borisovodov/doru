@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DateKind } from '@doru/core';
+import type { DateKind } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { nls } from '../../nls';
 import { Input } from '../../atoms/form/Input';

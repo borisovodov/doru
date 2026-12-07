@@ -1,17 +1,10 @@
 import { dirname } from 'node:path';
+import type { ProjectSummary } from '@doru/project';
 import type { IFileSystem } from '../fs';
 import type { ITreeStore, TreeStoreFactory } from '../db/store';
 
 export interface ProjectLogger {
   info(message: string, ...args: unknown[]): void;
-}
-
-export interface ProjectSummary {
-  /** Absolute path of the project's `.doru` file. */
-  path: string;
-  schemaVersion: number;
-  /** Whether the file did not exist before this open. */
-  created: boolean;
 }
 
 export interface OpenedProject {

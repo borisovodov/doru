@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DateValue, FactRecord } from '../src/model/types';
+import type { DateValue, FactRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const day = (year: number, month: string, dayOfMonth: number): DateValue => ({

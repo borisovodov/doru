@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { DateComponent, DateValue } from '../model/types';
+import type { DateComponent, DateValue } from '@doru/domain';
 
 interface DateRow {
   id: string;

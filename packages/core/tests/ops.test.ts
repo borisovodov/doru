@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonRecord } from '../src/model/types';
+import type { PersonRecord } from '@doru/domain';
 import { addPersonOp } from '../src/ops/addPerson';
 import { OpQueue } from '../src/ops/op';
 import { addRelativeOp, deletePersonOp, updatePersonOp } from '../src/ops/person';

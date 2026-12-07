@@ -2,13 +2,8 @@ import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { rename, stat, unlink } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
-import {
-  isIngestMediaPath,
-  MEDIA_DIR_NAME,
-  MEDIA_INGEST_EXTENSIONS,
-  mediaTitleFromPath,
-  type MediaRecord,
-} from '@doru/core';
+import { isIngestMediaPath, MEDIA_INGEST_EXTENSIONS, mediaTitleFromPath, type MediaRecord } from '@doru/domain';
+import { MEDIA_DIR_NAME } from '@doru/project';
 import { NodeFileSystem } from './filesystem';
 import { log } from './log';
 import { ingestMediaFile, MediaIngestError, type IngestedMedia } from './mediaIngest';

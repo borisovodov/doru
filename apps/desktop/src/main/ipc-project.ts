@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron';
-import type { ProjectBinding } from '@doru/core';
+import type { ProjectBinding } from '@doru/project';
 import { exportGedcom } from './gedcom';
 import { createProject, openAnyProjectDialog, openFileAsProject, saveProject } from './projects';
 import { recents, windowProject } from './state';

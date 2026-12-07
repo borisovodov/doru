@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PlaceRecord } from '@doru/core';
-import { placeName } from '@doru/core/model';
+import type { PlaceRecord } from '@doru/domain';
+import { placeName } from '@doru/domain';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
 import { InlineError } from '../../atoms/feedback/InlineError';

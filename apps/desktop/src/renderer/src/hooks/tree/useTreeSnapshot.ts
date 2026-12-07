@@ -10,7 +10,7 @@ import type {
   RepositoryRecord,
   SourceRecord,
   TaskRecord,
-} from '@doru/core';
+} from '@doru/domain';
 import type { MediaWithPath } from '@doru/ui/domain';
 
 export function useTreeSnapshot(projectPath: string | null | undefined) {

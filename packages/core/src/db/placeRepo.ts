@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { PlaceRecord } from '../model/types';
+import type { PlaceRecord } from '@doru/domain';
 import type { TransactionScope } from './transaction';
 
 interface PlaceRow {

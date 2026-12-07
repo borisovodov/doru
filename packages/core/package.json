@@ -5,14 +5,15 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./layout": "./src/layout/index.ts",
-    "./model": "./src/model/types.ts"
+    "./layout": "./src/layout/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
-    "@doru/gedcom": "*"
+    "@doru/domain": "*",
+    "@doru/gedcom": "*",
+    "@doru/project": "*"
   }
 }

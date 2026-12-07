@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalizeTaskStatus, normalizeTaskStatus } from '../src/model/types';
+import { canonicalizeTaskStatus, normalizeTaskStatus } from '../src';
 
 describe('task status mapping', () => {
   it('maps the statuses found in the GEDCOM corpus', () => {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PlaceRecord } from '@doru/core';
+import type { PlaceRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import type { Demo, DemoMeta } from '../../../gallery/types';
 import { PlaceSection } from './PlaceSection';

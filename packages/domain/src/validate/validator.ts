@@ -1,4 +1,4 @@
-import type { TreeDocument } from '../model/types';
+import type { TreeDocument } from '../types';
 
 export interface ValidationIssue {
   kind: string;

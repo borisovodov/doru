@@ -432,3 +432,11 @@ decisions about what we deliberately do **not** build, see
   agents go through IPC/MCP tools. `core` and `platform` must stay free of
   Electron imports — that is the guarantee that keeps a future mobile client
   (and a plugin host) possible.
+- The pure tree model lives in `@doru/domain`: record shapes, date and media
+  helpers, the polymorphic attachment target policy, parent-cycle validation
+  and the service DTOs (`TreeStats`, `UndoRedoState`, `PersonCounts`). Project
+  identity and file-layout DTOs (`ProjectBinding`, `ProjectSummary`,
+  `RecentProject`, `TREE_FILE_EXTENSION`, `MEDIA_DIR_NAME`) live in the
+  dependency-free `@doru/project`. Both packages are renderer-safe; neither
+  imports Node, Electron, React or another `@doru/*` package. `@doru/core`
+  consumes them but re-exports neither.

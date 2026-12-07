@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, PersonRecord } from '../src/model/types';
+import type { FamilyRecord, PersonRecord } from '@doru/domain';
 import { buildFamilyView } from '../src/layout/familyView';
 
 const person = (id: string, sex: PersonRecord['sex'] = 'U', birthYear?: number): PersonRecord => ({

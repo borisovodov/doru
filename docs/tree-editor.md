@@ -93,8 +93,9 @@ lives in GitHub issues.
     selection.
 - **Dóru specifics**
   - `@doru/core`'s entry pulls `node:sqlite` into the renderer; runtime
-    imports from the renderer must use the pure `@doru/core/layout` subpath
-    and `@doru/tree-layout`.
+    imports from the renderer must use the pure `@doru/domain` (records and
+    rules), `@doru/project` (project DTOs), `@doru/core/layout` and
+    `@doru/tree-layout`.
   - `listPersons` defaults to a limit of 100 — canvases need the full
     `tree:all` endpoint; keep paginated reads for lists.
   - E2E seeds use literal ids (`I1`, `F1`) — tests must not assume pretty ids.

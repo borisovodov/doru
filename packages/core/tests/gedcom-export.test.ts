@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom551, serializeGedcom70 } from '@doru/gedcom';
 import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
-import { placeName, type DateValue, type FactRecord, type PersonRecord, type SourceRecord } from '../src/model/types';
+import { placeName, type DateValue, type FactRecord, type PersonRecord, type SourceRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 describe('buildGedcomDataset', () => {

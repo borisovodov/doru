@@ -2,7 +2,7 @@ import { parse } from '@doru/gedcom';
 import { describe, expect, it } from 'vitest';
 import { buildGedcomDataset } from '../src/export/gedcom';
 import { importGedcomDataset } from '../src/import/gedcom';
-import { placeName } from '../src/model/types';
+import { placeName } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 /** A rich dataset exercising the full core projection. */

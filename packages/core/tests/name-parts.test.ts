@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { partsFromFlat } from '../src/db/nameRepo';
-import { foldCase } from '../src/model/types';
+import { foldCase } from '@doru/domain';
 
 describe('name parts', () => {
   it('keeps the id of the part that supplied an edited flat field', () => {

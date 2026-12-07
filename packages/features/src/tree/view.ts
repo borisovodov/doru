@@ -1,5 +1,5 @@
 import type { PlacedCard, PlacedUnion, TreeLayoutBand, TreeLayoutResult } from '@doru/tree-layout';
-import type { PersonRecord } from '@doru/core';
+import type { PersonRecord } from '@doru/domain';
 import type { PersonCounts } from './types';
 
 export interface TreeCardView {

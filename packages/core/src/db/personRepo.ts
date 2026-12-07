@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { foldCase, type Sex } from '../model/types';
+import { foldCase, type Sex } from '@doru/domain';
 import type { TransactionScope } from './transaction';
 
 export interface PersonQuery {

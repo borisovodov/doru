@@ -6,7 +6,7 @@ import {
   type FactParticipant,
   type FactRecord,
   type PlaceRecord,
-} from '@doru/core/model';
+} from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, rebaseDate, toDateDraft, type DateDraft } from '../person/draft';
 
 /** The event/attribute tags the form suggests; the field stays free text. */

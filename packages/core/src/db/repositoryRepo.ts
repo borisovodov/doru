@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { RepositoryRecord } from '../model/types';
+import type { RepositoryRecord } from '@doru/domain';
 
 /** Repositories (GEDCOM REPO): a name plus an optional address. */
 export class RepositoryRepo {

@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import type { RecentProject } from '@doru/core';
+import type { RecentProject } from '@doru/project';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { nls } from '../../nls';
 import styles from './RecentProjectsList.module.css';

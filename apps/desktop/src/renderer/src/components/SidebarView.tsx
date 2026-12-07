@@ -1,5 +1,5 @@
 import { IconButton, SegmentedControl, SideBarEmpty, SideBarLayout } from '@doru/ui';
-import { isVisibleMedia } from '@doru/core/model';
+import { isVisibleMedia } from '@doru/domain';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import type {
@@ -12,7 +12,7 @@ import type {
   RepositoryRecord,
   SourceRecord,
   TaskRecord,
-} from '@doru/core';
+} from '@doru/domain';
 import { MediaAddControl, PersonList, TasksView, photosFor, type TargetPhotos } from '@doru/ui/domain';
 import {
   RepositoryList,

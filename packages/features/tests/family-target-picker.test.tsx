@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
-import type { FamilyRecord, PersonRecord } from '@doru/core';
+import type { FamilyRecord, PersonRecord } from '@doru/domain';
 import { FamilyTargetPicker } from '../src/tree/FamilyTargetPicker';
 import { renderUi } from '../../../test/ui/harness';
 

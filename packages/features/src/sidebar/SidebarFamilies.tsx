@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Users } from 'lucide-react';
-import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/core';
+import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
 import { nls } from '../nls';
 import { familyLabel, formatDate } from '@doru/ui/domain';
 import { EntityRow, SideBarList } from '@doru/ui';

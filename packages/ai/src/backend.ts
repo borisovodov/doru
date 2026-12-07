@@ -1,4 +1,5 @@
-import { type PersonName, type PersonRecord, TreeService } from '@doru/core';
+import type { PersonName, PersonRecord } from '@doru/domain';
+import { TreeService } from '@doru/core';
 
 export type TreeEditOp =
   | { kind: 'person.add'; person: PersonRecord }

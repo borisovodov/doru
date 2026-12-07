@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { FamilyChildLink, FamilyPartnerLink, FamilyRecord } from '../model/types';
+import type { FamilyChildLink, FamilyPartnerLink, FamilyRecord } from '@doru/domain';
 import type { DateRepo } from './dateRepo';
 import type { TransactionScope } from './transaction';
 

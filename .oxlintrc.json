@@ -373,8 +373,18 @@
           {
             "patterns": [
               {
-                "group": ["@doru/**", "!@doru/core", "!@doru/core/**", "!@doru/gedcom", "!@doru/gedcom/**"],
-                "message": "@doru/core may only import @doru/core and @doru/gedcom."
+                "group": [
+                  "@doru/**",
+                  "!@doru/core",
+                  "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/gedcom",
+                  "!@doru/gedcom/**",
+                  "!@doru/project",
+                  "!@doru/project/**"
+                ],
+                "message": "@doru/core may only import @doru/core, @doru/domain, @doru/project and @doru/gedcom."
               },
               {
                 "group": ["electron", "react", "react-dom"],
@@ -402,8 +412,18 @@
           {
             "patterns": [
               {
-                "group": ["@doru/**", "!@doru/core", "!@doru/core/**", "!@doru/gedcom", "!@doru/gedcom/**"],
-                "message": "@doru/core may only import @doru/core and @doru/gedcom."
+                "group": [
+                  "@doru/**",
+                  "!@doru/core",
+                  "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/gedcom",
+                  "!@doru/gedcom/**",
+                  "!@doru/project",
+                  "!@doru/project/**"
+                ],
+                "message": "@doru/core may only import @doru/core, @doru/domain, @doru/project and @doru/gedcom."
               },
               {
                 "group": ["electron", "react", "react-dom"],
@@ -427,8 +447,16 @@
           {
             "patterns": [
               {
-                "group": ["@doru/**", "!@doru/ai", "!@doru/ai/**", "!@doru/core", "!@doru/core/**"],
-                "message": "@doru/ai may only import @doru/ai and @doru/core."
+                "group": [
+                  "@doru/**",
+                  "!@doru/ai",
+                  "!@doru/ai/**",
+                  "!@doru/core",
+                  "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**"
+                ],
+                "message": "@doru/ai may only import @doru/ai, @doru/core and @doru/domain."
               },
               {
                 "group": ["electron", "react", "react-dom"],
@@ -491,6 +519,48 @@
       "plugins": ["typescript"]
     },
     {
+      "files": ["packages/domain/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**", "electron", "react", "react-dom", "node:*"],
+                "message": "@doru/domain must stay pure: no workspace, Node, Electron or React imports."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["packages/project/src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/**", "electron", "react", "react-dom", "node:*"],
+                "message": "@doru/project must stay pure: no workspace, Node, Electron or React imports."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
       "files": ["packages/ui/src/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
@@ -506,12 +576,14 @@
                   "@doru/**",
                   "!@doru/ui",
                   "!@doru/ui/**",
-                  "!@doru/core",
-                  "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/project",
+                  "!@doru/project/**",
                   "!@doru/platform",
                   "!@doru/platform/**"
                 ],
-                "message": "@doru/ui may only import @doru/ui, @doru/core and @doru/platform."
+                "message": "@doru/ui may only import @doru/ui, @doru/domain, @doru/project and @doru/platform."
               },
               {
                 "group": ["@doru/ai", "@doru/ai/*", "!@doru/ai/reasoning"],
@@ -548,6 +620,10 @@
                   "!@doru/ui/**",
                   "!@doru/core",
                   "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/project",
+                  "!@doru/project/**",
                   "!@doru/platform",
                   "!@doru/platform/**",
                   "!@doru/ai",
@@ -557,7 +633,7 @@
                   "!@doru/tree-layout",
                   "!@doru/tree-layout/**"
                 ],
-                "message": "@doru/features may only import the UI, core, platform, AI, canvas and tree-layout packages."
+                "message": "@doru/features may only import the UI, domain, project, core, platform, AI, canvas and tree-layout packages."
               },
               {
                 "group": ["@doru/ai", "@doru/ai/*", "!@doru/ai/reasoning"],
@@ -678,8 +754,12 @@
                   "@doru/**",
                   "!@doru/core",
                   "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
                   "!@doru/platform",
                   "!@doru/platform/**",
+                  "!@doru/project",
+                  "!@doru/project/**",
                   "!@doru/ai",
                   "!@doru/ai/**",
                   "!@doru/ui",
@@ -689,7 +769,7 @@
                   "!@doru/workbench",
                   "!@doru/workbench/**"
                 ],
-                "message": "The renderer may only import the UI, workbench, platform, core and AI packages."
+                "message": "The renderer may only import the UI, workbench, platform, domain, project, core and AI packages."
               },
               {
                 "group": ["@doru/ai", "@doru/ai/*", "!@doru/ai/reasoning"],
@@ -718,6 +798,10 @@
                   "@doru/**",
                   "!@doru/core",
                   "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/project",
+                  "!@doru/project/**",
                   "!@doru/ai",
                   "!@doru/ai/**",
                   "!@doru/gedcom",
@@ -725,7 +809,7 @@
                   "!@doru/platform",
                   "!@doru/platform/**"
                 ],
-                "message": "The main process may only import the core, AI, GEDCOM and platform packages."
+                "message": "The main process may only import the core, domain, project, AI, GEDCOM and platform packages."
               },
               {
                 "group": ["react", "react-dom"],

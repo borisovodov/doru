@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { SqliteTreeRepository } from '../src/db/repository';
 import { TreeStore } from '../src/db/store';
 import type { IFileSystem } from '../src/fs';
-import type { FamilyRecord, MediaRecord, PersonRecord } from '../src/model/types';
+import type { FamilyRecord, MediaRecord, PersonRecord } from '@doru/domain';
 
 export interface RepoFixture {
   repo: SqliteTreeRepository;

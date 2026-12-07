@@ -1,4 +1,4 @@
-import type { AddressRecord } from '@doru/core';
+import type { AddressRecord } from '@doru/domain';
 import { formatAddress } from '../format/format';
 
 /** An editable address: the ADDR payload text plus the structured fields. */

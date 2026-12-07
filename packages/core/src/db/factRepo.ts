@@ -9,7 +9,7 @@ import {
   type FactFlag,
   type FactParticipant,
   type FactRecord,
-} from '../model/types';
+} from '@doru/domain';
 import { dateOwnerKey, type DateRepo, type DateReservations, type DateSlotReservation } from './dateRepo';
 
 const FACT_FLAG_SET = new Set<string>(FACT_FLAGS);

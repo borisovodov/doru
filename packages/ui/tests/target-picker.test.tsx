@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
-import type { TargetRef } from '@doru/core/model';
+import type { TargetRef } from '@doru/domain';
 import { Field } from '../src/atoms/field/Field';
 import { nls } from '../src/nls';
 import { TargetDirectoryProvider, TargetNavigationProvider, TargetPicker } from '../src/domain/targets';

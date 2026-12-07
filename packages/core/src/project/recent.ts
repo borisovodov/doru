@@ -1,16 +1,6 @@
 import { dirname } from 'node:path';
+import type { RecentProject } from '@doru/project';
 import type { IFileSystem } from '../fs';
-
-export interface RecentProject {
-  path: string;
-  lastOpenedAt: string;
-  /**
-   * Base64 security-scoped bookmark data (macOS). Lets a sandboxed MAS build
-   * reopen the file without making the user pick it again. Absent on other
-   * platforms and for entries recorded before bookmarks were introduced.
-   */
-  bookmark?: string;
-}
 
 export class RecentProjects {
   static readonly MAX_ENTRIES = 10;

@@ -1,7 +1,7 @@
-import type { FamilyRecord, PersonRecord, RelativeIntent } from '@doru/core';
-import type { PersonCounts } from '@doru/ui/domain';
+import type { FamilyRecord, PersonCounts, PersonRecord, RelativeIntent } from '@doru/domain';
 
-export type { CardAction, PersonCounts } from '@doru/ui/domain';
+export type { CardAction } from '@doru/ui/domain';
+export type { PersonCounts } from '@doru/domain';
 
 export type RelativeRelation = 'child' | 'spouse' | 'parent' | 'sibling';
 

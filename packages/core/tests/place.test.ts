@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PlaceRecord } from '../src/model/types';
-import { placeName } from '../src/model/types';
+import type { PlaceRecord } from '@doru/domain';
+import { placeName } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const moscow: PlaceRecord = {

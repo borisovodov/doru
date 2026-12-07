@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonRecord } from '@doru/core';
+import type { PersonRecord } from '@doru/domain';
 import { TreeMcpBackend } from '../src/backend';
 import { cleanupAiFixture, makeAiFixture } from './helpers';
 

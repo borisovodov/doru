@@ -8,8 +8,8 @@ import type {
   PersonName,
   PersonRecord,
   Sex,
-} from '@doru/core';
-import { factOf } from '@doru/core/model';
+} from '@doru/domain';
+import { factOf } from '@doru/domain';
 import { formatDate } from '../format/format';
 
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];

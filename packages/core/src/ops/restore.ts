@@ -9,7 +9,7 @@ import type {
   PersonRecord,
   SourceRecord,
   TaskRecord,
-} from '../model/types';
+} from '@doru/domain';
 import type { MutationContext } from './op';
 
 /**

@@ -14,7 +14,9 @@ const MAIN_WATCH_INCLUDE = ['src/main/**', '../../packages/*/src/**', 'node_modu
 export default defineConfig({
   main: {
     build: {
-      externalizeDeps: { exclude: ['@doru/core', '@doru/platform', '@doru/ai', '@doru/gedcom'] },
+      externalizeDeps: {
+        exclude: ['@doru/core', '@doru/domain', '@doru/project', '@doru/platform', '@doru/ai', '@doru/gedcom'],
+      },
       watch: {
         include: MAIN_WATCH_INCLUDE,
       },

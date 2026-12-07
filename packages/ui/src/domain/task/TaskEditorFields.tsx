@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/core/model';
+import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
 import { nls } from '../../nls';
 import { Field } from '../../atoms/field/Field';
 import { FieldGrid } from '../../atoms/field-grid/FieldGrid';

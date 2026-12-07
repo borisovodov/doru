@@ -1,15 +1,9 @@
 import { dialog } from 'electron';
 import { stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
-import {
-  buildGedcomDataset,
-  importGedcomDataset,
-  isIngestMediaPath,
-  MEDIA_DIR_NAME,
-  SqliteTreeRepository,
-  type GedcomImportResult,
-  type ProjectBinding,
-} from '@doru/core';
+import { isIngestMediaPath } from '@doru/domain';
+import { MEDIA_DIR_NAME, type ProjectBinding } from '@doru/project';
+import { buildGedcomDataset, importGedcomDataset, SqliteTreeRepository, type GedcomImportResult } from '@doru/core';
 import {
   parseTolerant,
   serializeGedcom70Bytes,

@@ -19,8 +19,8 @@ import type {
   TaskRecord,
   TaskTargetLink,
   TreeDocument,
-} from '../model/types';
-import { collectNameIds, collectNamePartIds, emptyAttachments } from '../model/types';
+} from '@doru/domain';
+import { collectNameIds, collectNamePartIds, emptyAttachments } from '@doru/domain';
 import { AddressRepo } from './addressRepo';
 import { AttachmentRepo } from './attachmentRepo';
 import { dateOwnerKey, DateRepo, type DateReservations } from './dateRepo';

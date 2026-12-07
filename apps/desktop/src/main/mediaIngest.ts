@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { isExternalMediaPath } from '@doru/core/model';
+import { isExternalMediaPath } from '@doru/domain';
 
 /** Hard limits for every ingested image, local or remote. */
 const MAX_INPUT_BYTES = 100 * 1024 * 1024;

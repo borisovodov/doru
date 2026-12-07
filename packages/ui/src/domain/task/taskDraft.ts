@@ -1,5 +1,5 @@
-import type { TaskPriority, TaskRecord, TaskStatus } from '@doru/core';
-import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/core/model';
+import type { TaskPriority, TaskRecord, TaskStatus } from '@doru/domain';
+import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
 import { inputToTimestamp, timestampToInput } from '../../lib/datetime';
 
 export { inputToTimestamp, timestampToInput } from '../../lib/datetime';

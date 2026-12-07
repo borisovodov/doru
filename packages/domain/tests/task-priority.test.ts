@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeTaskPriority } from '../src/model/types';
+import { normalizeTaskPriority } from '../src';
 
 describe('task priority mapping', () => {
   it('maps the priorities found in the GEDCOM corpus', () => {

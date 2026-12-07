@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/core';
+import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
 import { useTreeSnapshot } from '../src/renderer/src/hooks/tree/useTreeSnapshot';
 
 const ada: PersonRecord = {

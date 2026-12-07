@@ -4,7 +4,7 @@ import {
   mediaDisplayName,
   type MediaLinkRecord,
   type MediaRecord,
-} from '@doru/core/model';
+} from '@doru/domain';
 import { FileImage } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { nls } from '../../nls';

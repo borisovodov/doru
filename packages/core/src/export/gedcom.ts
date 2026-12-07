@@ -35,7 +35,7 @@ import type {
   PedigreeEnum,
 } from '@doru/gedcom';
 import type { TreeRepository } from '../db/repository';
-import { normalizeTaskPriority, normalizeTaskStatus, placeFieldLabels, placeLines } from '../model/types';
+import { normalizeTaskPriority, normalizeTaskStatus, placeFieldLabels, placeLines } from '@doru/domain';
 import type {
   DateComponent,
   DateValue,
@@ -50,7 +50,7 @@ import type {
   SourceRecord,
   TaskRecord,
   AddressRecord,
-} from '../model/types';
+} from '@doru/domain';
 
 /**
  * Tree → GEDCOM dataset mapping, the mirror of `import/gedcom.ts`. The
@@ -584,7 +584,7 @@ function buildFamilyFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
 // ---------------------------------------------------------------------------
 
 function buildRepository(
-  repository: import('../model/types').RepositoryRecord,
+  repository: import('@doru/domain').RepositoryRecord,
   repo: TreeRepository,
   xrefs: Xrefs,
 ): GedcomRecord {
@@ -869,11 +869,7 @@ function withCitationList(
   return { citations };
 }
 
-function buildCitation(
-  row: import('../model/types').CitationRecord,
-  repo: TreeRepository,
-  xrefs: Xrefs,
-): SourceCitation {
+function buildCitation(row: import('@doru/domain').CitationRecord, repo: TreeRepository, xrefs: Xrefs): SourceCitation {
   return {
     tag: 'SOUR',
     source: xrefs.of(row.sourceId),
@@ -1144,7 +1140,7 @@ function buildAge(age: {
 }
 
 function buildAddress(
-  address: import('../model/types').AddressRecord,
+  address: import('@doru/domain').AddressRecord,
   repo: TreeRepository,
 ): import('@doru/gedcom').AddressStructure {
   return {

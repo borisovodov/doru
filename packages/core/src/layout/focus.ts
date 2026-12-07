@@ -1,4 +1,4 @@
-import type { FamilyRecord, PersonRecord } from '../model/types';
+import type { FamilyRecord, PersonRecord } from '@doru/domain';
 
 /**
  * Picks a sensible default focus person: prefer a "leaf" of the descendant

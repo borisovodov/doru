@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { foldCase, type TargetRef, type TargetType } from '@doru/core/model';
+import { foldCase, type TargetRef, type TargetType } from '@doru/domain';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { nls } from '../../nls';
 import {

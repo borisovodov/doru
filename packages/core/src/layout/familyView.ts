@@ -1,5 +1,5 @@
-import type { FamilyRecord, PersonRecord } from '../model/types';
-import { factYear } from '../model/types';
+import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import { factYear } from '@doru/domain';
 
 /** Fixed depth of the tree view, matching the previous canvas. */
 export const FAMILY_TREE_GENERATIONS = 4;

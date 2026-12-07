@@ -1,5 +1,5 @@
-import type { AttachmentsSnapshot, FactRecord, FamilyRecord } from '../model/types';
-import { emptyAttachments } from '../model/types';
+import type { AttachmentsSnapshot, FactRecord, FamilyRecord } from '@doru/domain';
+import { emptyAttachments } from '@doru/domain';
 import type { MutationContext, NestedAttachments, Op } from './op';
 import { attachmentTargetExists, attachmentsMatch, restoreFact, restoreFamily, sameRecord } from './restore';
 

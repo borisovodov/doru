@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MediaSection, type MediaWithPath } from '@doru/ui/domain';
-import type { MediaLinkRecord } from '@doru/core';
+import type { MediaLinkRecord } from '@doru/domain';
 import { AttachmentsPanel, type AttachmentsPanelApi } from '../src/attachments';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';

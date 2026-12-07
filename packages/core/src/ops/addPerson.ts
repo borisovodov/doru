@@ -1,4 +1,4 @@
-import type { PersonRecord } from '../model/types';
+import type { PersonRecord } from '@doru/domain';
 import type { Op } from './op';
 
 export function addPersonOp(person: PersonRecord): Op {

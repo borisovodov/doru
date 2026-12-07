@@ -12,7 +12,7 @@ import type {
   FamilyRecord,
   PersonRecord,
   PlaceRecord,
-} from '@doru/core';
+} from '@doru/domain';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
 import { PlaceSection, type PlaceSectionApi } from '../place/PlaceSection';

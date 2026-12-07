@@ -17,6 +17,7 @@
     "@ai-sdk/provider": "4.0.31",
     "@anthropic-ai/sdk": "1.0.0",
     "@doru/core": "*",
+    "@doru/domain": "*",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@opencode-ai/models": "0.0.111",
     "ai": "7.0.148",

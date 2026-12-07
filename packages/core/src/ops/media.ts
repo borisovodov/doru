@@ -1,5 +1,5 @@
-import type { AttachmentsSnapshot, MediaRecord } from '../model/types';
-import { emptyAttachments } from '../model/types';
+import type { AttachmentsSnapshot, MediaRecord } from '@doru/domain';
+import { emptyAttachments } from '@doru/domain';
 import type { Op } from './op';
 import { attachmentsMatch, restoreMedia, sameRecord } from './restore';
 

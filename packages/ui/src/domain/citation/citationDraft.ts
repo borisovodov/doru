@@ -1,4 +1,4 @@
-import type { CitationQuality, CitationRecord } from '@doru/core';
+import type { CitationQuality, CitationRecord } from '@doru/domain';
 
 /**
  * The editable form of a citation (a source cited at some target). The

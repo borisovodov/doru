@@ -7,7 +7,7 @@ import { ChatPanel, ChatSetupPlaceholder, EmptyEditorPage, WelcomePage } from '@
 import { Workbench, nls, type ActivityViewId } from '@doru/workbench';
 import { setSystemLocale } from '@doru/platform';
 import { suggestFocusPerson } from '@doru/core/layout';
-import type { ProjectBinding } from '@doru/core';
+import type { ProjectBinding } from '@doru/project';
 import { SidebarView } from './components/SidebarView';
 import { useChat } from './hooks/useChat';
 import { useAiSettings } from './hooks/useAiSettings';

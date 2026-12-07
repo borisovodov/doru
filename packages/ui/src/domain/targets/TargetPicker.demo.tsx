@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from 'react';
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { TargetRef } from '@doru/core';
-import { CITATION_TARGET_TYPES } from '@doru/core/model';
+import type { TargetRef } from '@doru/domain';
+import { CITATION_TARGET_TYPES } from '@doru/domain';
 import { TASK_TARGET_TYPES, type TargetData } from '../task/taskTargets';
 import { TargetPicker } from './TargetPicker';
 

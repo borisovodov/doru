@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyDocument } from '../src/model/types';
-import { detectParentCycles } from '../src/validate/validator';
+import { detectParentCycles, emptyDocument } from '../src';
 
 const person = (id: string) => ({ id, names: [], sex: 'U' as const, facts: [] });
 

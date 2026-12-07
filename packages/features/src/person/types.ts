@@ -17,7 +17,7 @@ import type {
   TargetRef,
   TaskRecord,
   TaskTargetLink,
-} from '@doru/core';
+} from '@doru/domain';
 
 export type { MediaWithPath } from '@doru/ui/domain';
 

@@ -5,7 +5,7 @@ A Dóru project is a single `.doru` file: a SQLite database branded with
 This document is the field-level reference for the schema. The source of
 truth is [`packages/core/src/db/schema.ts`](../packages/core/src/db/schema.ts);
 the domain shapes that the repositories map onto the rows live in
-[`packages/core/src/model/types.ts`](../packages/core/src/model/types.ts).
+[`packages/domain/src/types.ts`](../packages/domain/src/types.ts).
 
 The schema is deliberately Dóru's own domain model, not a mirror of the GEDCOM
 wire format. GEDCOM HEAD/SUBN metadata and raw vendor records are not stored;
@@ -64,7 +64,7 @@ in its README; that guarantee does not extend to the tree database.
   ordered enum stored as `INTEGER`: it is a closed 0–3 scale, and non-standard
   values are dropped on import.
 - `target_type` values come from the per-family sets in
-  `packages/core/src/model/targetPolicy.ts`. Date slots are plain `*_date_id`
+  `packages/domain/src/targetPolicy.ts`. Date slots are plain `*_date_id`
   columns on the owner table; the role is the column name.
 
 ## Record timestamps
@@ -813,7 +813,7 @@ mapped with 1 as the highest.
 
 The following tables use `(target_type, target_id)` without a foreign key. Each
 link family has its own explicit set in
-`packages/core/src/model/targetPolicy.ts`; the service guards, attachment
+`packages/domain/src/targetPolicy.ts`; the service guards, attachment
 panel sections, `canAdd` flags, and target pickers all read those sets. There
 is no global runtime target list.
 
@@ -969,7 +969,7 @@ When adding a table or column, keep the following checklist:
    shared references.
 5. If the new row can receive notes, sources, media, contacts, or tasks,
    add its type to the relevant sets in
-   `packages/core/src/model/targetPolicy.ts`, render the matching panel
+   `packages/domain/src/targetPolicy.ts`, render the matching panel
    section, and wire the op cleanup.
 6. If the new row can own dates, add its `*_date_id` columns (with
    `ON DELETE RESTRICT`), indexes, and repository delete cleanup.

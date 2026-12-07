@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DateValue, FamilyRecord, PersonRecord } from '../src/model/types';
+import type { DateValue, FamilyRecord, PersonRecord } from '@doru/domain';
 import { cleanupRepo, flatFamily, flatPerson, makeRepo } from './helpers';
 
 const birth: DateValue = { kind: 'exact', component: { year: 1923, month: 'MAR' } };

@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { MediaLinkRecord, MediaRecord } from '../model/types';
+import type { MediaLinkRecord, MediaRecord } from '@doru/domain';
 import type { DateRepo } from './dateRepo';
 import type { TransactionScope } from './transaction';
 

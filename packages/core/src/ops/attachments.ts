@@ -7,8 +7,8 @@ import type {
   NoteRecord,
   RepositoryRecord,
   SourceRecord,
-} from '../model/types';
-import { emptyAttachments } from '../model/types';
+} from '@doru/domain';
+import { emptyAttachments } from '@doru/domain';
 import { attachmentTargetExists, attachmentsMatch, restoreCitation, restoreSource, sameRecord } from './restore';
 import type { MutationContext, NestedAttachments, Op } from './op';
 

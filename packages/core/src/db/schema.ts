@@ -30,7 +30,7 @@
  *   their dates through explicit `*_date_id` foreign keys with
  *   `ON DELETE RESTRICT`; the repositories delete the date rows together with
  *   their owner (there are no delete triggers). Ordering is derived in
- *   TypeScript from the date components. See `model/types.ts`.
+ *   TypeScript from the date components. See `@doru/domain`.
  * - Top-level record roots carry Dóru-local `created_at`/`updated_at`
  *   epoch-millisecond instants. They are operational provenance, not
  *   genealogical dates and not a change log: child and link rows have no

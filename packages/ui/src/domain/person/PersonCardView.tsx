@@ -1,14 +1,12 @@
 import type { KeyboardEventHandler, ReactNode } from 'react';
 import { BookOpenText, Image as ImageIcon, StickyNote } from 'lucide-react';
-import type { PersonRecord } from '@doru/core';
-import { factOf } from '@doru/core/model';
+import { factOf, type PersonCounts, type PersonRecord } from '@doru/domain';
 import { cx } from '../../lib/cx';
 import { Avatar } from '../../atoms/display/Avatar';
 import { Badge } from '../../atoms/display/Badge';
 import { Tooltip } from '../../atoms/tooltip/Tooltip';
 import { nls } from '../../nls';
 import { displayName, initials, years } from '../format/format';
-import type { PersonCounts } from './types';
 import styles from './PersonCardView.module.css';
 
 export interface PersonCardViewProps {

@@ -1,4 +1,4 @@
-import type { FamilyRecord, PersonRecord } from '@doru/core';
+import type { FamilyRecord, PersonRecord } from '@doru/domain';
 import { Button, EmptyText } from '@doru/ui';
 import { displayName, familyLabel } from '@doru/ui/domain';
 import { nls } from '../nls';

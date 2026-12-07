@@ -8,7 +8,7 @@ import {
   type SourceRecord,
   type TargetRef,
   MEDIA_LINK_TARGET_TYPES,
-} from '@doru/core/model';
+} from '@doru/domain';
 import {
   Button,
   DangerZone,

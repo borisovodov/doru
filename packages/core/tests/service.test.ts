@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OpQueue } from '../src/ops/op';
 import { FamilyPartnerLimitError, TreeService } from '../src/service/tree';
-import type { PersonRecord } from '../src/model/types';
+import type { PersonRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const person = (id: string, sex: PersonRecord['sex'] = 'U'): PersonRecord => ({
