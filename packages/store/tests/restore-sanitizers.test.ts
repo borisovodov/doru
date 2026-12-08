@@ -75,14 +75,24 @@ describe('undo restore sanitizers', () => {
       restorePerson(ctx, {
         id: 'P1',
         sex: 'U',
-        names: [{ id: 'N1', given: 'Ada', variants: [{ id: 'N2', given: 'Ada', language: 'ru' }] }],
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 }],
+          },
+          {
+            id: 'N2',
+            type: 'birth',
+            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Augusta', position: 0 }],
+          },
+        ],
         facts: [
           { id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'missing' },
           { id: 'F2', personId: 'missing', tag: 'DEAT' },
         ],
       });
       const stored = repo.getPerson('P1')!;
-      expect(stored.names[0]?.variants?.[0]?.id).toBe('N2');
+      expect(stored.names.map((name) => name.id)).toEqual(['N1', 'N2']);
       expect(stored.facts.map((fact) => fact.id)).toEqual(['F1']);
     } finally {
       cleanupRepo(fixture);
@@ -239,7 +249,12 @@ describe('undo restore sanitizers', () => {
       const ctx = context(fixture);
       repo.insertPerson({
         id: 'P1',
-        names: [{ id: 'N1', given: 'Ada', parts: [{ id: 'NP1', kind: 'given', value: 'Ada', position: 0 }] }],
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'NP1', kind: 'GIVN' as const, value: 'Ada', position: 0 }],
+          },
+        ],
         sex: 'U',
         facts: [],
       });
@@ -260,7 +275,7 @@ describe('undo restore sanitizers', () => {
         ['family_marriage_status', 'MS1'],
         ['address', 'A1'],
         ['name', 'N1'],
-        ['name_part', 'NP1'],
+        ['name_piece', 'NP1'],
       ] as const) {
         expect(attachmentTargetExists(ctx, type, id)).toBe(true);
       }

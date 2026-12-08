@@ -242,101 +242,92 @@ export function splitDateBounds(date?: DateValue): { start?: DateValue; end?: Da
 // ---------------------------------------------------------------------------
 
 /**
- * One piece of a person's name: a given name, a surname, a prefix, … The
- * pieces are stored as rows; any number of each kind is allowed. `full` is a
- * special kind holding the display form verbatim when it cannot be derived
- * from the pieces.
+ * The GEDCOM personal-name piece tags. A name is stored as ordered pieces of
+ * these kinds; any number of each kind is allowed. There is no `full` kind:
+ * the display payload is derived from the pieces.
  */
-export type NamePartKind = 'full' | 'prefix' | 'given' | 'nickname' | 'surnamePrefix' | 'surname' | 'suffix';
+export const NAME_PIECE_KINDS = ['NPFX', 'GIVN', 'SPFX', 'SURN', 'NSFX', 'NICK'] as const;
 
-export interface NamePart {
+export type NamePieceKind = (typeof NAME_PIECE_KINDS)[number];
+
+/** One stored piece of a person's name (a `name_piece` row). */
+export interface NamePiece {
   id: string;
-  kind: NamePartKind;
+  /** The GEDCOM piece tag: NPFX, GIVN, SPFX, SURN, NSFX or NICK. */
+  kind: NamePieceKind;
   value: string;
   position: number;
 }
 
+/** Every addressable name id of a person: the top-level `person_name` rows. */
+export function collectNameIds(names: PersonName[]): string[] {
+  return names.map((name) => name.id);
+}
+
+/** Every name piece id of a person's names. */
+export function collectNamePieceIds(names: PersonName[]): string[] {
+  return names.flatMap((name) => name.pieces.map((piece) => piece.id));
+}
+
+/** The values of every piece of one kind, in stored order. */
+export function namePieceValues(name: Pick<PersonName, 'pieces'>, kind: NamePieceKind): string[] {
+  return name.pieces.filter((piece) => piece.kind === kind).map((piece) => piece.value);
+}
+
+/** The first value of one piece kind, if present. */
+export function namePieceValue(name: Pick<PersonName, 'pieces'>, kind: NamePieceKind): string | undefined {
+  return name.pieces.find((piece) => piece.kind === kind)?.value;
+}
+
+/**
+ * The display payload rebuilt from the pieces: NPFX + every GIVN + SPFX +
+ * SURN + NSFX. NICK and the separate `title` field are not part of the
+ * spoken name and stay out of the payload.
+ */
+export function namePayload(name: Pick<PersonName, 'pieces'>): string {
+  return [
+    ...namePieceValues(name, 'NPFX'),
+    ...namePieceValues(name, 'GIVN'),
+    ...namePieceValues(name, 'SPFX'),
+    ...namePieceValues(name, 'SURN'),
+    ...namePieceValues(name, 'NSFX'),
+  ]
+    .map((value) => value.trim())
+    .filter((value) => value !== '')
+    .join(' ');
+}
+
 /**
  * One name of a person. A person can carry several names (birth name,
- * married name, alias, …) and each name can carry variants (translations,
- * phonetic and romanized forms) as nested `variants`. `id` keeps the name
- * addressable across edits (citations and notes may target it).
+ * married name, alias, …); every name is a top-level row with ordered
+ * GEDCOM pieces and no nested variants. `id` keeps the name addressable
+ * across edits (citations and notes may target it).
  *
- * The flat fields (`full`, `given`, `surname`, …) are projections of the
- * first part of each kind — kept for the renderer and the agents; the parts
- * themselves live in `parts`. When `parts` is absent on write, the flat
- * fields are turned into parts by the repository.
+ * `type` is the GEDCOM `NAME.TYPE` vocabulary used by the tree ('birth',
+ * 'maiden', 'married', 'aka', 'nick', 'variation', …), not a variant kind.
+ * `typePhrase` keeps the `PHRASE` of an OTHER/unknown type. The pieces are
+ * the only stored name content; the display payload is rebuilt from them.
+ * Vendor fields (call name, patronymic, title, …) stay verbatim.
  */
-/**
- * Every addressable name id of a person: the top-level names and all nested
- * variants. Attachments target the individual `person_name` rows, so the
- * whole tree has to be walked before names are replaced or deleted.
- */
-export function collectNameIds(names: PersonName[]): string[] {
-  const ids: string[] = [];
-  const visit = (name: PersonName): void => {
-    ids.push(name.id);
-    for (const variant of name.variants ?? []) {
-      visit(variant);
-    }
-  };
-  for (const name of names) {
-    visit(name);
-  }
-  return ids;
-}
-
-/** Every name part id, including parts of nested variants. */
-export function collectNamePartIds(names: PersonName[]): string[] {
-  const ids: string[] = [];
-  const visit = (name: PersonName): void => {
-    for (const part of name.parts ?? []) {
-      ids.push(part.id);
-    }
-    for (const variant of name.variants ?? []) {
-      visit(variant);
-    }
-  };
-  for (const name of names) {
-    visit(name);
-  }
-  return ids;
-}
-
 export interface PersonName {
   id: string;
-  /** Translation/phonetic/romanized variant of another name; undefined for a top-level name. */
-  kind?: 'translation' | 'phonetic' | 'romanized' | undefined;
-  language?: string | undefined;
-  /** The name's kind: 'birth', 'maiden', 'married', 'aka', … */
+  /** The mapped GEDCOM NAME.TYPE: 'birth', 'maiden', 'married', 'aka', … */
   type?: string | undefined;
-  /** The transliteration method of a phonetic/romanized variant (FONE/ROMN TYPE). */
-  variantType?: string | undefined;
+  /** The PHRASE of an OTHER or unknown `NAME.TYPE`. */
+  typePhrase?: string | undefined;
   /** The preferred name of the person. */
   primary?: boolean | undefined;
   date?: DateValue | undefined;
-  /** The verbatim display form, when a 'full' part is stored; consumers join the pieces otherwise. */
-  full?: string | undefined;
-  given?: string | undefined;
-  surname?: string | undefined;
-  /** Non-indexing pre-part of the surname ('van', 'de', 'von', …). */
-  surnamePrefix?: string | undefined;
-  nickname?: string | undefined;
-  prefix?: string | undefined;
-  suffix?: string | undefined;
   /** Vendor name fields kept verbatim (GEDCOM-L/FamilySearch/MyHeritage). */
   callName?: string | undefined;
-  middleName?: string | undefined;
   patronymic?: string | undefined;
-  marriedName?: string | undefined;
-  aka?: string | undefined;
-  hebrewName?: string | undefined;
+  /** A `TITL` under NAME; not a name piece. */
   title?: string | undefined;
   shortName?: string | undefined;
   nameAsRecorded?: string | undefined;
   givenNameUsed?: string | undefined;
-  parts?: NamePart[] | undefined;
-  variants?: PersonName[] | undefined;
+  /** The ordered GEDCOM name pieces. */
+  pieces: NamePiece[];
 }
 
 /**

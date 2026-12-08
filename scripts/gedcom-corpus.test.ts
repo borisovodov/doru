@@ -37,8 +37,12 @@ import {
 } from '@doru/gedcom';
 import type { GedcomDataset, GedcomError } from '@doru/gedcom';
 
-const CORPUS_DIR =
-  process.env['DORU_CORPUS'] ?? '/Users/boris/Library/Mobile Documents/com~apple~CloudDocs/Doru/corpus';
+const CORPUS_DIR = process.env['DORU_CORPUS']?.trim() ?? '';
+if (CORPUS_DIR === '') {
+  console.error(
+    '[corpus] DORU_CORPUS is not set. Point it at a local GEDCOM corpus directory; the corpus runner is manual and outside CI.',
+  );
+}
 const OUT_DIR = process.env['DORU_OUT'] ?? join(process.cwd(), 'corpus-run');
 
 /** Corpus housekeeping files that are not GEDCOM inputs. */
@@ -549,7 +553,12 @@ function writeReports(
 // The run
 // ---------------------------------------------------------------------------
 
-test('the GEDCOM corpus run', () => {
+const corpusTitle =
+  CORPUS_DIR === ''
+    ? 'the GEDCOM corpus run — skipped: set DORU_CORPUS to a local corpus directory'
+    : 'the GEDCOM corpus run';
+const corpusTest = CORPUS_DIR === '' ? test.skip : test;
+corpusTest(corpusTitle, () => {
   mkdirSync(OUT_DIR, { recursive: true });
   const entries = readdirSync(CORPUS_DIR, { recursive: true, withFileTypes: true });
   const files: string[] = [];

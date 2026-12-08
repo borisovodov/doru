@@ -2,33 +2,27 @@ import { describe, expect, it } from 'vitest';
 import type { FamilyRecord, PersonRecord } from '@doru/domain';
 import { disambiguateLabels, familyLabel } from '../src/domain/format/format';
 
-const ada: PersonRecord = {
-  id: 'person-ada',
-  sex: 'F',
-  names: [{ id: 'name-ada', given: 'Ada', surname: 'Lovelace' }],
-  facts: [],
-};
+function person(id: string, given: string, surname: string): PersonRecord {
+  return {
+    id,
+    sex: 'F',
+    names: [
+      {
+        id: `name-${id}`,
+        pieces: [
+          { id: `name-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
+          { id: `name-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
+        ],
+      },
+    ],
+    facts: [],
+  };
+}
 
-const grace: PersonRecord = {
-  id: 'person-grace',
-  sex: 'F',
-  names: [{ id: 'name-grace', given: 'Grace', surname: 'Hopper' }],
-  facts: [],
-};
-
-const adaJunior: PersonRecord = {
-  id: 'person-ada-junior',
-  sex: 'F',
-  names: [{ id: 'name-ada-junior', given: 'Ada', surname: 'Lovelace Jr.' }],
-  facts: [],
-};
-
-const graceJunior: PersonRecord = {
-  id: 'person-grace-junior',
-  sex: 'F',
-  names: [{ id: 'name-grace-junior', given: 'Grace', surname: 'Hopper Jr.' }],
-  facts: [],
-};
+const ada = person('ada', 'Ada', 'Lovelace');
+const grace = person('grace', 'Grace', 'Hopper');
+const adaJunior = person('ada-junior', 'Ada', 'Lovelace Jr.');
+const graceJunior = person('grace-junior', 'Grace', 'Hopper Jr.');
 
 const personById = new Map([ada, grace, adaJunior, graceJunior].map((person) => [person.id, person]));
 

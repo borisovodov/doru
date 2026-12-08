@@ -10,14 +10,30 @@ import { renderUi, stubApi } from '../../../test/ui/harness';
 const ada: PersonRecord = {
   id: 'person-ada',
   sex: 'F',
-  names: [{ id: 'name-ada', given: 'Ada', surname: 'Lovelace' }],
+  names: [
+    {
+      id: 'name-ada',
+      pieces: [
+        { id: 'name-ada-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 },
+        { id: 'name-ada-SURN1', kind: 'SURN' as const, value: 'Lovelace', position: 1 },
+      ],
+    },
+  ],
   facts: [],
 };
 
 const grace: PersonRecord = {
   id: 'person-grace',
   sex: 'F',
-  names: [{ id: 'name-grace', given: 'Grace', surname: 'Hopper' }],
+  names: [
+    {
+      id: 'name-grace',
+      pieces: [
+        { id: 'name-grace-GIVN0', kind: 'GIVN' as const, value: 'Grace', position: 0 },
+        { id: 'name-grace-SURN1', kind: 'SURN' as const, value: 'Hopper', position: 1 },
+      ],
+    },
+  ],
   facts: [],
 };
 

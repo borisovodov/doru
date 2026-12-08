@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DateDraft, NameDraft, PersonDraft } from '../src/domain/person/draft';
 import {
-  addNamePart,
+  addNamePiece,
   rebaseDate,
   dateDraftBlank,
   dateDraftsEqual,
@@ -9,20 +9,18 @@ import {
   draftSpan,
   emptyDate,
   emptyNameDraft,
-  emptyVariantDraft,
   fromDateDraft,
   nameDraftDisplay,
   nameDraftEmpty,
   newPersonDraft,
-  partOf,
-  removeNamePart,
-  setPartValue,
+  pieceOf,
+  removeNamePiece,
+  setPieceValue,
   toDateDraft,
-  variantDraftEmpty,
 } from '../src/domain/person/draft';
-import type { NamePart } from '@doru/domain';
+import type { NamePiece } from '@doru/domain';
 
-const part = (kind: NamePart['kind'], value: string, id = `${kind}-${value}`): NamePart => ({
+const piece = (kind: NamePiece['kind'], value: string, id = `${kind}-${value}`): NamePiece => ({
   id,
   kind,
   value,
@@ -31,7 +29,7 @@ const part = (kind: NamePart['kind'], value: string, id = `${kind}-${value}`): N
 
 const nameDraft = (overrides: Partial<NameDraft> = {}): NameDraft => ({
   ...emptyNameDraft(),
-  parts: [part('given', 'Ivan'), part('surname', 'Petrov')],
+  pieces: [piece('GIVN', 'Ivan'), piece('SURN', 'Petrov')],
   ...overrides,
 });
 
@@ -76,41 +74,41 @@ describe('dateDraftBlank', () => {
   });
 });
 
-describe('partOf / setPartValue', () => {
+describe('pieceOf / setPieceValue', () => {
   it('reads the first part of a kind', () => {
-    expect(partOf(nameDraft(), 'given')).toBe('Ivan');
-    expect(partOf(nameDraft(), 'suffix')).toBe('');
+    expect(pieceOf(nameDraft(), 'GIVN')).toBe('Ivan');
+    expect(pieceOf(nameDraft(), 'NSFX')).toBe('');
   });
 
   it('updates only the first part of the kind and keeps the rest', () => {
     const withTwoGiven = nameDraft({
-      parts: [part('given', 'Anna', 'G1'), part('given', 'Maria', 'G2'), part('surname', 'Schmidt')],
+      pieces: [piece('GIVN', 'Anna', 'G1'), piece('GIVN', 'Maria', 'G2'), piece('SURN', 'Schmidt')],
     });
-    const updated = setPartValue(withTwoGiven, 'given', 'Anna Maria');
-    expect(updated.parts).toEqual([
-      { id: 'G1', kind: 'given', value: 'Anna Maria', position: 0 },
-      part('given', 'Maria', 'G2'),
-      part('surname', 'Schmidt'),
+    const updated = setPieceValue(withTwoGiven, 'GIVN', 'Anna Maria');
+    expect(updated.pieces).toEqual([
+      { id: 'G1', kind: 'GIVN', value: 'Anna Maria', position: 0 },
+      piece('GIVN', 'Maria', 'G2'),
+      piece('SURN', 'Schmidt'),
     ]);
   });
 
-  it('adds a part of the same kind and removes it by id', () => {
-    const withExtra = addNamePart(nameDraft(), 'given', 'Maria');
-    expect(withExtra.parts.filter((entry) => entry.kind === 'given')).toHaveLength(2);
-    const extra = withExtra.parts.find((entry) => entry.value === 'Maria')!;
-    const removed = removeNamePart(withExtra, extra.id);
-    expect(removed.parts).toEqual(nameDraft().parts);
+  it('adds a piece of the same kind and removes it by id', () => {
+    const withExtra = addNamePiece(nameDraft(), 'GIVN', 'Maria');
+    expect(withExtra.pieces.filter((entry) => entry.kind === 'GIVN')).toHaveLength(2);
+    const extra = withExtra.pieces.find((entry) => entry.value === 'Maria')!;
+    const removed = removeNamePiece(withExtra, extra.id);
+    expect(removed.pieces).toEqual(nameDraft().pieces);
   });
 
   it('drops the kind when the value is emptied', () => {
-    const updated = setPartValue(nameDraft(), 'given', '  ');
-    expect(updated.parts).toEqual([part('surname', 'Petrov')]);
+    const updated = setPieceValue(nameDraft(), 'GIVN', '  ');
+    expect(updated.pieces).toEqual([piece('SURN', 'Petrov')]);
   });
 
-  it('assigns a fresh id when the kind had no part', () => {
-    const updated = setPartValue(nameDraft(), 'suffix', 'Jr.');
-    expect(updated.parts[2]).toMatchObject({ kind: 'suffix', value: 'Jr.' });
-    expect(updated.parts[2]?.id).toMatch(/^[0-9a-f-]{36}$/);
+  it('assigns a fresh id when the kind had no piece', () => {
+    const updated = setPieceValue(nameDraft(), 'NSFX', 'Jr.');
+    expect(updated.pieces[2]).toMatchObject({ kind: 'NSFX', value: 'Jr.' });
+    expect(updated.pieces[2]?.id).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
 
@@ -119,16 +117,10 @@ describe('nameDraftDisplay', () => {
     expect(nameDraftDisplay(undefined)).toBe('');
   });
 
-  it('prefers the verbatim display form, stripping GEDCOM slashes', () => {
-    expect(nameDraftDisplay(nameDraft({ parts: [part('full', '/Ivan Petrov/'), part('given', 'Ivan')] }))).toBe(
-      'Ivan Petrov',
-    );
-  });
-
-  it('falls back to given + surname', () => {
+  it('joins the pieces without GEDCOM slashes', () => {
     expect(nameDraftDisplay(nameDraft())).toBe('Ivan Petrov');
-    expect(nameDraftDisplay(nameDraft({ parts: [part('given', 'Ivan')] }))).toBe('Ivan');
-    expect(nameDraftDisplay(nameDraft({ parts: [] }))).toBe('');
+    expect(nameDraftDisplay(nameDraft({ pieces: [piece('GIVN', 'Ivan')] }))).toBe('Ivan');
+    expect(nameDraftDisplay(nameDraft({ pieces: [] }))).toBe('');
   });
 });
 
@@ -141,18 +133,24 @@ describe('draftInitials', () => {
     expect(draftInitials(draft())).toBe('IP');
   });
 
-  it('derives initials from the first two words of the verbatim form', () => {
-    expect(draftInitials(draft({ names: [nameDraft({ parts: [part('full', 'Anna Maria Ivanova')] })] }))).toBe('AM');
-  });
-
-  it('works with a single part', () => {
-    expect(draftInitials(draft({ names: [nameDraft({ parts: [part('given', 'Ivan')] })] }))).toBe('I');
-    expect(draftInitials(draft({ names: [nameDraft({ parts: [part('surname', 'Petrov')] })] }))).toBe('P');
-  });
-
-  it('ignores whitespace-only parts', () => {
+  it('derives initials from the first two payload words', () => {
     expect(
-      draftInitials(draft({ names: [nameDraft({ parts: [part('given', '   '), part('surname', 'Petrov')] })] })),
+      draftInitials(
+        draft({
+          names: [nameDraft({ pieces: [piece('GIVN', 'Anna'), piece('GIVN', 'Maria'), piece('SURN', 'Ivanova')] })],
+        }),
+      ),
+    ).toBe('AM');
+  });
+
+  it('works with a single piece', () => {
+    expect(draftInitials(draft({ names: [nameDraft({ pieces: [piece('GIVN', 'Ivan')] })] }))).toBe('I');
+    expect(draftInitials(draft({ names: [nameDraft({ pieces: [piece('SURN', 'Petrov')] })] }))).toBe('P');
+  });
+
+  it('ignores whitespace-only pieces', () => {
+    expect(
+      draftInitials(draft({ names: [nameDraft({ pieces: [piece('GIVN', '   '), piece('SURN', 'Petrov')] })] })),
     ).toBe('P');
   });
 
@@ -161,8 +159,8 @@ describe('draftInitials', () => {
       draftInitials(
         draft({
           names: [
-            nameDraft({ id: 'N1', parts: [part('given', 'Maria'), part('surname', 'Sidorova')] }),
-            nameDraft({ id: 'N2', primary: true, parts: [part('given', 'Maria'), part('surname', 'Ivanova')] }),
+            nameDraft({ id: 'N1', pieces: [piece('GIVN', 'Maria'), piece('SURN', 'Sidorova')] }),
+            nameDraft({ id: 'N2', primary: true, pieces: [piece('GIVN', 'Maria'), piece('SURN', 'Ivanova')] }),
           ],
         }),
       ),
@@ -218,7 +216,6 @@ describe('date refinements', () => {
     expect(dateDraftsEqual(emptyDate(), dateDraft({ kind: 'about' }))).toBe(true);
     expect(dateDraftsEqual(dateDraft({ kind: 'about' }), dateDraft({ kind: 'before' }))).toBe(true);
     expect(nameDraftEmpty({ ...emptyNameDraft(), date: dateDraft({ kind: 'about' }) })).toBe(true);
-    expect(variantDraftEmpty({ ...emptyVariantDraft(), date: dateDraft({ kind: 'about' }) })).toBe(true);
   });
 
   it('round-trips the kind and calendar', () => {

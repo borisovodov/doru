@@ -4,7 +4,6 @@ import type {
   FactRecord,
   FamilyRecord,
   MediaRecord,
-  PersonName,
   PlaceRecord,
   PersonRecord,
   SourceRecord,
@@ -20,13 +19,6 @@ import type { MutationContext } from './op';
  * itself and its attachments still come back, matching how the forward
  * deletes leave the surviving fields intact.
  */
-
-function sanitizeNames(names: PersonName[]): PersonName[] {
-  return names.map((name) => ({
-    ...name,
-    ...(name.variants !== undefined ? { variants: sanitizeNames(name.variants) } : {}),
-  }));
-}
 
 /** The owner being restored in the same call is not stored yet when facts are sanitized. */
 interface RestoringOwner {
@@ -95,12 +87,13 @@ export function restoreFact(ctx: MutationContext, fact: FactRecord, owner: Resto
 }
 
 export function restorePerson(ctx: MutationContext, person: PersonRecord): void {
-  const clean: PersonRecord = { ...person, names: sanitizeNames(person.names) };
-  clean.facts = person.facts.flatMap((fact) => {
-    const restored = sanitizeFactForRestore(ctx, fact, { personId: person.id });
-    return restored === undefined ? [] : [restored];
+  ctx.repo.insertPerson({
+    ...person,
+    facts: person.facts.flatMap((fact) => {
+      const restored = sanitizeFactForRestore(ctx, fact, { personId: person.id });
+      return restored === undefined ? [] : [restored];
+    }),
   });
-  ctx.repo.insertPerson(clean);
 }
 
 export function restorePlace(ctx: MutationContext, place: PlaceRecord): void {
@@ -203,33 +196,9 @@ export function sameRecord(left: unknown, right: unknown): boolean {
 
 /** Whether a captured nested attachment target still exists to restore onto. */
 export function attachmentTargetExists(ctx: MutationContext, targetType: string, targetId: string): boolean {
-  const names = (): string[] => {
-    const result: string[] = [];
-    const visit = (name: PersonName): void => {
-      result.push(name.id);
-      for (const variant of name.variants ?? []) {
-        visit(variant);
-      }
-    };
-    for (const person of ctx.repo.listAllPersons()) {
-      person.names.forEach(visit);
-    }
-    return result;
-  };
-  const parts = (): string[] =>
-    ctx.repo.listAllPersons().flatMap((person) =>
-      person.names.flatMap((name) => {
-        const result: string[] = [];
-        const visit = (entry: PersonName): void => {
-          result.push(...(entry.parts ?? []).map((part) => part.id));
-          for (const variant of entry.variants ?? []) {
-            visit(variant);
-          }
-        };
-        visit(name);
-        return result;
-      }),
-    );
+  const names = (): string[] => ctx.repo.listAllPersons().flatMap((person) => person.names.map((name) => name.id));
+  const pieces = (): string[] =>
+    ctx.repo.listAllPersons().flatMap((person) => person.names.flatMap((name) => name.pieces.map((piece) => piece.id)));
   switch (targetType) {
     case 'person':
       return ctx.repo.getPerson(targetId) !== undefined;
@@ -253,8 +222,8 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
       return ctx.repo.getCitation(targetId) !== undefined;
     case 'name':
       return names().includes(targetId);
-    case 'name_part':
-      return parts().includes(targetId);
+    case 'name_piece':
+      return pieces().includes(targetId);
     case 'family_partner':
     case 'family_child':
     case 'family_marriage_status':

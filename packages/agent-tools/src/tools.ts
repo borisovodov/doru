@@ -56,9 +56,15 @@ export const doruTools: ToolDefinition[] = [
               id: z.string().describe('Id of the NEW person — must not exist in the tree yet; invent a fresh UUID'),
               names: z.array(
                 z.object({
-                  given: z.string().optional(),
-                  surname: z.string().optional(),
-                  full: z.string().optional(),
+                  type: z.string().optional().describe('Mapped NAME.TYPE, e.g. birth, married, aka, nick'),
+                  pieces: z
+                    .array(
+                      z.object({
+                        kind: z.enum(['NPFX', 'GIVN', 'SPFX', 'SURN', 'NSFX', 'NICK']),
+                        value: z.string(),
+                      }),
+                    )
+                    .describe('GEDCOM name pieces: repeated GIVN values, SURN, NPFX, NSFX, SPFX, NICK'),
                 }),
               ),
               sex: z.enum(['M', 'F', 'X', 'U']),
@@ -66,8 +72,16 @@ export const doruTools: ToolDefinition[] = [
           }),
           z.object({
             kind: z.literal('person.update'),
-            before: z.unknown(),
-            after: z.unknown(),
+            before: z
+              .unknown()
+              .describe(
+                'The person as currently stored (read it with tree_get), including every name and name-piece id',
+              ),
+            after: z
+              .unknown()
+              .describe(
+                'The complete edited person; keep existing name and piece ids, and omit ids only for newly added rows',
+              ),
           }),
         ])
         .describe('Edit operation'),
@@ -84,9 +98,15 @@ export const doruTools: ToolDefinition[] = [
         id: z.string().describe('Id of the NEW person — must not exist in the tree yet; invent a fresh UUID'),
         names: z.array(
           z.object({
-            given: z.string().optional(),
-            surname: z.string().optional(),
-            full: z.string().optional(),
+            type: z.string().optional().describe('Mapped NAME.TYPE, e.g. birth, married, aka, nick'),
+            pieces: z
+              .array(
+                z.object({
+                  kind: z.enum(['NPFX', 'GIVN', 'SPFX', 'SURN', 'NSFX', 'NICK']),
+                  value: z.string(),
+                }),
+              )
+              .describe('GEDCOM name pieces: repeated GIVN values, SURN, NPFX, NSFX, SPFX, NICK'),
           }),
         ),
         sex: z.enum(['M', 'F', 'X', 'U']),

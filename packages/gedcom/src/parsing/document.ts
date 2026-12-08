@@ -79,6 +79,7 @@ export function parseDocument(raw: { nodes: RawNode[] }, errors?: GedcomError[])
     xrefs: collectXrefs(raw.nodes),
     synthetic: [],
     syntheticIndex: 0,
+    version: '5.5.1',
     schemaTags: new Map(),
     schema53Labels: new Map(),
     ...(errors === undefined ? {} : { errors }),
@@ -104,6 +105,9 @@ export function parseDocument(raw: { nodes: RawNode[] }, errors?: GedcomError[])
       // empty one.
     }
   }
+  // The declared version selects version-specific grammar inside the records
+  // (5.5.1 name pieces split comma-separated values; 7.0 keeps them literal).
+  ctx.version = /^7\./.test(header.gedcom.version) ? '7.0' : '5.5.1';
 
   let index = 0;
   let submission: SubmissionRecord | undefined;

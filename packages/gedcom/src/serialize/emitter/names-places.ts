@@ -33,6 +33,16 @@ import {
 } from './structures';
 import { medi551, mediaType, ptr } from './values';
 
+/**
+ * Known OTHER phrases that stand for a tree-internal name type. 7.0 has no
+ * enum value for them, so the tree writes OTHER + PHRASE; 5.5.1 permits
+ * user-defined TYPE values and gets the compact lowercase spellings back.
+ */
+const OTHER_PHRASE_TO_551 = new Map([
+  ['nickname', 'nick'],
+  ['name variation', 'variation'],
+]);
+
 export function emitMediaFile(w: Writer, version: Version, level: number, file: MediaFile): void {
   if (file.form === undefined) {
     // A FILE without FORM (the full-leniency container rule): written
@@ -229,19 +239,19 @@ export function emitPersonalName(
     // PersonalNameStructure.title).
     w.line(level + 1, 'TITL', { value: name.title });
   }
-  if (name.marriedName !== undefined) {
-    // The married name (see PersonalNameStructure.marriedName).
-    w.line(level + 1, '_MARNM', { value: name.marriedName });
+  for (const marriedName of name.marriedNames ?? []) {
+    // The married name (see PersonalNameStructure.marriedNames).
+    w.line(level + 1, '_MARNM', { value: marriedName });
   }
   if (name.primary === true) {
     // Legacy: the primary name mark (see
     // PersonalNameStructure.primary).
     w.line(level + 1, '_PRIM', { value: 'Y' });
   }
-  if (name.middleName !== undefined) {
+  for (const middleName of name.middleNames ?? []) {
     // ged4web: the middle name under NAME (see
-    // PersonalNameStructure.middleName).
-    w.line(level + 1, '_MIDN', { value: name.middleName });
+    // PersonalNameStructure.middleNames).
+    w.line(level + 1, '_MIDN', { value: middleName });
   }
   if (name.patronymic !== undefined) {
     // The patronymic under NAME (see
@@ -279,11 +289,11 @@ export function emitPersonalName(
       // both spellings are recognized on input).
       w.line(level + 1, '_NAME_', { value: name.surnameVariants });
     }
-    if (name.furtherGivenNames !== undefined) {
+    for (const furtherGivenName of name.furtherGivenNames ?? []) {
       // MFT7: the second and further given names; written as the
       // underscore spelling `_SECG` (both spellings are recognized on
       // input).
-      w.line(level + 1, '_SECG', { value: name.furtherGivenNames });
+      w.line(level + 1, '_SECG', { value: furtherGivenName });
     }
   }
   for (const link of name.censusLinks ?? []) {
@@ -394,17 +404,19 @@ export function emitNameType(w: Writer, version: Version, level: number, type: N
     return;
   }
   // 5.5.1: the known set in lowercase, or the phrase as the user-defined
-  // value. OTHER and PROFESSIONAL have no 5.5.1 spelling.
-  const spelled = NAME_TYPE_TO_551[type.payload];
+  // value. A phrase-bearing OTHER keeps its phrase instead of collapsing to
+  // the bare user-defined `other`.
+  const spelled = type.payload === 'OTHER' && type.phrase !== undefined ? undefined : NAME_TYPE_TO_551[type.payload];
   if (spelled !== undefined) {
     w.line(level, 'TYPE', { value: spelled });
     emitExtensions(w, version, level + 1, type);
     return;
   }
   if (type.phrase !== undefined) {
-    // OTHER and PROFESSIONAL have no 5.5.1 spelling; the phrase becomes
-    // the user-defined value.
-    w.line(level, 'TYPE', { value: type.phrase });
+    // A phrase-bearing OTHER becomes the user-defined value. The known
+    // Nickname/Name Variation phrases spell the tree-internal
+    // nick/variation types compactly.
+    w.line(level, 'TYPE', { value: OTHER_PHRASE_TO_551.get(type.phrase.toLowerCase()) ?? type.phrase });
   }
   // Without a phrase the value cannot be spelled; dropped.
   emitExtensions(w, version, level + 1, type);

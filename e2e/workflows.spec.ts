@@ -20,7 +20,15 @@ test('full workflow through the desktop APIs and UI sections', async () => {
 
       await window.doru.addPerson(project, {
         id: 'E2E1',
-        names: [{ id: 'E2EN1', given: 'E2E', surname: 'Test' }],
+        names: [
+          {
+            id: 'E2EN1',
+            pieces: [
+              { id: 'E2EN1-GIVN', kind: 'GIVN', value: 'E2E', position: 0 },
+              { id: 'E2EN1-SURN', kind: 'SURN', value: 'Test', position: 1 },
+            ],
+          },
+        ],
         sex: 'U',
         facts: [],
       });

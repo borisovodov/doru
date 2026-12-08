@@ -42,6 +42,7 @@ import {
   isImagePath,
   mediaTitleFromPath,
   mergeDateBounds,
+  namePayload,
   normalizeTaskPriority,
   normalizeTaskStatus,
 } from '@doru/domain';
@@ -56,7 +57,8 @@ import type {
   FactRecord,
   FamilyChildLink,
   FamilyPartnerLink,
-  NamePart,
+  NamePiece,
+  NamePieceKind,
   PersonName,
   Sex,
   TaskRecord,
@@ -88,6 +90,9 @@ import type {
  *   stores no GEDCOM identifiers at all.
  * - source citations on notes (`NOTE.SOUR`/`SNOTE.SOUR`): a note is not an
  *   attachment target in the tree.
+ * - name translations and phonetic/romanized variants (`TRAN`, `FONE`,
+ *   `ROMN`), the vendor name language (`_LANG`) and the Hebrew-script name
+ *   (`_HEB`): `@doru/gedcom` parses them, the tree stores no name variants.
  *
  * Record timestamps are the exception to the "wire metadata is dropped" rule:
  * structured `CREA`/`CHAN` and the known vendor `_CREAT`/`_CREA`/`_CRE`/`_UPD`
@@ -133,6 +138,8 @@ interface ImportedMediaCard {
 
 interface ImportContext {
   repo: TreeRepository;
+  /** The declared GEDCOM version, which selects the name-piece grammar. */
+  gedcomVersion: '7.0' | '5.5.1';
   /** One instant shared by every GEDCOM row the import creates. */
   importedAt: number;
   personIds: Map<string, string>;
@@ -222,6 +229,7 @@ export function importGedcomDataset(
 ): GedcomImportResult {
   const ctx: ImportContext = {
     repo,
+    gedcomVersion: dataset.header.gedcom.version.startsWith('7.') ? '7.0' : '5.5.1',
     importedAt: Date.now(),
     personIds: new Map(),
     familyIds: new Map(),
@@ -373,36 +381,12 @@ function collectIndividualNames(records: GedcomRecord[], ctx: ImportContext): vo
     }
     const name = record.names?.[0];
     if (name !== undefined) {
-      const display = displayPersonName(name.payload, name.pieces);
+      const display = namePayload({ pieces: namePieces(name.payload, name.pieces, name) });
       if (display !== '') {
         ctx.individualNames.set(record.xref, display);
       }
     }
   }
-}
-
-function displayPersonName(name: PersonalName | undefined, pieces: PersonalNamePieces | undefined): string {
-  const prefix = pieces?.namePrefixes?.join(' ') ?? '';
-  const given = pieces?.givenNames?.join(' ') || name?.given || '';
-  const surnamePrefix = pieces?.surnamePrefixes?.join(' ') ?? '';
-  const structuredSurname = pieces?.surnames?.join(' ') ?? '';
-  let surname: string;
-  if (structuredSurname !== '') {
-    surname = [surnamePrefix, structuredSurname].filter((part) => part !== '').join(' ');
-  } else if (surnamePrefix !== '') {
-    const fallback = name?.surname ?? '';
-    surname =
-      fallback === surnamePrefix || fallback.startsWith(`${surnamePrefix} `)
-        ? fallback
-        : [surnamePrefix, fallback].filter((part) => part !== '').join(' ');
-  } else {
-    surname = name?.surname ?? '';
-  }
-  const suffix = pieces?.nameSuffixes?.join(' ') || name?.suffix || '';
-  return [prefix, given, surname, suffix]
-    .filter((part) => part !== '')
-    .join(' ')
-    .trim();
 }
 
 /**
@@ -666,7 +650,24 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   }
 
   const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure, ctx) }));
-  const names = structures.map((entry) => entry.name);
+  const primaryName = primaryNameIndex(structures.map((entry) => entry.structure));
+  structures.forEach(({ name }, index) => {
+    const primary = index === primaryName;
+    if (primary) {
+      name.primary = true;
+    } else {
+      delete name.primary;
+    }
+    if (name.type === undefined) {
+      // A name without TYPE is the birth name when it is the primary one;
+      // additional untyped names are just other names.
+      name.type = primary ? 'birth' : 'other';
+    }
+  });
+  const names = [
+    ...structures.map((entry) => entry.name),
+    ...structures.flatMap((entry) => mapAlternativeNames(entry.structure)),
+  ];
   const allFactStructures = [...(record.events ?? []), ...(record.attributes ?? [])];
   // _LIVING is parsed as the generic FACT + TYPE "Living" attribute. Its
   // bare/Y/YES form is a living assertion, not a fact to store: it becomes a
@@ -971,101 +972,379 @@ function mapParticipants(detail: EventDetail | undefined, ctx: ImportContext): F
   return participants.length > 0 ? participants : undefined;
 }
 
-function extensionText(extensions: ExtensionStructure[] | undefined, tag: string): string | undefined {
-  return extensions?.find((extension) => extension.tag === tag)?.payload;
+/**
+ * The primary name index: `_PRIM Y` wins, then the first name without a
+ * TYPE, then the first BIRTH-typed name, then the first name.
+ */
+function primaryNameIndex(names: PersonalNameStructure[]): number {
+  const marked = names.findIndex((name) => name.primary === true);
+  if (marked !== -1) {
+    return marked;
+  }
+  const untyped = names.findIndex((name) => name.type === undefined);
+  if (untyped !== -1) {
+    return untyped;
+  }
+  const birth = names.findIndex((name) => name.type?.payload.toUpperCase() === 'BIRTH');
+  if (birth !== -1) {
+    return birth;
+  }
+  return names.length > 0 ? 0 : -1;
 }
 
 function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonName {
-  const payload = structure.payload;
-  const pieces = structure.pieces;
-  const parts = nameParts(payload, pieces);
-  const full = extensionText(structure.extensions, '_FULL') ?? joinName(payload, pieces);
-  const language = extensionText(structure.extensions, '_LANG');
-  const type = structure.type
-    ? structure.type.payload.toLowerCase() === 'other' && structure.type.phrase !== undefined
-      ? structure.type.phrase
-      : structure.type.payload.toLowerCase()
-    : undefined;
+  const mappedType = mapNameType(structure, ctx.gedcomVersion);
   const name: PersonName = {
     id: crypto.randomUUID(),
-    type,
-    primary: structure.primary,
-    ...(language !== undefined ? { language } : {}),
-    full: full || undefined,
+    ...(mappedType.type !== undefined ? { type: mappedType.type } : {}),
+    ...(mappedType.typePhrase !== undefined ? { typePhrase: mappedType.typePhrase } : {}),
+    pieces: namePieces(structure.payload, structure.pieces, structure),
     ...(structure.callName !== undefined ? { callName: structure.callName } : {}),
-    ...(structure.middleName !== undefined ? { middleName: structure.middleName } : {}),
     ...(structure.patronymic !== undefined ? { patronymic: structure.patronymic } : {}),
-    ...(structure.marriedName !== undefined ? { marriedName: structure.marriedName } : {}),
-    ...(structure.alsoKnownAs !== undefined && structure.alsoKnownAs.length > 0
-      ? { aka: structure.alsoKnownAs.join(', ') }
-      : {}),
-    ...(structure.hebrewName !== undefined ? { hebrewName: structure.hebrewName } : {}),
     ...(structure.title !== undefined ? { title: structure.title } : {}),
     ...(structure.shortName !== undefined ? { shortName: structure.shortName } : {}),
     ...(structure.nameAsRecorded !== undefined ? { nameAsRecorded: structure.nameAsRecorded } : {}),
     ...(structure.givenNameUsed !== undefined ? { givenNameUsed: structure.givenNameUsed } : {}),
-    parts: parts.length > 0 ? parts : undefined,
     ...(structure.date !== undefined ? { date: mapDate(structure.date) } : {}),
   };
-  const variants = [
-    ...(structure.translations ?? []).map((translation) =>
-      mapNameVariant(translation.payload, translation.pieces, 'translation', translation.language),
-    ),
-    ...(structure.phonetic ?? []).map((variation) =>
-      mapNameVariant(variation.payload, variation.pieces, 'phonetic', undefined, variation.type),
-    ),
-    ...(structure.romanized ?? []).map((variation) =>
-      mapNameVariant(variation.payload, variation.pieces, 'romanized', undefined, variation.type),
-    ),
-  ];
-  if (variants.length > 0) {
-    name.variants = variants;
-  }
   importMediaLinks(structure.media, 'name', name.id, ctx);
   return name;
 }
 
-function mapNameVariant(
-  payload: PersonalName,
-  pieces: PersonalNamePieces | undefined,
-  kind: 'translation' | 'phonetic' | 'romanized',
-  language: string | undefined,
-  variantType?: string,
-): PersonName {
-  const parts = nameParts(payload, pieces);
-  return {
-    id: crypto.randomUUID(),
-    kind,
-    language,
-    ...(variantType !== undefined ? { variantType } : {}),
-    full: joinName(payload, pieces) || undefined,
-    parts: parts.length > 0 ? parts : undefined,
-  };
+function mapNameType(
+  structure: PersonalNameStructure,
+  version: '7.0' | '5.5.1',
+): { type?: string | undefined; typePhrase?: string | undefined } {
+  const raw = structure.type;
+  if (raw === undefined) {
+    return {};
+  }
+  const value = raw.payload.trim();
+  const lower = value.toLowerCase();
+  switch (lower) {
+    case 'birth':
+    case 'maiden':
+    case 'married':
+    case 'aka':
+    case 'immigrant':
+    case 'professional':
+      return { type: lower };
+    case 'nick':
+    case 'nickname':
+      return { type: 'nick' };
+    case 'variation':
+      return { type: 'variation' };
+    case 'other':
+      return mapOtherNameType(raw.phrase, version);
+    default: {
+      // The parser folds an unknown type to OTHER and keeps its original
+      // spelling in the phrase; a vendor extension value stays the phrase.
+      const phrase = raw.phrase?.trim();
+      if (phrase !== undefined && phrase !== '') {
+        return mapOtherNameType(phrase, version);
+      }
+      // An extension value that kept its payload (e.g. `_MYTYPE`) is the
+      // phrase too: unknown types stay editable and round-trip.
+      return { type: 'other', ...(value !== '' && value !== 'OTHER' ? { typePhrase: value } : {}) };
+    }
+  }
 }
 
-function nameParts(payload: PersonalName, pieces: PersonalNamePieces | undefined): NamePart[] {
-  const parts: NamePart[] = [];
-  const push = (kind: NamePart['kind'], values: string[]): void => {
+/**
+ * Known OTHER phrases that describe the internal nick/variation types. The
+ * 5.5.1 grammar uses user-defined TYPE values, so its bare `nick`,
+ * `variation`, `professional` and `other` spellings are normalized there;
+ * 7.0 keeps every explicit PHRASE except the two documented aliases.
+ */
+function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'): { type: string; typePhrase?: string } {
+  const trimmed = phrase?.trim();
+  if (trimmed === undefined || trimmed === '') {
+    return { type: 'other' };
+  }
+  const lower = trimmed.toLowerCase();
+  if (version === '5.5.1') {
+    if (lower === 'other') {
+      return { type: 'other' };
+    }
+    if (lower === 'nickname' || lower === 'nick') {
+      return { type: 'nick' };
+    }
+    if (lower === 'name variation' || lower === 'variation') {
+      return { type: 'variation' };
+    }
+    if (lower === 'professional') {
+      return { type: 'professional' };
+    }
+  } else if (lower === 'nickname' || lower === 'name variation') {
+    return { type: lower === 'nickname' ? 'nick' : 'variation' };
+  }
+  return { type: 'other', typePhrase: trimmed };
+}
+
+/**
+ * The stored pieces of one NAME: the explicit GEDCOM pieces, the payload as
+ * a fallback for piece kinds it can express, then the vendor second-given
+ * fields normalized into additional GIVN pieces. The payload itself is never
+ * stored.
+ */
+function namePieces(
+  payload: PersonalName,
+  pieces: PersonalNamePieces | undefined,
+  structure: PersonalNameStructure,
+): NamePiece[] {
+  const out: NamePiece[] = [];
+  const push = (kind: NamePieceKind, values: readonly string[]): void => {
     for (const value of values) {
       if (value.trim() !== '') {
-        parts.push({ id: crypto.randomUUID(), kind, value, position: parts.length });
+        out.push({ id: crypto.randomUUID(), kind, value, position: out.length });
       }
     }
   };
-  push('prefix', pieces?.namePrefixes ?? []);
-  push('given', pieces?.givenNames ?? (payload.given ? [payload.given] : []));
-  push('nickname', pieces?.nicknames ?? []);
-  push('surnamePrefix', pieces?.surnamePrefixes ?? []);
-  push('surname', pieces?.surnames ?? (payload.surname ? [payload.surname] : []));
-  push('suffix', pieces?.nameSuffixes ?? (payload.suffix ? [payload.suffix] : []));
-  return parts;
+
+  // The payload given includes NPFX, and the payload surname includes SPFX;
+  // match those prefix pieces together with their target kind so a complete
+  // piece set never duplicates the payload tokens.
+  const given = mergePayloadGroup(
+    'GIVN',
+    [
+      ...(pieces?.namePrefixes ?? []).map((value) => ({ kind: 'NPFX' as const, value })),
+      ...(pieces?.givenNames ?? []).map((value) => ({ kind: 'GIVN' as const, value })),
+    ],
+    payload.given,
+  );
+  // SECG/MIDDLE are vendor carriers of further given names, not storage
+  // kinds: they become additional GIVN pieces after the existing ones. A
+  // vendor value that only repeats tokens already present in the payload
+  // (e.g. `_MIDN Newton` under `NAME Henry Newton /Gresham/`) is not added
+  // twice; a token the payload lacks is still appended.
+  appendMissingGiven(given, structure.furtherGivenNames ?? []);
+  appendMissingGiven(given, structure.middleNames ?? []);
+  const surname = mergePayloadGroup(
+    'SURN',
+    [
+      ...(pieces?.surnamePrefixes ?? []).map((value) => ({ kind: 'SPFX' as const, value })),
+      ...(pieces?.surnames ?? []).map((value) => ({ kind: 'SURN' as const, value })),
+    ],
+    payload.surname,
+  );
+  const suffix = mergePayloadGroup(
+    'NSFX',
+    (pieces?.nameSuffixes ?? []).map((value) => ({ kind: 'NSFX' as const, value })),
+    payload.suffix,
+  );
+
+  push('NPFX', pieces?.namePrefixes ?? []);
+  push('GIVN', given);
+  push('NICK', pieces?.nicknames ?? []);
+  push('SPFX', pieces?.surnamePrefixes ?? []);
+  push('SURN', surname);
+  push('NSFX', suffix);
+  return out;
 }
 
-function joinName(payload: PersonalName, pieces: PersonalNamePieces | undefined): string {
-  const given = pieces?.givenNames?.join(' ') || payload.given || '';
-  const surname = pieces?.surnames?.join(' ') || payload.surname || '';
-  const suffix = pieces?.nameSuffixes?.join(' ') || payload.suffix || '';
-  return [given, surname, suffix].filter((part) => part !== '').join(' ');
+/**
+ * Appends a vendor second-given value when it adds at least one token to the
+ * reconstructed given-name list. A value that only repeats existing tokens is
+ * the same vendor duplicate and is skipped; a value with a new token is kept
+ * whole, so a distinct middle name such as `Mary Anne` does not lose `Mary`
+ * just because `Anne` is already the first given name.
+ */
+function appendMissingGiven(given: string[], values: readonly string[]): void {
+  const seen = new Set<string>();
+  for (const value of given) {
+    for (const token of value.split(/\s+/).filter((part) => part !== '')) {
+      seen.add(token);
+    }
+  }
+  for (const value of values) {
+    const tokens = value.split(/\s+/).filter((token) => token !== '');
+    if (tokens.length === 0 || tokens.every((token) => seen.has(token))) {
+      continue;
+    }
+    given.push(tokens.join(' '));
+    for (const token of tokens) {
+      seen.add(token);
+    }
+  }
+}
+
+/**
+ * Merges a payload field with its explicit pieces. The payload is a fallback
+ * for the tokens the explicit pieces do not cover: `GIVN John` + payload
+ * `John William` keeps William, and `SURN Cruz` + payload `de la Cruz` keeps
+ * the particle before Cruz. An explicit empty value is not a piece and does
+ * not block the fallback. When an explicit piece cannot be found in the
+ * payload, the pieces win and no undocumented payload text is invented.
+ *
+ * `group` may carry the related prefix pieces (NPFX for GIVN, SPFX for
+ * SURN). A related piece that actually occurs in the payload covers those
+ * tokens but is not returned from this target-kind merge; a stray unmatched
+ * related piece is ignored instead of hiding the payload fallback.
+ */
+function mergePayloadGroup(
+  target: NamePieceKind,
+  group: ReadonlyArray<{ kind: NamePieceKind; value: string }>,
+  payloadText: string | undefined,
+): string[] {
+  const entries = group
+    .map((entry) => ({ kind: entry.kind, value: entry.value.trim() }))
+    .filter((entry) => entry.value !== '');
+  if (entries.length === 0) {
+    const text = payloadText?.trim();
+    return text !== undefined && text !== '' ? [text] : [];
+  }
+  const text = payloadText?.trim();
+  const targetEntries = entries.filter((entry) => entry.kind === target);
+  if (text === undefined || text === '') {
+    return targetEntries.map((entry) => entry.value);
+  }
+
+  // Export replaces slashes inside pieces with the delimiter-safe division
+  // slash in the payload; match against that spelling but keep the original
+  // piece values for storage and output.
+  const matchText = (value: string): string => value.replaceAll('/', '\u2215');
+  const payloadTokens = matchText(text)
+    .split(/\s+/)
+    .filter((token) => token !== '');
+  const covered = new Array<boolean>(payloadTokens.length).fill(false);
+  const targetRanges: Array<{ start: number; end: number; value: string }> = [];
+  // Match the related prefix before its target (NPFX then GIVN, SPFX then
+  // SURN). Otherwise a short given name can match inside the prefix text and
+  // leave the prefix's own tokens uncovered.
+  let searchFrom = 0;
+  for (const entry of entries) {
+    const tokens = matchText(entry.value)
+      .split(/\s+/)
+      .filter((token) => token !== '');
+    const start = findTokenRange(tokens, payloadTokens, searchFrom, covered);
+    if (start === -1) {
+      if (entry.kind === target) {
+        // A target piece that the payload does not contain makes the pieces
+        // authoritative; no undocumented payload text is invented.
+        return targetEntries.map((item) => item.value);
+      }
+      // A stray related prefix must not hide the payload fallback.
+      continue;
+    }
+    const end = start + tokens.length;
+    if (entry.kind === target) {
+      targetRanges.push({ start, end, value: entry.value });
+    }
+    for (let index = start; index < end; index += 1) {
+      covered[index] = true;
+    }
+    searchFrom = end;
+  }
+
+  const uncovered = (from: number, to: number): string[] => {
+    const groups: string[] = [];
+    let current: string[] = [];
+    for (let index = from; index < to; index += 1) {
+      if (covered[index] === true) {
+        if (current.length > 0) {
+          groups.push(current.join(' '));
+          current = [];
+        }
+        continue;
+      }
+      current.push(payloadTokens[index] as string);
+    }
+    if (current.length > 0) {
+      groups.push(current.join(' '));
+    }
+    return groups;
+  };
+
+  if (targetEntries.length === 0) {
+    return uncovered(0, payloadTokens.length);
+  }
+  const merged: string[] = [];
+  let position = 0;
+  for (const range of targetRanges) {
+    merged.push(...uncovered(position, range.start), range.value);
+    position = range.end;
+  }
+  merged.push(...uncovered(position, payloadTokens.length));
+  return merged;
+}
+
+/** Finds a contiguous token run that does not overlap a covered range. */
+function findTokenRange(
+  tokens: readonly string[],
+  payload: readonly string[],
+  from: number,
+  covered: readonly boolean[],
+): number {
+  if (tokens.length === 0) {
+    return -1;
+  }
+  for (let index = from; index + tokens.length <= payload.length; index += 1) {
+    let matches = true;
+    for (let offset = 0; offset < tokens.length; offset += 1) {
+      if (covered[index + offset] === true || payload[index + offset] !== tokens[offset]) {
+        matches = false;
+        break;
+      }
+    }
+    if (matches) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+/**
+ * `_MARNM`/`_MARN` and `_AKA`/`_AKAN` are vendor carriers for whole
+ * alternative names; each value becomes its own `person_name` row.
+ */
+function mapAlternativeNames(structure: PersonalNameStructure): PersonName[] {
+  const names: PersonName[] = [];
+  for (const value of structure.marriedNames ?? []) {
+    const pieces = piecesFromAlternativeName(value, 'married');
+    if (pieces.length > 0) {
+      names.push({ id: crypto.randomUUID(), type: 'married', pieces });
+    }
+  }
+  for (const value of structure.alsoKnownAs ?? []) {
+    const pieces = piecesFromAlternativeName(value, 'aka');
+    if (pieces.length > 0) {
+      names.push({ id: crypto.randomUUID(), type: 'aka', pieces });
+    }
+  }
+  return names;
+}
+
+/**
+ * Reads one free-text alternative name. A standard slash payload yields
+ * given/surname/suffix pieces; a no-slash married name is a surname (the
+ * tag carries the name after marriage), while any other bare text is a given
+ * name — the same no-slash fallback the NAME payload uses.
+ */
+function piecesFromAlternativeName(text: string, type: 'married' | 'aka'): NamePiece[] {
+  const value = text.trim();
+  if (value === '') {
+    return [];
+  }
+  const parts = value.split('/').map((part) => part.trim());
+  const pieces: NamePiece[] = [];
+  const push = (kind: NamePieceKind, pieceValue: string | undefined): void => {
+    if (pieceValue !== undefined && pieceValue !== '') {
+      pieces.push({ id: crypto.randomUUID(), kind, value: pieceValue, position: pieces.length });
+    }
+  };
+  if (parts.length === 3) {
+    push('GIVN', parts[0]);
+    push('SURN', parts[1]);
+    push('NSFX', parts[2]);
+    return pieces;
+  }
+  if (parts.length === 1 && type === 'married') {
+    push('SURN', value);
+    return pieces;
+  }
+  // No standard slash shape (or a bare AKA): the whole text is a given name.
+  push('GIVN', value);
+  return pieces;
 }
 
 function mapSex(sex: GedcomIndividualRecord['sex']): Sex {

@@ -22,8 +22,8 @@ export function cleanupRepo(fixture: RepoFixture): void {
 }
 
 /**
- * The flat contract of a hydrated person: the piece fields and the facts
- * without their generated detail rows (date ids, name parts, link rows).
+ * The flat contract of a hydrated person: the name pieces and the facts
+ * without their generated detail rows (date ids, link rows).
  * Tests compare against this to keep the renderer-facing shape stable while
  * the storage underneath is normalized.
  */
@@ -31,15 +31,8 @@ export function flatPerson(person: PersonRecord): PersonRecord {
   return {
     ...person,
     names: person.names.map((name) => ({
-      id: name.id,
-      full: name.full,
-      given: name.given,
-      surname: name.surname,
-      surnamePrefix: name.surnamePrefix,
-      nickname: name.nickname,
-      prefix: name.prefix,
-      suffix: name.suffix,
-      type: name.type,
+      ...name,
+      pieces: name.pieces.map((piece) => ({ ...piece })),
     })),
     facts: person.facts.map((fact) => ({
       id: fact.id,

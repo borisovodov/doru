@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom551, serializeGedcom70, type GedcomDataset, type IndividualRecord } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
+import { namePieceValue } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 function parseDataset(text: string): GedcomDataset {
@@ -21,7 +22,12 @@ describe('P1 GEDCOM export gaps', () => {
       repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertPerson({
         id: 'P1',
-        names: [{ id: 'N1', given: 'Ivan' }],
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+          },
+        ],
         sex: 'M',
         facts: [
           {
@@ -97,7 +103,9 @@ describe('P1 GEDCOM export gaps', () => {
         const target = makeRepo();
         try {
           importGedcomDataset(parseDataset(text), target.repo);
-          const person = target.repo.listAllPersons().find((entry) => entry.names[0]?.given === 'Ivan')!;
+          const person = target.repo
+            .listAllPersons()
+            .find((entry) => namePieceValue(entry.names[0]!, 'GIVN') === 'Ivan')!;
           const birth = person.facts.find((fact) => fact.tag === 'BIRT')!;
           expect(birth.participants).toEqual(
             expect.arrayContaining([
@@ -381,7 +389,9 @@ describe('P1 GEDCOM export gaps', () => {
         ),
         fixture.repo,
       );
-      const child = fixture.repo.listAllPersons().find((person) => person.names[0]?.given === 'Child')!;
+      const child = fixture.repo
+        .listAllPersons()
+        .find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Child')!;
       expect(child.facts[0]?.familyLinks?.[0]?.adoptedBy).toBe('HUSB');
 
       const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));

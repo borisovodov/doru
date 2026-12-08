@@ -12,7 +12,15 @@ const place: PlaceRecord = { id: 'PL1', place: 'Moscow' };
 const person: PersonRecord = {
   id: 'P1',
   sex: 'U',
-  names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }],
+  names: [
+    {
+      id: 'N1',
+      pieces: [
+        { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+        { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Petrov', position: 1 },
+      ],
+    },
+  ],
   facts: [],
 };
 

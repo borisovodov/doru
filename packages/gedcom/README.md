@@ -295,8 +295,9 @@ Input is always bytes. Version handling:
   the grammar of both versions in any file — every tag, enum
   value, date form, age form and payload position of either version is
   accepted whatever the file declares (the import-grammar decision, see
-  Known strict decisions). The declared version selects nothing except
-  the lineage gate (below) and the at-sign escaping convention: GEDCOM
+  Known strict decisions). The declared version selects the lineage
+  gate (below), the at-sign escaping convention and whether
+  comma-separated name pieces split (5.5.1) or stay literal (7.0): GEDCOM
   7.0 §1.3 doubles only the *first* at sign of a line value, GEDCOM
   5.5.1 doubles every at sign, and the bytes are ambiguous without the
   declaration (the official `escapes.ged` test file exercises both
@@ -798,9 +799,11 @@ would be, or where the model takes a documented position:
   form, age form, payload position and vendor spelling of either
   version is recognized whatever the file declares — 7.0 files with
   5.5.1 content (and vice versa) import instead of failing. The
-  declared `GEDC.VERS` selects nothing except the lineage gate and
-  the at-sign escape convention; the two pipeline entry points differ
-  only in their byte contract (UTF-8 vs the `CHAR`-declared charset).
+  declared `GEDC.VERS` selects the lineage gate, the at-sign escape
+  convention and the name-piece comma rule (5.5.1 splits
+  `GIVN Maria, Elisabeth` into two pieces, 7.0 keeps the comma literal);
+  the two pipeline entry points differ only in their byte contract
+  (UTF-8 vs the `CHAR`-declared charset).
   The rule is "the most lenient rule per dimension" — the 5.x
   banned-character rule, the 5.x container rules, the optional
   TYPE/ROLE/RELA, the Y assertion on every event, the 5.x cardinality
@@ -811,8 +814,9 @@ would be, or where the model takes a documented position:
   (the 7.0 rule; the 5.5.1 parser silently accepted it). The
   normalization is canonical too:
   identical bytes parse into the identical model whatever the
-  declaration says (only the stored version string differs; the
-  invariant test `tests/version-invariant.test.ts` pins this) — the
+  declaration says, apart from the stored version string and the
+  version-specific name-piece comma split (the invariant test
+  `tests/version-invariant.test.ts` pins this) — the
   contacts always relocate into the address block, the free-text role
   descriptors type into the OTHER role + phrase, and the value sets
   (SEX, PEDI, LDS statuses, dates, ages) are the same in every file.

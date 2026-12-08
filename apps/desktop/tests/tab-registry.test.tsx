@@ -4,7 +4,22 @@ import { describeTab, tabDescriptors, tabLabel } from '../src/renderer/src/tabs/
 import type { TabLabelContext } from '../src/renderer/src/tabs/types';
 
 const context: TabLabelContext = {
-  persons: [{ id: 'p1', sex: 'F', names: [{ id: 'n1', given: 'Ada', surname: 'Lovelace' }], facts: [] }],
+  persons: [
+    {
+      id: 'p1',
+      sex: 'F',
+      names: [
+        {
+          id: 'n1',
+          pieces: [
+            { id: 'n1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 },
+            { id: 'n1-SURN1', kind: 'SURN' as const, value: 'Lovelace', position: 1 },
+          ],
+        },
+      ],
+      facts: [],
+    },
+  ],
   families: [],
   sources: [{ id: 's1', title: 'Parish register' }],
   places: [],

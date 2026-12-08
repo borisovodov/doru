@@ -134,6 +134,64 @@ does not model "same person as" links between person records. AKA names
 (`NAME` `TYPE aka`) and record-level text-payload `ALIA` normalized to an AKA
 name are unaffected: they remain ordinary names of the same person.
 
+## Names are GEDCOM pieces
+
+A tree name is one top-level `person_name` row with ordered `name_piece`
+rows. The stored piece kinds are the GEDCOM tags `NPFX`, `GIVN`, `SPFX`,
+`SURN`, `NSFX` and `NICK`. The payload is not stored: it is rebuilt from the
+pieces for display and export (`NPFX` + every `GIVN` + `SPFX` + `SURN` +
+`NSFX`, with slashes around the surname) and used only as an import fallback
+when the explicit pieces are absent or incomplete. Pieces win over a
+conflicting payload; there is no `full` piece and export never writes `_FULL`.
+
+Import normalizes vendor carriers instead of storing them:
+
+- `SECG`/`_SECG`/`MIDDLE`/`_MIDN` become additional `GIVN` pieces. The UI's
+  Middle Name is the projection of every `GIVN` after the first.
+- A `TITL` under `NAME` stays the separate `person_name.title` field; `NPFX`
+  is the title/prefix piece.
+- `_MARNM`/`_MARN` and `_AKA`/`_AKAN` become separate `person_name` rows of
+  type `married` and `aka`.
+- `OTHER` + `PHRASE` keeps `type='other'` + `type_phrase`; the known
+  `Nickname` and `Name Variation` phrases map back to `nick`/`variation`.
+
+5.5.1 comma-separated name pieces split on import and are written joined;
+7.0 pieces are repeated tags and keep commas literal. Export is standard for
+both versions: `SECG` is never written, and the internal `nick`/`variation`
+types are `TYPE nick`/`TYPE variation` on 5.5.1 and `TYPE OTHER` + `PHRASE`
+on 7.0. There is no MFT-specific export profile.
+
+The UI's single Middle Name field is the only editor for every `GIVN` after
+the first. It treats the ordered extra `GIVN` pieces as one string and writes
+them back as one piece when edited. The advanced pieces editor adds only
+`NPFX`, `NICK`, `SPFX`, `SURN` and `NSFX`; existing extra `GIVN` rows appear
+there read-only so their attachments stay reachable, without a second text
+editor. Collapsing those rows moves their notes, citations and other
+attachments to the surviving piece in the same undoable update.
+
+The agent tool payloads (`tree_edit` `person.add` and `tree_add_relative`)
+take GEDCOM `pieces` (`{ kind, value }`) and no longer accept the old flat
+`given`/`surname`/`full` fields. This is a deliberate pre-1.0 API break; there
+is no compatibility shim.
+
+Name import chooses the primary name in this order: `_PRIM Y`, the first name
+without a `TYPE`, the first `BIRTH`-typed name, then the first name. An
+untyped primary is stored as `type='birth'`; untyped additional names become
+`type='other'`. Export writes `TYPE BIRTH`/`TYPE OTHER` accordingly and marks
+the primary name with `_PRIM Y`.
+
+GEDCOM name translations (`TRAN`), phonetic and romanized variants
+(`FONE`/`ROMN`), the vendor name language (`_LANG`) and the Hebrew-script
+name (`_HEB`) are still parsed by `@doru/gedcom` but dropped by
+`@doru/gedcom-mapping` on import; export never writes them. Multiple
+top-level names (`NAME` rows), `NAME.TYPE`, name-level notes/sources/media and
+`name`/`name_piece` attachments are supported.
+
+The schema version is 45. There are no migrations before 1.0.0: a `.doru`
+file written with schema 44 (or any other version) is refused with a loud
+error and must be re-imported from GEDCOM. The verbatim `NAME` payload is not
+preserved when it disagrees with the pieces.
+
 ## GEDCOM task repositories, categories, localities, titles, and types
 
 The GEDCOM-L `_TODO` `REPO` slot is parsed by `@doru/gedcom` but ignored on
@@ -224,10 +282,10 @@ GEDCOM shared notes are copied to every referencing target on import; export
 writes inline `NOTE` structures and never emits `SNOTE` records or pointers.
 The note-link table and the split/attach/detach operations are gone.
 
-Some note targets have no GEDCOM note slot of their own: name parts and name
-variants. Their notes are emitted on the nearest enclosing standard NOTE slot
-(`NAME`). Import attaches them back to that parent, so the text round-trips
-but the fine-grained target does not.
+Some note targets have no GEDCOM note slot of their own: name pieces. Their
+notes are emitted on the nearest enclosing standard NOTE slot (`NAME`).
+Import attaches them back to that parent, so the text round-trips but the
+fine-grained target does not.
 
 ## Contacts belong to their GEDCOM owner
 

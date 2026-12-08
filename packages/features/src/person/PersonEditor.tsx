@@ -287,10 +287,10 @@ export function PersonEditor({
               />
             ) : null
           }
-          renderPartAttachments={(partId) => (
+          renderPieceAttachments={(pieceId) => (
             <AttachmentsPanel
-              targetType="name_part"
-              targetId={partId}
+              targetType="name_piece"
+              targetId={pieceId}
               api={api}
               sources={sources}
               onOpenSource={(sourceId) => api.openSource?.(sourceId)}

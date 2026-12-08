@@ -1,24 +1,17 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { NamePart, PersonName } from '@doru/domain';
+import type { NamePiece, PersonName } from '@doru/domain';
 import { dateOwnerKey, type DateRepo, type DateReservations } from './dateRepo';
 import type { TransactionScope } from './transaction';
 
 interface NameRow {
   id: string;
   person_id: string;
-  variant_of_id: string | null;
-  kind: string | null;
-  language: string | null;
   type: string | null;
-  variant_type: string | null;
+  type_phrase: string | null;
   primary_flag: number;
   position: number;
   call_name: string | null;
-  middle_name: string | null;
   patronymic: string | null;
-  married_name: string | null;
-  aka: string | null;
-  hebrew_name: string | null;
   title: string | null;
   short_name: string | null;
   name_as_recorded: string | null;
@@ -26,21 +19,20 @@ interface NameRow {
   period_date_id: string | null;
 }
 
-interface PartRow {
+interface PieceRow {
   id: string;
   name_id: string;
-  part_kind: string;
+  piece_kind: string;
   value: string;
 }
 
 /**
- * The single writer of person_name and name_part. Names are stored as rows
- * plus part rows; the flat pieces on the model (given, surname, …) are
- * projections of the first part of each kind.
+ * The single writer of person_name and name_piece. Names are stored as rows
+ * plus GEDCOM piece rows; the payload is never stored.
  */
 export class NameRepo {
   private readonly insertName: ReturnType<DatabaseSync['prepare']>;
-  private readonly insertPart: ReturnType<DatabaseSync['prepare']>;
+  private readonly insertPiece: ReturnType<DatabaseSync['prepare']>;
 
   constructor(
     private readonly db: DatabaseSync,
@@ -48,21 +40,18 @@ export class NameRepo {
     private readonly transactions: TransactionScope,
   ) {
     this.insertName = this.db.prepare(
-      `INSERT INTO person_name (id, person_id, variant_of_id, kind, language, type, variant_type,
-         primary_flag, position, call_name, middle_name, patronymic, married_name, aka,
-         hebrew_name, title, short_name, name_as_recorded, given_name_used, period_date_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO person_name (id, person_id, type, type_phrase, primary_flag, position, call_name,
+         patronymic, title, short_name, name_as_recorded, given_name_used, period_date_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
-    this.insertPart = this.db.prepare(
-      'INSERT INTO name_part (id, name_id, part_kind, value, position) VALUES (?, ?, ?, ?, ?)',
+    this.insertPiece = this.db.prepare(
+      'INSERT INTO name_piece (id, name_id, piece_kind, value, position) VALUES (?, ?, ?, ?, ?)',
     );
   }
 
   /**
-   * Replaces every name of a person, wholesale: names, their parts and their
-   * variants are rewritten; date rows no longer referenced are deleted.
-   * Callers may pass flat name pieces (`given`, `surname`, …) — they become
-   * parts — or explicit `parts`.
+   * Replaces every name of a person, wholesale: names and their pieces are
+   * rewritten; date rows no longer referenced are deleted.
    */
   replaceNamesForPerson(personId: string, names: PersonName[], aggregateReservations?: DateReservations): Set<string> {
     return this.transactions.run(() => this.replaceNames(personId, names, aggregateReservations));
@@ -70,14 +59,8 @@ export class NameRepo {
 
   private replaceNames(personId: string, names: PersonName[], aggregateReservations?: DateReservations): Set<string> {
     const existingNames = new Map<string, PersonName>();
-    const remember = (name: PersonName): void => {
-      existingNames.set(name.id, name);
-      for (const variant of name.variants ?? []) {
-        remember(variant);
-      }
-    };
     for (const name of this.listNamesForPerson(personId)) {
-      remember(name);
+      existingNames.set(name.id, name);
     }
     const staleDates = [...existingNames.values()].map((name) => name.date?.id);
     const reservedDates = new Map<string, string>(aggregateReservations);
@@ -89,21 +72,11 @@ export class NameRepo {
     this.db.prepare('DELETE FROM person_name WHERE person_id = ?').run(personId);
     this.dates.deleteMany(staleDates);
 
-    const partIds = new Set<string>();
-    const reservedPartIds = new Set<string>();
-    const reserve = (name: PersonName): void => {
-      for (const part of name.parts ?? []) {
-        reservedPartIds.add(part.id);
-      }
-      for (const variant of name.variants ?? []) {
-        reserve(variant);
-      }
-    };
-    names.forEach(reserve);
+    const pieceIds = new Set<string>();
     names.forEach((name, position) => {
-      this.writeName(personId, name, null, position, existingNames, partIds, reservedPartIds, reservedDates);
+      this.writeName(personId, name, position, pieceIds, reservedDates);
     });
-    return partIds;
+    return pieceIds;
   }
 
   /** Deletes every name of a person and the dates those names owned. */
@@ -116,7 +89,7 @@ export class NameRepo {
     });
   }
 
-  /** Every name of one person: top-level names with their parts and variants. */
+  /** Every name of one person: top-level names with their pieces. */
   listNamesForPerson(personId: string): PersonName[] {
     return this.listNamesForMany([personId]).get(personId) ?? [];
   }
@@ -130,9 +103,8 @@ export class NameRepo {
     const placeholders = personIds.map(() => '?').join(', ');
     const rows = this.db
       .prepare(
-        `SELECT id, person_id, variant_of_id, kind, language, type, variant_type, primary_flag, position,
-           call_name, middle_name, patronymic, married_name, aka, hebrew_name, title, short_name,
-           name_as_recorded, given_name_used, period_date_id
+        `SELECT id, person_id, type, type_phrase, primary_flag, position, call_name, patronymic,
+           title, short_name, name_as_recorded, given_name_used, period_date_id
          FROM person_name WHERE person_id IN (${placeholders}) ORDER BY position`,
       )
       .all(...personIds) as unknown as NameRow[];
@@ -140,23 +112,12 @@ export class NameRepo {
       return byPerson;
     }
     const nameIds = rows.map((row) => row.id);
-    const partsByName = this.partsForNames(nameIds);
+    const piecesByName = this.piecesForNames(nameIds);
     const dates = this.dates.getMany(rows.map((row) => row.period_date_id));
 
-    const childrenByParent = new Map<string, NameRow[]>();
-    const topLevel: NameRow[] = [];
     for (const row of rows) {
-      if (row.variant_of_id !== null) {
-        const siblings = childrenByParent.get(row.variant_of_id) ?? [];
-        siblings.push(row);
-        childrenByParent.set(row.variant_of_id, siblings);
-      } else {
-        topLevel.push(row);
-      }
-    }
-    for (const row of topLevel) {
       const names = byPerson.get(row.person_id) ?? [];
-      names.push(this.hydrate(row, partsByName, dates, childrenByParent));
+      names.push(this.hydrate(row, piecesByName, dates));
       byPerson.set(row.person_id, names);
     }
     return byPerson;
@@ -165,11 +126,8 @@ export class NameRepo {
   private writeName(
     personId: string,
     name: PersonName,
-    variantOfId: string | null,
     position: number,
-    existingNames: Map<string, PersonName>,
-    partIds: Set<string>,
-    reservedPartIds: Set<string>,
+    pieceIds: Set<string>,
     reservedDates: ReadonlyMap<string, string>,
   ): void {
     const periodDateId =
@@ -182,193 +140,71 @@ export class NameRepo {
     this.insertName.run(
       name.id,
       personId,
-      variantOfId,
-      name.kind ?? null,
-      name.language ?? null,
       name.type ?? null,
-      name.variantType ?? null,
+      name.typePhrase ?? null,
       name.primary ? 1 : 0,
       position,
       name.callName ?? null,
-      name.middleName ?? null,
       name.patronymic ?? null,
-      name.marriedName ?? null,
-      name.aka ?? null,
-      name.hebrewName ?? null,
       name.title ?? null,
       name.shortName ?? null,
       name.nameAsRecorded ?? null,
       name.givenNameUsed ?? null,
       periodDateId,
     );
-    const existingParts = existingNames.get(name.id)?.parts;
-    const parts = [...(name.parts ?? partsFromFlat(name, existingParts, reservedPartIds))];
-    if (name.full !== undefined && name.full.trim() !== '' && !parts.some((part) => part.kind === 'full')) {
-      // The verbatim display form is authoritative: keep it alongside the
-      // pieces even when the caller supplied explicit parts.
-      const existingFull = existingParts?.find(
-        (part) => part.kind === 'full' && !parts.some((entry) => entry.id === part.id) && !reservedPartIds.has(part.id),
-      );
-      const fullId = existingFull?.id ?? freshPartId(reservedPartIds);
-      parts.push({
-        id: fullId,
-        kind: 'full',
-        value: name.full.trim(),
-        position: parts.length,
-      });
-    }
-    parts.forEach((part, index) => {
-      partIds.add(part.id);
-      this.insertPart.run(part.id, name.id, part.kind, part.value, index);
-    });
-    (name.variants ?? []).forEach((variant, variantPosition) => {
-      this.writeName(
-        personId,
-        variant,
-        name.id,
-        variantPosition,
-        existingNames,
-        partIds,
-        reservedPartIds,
-        reservedDates,
-      );
+    name.pieces.forEach((piece, index) => {
+      pieceIds.add(piece.id);
+      this.insertPiece.run(piece.id, name.id, piece.kind, piece.value, index);
     });
   }
 
   private hydrate(
     row: NameRow,
-    partsByName: Map<string, NamePart[]>,
+    piecesByName: Map<string, NamePiece[]>,
     dates: Map<string, import('@doru/domain').DateValue>,
-    childrenByParent: Map<string, NameRow[]>,
   ): PersonName {
-    const parts = partsByName.get(row.id) ?? [];
-    const variants = (childrenByParent.get(row.id) ?? [])
-      .sort((a, b) => a.position - b.position)
-      .map((child) => this.hydrate(child, partsByName, dates, childrenByParent));
-    const flat = flatFromParts(parts);
     return {
       id: row.id,
-      kind: (row.kind ?? undefined) as PersonName['kind'],
-      language: row.language ?? undefined,
       type: row.type ?? undefined,
-      variantType: row.variant_type ?? undefined,
+      typePhrase: row.type_phrase ?? undefined,
       primary: row.primary_flag === 1 ? true : undefined,
       date: row.period_date_id !== null ? dates.get(row.period_date_id) : undefined,
-      ...flat,
       callName: row.call_name ?? undefined,
-      middleName: row.middle_name ?? undefined,
       patronymic: row.patronymic ?? undefined,
-      marriedName: row.married_name ?? undefined,
-      aka: row.aka ?? undefined,
-      hebrewName: row.hebrew_name ?? undefined,
       title: row.title ?? undefined,
       shortName: row.short_name ?? undefined,
       nameAsRecorded: row.name_as_recorded ?? undefined,
       givenNameUsed: row.given_name_used ?? undefined,
-      parts: parts.length > 0 ? parts : undefined,
-      variants: variants.length > 0 ? variants : undefined,
+      pieces: piecesByName.get(row.id) ?? [],
     };
   }
 
-  private partsForNames(nameIds: string[]): Map<string, NamePart[]> {
-    const byName = new Map<string, NamePart[]>();
+  private piecesForNames(nameIds: string[]): Map<string, NamePiece[]> {
+    const byName = new Map<string, NamePiece[]>();
     if (nameIds.length === 0) {
       return byName;
     }
     const placeholders = nameIds.map(() => '?').join(', ');
     const rows = this.db
       .prepare(
-        `SELECT id, name_id, part_kind, value FROM name_part WHERE name_id IN (${placeholders}) ORDER BY position`,
+        `SELECT id, name_id, piece_kind, value FROM name_piece WHERE name_id IN (${placeholders}) ORDER BY position`,
       )
-      .all(...nameIds) as unknown as PartRow[];
+      .all(...nameIds) as unknown as PieceRow[];
     for (const row of rows) {
-      const parts = byName.get(row.name_id) ?? [];
-      parts.push({
+      const pieces = byName.get(row.name_id) ?? [];
+      pieces.push({
         id: row.id,
-        kind: row.part_kind as NamePart['kind'],
+        kind: row.piece_kind as NamePiece['kind'],
         value: row.value,
-        position: parts.length,
+        position: pieces.length,
       });
-      byName.set(row.name_id, parts);
+      byName.set(row.name_id, pieces);
     }
     return byName;
   }
 }
 
-/** The date ids of a name tree, including variants. */
+/** The date ids of a person's names. */
 function collectNameDates(names: PersonName[]): Array<string | undefined> {
-  const ids: Array<string | undefined> = [];
-  for (const name of names) {
-    ids.push(name.date?.id);
-    if (name.variants !== undefined) {
-      ids.push(...collectNameDates(name.variants));
-    }
-  }
-  return ids;
-}
-
-/** The flat display pieces of a name, derived from its parts. */
-export function flatFromParts(
-  parts: NamePart[],
-): Pick<PersonName, 'full' | 'given' | 'surname' | 'surnamePrefix' | 'nickname' | 'prefix' | 'suffix'> {
-  const first = (kind: NamePart['kind']): string | undefined => parts.find((part) => part.kind === kind)?.value;
-  return {
-    full: first('full'),
-    given: first('given'),
-    surname: first('surname'),
-    surnamePrefix: first('surnamePrefix'),
-    nickname: first('nickname'),
-    prefix: first('prefix'),
-    suffix: first('suffix'),
-  };
-}
-
-function freshPartId(reservedIds?: Set<string>): string {
-  let id = crypto.randomUUID();
-  while (reservedIds?.has(id) === true) {
-    id = crypto.randomUUID();
-  }
-  return id;
-}
-
-/**
- * Turns the flat name pieces into part rows: one part per piece, in display
- * order, plus a 'full' part carrying the verbatim display form whenever it
- * is set. The 'full' part is kept even when it equals the pieces joined —
- * the stored form is authoritative for round-trips.
- */
-export function partsFromFlat(name: PersonName, existingParts?: NamePart[], reservedIds?: Set<string>): NamePart[] {
-  const pieces: Array<[NamePart['kind'], string | undefined]> = [
-    ['prefix', name.prefix],
-    ['given', name.given],
-    ['nickname', name.nickname],
-    ['surnamePrefix', name.surnamePrefix],
-    ['surname', name.surname],
-    ['suffix', name.suffix],
-  ];
-  const parts: NamePart[] = [];
-  const usedIds = new Set<string>();
-  const partId = (kind: NamePart['kind']): string => {
-    // The flat field was always supplied by the first unused part of that
-    // kind, so an edit keeps that part's id even when the value now matches a
-    // later part. Explicit `parts` callers pick a different part themselves.
-    const candidates = (existingParts ?? []).filter(
-      (part) => part.kind === kind && !usedIds.has(part.id) && !reservedIds?.has(part.id),
-    );
-    const existing = candidates[0];
-    const id = existing?.id ?? freshPartId(reservedIds);
-    usedIds.add(id);
-    return id;
-  };
-  pieces.forEach(([kind, value]) => {
-    if (value !== undefined && value !== '') {
-      const position = parts.length;
-      parts.push({ id: partId(kind), kind, value, position });
-    }
-  });
-  if (name.full !== undefined && name.full.trim() !== '') {
-    const position = parts.length;
-    parts.push({ id: partId('full'), kind: 'full', value: name.full.trim(), position });
-  }
-  return parts;
+  return names.map((name) => name.date?.id);
 }

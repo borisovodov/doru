@@ -133,10 +133,11 @@ export const AGE_KEYWORD_TO_70: Readonly<Record<'CHILD' | 'INFANT' | 'STILLBORN'
 };
 
 /**
- * The 7.0 NAME-TYPE spelling → 5.5.1 NAME_TYPE spelling: the five
- * values the 5.5.1 set shares with 7.0, in the lowercase 5.5.1
- * spelling (GEDCOM 5.5.1 §2 p.56). OTHER and PROFESSIONAL have no
- * 5.5.1 spelling and are projected onto the PHRASE (see emitNameType).
+ * The 7.0 NAME-TYPE spelling → 5.5.1 NAME_TYPE spelling. The five
+ * shared values use the lowercase 5.5.1 spelling (GEDCOM 5.5.1 §2 p.56);
+ * OTHER and PROFESSIONAL have no enum value there and are written as
+ * user-defined 5.5.1 values. A phrase-bearing OTHER is written as its
+ * phrase instead of the bare `other` (see emitNameType).
  */
 export const NAME_TYPE_TO_551: Readonly<Partial<Record<NameTypeEnum, string>>> = {
   AKA: 'aka',
@@ -144,6 +145,8 @@ export const NAME_TYPE_TO_551: Readonly<Partial<Record<NameTypeEnum, string>>> =
   IMMIGRANT: 'immigrant',
   MAIDEN: 'maiden',
   MARRIED: 'married',
+  OTHER: 'other',
+  PROFESSIONAL: 'professional',
 };
 
 export const ROLE_TO_RELA_551 = new Map<string, string>([

@@ -45,6 +45,30 @@ describe('TreeMcpBackend coverage', () => {
     }
   });
 
+  it('rejects malformed name pieces before writing', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const backend = new TreeMcpBackend(fixture.service);
+      const addWithPieces = (pieces: unknown[]) =>
+        backend.invoke('tree_edit', {
+          op: {
+            kind: 'person.add',
+            person: { id: '@I2@', names: [{ pieces }], sex: 'U' },
+          },
+        });
+
+      await expect(addWithPieces([null])).rejects.toThrow('a name piece must be an object');
+      await expect(addWithPieces(['GIVN'])).rejects.toThrow('a name piece must be an object');
+      await expect(addWithPieces([{ kind: 'FULL', value: 'Ivan' }])).rejects.toThrow(
+        'a name piece kind must be one of',
+      );
+      await expect(addWithPieces([{ kind: 'GIVN', value: 42 }])).rejects.toThrow('a name piece value must be a string');
+      expect(fixture.repo.getPerson('@I2@')).toBeUndefined();
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
   it('updates a person through tree_edit with normalization', async () => {
     const fixture = makeAiFixture();
     try {
@@ -55,14 +79,111 @@ describe('TreeMcpBackend coverage', () => {
         op: {
           kind: 'person.update',
           before: { id: '@I1@', names: [], sex: 'U', facts: [] },
-          after: { id: '@I1@', names: [{ given: 'Ivan' }], sex: 'M', facts: 'not an array' },
+          after: {
+            id: '@I1@',
+            names: [
+              {
+                pieces: [{ id: 'P0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+              },
+            ],
+            sex: 'M',
+            facts: 'not an array',
+          },
         },
       });
       const person = fixture.repo.getPerson('@I1@');
       expect(person?.sex).toBe('M');
-      expect(person?.names[0]).toMatchObject({ given: 'Ivan' });
+      expect(person?.names[0]?.pieces).toEqual([expect.objectContaining({ kind: 'GIVN', value: 'Ivan' })]);
       expect(typeof person?.names[0]?.id).toBe('string');
       expect(person?.facts).toEqual([]);
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
+  it('keeps stable piece ids when an update replaces a value', async () => {
+    const fixture = makeAiFixture();
+    try {
+      fixture.repo.insertPerson({
+        id: '@I1@',
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'P1', kind: 'GIVN' as const, value: 'John', position: 0 }],
+          },
+        ],
+        sex: 'U',
+        facts: [],
+      });
+      const backend = new TreeMcpBackend(fixture.service);
+      const before = fixture.repo.getPerson('@I1@')!;
+      const after = structuredClone(before);
+      after.names[0]!.pieces[0]!.value = 'Johnny';
+
+      await backend.invoke('tree_edit', { op: { kind: 'person.update', before, after } });
+
+      const person = fixture.repo.getPerson('@I1@')!;
+      expect(person.names[0]?.pieces).toEqual([expect.objectContaining({ id: 'P1', value: 'Johnny' })]);
+      expect(person.names[0]?.pieces).toHaveLength(1);
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
+  it('keeps one piece for an unchanged update', async () => {
+    const fixture = makeAiFixture();
+    try {
+      fixture.repo.insertPerson({
+        id: '@I1@',
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'P1', kind: 'GIVN' as const, value: 'John', position: 0 }],
+          },
+        ],
+        sex: 'U',
+        facts: [],
+      });
+      const backend = new TreeMcpBackend(fixture.service);
+      const before = fixture.repo.getPerson('@I1@')!;
+
+      await backend.invoke('tree_edit', {
+        op: { kind: 'person.update', before, after: structuredClone(before) },
+      });
+
+      const person = fixture.repo.getPerson('@I1@')!;
+      expect(person.names[0]?.pieces).toEqual([expect.objectContaining({ id: 'P1', value: 'John' })]);
+      expect(person.names[0]?.pieces).toHaveLength(1);
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
+  it('rejects an update baseline whose pieces omit their ids', async () => {
+    const fixture = makeAiFixture();
+    try {
+      fixture.repo.insertPerson({
+        id: '@I1@',
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'P1', kind: 'GIVN' as const, value: 'John', position: 0 }],
+          },
+        ],
+        sex: 'U',
+        facts: [],
+      });
+      const backend = new TreeMcpBackend(fixture.service);
+      const before = structuredClone(fixture.repo.getPerson('@I1@')!);
+      delete (before.names[0]!.pieces[0] as { id?: string }).id;
+      const after = fixture.repo.getPerson('@I1@')!;
+
+      await expect(backend.invoke('tree_edit', { op: { kind: 'person.update', before, after } })).rejects.toThrow(
+        'a person.update name piece must carry its stable "id"',
+      );
+      expect(fixture.repo.getPerson('@I1@')?.names[0]?.pieces).toEqual([
+        expect.objectContaining({ id: 'P1', value: 'John' }),
+      ]);
     } finally {
       cleanupAiFixture(fixture);
     }
@@ -158,9 +279,39 @@ describe('TreeMcpBackend coverage', () => {
   it('filters tree_query by sex and normalizes wildcard queries', async () => {
     const fixture = makeAiFixture();
     try {
-      fixture.repo.insertPerson({ id: '@M@', names: [{ id: 'N1', given: 'Ivan' }], sex: 'M', facts: [] });
-      fixture.repo.insertPerson({ id: '@F@', names: [{ id: 'N2', given: 'Maria' }], sex: 'F', facts: [] });
-      fixture.repo.insertPerson({ id: '@X@', names: [{ id: 'N3', given: 'Sam' }], sex: 'X', facts: [] });
+      fixture.repo.insertPerson({
+        id: '@M@',
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+          },
+        ],
+        sex: 'M',
+        facts: [],
+      });
+      fixture.repo.insertPerson({
+        id: '@F@',
+        names: [
+          {
+            id: 'N2',
+            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Maria', position: 0 }],
+          },
+        ],
+        sex: 'F',
+        facts: [],
+      });
+      fixture.repo.insertPerson({
+        id: '@X@',
+        names: [
+          {
+            id: 'N3',
+            pieces: [{ id: 'N3-GIVN0', kind: 'GIVN' as const, value: 'Sam', position: 0 }],
+          },
+        ],
+        sex: 'X',
+        facts: [],
+      });
       const backend = new TreeMcpBackend(fixture.service);
 
       const males = (await backend.invoke('tree_query', { query: 'iv', sex: 'M' })) as Array<{ id: string }>;

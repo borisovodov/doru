@@ -1,13 +1,14 @@
 import type { AttachmentsSnapshot, FactParticipant, FamilyRecord, PersonRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import type { FamilyLinkAttachments } from './family';
-import type { NestedAttachments, Op } from './op';
+import type { AttachmentTransfer, NestedAttachments, Op } from './op';
 import { attachmentTargetExists, attachmentsMatch, restorePerson, sameRecord } from './restore';
 
 export function updatePersonOp(
   before: PersonRecord,
   after: PersonRecord,
   removedAttachments: NestedAttachments[] = [],
+  transfers: AttachmentTransfer[] = [],
 ): Op {
   return {
     id: crypto.randomUUID(),
@@ -16,10 +17,36 @@ export function updatePersonOp(
     change: { targetType: 'person', targetId: before.id, kind: 'changed' },
     snapshots: removedAttachments.map((nested) => nested.attachments),
     apply(ctx) {
+      for (const transfer of transfers) {
+        ctx.repo.moveAttachments(
+          transfer.fromType,
+          transfer.fromId,
+          transfer.toType,
+          transfer.toId,
+          transfer.attachments,
+        );
+      }
       ctx.repo.updatePerson(after);
     },
     inverse(ctx) {
+      for (const transfer of transfers) {
+        ctx.repo.moveAttachments(
+          transfer.toType,
+          transfer.toId,
+          transfer.fromType,
+          transfer.fromId,
+          transfer.attachments,
+        );
+      }
       ctx.repo.updatePerson(before);
+      for (const transfer of transfers) {
+        if (transfer.skippedTaskLinks !== undefined && transfer.skippedTaskLinks.length > 0) {
+          ctx.repo.restoreAttachments({
+            ...emptyAttachments(),
+            taskLinks: transfer.skippedTaskLinks,
+          });
+        }
+      }
       for (const nested of removedAttachments) {
         ctx.repo.restoreAttachments(nested.attachments);
       }
@@ -30,12 +57,22 @@ export function updatePersonOp(
       if (!sameRecord(ctx.repo.getPerson(before.id), before)) {
         return false;
       }
+      // The edit moves these attachments back out of the source rows; new
+      // evidence on a source that undo brought back would be moved or deleted.
+      const transfersSafe = transfers.every(
+        (transfer) =>
+          !attachmentTargetExists(ctx, transfer.fromType, transfer.fromId) ||
+          attachmentsMatch(ctx, transfer.fromType, transfer.fromId, transfer.attachments),
+      );
       // The edit removes these rows; new evidence on a row that undo brought
       // back would be deleted by the replay.
-      return removedAttachments.every(
-        (nested) =>
-          !attachmentTargetExists(ctx, nested.targetType, nested.targetId) ||
-          attachmentsMatch(ctx, nested.targetType, nested.targetId, nested.attachments),
+      return (
+        transfersSafe &&
+        removedAttachments.every(
+          (nested) =>
+            !attachmentTargetExists(ctx, nested.targetType, nested.targetId) ||
+            attachmentsMatch(ctx, nested.targetType, nested.targetId, nested.attachments),
+        )
       );
     },
   };

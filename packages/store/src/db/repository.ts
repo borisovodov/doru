@@ -20,7 +20,7 @@ import type {
   TaskTargetLink,
   TreeDocument,
 } from '@doru/domain';
-import { collectNameIds, collectNamePartIds, emptyAttachments } from '@doru/domain';
+import { collectNameIds, collectNamePieceIds, emptyAttachments } from '@doru/domain';
 import { AddressRepo } from './addressRepo';
 import { AttachmentRepo } from './attachmentRepo';
 import { dateOwnerKey, DateRepo, type DateReservations } from './dateRepo';
@@ -162,6 +162,8 @@ export interface TreeRepository {
   listAttachmentsFor(targetType: string, targetId: string): AttachmentsSnapshot;
   /** Removes every attachment of a target (cascade part of entity deletion). */
   deleteAttachmentsFor(targetType: string, targetId: string): void;
+  /** Re-targets attachments when an edit folds one row into another. */
+  moveAttachments(fromType: string, fromId: string, toType: string, toId: string, snapshot: AttachmentsSnapshot): void;
   /** Re-inserts a previously captured snapshot (the inverse of a cascade). */
   restoreAttachments(snapshot: AttachmentsSnapshot): void;
   /** Binds a snapshot tree to the current application's removal set. */
@@ -177,6 +179,7 @@ export interface TreeRepository {
  * and facts (FactRepo), and the attachment snapshots used by ops.
  */
 export class SqliteTreeRepository implements TreeRepository {
+  private readonly db: DatabaseSync;
   private readonly transactions: TransactionScope;
   private readonly snapshotMarkers = new WeakMap<object, Set<string>>();
   private readonly transactionFrames: Set<string>[] = [];
@@ -195,6 +198,7 @@ export class SqliteTreeRepository implements TreeRepository {
   private readonly addresses: AddressRepo;
 
   constructor(db: DatabaseSync) {
+    this.db = db;
     this.transactions = new TransactionScope(db);
     const dates = new DateRepo(db);
     this.persons = new PersonRepo(db, this.transactions);
@@ -245,16 +249,16 @@ export class SqliteTreeRepository implements TreeRepository {
         createdAt: person.createdAt,
         updatedAt: person.updatedAt,
       });
-      const newParts = this.names.replaceNamesForPerson(person.id, person.names, reservedDates);
+      const newPieceIds = this.names.replaceNamesForPerson(person.id, person.names, reservedDates);
       const newNames = new Set(collectNameIds(person.names));
       for (const nameId of collectNameIds(oldNames)) {
         if (!newNames.has(nameId)) {
           this.deleteAttachmentsFor('name', nameId);
         }
       }
-      for (const partId of collectNamePartIds(oldNames)) {
-        if (!newParts.has(partId)) {
-          this.deleteAttachmentsFor('name_part', partId);
+      for (const pieceId of collectNamePieceIds(oldNames)) {
+        if (!newPieceIds.has(pieceId)) {
+          this.deleteAttachmentsFor('name_piece', pieceId);
         }
       }
       const incoming = new Map(person.facts.map((fact) => [fact.id, fact]));
@@ -297,8 +301,8 @@ export class SqliteTreeRepository implements TreeRepository {
       for (const nameId of collectNameIds(names)) {
         this.deleteAttachmentsFor('name', nameId);
       }
-      for (const partId of collectNamePartIds(names)) {
-        this.deleteAttachmentsFor('name_part', partId);
+      for (const pieceId of collectNamePieceIds(names)) {
+        this.deleteAttachmentsFor('name_piece', pieceId);
       }
       for (const fact of this.facts.listFactsForPerson(id)) {
         this.deleteAttachmentsFor('fact', fact.id);
@@ -840,6 +844,68 @@ export class SqliteTreeRepository implements TreeRepository {
     this.deleteAttachmentsForInternal(targetType, targetId, new Set());
   }
 
+  moveAttachments(fromType: string, fromId: string, toType: string, toId: string, snapshot: AttachmentsSnapshot): void {
+    if (fromType === toType && fromId === toId) {
+      return;
+    }
+    const destinationHasPrimary =
+      this.db
+        .prepare('SELECT 1 FROM media_link WHERE target_type = ? AND target_id = ? AND primary_flag = 1 LIMIT 1')
+        .get(toType, toId) !== undefined;
+    const move = (table: string, ids: readonly string[], orIgnore = false): void => {
+      if (ids.length === 0) {
+        return;
+      }
+      const placeholders = ids.map(() => '?').join(', ');
+      this.db
+        .prepare(
+          `UPDATE ${orIgnore ? 'OR IGNORE ' : ''}${table}
+           SET target_type = ?, target_id = ?
+           WHERE target_type = ? AND target_id = ? AND id IN (${placeholders})`,
+        )
+        .run(toType, toId, fromType, fromId, ...ids);
+    };
+    move(
+      'note',
+      snapshot.notes.map((note) => note.id),
+    );
+    move(
+      'citation',
+      snapshot.citations.map((citation) => citation.id),
+    );
+    move(
+      'media_link',
+      snapshot.mediaLinks.map((entry) => entry.link.id),
+    );
+    if (snapshot.mediaLinks.length > 0) {
+      const ids = snapshot.mediaLinks.map((entry) => entry.link.id);
+      if (destinationHasPrimary) {
+        // Keep the destination's existing primary; the snapshot retains the
+        // moved link's original flag for the reverse move.
+        const placeholders = ids.map(() => '?').join(', ');
+        this.db
+          .prepare(
+            `UPDATE media_link SET primary_flag = 0
+             WHERE target_type = ? AND target_id = ? AND id IN (${placeholders})`,
+          )
+          .run(toType, toId, ...ids);
+      } else {
+        const setPrimary = this.db.prepare(
+          'UPDATE media_link SET primary_flag = ? WHERE id = ? AND target_type = ? AND target_id = ?',
+        );
+        for (const entry of snapshot.mediaLinks) {
+          setPrimary.run(entry.link.primary === true ? 1 : 0, entry.link.id, toType, toId);
+        }
+      }
+      this.normalizePrimaryLink(toType, toId);
+    }
+    move(
+      'task_link',
+      snapshot.taskLinks.map((link) => link.id),
+      true,
+    );
+  }
+
   private deleteAttachmentsForInternal(targetType: string, targetId: string, visited: Set<string>): void {
     const key = `${targetType}:${targetId}`;
     if (visited.has(key)) {
@@ -1006,16 +1072,10 @@ export class SqliteTreeRepository implements TreeRepository {
  */
 function personDateReservations(names: PersonName[], facts: FactRecord[]): DateReservations {
   const reserved = new Map<string, string>();
-  const visit = (name: PersonName): void => {
+  for (const name of names) {
     if (name.date?.id !== undefined) {
       reserved.set(name.date.id, dateOwnerKey('person_name', name.id));
     }
-    for (const variant of name.variants ?? []) {
-      visit(variant);
-    }
-  };
-  for (const name of names) {
-    visit(name);
   }
   for (const fact of facts) {
     if (fact.date?.id !== undefined) {

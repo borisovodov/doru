@@ -254,7 +254,7 @@ describe('the media flags, _PID under PLAC, RIN under citations and _MIDN', () =
     if (indi?.tag !== 'INDI') {
       throw new Error('expected INDI');
     }
-    expect(indi.names?.[0]?.middleName).toBe('Newton');
+    expect(indi.names?.[0]?.middleNames).toEqual(['Newton']);
     const serialized = ser551(dataset);
     expect(serialized).toContain('2 _MIDN Newton');
     expect(parseOk551(serialized)).toEqual(dataset);

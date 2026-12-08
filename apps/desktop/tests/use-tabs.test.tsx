@@ -8,7 +8,15 @@ import { useTabs } from '../src/renderer/src/hooks/useTabs';
 const ada: PersonRecord = {
   id: 'p1',
   sex: 'F',
-  names: [{ id: 'n1', given: 'Ada', surname: 'Lovelace' }],
+  names: [
+    {
+      id: 'n1',
+      pieces: [
+        { id: 'n1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 },
+        { id: 'n1-SURN1', kind: 'SURN' as const, value: 'Lovelace', position: 1 },
+      ],
+    },
+  ],
   facts: [],
 };
 

@@ -11,21 +11,45 @@ import { renderUi, stubApi } from '../../../test/ui/harness';
 const pat: PersonRecord = {
   id: 'person-pat',
   sex: 'M',
-  names: [{ id: 'name-pat', given: 'Pat', surname: 'Anchor' }],
+  names: [
+    {
+      id: 'name-pat',
+      pieces: [
+        { id: 'name-pat-GIVN0', kind: 'GIVN' as const, value: 'Pat', position: 0 },
+        { id: 'name-pat-SURN1', kind: 'SURN' as const, value: 'Anchor', position: 1 },
+      ],
+    },
+  ],
   facts: [],
 };
 
 const sam: PersonRecord = {
   id: 'person-sam',
   sex: 'F',
-  names: [{ id: 'name-sam', given: 'Sam', surname: 'First' }],
+  names: [
+    {
+      id: 'name-sam',
+      pieces: [
+        { id: 'name-sam-GIVN0', kind: 'GIVN' as const, value: 'Sam', position: 0 },
+        { id: 'name-sam-SURN1', kind: 'SURN' as const, value: 'First', position: 1 },
+      ],
+    },
+  ],
   facts: [],
 };
 
 const sky: PersonRecord = {
   id: 'person-sky',
   sex: 'F',
-  names: [{ id: 'name-sky', given: 'Sky', surname: 'Second' }],
+  names: [
+    {
+      id: 'name-sky',
+      pieces: [
+        { id: 'name-sky-GIVN0', kind: 'GIVN' as const, value: 'Sky', position: 0 },
+        { id: 'name-sky-SURN1', kind: 'SURN' as const, value: 'Second', position: 1 },
+      ],
+    },
+  ],
   facts: [],
 };
 

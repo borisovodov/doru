@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, NamePiece, PersonRecord } from '@doru/domain';
 import {
   displayName,
   factOwnerName,
@@ -20,6 +20,11 @@ const person = (overrides: Partial<PersonRecord> = {}): PersonRecord => ({
   ...overrides,
 });
 
+const name = (id: string, ...pieces: Array<[NamePiece['kind'], string]>) => ({
+  id,
+  pieces: pieces.map(([kind, value], position) => ({ id: `${id}-${position}`, kind, value, position })),
+});
+
 describe('displayName', () => {
   it('returns "?" for a missing person', () => {
     expect(displayName(undefined)).toBe('?');
@@ -29,17 +34,13 @@ describe('displayName', () => {
     expect(displayName(person())).toBe('P1');
   });
 
-  it('prefers the cleaned full name over the parts', () => {
-    expect(displayName(person({ names: [{ id: 'N1', full: '/Petrov/ Ivan //' }] }))).toBe('Petrov Ivan');
+  it('joins the name pieces', () => {
+    expect(displayName(person({ names: [name('N1', ['GIVN', 'Ivan'], ['SURN', 'Petrov'])] }))).toBe('Ivan Petrov');
   });
 
-  it('falls back to given and surname when the full name is empty', () => {
-    expect(displayName(person({ names: [{ id: 'N1', full: '///' }] }))).toBe('P1');
-    expect(displayName(person({ names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }] }))).toBe('Ivan Petrov');
-  });
-
-  it('joins only the parts that are present', () => {
-    expect(displayName(person({ names: [{ id: 'N1', given: 'Ivan' }] }))).toBe('Ivan');
+  it('joins only the pieces that are present', () => {
+    expect(displayName(person({ names: [name('N1', ['GIVN', 'Ivan'])] }))).toBe('Ivan');
+    expect(displayName(person({ names: [name('N1')] }))).toBe('P1');
   });
 
   it('prefers the primary name over the first one', () => {
@@ -47,8 +48,8 @@ describe('displayName', () => {
       displayName(
         person({
           names: [
-            { id: 'N1', type: 'maiden', given: 'Maria', surname: 'Sidorova' },
-            { id: 'N2', type: 'married', primary: true, given: 'Maria', surname: 'Ivanova' },
+            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Sidorova']), type: 'maiden' },
+            { ...name('N2', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'married', primary: true },
           ],
         }),
       ),
@@ -59,10 +60,7 @@ describe('displayName', () => {
     expect(
       displayName(
         person({
-          names: [
-            { id: 'N1', given: 'Ivan' },
-            { id: 'N2', given: 'Vanya' },
-          ],
+          names: [name('N1', ['GIVN', 'Ivan']), name('N2', ['GIVN', 'Vanya'])],
         }),
       ),
     ).toBe('Ivan');
@@ -74,16 +72,18 @@ describe('initials', () => {
     expect(initials(person())).toBe('?');
   });
 
-  it('derives initials from the first two words of the full name', () => {
-    expect(initials(person({ names: [{ id: 'N1', full: '/Petrov/ Ivan Sergeevich' }] }))).toBe('PI');
+  it('derives initials from the first two payload words', () => {
+    expect(
+      initials(person({ names: [name('N1', ['GIVN', 'Petrov'], ['GIVN', 'Ivan'], ['NSFX', 'Sergeevich'])] })),
+    ).toBe('PI');
   });
 
   it('derives initials from given and surname', () => {
-    expect(initials(person({ names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }] }))).toBe('IP');
+    expect(initials(person({ names: [name('N1', ['GIVN', 'Ivan'], ['SURN', 'Petrov'])] }))).toBe('IP');
   });
 
-  it('returns an empty string when the full name has no words', () => {
-    expect(initials(person({ names: [{ id: 'N1', full: '   ' }] }))).toBe('');
+  it('returns "?" when the name has no words', () => {
+    expect(initials(person({ names: [name('N1')] }))).toBe('?');
   });
 
   it('prefers the primary name for the initials', () => {
@@ -91,8 +91,8 @@ describe('initials', () => {
       initials(
         person({
           names: [
-            { id: 'N1', type: 'maiden', given: 'Maria', surname: 'Sidorova' },
-            { id: 'N2', type: 'married', primary: true, given: 'Maria', surname: 'Ivanova' },
+            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Sidorova']), type: 'maiden' },
+            { ...name('N2', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'married', primary: true },
           ],
         }),
       ),
@@ -196,8 +196,8 @@ describe('familyLabel', () => {
       familyLabel(
         family,
         byId([
-          person({ id: 'P1', names: [{ id: 'N1', given: 'Ivan' }] }),
-          person({ id: 'P2', names: [{ id: 'N2', given: 'Maria' }] }),
+          person({ id: 'P1', names: [name('N1', ['GIVN', 'Ivan'])] }),
+          person({ id: 'P2', names: [name('N2', ['GIVN', 'Maria'])] }),
         ]),
       ),
     ).toBe('Ivan & Maria');
@@ -206,7 +206,7 @@ describe('familyLabel', () => {
   it('falls back to the first child when there are no partners', () => {
     const family: FamilyRecord = { id: 'F1', partners: [], children: ['K1', 'K2'] };
     expect(
-      familyLabel(family, byId([person({ id: 'K1', names: [{ id: 'N1', given: 'Kolya' }] }), person({ id: 'K2' })])),
+      familyLabel(family, byId([person({ id: 'K1', names: [name('N1', ['GIVN', 'Kolya'])] }), person({ id: 'K2' })])),
     ).toBe('Kolya …');
   });
 
@@ -221,14 +221,14 @@ describe('factOwnerName', () => {
 
   it('names the owner person', () => {
     const fact = { id: 'E1', personId: 'P1', tag: 'BIRT' };
-    expect(factOwnerName(fact, byId([person({ names: [{ id: 'N1', given: 'Ivan' }] })]), new Map())).toBe('Ivan');
+    expect(factOwnerName(fact, byId([person({ names: [name('N1', ['GIVN', 'Ivan'])] })]), new Map())).toBe('Ivan');
   });
 
   it('names the owner family or returns "?"', () => {
     const fact = { id: 'E1', familyId: 'F1', tag: 'MARR' };
     const family: FamilyRecord = { id: 'F1', partners: ['P1'], children: [] };
     expect(
-      factOwnerName(fact, byId([person({ names: [{ id: 'N1', given: 'Ivan' }] })]), new Map([['F1', family]])),
+      factOwnerName(fact, byId([person({ names: [name('N1', ['GIVN', 'Ivan'])] })]), new Map([['F1', family]])),
     ).toBe('Ivan');
     expect(factOwnerName(fact, byId([]), new Map())).toBe('?');
   });

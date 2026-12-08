@@ -4,7 +4,15 @@ import { PersonCardView } from './PersonCardView';
 
 const person: PersonRecord = {
   id: 'P1',
-  names: [{ id: 'N1', given: 'Ivan', surname: 'Ivanov' }],
+  names: [
+    {
+      id: 'N1',
+      pieces: [
+        { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+        { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
+      ],
+    },
+  ],
   sex: 'M',
   facts: [
     {
@@ -24,7 +32,15 @@ const person: PersonRecord = {
 
 const bareDeath: PersonRecord = {
   id: 'P2',
-  names: [{ id: 'N2', given: 'Petr', surname: 'Petrov' }],
+  names: [
+    {
+      id: 'N2',
+      pieces: [
+        { id: 'N2-GIVN', kind: 'GIVN', value: 'Petr', position: 0 },
+        { id: 'N2-SURN', kind: 'SURN', value: 'Petrov', position: 1 },
+      ],
+    },
+  ],
   sex: 'M',
   facts: [{ id: 'F3', personId: 'P2', tag: 'DEAT' }],
 };

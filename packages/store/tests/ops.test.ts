@@ -7,7 +7,15 @@ import { cleanupRepo, flatPerson, makeRepo } from './helpers';
 
 const person: PersonRecord = {
   id: 'P1',
-  names: [{ id: 'N1', given: 'Ivan', surname: 'Ivanov' }],
+  names: [
+    {
+      id: 'N1',
+      pieces: [
+        { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+        { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
+      ],
+    },
+  ],
   sex: 'M',
   facts: [],
 };
@@ -100,7 +108,15 @@ describe('OpQueue', () => {
       const ctx = { repo: fixture.repo };
 
       queue.apply(addPersonOp(person), ctx);
-      const renamed: PersonRecord = { ...person, names: [{ id: 'N1', given: 'John' }] };
+      const renamed: PersonRecord = {
+        ...person,
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'John', position: 0 }],
+          },
+        ],
+      };
       queue.apply(updatePersonOp(person, renamed), ctx);
       expect(flatPerson(fixture.repo.getPerson('P1')!)).toEqual(renamed);
 

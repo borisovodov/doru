@@ -11,7 +11,8 @@ import type {
   SourceRecord,
   TaskRecord,
 } from '@doru/domain';
-import { mediaDisplayName, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
+import { mediaDisplayName, namePayload, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
+import { nls } from '../../nls';
 import { displayName, factOwnerName, familyLabel, formatAddress, formatDate } from '../format/format';
 
 /**
@@ -110,12 +111,12 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       }));
     case 'name':
       return data.persons.flatMap((person) => nameOptions(person));
-    case 'name_part':
+    case 'name_piece':
       return data.persons.flatMap((person) =>
         person.names.flatMap((name) =>
-          (name.parts ?? []).map((part) => ({
-            id: part.id,
-            label: `${displayName(person)} · ${nameLabel(name)} · ${part.kind}`,
+          name.pieces.map((piece) => ({
+            id: piece.id,
+            label: `${displayName(person)} · ${nameLabel(name)} · ${nls.t(`features.tree.names.piece.${piece.kind}`)}`,
           })),
         ),
       );
@@ -185,8 +186,8 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
       const person = data.persons.find((entry) => hasName(entry.names, target.targetId));
       return person === undefined ? undefined : ref('person', person.id);
     }
-    case 'name_part': {
-      const person = data.persons.find((entry) => entry.names.some((name) => hasNamePart(name, target.targetId)));
+    case 'name_piece': {
+      const person = data.persons.find((entry) => entry.names.some((name) => hasNamePiece(name, target.targetId)));
       return person === undefined ? undefined : ref('person', person.id);
     }
     case 'family_partner': {
@@ -217,14 +218,11 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
 }
 
 function hasName(names: PersonName[], nameId: string): boolean {
-  return names.some((name) => name.id === nameId || (name.variants !== undefined && hasName(name.variants, nameId)));
+  return names.some((name) => name.id === nameId);
 }
 
-function hasNamePart(name: PersonName, partId: string): boolean {
-  return (
-    (name.parts ?? []).some((part) => part.id === partId) ||
-    (name.variants ?? []).some((variant) => hasNamePart(variant, partId))
-  );
+function hasNamePiece(name: PersonName, pieceId: string): boolean {
+  return name.pieces.some((piece) => piece.id === pieceId);
 }
 
 /**
@@ -244,28 +242,12 @@ export function createTaskTargetLabeler(data: TaskTargetData): (type: string, id
 }
 
 function nameOptions(person: PersonRecord): TaskTargetOption[] {
-  const options: TaskTargetOption[] = [];
-  const visit = (name: PersonName): void => {
-    options.push({ id: name.id, label: `${displayName(person)} · ${nameLabel(name)}` });
-    for (const variant of name.variants ?? []) {
-      visit(variant);
-    }
-  };
-  for (const name of person.names) {
-    visit(name);
-  }
-  return options;
+  return person.names.map((name) => ({ id: name.id, label: `${displayName(person)} · ${nameLabel(name)}` }));
 }
 
 function nameLabel(name: PersonName): string {
-  if (name.full !== undefined) {
-    const full = name.full.replace(/\//g, '').trim();
-    if (full !== '') {
-      return full;
-    }
-  }
-  const pieces = [name.given, name.surname].filter((part): part is string => part !== undefined && part !== '');
-  return pieces.length > 0 ? pieces.join(' ') : name.id;
+  const payload = namePayload(name);
+  return payload !== '' ? payload : name.id;
 }
 
 function truncate(text: string): string {

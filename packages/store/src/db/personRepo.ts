@@ -69,7 +69,7 @@ export class PersonRepo {
 
   /**
    * Persons matching the query, ordered by id. Search is a temporary
-   * in-memory substring scan over the stored name parts: there is no search
+   * in-memory substring scan over the stored name pieces: there is no search
    * index yet, and SQLite's lower() folds ASCII only, so the comparison runs
    * in JavaScript to keep every script case-insensitive.
    */
@@ -108,15 +108,15 @@ export class PersonRepo {
   }
 
   /**
-   * Lowercased concatenation of every name-part value per person, across all
-   * names and variants. Persons without names stay absent from the map.
+   * Lowercased concatenation of every name-piece value per person, across
+   * all names. Persons without names stay absent from the map.
    */
   private nameSearchText(sex: Sex | undefined): Map<string, string> {
     const rows = this.db
       .prepare(
         `SELECT pn.person_id AS person_id, np.value AS value
            FROM person_name pn
-           JOIN name_part np ON np.name_id = pn.id
+           JOIN name_piece np ON np.name_id = pn.id
            JOIN person p ON p.id = pn.person_id
            ${sex ? 'WHERE p.sex = ?' : ''}
           ORDER BY pn.person_id, pn.position, np.position`,

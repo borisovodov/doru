@@ -128,6 +128,30 @@ describe('media repo edge cases', () => {
     }
   });
 
+  it('keeps one primary media link when folding and restores flags on the reverse move', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'name_piece', targetId: 'NP2' });
+      repo.insertMedia({ id: 'M2', path: 'media/b.jpg', targetType: 'name_piece', targetId: 'NP3' });
+      const snapshot = repo.listAttachmentsFor('name_piece', 'NP3');
+      expect(snapshot.mediaLinks[0]?.link.primary).toBe(true);
+
+      repo.moveAttachments('name_piece', 'NP3', 'name_piece', 'NP2', snapshot);
+
+      const folded = repo.listAttachmentsFor('name_piece', 'NP2').mediaLinks;
+      expect(folded.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M1']);
+      expect(folded.find((entry) => entry.media.id === 'M2')?.link.primary).toBeUndefined();
+
+      repo.moveAttachments('name_piece', 'NP2', 'name_piece', 'NP3', snapshot);
+
+      expect(repo.listAttachmentsFor('name_piece', 'NP3').mediaLinks[0]?.link.primary).toBe(true);
+      expect(repo.listAttachmentsFor('name_piece', 'NP2').mediaLinks[0]?.link.primary).toBe(true);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('round-trips the media title and historical date', () => {
     const fixture = makeRepo();
     try {

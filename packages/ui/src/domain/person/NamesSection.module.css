@@ -20,26 +20,6 @@
   text-overflow: ellipsis;
 }
 
-.variants {
-  display: flex;
-  flex-direction: column;
-  gap: var(--doru-space-3);
-  align-items: flex-start;
-}
-
-.variant {
-  align-self: stretch;
-  margin-left: var(--doru-space-6);
-  padding-left: var(--doru-space-5);
-  border-left: 2px solid var(--doru-border);
-}
-
-.variantHead {
-  display: flex;
-  align-items: center;
-  gap: var(--doru-space-3);
-}
-
 .extraParts {
   display: flex;
   flex-direction: column;
@@ -72,4 +52,13 @@
 .extraPartRow > :nth-child(2) {
   flex: 1;
   min-width: 0;
+}
+
+.extraPartKind {
+  color: var(--doru-fg-muted);
+  font-size: var(--doru-font-size-sm);
+}
+
+.extraPartValue {
+  overflow-wrap: anywhere;
 }

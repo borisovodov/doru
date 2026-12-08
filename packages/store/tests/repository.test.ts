@@ -1,19 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import type { DateValue, FamilyRecord, PersonRecord } from '@doru/domain';
+import { namePieceValue } from '@doru/domain';
 import { cleanupRepo, flatFamily, flatPerson, makeRepo } from './helpers';
 
 const birth: DateValue = { kind: 'exact', component: { year: 1923, month: 'MAR' } };
 
 const ivan: PersonRecord = {
   id: 'P1',
-  names: [{ id: 'N1', given: 'Ivan', surname: 'Ivanov' }],
+  names: [
+    {
+      id: 'N1',
+      pieces: [
+        { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+        { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
+      ],
+    },
+  ],
   sex: 'M',
   facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: birth }],
 };
 
 const maria: PersonRecord = {
   id: 'P2',
-  names: [{ id: 'N2', given: 'Maria', surname: 'Petrova' }],
+  names: [
+    {
+      id: 'N2',
+      pieces: [
+        { id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Maria', position: 0 },
+        { id: 'N2-SURN1', kind: 'SURN' as const, value: 'Petrova', position: 1 },
+      ],
+    },
+  ],
   sex: 'F',
   facts: [],
 };
@@ -100,7 +117,15 @@ describe('SqliteTreeRepository', () => {
 
       expect(repo.listAllPersons()).toHaveLength(2);
 
-      const renamed: PersonRecord = { ...ivan, names: [{ id: 'N1', full: 'Ivan Ivanovich Ivanov' }] };
+      const renamed: PersonRecord = {
+        ...ivan,
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan Ivanovich Ivanov', position: 0 }],
+          },
+        ],
+      };
       repo.updatePerson(renamed);
       expect(flatPerson(repo.getPerson('P1')!)).toEqual(renamed);
 
@@ -261,7 +286,15 @@ describe('SqliteTreeRepository', () => {
       repo.insertPerson(maria);
       const boris: PersonRecord = {
         id: 'P3',
-        names: [{ id: 'N4', given: 'Борис', surname: 'Ёлкин' }],
+        names: [
+          {
+            id: 'N4',
+            pieces: [
+              { id: 'N4-GIVN0', kind: 'GIVN' as const, value: 'Борис', position: 0 },
+              { id: 'N4-SURN1', kind: 'SURN' as const, value: 'Ёлкин', position: 1 },
+            ],
+          },
+        ],
         sex: 'M',
         facts: [],
       };
@@ -269,7 +302,12 @@ describe('SqliteTreeRepository', () => {
 
       const greek: PersonRecord = {
         id: 'P4',
-        names: [{ id: 'N5', given: 'ΚΟΣΜΑΣ' }],
+        names: [
+          {
+            id: 'N5',
+            pieces: [{ id: 'N5-GIVN0', kind: 'GIVN' as const, value: 'ΚΟΣΜΑΣ', position: 0 }],
+          },
+        ],
         sex: 'M',
         facts: [],
       };
@@ -285,7 +323,18 @@ describe('SqliteTreeRepository', () => {
       expect(repo.listPersons({ search: 'бо' }).map((p) => p.id)).toEqual(['P3']);
 
       // Updates re-index the name: the old name stops matching.
-      repo.updatePerson({ ...boris, names: [{ id: 'N4', given: 'Пётр', surname: 'Сидоров' }] });
+      repo.updatePerson({
+        ...boris,
+        names: [
+          {
+            id: 'N4',
+            pieces: [
+              { id: 'N4-GIVN0', kind: 'GIVN' as const, value: 'Пётр', position: 0 },
+              { id: 'N4-SURN1', kind: 'SURN' as const, value: 'Сидоров', position: 1 },
+            ],
+          },
+        ],
+      });
       expect(repo.listPersons({ search: 'борис' })).toEqual([]);
       expect(repo.listPersons({ search: 'сидор' }).map((p) => p.id)).toEqual(['P3']);
     } finally {
@@ -336,12 +385,59 @@ describe('SqliteTreeRepository', () => {
       const renamed: PersonRecord = {
         ...ivan,
         names: [
-          { id: 'N1', given: 'Ivan', surname: 'Ivanov' },
-          { id: 'N3', surname: 'Sidorov' },
+          {
+            id: 'N1',
+            pieces: [
+              { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+              { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
+            ],
+          },
+          {
+            id: 'N3',
+            pieces: [{ id: 'N3-SURN0', kind: 'SURN' as const, value: 'Sidorov', position: 0 }],
+          },
         ],
       };
       repo.updatePerson(renamed);
       expect(repo.listPersons({ search: 'sidor' }).map((p) => p.id)).toEqual(['P1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('searches nickname, married and aka name pieces', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertPerson({
+        id: 'P1',
+        sex: 'F',
+        names: [
+          {
+            id: 'N1',
+            pieces: [
+              { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Anna', position: 0 },
+              { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Petrova', position: 1 },
+              { id: 'N1-NICK2', kind: 'NICK' as const, value: 'Anya', position: 2 },
+            ],
+          },
+          {
+            id: 'N2',
+            type: 'married',
+            pieces: [{ id: 'N2-SURN0', kind: 'SURN' as const, value: 'Sidorova', position: 0 }],
+          },
+          {
+            id: 'N3',
+            type: 'aka',
+            pieces: [{ id: 'N3-GIVN0', kind: 'GIVN' as const, value: 'Annette', position: 0 }],
+          },
+        ],
+        facts: [],
+      });
+
+      expect(repo.listPersons({ search: 'anya' }).map((person) => person.id)).toEqual(['P1']);
+      expect(repo.listPersons({ search: 'sidorova' }).map((person) => person.id)).toEqual(['P1']);
+      expect(repo.listPersons({ search: 'annette' }).map((person) => person.id)).toEqual(['P1']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -421,7 +517,24 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
-  it('stores name parts and variants and projects the flat pieces', () => {
+  it('does not store name variant columns or their index', () => {
+    const fixture = makeRepo();
+    try {
+      const columns = fixture.store.db.prepare("PRAGMA table_info('person_name')").all() as Array<{ name: string }>;
+      const names = columns.map((column) => column.name);
+      for (const removed of ['variant_of_id', 'kind', 'language', 'variant_type', 'hebrew_name']) {
+        expect(names).not.toContain(removed);
+      }
+      const indexes = fixture.store.db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_person_name_variant'")
+        .all();
+      expect(indexes).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('stores the GEDCOM name pieces and the type phrase', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -433,13 +546,20 @@ describe('SqliteTreeRepository', () => {
             id: 'N1',
             type: 'birth',
             primary: true,
-            parts: [
-              { id: 'G1', kind: 'given', value: 'Ivan', position: 0 },
-              { id: 'G2', kind: 'given', value: 'Petrovich', position: 1 },
-              { id: 'SP1', kind: 'surnamePrefix', value: 'van', position: 2 },
-              { id: 'S1', kind: 'surname', value: 'Ivanov', position: 3 },
+            pieces: [
+              { id: 'G1', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+              { id: 'G2', kind: 'GIVN' as const, value: 'Petrovich', position: 1 },
+              { id: 'SP1', kind: 'SPFX' as const, value: 'van', position: 2 },
+              { id: 'S1', kind: 'SURN' as const, value: 'Ivanov', position: 3 },
             ],
-            variants: [{ id: 'V1', kind: 'phonetic', language: 'ru-Latn', given: 'Ivan', surname: 'Ivanov' }],
+          },
+          {
+            id: 'N2',
+            type: 'aka',
+            pieces: [
+              { id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Vanya', position: 0 },
+              { id: 'N2-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
+            ],
           },
         ],
         facts: [],
@@ -447,24 +567,26 @@ describe('SqliteTreeRepository', () => {
       repo.insertPerson(person);
 
       const read = repo.getPerson('P1')!;
-      expect(read.names).toHaveLength(1);
+      expect(read.names).toHaveLength(2);
       const name = read.names[0]!;
-      // Flat projections derive from the parts.
-      expect(name.given).toBe('Ivan');
-      expect(name.surname).toBe('Ivanov');
-      expect(name.surnamePrefix).toBe('van');
+      expect(namePieceValue(name, 'GIVN')).toBe('Ivan');
+      expect(namePieceValue(name, 'SURN')).toBe('Ivanov');
+      expect(namePieceValue(name, 'SPFX')).toBe('van');
       expect(name.type).toBe('birth');
       expect(name.primary).toBe(true);
-      // The parts themselves survive, in order.
-      expect(name.parts?.map((part) => [part.kind, part.value])).toEqual([
-        ['given', 'Ivan'],
-        ['given', 'Petrovich'],
-        ['surnamePrefix', 'van'],
-        ['surname', 'Ivanov'],
+      // The pieces themselves survive, in order.
+      expect(name.pieces.map((piece) => [piece.kind, piece.value])).toEqual([
+        ['GIVN', 'Ivan'],
+        ['GIVN', 'Petrovich'],
+        ['SPFX', 'van'],
+        ['SURN', 'Ivanov'],
       ]);
-      // Variants hang off the name and are searchable too.
-      expect(name.variants).toHaveLength(1);
-      expect(name.variants?.[0]?.given).toBe('Ivan');
+      // Every name is a top-level row; there are no variant fields.
+      expect(read.names.map((entry) => entry.id)).toEqual(['N1', 'N2']);
+      expect(name).not.toHaveProperty('variants');
+      expect(name).not.toHaveProperty('language');
+      expect(name).not.toHaveProperty('variantType');
+      expect(name).not.toHaveProperty('hebrewName');
       expect(repo.listPersons({ search: 'petrovich' }).map((p) => p.id)).toEqual(['P1']);
       expect(repo.listPersons({ search: 'ivanov' }).map((p) => p.id)).toEqual(['P1']);
     } finally {

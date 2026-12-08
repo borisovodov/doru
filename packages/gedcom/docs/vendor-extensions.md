@@ -576,7 +576,7 @@ its JSDoc.
 | Tag | Vendors | Meaning | Model field |
 | --- | --- | --- | --- |
 | `_TMPLT` | RootsMagic, FTM | Evidence Explained source template: `FIELD`/`VALUE` pairs under SOUR (page, URL, film no, …) | `SourceRecord.template` (TID + FIELD NAME/VALUE) |
-| `_MARNM` (also `_MARN`) | AQ, PAF5, BKW6, "several programs and websites" | Married name — at INDI level a separate name entry, at NAME level (the GenWiki-documented position) a name-level value | `names[]` with `TYPE MARRIED` (INDI level) / `PersonalNameStructure.marriedName` (NAME level, written back as `_MARNM`) |
+| `_MARNM` (also `_MARN`) | AQ, PAF5, BKW6, "several programs and websites" | Married name — at INDI level a separate name entry, at NAME level (the GenWiki-documented position) a name-level value | `names[]` with `TYPE MARRIED` (INDI level) / `PersonalNameStructure.marriedNames` (NAME level, written back as `_MARNM`) |
 | `_AKA` / `_AKAN` | AQ, PAF4/5, BKW6 | "Also known as" name — same two positions as `_MARNM` | `names[]` with `TYPE AKA` (INDI level) / `PersonalNameStructure.alsoKnownAs` (NAME level, written back as `_AKA`) |
 | `_UPD` | MyHeritage | Record last-updated timestamp | `IndividualRecord.updatedAt` / `FamilyRecord.updatedAt` |
 | `_WT_OBJE_SORT` | webtrees | Per-link media sort order | `media` (array order preserves the sort) |
@@ -653,7 +653,7 @@ its JSDoc.
 | `RINI` under citations | USM6 | Who found the source information | `SourceCitation.foundBy` (5.5.1 writes `_RINI`; dropped on 7.0) |
 | `UGNM` under NAME | USM6 | The call name (Rufname) | `PersonalNameStructure.callName` (the same slot `_RUFNAME` carries; written back as `_RUFNAME`) |
 | `NAME_` under NAME | USM6 | Surname variants | `PersonalNameStructure.surnameVariants` (5.5.1 writes `_NAME_`; dropped on 7.0) |
-| `SECG` under NAME | MFT7 | The second and further given names | `PersonalNameStructure.furtherGivenNames` (5.5.1 writes `_SECG`; dropped on 7.0) |
+| `SECG` under NAME | MFT7 | The second and further given names | `PersonalNameStructure.furtherGivenNames` array (5.5.1 writes `_SECG`; dropped on 7.0) |
 | `_MHID` under INDI / FAM | MyHeritage | The person's / family's MyHeritage tree identifier (`individual-12345` / `family-555`; observed in MyHeritage exports) | `IndividualRecord.myHeritageId` / `FamilyRecord.myHeritageId` (written back as `_MHID` in both versions) |
 | `_SKYPEID` / `_JABBERID` under SUBM | the official FamilySearch maximal70 sample | The submitter's Skype / Jabber identifier — the sample's own SCHMA declares the FOAF URIs (`http://xmlns.com/foaf/0.1/skypeID`, `…/jabberID`; FOAF Vocabulary Specification: <http://xmlns.com/foaf/spec/>) | `SubmitterRecord.skypeId` / `jabberId` (written back in both versions) |
 | `_TITL` under HEAD | My Family Tree (Chronoplex) | The title of the tree (observed in real exports) | `Header.title` (written back as `_TITL` in both versions) |
@@ -708,7 +708,7 @@ its JSDoc.
 | `TITL` under the OBJE record | ged4web and the Dutch-royal exports | The media object's title at the record level (the FILE-level TITL is `MediaFile.title`; the Généatique embedded shape is dropped by the projections either way) | `MultimediaRecord.title` |
 | `_PID` under PLAC | the Swarm family-tree packs | The place's id in the exporting system (`curie-joliot-place-q102317`) | `PlaceStructure.placeId` |
 | `RIN` under a citation | MyHeritage | The citation's record id in the source system (`MH:SC…`) — the citation-level repetition of the record-level RIN | `SourceCitation.automatedRecordId` (written back as `RIN` in 5.5.1; dropped on 7.0) |
-| `_MIDN` under NAME | ged4web exports | The middle name written as its own line under NAME | `PersonalNameStructure.middleName` |
+| `_MIDN` under NAME | ged4web exports | The middle name written as its own line under NAME | `PersonalNameStructure.middleNames` |
 | `_TYPE` under the crop block | Ancestry-family exports | The crop variant (`primary`) | `CropStructure.type` |
 | `_FNA` under events | Heredis | The Heredis event flag (Y/N, YES/NO; the vendor does not document the meaning — the webtrees registry lists `INDI:*:_FNA` as "???") | `EventDetail.fna` (written back as `_FNA Y`/`_FNA N`) |
 | `_CRE` under INDI/FAM/OBJE/NAME/NOTE/SOUR (and `CREA` under NAME) | MFT7 | The structured record creation: a bare line with the DATE (and TIME) child — the `_CREA`/`_CREAT` free-text twin | the record's `creationDate` / `PersonalNameStructure.creationDate` (written back as CREA in 7.0 and `_CRE` in 5.5.1) |
@@ -732,7 +732,7 @@ its JSDoc.
 | `BLOODPURITY` under INDI | the Harry Potter fan trees | The wizard's blood status (Pure-blood / Half-blood / Muggle-born) | FACT + TYPE "Blood purity" |
 | `NUMB` under INDI and FAM | the French gedcom-to-xml files | A running number the exporter assigns to the record | `IndividualRecord.sequenceNumber` / `FamilyRecord.sequenceNumber` |
 | `DATE` under FAMS | files in the wild | The date of the family link itself | `SpouseFamilyLink.date` |
-| `MIDDLE` under NAME | GenoPro trees | The middle name (`2 MIDDLE Thomas`) — the standard-tag spelling of the `_MIDN` slot | `PersonalNameStructure.middleName` |
+| `MIDDLE` under NAME | GenoPro trees | The middle name (`2 MIDDLE Thomas`) — the standard-tag spelling of the `_MIDN` slot | `PersonalNameStructure.middleNames` |
 | `_PGVN` under NAME | ged4web exports | The preferred given name (`2 _PGVN Esther`) — the same slot the FH `_USED` carries | `PersonalNameStructure.givenNameUsed` |
 | `_SOSAN` under INDI | Ancestris | The Sosa number with the leading zeros (`1 _SOSAN 00004`) — the same slot `_SOSA` carries | `IndividualRecord.sosaNumber` |
 | `_FTSID` under FAM | the Swarm family-tree packs | The family's FamilySearch tree id | `FamilyRecord.familyTreeSystemId` |

@@ -40,13 +40,13 @@ export interface PersonalNameStructure extends GedcomStructureBase {
    */
   primary?: boolean;
   /**
-   * `_MIDN {0:1}` — the middle name, written under NAME as its own
+   * `_MIDN {0:M}` — the middle name, written under NAME as its own
    * line (the ged4web exports, e.g. the corpus file
    * GEDs_Gresham-187.ged: `2 _MIDN Newton`). Kept verbatim. Not part
    * of any GEDCOM version. Recognized on input and written back as
    * `_MIDN` in both versions.
    */
-  middleName?: Text;
+  middleNames?: Text[];
   /**
    * `_PATN {0:1}` — the patronymic (the father-derived name), written
    * under NAME as its own line (the Russian/Ukrainian trees, e.g. the
@@ -156,7 +156,7 @@ export interface PersonalNameStructure extends GedcomStructureBase {
    */
   aliasLinks?: AliasTextLink[];
   /**
-   * `_MARNM` {0:1} — the married name: the surname used (or once
+   * `_MARNM` {0:M} — the married name: the surname used (or once
    * used) after marriage, kept as a name-level value for programs
    * that cannot store several full NAME lines. Written under NAME by
    * Brother's Keeper 6+, Ancestral Quest 3, PAF 5, Stammbaumdrucker,
@@ -168,7 +168,7 @@ export interface PersonalNameStructure extends GedcomStructureBase {
    * version. Recognized on input (both spellings) and written back
    * as `_MARNM` in both versions.
    */
-  marriedName?: Text;
+  marriedNames?: Text[];
   /**
    * TITL {0:1} — a title or honorific carried by the name itself
    * (`2 TITL Queen` under `1 NAME /Liliuokalani/`, the Hawaiian Kings
@@ -194,7 +194,7 @@ export interface PersonalNameStructure extends GedcomStructureBase {
    */
   alsoKnownAs?: Text[];
   /**
-   * SECG {0:1} — the second and further given names: with several
+   * SECG {0:M} — the second and further given names: with several
    * given names, all of them from the second onward, kept apart from
    * the first (the vendor's "SECond Given name"). Written by Mac
    * Family Tree 7 as a subtag of NAME (see the GenWiki
@@ -205,7 +205,7 @@ export interface PersonalNameStructure extends GedcomStructureBase {
    * is non-underscore; both spellings are recognized on input);
    * dropped on 7.0 output.
    */
-  furtherGivenNames?: Text;
+  furtherGivenNames?: Text[];
   /**
    * `_CENR @xref@` {0:M} — a pointer to the shared MagiKey census
    * record (MagiKey_CENR.yaml in the FamilySearch GEDCOM registry:

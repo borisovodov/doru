@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70, type IndividualRecord } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
-import { placeName } from '@doru/domain';
+import { namePieceValue, placeName } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const GEDCOM = [
@@ -306,6 +306,30 @@ describe('vendor TITL records', () => {
     }
   });
 
+  it('resolves a title author with the same piece reconstruction as the person name', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '0 @T1@ TITL Parish books',
+        '1 AUTH @I1@',
+        '0 @I1@ INDI',
+        '1 NAME John William /Doe/',
+        '2 GIVN John',
+        '0 @S1@ SOUR',
+        '1 TITL @T1@',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+
+      expect(fixture.repo.listSources()[0]?.author).toBe('John William Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps the source own fields, text authors, and the first repository', () => {
     const fixture = makeRepo();
     try {
@@ -481,7 +505,7 @@ describe('importGedcomDataset media', () => {
       expect(fixture.repo.listAllMedia()).toEqual([]);
 
       const person = fixture.repo.listAllPersons()[0]!;
-      expect(person.names[0]?.given).toBe('Ivan');
+      expect(namePieceValue(person.names[0]!, 'GIVN')).toBe('Ivan');
       expect(fixture.repo.listAttachmentsFor('person', person.id).mediaLinks).toEqual([]);
     } finally {
       cleanupRepo(fixture);
@@ -633,9 +657,16 @@ describe('importGedcomDataset', () => {
 
       const persons = repo.listAllPersons();
       expect(persons).toHaveLength(3);
-      const ivan = persons.find((person) => person.names[0]?.given === 'Ivan');
+      const ivan = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Ivan');
       expect(ivan?.sex).toBe('M');
-      expect(ivan?.names).toEqual([expect.objectContaining({ given: 'Ivan', surname: 'Petrov', full: 'Ivan Petrov' })]);
+      expect(ivan?.names).toEqual([
+        expect.objectContaining({
+          pieces: expect.arrayContaining([
+            expect.objectContaining({ kind: 'GIVN', value: 'Ivan' }),
+            expect.objectContaining({ kind: 'SURN', value: 'Petrov' }),
+          ]),
+        }),
+      ]);
       const birth = ivan?.facts.find((fact) => fact.tag === 'BIRT');
       expect(birth?.date).toEqual({
         id: expect.any(String),
@@ -648,9 +679,15 @@ describe('importGedcomDataset', () => {
       const occupation = ivan?.facts.find((fact) => fact.tag === 'OCCU');
       expect(occupation?.value).toBe('Engineer');
 
-      const maria = persons.find((person) => person.names[0]?.given === 'Maria');
+      const maria = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Maria');
       expect(maria?.names[0]).toEqual(
-        expect.objectContaining({ given: 'Maria', surname: 'Sidorova', surnamePrefix: 'de' }),
+        expect.objectContaining({
+          pieces: expect.arrayContaining([
+            expect.objectContaining({ kind: 'GIVN', value: 'Maria' }),
+            expect.objectContaining({ kind: 'SURN', value: 'Sidorova' }),
+            expect.objectContaining({ kind: 'SPFX', value: 'de' }),
+          ]),
+        }),
       );
       expect(maria?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
         id: expect.any(String),
@@ -662,7 +699,7 @@ describe('importGedcomDataset', () => {
       const families = repo.listFamilies();
       expect(families).toHaveLength(1);
       const family = families[0];
-      const child = persons.find((person) => person.names[0]?.given === 'Petr');
+      const child = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Petr');
       expect(family?.partners).toEqual([ivan?.id, maria?.id]);
       expect(family?.children).toEqual([child?.id]);
       const marriage = repo.listFactsForFamily(family?.id ?? '').find((fact) => fact.tag === 'MARR');
@@ -1216,7 +1253,9 @@ describe('importGedcomDataset', () => {
     try {
       importGedcomDataset(result.value.dataset, fixture.repo);
       const family = fixture.repo.listFamilies()[0]!;
-      const child = fixture.repo.listAllPersons().find((person) => person.names[0]?.given === 'Child')!;
+      const child = fixture.repo
+        .listAllPersons()
+        .find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Child')!;
       const link = family.childLinks?.[0];
       expect(family.children).toEqual([child.id]);
       expect(link).toMatchObject({ childId: child.id, pedigree: 'adopted', status: 'challenged' });
@@ -1347,7 +1386,7 @@ describe('importGedcomDataset', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(result.value.dataset, fixture.repo);
-      const p1 = fixture.repo.listAllPersons().find((person) => person.names[0]?.given === 'P1')!;
+      const p1 = fixture.repo.listAllPersons().find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'P1')!;
       const family = fixture.repo.listFamilies().find((entry) => entry.partners.includes(p1.id))!;
       expect(family.partners).toContain(p1.id);
       const second = fixture.repo

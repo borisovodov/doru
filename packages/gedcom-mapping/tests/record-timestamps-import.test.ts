@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parse } from '@doru/gedcom';
 import { importGedcomDataset } from '../src';
+import { namePieceValue } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const IMPORT_TIME = Date.UTC(2026, 0, 1, 0, 0, 0);
@@ -125,10 +126,10 @@ describe('GEDCOM import timestamps', () => {
       importGedcomDataset(parsed.value.dataset, fixture.repo);
 
       const persons = fixture.repo.listPersons();
-      const first = persons.find((entry) => entry.names.some((name) => name.surname === 'Doe'))!;
-      const vendor = persons.find((entry) => entry.names.some((name) => name.surname === 'Vendor'))!;
-      const partial = persons.find((entry) => entry.names.some((name) => name.surname === 'Partial'))!;
-      const bceChange = persons.find((entry) => entry.names.some((name) => name.surname === 'Change'))!;
+      const first = persons.find((entry) => entry.names.some((name) => namePieceValue(name, 'SURN') === 'Doe'))!;
+      const vendor = persons.find((entry) => entry.names.some((name) => namePieceValue(name, 'SURN') === 'Vendor'))!;
+      const partial = persons.find((entry) => entry.names.some((name) => namePieceValue(name, 'SURN') === 'Partial'))!;
+      const bceChange = persons.find((entry) => entry.names.some((name) => namePieceValue(name, 'SURN') === 'Change'))!;
 
       expect(first.createdAt).toBe(local(2000, 1, 1, 10, 0, 0));
       // The record CHAN (2010) loses to the BIRT fact CHAN (2020).
