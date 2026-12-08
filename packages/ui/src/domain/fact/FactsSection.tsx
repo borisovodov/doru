@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
@@ -79,7 +79,7 @@ export function FactsSection({
   const [date, setDate] = useState<DateDraft>(() => emptyDate());
   const [description, setDescription] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const presetPending = useRef(false);
+  const presetPendingId = useRef<string | undefined>(undefined);
   const placeLabel = (placeId: string | undefined): string => {
     const linked = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
     return linked !== undefined ? ` — ${placeName(linked)}` : '';
@@ -105,17 +105,40 @@ export function FactsSection({
     await refresh();
   };
 
+  useEffect(() => {
+    const pendingId = presetPendingId.current;
+    if (pendingId !== undefined && facts.some((fact) => fact.id === pendingId)) {
+      presetPendingId.current = undefined;
+    }
+  }, [facts]);
+
   const addPreset = async (preset: FactPreset) => {
-    if (presetPending.current || factPresetExists(facts, preset)) {
+    const pendingId = presetPendingId.current;
+    if (pendingId !== undefined) {
+      if (facts.some((fact) => fact.id === pendingId)) {
+        presetPendingId.current = undefined;
+      } else {
+        // The previous write may already be committed; retry the read, not
+        // the insert, so a transient refresh failure cannot duplicate it.
+        await refresh();
+        return;
+      }
+    }
+    if (factPresetExists(facts, preset)) {
       return;
     }
-    presetPending.current = true;
+    const fact = factFromPreset(owner, preset);
+    presetPendingId.current = fact.id;
     try {
-      await onAddFact(factFromPreset(owner, preset));
-      await refresh();
-    } finally {
-      presetPending.current = false;
+      await onAddFact(fact);
+    } catch (error) {
+      // The insert itself failed, so there is nothing to reconcile.
+      presetPendingId.current = undefined;
+      throw error;
     }
+    // Keep the id until the refreshed facts confirm the write. If this read
+    // fails, the next preset click retries the read instead of inserting.
+    await refresh();
   };
 
   const remove = async (fact: FactRecord) => {

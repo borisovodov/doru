@@ -54,6 +54,11 @@ export function PersonCardView({
 }: PersonCardViewProps) {
   const deceased = deathStatusOf(person) === 'dead';
   const dates = years(person);
+  const accessibleLabel = isDraft
+    ? (label ?? nls.t('tree.canvas.addFirstPerson'))
+    : deceased
+      ? `${displayName(person)}, ${nls.t('features.tree.deathStatus.dead')}`
+      : displayName(person);
 
   if (isEditing) {
     return (
@@ -80,7 +85,7 @@ export function PersonCardView({
         isDraft && styles['draft'],
       )}
       role="group"
-      aria-label={isDraft ? (label ?? nls.t('tree.canvas.addFirstPerson')) : displayName(person)}
+      aria-label={accessibleLabel}
       aria-current={isFocus ? 'true' : undefined}
       tabIndex={tabIndex}
       onKeyDown={onKeyDown}
