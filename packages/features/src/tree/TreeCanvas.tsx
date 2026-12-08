@@ -109,6 +109,7 @@ function TreeCanvasInner({
   onFocusPerson,
 }: TreeCanvasProps) {
   const { addPerson, addRelative, refreshTree, getPersonCounts, openEditor, openFamily } = api;
+  const canvas = useCanvas();
   const [drafts, setDrafts] = useState<DraftCard[]>([]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [selectedUnionKey, setSelectedUnionKey] = useState<string | null>(null);
@@ -639,6 +640,27 @@ function TreeCanvasInner({
       return { draft, x, y };
     });
   }, [visibleDrafts, view, layout]);
+
+  // The form is taller than a row gap and can be moved to a free slot far from
+  // the anchor. Pan the canvas once when a draft appears or changes shape so
+  // the user can actually see the form they just opened.
+  const draftRevealKeys = useRef(new Map<string, string>());
+  useEffect(() => {
+    const next = new Map<string, string>();
+    let changed: { x: number; y: number; width: number; height: number } | null = null;
+    for (const { draft, x, y } of draftItems) {
+      const height = draft.editing ? DRAFT_CARD_HEIGHT : CARD_HEIGHT;
+      const key = `${draft.editing ? 'edit' : 'idle'}:${x}:${y}`;
+      next.set(draft.id, key);
+      if (draftRevealKeys.current.get(draft.id) !== key) {
+        changed = { x, y, width: CARD_WIDTH, height };
+      }
+    }
+    draftRevealKeys.current = next;
+    if (changed !== null) {
+      void canvas.ensureVisible(changed, { duration: 150 });
+    }
+  }, [draftItems, canvas]);
 
   return (
     <div className="tree-view">

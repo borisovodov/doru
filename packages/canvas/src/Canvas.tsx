@@ -11,7 +11,7 @@ import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom
 import 'd3-transition';
 import type { RefObject } from 'react';
 import type { CanvasConfig, CanvasController } from './CanvasContext';
-import { clamp, fitViewport, isMacOs, wheelDelta } from './geometry';
+import { clamp, fitViewport, isMacOs, revealViewport, wheelDelta } from './geometry';
 import type { FitOptions, Rect, Viewport, ViewportTransitionOptions } from './types';
 import { useCanvasContext } from './useCanvas';
 import { ViewportStore } from './viewportStore';
@@ -166,6 +166,17 @@ function createCanvasController(
       }
       pendingFit = { bounds, options };
       return Promise.resolve(false);
+    },
+    ensureVisible: (bounds, options) => {
+      if (root.clientWidth === 0 || root.clientHeight === 0) {
+        return Promise.resolve(false);
+      }
+      const current = store.getSnapshot();
+      const next = revealViewport(current, root.clientWidth, root.clientHeight, bounds);
+      if (next.x === current.x && next.y === current.y) {
+        return Promise.resolve(false);
+      }
+      return setViewportInstant(next, options);
     },
     setViewport: (viewport, options) => {
       if (root.clientWidth === 0 || root.clientHeight === 0) {

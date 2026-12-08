@@ -6,7 +6,7 @@ export { CanvasPanel, type CanvasPanelProps } from './CanvasPanel';
 export { CanvasBackground, type CanvasBackgroundProps } from './CanvasBackground';
 export { CanvasOverlay, type CanvasOverlayProps } from './CanvasOverlay';
 export { useCanvas, useCanvasViewport, type CanvasApi } from './useCanvas';
-export { clamp, fitViewport, screenToWorld, worldToScreen } from './geometry';
+export { clamp, fitViewport, revealViewport, screenToWorld, worldToScreen } from './geometry';
 export type {
   FitOptions,
   OverlayPosition,

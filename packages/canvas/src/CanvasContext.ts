@@ -13,6 +13,7 @@ export interface CanvasConfig {
 
 export interface CanvasController {
   fit(bounds: Rect, options?: FitOptions): Promise<boolean>;
+  ensureVisible(bounds: Rect, options?: ViewportTransitionOptions): Promise<boolean>;
   setViewport(viewport: Viewport, options?: ViewportTransitionOptions): Promise<boolean>;
   zoomIn(options?: ViewportTransitionOptions): Promise<boolean>;
   zoomOut(options?: ViewportTransitionOptions): Promise<boolean>;

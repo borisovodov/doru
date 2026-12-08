@@ -39,6 +39,37 @@ export function fitViewport(bounds: Rect, width: number, height: number, options
   };
 }
 
+/**
+ * Returns the viewport that brings `bounds` inside the visible canvas. The
+ * zoom is preserved and only the minimum pan is applied; bounds already
+ * inside the margin are returned unchanged.
+ */
+export function revealViewport(
+  viewport: Viewport,
+  viewportWidth: number,
+  viewportHeight: number,
+  bounds: Rect,
+  margin = 16,
+): Viewport {
+  const left = viewport.x + bounds.x * viewport.zoom;
+  const top = viewport.y + bounds.y * viewport.zoom;
+  const right = left + bounds.width * viewport.zoom;
+  const bottom = top + bounds.height * viewport.zoom;
+  let x = viewport.x;
+  let y = viewport.y;
+  if (left < margin) {
+    x += margin - left;
+  } else if (right > viewportWidth - margin) {
+    x -= right - (viewportWidth - margin);
+  }
+  if (top < margin) {
+    y += margin - top;
+  } else if (bottom > viewportHeight - margin) {
+    y -= bottom - (viewportHeight - margin);
+  }
+  return { x, y, zoom: viewport.zoom };
+}
+
 export function isMacOs(): boolean {
   return typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac');
 }

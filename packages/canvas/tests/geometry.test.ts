@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, screenToWorld, worldToScreen, type Rect } from '../src';
+import { fitViewport, revealViewport, screenToWorld, worldToScreen, type Rect } from '../src';
 
 function bounds(width: number, height: number, x = 0, y = 0): Rect {
   return { x, y, width, height };
@@ -31,6 +31,27 @@ describe('fitViewport', () => {
   it('respects custom min and max zoom', () => {
     const viewport = fitViewport(bounds(10, 10), 1000, 800, { minZoom: 0.5, maxZoom: 0.75 });
     expect(viewport.zoom).toBe(0.75);
+  });
+});
+
+describe('revealViewport', () => {
+  const viewport = { x: 0, y: 0, zoom: 1 };
+
+  it('leaves bounds inside the margin untouched', () => {
+    expect(revealViewport(viewport, 800, 600, bounds(180, 92, 100, 100))).toEqual(viewport);
+  });
+
+  it('pans the minimum amount for bounds outside the right and bottom edges', () => {
+    expect(revealViewport(viewport, 800, 600, bounds(180, 92, 700, 500))).toEqual({ x: -96, y: -8, zoom: 1 });
+  });
+
+  it('pans the minimum amount for bounds outside the left and top edges', () => {
+    expect(revealViewport(viewport, 800, 600, bounds(180, 92, -100, -50))).toEqual({ x: 116, y: 66, zoom: 1 });
+  });
+
+  it('preserves the current zoom', () => {
+    const zoomed = { x: 0, y: 0, zoom: 2 };
+    expect(revealViewport(zoomed, 800, 600, bounds(180, 92, 100, 100))).toEqual(zoomed);
   });
 });
 
