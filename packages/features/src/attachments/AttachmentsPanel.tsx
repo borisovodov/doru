@@ -61,7 +61,7 @@ export function AttachmentsPanel({
   const include = new Set(availableSections);
   const canAddTask = isAttachmentTargetAllowed('taskLink', targetType);
   // A citation editor always carries its own notes. Panels nested inside a
-  // target editor (media, title, name part…) inherit this default, so the
+  // target editor (media, title, name piece…) inherit this default, so the
   // Notes section never disappears just because the host forgot to pass its
   // own renderer.
   const renderCitation =

@@ -134,17 +134,44 @@ does not model "same person as" links between person records. AKA names
 (`NAME` `TYPE aka`) and record-level text-payload `ALIA` normalized to an AKA
 name are unaffected: they remain ordinary names of the same person.
 
-## Name variants are not stored
+## Names are GEDCOM pieces
 
-A tree name is one top-level `person_name` row with ordered `name_part`
-pieces. GEDCOM name translations (`TRAN`), phonetic and romanized variants
+A tree name is one top-level `person_name` row with ordered `name_piece`
+rows. The stored piece kinds are the GEDCOM tags `NPFX`, `GIVN`, `SPFX`,
+`SURN`, `NSFX` and `NICK`. The payload is not stored: it is rebuilt from the
+pieces for display and export (`NPFX` + every `GIVN` + `SPFX` + `SURN` +
+`NSFX`, with slashes around the surname) and used only as an import fallback
+when the explicit pieces are absent or incomplete. Pieces win over a
+conflicting payload; there is no `full` piece and export never writes `_FULL`.
+
+Import normalizes vendor carriers instead of storing them:
+
+- `SECG`/`_SECG`/`MIDDLE`/`_MIDN` become additional `GIVN` pieces. The UI's
+  Middle Name is the projection of every `GIVN` after the first.
+- A `TITL` under `NAME` stays the separate `person_name.title` field; `NPFX`
+  is the title/prefix piece.
+- `_MARNM`/`_MARN` and `_AKA`/`_AKAN` become separate `person_name` rows of
+  type `married` and `aka`.
+- `OTHER` + `PHRASE` keeps `type='other'` + `type_phrase`; the known
+  `Nickname` and `Name Variation` phrases map back to `nick`/`variation`.
+
+5.5.1 comma-separated name pieces split on import and are written joined;
+7.0 pieces are repeated tags and keep commas literal. Export is standard for
+both versions: `SECG` is never written, and the internal `nick`/`variation`
+types are `TYPE nick`/`TYPE variation` on 5.5.1 and `TYPE OTHER` + `PHRASE`
+on 7.0. There is no MFT-specific export profile.
+
+GEDCOM name translations (`TRAN`), phonetic and romanized variants
 (`FONE`/`ROMN`), the vendor name language (`_LANG`) and the Hebrew-script
-name (`_HEB`) are parsed by `@doru/gedcom` but dropped by
-`@doru/gedcom-mapping` on import; export never writes them. The corpus rarely
-uses them, and a recursive variant model costs a second name tree in the
-storage, editor, attachment targeting and export layers. Multiple top-level
-names (`NAME` rows) are still supported, as are `NAME.TYPE`, name pieces,
-`_FULL`, name-level notes/sources/media and `name`/`name_part` attachments.
+name (`_HEB`) are still parsed by `@doru/gedcom` but dropped by
+`@doru/gedcom-mapping` on import; export never writes them. Multiple
+top-level names (`NAME` rows), `NAME.TYPE`, name-level notes/sources/media and
+`name`/`name_piece` attachments are supported.
+
+The schema version is 45. There are no migrations before 1.0.0: a `.doru`
+file written with schema 44 (or any other version) is refused with a loud
+error and must be re-imported from GEDCOM. The verbatim `NAME` payload is not
+preserved when it disagrees with the pieces.
 
 ## GEDCOM task repositories, categories, localities, titles, and types
 
@@ -236,7 +263,7 @@ GEDCOM shared notes are copied to every referencing target on import; export
 writes inline `NOTE` structures and never emits `SNOTE` records or pointers.
 The note-link table and the split/attach/detach operations are gone.
 
-Some note targets have no GEDCOM note slot of their own: name parts. Their
+Some note targets have no GEDCOM note slot of their own: name pieces. Their
 notes are emitted on the nearest enclosing standard NOTE slot (`NAME`).
 Import attaches them back to that parent, so the text round-trips but the
 fine-grained target does not.

@@ -75,7 +75,15 @@ describe('PersonTab', () => {
   it('shows a save failure and retries it without dropping the draft', async () => {
     const person: PersonRecord = {
       id: 'P1',
-      names: [{ id: 'N1', given: 'Ivan', surname: 'Ivanov' }],
+      names: [
+        {
+          id: 'N1',
+          pieces: [
+            { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+            { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
+          ],
+        },
+      ],
       sex: 'M',
       facts: [],
     };
@@ -106,7 +114,15 @@ describe('PersonTab', () => {
   it('autosaves an existing person when a field loses focus', async () => {
     const person: PersonRecord = {
       id: 'P1',
-      names: [{ id: 'N1', given: 'Ivan', surname: 'Ivanov' }],
+      names: [
+        {
+          id: 'N1',
+          pieces: [
+            { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+            { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
+          ],
+        },
+      ],
       sex: 'M',
       facts: [],
     };
@@ -118,7 +134,11 @@ describe('PersonTab', () => {
 
     await waitFor(() => expect(updatePerson).toHaveBeenCalledTimes(1));
     expect(updatePerson.mock.calls[0]?.[1]).toMatchObject({
-      names: [expect.objectContaining({ given: 'Ivan Jr' })],
+      names: [
+        expect.objectContaining({
+          pieces: expect.arrayContaining([expect.objectContaining({ kind: 'GIVN', value: 'Ivan Jr' })]),
+        }),
+      ],
     });
   });
 

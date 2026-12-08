@@ -92,7 +92,7 @@ describe('the Mac Family Tree 7/8, Der Stammbaum ≤V6 and RootsMagic non-unders
     const nchi = person.attributes?.find((entry) => entry.tag === 'NCHI');
     expect(nchi?.tag === 'NCHI' ? nchi.childCountCertain : undefined).toBe(true);
     const name = person.names?.[0];
-    expect(name?.furtherGivenNames).toBe('Johann');
+    expect(name?.furtherGivenNames).toEqual(['Johann']);
     expect(name?.surnameVariants).toBe('Variant');
     // …and the undocumented tail stays generic in the model. (MISE is
     // now typed — the Case006 long spelling of military service.)
@@ -112,7 +112,7 @@ describe('the Mac Family Tree 7/8, Der Stammbaum ≤V6 and RootsMagic non-unders
     const reparsedPerson = indi(reparsed);
     expect(reparsedPerson.extensions).toBeUndefined();
     expect(reparsedPerson.events?.find((entry) => entry.tag === 'BIRT')?.birthType).toBe('2');
-    expect(reparsedPerson.names?.[0]?.furtherGivenNames).toBe('Johann');
+    expect(reparsedPerson.names?.[0]?.furtherGivenNames).toEqual(['Johann']);
   });
 
   test('the FAM-level USM6 SURE under NCHI is typed too', () => {

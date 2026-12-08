@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70 } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
+import { namePieceValue, namePieceValues } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const GEDCOM = [
@@ -161,7 +162,7 @@ describe('importGedcomDataset edge coverage', () => {
       expect(result.droppedStructures).toBeGreaterThan(0);
 
       const persons = repo.listAllPersons();
-      const ivan = persons.find((person) => person.names[0]?.given === 'Ivan')!;
+      const ivan = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Ivan')!;
       expect(ivan).toBeDefined();
 
       // INDI-level and fact-address contacts.
@@ -188,8 +189,8 @@ describe('importGedcomDataset edge coverage', () => {
       // @doru/gedcom parses TRAN/FONE/ROMN, _LANG and _HEB, but the tree
       // stores one top-level name with no variants, language or Hebrew form.
       const parsedName = ivan.names[0]!;
-      expect(parsedName.given).toBe('Ivan');
-      expect(parsedName.surname).toBe('Petrov');
+      expect(namePieceValue(parsedName, 'GIVN')).toBe('Ivan');
+      expect(namePieceValue(parsedName, 'SURN')).toBe('Petrov');
       expect(parsedName).not.toHaveProperty('variants');
       expect(parsedName).not.toHaveProperty('language');
       expect(parsedName).not.toHaveProperty('hebrewName');
@@ -197,7 +198,7 @@ describe('importGedcomDataset edge coverage', () => {
 
       // Associations and record-level aliases are dropped. The ALIA pointer
       // must not turn into a name, and export must not restore it.
-      expect(ivan.names.map((name) => name.given)).toEqual(['Ivan']);
+      expect(ivan.names.map((name) => namePieceValues(name, 'GIVN'))).toEqual([['Ivan']]);
       const exported = buildGedcomDataset(repo);
       const serialized = serializeGedcom70(exported);
       expect(serialized.ok).toBe(true);
@@ -235,7 +236,7 @@ describe('importGedcomDataset edge coverage', () => {
       importGedcomDataset(result.value.dataset, repo);
 
       const persons = repo.listAllPersons();
-      const ivan = persons.find((person) => person.names[0]?.given === 'Ivan')!;
+      const ivan = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Ivan')!;
 
       // French Republican and Hebrew calendar dates, with the VEND month
       // kept as a string code.

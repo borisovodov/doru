@@ -53,7 +53,12 @@ function savedEditor(getPlaces: () => Promise<PlaceRecord[]>) {
   const person: PersonRecord = {
     id: 'person-1',
     sex: 'F',
-    names: [{ id: 'name-1', given: 'Ada' }],
+    names: [
+      {
+        id: 'name-1',
+        pieces: [{ id: 'name-1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 }],
+      },
+    ],
     facts: [{ id: 'fact-1', personId: 'person-1', tag: 'BIRT', placeId: linkedPlace.id }],
   };
   const other: PersonRecord = { id: 'person-2', sex: 'U', names: [], facts: [] };

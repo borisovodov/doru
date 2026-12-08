@@ -138,7 +138,12 @@ describe('TreeService attachments', () => {
       const person = {
         id: 'P1',
         sex: 'U' as const,
-        names: [{ id: 'N1', given: 'Ivan' }],
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+          },
+        ],
         facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT' }],
       };
       service.addPerson(person);

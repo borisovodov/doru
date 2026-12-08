@@ -12,7 +12,6 @@ import type {
   MediaRecord,
   NoteRecord,
   PersonCounts,
-  PersonName,
   PersonRecord,
   PlaceRecord,
   RecordTimestamps,
@@ -28,7 +27,7 @@ import type {
 } from '@doru/domain';
 import {
   collectNameIds,
-  collectNamePartIds,
+  collectNamePieceIds,
   isCitationQuality,
   isVisibleMedia,
   normalizeTaskPriority,
@@ -86,7 +85,6 @@ import {
   updateRepositoryOp,
   updateSourceOp,
   updateTaskOp,
-  partsFromFlat,
   sameRecord,
   type FactOwnerStamp,
   type FamilyLinkAttachments,
@@ -329,28 +327,18 @@ export class TreeService {
           });
         }
       }
-      const currentNameById = new Map(current.names.map((name) => [name.id, name]));
-      const nextParts = new Set<string>();
-      const addResolvedParts = (name: PersonName, existing: PersonName | undefined): void => {
-        if (name.parts === undefined) {
-          for (const part of partsFromFlat(name, existing?.parts)) {
-            nextParts.add(part.id);
-          }
-        } else {
-          for (const part of name.parts) {
-            nextParts.add(part.id);
-          }
-        }
-      };
+      const nextPieceIds = new Set<string>();
       for (const name of merged.names) {
-        addResolvedParts(name, currentNameById.get(name.id));
+        for (const piece of name.pieces) {
+          nextPieceIds.add(piece.id);
+        }
       }
-      for (const partId of collectNamePartIds(current.names)) {
-        if (!nextParts.has(partId)) {
+      for (const pieceId of collectNamePieceIds(current.names)) {
+        if (!nextPieceIds.has(pieceId)) {
           removed.push({
-            targetType: 'name_part',
-            targetId: partId,
-            attachments: this.repo.listAttachmentsFor('name_part', partId),
+            targetType: 'name_piece',
+            targetId: pieceId,
+            attachments: this.repo.listAttachmentsFor('name_piece', pieceId),
           });
         }
       }
@@ -406,11 +394,11 @@ export class TreeService {
           attachments: this.repo.listAttachmentsFor('name', nameId),
         });
       }
-      for (const partId of collectNamePartIds(current.names)) {
+      for (const partId of collectNamePieceIds(current.names)) {
         nested.push({
-          targetType: 'name_part',
+          targetType: 'name_piece',
           targetId: partId,
-          attachments: this.repo.listAttachmentsFor('name_part', partId),
+          attachments: this.repo.listAttachmentsFor('name_piece', partId),
         });
       }
       for (const fact of current.facts) {

@@ -5,7 +5,15 @@ import { renderUi } from '../../../test/ui/harness';
 
 const ada = {
   id: 'P1',
-  names: [{ id: 'N1', given: 'Ada', surname: 'Lovelace' }],
+  names: [
+    {
+      id: 'N1',
+      pieces: [
+        { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 },
+        { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Lovelace', position: 1 },
+      ],
+    },
+  ],
   sex: 'F' as const,
   facts: [],
 };

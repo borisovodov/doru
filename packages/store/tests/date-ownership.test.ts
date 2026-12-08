@@ -51,7 +51,13 @@ describe('date ownership', () => {
     try {
       const person: PersonRecord = {
         id: 'P1',
-        names: [{ id: 'N1', given: 'Ivan', date: exact(1900) }],
+        names: [
+          {
+            id: 'N1',
+            date: exact(1900),
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+          },
+        ],
         sex: 'M',
         facts: [
           {
@@ -124,7 +130,13 @@ describe('date ownership', () => {
     try {
       fixture.repo.insertPerson({
         id: 'P1',
-        names: [{ id: 'N1', given: 'Ivan', date: exact(1900) }],
+        names: [
+          {
+            id: 'N1',
+            date: exact(1900),
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+          },
+        ],
         sex: 'M',
         facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', date: exact(1901) }],
       });
@@ -176,8 +188,16 @@ describe('date ownership', () => {
       fixture.repo.insertPerson({
         id: 'P1',
         names: [
-          { id: 'N1', given: 'One', date: exact(1900) },
-          { id: 'N2', given: 'Two', date: exact(1901) },
+          {
+            id: 'N1',
+            date: exact(1900),
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'One', position: 0 }],
+          },
+          {
+            id: 'N2',
+            date: exact(1901),
+            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Two', position: 0 }],
+          },
         ],
         sex: 'M',
         facts: [],
@@ -195,7 +215,13 @@ describe('date ownership', () => {
 
       fixture.repo.updatePerson({
         ...fixture.repo.getPerson('P1')!,
-        names: [{ id: 'N1', given: 'One', date: exact(1900) }],
+        names: [
+          {
+            id: 'N1',
+            date: exact(1900),
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'One', position: 0 }],
+          },
+        ],
       });
       fixture.repo.updateFamily({
         ...fixture.repo.getFamily('FAM1')!,
@@ -237,13 +263,23 @@ describe('date ownership', () => {
     try {
       fixture.repo.insertPerson({
         id: 'P1',
-        names: [{ id: 'N1', given: 'Ivan', date: exact(1900) }],
+        names: [
+          {
+            id: 'N1',
+            date: exact(1900),
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+          },
+        ],
         sex: 'M',
         facts: [],
       });
       const original = fixture.repo.getPerson('P1')!.names[0]!;
       const originalDateId = original.date!.id;
-      const copy = { id: 'N2', given: 'Copy', date: original.date };
+      const copy = {
+        id: 'N2',
+        pieces: [{ id: 'N2-GIVN', kind: 'GIVN' as const, value: 'Copy', position: 0 }],
+        date: original.date,
+      };
 
       fixture.repo.updatePerson({
         ...fixture.repo.getPerson('P1')!,
@@ -326,7 +362,13 @@ describe('date ownership', () => {
     try {
       fixture.repo.insertPerson({
         id: 'P1',
-        names: [{ id: 'N1', given: 'Ivan', date: exact(1900) }],
+        names: [
+          {
+            id: 'N1',
+            date: exact(1900),
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+          },
+        ],
         sex: 'M',
         facts: [],
       });

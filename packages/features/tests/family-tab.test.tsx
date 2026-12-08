@@ -27,7 +27,17 @@ function apiStub(overrides: Partial<FamilyEditorApi> = {}): FamilyEditorApi {
 
 const base: FamilyRecord = { id: 'F1', partners: [], children: [], unionKind: 'A', unionStatus: 'S0' };
 
-const child: PersonRecord = { id: 'P1', sex: 'F', names: [{ id: 'N1', given: 'Ada' }], facts: [] };
+const child: PersonRecord = {
+  id: 'P1',
+  sex: 'F',
+  names: [
+    {
+      id: 'N1',
+      pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 }],
+    },
+  ],
+  facts: [],
+};
 
 describe('FamilyTab reconciliation', () => {
   it('merges child links row by row', () => {

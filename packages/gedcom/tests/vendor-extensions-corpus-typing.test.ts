@@ -90,7 +90,7 @@ describe('the name-level married-name and also-known-as tags', () => {
   test('_MARNM and _AKA/_AKAN parse into the name structure and round-trip', () => {
     const dataset = parseOk551(SAMPLE);
     const name = indiOf(dataset, '@I1@').names?.[0];
-    expect(name?.marriedName).toBe('Smith');
+    expect(name?.marriedNames).toEqual(['Smith']);
     expect(name?.alsoKnownAs).toEqual(['Honda', 'Honda-san']);
     const serialized = ser551(dataset);
     expect(serialized).toContain('2 _MARNM Smith');
@@ -101,7 +101,7 @@ describe('the name-level married-name and also-known-as tags', () => {
   test("_MARN (the Brother's Keeper spelling) normalizes into the same slot", () => {
     const text = SAMPLE.replace('2 _MARNM Smith', '2 _MARN Smith');
     const dataset = parseOk551(text);
-    expect(indiOf(dataset, '@I1@').names?.[0]?.marriedName).toBe('Smith');
+    expect(indiOf(dataset, '@I1@').names?.[0]?.marriedNames).toEqual(['Smith']);
     expect(ser551(dataset)).toContain('2 _MARNM Smith');
   });
 });

@@ -3,8 +3,8 @@ import type {
   DateKind,
   DateValue,
   FactRecord,
-  NamePart,
-  NamePartKind,
+  NamePiece,
+  NamePieceKind,
   PersonName,
   PersonRecord,
   Sex,
@@ -32,35 +32,38 @@ export interface DateDraft {
 // ---------------------------------------------------------------------------
 
 /** The GEDCOM `NAME.TYPE` values the form offers; any other imported value stays selectable. */
-export const NAME_TYPES = ['birth', 'maiden', 'married', 'aka', 'immigrant', 'professional', 'other'] as const;
+export const NAME_TYPES = [
+  'birth',
+  'maiden',
+  'married',
+  'aka',
+  'nick',
+  'variation',
+  'immigrant',
+  'professional',
+  'other',
+] as const;
+
+/** The GEDCOM piece tags the name form edits as labeled fields. */
+export const NAME_PIECE_FIELDS = ['NPFX', 'GIVN', 'NICK', 'SPFX', 'SURN', 'NSFX'] as const;
 
 /**
- * The part kinds the name form edits as labeled fields. 'full' — the
- * verbatim display form kept for imported names — is edited through a
- * separate input, shown only while a 'full' part exists.
- */
-export const NAME_PART_FIELDS = ['prefix', 'given', 'nickname', 'surnamePrefix', 'surname', 'suffix'] as const;
-
-/**
- * An editable name of a person. The parts mirror the `name_part` rows
- * (any number per kind); the form edits one value per kind — editing a
- * field collapses that kind's parts into the typed value, untouched kinds
- * keep every stored part. `primary` marks the preferred display name; the
- * UI keeps the primary name first in the list, matching the model's
- * display rule. `date` is the name's validity period.
+ * An editable name of a person. The pieces mirror the `name_piece` rows (any
+ * number per GEDCOM kind); the labeled fields edit the first piece of a kind,
+ * while Middle Name projects every GIVN after the first. `primary` marks the
+ * preferred display name; the UI keeps the primary name first in the list,
+ * matching the model's display rule. `date` is the name's validity period.
  */
 export interface NameDraft {
   id: string;
   type: string; // '' = ordinary; one of NAME_TYPES otherwise
+  typePhrase: string;
   primary: boolean;
-  parts: NamePart[];
+  pieces: NamePiece[];
   date?: DateDraft | undefined;
   /** Vendor name fields kept verbatim on the name row. */
   callName: string;
-  middleName: string;
   patronymic: string;
-  marriedName: string;
-  aka: string;
   title: string;
   shortName: string;
   nameAsRecorded: string;
@@ -114,13 +117,11 @@ export function emptyNameDraft(): NameDraft {
   return {
     id: crypto.randomUUID(),
     type: '',
+    typePhrase: '',
     primary: false,
-    parts: [],
+    pieces: [],
     callName: '',
-    middleName: '',
     patronymic: '',
-    marriedName: '',
-    aka: '',
     title: '',
     shortName: '',
     nameAsRecorded: '',
@@ -128,93 +129,127 @@ export function emptyNameDraft(): NameDraft {
   };
 }
 
-/** The first part of the kind — the value the form field edits. */
-export function partOf(name: { parts: NamePart[] }, kind: NamePartKind): string {
-  return name.parts.find((part) => part.kind === kind)?.value ?? '';
+/** The first piece of the kind — the value the form field edits. */
+export function pieceOf(name: { pieces: NamePiece[] }, kind: NamePieceKind): string {
+  return name.pieces.find((piece) => piece.kind === kind)?.value ?? '';
 }
 
-/** Every part of the kind, in list order. */
-export function partsOfKind(name: { parts: NamePart[] }, kind: NamePartKind): NamePart[] {
-  return name.parts.filter((part) => part.kind === kind);
+/** Every piece of the kind, in list order. */
+export function piecesOfKind(name: { pieces: NamePiece[] }, kind: NamePieceKind): NamePiece[] {
+  return name.pieces.filter((piece) => piece.kind === kind);
+}
+
+/** The values of every GIVN piece after the first: the Middle Name projection. */
+export function middleNameOf(name: { pieces: NamePiece[] }): string {
+  return piecesOfKind(name, 'GIVN')
+    .slice(1)
+    .map((piece) => piece.value)
+    .join(' ');
 }
 
 /**
- * Updates the first part of the kind in place (keeping its id and order) or
- * appends one when the kind has no part yet. Emptying the field drops only
- * that first part — additional parts of the same kind stay untouched.
+ * Updates the first piece of the kind in place (keeping its id and order) or
+ * appends one when the kind has no piece yet. Emptying the field drops only
+ * that first piece — additional pieces of the same kind stay untouched.
  */
-export function setPartValue<T extends { parts: NamePart[] }>(name: T, kind: NamePartKind, value: string): T {
-  const first = name.parts.find((part) => part.kind === kind);
+export function setPieceValue<T extends { pieces: NamePiece[] }>(name: T, kind: NamePieceKind, value: string): T {
+  const first = name.pieces.find((piece) => piece.kind === kind);
   const trimmed = value.trim();
   if (first === undefined) {
     if (trimmed === '') {
       return name;
     }
-    return addNamePart(name, kind, trimmed);
+    return addNamePiece(name, kind, trimmed);
   }
   if (trimmed === '') {
-    return removeNamePart(name, first.id);
+    return removeNamePiece(name, first.id);
   }
-  return setPartValueAt(name, first.id, trimmed);
+  return setPieceValueAt(name, first.id, trimmed);
 }
 
-/** Updates exactly one part by id, preserving its id and list position. */
-export function setPartValueAt<T extends { parts: NamePart[] }>(name: T, partId: string, value: string): T {
+/** Replaces every GIVN after the first with one middle-name piece. */
+export function setMiddleName<T extends { pieces: NamePiece[] }>(name: T, value: string): T {
+  const givens = piecesOfKind(name, 'GIVN');
+  const first = givens[0];
+  const extras = givens.slice(1);
+  const trimmed = value.trim();
+  const keptIds = new Set(extras.map((piece) => piece.id));
+  const pieces = name.pieces.filter((piece) => !keptIds.has(piece.id));
+  if (trimmed === '') {
+    return { ...name, pieces };
+  }
+  const piece: NamePiece = {
+    id: extras[0]?.id ?? crypto.randomUUID(),
+    kind: 'GIVN',
+    value: trimmed,
+    position: first === undefined ? 0 : pieces.length,
+  };
+  // Keep the new middle name directly after the first given name; a name
+  // without a first given keeps it as the first GIVN.
+  const insertion = first === undefined ? 0 : pieces.indexOf(first) + 1;
+  return { ...name, pieces: [...pieces.slice(0, insertion), piece, ...pieces.slice(insertion)] };
+}
+
+/** Updates exactly one piece by id, preserving its id and list position. */
+export function setPieceValueAt<T extends { pieces: NamePiece[] }>(name: T, pieceId: string, value: string): T {
   const trimmed = value.trim();
   if (trimmed === '') {
-    return removeNamePart(name, partId);
+    return removeNamePiece(name, pieceId);
   }
   return {
     ...name,
-    parts: name.parts.map((part) => (part.id === partId ? { ...part, value: trimmed } : part)),
+    pieces: name.pieces.map((piece) => (piece.id === pieceId ? { ...piece, value: trimmed } : piece)),
   };
 }
 
-/** Changes the kind and/or value of one part, preserving its id and position. */
-export function updateNamePart<T extends { parts: NamePart[] }>(
+/** Changes the kind and/or value of one piece, preserving its id and position. */
+export function updateNamePiece<T extends { pieces: NamePiece[] }>(
   name: T,
-  partId: string,
-  patch: { kind?: NamePartKind; value?: string },
+  pieceId: string,
+  patch: { kind?: NamePieceKind; value?: string },
 ): T {
   return {
     ...name,
-    parts: name.parts.map((part) =>
-      part.id === partId
+    pieces: name.pieces.map((piece) =>
+      piece.id === pieceId
         ? {
-            ...part,
+            ...piece,
             ...(patch.kind !== undefined ? { kind: patch.kind } : {}),
             ...(patch.value !== undefined ? { value: patch.value } : {}),
           }
-        : part,
+        : piece,
     ),
   };
 }
 
-/** Appends a part with a fresh id; positions are derived on save. */
-export function addNamePart<T extends { parts: NamePart[] }>(name: T, kind: NamePartKind, value = ''): T {
+/** Appends a piece with a fresh id; positions are derived on save. */
+export function addNamePiece<T extends { pieces: NamePiece[] }>(name: T, kind: NamePieceKind, value = ''): T {
   return {
     ...name,
-    parts: [...name.parts, { id: crypto.randomUUID(), kind, value, position: name.parts.length }],
+    pieces: [...name.pieces, { id: crypto.randomUUID(), kind, value, position: name.pieces.length }],
   };
 }
 
-/** Removes one part by id. */
-export function removeNamePart<T extends { parts: NamePart[] }>(name: T, partId: string): T {
-  return { ...name, parts: name.parts.filter((part) => part.id !== partId) };
+/** Removes one piece by id. */
+export function removeNamePiece<T extends { pieces: NamePiece[] }>(name: T, pieceId: string): T {
+  return { ...name, pieces: name.pieces.filter((piece) => piece.id !== pieceId) };
 }
 
-/** The display form of a name draft: the verbatim form, else given + surname. */
+/** The display payload of a name draft, rebuilt from its pieces. */
 export function nameDraftDisplay(name: NameDraft | undefined): string {
   if (!name) {
     return '';
   }
-  const full = partOf(name, 'full').replace(/\//g, '').trim();
-  if (full !== '') {
-    return full;
-  }
-  return [partOf(name, 'given'), partOf(name, 'surname')]
-    .map((part) => part.trim())
-    .filter((part) => part !== '')
+  return payloadOf(name.pieces);
+}
+
+/** NPFX + GIVN + SPFX + SURN + NSFX; NICK and the title stay out. */
+function payloadOf(pieces: NamePiece[]): string {
+  const values = (kind: NamePieceKind): string[] =>
+    pieces.filter((piece) => piece.kind === kind).map((piece) => piece.value);
+  return [...values('NPFX'), ...values('GIVN'), ...values('SPFX'), ...values('SURN'), ...values('NSFX')]
+    .map((value) => value.trim())
+    .filter((value) => value !== '')
     .join(' ');
 }
 
@@ -229,21 +264,11 @@ export function draftInitials(draft: PersonDraft): string {
   if (!name) {
     return '?';
   }
-  const full = partOf(name, 'full').replace(/\//g, '').trim();
-  if (full !== '') {
-    const words = full.split(/\s+/).filter(Boolean);
-    return words
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase() ?? '')
-      .join('');
-  }
-  const parts = [partOf(name, 'given'), partOf(name, 'surname')]
-    .map((part) => part.trim())
-    .filter((part) => part !== '');
-  if (parts.length === 0) {
-    return '?';
-  }
-  return parts.map((part) => part[0]?.toUpperCase() ?? '').join('');
+  const words = nameDraftDisplay(name).split(/\s+/).filter(Boolean);
+  return words
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? '')
+    .join('');
 }
 
 /** The life span shown on the person view card, live from the draft. */
@@ -270,7 +295,7 @@ export function newPersonDraft(defaultName = ''): PersonDraft {
   const name = emptyNameDraft();
   return {
     id: crypto.randomUUID(),
-    names: [defaultName !== '' ? setPartValue(name, 'full', defaultName) : name],
+    names: [defaultName !== '' ? setPieceValue(name, 'GIVN', defaultName) : name],
     namesTouched: false,
     sex: 'U',
     sexTouched: false,
@@ -320,14 +345,12 @@ export function nameToDraft(name: PersonName): NameDraft {
   return {
     id: name.id,
     type: name.type ?? '',
+    typePhrase: name.typePhrase ?? '',
     primary: name.primary === true,
-    parts: [...partsOfName(name)],
+    pieces: [...name.pieces],
     date: name.date !== undefined ? toDateDraft(name.date) : undefined,
     callName: name.callName ?? '',
-    middleName: name.middleName ?? '',
     patronymic: name.patronymic ?? '',
-    marriedName: name.marriedName ?? '',
-    aka: name.aka ?? '',
     title: name.title ?? '',
     shortName: name.shortName ?? '',
     nameAsRecorded: name.nameAsRecorded ?? '',
@@ -371,17 +394,15 @@ function nameDraftMatches(a: NameDraft, b: NameDraft): boolean {
   return (
     a.id === b.id &&
     a.type === b.type &&
+    a.typePhrase === b.typePhrase &&
     a.primary === b.primary &&
     a.callName === b.callName &&
-    a.middleName === b.middleName &&
     a.patronymic === b.patronymic &&
-    a.marriedName === b.marriedName &&
-    a.aka === b.aka &&
     a.title === b.title &&
     a.shortName === b.shortName &&
     a.nameAsRecorded === b.nameAsRecorded &&
     a.givenNameUsed === b.givenNameUsed &&
-    partsEqual(a.parts, b.parts) &&
+    piecesEqual(a.pieces, b.pieces) &&
     nameDateMatches(a.date, b.date)
   );
 }
@@ -396,13 +417,13 @@ function nameDateMatches(a: DateDraft | undefined, b: DateDraft | undefined): bo
   return dateDraftsEqual(a, b);
 }
 
-/** Parts compare by id, kind and value in list order; positions are derived. */
-function partsEqual(a: NamePart[], b: NamePart[]): boolean {
+/** Pieces compare by id, kind and value in list order; positions are derived. */
+function piecesEqual(a: NamePiece[], b: NamePiece[]): boolean {
   return (
     a.length === b.length &&
-    a.every((part, index) => {
+    a.every((piece, index) => {
       const other = b[index];
-      return other !== undefined && part.id === other.id && part.kind === other.kind && part.value === other.value;
+      return other !== undefined && piece.id === other.id && piece.kind === other.kind && piece.value === other.value;
     })
   );
 }
@@ -411,13 +432,11 @@ function partsEqual(a: NamePart[], b: NamePart[]): boolean {
 export function nameDraftEmpty(name: NameDraft): boolean {
   return (
     (name.date === undefined || dateDraftBlank(name.date)) &&
-    name.parts.every((part) => part.value.trim() === '') &&
+    name.pieces.every((piece) => piece.value.trim() === '') &&
     [
+      name.typePhrase,
       name.callName,
-      name.middleName,
       name.patronymic,
-      name.marriedName,
-      name.aka,
       name.title,
       name.shortName,
       name.nameAsRecorded,
@@ -433,18 +452,15 @@ export function nameDraftToName(draft: NameDraft, existing?: PersonName): Person
   return {
     id: draft.id,
     type: draft.type.trim() || undefined,
+    typePhrase: draft.typePhrase.trim() || undefined,
     primary: draft.primary || undefined,
     callName: draft.callName.trim() || undefined,
-    middleName: draft.middleName.trim() || undefined,
     patronymic: draft.patronymic.trim() || undefined,
-    marriedName: draft.marriedName.trim() || undefined,
-    aka: draft.aka.trim() || undefined,
     title: draft.title.trim() || undefined,
     shortName: draft.shortName.trim() || undefined,
     nameAsRecorded: draft.nameAsRecorded.trim() || undefined,
     givenNameUsed: draft.givenNameUsed.trim() || undefined,
-    parts: normalizedParts(draft.parts),
-    ...flatFromParts(draft.parts),
+    pieces: normalizedPieces(draft.pieces),
     date: draft.date !== undefined ? fromDateDraft(draft.date, existing?.date) : undefined,
   };
 }
@@ -507,71 +523,12 @@ export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): Pers
 }
 
 // ---------------------------------------------------------------------------
-// Name part plumbing
+// Name piece plumbing
 // ---------------------------------------------------------------------------
 
-/**
- * The parts of a model name. Hydrated records carry explicit parts; names
- * built by agents may only have the flat pieces — synthesize parts in
- * display order so every path lands on one representation.
- */
-function partsOfName(name: PersonName): NamePart[] {
-  if (name.parts) {
-    return name.parts;
-  }
-  const pieces: Array<[NamePartKind, string | undefined]> = [
-    ['prefix', name.prefix],
-    ['given', name.given],
-    ['nickname', name.nickname],
-    ['surnamePrefix', name.surnamePrefix],
-    ['surname', name.surname],
-    ['suffix', name.suffix],
-  ];
-  const parts: NamePart[] = [];
-  pieces.forEach(([kind, value]) => {
-    if (value !== undefined && value !== '') {
-      parts.push({ id: syntheticPartId(name.id, kind, parts.length), kind, value, position: parts.length });
-    }
-  });
-  if (name.full !== undefined && name.full.trim() !== '') {
-    parts.push({
-      id: syntheticPartId(name.id, 'full', parts.length),
-      kind: 'full',
-      value: name.full.trim(),
-      position: parts.length,
-    });
-  }
-  return parts;
-}
-
-/**
- * A deterministic id for a part synthesized from the flat pieces: the same
- * name always synthesizes the same part ids, so draft comparisons against
- * flat-only records (agents, tests) stay stable across renders.
- */
-function syntheticPartId(nameId: string, kind: NamePartKind, index: number): string {
-  return `${nameId}#${kind}#${index}`;
-}
-
-/** Parts with contiguous positions (0-based, in list order); blank rows are dropped. */
-function normalizedParts(parts: NamePart[]): NamePart[] {
-  return parts.filter((part) => part.value.trim() !== '').map((part, index) => ({ ...part, position: index }));
-}
-
-/** The flat display pieces of a name, derived from its parts. */
-function flatFromParts(
-  parts: NamePart[],
-): Pick<PersonName, 'full' | 'given' | 'surname' | 'surnamePrefix' | 'nickname' | 'prefix' | 'suffix'> {
-  const first = (kind: NamePartKind): string | undefined => parts.find((part) => part.kind === kind)?.value;
-  return {
-    full: first('full'),
-    given: first('given'),
-    surname: first('surname'),
-    surnamePrefix: first('surnamePrefix'),
-    nickname: first('nickname'),
-    prefix: first('prefix'),
-    suffix: first('suffix'),
-  };
+/** Pieces with contiguous positions (0-based, in list order); blank rows are dropped. */
+function normalizedPieces(pieces: NamePiece[]): NamePiece[] {
+  return pieces.filter((piece) => piece.value.trim() !== '').map((piece, index) => ({ ...piece, position: index }));
 }
 
 function factFromDraft(

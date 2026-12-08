@@ -22,7 +22,7 @@ const ALL_TARGET_TYPES = [
   'family_marriage_status',
   'fact',
   'name',
-  'name_part',
+  'name_piece',
   'source',
   'citation',
   'media',

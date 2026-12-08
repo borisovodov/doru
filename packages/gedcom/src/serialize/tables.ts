@@ -144,6 +144,7 @@ export const NAME_TYPE_TO_551: Readonly<Partial<Record<NameTypeEnum, string>>> =
   IMMIGRANT: 'immigrant',
   MAIDEN: 'maiden',
   MARRIED: 'married',
+  PROFESSIONAL: 'professional',
 };
 
 export const ROLE_TO_RELA_551 = new Map<string, string>([

@@ -266,7 +266,7 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('cleans and restores name-part attachments on update', () => {
+  it('cleans and restores name-piece attachments on update', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -275,77 +275,35 @@ describe('TreeService CRUD integrity', () => {
           names: [
             {
               id: 'N1',
-              parts: [
-                { id: 'NP1', kind: 'given', value: 'Ivan', position: 0 },
-                { id: 'NP2', kind: 'surname', value: 'Petrov', position: 1 },
+              pieces: [
+                { id: 'NP1', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+                { id: 'NP2', kind: 'SURN' as const, value: 'Petrov', position: 1 },
               ],
             },
           ],
         }),
       );
-      service.addNote(note('N1', 'name_part', 'NP2'));
+      service.addNote(note('N1', 'name_piece', 'NP2'));
 
       const before = repo.getPerson('P1')!;
       service.updatePerson(before, {
         ...before,
-        names: [{ ...before.names[0]!, parts: [before.names[0]!.parts![0]!] }],
+        names: [{ ...before.names[0]!, pieces: [before.names[0]!.pieces[0]!] }],
       });
 
-      expect(repo.getPerson('P1')?.names[0]?.parts?.map((part) => part.id)).toEqual(['NP1']);
-      expect(repo.listNotesFor('name_part', 'NP2')).toEqual([]);
+      expect(repo.getPerson('P1')?.names[0]?.pieces.map((piece) => piece.id)).toEqual(['NP1']);
+      expect(repo.listNotesFor('name_piece', 'NP2')).toEqual([]);
 
       service.undo();
 
-      expect(repo.getPerson('P1')?.names[0]?.parts?.map((part) => part.id)).toEqual(['NP1', 'NP2']);
-      expect(repo.listNotesFor('name_part', 'NP2').map((entry) => entry.id)).toEqual(['N1']);
+      expect(repo.getPerson('P1')?.names[0]?.pieces.map((piece) => piece.id)).toEqual(['NP1', 'NP2']);
+      expect(repo.listNotesFor('name_piece', 'NP2').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('keeps name-part attachments when a flat name is saved', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1', { names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }] }));
-      const given = repo.getPerson('P1')!.names[0]!.parts!.find((part) => part.kind === 'given')!;
-      service.addNote(note('NT1', 'name_part', given.id));
-
-      const before = repo.getPerson('P1')!;
-      service.updatePerson(before, {
-        ...before,
-        names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }],
-      });
-
-      expect(repo.getPerson('P1')?.names[0]?.parts?.find((part) => part.kind === 'given')?.id).toBe(given.id);
-      expect(repo.listNotesFor('name_part', given.id).map((entry) => entry.id)).toEqual(['NT1']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('keeps name-part attachments when a prefix shifts their positions', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1', { names: [{ id: 'N1', given: 'Ada', surname: 'Lovelace' }] }));
-      const given = repo.getPerson('P1')!.names[0]!.parts!.find((part) => part.kind === 'given')!;
-      service.addNote(note('NT1', 'name_part', given.id));
-
-      const before = repo.getPerson('P1')!;
-      service.updatePerson(before, {
-        ...before,
-        names: [{ id: 'N1', prefix: 'Dr', given: 'Ada', surname: 'Lovelace' }],
-      });
-
-      expect(repo.getPerson('P1')?.names[0]?.parts?.find((part) => part.kind === 'given')?.id).toBe(given.id);
-      expect(repo.listNotesFor('name_part', given.id).map((entry) => entry.id)).toEqual(['NT1']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('matches a flat given part by value when two given parts exist', () => {
+  it('keeps name-piece attachments when the name is saved unchanged', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -354,34 +312,39 @@ describe('TreeService CRUD integrity', () => {
           names: [
             {
               id: 'N1',
-              parts: [
-                { id: 'NP1', kind: 'given', value: 'Ada', position: 0 },
-                { id: 'NP2', kind: 'given', value: 'Maria', position: 1 },
+              pieces: [
+                { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+                { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Petrov', position: 1 },
               ],
             },
           ],
         }),
       );
-      service.addNote(note('NT1', 'name_part', 'NP1'));
-      service.addNote(note('NT2', 'name_part', 'NP2'));
+      const given = repo.getPerson('P1')!.names[0]!.pieces.find((piece) => piece.kind === 'GIVN')!;
+      service.addNote(note('NT1', 'name_piece', given.id));
 
       const before = repo.getPerson('P1')!;
       service.updatePerson(before, {
         ...before,
-        names: [{ id: 'N1', prefix: 'Dr', given: 'Maria' }],
+        names: [
+          {
+            id: 'N1',
+            pieces: [
+              { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+              { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Petrov', position: 1 },
+            ],
+          },
+        ],
       });
 
-      const given = repo.getPerson('P1')?.names[0]?.parts?.find((part) => part.kind === 'given');
-      expect(given?.id).toBe('NP1');
-      expect(given?.value).toBe('Maria');
-      expect(repo.listNotesFor('name_part', 'NP1').map((entry) => entry.id)).toEqual(['NT1']);
-      expect(repo.listNotesFor('name_part', 'NP2')).toEqual([]);
+      expect(repo.getPerson('P1')?.names[0]?.pieces.find((piece) => piece.kind === 'GIVN')?.id).toBe(given.id);
+      expect(repo.listNotesFor('name_piece', given.id).map((entry) => entry.id)).toEqual(['NT1']);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('keeps the flat-part id when only its spelling changes', () => {
+  it('keeps name-piece attachments when a prefix shifts their positions', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -390,31 +353,125 @@ describe('TreeService CRUD integrity', () => {
           names: [
             {
               id: 'N1',
-              parts: [
-                { id: 'NP1', kind: 'given', value: 'Alice', position: 0 },
-                { id: 'NP2', kind: 'given', value: 'Beth', position: 1 },
+              pieces: [
+                { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 },
+                { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Lovelace', position: 1 },
               ],
             },
           ],
         }),
       );
-      service.addNote(note('NT1', 'name_part', 'NP1'));
+      const given = repo.getPerson('P1')!.names[0]!.pieces.find((piece) => piece.kind === 'GIVN')!;
+      service.addNote(note('NT1', 'name_piece', given.id));
 
       const before = repo.getPerson('P1')!;
       service.updatePerson(before, {
         ...before,
-        names: [{ id: 'N1', prefix: 'Dr', given: 'Alicia' }],
+        names: [
+          {
+            id: 'N1',
+            pieces: [
+              { id: 'N1-NPFX0', kind: 'NPFX' as const, value: 'Dr', position: 0 },
+              { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 1 },
+              { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Lovelace', position: 2 },
+            ],
+          },
+        ],
       });
 
-      const given = repo.getPerson('P1')?.names[0]?.parts?.find((part) => part.kind === 'given');
+      expect(repo.getPerson('P1')?.names[0]?.pieces.find((piece) => piece.kind === 'GIVN')?.id).toBe(given.id);
+      expect(repo.listNotesFor('name_piece', given.id).map((entry) => entry.id)).toEqual(['NT1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('drops attachments of pieces removed from a saved name', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(
+        person('P1', {
+          names: [
+            {
+              id: 'N1',
+              pieces: [
+                { id: 'NP1', kind: 'GIVN' as const, value: 'Ada', position: 0 },
+                { id: 'NP2', kind: 'GIVN' as const, value: 'Maria', position: 1 },
+              ],
+            },
+          ],
+        }),
+      );
+      service.addNote(note('NT1', 'name_piece', 'NP1'));
+      service.addNote(note('NT2', 'name_piece', 'NP2'));
+
+      const before = repo.getPerson('P1')!;
+      service.updatePerson(before, {
+        ...before,
+        names: [
+          {
+            id: 'N1',
+            pieces: [
+              { id: 'NP3', kind: 'NPFX' as const, value: 'Dr', position: 0 },
+              { id: 'NP1', kind: 'GIVN' as const, value: 'Maria', position: 1 },
+            ],
+          },
+        ],
+      });
+
+      const given = repo.getPerson('P1')?.names[0]?.pieces.find((piece) => piece.kind === 'GIVN');
+      expect(given).toMatchObject({ id: 'NP1', value: 'Maria' });
+      expect(repo.listNotesFor('name_piece', 'NP1').map((entry) => entry.id)).toEqual(['NT1']);
+      expect(repo.listNotesFor('name_piece', 'NP2')).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps the piece id when only its spelling changes', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(
+        person('P1', {
+          names: [
+            {
+              id: 'N1',
+              pieces: [
+                { id: 'NP1', kind: 'GIVN' as const, value: 'Alice', position: 0 },
+                { id: 'NP2', kind: 'GIVN' as const, value: 'Beth', position: 1 },
+              ],
+            },
+          ],
+        }),
+      );
+      service.addNote(note('NT1', 'name_piece', 'NP1'));
+
+      const before = repo.getPerson('P1')!;
+      service.updatePerson(before, {
+        ...before,
+        names: [
+          {
+            id: 'N1',
+            pieces: [
+              { id: 'NP3', kind: 'NPFX' as const, value: 'Dr', position: 0 },
+              { id: 'NP1', kind: 'GIVN' as const, value: 'Alicia', position: 1 },
+              { id: 'NP2', kind: 'GIVN' as const, value: 'Beth', position: 2 },
+            ],
+          },
+        ],
+      });
+
+      const given = repo.getPerson('P1')?.names[0]?.pieces.find((piece) => piece.kind === 'GIVN');
       expect(given).toMatchObject({ id: 'NP1', value: 'Alicia' });
-      expect(repo.listNotesFor('name_part', 'NP1').map((entry) => entry.id)).toEqual(['NT1']);
+      expect(repo.listNotesFor('name_piece', 'NP1').map((entry) => entry.id)).toEqual(['NT1']);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('restores a participant in another fact and a name-part attachment on undo', () => {
+  it('restores a participant in another fact and a name-piece attachment on undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -423,9 +480,9 @@ describe('TreeService CRUD integrity', () => {
           names: [
             {
               id: 'N1',
-              parts: [
-                { id: 'NP1', kind: 'given', value: 'Ivan', position: 0 },
-                { id: 'NP2', kind: 'surname', value: 'Petrov', position: 1 },
+              pieces: [
+                { id: 'NP1', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+                { id: 'NP2', kind: 'SURN' as const, value: 'Petrov', position: 1 },
               ],
             },
           ],
@@ -451,24 +508,24 @@ describe('TreeService CRUD integrity', () => {
           ],
         }),
       );
-      service.addNote(note('N1', 'name_part', 'NP2'));
+      service.addNote(note('N1', 'name_piece', 'NP2'));
 
       service.deletePerson(repo.getPerson('P1')!);
 
       expect(repo.getPerson('P1')).toBeUndefined();
       expect(repo.listFactsForPerson('P2')[0]?.participants).toBeUndefined();
-      expect(repo.listNotesFor('name_part', 'NP2')).toEqual([]);
+      expect(repo.listNotesFor('name_piece', 'NP2')).toEqual([]);
 
       service.undo();
 
-      expect(repo.getPerson('P1')?.names[0]?.parts?.map((part) => part.value)).toEqual(['Ivan', 'Petrov']);
+      expect(repo.getPerson('P1')?.names[0]?.pieces.map((piece) => piece.value)).toEqual(['Ivan', 'Petrov']);
       expect(repo.listFactsForPerson('P1')[0]?.participants?.[0]?.id).toBe('PTOWN');
       expect(repo.listFactsForPerson('P2')[0]?.participants?.[0]).toMatchObject({
         id: 'PT1',
         personId: 'P1',
         role: 'witness',
       });
-      expect(repo.listNotesFor('name_part', 'NP2').map((entry) => entry.id)).toEqual(['N1']);
+      expect(repo.listNotesFor('name_piece', 'NP2').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -714,7 +771,12 @@ describe('TreeService CRUD integrity', () => {
       const current = repo.getPerson('P1')!;
       repo.updatePerson({
         ...current,
-        names: [{ id: 'N2', given: 'Augusta' }],
+        names: [
+          {
+            id: 'N2',
+            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Augusta', position: 0 }],
+          },
+        ],
         facts: [
           {
             id: 'ADOP1',
@@ -1031,8 +1093,14 @@ describe('TreeService CRUD integrity', () => {
         id: 'P1',
         sex: 'U',
         names: [
-          { id: 'N1', given: 'Anna' },
-          { id: 'N2', given: 'Maria' },
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Anna', position: 0 }],
+          },
+          {
+            id: 'N2',
+            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Maria', position: 0 }],
+          },
         ],
         facts: [],
       });
@@ -1053,13 +1121,28 @@ describe('TreeService CRUD integrity', () => {
         id: 'P1',
         sex: 'U',
         names: [
-          { id: 'N1', given: 'Anna' },
-          { id: 'N2', given: 'Maria' },
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Anna', position: 0 }],
+          },
+          {
+            id: 'N2',
+            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Maria', position: 0 }],
+          },
         ],
         facts: [],
       });
       const before = repo.getPerson('P1')!;
-      service.updatePerson(before, { ...before, names: [{ id: 'N3', given: 'New' }, ...before.names] });
+      service.updatePerson(before, {
+        ...before,
+        names: [
+          {
+            id: 'N3',
+            pieces: [{ id: 'N3-GIVN0', kind: 'GIVN' as const, value: 'New', position: 0 }],
+          },
+          ...before.names,
+        ],
+      });
       expect(repo.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N3', 'N1', 'N2']);
     } finally {
       cleanupRepo(fixture);

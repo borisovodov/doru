@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70 } from '@doru/gedcom';
 import { mergeDateBounds, splitDateBounds, type DateValue } from '@doru/domain';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
+import { namePieceValue } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const exact = (year: number): DateValue => ({ kind: 'exact', component: { year } });
@@ -186,7 +187,9 @@ describe('GEDCOM date-slot folding', () => {
         return;
       }
       importGedcomDataset(parsed.value.dataset, fixture.repo);
-      const person = fixture.repo.listAllPersons().find((entry) => entry.names.some((name) => name.given === 'Ivan'));
+      const person = fixture.repo
+        .listAllPersons()
+        .find((entry) => entry.names.some((name) => namePieceValue(name, 'GIVN') === 'Ivan'));
       expect(person?.facts[0]?.date).toMatchObject({
         kind: 'exact',
         component: { year: 1900 },
@@ -249,7 +252,9 @@ describe('GEDCOM date-slot folding', () => {
         return;
       }
       importGedcomDataset(parsed.value.dataset, fixture.repo);
-      const person = fixture.repo.listAllPersons().find((entry) => entry.names.some((name) => name.given === 'Ivan'));
+      const person = fixture.repo
+        .listAllPersons()
+        .find((entry) => entry.names.some((name) => namePieceValue(name, 'GIVN') === 'Ivan'));
       expect(person?.facts[0]?.date).toMatchObject({
         kind: 'range',
         component: { year: 1900 },

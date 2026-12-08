@@ -22,6 +22,14 @@ export interface Ctx {
   synthetic: MultimediaRecord[];
   syntheticIndex: number;
   /**
+   * The declared GEDCOM version of the document (HEAD.GEDC.VERS), normalized
+   * to the two grammar families. It selects version-specific parsing where
+   * the standards differ — notably whether 5.5.1 name pieces split their
+   * comma-separated values. Missing or unparseable headers keep the 5.5.1
+   * default.
+   */
+  version: '7.0' | '5.5.1';
+  /**
    * The HEAD.SCHMA tag definitions (GEDCOM 7.0 §2.14): each extension
    * tag and the URIs it abbreviates within this document, filled while
    * the header parses. GEDCOM 7.0 §1.5.1 permits one tag for several

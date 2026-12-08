@@ -20,7 +20,7 @@ import type {
   TaskTargetLink,
   TreeDocument,
 } from '@doru/domain';
-import { collectNameIds, collectNamePartIds, emptyAttachments } from '@doru/domain';
+import { collectNameIds, collectNamePieceIds, emptyAttachments } from '@doru/domain';
 import { AddressRepo } from './addressRepo';
 import { AttachmentRepo } from './attachmentRepo';
 import { dateOwnerKey, DateRepo, type DateReservations } from './dateRepo';
@@ -252,9 +252,9 @@ export class SqliteTreeRepository implements TreeRepository {
           this.deleteAttachmentsFor('name', nameId);
         }
       }
-      for (const partId of collectNamePartIds(oldNames)) {
+      for (const partId of collectNamePieceIds(oldNames)) {
         if (!newParts.has(partId)) {
-          this.deleteAttachmentsFor('name_part', partId);
+          this.deleteAttachmentsFor('name_piece', partId);
         }
       }
       const incoming = new Map(person.facts.map((fact) => [fact.id, fact]));
@@ -297,8 +297,8 @@ export class SqliteTreeRepository implements TreeRepository {
       for (const nameId of collectNameIds(names)) {
         this.deleteAttachmentsFor('name', nameId);
       }
-      for (const partId of collectNamePartIds(names)) {
-        this.deleteAttachmentsFor('name_part', partId);
+      for (const partId of collectNamePieceIds(names)) {
+        this.deleteAttachmentsFor('name_piece', partId);
       }
       for (const fact of this.facts.listFactsForPerson(id)) {
         this.deleteAttachmentsFor('fact', fact.id);

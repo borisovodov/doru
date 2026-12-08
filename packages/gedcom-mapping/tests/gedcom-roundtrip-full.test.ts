@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70 } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
 import { placeName } from '@doru/domain';
+import { namePayload, namePieceValue } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 import type { RepoFixture } from './helpers';
 import { buildKitchenSinkTree } from './kitchen-sink';
@@ -55,14 +56,15 @@ describe('buildGedcomDataset kitchen sink', () => {
 
         const persons = target.repo.listAllPersons();
         expect(persons).toHaveLength(3);
-        const ivan = persons.find((entry) => entry.names[0]?.given === 'Ivan');
+        const ivan = persons.find((entry) => entry.names.some((name) => namePieceValue(name, 'GIVN') === 'Ivan'));
         expect(ivan?.sex).toBe('M');
         const birth = ivan?.facts.find((fact) => fact.tag === 'BIRT');
         expect(placeName(target.repo.getPlace(birth?.placeId ?? ''))).toBe('Moscow, Russia');
         expect(new Set(birth?.flags)).toEqual(new Set(['private', 'preferred']));
         expect(birth?.primary).toBe(true);
         expect(ivan?.names[0]?.date?.component).toEqual(expect.objectContaining({ year: 1923 }));
-        expect(ivan?.names[0]?.full).toBe('Dr. Ivan von Petrov Jr.');
+        expect(ivan).toBeDefined();
+        expect(namePayload(ivan!.names[0]!)).toBe('Dr. Ivan von Petrov Jr.');
 
         const families = target.repo.listFamilies();
         expect(families).toHaveLength(1);

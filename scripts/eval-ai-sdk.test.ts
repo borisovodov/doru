@@ -89,7 +89,11 @@ describe('Dóru AI production path smoke (4B, non-thinking)', () => {
           family.partners.includes('@I1@') &&
           family.children.some((id) => {
             const person = fixture.repo.getPerson(id);
-            return person?.names.some((name) => (name.given ?? '').toLowerCase().includes('alexey')) ?? false;
+            return (
+              person?.names.some((name) =>
+                name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value.toLowerCase().includes('alexey')),
+              ) ?? false
+            );
           }),
       );
       expect(hasChild).toBe(true);

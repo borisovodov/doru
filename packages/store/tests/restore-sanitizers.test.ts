@@ -76,8 +76,15 @@ describe('undo restore sanitizers', () => {
         id: 'P1',
         sex: 'U',
         names: [
-          { id: 'N1', given: 'Ada' },
-          { id: 'N2', given: 'Augusta', type: 'birth' },
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 }],
+          },
+          {
+            id: 'N2',
+            type: 'birth',
+            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Augusta', position: 0 }],
+          },
         ],
         facts: [
           { id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'missing' },
@@ -242,7 +249,12 @@ describe('undo restore sanitizers', () => {
       const ctx = context(fixture);
       repo.insertPerson({
         id: 'P1',
-        names: [{ id: 'N1', given: 'Ada', parts: [{ id: 'NP1', kind: 'given', value: 'Ada', position: 0 }] }],
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'NP1', kind: 'GIVN' as const, value: 'Ada', position: 0 }],
+          },
+        ],
         sex: 'U',
         facts: [],
       });
@@ -263,7 +275,7 @@ describe('undo restore sanitizers', () => {
         ['family_marriage_status', 'MS1'],
         ['address', 'A1'],
         ['name', 'N1'],
-        ['name_part', 'NP1'],
+        ['name_piece', 'NP1'],
       ] as const) {
         expect(attachmentTargetExists(ctx, type, id)).toBe(true);
       }

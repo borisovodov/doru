@@ -76,7 +76,15 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
   await page.evaluate(async (projectPath) => {
     await window.doru.addPerson(projectPath, {
       id: 'I1',
-      names: [{ id: 'N1', given: 'Ivan', surname: 'Ivanov' }],
+      names: [
+        {
+          id: 'N1',
+          pieces: [
+            { id: 'N1-GIVN', kind: 'GIVN', value: 'Ivan', position: 0 },
+            { id: 'N1-SURN', kind: 'SURN', value: 'Ivanov', position: 1 },
+          ],
+        },
+      ],
       sex: 'M',
       facts: [
         { id: 'B1', personId: 'I1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
@@ -85,31 +93,71 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
     });
     await window.doru.addPerson(projectPath, {
       id: 'I2',
-      names: [{ id: 'N2', given: 'Maria', surname: 'Ivanova' }],
+      names: [
+        {
+          id: 'N2',
+          pieces: [
+            { id: 'N2-GIVN', kind: 'GIVN', value: 'Maria', position: 0 },
+            { id: 'N2-SURN', kind: 'SURN', value: 'Ivanova', position: 1 },
+          ],
+        },
+      ],
       sex: 'F',
       facts: [{ id: 'B2', personId: 'I2', tag: 'BIRT', date: { kind: 'exact', component: { year: 1926 } } }],
     });
     await window.doru.addPerson(projectPath, {
       id: 'I3',
-      names: [{ id: 'N3', given: 'Petr', surname: 'Ivanov' }],
+      names: [
+        {
+          id: 'N3',
+          pieces: [
+            { id: 'N3-GIVN', kind: 'GIVN', value: 'Petr', position: 0 },
+            { id: 'N3-SURN', kind: 'SURN', value: 'Ivanov', position: 1 },
+          ],
+        },
+      ],
       sex: 'M',
       facts: [{ id: 'B3', personId: 'I3', tag: 'BIRT', date: { kind: 'exact', component: { year: 1950 } } }],
     });
     await window.doru.addPerson(projectPath, {
       id: 'I4',
-      names: [{ id: 'N4', given: 'Anna', surname: 'Ivanova' }],
+      names: [
+        {
+          id: 'N4',
+          pieces: [
+            { id: 'N4-GIVN', kind: 'GIVN', value: 'Anna', position: 0 },
+            { id: 'N4-SURN', kind: 'SURN', value: 'Ivanova', position: 1 },
+          ],
+        },
+      ],
       sex: 'F',
       facts: [{ id: 'B4', personId: 'I4', tag: 'BIRT', date: { kind: 'exact', component: { year: 1953 } } }],
     });
     await window.doru.addPerson(projectPath, {
       id: 'I5',
-      names: [{ id: 'N5', given: 'Elena', surname: 'Petrova' }],
+      names: [
+        {
+          id: 'N5',
+          pieces: [
+            { id: 'N5-GIVN', kind: 'GIVN', value: 'Elena', position: 0 },
+            { id: 'N5-SURN', kind: 'SURN', value: 'Petrova', position: 1 },
+          ],
+        },
+      ],
       sex: 'F',
       facts: [{ id: 'B5', personId: 'I5', tag: 'BIRT', date: { kind: 'exact', component: { year: 1952 } } }],
     });
     await window.doru.addPerson(projectPath, {
       id: 'I6',
-      names: [{ id: 'N6', given: 'Sergei', surname: 'Ivanov' }],
+      names: [
+        {
+          id: 'N6',
+          pieces: [
+            { id: 'N6-GIVN', kind: 'GIVN', value: 'Sergei', position: 0 },
+            { id: 'N6-SURN', kind: 'SURN', value: 'Ivanov', position: 1 },
+          ],
+        },
+      ],
       sex: 'M',
       facts: [{ id: 'B6', personId: 'I6', tag: 'BIRT', date: { kind: 'exact', component: { year: 1975 } } }],
     });

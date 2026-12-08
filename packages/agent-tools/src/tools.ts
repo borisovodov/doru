@@ -56,9 +56,15 @@ export const doruTools: ToolDefinition[] = [
               id: z.string().describe('Id of the NEW person — must not exist in the tree yet; invent a fresh UUID'),
               names: z.array(
                 z.object({
-                  given: z.string().optional(),
-                  surname: z.string().optional(),
-                  full: z.string().optional(),
+                  type: z.string().optional().describe('Mapped NAME.TYPE, e.g. birth, married, aka, nick'),
+                  pieces: z
+                    .array(
+                      z.object({
+                        kind: z.enum(['NPFX', 'GIVN', 'SPFX', 'SURN', 'NSFX', 'NICK']),
+                        value: z.string(),
+                      }),
+                    )
+                    .describe('GEDCOM name pieces: repeated GIVN values, SURN, NPFX, NSFX, SPFX, NICK'),
                 }),
               ),
               sex: z.enum(['M', 'F', 'X', 'U']),
@@ -84,9 +90,15 @@ export const doruTools: ToolDefinition[] = [
         id: z.string().describe('Id of the NEW person — must not exist in the tree yet; invent a fresh UUID'),
         names: z.array(
           z.object({
-            given: z.string().optional(),
-            surname: z.string().optional(),
-            full: z.string().optional(),
+            type: z.string().optional().describe('Mapped NAME.TYPE, e.g. birth, married, aka, nick'),
+            pieces: z
+              .array(
+                z.object({
+                  kind: z.enum(['NPFX', 'GIVN', 'SPFX', 'SURN', 'NSFX', 'NICK']),
+                  value: z.string(),
+                }),
+              )
+              .describe('GEDCOM name pieces: repeated GIVN values, SURN, NPFX, NSFX, SPFX, NICK'),
           }),
         ),
         sex: z.enum(['M', 'F', 'X', 'U']),

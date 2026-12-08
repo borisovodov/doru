@@ -227,8 +227,8 @@ describe('date cleanup on delete/update', () => {
         names: [
           {
             id: 'N1',
-            given: 'Ivan',
             date: { kind: 'exact', component: { year: 1900 } },
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
           },
         ],
         sex: 'M',

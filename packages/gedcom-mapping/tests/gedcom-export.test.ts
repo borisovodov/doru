@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom551, serializeGedcom70 } from '@doru/gedcom';
 import type { IndividualRecord } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
-import { placeName, type DateValue, type FactRecord, type PersonRecord, type SourceRecord } from '@doru/domain';
+import {
+  namePieceValue,
+  placeName,
+  type DateValue,
+  type FactRecord,
+  type PersonRecord,
+  type SourceRecord,
+} from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
 describe('buildGedcomDataset', () => {
@@ -154,8 +161,7 @@ describe('buildGedcomDataset', () => {
         names: [
           {
             id: 'N1',
-            given: 'Ivan',
-            parts: [{ id: 'NP1', kind: 'given', value: 'Ivan', position: 0 }],
+            pieces: [{ id: 'NP1', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
           },
         ],
       });
@@ -163,7 +169,7 @@ describe('buildGedcomDataset', () => {
       repo.insertMedia({ id: 'M1', path: 'media/a.jpg' });
 
       const notes = [
-        { targetType: 'name_part', targetId: 'NP1', text: 'name part note' },
+        { targetType: 'name_piece', targetId: 'NP1', text: 'name piece note' },
         { targetType: 'address', targetId: 'AD1', text: 'address note' },
         { targetType: 'media', targetId: 'M1', text: 'media note' },
       ];
@@ -206,7 +212,16 @@ describe('buildGedcomDataset', () => {
       const source: SourceRecord = { id: 'S1', title: 'Parish register', author: 'Church' };
       const person: PersonRecord = {
         id: 'P1',
-        names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov', nickname: 'Vanya' }],
+        names: [
+          {
+            id: 'N1',
+            pieces: [
+              { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
+              { id: 'N1-NICK1', kind: 'NICK' as const, value: 'Vanya', position: 1 },
+              { id: 'N1-SURN2', kind: 'SURN' as const, value: 'Petrov', position: 2 },
+            ],
+          },
+        ],
         sex: 'M',
         facts: [
           {
@@ -221,7 +236,17 @@ describe('buildGedcomDataset', () => {
           { id: 'X1', personId: 'P1', tag: '_MILT', value: '2nd regiment' },
         ],
       };
-      const spouse: PersonRecord = { id: 'P2', names: [{ id: 'N2', given: 'Maria' }], sex: 'F', facts: [] };
+      const spouse: PersonRecord = {
+        id: 'P2',
+        names: [
+          {
+            id: 'N2',
+            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Maria', position: 0 }],
+          },
+        ],
+        sex: 'F',
+        facts: [],
+      };
       repo.insertPlace({ id: 'PL1', place: 'Moscow, Russia' });
       repo.insertPerson(person);
       repo.insertPerson(spouse);
@@ -248,10 +273,16 @@ describe('buildGedcomDataset', () => {
         importGedcomDataset(reparsed.value.dataset, target.repo);
         const persons = target.repo.listAllPersons();
         expect(persons).toHaveLength(2);
-        const ivan = persons.find((entry) => entry.names[0]?.given === 'Ivan');
+        const ivan = persons.find((entry) => namePieceValue(entry.names[0]!, 'GIVN') === 'Ivan');
         expect(ivan?.sex).toBe('M');
         expect(ivan?.names[0]).toEqual(
-          expect.objectContaining({ given: 'Ivan', surname: 'Petrov', nickname: 'Vanya' }),
+          expect.objectContaining({
+            pieces: expect.arrayContaining([
+              expect.objectContaining({ kind: 'GIVN', value: 'Ivan' }),
+              expect.objectContaining({ kind: 'SURN', value: 'Petrov' }),
+              expect.objectContaining({ kind: 'NICK', value: 'Vanya' }),
+            ]),
+          }),
         );
         expect(ivan?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
           id: expect.any(String),
@@ -274,8 +305,8 @@ describe('buildGedcomDataset', () => {
         const families = target.repo.listFamilies();
         expect(families).toHaveLength(1);
         expect(families[0]?.partners).toEqual([
-          persons.find((entry) => entry.names[0]?.given === 'Ivan')?.id,
-          persons.find((entry) => entry.names[0]?.given === 'Maria')?.id,
+          persons.find((entry) => namePieceValue(entry.names[0]!, 'GIVN') === 'Ivan')?.id,
+          persons.find((entry) => namePieceValue(entry.names[0]!, 'GIVN') === 'Maria')?.id,
         ]);
 
         expect(target.repo.listSources()).toEqual([
@@ -390,7 +421,17 @@ describe('buildGedcomDataset', () => {
           date: { kind: 'after', component: { year: 1945 } },
         },
       ];
-      repo.insertPerson({ id: 'P1', names: [{ id: 'N1', given: 'A' }], sex: 'U', facts });
+      repo.insertPerson({
+        id: 'P1',
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'A', position: 0 }],
+          },
+        ],
+        sex: 'U',
+        facts,
+      });
 
       const dataset = buildGedcomDataset(repo);
       const serialized = serializeGedcom70(dataset);

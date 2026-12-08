@@ -104,7 +104,20 @@ await page.evaluate(
       if (existing.has(id)) {
         continue;
       }
-      const person: PersonRecord = { id, names: [{ id: `N-${id}`, given, surname }], sex, facts: [] };
+      const person: PersonRecord = {
+        id,
+        names: [
+          {
+            id: `N-${id}`,
+            pieces: [
+              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
+              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
+            ],
+          },
+        ],
+        sex,
+        facts: [],
+      };
       person.facts.push({
         id: `B-${id}`,
         personId: id,

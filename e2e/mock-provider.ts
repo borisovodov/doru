@@ -89,7 +89,18 @@ export function startMockProvider() {
         if (toolResultCount === 1) {
           const op = {
             kind: 'person.add',
-            person: { id: 'E2EM1', names: [{ given: 'Mock', surname: 'Person' }], sex: 'U' },
+            person: {
+              id: 'E2EM1',
+              names: [
+                {
+                  pieces: [
+                    { kind: 'GIVN', value: 'Mock' },
+                    { kind: 'SURN', value: 'Person' },
+                  ],
+                },
+              ],
+              sex: 'U',
+            },
           };
           sse({
             ...base,

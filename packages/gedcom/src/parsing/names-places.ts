@@ -155,13 +155,13 @@ export function parsePersonalNameStructure(node: RawNode, ctx: Ctx): PersonalNam
     },
     _MIDN: (child) => {
       // ged4web: the middle name under NAME (see
-      // PersonalNameStructure.middleName).
-      out.middleName = reqText(child);
+      // PersonalNameStructure.middleNames).
+      (out.middleNames ??= []).push(reqText(child));
     },
     MIDDLE: (child) => {
       // The standard-tag spelling of the middle name (the GenoPro
       // trees write `2 MIDDLE Thomas` under NAME).
-      out.middleName = reqText(child);
+      (out.middleNames ??= []).push(reqText(child));
     },
     _PGVN: (child) => {
       // ged4web: the preferred given name (`2 _PGVN Esther` under
@@ -259,12 +259,12 @@ export function parsePersonalNameStructure(node: RawNode, ctx: Ctx): PersonalNam
       out.title = reqText(child);
     },
     _MARNM: (child) => {
-      // The married name (see PersonalNameStructure.marriedName).
-      out.marriedName = reqText(child);
+      // The married name (see PersonalNameStructure.marriedNames).
+      (out.marriedNames ??= []).push(reqText(child));
     },
     _MARN: (child) => {
       // The Brother's Keeper spelling of the married name.
-      out.marriedName = reqText(child);
+      (out.marriedNames ??= []).push(reqText(child));
     },
     _AKA: (child) => {
       // An "also known as" name variant (see
@@ -292,9 +292,14 @@ export function parsePersonalNameStructure(node: RawNode, ctx: Ctx): PersonalNam
   };
   for (const tag of PIECE_TAGS) {
     handlers[tag] = (child) => {
+      out.pieces ??= {};
+      if (ctx.version === '7.0') {
+        // 7.0 pieces are repeated tags; a comma is literal text.
+        pieces70(out.pieces, tag, child, ctx);
+        return;
+      }
       // The 5.5.1 pieces grammar: comma-separated values, repeated
       // pieces appended, a RUF-marked GIVN typed as the call name.
-      out.pieces ??= {};
       const ruf = pieces551(out.pieces, tag, child, ctx);
       if (ruf !== undefined) {
         out.callName = ruf;
@@ -345,18 +350,18 @@ export function parsePersonalNameStructure(node: RawNode, ctx: Ctx): PersonalNam
   handlers['SECG'] = (child) => {
     // MFT7: the second and further given names (see
     // PersonalNameStructure.furtherGivenNames).
-    out.furtherGivenNames = reqText(child);
+    (out.furtherGivenNames ??= []).push(reqText(child));
   };
   handlers['_SECG'] = (child) => {
     // The underscore write-back spelling of the MFT7 SECG.
-    out.furtherGivenNames = reqText(child);
+    (out.furtherGivenNames ??= []).push(reqText(child));
   };
   handlers['_HEB'] = (child) => {
     // phpGedView: the name in Hebrew script (see
     // PersonalNameStructure.hebrewName).
     out.hebrewName = reqText(child);
   };
-  dispatch(node, out, handlers, ctx, ['UGNM', 'NAME_', '_NAME_', 'SECG', '_SECG']);
+  dispatch(node, out, handlers, ctx, ['UGNM', 'NAME_', '_NAME_']);
   return out;
 }
 

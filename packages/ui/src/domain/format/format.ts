@@ -7,7 +7,7 @@ import type {
   PersonName,
   PersonRecord,
 } from '@doru/domain';
-import { factOf, factYear } from '@doru/domain';
+import { factOf, factYear, namePayload } from '@doru/domain';
 
 export function displayName(person: PersonRecord | undefined): string {
   if (!person) {
@@ -17,16 +17,8 @@ export function displayName(person: PersonRecord | undefined): string {
   if (!name) {
     return person.id;
   }
-  if (name.full) {
-    const cleaned = name.full.replace(/\//g, '').trim();
-    if (cleaned) {
-      return cleaned;
-    }
-  }
-  const given = name.given;
-  const surname = name.surname;
-  const filtered = [given, surname].filter((part) => part !== undefined);
-  return filtered.length > 0 ? filtered.join(' ') : person.id;
+  const payload = namePayload(name);
+  return payload !== '' ? payload : person.id;
 }
 
 /**
@@ -42,18 +34,14 @@ export function initials(person: PersonRecord): string {
   if (!name) {
     return '?';
   }
-  if (name.full) {
-    const words = name.full.replace(/\//g, '').trim().split(/\s+/).filter(Boolean);
-    return words
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase() ?? '')
-      .join('');
-  }
-  const parts = [name.given, name.surname].filter((part): part is string => part !== undefined);
-  if (parts.length === 0) {
+  const words = namePayload(name).split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
     return '?';
   }
-  return parts.map((part) => part[0]?.toUpperCase() ?? '').join('');
+  return words
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? '')
+    .join('');
 }
 
 /** "1923 – 1990 (67)" — the life span, with date-kind marks and the age when both years are known. */

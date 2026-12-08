@@ -1,5 +1,5 @@
 import { Paperclip, Plus, Star, Trash2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
 import { IconButton } from '../../atoms/icon-button/IconButton';
@@ -13,30 +13,29 @@ import { useAutoFocusSelect } from '../../lib/useAutoFocusSelect';
 import { DateEditor } from '../date/DateEditor';
 import { moveItem } from '../reorder';
 import {
-  NAME_PART_FIELDS,
+  NAME_PIECE_FIELDS,
   NAME_TYPES,
-  addNamePart,
+  addNamePiece,
   emptyDate,
   emptyNameDraft,
+  middleNameOf,
   nameDraftDisplay,
-  partOf,
-  partsOfKind,
-  removeNamePart,
-  setPartValue,
-  updateNamePart,
+  pieceOf,
+  piecesOfKind,
+  removeNamePiece,
+  setMiddleName,
+  setPieceValue,
+  updateNamePiece,
   type DateDraft,
   type NameDraft,
 } from './draft';
-import type { NamePart, NamePartKind } from '@doru/domain';
+import type { NamePiece, NamePieceKind } from '@doru/domain';
 import styles from './NamesSection.module.css';
 
 /** The vendor name fields kept verbatim on the name row. */
 const NAME_VENDOR_FIELDS = [
   'callName',
-  'middleName',
   'patronymic',
-  'marriedName',
-  'aka',
   'title',
   'shortName',
   'nameAsRecorded',
@@ -45,28 +44,29 @@ const NAME_VENDOR_FIELDS = [
 
 /**
  * The editable list of a person's names: each name block carries its type,
- * the name-part fields and (for imported names) the verbatim display form.
+ * the GEDCOM name pieces (first/middle/last, title, suffix, surname prefix,
+ * nickname), the additional vendor fields and the advanced piece editor.
  * Every name is a top-level entry; there are no nested variants.
  */
 export function NamesSection({
   names,
   onChange,
   renderAttachments,
-  renderPartAttachments,
+  renderPieceAttachments,
   autoFocusName = false,
   onNameRemoved,
 }: {
   names: NameDraft[];
   onChange: (names: NameDraft[]) => void;
   renderAttachments?: ((name: NameDraft) => ReactNode) | undefined;
-  renderPartAttachments?: ((partId: string) => ReactNode) | undefined;
-  /** Focuses the first name's display form when a new person tab opens. */
+  renderPieceAttachments?: ((pieceId: string) => ReactNode) | undefined;
+  /** Focuses the first name field when a new person tab opens. */
   autoFocusName?: boolean;
   /** Requests a save after a focused row-remove button disappears. */
   onNameRemoved?: (() => void) | undefined;
 }) {
-  const displayFormRef = useAutoFocusSelect<HTMLInputElement>(autoFocusName);
-  const [expandedPartId, setExpandedPartId] = useState<string | null>(null);
+  const firstNameRef = useAutoFocusSelect<HTMLInputElement>(autoFocusName);
+  const [expandedPieceId, setExpandedPieceId] = useState<string | null>(null);
   const patch = (index: number, values: Partial<NameDraft>) =>
     onChange(names.map((name, i) => (i === index ? { ...name, ...values } : name)));
 
@@ -127,7 +127,15 @@ export function NamesSection({
             />
           </div>
           <Field label={nls.t('features.tree.names.type')}>
-            <Select value={name.type} onChange={(event) => patch(index, { type: event.target.value })}>
+            <Select
+              value={name.type}
+              onChange={(event) =>
+                patch(index, {
+                  type: event.target.value,
+                  ...(event.target.value === 'other' ? {} : { typePhrase: '' }),
+                })
+              }
+            >
               <option value="">{nls.t('features.tree.names.type.none')}</option>
               {NAME_TYPES.map((type) => (
                 <option key={type} value={type}>
@@ -139,38 +147,85 @@ export function NamesSection({
               )}
             </Select>
           </Field>
+          {name.type === 'other' && (
+            <Field label={nls.t('features.tree.names.typePhrase')}>
+              <Input value={name.typePhrase} onChange={(event) => patch(index, { typePhrase: event.target.value })} />
+            </Field>
+          )}
           <DateEditor
             label={nls.t('features.tree.names.date')}
             value={name.date ?? emptyDate()}
             onChange={(date) => setDate(index, date)}
           />
-          <Field label={nls.t('features.tree.names.displayForm')}>
-            <Input
-              ref={index === 0 ? displayFormRef : undefined}
-              value={partOf(name, 'full')}
-              onChange={(event) => patch(index, setPartValue(name, 'full', event.target.value))}
-            />
-          </Field>
           <FieldGrid columns={3}>
-            {NAME_PART_FIELDS.map((field) => (
-              <NamePartField
-                key={field}
-                field={field}
-                value={partOf(name, field)}
-                partId={partsOfKind(name, field)[0]?.id}
-                expandedPartId={expandedPartId}
-                onTogglePart={(partId) => setExpandedPartId(expandedPartId === partId ? null : partId)}
-                renderPartAttachments={renderPartAttachments}
-                onChange={(value) => patch(index, setPartValue(name, field, value))}
+            <NamePieceField
+              label={nls.t('features.tree.names.first')}
+              inputRef={index === 0 ? firstNameRef : undefined}
+              value={pieceOf(name, 'GIVN')}
+              pieceId={piecesOfKind(name, 'GIVN')[0]?.id}
+              expandedPieceId={expandedPieceId}
+              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
+              renderPieceAttachments={renderPieceAttachments}
+              onChange={(value) => patch(index, setPieceValue(name, 'GIVN', value))}
+            />
+            <Field label={nls.t('features.tree.names.middleName')}>
+              <Input
+                value={middleNameOf(name)}
+                onChange={(event) => patch(index, setMiddleName(name, event.target.value))}
               />
-            ))}
+            </Field>
+            <NamePieceField
+              label={nls.t('features.tree.names.last')}
+              value={pieceOf(name, 'SURN')}
+              pieceId={piecesOfKind(name, 'SURN')[0]?.id}
+              expandedPieceId={expandedPieceId}
+              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
+              renderPieceAttachments={renderPieceAttachments}
+              onChange={(value) => patch(index, setPieceValue(name, 'SURN', value))}
+            />
+            <NamePieceField
+              label={nls.t('features.tree.names.titlePiece')}
+              value={pieceOf(name, 'NPFX')}
+              pieceId={piecesOfKind(name, 'NPFX')[0]?.id}
+              expandedPieceId={expandedPieceId}
+              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
+              renderPieceAttachments={renderPieceAttachments}
+              onChange={(value) => patch(index, setPieceValue(name, 'NPFX', value))}
+            />
+            <NamePieceField
+              label={nls.t('features.tree.names.suffix')}
+              value={pieceOf(name, 'NSFX')}
+              pieceId={piecesOfKind(name, 'NSFX')[0]?.id}
+              expandedPieceId={expandedPieceId}
+              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
+              renderPieceAttachments={renderPieceAttachments}
+              onChange={(value) => patch(index, setPieceValue(name, 'NSFX', value))}
+            />
+            <NamePieceField
+              label={nls.t('features.tree.names.surnamePrefix')}
+              value={pieceOf(name, 'SPFX')}
+              pieceId={piecesOfKind(name, 'SPFX')[0]?.id}
+              expandedPieceId={expandedPieceId}
+              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
+              renderPieceAttachments={renderPieceAttachments}
+              onChange={(value) => patch(index, setPieceValue(name, 'SPFX', value))}
+            />
+            <NamePieceField
+              label={nls.t('features.tree.names.nickname')}
+              value={pieceOf(name, 'NICK')}
+              pieceId={piecesOfKind(name, 'NICK')[0]?.id}
+              expandedPieceId={expandedPieceId}
+              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
+              renderPieceAttachments={renderPieceAttachments}
+              onChange={(value) => patch(index, setPieceValue(name, 'NICK', value))}
+            />
           </FieldGrid>
-          <ExtraParts
+          <ExtraPieces
             name={name}
             onChange={(next) => patch(index, next)}
-            expandedPartId={expandedPartId}
-            onTogglePart={(partId) => setExpandedPartId(expandedPartId === partId ? null : partId)}
-            renderPartAttachments={renderPartAttachments}
+            expandedPieceId={expandedPieceId}
+            onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
+            renderPieceAttachments={renderPieceAttachments}
             onNameRemoved={onNameRemoved}
           />
           <details className={styles['vendorFields']}>
@@ -193,139 +248,131 @@ export function NamesSection({
   );
 }
 
-function NamePartField({
-  field,
+function NamePieceField({
+  label,
   value,
-  partId,
-  expandedPartId,
-  onTogglePart,
-  renderPartAttachments,
+  pieceId,
+  inputRef,
+  expandedPieceId,
+  onTogglePiece,
+  renderPieceAttachments,
   onChange,
 }: {
-  field: (typeof NAME_PART_FIELDS)[number];
+  label: string;
   value: string;
-  partId: string | undefined;
-  expandedPartId: string | null;
-  onTogglePart: (partId: string) => void;
-  renderPartAttachments: ((partId: string) => ReactNode) | undefined;
+  pieceId: string | undefined;
+  inputRef?: Ref<HTMLInputElement> | undefined;
+  expandedPieceId: string | null;
+  onTogglePiece: (pieceId: string) => void;
+  renderPieceAttachments: ((pieceId: string) => ReactNode) | undefined;
   onChange: (value: string) => void;
 }) {
   return (
     <>
       <div className={styles['partFieldRow']}>
-        <Field label={nls.t(`features.tree.names.part.${field}`)}>
-          <Input value={value} onChange={(event) => onChange(event.target.value)} />
+        <Field label={label}>
+          <Input ref={inputRef} value={value} onChange={(event) => onChange(event.target.value)} />
         </Field>
-        {partId !== undefined && renderPartAttachments !== undefined && (
+        {pieceId !== undefined && renderPieceAttachments !== undefined && (
           <IconButton
             size="sm"
             label={nls.t('features.tree.attachments.show')}
             icon={<Paperclip size={13} aria-hidden="true" />}
-            onClick={() => onTogglePart(partId)}
+            onClick={() => onTogglePiece(pieceId)}
           />
         )}
       </div>
-      {partId !== undefined && expandedPartId === partId && renderPartAttachments?.(partId)}
+      {pieceId !== undefined && expandedPieceId === pieceId && renderPieceAttachments?.(pieceId)}
     </>
   );
 }
 
 /**
- * The parts beyond the first one of each kind. The six labeled fields above
- * edit the first part; these rows keep every additional given/surname/… part
- * reachable instead of collapsing them on save.
+ * The pieces beyond the first one of each kind. The labeled fields above
+ * edit the first piece; these rows keep every additional piece reachable
+ * instead of collapsing them on save.
  */
-function extraPartsOf(name: { parts: NamePart[] }): NamePart[] {
+function extraPiecesOf(name: { pieces: NamePiece[] }): NamePiece[] {
   const seen = new Set<string>();
-  return name.parts.filter((part) => {
-    if (part.kind === 'full') {
-      return false;
-    }
-    if (seen.has(part.kind)) {
+  return name.pieces.filter((piece) => {
+    if (seen.has(piece.kind)) {
       return true;
     }
-    seen.add(part.kind);
+    seen.add(piece.kind);
     return false;
   });
 }
 
-function ExtraParts<T extends { parts: NamePart[] }>({
+function ExtraPieces<T extends { pieces: NamePiece[] }>({
   name,
   onChange,
-  expandedPartId,
-  onTogglePart,
-  renderPartAttachments,
+  expandedPieceId,
+  onTogglePiece,
+  renderPieceAttachments,
   onNameRemoved,
 }: {
   name: T;
   onChange: (next: T) => void;
-  expandedPartId: string | null;
-  onTogglePart: (partId: string) => void;
-  renderPartAttachments: ((partId: string) => ReactNode) | undefined;
+  expandedPieceId: string | null;
+  onTogglePiece: (pieceId: string) => void;
+  renderPieceAttachments: ((pieceId: string) => ReactNode) | undefined;
   onNameRemoved?: (() => void) | undefined;
 }) {
-  const [newKind, setNewKind] = useState<NamePartKind>('given');
-  const extras = extraPartsOf(name);
+  const [newKind, setNewKind] = useState<NamePieceKind>('GIVN');
+  const extras = extraPiecesOf(name);
   return (
     <div className={styles['extraParts']}>
-      {extras.map((part) => {
-        const kinds: readonly (typeof NAME_PART_FIELDS)[number][] = (NAME_PART_FIELDS as readonly string[]).includes(
-          part.kind,
-        )
-          ? NAME_PART_FIELDS
-          : [...NAME_PART_FIELDS, part.kind as (typeof NAME_PART_FIELDS)[number]];
-        return (
-          <div key={part.id}>
-            <div className={styles['extraPartRow']}>
-              <Select
-                aria-label={nls.t('features.tree.names.part.kind')}
-                value={part.kind}
-                onChange={(event) =>
-                  onChange(updateNamePart(name, part.id, { kind: event.target.value as NamePartKind }))
-                }
-              >
-                {kinds.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {nls.t(`features.tree.names.part.${kind}`)}
-                  </option>
-                ))}
-              </Select>
-              <Input
-                aria-label={nls.t('features.tree.names.part.value')}
-                value={part.value}
-                onChange={(event) => onChange(updateNamePart(name, part.id, { value: event.target.value }))}
-              />
-              {renderPartAttachments !== undefined && (
-                <IconButton
-                  size="sm"
-                  label={nls.t('features.tree.attachments.show')}
-                  icon={<Paperclip size={13} aria-hidden="true" />}
-                  onClick={() => onTogglePart(part.id)}
-                />
-              )}
+      {extras.map((piece) => (
+        <div key={piece.id}>
+          <div className={styles['extraPartRow']}>
+            <Select
+              aria-label={nls.t('features.tree.names.piece.kind')}
+              value={piece.kind}
+              onChange={(event) =>
+                onChange(updateNamePiece(name, piece.id, { kind: event.target.value as NamePieceKind }))
+              }
+            >
+              {NAME_PIECE_FIELDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {nls.t(`features.tree.names.piece.${kind}`)}
+                </option>
+              ))}
+            </Select>
+            <Input
+              aria-label={nls.t('features.tree.names.piece.value')}
+              value={piece.value}
+              onChange={(event) => onChange(updateNamePiece(name, piece.id, { value: event.target.value }))}
+            />
+            {renderPieceAttachments !== undefined && (
               <IconButton
                 size="sm"
-                label={nls.t('features.tree.names.part.remove')}
-                icon={<Trash2 size={14} aria-hidden="true" />}
-                onClick={() => {
-                  onChange(removeNamePart(name, part.id));
-                  onNameRemoved?.();
-                }}
+                label={nls.t('features.tree.attachments.show')}
+                icon={<Paperclip size={13} aria-hidden="true" />}
+                onClick={() => onTogglePiece(piece.id)}
               />
-            </div>
-            {expandedPartId === part.id && renderPartAttachments?.(part.id)}
+            )}
+            <IconButton
+              size="sm"
+              label={nls.t('features.tree.names.piece.remove')}
+              icon={<Trash2 size={14} aria-hidden="true" />}
+              onClick={() => {
+                onChange(removeNamePiece(name, piece.id));
+                onNameRemoved?.();
+              }}
+            />
           </div>
-        );
-      })}
+          {expandedPieceId === piece.id && renderPieceAttachments?.(piece.id)}
+        </div>
+      ))}
       <div className={styles['addPartRow']}>
         <Select
-          aria-label={nls.t('features.tree.names.part.kind')}
+          aria-label={nls.t('features.tree.names.piece.kind')}
           value={newKind}
-          onChange={(event) => setNewKind(event.target.value as NamePartKind)}
+          onChange={(event) => setNewKind(event.target.value as NamePieceKind)}
         >
-          {NAME_PART_FIELDS.map((kind) => (
+          {NAME_PIECE_FIELDS.map((kind) => (
             <option key={kind} value={kind}>
-              {nls.t(`features.tree.names.part.${kind}`)}
+              {nls.t(`features.tree.names.piece.${kind}`)}
             </option>
           ))}
         </Select>
@@ -333,9 +380,9 @@ function ExtraParts<T extends { parts: NamePart[] }>({
           size="sm"
           variant="secondary"
           icon={<Plus size={13} aria-hidden="true" />}
-          onClick={() => onChange(addNamePart(name, newKind))}
+          onClick={() => onChange(addNamePiece(name, newKind))}
         >
-          {nls.t('features.tree.names.part.add')}
+          {nls.t('features.tree.names.piece.add')}
         </Button>
       </div>
     </div>

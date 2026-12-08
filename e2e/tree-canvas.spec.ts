@@ -38,7 +38,9 @@ test('canvas editing cycle: add a child and undo', async () => {
 
   const kidId = await page.evaluate(async (p) => {
     const persons = await window.doru.listPersons(p);
-    return persons.find((person) => person.names.some((name) => name.given === 'TestKid'))?.id;
+    return persons.find((person) =>
+      person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'TestKid')),
+    )?.id;
   }, project);
   expect(kidId).toBeDefined();
   const afterAdd = await page.evaluate((p) => window.doru.getFamilies(p), project);
@@ -50,7 +52,9 @@ test('canvas editing cycle: add a child and undo', async () => {
   const afterUndo = await page.evaluate(async (p) => {
     const [persons, families] = await Promise.all([window.doru.listPersons(p), window.doru.getFamilies(p)]);
     return {
-      exists: persons.some((person) => person.names.some((name) => name.given === 'TestKid')),
+      exists: persons.some((person) =>
+        person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'TestKid')),
+      ),
       children: families.find((family) => family.id === 'F1')?.children ?? [],
     };
   }, project);
@@ -79,7 +83,9 @@ test('adds a sibling to the parent family', async () => {
   const families = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
   const sibling = await page.evaluate(async (projectPath) => {
     const persons = await window.doru.listPersons(projectPath);
-    return persons.find((person) => person.names.some((name) => name.given === 'Sibling'))?.id;
+    return persons.find((person) =>
+      person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'Sibling')),
+    )?.id;
   }, project);
   expect(families.find((family) => family.id === 'F1')?.children).toContain(sibling);
   await app.close();
@@ -170,13 +176,29 @@ test('a child draft keeps a single-parent connector clear', async () => {
   await page.evaluate(async (projectPath) => {
     await window.doru.addPerson(projectPath, {
       id: 'P',
-      names: [{ id: 'NP', given: 'Parent', surname: 'One' }],
+      names: [
+        {
+          id: 'NP',
+          pieces: [
+            { id: 'NP-GIVN', kind: 'GIVN', value: 'Parent', position: 0 },
+            { id: 'NP-SURN', kind: 'SURN', value: 'One', position: 1 },
+          ],
+        },
+      ],
       sex: 'U',
       facts: [],
     });
     await window.doru.addPerson(projectPath, {
       id: 'C',
-      names: [{ id: 'NC', given: 'Child', surname: 'One' }],
+      names: [
+        {
+          id: 'NC',
+          pieces: [
+            { id: 'NC-GIVN', kind: 'GIVN', value: 'Child', position: 0 },
+            { id: 'NC-SURN', kind: 'SURN', value: 'One', position: 1 },
+          ],
+        },
+      ],
       sex: 'U',
       facts: [],
     });
@@ -216,7 +238,15 @@ test('shows side siblings and spouses and opens a union from its line', async ()
     for (const [id, given, surname] of persons) {
       await window.doru.addPerson(projectPath, {
         id,
-        names: [{ id: `N-${id}`, given, surname }],
+        names: [
+          {
+            id: `N-${id}`,
+            pieces: [
+              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
+              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
+            ],
+          },
+        ],
         sex: id === 'G2' || id === 'I3' ? 'F' : 'M',
         facts: [],
       });
@@ -269,7 +299,15 @@ test('routes partner lines around side spouses and keeps union clicks distinct',
     for (const [id, given, surname, sex] of persons) {
       await window.doru.addPerson(projectPath, {
         id,
-        names: [{ id: `N-${id}`, given, surname }],
+        names: [
+          {
+            id: `N-${id}`,
+            pieces: [
+              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
+              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
+            ],
+          },
+        ],
         sex,
         facts: [],
       });
@@ -328,7 +366,15 @@ test('asks which union when adding a child to a person with several unions', asy
     for (const [id, given, surname] of persons) {
       await window.doru.addPerson(projectPath, {
         id,
-        names: [{ id: `N-${id}`, given, surname }],
+        names: [
+          {
+            id: `N-${id}`,
+            pieces: [
+              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
+              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
+            ],
+          },
+        ],
         sex: id === 'I2' || id === 'I3' ? 'F' : 'M',
         facts: [],
       });
@@ -378,7 +424,9 @@ test('asks which union when adding a child to a person with several unions', asy
   const children = families.find((family) => family.id === 'F2')?.children ?? [];
   const third = await page.evaluate(async (projectPath) => {
     const persons = await window.doru.listPersons(projectPath);
-    return persons.find((person) => person.names.some((name) => name.given === 'Third'))?.id;
+    return persons.find((person) =>
+      person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'Third')),
+    )?.id;
   }, project);
   expect(children).toContain(third);
   await app.close();
@@ -579,7 +627,15 @@ test('shows one child card with two parent families', async () => {
     for (const [id, given, surname] of persons) {
       await window.doru.addPerson(projectPath, {
         id,
-        names: [{ id: `N-${id}`, given, surname }],
+        names: [
+          {
+            id: `N-${id}`,
+            pieces: [
+              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
+              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
+            ],
+          },
+        ],
         sex: id === 'A' || id === 'D' ? 'F' : 'M',
         facts: [],
       });
@@ -638,7 +694,7 @@ test('rename on the canvas and delete with undo from the person editor', async (
   await page.getByRole('button', { name: 'Edit' }).click();
   const editor = page.getByRole('region', { name: 'Person editor' });
   await expect(editor).toBeVisible();
-  await editor.getByRole('textbox', { name: 'Given name' }).first().fill('Petya');
+  await editor.getByRole('textbox', { name: 'First name' }).first().fill('Petya');
   // Leaving the editor autosaves the rename.
   await page.getByRole('tab', { name: 'Family Tree' }).click();
   await expect(page.getByRole('group', { name: 'Petya Ivanov', exact: true })).toBeVisible();

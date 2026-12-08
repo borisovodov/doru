@@ -55,12 +55,21 @@ describe('TreeMcpBackend coverage', () => {
         op: {
           kind: 'person.update',
           before: { id: '@I1@', names: [], sex: 'U', facts: [] },
-          after: { id: '@I1@', names: [{ given: 'Ivan' }], sex: 'M', facts: 'not an array' },
+          after: {
+            id: '@I1@',
+            names: [
+              {
+                pieces: [{ id: 'P0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+              },
+            ],
+            sex: 'M',
+            facts: 'not an array',
+          },
         },
       });
       const person = fixture.repo.getPerson('@I1@');
       expect(person?.sex).toBe('M');
-      expect(person?.names[0]).toMatchObject({ given: 'Ivan' });
+      expect(person?.names[0]?.pieces).toEqual([expect.objectContaining({ kind: 'GIVN', value: 'Ivan' })]);
       expect(typeof person?.names[0]?.id).toBe('string');
       expect(person?.facts).toEqual([]);
     } finally {
@@ -158,9 +167,39 @@ describe('TreeMcpBackend coverage', () => {
   it('filters tree_query by sex and normalizes wildcard queries', async () => {
     const fixture = makeAiFixture();
     try {
-      fixture.repo.insertPerson({ id: '@M@', names: [{ id: 'N1', given: 'Ivan' }], sex: 'M', facts: [] });
-      fixture.repo.insertPerson({ id: '@F@', names: [{ id: 'N2', given: 'Maria' }], sex: 'F', facts: [] });
-      fixture.repo.insertPerson({ id: '@X@', names: [{ id: 'N3', given: 'Sam' }], sex: 'X', facts: [] });
+      fixture.repo.insertPerson({
+        id: '@M@',
+        names: [
+          {
+            id: 'N1',
+            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+          },
+        ],
+        sex: 'M',
+        facts: [],
+      });
+      fixture.repo.insertPerson({
+        id: '@F@',
+        names: [
+          {
+            id: 'N2',
+            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Maria', position: 0 }],
+          },
+        ],
+        sex: 'F',
+        facts: [],
+      });
+      fixture.repo.insertPerson({
+        id: '@X@',
+        names: [
+          {
+            id: 'N3',
+            pieces: [{ id: 'N3-GIVN0', kind: 'GIVN' as const, value: 'Sam', position: 0 }],
+          },
+        ],
+        sex: 'X',
+        facts: [],
+      });
       const backend = new TreeMcpBackend(fixture.service);
 
       const males = (await backend.invoke('tree_query', { query: 'iv', sex: 'M' })) as Array<{ id: string }>;

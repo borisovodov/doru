@@ -7,14 +7,15 @@ import {
   nameDraftEmpty,
   nameDraftToName,
   nameToDraft,
-  partOf,
   personDraftMatches,
   personToDraft,
-  setPartValue,
+  pieceOf,
+  setPieceValue,
 } from '../src/domain/person/draft';
-import type { FactRecord, NamePart, PersonName, PersonRecord } from '@doru/domain';
+import type { FactRecord, NamePiece, PersonName, PersonRecord } from '@doru/domain';
+import { namePayload } from '@doru/domain';
 
-const part = (kind: NamePart['kind'], value: string, id = `${kind}-${value}`): NamePart => ({
+const piece = (kind: NamePiece['kind'], value: string, id = `${kind}-${value}`): NamePiece => ({
   id,
   kind,
   value,
@@ -23,7 +24,7 @@ const part = (kind: NamePart['kind'], value: string, id = `${kind}-${value}`): N
 
 const nameDraft = (overrides: Partial<NameDraft> = {}): NameDraft => ({
   ...emptyNameDraft(),
-  parts: [part('given', 'Ivan'), part('surname', 'Petrov')],
+  pieces: [piece('GIVN', 'Ivan'), piece('SURN', 'Petrov')],
   ...overrides,
 });
 
@@ -55,68 +56,55 @@ describe('nameToDraft / nameDraftToName', () => {
     id: 'N1',
     type: 'maiden',
     primary: true,
-    given: 'Ivan',
-    surname: 'Petrov',
+    pieces: [piece('GIVN', 'Ivan'), piece('SURN', 'Petrov')],
   };
 
-  it('synthesizes parts from the flat pieces and round-trips them', () => {
+  it('copies and round-trips the GEDCOM pieces', () => {
     const draftName = nameToDraft(sourceName);
     expect(draftName).toMatchObject({
       id: 'N1',
       type: 'maiden',
       primary: true,
     });
-    expect(draftName.parts.map((entry) => entry.kind)).toEqual(['given', 'surname']);
+    expect(draftName.pieces.map((entry) => entry.kind)).toEqual(['GIVN', 'SURN']);
     const written = nameDraftToName(draftName);
     expect(written).toMatchObject({
       id: 'N1',
       type: 'maiden',
       primary: true,
-      given: 'Ivan',
-      surname: 'Petrov',
     });
-    expect(written?.parts?.map((entry) => entry.kind)).toEqual(['given', 'surname']);
+    expect(written?.pieces.map((entry) => entry.kind)).toEqual(['GIVN', 'SURN']);
+    expect(namePayload(written!)).toBe('Ivan Petrov');
   });
 
-  it('preserves stored parts verbatim, ids and positions included', () => {
+  it('preserves stored pieces verbatim, ids and positions included', () => {
     const stored: PersonName = {
       id: 'N1',
-      given: 'Anna',
-      surname: 'Schmidt',
-      parts: [
-        { id: 'G1', kind: 'given', value: 'Anna', position: 0 },
-        { id: 'G2', kind: 'given', value: 'Maria', position: 1 },
-        { id: 'S1', kind: 'surname', value: 'Schmidt', position: 2 },
+      pieces: [
+        { id: 'G1', kind: 'GIVN', value: 'Anna', position: 0 },
+        { id: 'G2', kind: 'GIVN', value: 'Maria', position: 1 },
+        { id: 'S1', kind: 'SURN', value: 'Schmidt', position: 2 },
       ],
     };
     const draftName = nameToDraft(stored);
-    expect(draftName.parts).toEqual(stored.parts);
+    expect(draftName.pieces).toEqual(stored.pieces);
     const written = nameDraftToName(draftName);
-    expect(written?.parts).toEqual(stored.parts);
-    expect(written?.given).toBe('Anna');
-  });
-
-  it('preserves the verbatim display form of imported names', () => {
-    const draftName = nameToDraft({ id: 'N1', full: '/Иван Петров/' });
-    expect(partOf(draftName, 'full')).toBe('/Иван Петров/');
-    const written = nameDraftToName(draftName);
-    expect(written?.full).toBe('/Иван Петров/');
-    expect(written?.parts?.some((entry) => entry.kind === 'full')).toBe(true);
+    expect(written?.pieces).toEqual(stored.pieces);
   });
 
   it('keeps a name with only a date (no text)', () => {
     const date = { kind: 'exact' as const, component: { year: 1900 } };
-    expect(nameDraftEmpty(nameToDraft({ id: 'N1', date }))).toBe(false);
-    expect(nameDraftToName(nameToDraft({ id: 'N1', date }))).toMatchObject({ id: 'N1', date });
+    expect(nameDraftEmpty(nameToDraft({ id: 'N1', pieces: [], date }))).toBe(false);
+    expect(nameDraftToName(nameToDraft({ id: 'N1', pieces: [], date }))).toMatchObject({ id: 'N1', date });
   });
 });
 
 describe('empty name detection', () => {
   it('drops names without text', () => {
-    expect(nameDraftEmpty(nameDraft({ parts: [] }))).toBe(true);
-    expect(nameDraftEmpty(nameDraft({ parts: [], type: 'maiden' }))).toBe(true);
+    expect(nameDraftEmpty(nameDraft({ pieces: [] }))).toBe(true);
+    expect(nameDraftEmpty(nameDraft({ pieces: [], type: 'maiden' }))).toBe(true);
     expect(nameDraftEmpty(nameDraft())).toBe(false);
-    expect(nameDraftEmpty(nameDraft({ parts: [], callName: 'Anya' }))).toBe(false);
+    expect(nameDraftEmpty(nameDraft({ pieces: [], callName: 'Anya' }))).toBe(false);
   });
 });
 
@@ -126,8 +114,8 @@ describe('personToDraft', () => {
       id: 'P1',
       sex: 'M',
       names: [
-        { id: 'N1', given: 'Ivan', surname: 'Petrov' },
-        { id: 'N2', given: 'Vanya', type: 'aka' },
+        { id: 'N1', pieces: [piece('GIVN', 'Ivan'), piece('SURN', 'Petrov')] },
+        { id: 'N2', pieces: [piece('GIVN', 'Vanya')], type: 'aka' },
       ],
       facts: [
         {
@@ -150,7 +138,7 @@ describe('personToDraft', () => {
     });
     expect(result.names).toHaveLength(2);
     expect(result.names[0]).toMatchObject({ id: 'N1' });
-    expect(partOf(result.names[0]!, 'given')).toBe('Ivan');
+    expect(pieceOf(result.names[0]!, 'GIVN')).toBe('Ivan');
     expect(result.names[1]).toMatchObject({ id: 'N2', type: 'aka' });
   });
 
@@ -179,7 +167,7 @@ describe('personToDraft', () => {
 
 describe('personDraftMatches', () => {
   const source = person({
-    names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }],
+    names: [{ id: 'N1', pieces: [piece('GIVN', 'Ivan'), piece('SURN', 'Petrov')] }],
     sex: 'M',
     facts: [
       { id: 'E1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } }, placeId: 'PL1' },
@@ -195,7 +183,7 @@ describe('personDraftMatches', () => {
     const renamed = {
       ...base,
       namesTouched: true,
-      names: [setPartValue({ ...base.names[0]! }, 'given', 'John')],
+      names: [setPieceValue({ ...base.names[0]! }, 'GIVN', 'John')],
     };
     expect(personDraftMatches(renamed, source)).toBe(false);
     expect(personDraftMatches({ ...base, sex: 'F', sexTouched: true }, source)).toBe(false);
@@ -206,15 +194,15 @@ describe('personDraftMatches', () => {
     const base = personToDraft(source);
     expect(
       personDraftMatches(
-        { ...base, namesTouched: true, names: [...base.names, nameDraft({ parts: [part('given', 'Vanya')] })] },
+        { ...base, namesTouched: true, names: [...base.names, nameDraft({ pieces: [piece('GIVN', 'Vanya')] })] },
         source,
       ),
     ).toBe(false);
     expect(personDraftMatches({ ...base, namesTouched: true, names: [] }, source)).toBe(false);
     const twoNames = person({
       names: [
-        { id: 'N1', given: 'Ivan', surname: 'Petrov' },
-        { id: 'N2', given: 'Vanya' },
+        { id: 'N1', pieces: [piece('GIVN', 'Ivan'), piece('SURN', 'Petrov')] },
+        { id: 'N2', pieces: [piece('GIVN', 'Vanya')] },
       ],
     });
     expect(
@@ -228,10 +216,11 @@ describe('personDraftMatches', () => {
 
 describe('draftToRecord', () => {
   it('builds a record from a draft, dropping empty birth/death and empty names', () => {
-    const record = draftToRecord(draft({ names: [nameDraft(), nameDraft({ parts: [] })], sex: 'M' }));
+    const record = draftToRecord(draft({ names: [nameDraft(), nameDraft({ pieces: [] })], sex: 'M' }));
     expect(record).toMatchObject({ id: 'P1', sex: 'M', facts: [] });
     expect(record.names).toHaveLength(1);
-    expect(record.names[0]).toMatchObject({ given: 'Ivan', surname: 'Petrov' });
+    expect(record.names[0]?.pieces.map((entry) => entry.kind)).toEqual(['GIVN', 'SURN']);
+    expect(namePayload(record.names[0]!)).toBe('Ivan Petrov');
   });
 
   it('keeps no name entry for a fully empty draft', () => {
@@ -244,12 +233,11 @@ describe('draftToRecord', () => {
       names: [
         {
           id: 'N1',
-          given: 'Anna',
+          type: 'other',
+          typePhrase: 'Name at court',
+          pieces: [piece('GIVN', 'Anna')],
           callName: 'Anya',
-          middleName: 'Maria',
           patronymic: 'Ivanovna',
-          marriedName: 'Sidorova',
-          aka: 'Annette',
           title: 'Dr',
           shortName: 'A. Petrova',
           nameAsRecorded: 'Anna Petrova',
@@ -258,11 +246,9 @@ describe('draftToRecord', () => {
       ],
     });
     expect(draftToRecord(personToDraft(existing), existing).names[0]).toMatchObject({
+      typePhrase: 'Name at court',
       callName: 'Anya',
-      middleName: 'Maria',
       patronymic: 'Ivanovna',
-      marriedName: 'Sidorova',
-      aka: 'Annette',
       title: 'Dr',
       shortName: 'A. Petrova',
       nameAsRecorded: 'Anna Petrova',
@@ -275,24 +261,20 @@ describe('draftToRecord', () => {
       draft({
         names: [
           nameDraft({ id: 'N1', primary: true }),
-          nameDraft({ id: 'N2', parts: [part('given', 'Vanya')], type: 'aka' }),
+          nameDraft({ id: 'N2', pieces: [piece('GIVN', 'Vanya')], type: 'aka' }),
         ],
       }),
     );
     expect(record.names).toHaveLength(2);
-    expect(record.names[0]).toMatchObject({
-      id: 'N1',
-      primary: true,
-      given: 'Ivan',
-      surname: 'Petrov',
-    });
-    expect(record.names[0]?.parts?.map((entry) => entry.kind)).toEqual(['given', 'surname']);
-    expect(record.names[1]).toMatchObject({ id: 'N2', type: 'aka', given: 'Vanya' });
+    expect(record.names[0]).toMatchObject({ id: 'N1', primary: true });
+    expect(record.names[0]?.pieces.map((entry) => entry.kind)).toEqual(['GIVN', 'SURN']);
+    expect(record.names[1]).toMatchObject({ id: 'N2', type: 'aka' });
+    expect(pieceOf(nameToDraft(record.names[1]!), 'GIVN')).toBe('Vanya');
   });
 
   it('updates birth in place but removes the positive death when its date is cleared', () => {
     const existing = person({
-      names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }],
+      names: [{ id: 'N1', pieces: [piece('GIVN', 'Ivan'), piece('SURN', 'Petrov')] }],
       facts: [
         { id: 'E1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } },
         { id: 'E2', personId: 'P1', tag: 'OCCU', value: 'smith' },
@@ -410,13 +392,13 @@ describe('draftToRecord', () => {
       flags: ['preferred'],
     };
     const existing = person({
-      names: [{ id: 'N1', given: 'Ivan', surname: 'Petrov' }],
+      names: [{ id: 'N1', pieces: [piece('GIVN', 'Ivan'), piece('SURN', 'Petrov')] }],
       facts: [richBirth],
     });
     const source = personToDraft(existing);
     const record = draftToRecord(
       draft({
-        names: [nameDraft({ id: 'N1', parts: [part('given', 'Vanya'), part('surname', 'Petrov')] })],
+        names: [nameDraft({ id: 'N1', pieces: [piece('GIVN', 'Vanya'), piece('SURN', 'Petrov')] })],
         birth: source.birth,
       }),
       existing,
@@ -468,10 +450,10 @@ describe('draftToRecord', () => {
     expect(record.facts).toEqual([]);
   });
 
-  it('trims part values typed through the form', () => {
-    const typed = setPartValue(setPartValue(emptyNameDraft(), 'given', '  Ivan '), 'surname', ' Petrov ');
+  it('trims piece values typed through the form', () => {
+    const typed = setPieceValue(setPieceValue(emptyNameDraft(), 'GIVN', '  Ivan '), 'SURN', ' Petrov ');
     const record = draftToRecord(draft({ names: [typed] }));
-    expect(record.names[0]).toMatchObject({ given: 'Ivan', surname: 'Petrov' });
+    expect(record.names[0]?.pieces.map((entry) => entry.value)).toEqual(['Ivan', 'Petrov']);
   });
 
   it('keeps a refreshed sex when the draft did not edit it', () => {
@@ -483,15 +465,15 @@ describe('draftToRecord', () => {
 
   it('keeps refreshed names and birth facts when the draft did not edit them', () => {
     const source = person({
-      names: [{ id: 'N1', given: 'Ivan' }],
+      names: [{ id: 'N1', pieces: [piece('GIVN', 'Ivan')] }],
       facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
     });
     const existing = person({
-      names: [{ id: 'N1', given: 'John' }],
+      names: [{ id: 'N1', pieces: [piece('GIVN', 'John')] }],
       facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1901 } } }],
     });
     const record = draftToRecord(personToDraft(source), existing);
-    expect(record.names[0]?.given).toBe('John');
+    expect(record.names[0]?.pieces[0]?.value).toBe('John');
     expect(record.facts.find((fact) => fact.tag === 'BIRT')?.date).toMatchObject({ component: { year: 1901 } });
   });
 

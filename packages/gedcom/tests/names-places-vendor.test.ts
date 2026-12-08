@@ -55,7 +55,7 @@ describe('name structure vendor fields', () => {
     const individual = dataset.records.find(isIndividualRecord);
     const name = individual?.names?.[0];
     expect(name).toMatchObject({
-      middleName: 'Thomas',
+      middleNames: ['Thomas'],
       givenNameUsed: 'Esther',
       patronymic: 'Ivanovich',
       creationDate: expect.anything(),

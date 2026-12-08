@@ -45,7 +45,6 @@ const BODY = [
   '1 TITL A Book',
   '0 @I1@ INDI',
   '1 NAME John /Doe/',
-  '2 GIVN John, Jonathan',
   '2 TYPE aka',
   '1 SEX X',
   '1 BIRT',
@@ -86,5 +85,32 @@ describe('the import-grammar invariant', () => {
     const as551 = parseOk(parseGedcom551(enc(doc('5.5.1'))));
     const as551Via70 = parseOk(parseGedcom70(enc(doc('5.5.1'))));
     expect(as551Via70).toEqual(as551);
+  });
+
+  test('5.5.1 splits comma-separated name pieces; 7.0 keeps the comma literal', () => {
+    const source = (version: string): string =>
+      [
+        '0 HEAD',
+        '1 GEDC',
+        `2 VERS ${version}`,
+        '1 CHAR UTF-8',
+        '0 @I1@ INDI',
+        '1 NAME Maria /Ivanova/',
+        '2 GIVN Maria, Elisabeth',
+        '2 NICK Masha, Mashka',
+        '2 SURN Ivanova, Petrova',
+        '0 TRLR',
+        '',
+      ].join('\n');
+    const as551 = parseOk(parseGedcom551(enc(source('5.5.1'))));
+    const as70 = parseOk(parseGedcom70(enc(source('7.0'))));
+    const name551 = as551.records.find((record) => record.xref === '@I1@')?.names?.[0];
+    const name70 = as70.records.find((record) => record.xref === '@I1@')?.names?.[0];
+    expect(name551?.pieces?.givenNames).toEqual(['Maria', 'Elisabeth']);
+    expect(name551?.pieces?.nicknames).toEqual(['Masha', 'Mashka']);
+    expect(name551?.pieces?.surnames).toEqual(['Ivanova', 'Petrova']);
+    expect(name70?.pieces?.givenNames).toEqual(['Maria, Elisabeth']);
+    expect(name70?.pieces?.nicknames).toEqual(['Masha, Mashka']);
+    expect(name70?.pieces?.surnames).toEqual(['Ivanova, Petrova']);
   });
 });

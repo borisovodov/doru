@@ -155,14 +155,16 @@ function normalizePerson(person: unknown): PersonRecord {
     const name = (typeof rawName === 'object' && rawName !== null ? rawName : {}) as Partial<PersonName>;
     return {
       id: typeof name.id === 'string' && name.id !== '' ? name.id : crypto.randomUUID(),
-      full: name.full,
-      given: name.given,
-      surname: name.surname,
-      surnamePrefix: name.surnamePrefix,
-      nickname: name.nickname,
-      prefix: name.prefix,
-      suffix: name.suffix,
       type: name.type,
+      typePhrase: name.typePhrase,
+      pieces: Array.isArray(name.pieces)
+        ? name.pieces.map((piece, position) => ({
+            id: typeof piece.id === 'string' && piece.id !== '' ? piece.id : crypto.randomUUID(),
+            kind: piece.kind,
+            value: piece.value,
+            position,
+          }))
+        : [],
     };
   });
   const sex = record['sex'];

@@ -72,7 +72,7 @@ decisions about what we deliberately do **not** build, see
   keys protect referential integrity without hard-failing on GEDCOM files that
   contain dangling references.
 - Person search is a temporary **in-memory substring scan** over the stored
-  name parts; the dedicated search layer (index, ranking, query syntax) is not
+  name pieces; the dedicated search layer (index, ranking, query syntax) is not
   built yet. An empty query lists persons without searching.
 
 ## Media
