@@ -34,10 +34,7 @@ test('opening a GEDCOM file opens a not-yet-saved project', async () => {
       const imported = await window.doru.listPersons(projectPath);
       if (imported.length !== 1) throw new Error(`expected 1 imported person, got ${imported.length}`);
       const [ivan] = imported;
-      if (
-        !ivan?.names[0]?.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'Ivan') ||
-        ivan.sex !== 'M'
-      ) {
+      if (ivan?.names[0]?.givenName !== 'Ivan' || ivan.sex !== 'M') {
         throw new Error(`unexpected imported person: ${JSON.stringify(imported)}`);
       }
       await window.doru.addPerson(projectPath, {
@@ -45,10 +42,8 @@ test('opening a GEDCOM file opens a not-yet-saved project', async () => {
         names: [
           {
             id: 'GEDN1',
-            pieces: [
-              { id: 'GEDN1-GIVN', kind: 'GIVN', value: 'Stub', position: 0 },
-              { id: 'GEDN1-SURN', kind: 'SURN', value: 'Imported', position: 1 },
-            ],
+            givenName: 'Stub',
+            surname: 'Imported',
           },
         ],
         sex: 'U',

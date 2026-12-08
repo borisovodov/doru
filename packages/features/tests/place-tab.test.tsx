@@ -15,10 +15,8 @@ const person: PersonRecord = {
   names: [
     {
       id: 'N1',
-      pieces: [
-        { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-        { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Petrov', position: 1 },
-      ],
+      givenName: 'Ivan',
+      surname: 'Petrov',
     },
   ],
   facts: [],

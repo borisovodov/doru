@@ -93,10 +93,8 @@ export function startMockProvider() {
               id: 'E2EM1',
               names: [
                 {
-                  pieces: [
-                    { kind: 'GIVN', value: 'Mock' },
-                    { kind: 'SURN', value: 'Person' },
-                  ],
+                  givenName: 'Mock',
+                  surname: 'Person',
                 },
               ],
               sex: 'U',

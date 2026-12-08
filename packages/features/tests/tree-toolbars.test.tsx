@@ -16,10 +16,8 @@ function person(id: string, given: string, surname: string): PersonRecord {
     names: [
       {
         id: `name-${id}`,
-        pieces: [
-          { id: `name-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
-          { id: `name-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
-        ],
+        givenName: given,
+        surname,
       },
     ],
     facts: [],

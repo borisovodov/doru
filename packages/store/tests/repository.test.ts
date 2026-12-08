@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { DateValue, FamilyRecord, PersonRecord } from '@doru/domain';
-import { namePieceValue } from '@doru/domain';
 import { cleanupRepo, flatFamily, flatPerson, makeRepo } from './helpers';
 
 const birth: DateValue = { kind: 'exact', component: { year: 1923, month: 'MAR' } };
@@ -10,10 +9,8 @@ const ivan: PersonRecord = {
   names: [
     {
       id: 'N1',
-      pieces: [
-        { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-        { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
-      ],
+      givenName: 'Ivan',
+      surname: 'Ivanov',
     },
   ],
   sex: 'M',
@@ -25,10 +22,8 @@ const maria: PersonRecord = {
   names: [
     {
       id: 'N2',
-      pieces: [
-        { id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Maria', position: 0 },
-        { id: 'N2-SURN1', kind: 'SURN' as const, value: 'Petrova', position: 1 },
-      ],
+      givenName: 'Maria',
+      surname: 'Petrova',
     },
   ],
   sex: 'F',
@@ -122,7 +117,7 @@ describe('SqliteTreeRepository', () => {
         names: [
           {
             id: 'N1',
-            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan Ivanovich Ivanov', position: 0 }],
+            givenName: 'Ivan Ivanovich Ivanov',
           },
         ],
       };
@@ -289,10 +284,8 @@ describe('SqliteTreeRepository', () => {
         names: [
           {
             id: 'N4',
-            pieces: [
-              { id: 'N4-GIVN0', kind: 'GIVN' as const, value: 'Борис', position: 0 },
-              { id: 'N4-SURN1', kind: 'SURN' as const, value: 'Ёлкин', position: 1 },
-            ],
+            givenName: 'Борис',
+            surname: 'Ёлкин',
           },
         ],
         sex: 'M',
@@ -305,7 +298,7 @@ describe('SqliteTreeRepository', () => {
         names: [
           {
             id: 'N5',
-            pieces: [{ id: 'N5-GIVN0', kind: 'GIVN' as const, value: 'ΚΟΣΜΑΣ', position: 0 }],
+            givenName: 'ΚΟΣΜΑΣ',
           },
         ],
         sex: 'M',
@@ -328,10 +321,8 @@ describe('SqliteTreeRepository', () => {
         names: [
           {
             id: 'N4',
-            pieces: [
-              { id: 'N4-GIVN0', kind: 'GIVN' as const, value: 'Пётр', position: 0 },
-              { id: 'N4-SURN1', kind: 'SURN' as const, value: 'Сидоров', position: 1 },
-            ],
+            givenName: 'Пётр',
+            surname: 'Сидоров',
           },
         ],
       });
@@ -387,14 +378,12 @@ describe('SqliteTreeRepository', () => {
         names: [
           {
             id: 'N1',
-            pieces: [
-              { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-              { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
-            ],
+            givenName: 'Ivan',
+            surname: 'Ivanov',
           },
           {
             id: 'N3',
-            pieces: [{ id: 'N3-SURN0', kind: 'SURN' as const, value: 'Sidorov', position: 0 }],
+            surname: 'Sidorov',
           },
         ],
       };
@@ -405,7 +394,7 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
-  it('searches nickname, married and aka name pieces', () => {
+  it('searches nickname, married and aka name fields', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -415,21 +404,19 @@ describe('SqliteTreeRepository', () => {
         names: [
           {
             id: 'N1',
-            pieces: [
-              { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Anna', position: 0 },
-              { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Petrova', position: 1 },
-              { id: 'N1-NICK2', kind: 'NICK' as const, value: 'Anya', position: 2 },
-            ],
+            givenName: 'Anna',
+            surname: 'Petrova',
+            nickname: 'Anya',
           },
           {
             id: 'N2',
             type: 'married',
-            pieces: [{ id: 'N2-SURN0', kind: 'SURN' as const, value: 'Sidorova', position: 0 }],
+            surname: 'Sidorova',
           },
           {
             id: 'N3',
             type: 'aka',
-            pieces: [{ id: 'N3-GIVN0', kind: 'GIVN' as const, value: 'Annette', position: 0 }],
+            givenName: 'Annette',
           },
         ],
         facts: [],
@@ -529,12 +516,16 @@ describe('SqliteTreeRepository', () => {
         .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_person_name_variant'")
         .all();
       expect(indexes).toEqual([]);
+      const pieceTable = fixture.store.db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'name_piece'")
+        .all();
+      expect(pieceTable).toEqual([]);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('stores the GEDCOM name pieces and the type phrase', () => {
+  it('stores the flat name fields and the type phrase', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -546,20 +537,16 @@ describe('SqliteTreeRepository', () => {
             id: 'N1',
             type: 'birth',
             primary: true,
-            pieces: [
-              { id: 'G1', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-              { id: 'G2', kind: 'GIVN' as const, value: 'Petrovich', position: 1 },
-              { id: 'SP1', kind: 'SPFX' as const, value: 'van', position: 2 },
-              { id: 'S1', kind: 'SURN' as const, value: 'Ivanov', position: 3 },
-            ],
+            givenName: 'Ivan',
+            middleName: 'Petrovich',
+            surnamePrefix: 'van',
+            surname: 'Ivanov',
           },
           {
             id: 'N2',
             type: 'aka',
-            pieces: [
-              { id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Vanya', position: 0 },
-              { id: 'N2-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
-            ],
+            givenName: 'Vanya',
+            surname: 'Ivanov',
           },
         ],
         facts: [],
@@ -569,18 +556,14 @@ describe('SqliteTreeRepository', () => {
       const read = repo.getPerson('P1')!;
       expect(read.names).toHaveLength(2);
       const name = read.names[0]!;
-      expect(namePieceValue(name, 'GIVN')).toBe('Ivan');
-      expect(namePieceValue(name, 'SURN')).toBe('Ivanov');
-      expect(namePieceValue(name, 'SPFX')).toBe('van');
-      expect(name.type).toBe('birth');
-      expect(name.primary).toBe(true);
-      // The pieces themselves survive, in order.
-      expect(name.pieces.map((piece) => [piece.kind, piece.value])).toEqual([
-        ['GIVN', 'Ivan'],
-        ['GIVN', 'Petrovich'],
-        ['SPFX', 'van'],
-        ['SURN', 'Ivanov'],
-      ]);
+      expect(name).toMatchObject({
+        givenName: 'Ivan',
+        middleName: 'Petrovich',
+        surnamePrefix: 'van',
+        surname: 'Ivanov',
+        type: 'birth',
+        primary: true,
+      });
       // Every name is a top-level row; there are no variant fields.
       expect(read.names.map((entry) => entry.id)).toEqual(['N1', 'N2']);
       expect(name).not.toHaveProperty('variants');

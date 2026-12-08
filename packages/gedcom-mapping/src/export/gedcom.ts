@@ -349,19 +349,20 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
 function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): PersonalNameStructure {
   const pieces = piecesFromName(name);
   const nameDate = name.date !== undefined ? buildDate(name.date) : undefined;
-  // The payload is rebuilt from the pieces (NPFX + GIVN + SPFX + SURN +
-  // NSFX); NICK and the separate title field stay out of it. A slash inside
-  // a piece cannot be represented in the slash-delimited payload, so the
-  // display copy uses a visually equivalent division slash while the piece
-  // child keeps the original value.
-  const payloadPart = (values: readonly string[]): string =>
-    values
+  // The payload is rebuilt from the fields (NPFX + GIVN + middle GIVN + SPFX
+  // + SURN + NSFX); NICK and the separate title field stay out of it. A slash
+  // inside a field cannot be represented in the slash-delimited payload, so
+  // the display copy uses a visually equivalent division slash while the
+  // GEDCOM child keeps the original value.
+  const payloadPart = (...parts: Array<string | undefined>): string =>
+    parts
+      .map((value) => (value ?? '').trim())
       .filter((value) => value !== '')
       .join(' ')
       .replaceAll('/', '\u2215');
-  const given = payloadPart([...pieceValues(name, 'NPFX'), ...pieceValues(name, 'GIVN')]);
-  const surname = payloadPart([...pieceValues(name, 'SPFX'), ...pieceValues(name, 'SURN')]);
-  const suffix = payloadPart(pieceValues(name, 'NSFX'));
+  const given = payloadPart(name.namePrefix, name.givenName, name.middleName);
+  const surname = payloadPart(name.surnamePrefix, name.surname);
+  const suffix = payloadPart(name.nameSuffix);
   const payload = {
     ...(given !== '' ? { given } : {}),
     ...(surname !== '' ? { surname } : {}),
@@ -386,19 +387,25 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
   };
 }
 
-function pieceValues(name: PersonName, kind: PersonName['pieces'][number]['kind']): string[] {
-  return name.pieces.filter((piece) => piece.kind === kind).map((piece) => piece.value);
-}
-
+/** The GEDCOM piece structures rebuilt from the flat name fields. */
 function piecesFromName(name: PersonName): PersonalNamePieces {
-  const values = (kind: PersonName['pieces'][number]['kind']): string[] => pieceValues(name, kind);
+  const values = (...parts: Array<string | undefined>): string[] => {
+    const out = parts.map((value) => (value ?? '').trim()).filter((value) => value !== '');
+    return out.length > 0 ? out : [];
+  };
+  const namePrefixes = values(name.namePrefix);
+  const givenNames = values(name.givenName, name.middleName);
+  const nicknames = values(name.nickname);
+  const surnamePrefixes = values(name.surnamePrefix);
+  const surnames = values(name.surname);
+  const nameSuffixes = values(name.nameSuffix);
   return {
-    ...(values('NPFX').length > 0 ? { namePrefixes: values('NPFX') } : {}),
-    ...(values('GIVN').length > 0 ? { givenNames: values('GIVN') } : {}),
-    ...(values('NICK').length > 0 ? { nicknames: values('NICK') } : {}),
-    ...(values('SPFX').length > 0 ? { surnamePrefixes: values('SPFX') } : {}),
-    ...(values('SURN').length > 0 ? { surnames: values('SURN') } : {}),
-    ...(values('NSFX').length > 0 ? { nameSuffixes: values('NSFX') } : {}),
+    ...(namePrefixes.length > 0 ? { namePrefixes } : {}),
+    ...(givenNames.length > 0 ? { givenNames } : {}),
+    ...(nicknames.length > 0 ? { nicknames } : {}),
+    ...(surnamePrefixes.length > 0 ? { surnamePrefixes } : {}),
+    ...(surnames.length > 0 ? { surnames } : {}),
+    ...(nameSuffixes.length > 0 ? { nameSuffixes } : {}),
   };
 }
 
@@ -902,20 +909,17 @@ interface NoteTarget {
 }
 
 /**
- * Notes on targets that have no GEDCOM note slot of their own (name pieces)
- * are emitted on the nearest enclosing standard NOTE slot. Import attaches
- * them back to that parent, so the note text round-trips but the fine-grained
- * target does not.
+ * Notes on targets that have no GEDCOM note slot of their own (an address, a
+ * media card, a place) are emitted on the nearest enclosing standard NOTE
+ * slot. Import attaches them back to that parent, so the note text round-trips
+ * but the fine-grained target does not.
  */
 function withNoteTargets(repo: TreeRepository, targets: readonly NoteTarget[]): { notes: NoteStructure[] } {
   return { notes: targets.flatMap((target) => withNoteList(repo, target.targetType, target.targetId).notes) };
 }
 
 function nameNoteTargets(name: PersonName): NoteTarget[] {
-  return [
-    { targetType: 'name', targetId: name.id },
-    ...name.pieces.map((piece) => ({ targetType: 'name_piece', targetId: piece.id })),
-  ];
+  return [{ targetType: 'name', targetId: name.id }];
 }
 
 function placeNoteTargets(place: PlaceRecord): NoteTarget[] {

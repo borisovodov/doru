@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70, type IndividualRecord } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
-import { namePieceValue, placeName } from '@doru/domain';
-import { cleanupRepo, makeRepo } from './helpers';
+import { placeName } from '@doru/domain';
+import { cleanupRepo, makeRepo, nameField } from './helpers';
 
 const GEDCOM = [
   '0 HEAD',
@@ -505,7 +505,7 @@ describe('importGedcomDataset media', () => {
       expect(fixture.repo.listAllMedia()).toEqual([]);
 
       const person = fixture.repo.listAllPersons()[0]!;
-      expect(namePieceValue(person.names[0]!, 'GIVN')).toBe('Ivan');
+      expect(nameField(person.names[0]!, 'GIVN')).toBe('Ivan');
       expect(fixture.repo.listAttachmentsFor('person', person.id).mediaLinks).toEqual([]);
     } finally {
       cleanupRepo(fixture);
@@ -657,14 +657,12 @@ describe('importGedcomDataset', () => {
 
       const persons = repo.listAllPersons();
       expect(persons).toHaveLength(3);
-      const ivan = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Ivan');
+      const ivan = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Ivan');
       expect(ivan?.sex).toBe('M');
       expect(ivan?.names).toEqual([
         expect.objectContaining({
-          pieces: expect.arrayContaining([
-            expect.objectContaining({ kind: 'GIVN', value: 'Ivan' }),
-            expect.objectContaining({ kind: 'SURN', value: 'Petrov' }),
-          ]),
+          givenName: 'Ivan',
+          surname: 'Petrov',
         }),
       ]);
       const birth = ivan?.facts.find((fact) => fact.tag === 'BIRT');
@@ -679,14 +677,12 @@ describe('importGedcomDataset', () => {
       const occupation = ivan?.facts.find((fact) => fact.tag === 'OCCU');
       expect(occupation?.value).toBe('Engineer');
 
-      const maria = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Maria');
+      const maria = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Maria');
       expect(maria?.names[0]).toEqual(
         expect.objectContaining({
-          pieces: expect.arrayContaining([
-            expect.objectContaining({ kind: 'GIVN', value: 'Maria' }),
-            expect.objectContaining({ kind: 'SURN', value: 'Sidorova' }),
-            expect.objectContaining({ kind: 'SPFX', value: 'de' }),
-          ]),
+          givenName: 'Maria',
+          surname: 'Sidorova',
+          surnamePrefix: 'de',
         }),
       );
       expect(maria?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
@@ -699,7 +695,7 @@ describe('importGedcomDataset', () => {
       const families = repo.listFamilies();
       expect(families).toHaveLength(1);
       const family = families[0];
-      const child = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Petr');
+      const child = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Petr');
       expect(family?.partners).toEqual([ivan?.id, maria?.id]);
       expect(family?.children).toEqual([child?.id]);
       const marriage = repo.listFactsForFamily(family?.id ?? '').find((fact) => fact.tag === 'MARR');
@@ -1253,9 +1249,7 @@ describe('importGedcomDataset', () => {
     try {
       importGedcomDataset(result.value.dataset, fixture.repo);
       const family = fixture.repo.listFamilies()[0]!;
-      const child = fixture.repo
-        .listAllPersons()
-        .find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Child')!;
+      const child = fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === 'Child')!;
       const link = family.childLinks?.[0];
       expect(family.children).toEqual([child.id]);
       expect(link).toMatchObject({ childId: child.id, pedigree: 'adopted', status: 'challenged' });
@@ -1386,7 +1380,7 @@ describe('importGedcomDataset', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(result.value.dataset, fixture.repo);
-      const p1 = fixture.repo.listAllPersons().find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'P1')!;
+      const p1 = fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === 'P1')!;
       const family = fixture.repo.listFamilies().find((entry) => entry.partners.includes(p1.id))!;
       expect(family.partners).toContain(p1.id);
       const second = fixture.repo

@@ -287,15 +287,6 @@ export function PersonEditor({
               />
             ) : null
           }
-          renderPieceAttachments={(pieceId) => (
-            <AttachmentsPanel
-              targetType="name_piece"
-              targetId={pieceId}
-              api={api}
-              sources={sources}
-              onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-            />
-          )}
         />
       </SectionCard>
 

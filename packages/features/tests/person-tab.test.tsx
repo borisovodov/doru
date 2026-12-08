@@ -78,10 +78,8 @@ describe('PersonTab', () => {
       names: [
         {
           id: 'N1',
-          pieces: [
-            { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-            { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
-          ],
+          givenName: 'Ivan',
+          surname: 'Ivanov',
         },
       ],
       sex: 'M',
@@ -117,10 +115,8 @@ describe('PersonTab', () => {
       names: [
         {
           id: 'N1',
-          pieces: [
-            { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-            { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
-          ],
+          givenName: 'Ivan',
+          surname: 'Ivanov',
         },
       ],
       sex: 'M',
@@ -136,7 +132,7 @@ describe('PersonTab', () => {
     expect(updatePerson.mock.calls[0]?.[1]).toMatchObject({
       names: [
         expect.objectContaining({
-          pieces: expect.arrayContaining([expect.objectContaining({ kind: 'GIVN', value: 'Ivan Jr' })]),
+          givenName: 'Ivan Jr',
         }),
       ],
     });

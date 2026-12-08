@@ -1,5 +1,4 @@
-import { NAME_PIECE_KINDS } from '@doru/domain';
-import type { NamePiece, PersonName, PersonRecord } from '@doru/domain';
+import type { DateComponent, DateKind, DateValue, PersonName, PersonRecord } from '@doru/domain';
 import { TreeService } from '@doru/core';
 
 export type TreeEditOp =
@@ -143,8 +142,8 @@ type PersonNormalizeMode = 'create' | 'baseline' | 'update';
 
 /**
  * Completes a person payload coming from a model. Existing rows keep their
- * ids; a `person.update` baseline must carry every name and piece id, while
- * newly created or added rows may omit them and get fresh UUIDs.
+ * ids; a `person.update` baseline must carry every name id, while newly
+ * created or added rows may omit them and get fresh UUIDs.
  */
 function normalizePerson(person: unknown, mode: PersonNormalizeMode = 'create'): PersonRecord {
   if (person === null || typeof person !== 'object') {
@@ -156,20 +155,7 @@ function normalizePerson(person: unknown, mode: PersonNormalizeMode = 'create'):
     throw new Error('a person payload with an "id" is required');
   }
   const rawNames: unknown[] = Array.isArray(record['names']) ? (record['names'] as unknown[]) : [];
-  const names: PersonName[] = rawNames.map((rawName: unknown) => {
-    const name = (typeof rawName === 'object' && rawName !== null ? rawName : {}) as Partial<PersonName>;
-    return {
-      id:
-        typeof name.id === 'string' && name.id !== ''
-          ? name.id
-          : requiredUpdateId(mode, 'name', 'read the person with tree_get first'),
-      type: name.type,
-      typePhrase: name.typePhrase,
-      pieces: Array.isArray(name.pieces)
-        ? name.pieces.map((rawPiece: unknown, position) => normalizePiece(rawPiece, position, mode))
-        : [],
-    };
-  });
+  const names: PersonName[] = rawNames.map((rawName: unknown) => normalizeName(rawName, mode));
   const sex = record['sex'];
   return {
     id,
@@ -179,26 +165,115 @@ function normalizePerson(person: unknown, mode: PersonNormalizeMode = 'create'):
   };
 }
 
-/** Validates one model-supplied name piece before it reaches the store. */
-function normalizePiece(rawPiece: unknown, position: number, mode: PersonNormalizeMode): NamePiece {
-  if (rawPiece === null || typeof rawPiece !== 'object') {
-    throw new Error('a name piece must be an object with "kind" and "value"');
-  }
-  const piece = rawPiece as { id?: unknown; kind?: unknown; value?: unknown };
-  if (typeof piece.kind !== 'string' || !(NAME_PIECE_KINDS as readonly string[]).includes(piece.kind)) {
-    throw new Error(`a name piece kind must be one of: ${NAME_PIECE_KINDS.join(', ')}`);
-  }
-  if (typeof piece.value !== 'string') {
-    throw new Error('a name piece value must be a string');
-  }
+const DATE_KINDS: ReadonlySet<DateKind> = new Set([
+  'exact',
+  'about',
+  'calculated',
+  'estimated',
+  'before',
+  'after',
+  'range',
+  'period',
+]);
+
+/** Validates one model-supplied name before it reaches the store. */
+function normalizeName(rawName: unknown, mode: PersonNormalizeMode): PersonName {
+  const name = (typeof rawName === 'object' && rawName !== null ? rawName : {}) as Record<string, unknown>;
+  const text = (value: unknown): string | undefined => {
+    if (value === undefined || value === null) {
+      return undefined;
+    }
+    if (typeof value !== 'string') {
+      throw new Error('a name field must be a string');
+    }
+    return value === '' ? undefined : value;
+  };
+  const date = normalizeNameDate(name['date']);
+  const suppliedId = text(name['id']);
   return {
     id:
-      typeof piece.id === 'string' && piece.id !== ''
-        ? piece.id
-        : requiredUpdateId(mode, 'name piece', 'read the person with tree_get first'),
-    kind: piece.kind as NamePiece['kind'],
-    value: piece.value,
-    position,
+      mode === 'create'
+        ? crypto.randomUUID()
+        : (suppliedId ?? requiredUpdateId(mode, 'name', 'read the person with tree_get first')),
+    type: text(name['type']),
+    typePhrase: text(name['typePhrase']),
+    primary: name['primary'] === true ? true : undefined,
+    ...(date !== undefined ? { date } : {}),
+    namePrefix: text(name['namePrefix']),
+    givenName: text(name['givenName']),
+    middleName: text(name['middleName']),
+    surnamePrefix: text(name['surnamePrefix']),
+    surname: text(name['surname']),
+    nameSuffix: text(name['nameSuffix']),
+    nickname: text(name['nickname']),
+    callName: text(name['callName']),
+    patronymic: text(name['patronymic']),
+    title: text(name['title']),
+    shortName: text(name['shortName']),
+    nameAsRecorded: text(name['nameAsRecorded']),
+    givenNameUsed: text(name['givenNameUsed']),
+  };
+}
+
+/** Validates one model-supplied name date and drops unknown extra fields. */
+function normalizeNameDate(value: unknown): DateValue | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value !== 'object') {
+    throw new Error('a name date must be an object');
+  }
+  const date = value as Record<string, unknown>;
+  const kind = date['kind'];
+  if (typeof kind !== 'string' || !DATE_KINDS.has(kind as DateKind)) {
+    throw new Error('a name date kind is invalid');
+  }
+  const id = date['id'];
+  if (id !== undefined && (typeof id !== 'string' || id === '')) {
+    throw new Error('a name date id must be a non-empty string');
+  }
+  const calendar = date['calendar'];
+  if (calendar !== undefined && (typeof calendar !== 'string' || calendar === '')) {
+    throw new Error('a name date calendar must be a non-empty string');
+  }
+  const component = normalizeDateComponent(date['component']);
+  const end = normalizeDateComponent(date['end']);
+  return {
+    ...(typeof id === 'string' ? { id } : {}),
+    kind: kind as DateKind,
+    ...(typeof calendar === 'string' ? { calendar } : {}),
+    ...(component !== undefined ? { component } : {}),
+    ...(end !== undefined ? { end } : {}),
+  };
+}
+
+function normalizeDateComponent(value: unknown): DateComponent | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value !== 'object') {
+    throw new Error('a name date component must be an object');
+  }
+  const component = value as Record<string, unknown>;
+  const year = component['year'];
+  const month = component['month'];
+  const day = component['day'];
+  if (year !== undefined && (typeof year !== 'number' || !Number.isInteger(year))) {
+    throw new Error('a name date year must be an integer');
+  }
+  if (month !== undefined && (typeof month !== 'string' || month === '')) {
+    throw new Error('a name date month must be a non-empty string');
+  }
+  if (day !== undefined && (typeof day !== 'number' || !Number.isInteger(day))) {
+    throw new Error('a name date day must be an integer');
+  }
+  if (year === undefined && month === undefined && day === undefined) {
+    return undefined;
+  }
+  return {
+    ...(typeof year === 'number' ? { year } : {}),
+    ...(typeof month === 'string' ? { month } : {}),
+    ...(typeof day === 'number' ? { day } : {}),
   };
 }
 

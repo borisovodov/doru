@@ -79,10 +79,8 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
       names: [
         {
           id: 'N1',
-          pieces: [
-            { id: 'N1-GIVN', kind: 'GIVN', value: 'Ivan', position: 0 },
-            { id: 'N1-SURN', kind: 'SURN', value: 'Ivanov', position: 1 },
-          ],
+          givenName: 'Ivan',
+          surname: 'Ivanov',
         },
       ],
       sex: 'M',
@@ -96,10 +94,8 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
       names: [
         {
           id: 'N2',
-          pieces: [
-            { id: 'N2-GIVN', kind: 'GIVN', value: 'Maria', position: 0 },
-            { id: 'N2-SURN', kind: 'SURN', value: 'Ivanova', position: 1 },
-          ],
+          givenName: 'Maria',
+          surname: 'Ivanova',
         },
       ],
       sex: 'F',
@@ -110,10 +106,8 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
       names: [
         {
           id: 'N3',
-          pieces: [
-            { id: 'N3-GIVN', kind: 'GIVN', value: 'Petr', position: 0 },
-            { id: 'N3-SURN', kind: 'SURN', value: 'Ivanov', position: 1 },
-          ],
+          givenName: 'Petr',
+          surname: 'Ivanov',
         },
       ],
       sex: 'M',
@@ -124,10 +118,8 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
       names: [
         {
           id: 'N4',
-          pieces: [
-            { id: 'N4-GIVN', kind: 'GIVN', value: 'Anna', position: 0 },
-            { id: 'N4-SURN', kind: 'SURN', value: 'Ivanova', position: 1 },
-          ],
+          givenName: 'Anna',
+          surname: 'Ivanova',
         },
       ],
       sex: 'F',
@@ -138,10 +130,8 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
       names: [
         {
           id: 'N5',
-          pieces: [
-            { id: 'N5-GIVN', kind: 'GIVN', value: 'Elena', position: 0 },
-            { id: 'N5-SURN', kind: 'SURN', value: 'Petrova', position: 1 },
-          ],
+          givenName: 'Elena',
+          surname: 'Petrova',
         },
       ],
       sex: 'F',
@@ -152,10 +142,8 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
       names: [
         {
           id: 'N6',
-          pieces: [
-            { id: 'N6-GIVN', kind: 'GIVN', value: 'Sergei', position: 0 },
-            { id: 'N6-SURN', kind: 'SURN', value: 'Ivanov', position: 1 },
-          ],
+          givenName: 'Sergei',
+          surname: 'Ivanov',
         },
       ],
       sex: 'M',

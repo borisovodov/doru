@@ -14,10 +14,8 @@ const data: TargetData = {
       names: [
         {
           id: 'N1',
-          pieces: [
-            { id: 'NP1', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-            { id: 'N1-SURN2', kind: 'SURN' as const, value: 'Petrov', position: 1 },
-          ],
+          givenName: 'Ivan',
+          surname: 'Petrov',
         },
       ],
       sex: 'M',
@@ -86,10 +84,6 @@ describe('resolveTargetRecord', () => {
       targetId: 'P1',
     });
     expect(resolveTargetRecord({ targetType: 'name', targetId: 'N1' }, data)).toEqual({
-      targetType: 'person',
-      targetId: 'P1',
-    });
-    expect(resolveTargetRecord({ targetType: 'name_piece', targetId: 'NP1' }, data)).toEqual({
       targetType: 'person',
       targetId: 'P1',
     });

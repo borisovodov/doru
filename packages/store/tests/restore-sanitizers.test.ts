@@ -78,12 +78,12 @@ describe('undo restore sanitizers', () => {
         names: [
           {
             id: 'N1',
-            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 }],
+            givenName: 'Ada',
           },
           {
             id: 'N2',
             type: 'birth',
-            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Augusta', position: 0 }],
+            givenName: 'Augusta',
           },
         ],
         facts: [
@@ -252,7 +252,7 @@ describe('undo restore sanitizers', () => {
         names: [
           {
             id: 'N1',
-            pieces: [{ id: 'NP1', kind: 'GIVN' as const, value: 'Ada', position: 0 }],
+            givenName: 'Ada',
           },
         ],
         sex: 'U',
@@ -275,7 +275,6 @@ describe('undo restore sanitizers', () => {
         ['family_marriage_status', 'MS1'],
         ['address', 'A1'],
         ['name', 'N1'],
-        ['name_piece', 'NP1'],
       ] as const) {
         expect(attachmentTargetExists(ctx, type, id)).toBe(true);
       }

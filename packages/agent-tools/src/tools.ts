@@ -7,6 +7,18 @@ export interface ToolDefinition {
   inputSchema: Record<string, z.ZodType>;
 }
 
+/** One structured name supplied by the model for a newly created person. */
+const nameInputSchema = z.object({
+  type: z.string().optional().describe('Mapped NAME.TYPE, e.g. birth, married, aka, nick'),
+  namePrefix: z.string().optional().describe('Title or prefix before the given name (NPFX: Dr., Sir)'),
+  givenName: z.string().optional().describe('First given name (GIVN)'),
+  middleName: z.string().optional().describe('Further given names, joined into one string'),
+  surnamePrefix: z.string().optional().describe('Non-indexing surname prefix (SPFX: von, de)'),
+  surname: z.string().optional().describe('Family name (SURN)'),
+  nameSuffix: z.string().optional().describe('Suffix after the name (NSFX: Jr., III)'),
+  nickname: z.string().optional().describe('Descriptive or familiar name (NICK)'),
+});
+
 /**
  * The single source of truth for the agent toolset. Both surfaces register
  * from these definitions: the in-app AI SDK tool set (`doruToolSet` in
@@ -54,19 +66,7 @@ export const doruTools: ToolDefinition[] = [
             kind: z.literal('person.add'),
             person: z.object({
               id: z.string().describe('Id of the NEW person — must not exist in the tree yet; invent a fresh UUID'),
-              names: z.array(
-                z.object({
-                  type: z.string().optional().describe('Mapped NAME.TYPE, e.g. birth, married, aka, nick'),
-                  pieces: z
-                    .array(
-                      z.object({
-                        kind: z.enum(['NPFX', 'GIVN', 'SPFX', 'SURN', 'NSFX', 'NICK']),
-                        value: z.string(),
-                      }),
-                    )
-                    .describe('GEDCOM name pieces: repeated GIVN values, SURN, NPFX, NSFX, SPFX, NICK'),
-                }),
-              ),
+              names: z.array(nameInputSchema),
               sex: z.enum(['M', 'F', 'X', 'U']),
             }),
           }),
@@ -74,14 +74,10 @@ export const doruTools: ToolDefinition[] = [
             kind: z.literal('person.update'),
             before: z
               .unknown()
-              .describe(
-                'The person as currently stored (read it with tree_get), including every name and name-piece id',
-              ),
+              .describe('The person as currently stored (read it with tree_get), including every name id'),
             after: z
               .unknown()
-              .describe(
-                'The complete edited person; keep existing name and piece ids, and omit ids only for newly added rows',
-              ),
+              .describe('The complete edited person; keep existing name ids, and omit ids only for newly added names'),
           }),
         ])
         .describe('Edit operation'),
@@ -96,19 +92,7 @@ export const doruTools: ToolDefinition[] = [
       anchorId: z.string().describe('Id of the existing person, from a search result'),
       person: z.object({
         id: z.string().describe('Id of the NEW person — must not exist in the tree yet; invent a fresh UUID'),
-        names: z.array(
-          z.object({
-            type: z.string().optional().describe('Mapped NAME.TYPE, e.g. birth, married, aka, nick'),
-            pieces: z
-              .array(
-                z.object({
-                  kind: z.enum(['NPFX', 'GIVN', 'SPFX', 'SURN', 'NSFX', 'NICK']),
-                  value: z.string(),
-                }),
-              )
-              .describe('GEDCOM name pieces: repeated GIVN values, SURN, NPFX, NSFX, SPFX, NICK'),
-          }),
-        ),
+        names: z.array(nameInputSchema),
         sex: z.enum(['M', 'F', 'X', 'U']),
       }),
     },

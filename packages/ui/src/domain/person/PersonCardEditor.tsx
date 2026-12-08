@@ -39,21 +39,8 @@ export function PersonCardEditor({
       names: [
         {
           id: crypto.randomUUID(),
-          pieces: [
-            ...(trimmedGiven !== ''
-              ? [{ id: crypto.randomUUID(), kind: 'GIVN' as const, value: trimmedGiven, position: 0 }]
-              : []),
-            ...(trimmedSurname !== ''
-              ? [
-                  {
-                    id: crypto.randomUUID(),
-                    kind: 'SURN' as const,
-                    value: trimmedSurname,
-                    position: trimmedGiven !== '' ? 1 : 0,
-                  },
-                ]
-              : []),
-          ],
+          ...(trimmedGiven !== '' ? { givenName: trimmedGiven } : {}),
+          ...(trimmedSurname !== '' ? { surname: trimmedSurname } : {}),
         },
       ],
       sex: 'U',

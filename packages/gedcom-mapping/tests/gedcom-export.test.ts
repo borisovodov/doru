@@ -2,15 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom551, serializeGedcom70 } from '@doru/gedcom';
 import type { IndividualRecord } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
-import {
-  namePieceValue,
-  placeName,
-  type DateValue,
-  type FactRecord,
-  type PersonRecord,
-  type SourceRecord,
-} from '@doru/domain';
-import { cleanupRepo, makeRepo } from './helpers';
+import { placeName, type DateValue, type FactRecord, type PersonRecord, type SourceRecord } from '@doru/domain';
+import { cleanupRepo, makeRepo, nameField } from './helpers';
 
 describe('buildGedcomDataset', () => {
   it('never writes GEDCOM identifiers back on export', () => {
@@ -161,7 +154,7 @@ describe('buildGedcomDataset', () => {
         names: [
           {
             id: 'N1',
-            pieces: [{ id: 'NP1', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+            givenName: 'Ivan',
           },
         ],
       });
@@ -169,7 +162,6 @@ describe('buildGedcomDataset', () => {
       repo.insertMedia({ id: 'M1', path: 'media/a.jpg' });
 
       const notes = [
-        { targetType: 'name_piece', targetId: 'NP1', text: 'name piece note' },
         { targetType: 'address', targetId: 'AD1', text: 'address note' },
         { targetType: 'media', targetId: 'M1', text: 'media note' },
       ];
@@ -215,11 +207,9 @@ describe('buildGedcomDataset', () => {
         names: [
           {
             id: 'N1',
-            pieces: [
-              { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-              { id: 'N1-NICK1', kind: 'NICK' as const, value: 'Vanya', position: 1 },
-              { id: 'N1-SURN2', kind: 'SURN' as const, value: 'Petrov', position: 2 },
-            ],
+            givenName: 'Ivan',
+            nickname: 'Vanya',
+            surname: 'Petrov',
           },
         ],
         sex: 'M',
@@ -241,7 +231,7 @@ describe('buildGedcomDataset', () => {
         names: [
           {
             id: 'N2',
-            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Maria', position: 0 }],
+            givenName: 'Maria',
           },
         ],
         sex: 'F',
@@ -273,15 +263,13 @@ describe('buildGedcomDataset', () => {
         importGedcomDataset(reparsed.value.dataset, target.repo);
         const persons = target.repo.listAllPersons();
         expect(persons).toHaveLength(2);
-        const ivan = persons.find((entry) => namePieceValue(entry.names[0]!, 'GIVN') === 'Ivan');
+        const ivan = persons.find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Ivan');
         expect(ivan?.sex).toBe('M');
         expect(ivan?.names[0]).toEqual(
           expect.objectContaining({
-            pieces: expect.arrayContaining([
-              expect.objectContaining({ kind: 'GIVN', value: 'Ivan' }),
-              expect.objectContaining({ kind: 'SURN', value: 'Petrov' }),
-              expect.objectContaining({ kind: 'NICK', value: 'Vanya' }),
-            ]),
+            givenName: 'Ivan',
+            surname: 'Petrov',
+            nickname: 'Vanya',
           }),
         );
         expect(ivan?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
@@ -305,8 +293,8 @@ describe('buildGedcomDataset', () => {
         const families = target.repo.listFamilies();
         expect(families).toHaveLength(1);
         expect(families[0]?.partners).toEqual([
-          persons.find((entry) => namePieceValue(entry.names[0]!, 'GIVN') === 'Ivan')?.id,
-          persons.find((entry) => namePieceValue(entry.names[0]!, 'GIVN') === 'Maria')?.id,
+          persons.find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Ivan')?.id,
+          persons.find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Maria')?.id,
         ]);
 
         expect(target.repo.listSources()).toEqual([
@@ -426,7 +414,7 @@ describe('buildGedcomDataset', () => {
         names: [
           {
             id: 'N1',
-            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'A', position: 0 }],
+            givenName: 'A',
           },
         ],
         sex: 'U',

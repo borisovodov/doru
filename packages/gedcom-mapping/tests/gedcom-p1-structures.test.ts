@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom551, serializeGedcom70, type GedcomDataset } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
-import { namePieceValue } from '@doru/domain';
-import { cleanupRepo, makeRepo } from './helpers';
+import { cleanupRepo, makeRepo, nameField } from './helpers';
 
 function parseDataset(text: string): GedcomDataset {
   const result = parse(new TextEncoder().encode(text));
@@ -75,9 +74,7 @@ describe('P1 schema v5 GEDCOM structures', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
-      const person = fixture.repo
-        .listAllPersons()
-        .find((entry) => namePieceValue(entry.names[0]!, 'GIVN') === 'Child')!;
+      const person = fixture.repo.listAllPersons().find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Child')!;
       expect(person.facts.find((fact) => fact.tag === 'DEAT' && fact.negation !== true)).toBeDefined();
 
       expect(fixture.repo.listCitationRecordsFor('person', person.id)).toHaveLength(1);
@@ -145,7 +142,7 @@ describe('P1 schema v5 GEDCOM structures', () => {
           importGedcomDataset(parseDataset(text), target.repo);
           const imported = target.repo
             .listAllPersons()
-            .find((entry) => namePieceValue(entry.names[0]!, 'GIVN') === 'Child')!;
+            .find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Child')!;
           expect(imported.facts.some((fact) => fact.tag === 'DEAT' && fact.negation !== true)).toBe(true);
           expect(target.repo.listCitationRecordsFor('person', imported.id)).toHaveLength(1);
           expect(imported.facts.find((fact) => fact.tag === 'ADOP')?.familyLinks?.[0]).toMatchObject({

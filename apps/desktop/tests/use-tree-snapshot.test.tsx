@@ -9,10 +9,8 @@ const ada: PersonRecord = {
   names: [
     {
       id: 'n1',
-      pieces: [
-        { id: 'n1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 },
-        { id: 'n1-SURN1', kind: 'SURN' as const, value: 'Lovelace', position: 1 },
-      ],
+      givenName: 'Ada',
+      surname: 'Lovelace',
     },
   ],
   facts: [],
@@ -24,10 +22,8 @@ const grace: PersonRecord = {
   names: [
     {
       id: 'n2',
-      pieces: [
-        { id: 'n2-GIVN0', kind: 'GIVN' as const, value: 'Grace', position: 0 },
-        { id: 'n2-SURN1', kind: 'SURN' as const, value: 'Hopper', position: 1 },
-      ],
+      givenName: 'Grace',
+      surname: 'Hopper',
     },
   ],
   facts: [],

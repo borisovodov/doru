@@ -109,10 +109,8 @@ await page.evaluate(
         names: [
           {
             id: `N-${id}`,
-            pieces: [
-              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
-              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
-            ],
+            givenName: given,
+            surname,
           },
         ],
         sex,

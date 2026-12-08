@@ -91,7 +91,7 @@ describe('Dóru AI production path smoke (4B, non-thinking)', () => {
             const person = fixture.repo.getPerson(id);
             return (
               person?.names.some((name) =>
-                name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value.toLowerCase().includes('alexey')),
+                [name.givenName, name.middleName].some((value) => value?.toLowerCase().includes('alexey')),
               ) ?? false
             );
           }),

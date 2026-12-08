@@ -33,7 +33,7 @@ const child: PersonRecord = {
   names: [
     {
       id: 'N1',
-      pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ada', position: 0 }],
+      givenName: 'Ada',
     },
   ],
   facts: [],
