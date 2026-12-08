@@ -1,4 +1,5 @@
 import { Button } from '../../atoms/button/Button';
+import { Chip } from '../../atoms/display/Chip';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { useEffect, useState } from 'react';
 import { Trash2, Unlink } from 'lucide-react';
@@ -173,7 +174,7 @@ function FamilyCard({
         {family.partners
           .filter((id) => id !== personId)
           .map((partnerId) => (
-            <span key={partnerId} className="family-chip">
+            <Chip key={partnerId} variant="raised" wrap className="family-chip">
               {displayName(persons.find((person) => person.id === partnerId))}
               <IconButton
                 size="sm"
@@ -181,10 +182,10 @@ function FamilyCard({
                 icon={<Unlink size={12} aria-hidden="true" />}
                 onClick={() => onRemoveMember(partnerId)}
               />
-            </span>
+            </Chip>
           ))}
         {family.children.map((childId) => (
-          <span key={childId} className="family-chip child">
+          <Chip key={childId} variant="accent" wrap className="family-chip">
             {displayName(persons.find((person) => person.id === childId))}
             <IconButton
               size="sm"
@@ -192,7 +193,7 @@ function FamilyCard({
               icon={<Unlink size={12} aria-hidden="true" />}
               onClick={() => onRemoveMember(childId)}
             />
-          </span>
+          </Chip>
         ))}
         {family.partners.length < 2 ? (
           <PersonPicker
@@ -212,7 +213,7 @@ function FamilyCard({
       <div className="family-events">
         <span className="family-events-label">{nls.t('features.tree.families.marriage')}</span>
         {familyFacts.map((fact) => (
-          <span key={fact.id} className="family-chip event">
+          <Chip key={fact.id} variant="raised" wrap className="family-chip">
             {fact.date ? formatDate(fact.date) : ''}
             {placeLabel(fact.placeId)}
             <IconButton
@@ -221,12 +222,16 @@ function FamilyCard({
               icon={<Trash2 size={12} aria-hidden="true" />}
               onClick={() => void removeFact(fact)}
             />
-          </span>
+          </Chip>
         ))}
-        <DateEditor label="" value={marriageDate} onChange={setMarriageDate} />
-        <Button variant="secondary" onClick={() => void addMarriage()}>
-          {nls.t('features.tree.events.add')}
-        </Button>
+        <div className="family-event-form">
+          <div className="family-event-date">
+            <DateEditor label="" value={marriageDate} onChange={setMarriageDate} />
+          </div>
+          <Button variant="secondary" onClick={() => void addMarriage()}>
+            {nls.t('features.tree.events.add')}
+          </Button>
+        </div>
       </div>
       <div className="family-actions">
         <Button variant="danger" size="sm" onClick={onDelete}>
