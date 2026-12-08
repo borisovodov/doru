@@ -264,8 +264,8 @@ function normalizeDateComponent(value: unknown): DateComponent | undefined {
   if (month !== undefined && (typeof month !== 'string' || month === '')) {
     throw new Error('a name date month must be a non-empty string');
   }
-  if (day !== undefined && (typeof day !== 'number' || !Number.isInteger(day))) {
-    throw new Error('a name date day must be an integer');
+  if (day !== undefined && (typeof day !== 'number' || !Number.isInteger(day) || day < 1 || day > 31)) {
+    throw new Error('a name date day must be an integer between 1 and 31');
   }
   if (year === undefined && month === undefined && day === undefined) {
     return undefined;

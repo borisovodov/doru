@@ -115,6 +115,18 @@ describe('TreeMcpBackend coverage', () => {
           },
         }),
       ).rejects.toThrow('a name date year must be an integer');
+      await expect(
+        backend.invoke('tree_edit', {
+          op: {
+            kind: 'person.add',
+            person: {
+              id: '@I2@',
+              names: [{ givenName: 'Ivan', date: { kind: 'exact', component: { year: 1900, month: 'JAN', day: 0 } } }],
+              sex: 'U',
+            },
+          },
+        }),
+      ).rejects.toThrow('a name date day must be an integer between 1 and 31');
       expect(fixture.repo.getPerson('@I2@')).toBeUndefined();
     } finally {
       cleanupAiFixture(fixture);

@@ -209,20 +209,7 @@ function personAdd(
     if (op?.['kind'] !== 'person.add') {
       return `tree_edit op kind is ${JSON.stringify(op?.['kind'])}, expected "person.add"`;
     }
-    const hasName = names?.some((name) => {
-      const pieces = name['pieces'];
-      if (!Array.isArray(pieces)) {
-        return false;
-      }
-      const values = (kind: string): string[] =>
-        pieces
-          .filter((piece): piece is { kind: string; value: string } => {
-            const entry = piece as { kind?: unknown; value?: unknown };
-            return entry.kind === kind && typeof entry.value === 'string';
-          })
-          .map((piece) => piece.value);
-      return values('GIVN').includes(given) && values('SURN').includes(surname);
-    });
+    const hasName = names?.some((name) => name['givenName'] === given && name['surname'] === surname);
     if (!hasName) {
       return `tree_edit person names do not include ${given} ${surname}: ${JSON.stringify(names)}`;
     }
