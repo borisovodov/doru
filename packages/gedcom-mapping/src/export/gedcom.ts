@@ -350,14 +350,18 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
   const pieces = piecesFromName(name);
   const nameDate = name.date !== undefined ? buildDate(name.date) : undefined;
   // The payload is rebuilt from the pieces (NPFX + GIVN + SPFX + SURN +
-  // NSFX); NICK and the separate title field stay out of it.
-  const given = [...pieceValues(name, 'NPFX'), ...pieceValues(name, 'GIVN')].filter((value) => value !== '').join(' ');
-  const surname = [...pieceValues(name, 'SPFX'), ...pieceValues(name, 'SURN')]
-    .filter((value) => value !== '')
-    .join(' ');
-  const suffix = pieceValues(name, 'NSFX')
-    .filter((value) => value !== '')
-    .join(' ');
+  // NSFX); NICK and the separate title field stay out of it. A slash inside
+  // a piece cannot be represented in the slash-delimited payload, so the
+  // display copy uses a visually equivalent division slash while the piece
+  // child keeps the original value.
+  const payloadPart = (values: readonly string[]): string =>
+    values
+      .filter((value) => value !== '')
+      .join(' ')
+      .replaceAll('/', '\u2215');
+  const given = payloadPart([...pieceValues(name, 'NPFX'), ...pieceValues(name, 'GIVN')]);
+  const surname = payloadPart([...pieceValues(name, 'SPFX'), ...pieceValues(name, 'SURN')]);
+  const suffix = payloadPart(pieceValues(name, 'NSFX'));
   const payload = {
     ...(given !== '' ? { given } : {}),
     ...(surname !== '' ? { surname } : {}),

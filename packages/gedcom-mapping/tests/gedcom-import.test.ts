@@ -306,6 +306,30 @@ describe('vendor TITL records', () => {
     }
   });
 
+  it('resolves a title author with the same piece reconstruction as the person name', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 5.5.1',
+        '0 @T1@ TITL Parish books',
+        '1 AUTH @I1@',
+        '0 @I1@ INDI',
+        '1 NAME John William /Doe/',
+        '2 GIVN John',
+        '0 @S1@ SOUR',
+        '1 TITL @T1@',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+
+      expect(fixture.repo.listSources()[0]?.author).toBe('John William Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps the source own fields, text authors, and the first repository', () => {
     const fixture = makeRepo();
     try {

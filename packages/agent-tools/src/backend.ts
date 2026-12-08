@@ -75,7 +75,9 @@ export class TreeMcpBackend {
       return { ok: true, canUndo: state.canUndo };
     }
     if (record['kind'] === 'person.update') {
-      const state = this.service.updatePerson(normalizePerson(record['before']), normalizePerson(record['after']));
+      const before = normalizePerson(record['before'], 'baseline');
+      const after = normalizePerson(record['after'], 'update');
+      const state = this.service.updatePerson(before, after);
       return { ok: true, canUndo: state.canUndo };
     }
     throw new Error(`Unsupported op kind: ${String(record['kind'])}`);
@@ -137,12 +139,14 @@ export class TreeMcpBackend {
   }
 }
 
+type PersonNormalizeMode = 'create' | 'baseline' | 'update';
+
 /**
- * Completes a person payload coming from a model: name ids are generated
- * when the model omitted them (they exist for stable in-app addressing,
- * not for the model to invent), missing optional parts default to empty.
+ * Completes a person payload coming from a model. Existing rows keep their
+ * ids; a `person.update` baseline must carry every name and piece id, while
+ * newly created or added rows may omit them and get fresh UUIDs.
  */
-function normalizePerson(person: unknown): PersonRecord {
+function normalizePerson(person: unknown, mode: PersonNormalizeMode = 'create'): PersonRecord {
   if (person === null || typeof person !== 'object') {
     throw new Error('a person payload with an "id" is required');
   }
@@ -155,11 +159,14 @@ function normalizePerson(person: unknown): PersonRecord {
   const names: PersonName[] = rawNames.map((rawName: unknown) => {
     const name = (typeof rawName === 'object' && rawName !== null ? rawName : {}) as Partial<PersonName>;
     return {
-      id: typeof name.id === 'string' && name.id !== '' ? name.id : crypto.randomUUID(),
+      id:
+        typeof name.id === 'string' && name.id !== ''
+          ? name.id
+          : requiredUpdateId(mode, 'name', 'read the person with tree_get first'),
       type: name.type,
       typePhrase: name.typePhrase,
       pieces: Array.isArray(name.pieces)
-        ? name.pieces.map((rawPiece: unknown, position) => normalizePiece(rawPiece, position))
+        ? name.pieces.map((rawPiece: unknown, position) => normalizePiece(rawPiece, position, mode))
         : [],
     };
   });
@@ -173,7 +180,7 @@ function normalizePerson(person: unknown): PersonRecord {
 }
 
 /** Validates one model-supplied name piece before it reaches the store. */
-function normalizePiece(rawPiece: unknown, position: number): NamePiece {
+function normalizePiece(rawPiece: unknown, position: number, mode: PersonNormalizeMode): NamePiece {
   if (rawPiece === null || typeof rawPiece !== 'object') {
     throw new Error('a name piece must be an object with "kind" and "value"');
   }
@@ -185,11 +192,26 @@ function normalizePiece(rawPiece: unknown, position: number): NamePiece {
     throw new Error('a name piece value must be a string');
   }
   return {
-    id: typeof piece.id === 'string' && piece.id !== '' ? piece.id : crypto.randomUUID(),
+    id:
+      typeof piece.id === 'string' && piece.id !== ''
+        ? piece.id
+        : requiredUpdateId(mode, 'name piece', 'read the person with tree_get first'),
     kind: piece.kind as NamePiece['kind'],
     value: piece.value,
     position,
   };
+}
+
+/**
+ * A `person.update` baseline describes stored rows, so an omitted id is a
+ * protocol error: minting a fresh one would make the service merge treat the
+ * old row as a concurrent addition. New rows in `after` still get a UUID.
+ */
+function requiredUpdateId(mode: PersonNormalizeMode, row: string, hint: string): string {
+  if (mode === 'baseline') {
+    throw new Error(`a person.update ${row} must carry its stable "id"; ${hint}`);
+  }
+  return crypto.randomUUID();
 }
 
 function normalizeSearch(query: string | undefined): string | undefined {

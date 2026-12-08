@@ -23,6 +23,17 @@ function StatefulNamesWithSummary({ initial }: { initial: NameDraft[] }) {
   );
 }
 
+function StatefulNamesWithAttachments({ initial }: { initial: NameDraft[] }) {
+  const [names, setNames] = useState(initial);
+  return (
+    <NamesSection
+      names={names}
+      onChange={setNames}
+      renderPieceAttachments={(pieceId) => <span>attachments:{pieceId}</span>}
+    />
+  );
+}
+
 describe('NamesSection validity period', () => {
   it('keeps the chosen date type on an empty name date', () => {
     renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
@@ -74,6 +85,53 @@ describe('NamesSection name pieces', () => {
     // them as one string; the advanced list does not repeat any GIVN row.
     expect(screen.getByRole('status')).toHaveTextContent('GIVN:Anna|GIVN:Maria Anna|SURN:Petrova');
     expect(screen.queryByLabelText(nls.t('features.tree.names.piece.value'))).toBeNull();
+  });
+
+  it('keeps trailing spaces in the Middle Name input while editing', () => {
+    const initial = emptyNameDraft();
+    initial.pieces = [
+      { id: 'G1', kind: 'GIVN', value: 'Anna', position: 0 },
+      { id: 'G2', kind: 'GIVN', value: 'Maria', position: 1 },
+      { id: 'S1', kind: 'SURN', value: 'Petrova', position: 2 },
+    ];
+    renderUi(<StatefulNamesWithSummary initial={[initial]} />);
+
+    const middle = screen.getByLabelText(nls.t('features.tree.names.middleName'));
+    fireEvent.focus(middle);
+    fireEvent.change(middle, { target: { value: 'Maria ' } });
+    expect(middle).toHaveValue('Maria ');
+
+    fireEvent.change(middle, { target: { value: 'Maria Elisabeth' } });
+    expect(middle).toHaveValue('Maria Elisabeth');
+    expect(screen.getByRole('status')).toHaveTextContent('GIVN:Anna|GIVN:Maria Elisabeth|SURN:Petrova');
+  });
+
+  it('disables Middle Name until a first given name exists', () => {
+    const initial = emptyNameDraft();
+    initial.pieces = [{ id: 'S1', kind: 'SURN', value: 'Petrova', position: 0 }];
+    renderUi(<StatefulNamesWithSummary initial={[initial]} />);
+
+    const middle = screen.getByLabelText(nls.t('features.tree.names.middleName'));
+    expect(middle).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.first')), { target: { value: 'Anna' } });
+    expect(middle).toBeEnabled();
+  });
+
+  it('exposes attachments for additional GIVN pieces without a second text editor', () => {
+    const initial = emptyNameDraft();
+    initial.pieces = [
+      { id: 'G1', kind: 'GIVN', value: 'Anna', position: 0 },
+      { id: 'G2', kind: 'GIVN', value: 'Maria', position: 1 },
+      { id: 'S1', kind: 'SURN', value: 'Petrova', position: 2 },
+    ];
+    renderUi(<StatefulNamesWithAttachments initial={[initial]} />);
+
+    expect(screen.queryByLabelText(nls.t('features.tree.names.piece.value'))).toBeNull();
+    const attachmentButtons = screen.getAllByRole('button', { name: nls.t('features.tree.attachments.show') });
+    expect(attachmentButtons).toHaveLength(3);
+    fireEvent.click(attachmentButtons[2]!);
+    expect(screen.getByText('attachments:G2')).toBeInTheDocument();
   });
 
   it('offers the GEDCOM name types with their user-facing labels', () => {

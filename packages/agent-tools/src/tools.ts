@@ -72,8 +72,16 @@ export const doruTools: ToolDefinition[] = [
           }),
           z.object({
             kind: z.literal('person.update'),
-            before: z.unknown(),
-            after: z.unknown(),
+            before: z
+              .unknown()
+              .describe(
+                'The person as currently stored (read it with tree_get), including every name and name-piece id',
+              ),
+            after: z
+              .unknown()
+              .describe(
+                'The complete edited person; keep existing name and piece ids, and omit ids only for newly added rows',
+              ),
           }),
         ])
         .describe('Edit operation'),

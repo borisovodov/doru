@@ -410,6 +410,16 @@ describe('the GEDCOM 5.5EL name splitting', () => {
     expect(parseOk551(text)).toEqual(dataset);
   });
 
+  test('7.0 recognizes the TYPE RUF marker without splitting commas', () => {
+    const dataset = parseOk70(
+      indi70(['1 NAME Johann, Maria /Doe/', '2 GIVN Johann, Maria', '3 TYPE RUF', '2 SURN Doe']),
+    );
+    const name = indi(dataset).names?.[0];
+    expect(name?.pieces?.givenNames).toEqual(['Johann, Maria']);
+    expect(name?.callName).toBe('Johann, Maria');
+    expect(lines(ser70(dataset))).toContain('2 _RUFNAME Johann, Maria');
+  });
+
   test('a TYPE under GIVN with another value is a strict error', () => {
     const result = parseGedcom551(enc(indi551(['1 NAME A /B/', '2 GIVN A', '3 TYPE X'])));
     if (result.ok) {

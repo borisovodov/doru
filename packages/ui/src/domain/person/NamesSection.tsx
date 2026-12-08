@@ -32,7 +32,7 @@ import {
 import type { NamePiece, NamePieceKind } from '@doru/domain';
 import styles from './NamesSection.module.css';
 
-/** The advanced list owns every extra piece kind except GIVN. */
+/** The advanced list adds every extra piece kind except GIVN. */
 const EXTRA_PIECE_FIELDS = NAME_PIECE_FIELDS.filter((kind) => kind !== 'GIVN');
 
 /** The vendor name fields kept verbatim on the name row. */
@@ -171,12 +171,11 @@ export function NamesSection({
               renderPieceAttachments={renderPieceAttachments}
               onChange={(value) => patch(index, setPieceValue(name, 'GIVN', value))}
             />
-            <Field label={nls.t('features.tree.names.middleName')}>
-              <Input
-                value={middleNameOf(name)}
-                onChange={(event) => patch(index, setMiddleName(name, event.target.value))}
-              />
-            </Field>
+            <MiddleNameField
+              value={middleNameOf(name)}
+              disabled={piecesOfKind(name, 'GIVN').length === 0}
+              onChange={(value) => patch(index, setMiddleName(name, value))}
+            />
             <NamePieceField
               label={nls.t('features.tree.names.last')}
               value={pieceOf(name, 'SURN')}
@@ -291,18 +290,52 @@ function NamePieceField({
 }
 
 /**
+ * The Middle Name field keeps the raw text while it has focus, so a trailing
+ * space is not trimmed away between keystrokes. The draft receives the
+ * trimmed value on every change; blurring clears the raw display state.
+ */
+function MiddleNameField({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  // null means "not focused": render the trimmed draft value. While focused,
+  // the raw text keeps trailing spaces until the field is blurred.
+  const [raw, setRaw] = useState<string | null>(null);
+  return (
+    <Field label={nls.t('features.tree.names.middleName')}>
+      <Input
+        value={raw ?? value}
+        disabled={disabled}
+        onFocus={() => setRaw(value)}
+        onBlur={() => {
+          if (raw !== null) {
+            setRaw(null);
+            onChange(raw);
+          }
+        }}
+        onChange={(event) => {
+          setRaw(event.target.value);
+          onChange(event.target.value);
+        }}
+      />
+    </Field>
+  );
+}
+
+/**
  * The pieces beyond the first one of each kind. The labeled fields above
  * edit the first piece; these rows keep every additional piece reachable
- * instead of collapsing them on save.
+ * instead of collapsing them on save. Extra GIVN rows expose only their
+ * attachments — the Middle Name field owns their text.
  */
 function extraPiecesOf(name: { pieces: NamePiece[] }): NamePiece[] {
-  const seen = new Set<string>();
+  const seen = new Set<NamePiece['kind']>();
   return name.pieces.filter((piece) => {
-    // Every GIVN after the first is edited through the Middle Name field;
-    // the advanced list owns the other extra pieces only.
-    if (piece.kind === 'GIVN') {
-      return false;
-    }
     if (seen.has(piece.kind)) {
       return true;
     }
@@ -333,24 +366,33 @@ function ExtraPieces<T extends { pieces: NamePiece[] }>({
       {extras.map((piece) => (
         <div key={piece.id}>
           <div className={styles['extraPartRow']}>
-            <Select
-              aria-label={nls.t('features.tree.names.piece.kind')}
-              value={piece.kind}
-              onChange={(event) =>
-                onChange(updateNamePiece(name, piece.id, { kind: event.target.value as NamePieceKind }))
-              }
-            >
-              {EXTRA_PIECE_FIELDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {nls.t(`features.tree.names.piece.${kind}`)}
-                </option>
-              ))}
-            </Select>
-            <Input
-              aria-label={nls.t('features.tree.names.piece.value')}
-              value={piece.value}
-              onChange={(event) => onChange(updateNamePiece(name, piece.id, { value: event.target.value }))}
-            />
+            {piece.kind === 'GIVN' ? (
+              <>
+                <span className={styles['extraPartKind']}>{nls.t('features.tree.names.piece.GIVN')}</span>
+                <span className={styles['extraPartValue']}>{piece.value}</span>
+              </>
+            ) : (
+              <>
+                <Select
+                  aria-label={nls.t('features.tree.names.piece.kind')}
+                  value={piece.kind}
+                  onChange={(event) =>
+                    onChange(updateNamePiece(name, piece.id, { kind: event.target.value as NamePieceKind }))
+                  }
+                >
+                  {EXTRA_PIECE_FIELDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {nls.t(`features.tree.names.piece.${kind}`)}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  aria-label={nls.t('features.tree.names.piece.value')}
+                  value={piece.value}
+                  onChange={(event) => onChange(updateNamePiece(name, piece.id, { value: event.target.value }))}
+                />
+              </>
+            )}
             {renderPieceAttachments !== undefined && (
               <IconButton
                 size="sm"

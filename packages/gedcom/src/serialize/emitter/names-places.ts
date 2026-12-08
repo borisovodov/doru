@@ -38,10 +38,10 @@ import { medi551, mediaType, ptr } from './values';
  * enum value for them, so the tree writes OTHER + PHRASE; 5.5.1 permits
  * user-defined TYPE values and gets the compact lowercase spellings back.
  */
-const OTHER_PHRASE_TO_551: Readonly<Record<string, string>> = {
-  nickname: 'nick',
-  'name variation': 'variation',
-};
+const OTHER_PHRASE_TO_551 = new Map([
+  ['nickname', 'nick'],
+  ['name variation', 'variation'],
+]);
 
 export function emitMediaFile(w: Writer, version: Version, level: number, file: MediaFile): void {
   if (file.form === undefined) {
@@ -416,7 +416,7 @@ export function emitNameType(w: Writer, version: Version, level: number, type: N
     // A phrase-bearing OTHER becomes the user-defined value. The known
     // Nickname/Name Variation phrases spell the tree-internal
     // nick/variation types compactly.
-    w.line(level, 'TYPE', { value: OTHER_PHRASE_TO_551[type.phrase.toLowerCase()] ?? type.phrase });
+    w.line(level, 'TYPE', { value: OTHER_PHRASE_TO_551.get(type.phrase.toLowerCase()) ?? type.phrase });
   }
   // Without a phrase the value cannot be spelled; dropped.
   emitExtensions(w, version, level + 1, type);

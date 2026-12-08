@@ -53,3 +53,12 @@
   flex: 1;
   min-width: 0;
 }
+
+.extraPartKind {
+  color: var(--doru-fg-muted);
+  font-size: var(--doru-font-size-sm);
+}
+
+.extraPartValue {
+  overflow-wrap: anywhere;
+}

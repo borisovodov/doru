@@ -1,13 +1,14 @@
 import type { AttachmentsSnapshot, FactParticipant, FamilyRecord, PersonRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import type { FamilyLinkAttachments } from './family';
-import type { NestedAttachments, Op } from './op';
+import type { AttachmentTransfer, NestedAttachments, Op } from './op';
 import { attachmentTargetExists, attachmentsMatch, restorePerson, sameRecord } from './restore';
 
 export function updatePersonOp(
   before: PersonRecord,
   after: PersonRecord,
   removedAttachments: NestedAttachments[] = [],
+  transfers: AttachmentTransfer[] = [],
 ): Op {
   return {
     id: crypto.randomUUID(),
@@ -16,9 +17,27 @@ export function updatePersonOp(
     change: { targetType: 'person', targetId: before.id, kind: 'changed' },
     snapshots: removedAttachments.map((nested) => nested.attachments),
     apply(ctx) {
+      for (const transfer of transfers) {
+        ctx.repo.moveAttachments(
+          transfer.fromType,
+          transfer.fromId,
+          transfer.toType,
+          transfer.toId,
+          transfer.attachments,
+        );
+      }
       ctx.repo.updatePerson(after);
     },
     inverse(ctx) {
+      for (const transfer of transfers) {
+        ctx.repo.moveAttachments(
+          transfer.toType,
+          transfer.toId,
+          transfer.fromType,
+          transfer.fromId,
+          transfer.attachments,
+        );
+      }
       ctx.repo.updatePerson(before);
       for (const nested of removedAttachments) {
         ctx.repo.restoreAttachments(nested.attachments);

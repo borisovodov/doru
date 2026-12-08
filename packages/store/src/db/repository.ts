@@ -162,6 +162,8 @@ export interface TreeRepository {
   listAttachmentsFor(targetType: string, targetId: string): AttachmentsSnapshot;
   /** Removes every attachment of a target (cascade part of entity deletion). */
   deleteAttachmentsFor(targetType: string, targetId: string): void;
+  /** Re-targets attachments when an edit folds one row into another. */
+  moveAttachments(fromType: string, fromId: string, toType: string, toId: string, snapshot: AttachmentsSnapshot): void;
   /** Re-inserts a previously captured snapshot (the inverse of a cascade). */
   restoreAttachments(snapshot: AttachmentsSnapshot): void;
   /** Binds a snapshot tree to the current application's removal set. */
@@ -177,6 +179,7 @@ export interface TreeRepository {
  * and facts (FactRepo), and the attachment snapshots used by ops.
  */
 export class SqliteTreeRepository implements TreeRepository {
+  private readonly db: DatabaseSync;
   private readonly transactions: TransactionScope;
   private readonly snapshotMarkers = new WeakMap<object, Set<string>>();
   private readonly transactionFrames: Set<string>[] = [];
@@ -195,6 +198,7 @@ export class SqliteTreeRepository implements TreeRepository {
   private readonly addresses: AddressRepo;
 
   constructor(db: DatabaseSync) {
+    this.db = db;
     this.transactions = new TransactionScope(db);
     const dates = new DateRepo(db);
     this.persons = new PersonRepo(db, this.transactions);
@@ -838,6 +842,42 @@ export class SqliteTreeRepository implements TreeRepository {
 
   deleteAttachmentsFor(targetType: string, targetId: string): void {
     this.deleteAttachmentsForInternal(targetType, targetId, new Set());
+  }
+
+  moveAttachments(fromType: string, fromId: string, toType: string, toId: string, snapshot: AttachmentsSnapshot): void {
+    if (fromType === toType && fromId === toId) {
+      return;
+    }
+    const move = (table: string, ids: readonly string[], orIgnore = false): void => {
+      if (ids.length === 0) {
+        return;
+      }
+      const placeholders = ids.map(() => '?').join(', ');
+      this.db
+        .prepare(
+          `UPDATE ${orIgnore ? 'OR IGNORE ' : ''}${table}
+           SET target_type = ?, target_id = ?
+           WHERE target_type = ? AND target_id = ? AND id IN (${placeholders})`,
+        )
+        .run(toType, toId, fromType, fromId, ...ids);
+    };
+    move(
+      'note',
+      snapshot.notes.map((note) => note.id),
+    );
+    move(
+      'citation',
+      snapshot.citations.map((citation) => citation.id),
+    );
+    move(
+      'media_link',
+      snapshot.mediaLinks.map((entry) => entry.link.id),
+    );
+    move(
+      'task_link',
+      snapshot.taskLinks.map((link) => link.id),
+      true,
+    );
   }
 
   private deleteAttachmentsForInternal(targetType: string, targetId: string, visited: Set<string>): void {

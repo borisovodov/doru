@@ -32,4 +32,4 @@ export {
   updateSourceOp,
 } from './attachments';
 export { addTaskLinkOp, addTaskOp, deleteTaskLinkOp, deleteTaskOp, updateTaskOp } from './research';
-export { OpQueue, composeOps, type MutationContext, type Op, type OpChange } from './op';
+export { OpQueue, composeOps, type AttachmentTransfer, type MutationContext, type Op, type OpChange } from './op';

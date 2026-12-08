@@ -73,6 +73,13 @@ describe('name and place emission', () => {
     expect(text).toContain('2 SOUR @S2@');
   });
 
+  test('5.5.1 keeps an OTHER phrase that collides with an inherited object key', () => {
+    const dataset = parse70(
+      [...H70, '0 @I1@ INDI', '1 NAME John /Doe/', '2 TYPE OTHER', '3 PHRASE __proto__', '0 TRLR'].join('\n'),
+    );
+    expect(ser551(dataset)).toContain('2 TYPE __proto__');
+  });
+
   test('5.5.1 name pieces join with commas and keep piece notes', () => {
     const dataset = parse551(
       [

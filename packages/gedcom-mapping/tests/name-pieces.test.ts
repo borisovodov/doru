@@ -51,7 +51,8 @@ describe('GEDCOM name pieces import', () => {
         '2 TYPE OTHER',
         '3 PHRASE Nickname',
         '1 NAME Johnny /Doe/',
-        '2 TYPE variation',
+        '2 TYPE OTHER',
+        '3 PHRASE Name Variation',
         '1 NAME Ivan /Sidorov/',
         '2 TYPE MARRIED',
         '0 TRLR',
@@ -171,6 +172,95 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it('does not duplicate a vendor second-given value already present in the payload', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME Henry Newton /Gresham/',
+        '2 _MIDN Newton',
+        '1 NAME Henry /Gresham/',
+        '2 _MIDN Newton',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const names = fixture.repo.listAllPersons()[0]!.names;
+      expect(namePieceValues(names[0]!, 'GIVN')).toEqual(['Henry Newton']);
+      expect(namePayload(names[0]!)).toBe('Henry Newton Gresham');
+      expect(namePieceValues(names[1]!, 'GIVN')).toEqual(['Henry', 'Newton']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('matches a complete prefix-plus-given sequence before falling back to payload text', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [...HEAD_70, '0 @I1@ INDI', '1 NAME Dr. A A /Doe/', '2 NPFX Dr. A', '2 GIVN A', '0 TRLR', ''].join(
+        '\n',
+      );
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const name = fixture.repo.listAllPersons()[0]!.names[0]!;
+      expect(namePieceValues(name, 'NPFX')).toEqual(['Dr. A']);
+      expect(namePieceValues(name, 'GIVN')).toEqual(['A']);
+      expect(namePieceValues(name, 'SURN')).toEqual(['Doe']);
+      expect(namePayload(name)).toBe('Dr. A A Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('preserves explicit 7.0 OTHER phrases instead of collapsing them to internal types', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '2 TYPE OTHER',
+        '3 PHRASE Professional',
+        '1 NAME Anna /Doe/',
+        '2 TYPE OTHER',
+        '3 PHRASE Other',
+        '1 NAME Johnny /Doe/',
+        '2 TYPE OTHER',
+        '3 PHRASE Nickname',
+        '1 NAME Maria /Doe/',
+        '2 TYPE OTHER',
+        '3 PHRASE Name Variation',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const names = fixture.repo.listAllPersons()[0]!.names;
+      expect(names.map((name) => name.type)).toEqual(['other', 'other', 'nick', 'variation']);
+      expect(names[0]).toMatchObject({ type: 'other', typePhrase: 'Professional' });
+      expect(names[1]).toMatchObject({ type: 'other', typePhrase: 'Other' });
+
+      const target = makeRepo();
+      try {
+        const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+        expect(serialized.ok).toBe(true);
+        if (!serialized.ok) {
+          return;
+        }
+        const text = serialized.value.replaceAll('\r\n', '\n');
+        expect(text).toContain('2 TYPE OTHER\n3 PHRASE Professional');
+        expect(text).toContain('2 TYPE OTHER\n3 PHRASE Other');
+        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        const roundTripped = target.repo.listAllPersons()[0]!.names;
+        expect(roundTripped[0]).toMatchObject({ type: 'other', typePhrase: 'Professional' });
+        expect(roundTripped[1]).toMatchObject({ type: 'other', typePhrase: 'Other' });
+      } finally {
+        cleanupRepo(target);
+      }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps the payload out of a conflict: explicit pieces win', () => {
     const fixture = makeRepo();
     try {
@@ -224,55 +314,68 @@ describe('GEDCOM name pieces import', () => {
 describe('GEDCOM name pieces export', () => {
   function kitchenTree(): ReturnType<typeof makeRepo> {
     const fixture = makeRepo();
-    fixture.repo.insertPerson({
-      id: 'P1',
-      sex: 'U',
-      names: [
-        {
-          id: 'N1',
-          type: 'birth',
-          primary: true,
-          title: 'Professor',
-          pieces: [
-            { id: 'P1', kind: 'NPFX', value: 'Dr.', position: 0 },
-            { id: 'P2', kind: 'GIVN', value: 'Ivan', position: 1 },
-            { id: 'P3', kind: 'GIVN', value: 'Johann', position: 2 },
-            { id: 'P4', kind: 'NICK', value: 'Vanya', position: 3 },
-            { id: 'P5', kind: 'SPFX', value: 'von', position: 4 },
-            { id: 'P6', kind: 'SURN', value: 'Petrov', position: 5 },
-            { id: 'P7', kind: 'NSFX', value: 'Jr.', position: 6 },
-          ],
-        },
-        {
-          id: 'N2',
-          type: 'nick',
-          pieces: [{ id: 'P8', kind: 'GIVN', value: 'Johnny', position: 0 }],
-        },
-        {
-          id: 'N3',
-          type: 'variation',
-          pieces: [{ id: 'P9', kind: 'GIVN', value: 'John', position: 0 }],
-        },
-        {
-          id: 'N4',
-          type: 'other',
-          typePhrase: 'Name at court',
-          pieces: [{ id: 'P10', kind: 'GIVN', value: 'Anna', position: 0 }],
-        },
-        {
-          id: 'N5',
-          type: 'married',
-          pieces: [{ id: 'P11', kind: 'GIVN', value: 'Maria', position: 0 }],
-        },
-        {
-          id: 'N6',
-          type: 'professional',
-          pieces: [{ id: 'P12', kind: 'GIVN', value: 'Ivan', position: 0 }],
-        },
-      ],
-      facts: [],
-    });
-    return fixture;
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [
+          {
+            id: 'N1',
+            type: 'birth',
+            primary: true,
+            title: 'Professor',
+            pieces: [
+              { id: 'P1', kind: 'NPFX', value: 'Dr.', position: 0 },
+              { id: 'P2', kind: 'GIVN', value: 'Ivan', position: 1 },
+              { id: 'P3', kind: 'GIVN', value: 'Johann', position: 2 },
+              { id: 'P4', kind: 'NICK', value: 'Vanya', position: 3 },
+              { id: 'P5', kind: 'SPFX', value: 'von', position: 4 },
+              { id: 'P6', kind: 'SURN', value: 'Petrov', position: 5 },
+              { id: 'P7', kind: 'NSFX', value: 'Jr.', position: 6 },
+            ],
+          },
+          {
+            id: 'N2',
+            type: 'nick',
+            pieces: [{ id: 'P8', kind: 'GIVN', value: 'Johnny', position: 0 }],
+          },
+          {
+            id: 'N3',
+            type: 'variation',
+            pieces: [{ id: 'P9', kind: 'GIVN', value: 'John', position: 0 }],
+          },
+          {
+            id: 'N4',
+            type: 'other',
+            typePhrase: 'Name at court',
+            pieces: [{ id: 'P10', kind: 'GIVN', value: 'Anna', position: 0 }],
+          },
+          {
+            id: 'N5',
+            type: 'married',
+            pieces: [{ id: 'P11', kind: 'GIVN', value: 'Maria', position: 0 }],
+          },
+          {
+            id: 'N6',
+            type: 'professional',
+            pieces: [{ id: 'P12', kind: 'GIVN', value: 'Ivan', position: 0 }],
+          },
+          {
+            id: 'N7',
+            type: 'aka',
+            pieces: [
+              { id: 'P13', kind: 'GIVN', value: 'Johnny', position: 0 },
+              { id: 'P14', kind: 'SURN', value: 'Doe', position: 1 },
+            ],
+          },
+        ],
+        facts: [],
+      });
+      return fixture;
+    } catch (error) {
+      cleanupRepo(fixture);
+      throw error;
+    }
   }
 
   it('rebuilds the payload and the pieces, with no SECG, _FULL, _MARNM or _AKA', () => {
@@ -299,6 +402,7 @@ describe('GEDCOM name pieces export', () => {
       expect(text).toContain('2 TYPE OTHER\n3 PHRASE Name at court');
       expect(text).toContain('2 TYPE MARRIED');
       expect(text).toContain('2 TYPE PROFESSIONAL');
+      expect(text).toContain('2 TYPE AKA');
       for (const tag of ['SECG', '_SECG', '_FULL', '_MARNM', '_AKA', '_AKAN']) {
         expect(text).not.toMatch(new RegExp(`^\\d+ ${tag}\\b`, 'm'));
       }
@@ -316,6 +420,7 @@ describe('GEDCOM name pieces export', () => {
       expect(text551).toContain('2 TYPE Name at court');
       expect(text551).toContain('2 TYPE married');
       expect(text551).toContain('2 TYPE professional');
+      expect(text551).toContain('2 TYPE aka');
       for (const tag of ['SECG', '_SECG', '_FULL', '_MARNM', '_AKA', '_AKAN']) {
         expect(text551).not.toMatch(new RegExp(`^\\d+ ${tag}\\b`, 'm'));
       }
@@ -370,6 +475,47 @@ describe('GEDCOM name pieces export', () => {
     }
   });
 
+  it('keeps a slash inside a surname out of the NAME delimiter syntax', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [
+          {
+            id: 'N1',
+            pieces: [
+              { id: 'P1', kind: 'GIVN', value: 'John', position: 0 },
+              { id: 'P2', kind: 'SURN', value: 'A/B', position: 1 },
+            ],
+          },
+        ],
+        facts: [],
+      });
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      const text = serialized.value.replaceAll('\r\n', '\n');
+      expect(text).toContain('1 NAME John/A\u2215B/');
+      expect(text).toContain('2 SURN A/B');
+
+      const target = makeRepo();
+      try {
+        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        const name = target.repo.listAllPersons()[0]!.names[0]!;
+        expect(namePieceValues(name, 'GIVN')).toEqual(['John']);
+        expect(namePieceValues(name, 'SURN')).toEqual(['A/B']);
+        expect(namePayload(name)).toBe('John A/B');
+      } finally {
+        cleanupRepo(target);
+      }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('round-trips the name pieces through export and import', () => {
     const fixture = kitchenTree();
     try {
@@ -389,6 +535,7 @@ describe('GEDCOM name pieces export', () => {
           'other',
           'married',
           'professional',
+          'aka',
         ]);
         expect(namePieceValues(names[0]!, 'GIVN')).toEqual(['Ivan', 'Johann']);
         expect(namePieceValues(names[0]!, 'NICK')).toEqual(['Vanya']);
@@ -401,6 +548,9 @@ describe('GEDCOM name pieces export', () => {
         expect(names[3]).toMatchObject({ type: 'other', typePhrase: 'Name at court' });
         expect(names[4]?.type).toBe('married');
         expect(names[5]?.type).toBe('professional');
+        expect(names[6]).toMatchObject({ type: 'aka' });
+        expect(namePieceValues(names[6]!, 'GIVN')).toEqual(['Johnny']);
+        expect(namePieceValues(names[6]!, 'SURN')).toEqual(['Doe']);
       } finally {
         cleanupRepo(target);
       }

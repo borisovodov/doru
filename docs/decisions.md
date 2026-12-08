@@ -163,9 +163,11 @@ on 7.0. There is no MFT-specific export profile.
 
 The UI's single Middle Name field is the only editor for every `GIVN` after
 the first. It treats the ordered extra `GIVN` pieces as one string and writes
-them back as one piece when edited; the advanced pieces editor lists only
-`NPFX`, `NICK`, `SPFX`, `SURN` and `NSFX`, so a `GIVN` is never shown in two
-places.
+them back as one piece when edited. The advanced pieces editor adds only
+`NPFX`, `NICK`, `SPFX`, `SURN` and `NSFX`; existing extra `GIVN` rows appear
+there read-only so their attachments stay reachable, without a second text
+editor. Collapsing those rows moves their notes, citations and other
+attachments to the surviving piece in the same undoable update.
 
 The agent tool payloads (`tree_edit` `person.add` and `tree_add_relative`)
 take GEDCOM `pieces` (`{ kind, value }`) and no longer accept the old flat

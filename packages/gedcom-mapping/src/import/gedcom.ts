@@ -42,6 +42,7 @@ import {
   isImagePath,
   mediaTitleFromPath,
   mergeDateBounds,
+  namePayload,
   normalizeTaskPriority,
   normalizeTaskStatus,
 } from '@doru/domain';
@@ -137,6 +138,8 @@ interface ImportedMediaCard {
 
 interface ImportContext {
   repo: TreeRepository;
+  /** The declared GEDCOM version, which selects the name-piece grammar. */
+  gedcomVersion: '7.0' | '5.5.1';
   /** One instant shared by every GEDCOM row the import creates. */
   importedAt: number;
   personIds: Map<string, string>;
@@ -226,6 +229,7 @@ export function importGedcomDataset(
 ): GedcomImportResult {
   const ctx: ImportContext = {
     repo,
+    gedcomVersion: dataset.header.gedcom.version.startsWith('7.') ? '7.0' : '5.5.1',
     importedAt: Date.now(),
     personIds: new Map(),
     familyIds: new Map(),
@@ -377,36 +381,12 @@ function collectIndividualNames(records: GedcomRecord[], ctx: ImportContext): vo
     }
     const name = record.names?.[0];
     if (name !== undefined) {
-      const display = displayPersonName(name.payload, name.pieces);
+      const display = namePayload({ pieces: namePieces(name.payload, name.pieces, name) });
       if (display !== '') {
         ctx.individualNames.set(record.xref, display);
       }
     }
   }
-}
-
-function displayPersonName(name: PersonalName | undefined, pieces: PersonalNamePieces | undefined): string {
-  const prefix = pieces?.namePrefixes?.join(' ') ?? '';
-  const given = pieces?.givenNames?.join(' ') || name?.given || '';
-  const surnamePrefix = pieces?.surnamePrefixes?.join(' ') ?? '';
-  const structuredSurname = pieces?.surnames?.join(' ') ?? '';
-  let surname: string;
-  if (structuredSurname !== '') {
-    surname = [surnamePrefix, structuredSurname].filter((part) => part !== '').join(' ');
-  } else if (surnamePrefix !== '') {
-    const fallback = name?.surname ?? '';
-    surname =
-      fallback === surnamePrefix || fallback.startsWith(`${surnamePrefix} `)
-        ? fallback
-        : [surnamePrefix, fallback].filter((part) => part !== '').join(' ');
-  } else {
-    surname = name?.surname ?? '';
-  }
-  const suffix = pieces?.nameSuffixes?.join(' ') || name?.suffix || '';
-  return [prefix, given, surname, suffix]
-    .filter((part) => part !== '')
-    .join(' ')
-    .trim();
 }
 
 /**
@@ -1013,7 +993,7 @@ function primaryNameIndex(names: PersonalNameStructure[]): number {
 }
 
 function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonName {
-  const mappedType = mapNameType(structure);
+  const mappedType = mapNameType(structure, ctx.gedcomVersion);
   const name: PersonName = {
     id: crypto.randomUUID(),
     ...(mappedType.type !== undefined ? { type: mappedType.type } : {}),
@@ -1031,7 +1011,10 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
   return name;
 }
 
-function mapNameType(structure: PersonalNameStructure): { type?: string | undefined; typePhrase?: string | undefined } {
+function mapNameType(
+  structure: PersonalNameStructure,
+  version: '7.0' | '5.5.1',
+): { type?: string | undefined; typePhrase?: string | undefined } {
   const raw = structure.type;
   if (raw === undefined) {
     return {};
@@ -1052,13 +1035,13 @@ function mapNameType(structure: PersonalNameStructure): { type?: string | undefi
     case 'variation':
       return { type: 'variation' };
     case 'other':
-      return mapOtherNameType(raw.phrase);
+      return mapOtherNameType(raw.phrase, version);
     default: {
       // The parser folds an unknown type to OTHER and keeps its original
       // spelling in the phrase; a vendor extension value stays the phrase.
       const phrase = raw.phrase?.trim();
-      if (phrase !== undefined && phrase !== '' && phrase.toLowerCase() !== 'other') {
-        return mapOtherNameType(phrase);
+      if (phrase !== undefined && phrase !== '') {
+        return mapOtherNameType(phrase, version);
       }
       // An extension value that kept its payload (e.g. `_MYTYPE`) is the
       // phrase too: unknown types stay editable and round-trip.
@@ -1067,21 +1050,33 @@ function mapNameType(structure: PersonalNameStructure): { type?: string | undefi
   }
 }
 
-/** Known OTHER phrases that describe the internal nick/variation types. */
-function mapOtherNameType(phrase: string | undefined): { type: string; typePhrase?: string } {
+/**
+ * Known OTHER phrases that describe the internal nick/variation types. The
+ * 5.5.1 grammar uses user-defined TYPE values, so its bare `nick`,
+ * `variation`, `professional` and `other` spellings are normalized there;
+ * 7.0 keeps every explicit PHRASE except the two documented aliases.
+ */
+function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'): { type: string; typePhrase?: string } {
   const trimmed = phrase?.trim();
-  if (trimmed === undefined || trimmed === '' || trimmed.toLowerCase() === 'other') {
+  if (trimmed === undefined || trimmed === '') {
     return { type: 'other' };
   }
   const lower = trimmed.toLowerCase();
-  if (lower === 'nickname' || lower === 'nick') {
-    return { type: 'nick' };
-  }
-  if (lower === 'name variation' || lower === 'variation') {
-    return { type: 'variation' };
-  }
-  if (lower === 'professional') {
-    return { type: 'professional' };
+  if (version === '5.5.1') {
+    if (lower === 'other') {
+      return { type: 'other' };
+    }
+    if (lower === 'nickname' || lower === 'nick') {
+      return { type: 'nick' };
+    }
+    if (lower === 'name variation' || lower === 'variation') {
+      return { type: 'variation' };
+    }
+    if (lower === 'professional') {
+      return { type: 'professional' };
+    }
+  } else if (lower === 'nickname' || lower === 'name variation') {
+    return { type: lower === 'nickname' ? 'nick' : 'variation' };
   }
   return { type: 'other', typePhrase: trimmed };
 }
@@ -1118,8 +1113,12 @@ function namePieces(
     payload.given,
   );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
-  // kinds: they become additional GIVN pieces after the existing ones.
-  given.push(...(structure.furtherGivenNames ?? []), ...(structure.middleNames ?? []));
+  // kinds: they become additional GIVN pieces after the existing ones. A
+  // vendor value that only repeats tokens already present in the payload
+  // (e.g. `_MIDN Newton` under `NAME Henry Newton /Gresham/`) is not added
+  // twice; a token the payload lacks is still appended.
+  appendMissingGiven(given, structure.furtherGivenNames ?? []);
+  appendMissingGiven(given, structure.middleNames ?? []);
   const surname = mergePayloadGroup(
     'SURN',
     [
@@ -1141,6 +1140,30 @@ function namePieces(
   push('SURN', surname);
   push('NSFX', suffix);
   return out;
+}
+
+/**
+ * Appends the vendor second-given values whose tokens are not already in the
+ * reconstructed given-name list. The list may carry multi-word payload
+ * groups, so matching is token-wise rather than string-wise.
+ */
+function appendMissingGiven(given: string[], values: readonly string[]): void {
+  const seen = new Set<string>();
+  for (const value of given) {
+    for (const token of value.split(/\s+/).filter((part) => part !== '')) {
+      seen.add(token);
+    }
+  }
+  for (const value of values) {
+    const missing = value.split(/\s+/).filter((token) => token !== '' && !seen.has(token));
+    if (missing.length === 0) {
+      continue;
+    }
+    given.push(missing.join(' '));
+    for (const token of missing) {
+      seen.add(token);
+    }
+  }
 }
 
 /**
@@ -1177,38 +1200,30 @@ function mergePayloadGroup(
   const payloadTokens = text.split(/\s+/).filter((token) => token !== '');
   const covered = new Array<boolean>(payloadTokens.length).fill(false);
   const targetRanges: Array<{ start: number; end: number; value: string }> = [];
+  // Match the related prefix before its target (NPFX then GIVN, SPFX then
+  // SURN). Otherwise a short given name can match inside the prefix text and
+  // leave the prefix's own tokens uncovered.
   let searchFrom = 0;
-  for (const entry of targetEntries) {
+  for (const entry of entries) {
     const tokens = entry.value.split(/\s+/).filter((token) => token !== '');
     const start = findTokenRange(tokens, payloadTokens, searchFrom, covered);
     if (start === -1) {
-      // A target piece that the payload does not contain makes the pieces
-      // authoritative; no undocumented payload text is invented.
-      return targetEntries.map((item) => item.value);
+      if (entry.kind === target) {
+        // A target piece that the payload does not contain makes the pieces
+        // authoritative; no undocumented payload text is invented.
+        return targetEntries.map((item) => item.value);
+      }
+      // A stray related prefix must not hide the payload fallback.
+      continue;
     }
     const end = start + tokens.length;
-    targetRanges.push({ start, end, value: entry.value });
+    if (entry.kind === target) {
+      targetRanges.push({ start, end, value: entry.value });
+    }
     for (let index = start; index < end; index += 1) {
       covered[index] = true;
     }
     searchFrom = end;
-  }
-
-  // Related prefix pieces (NPFX/SPFX) cover payload tokens too, but only
-  // when they actually occur in the payload. A stray piece must not hide a
-  // given name or surname the payload carries.
-  for (const entry of entries) {
-    if (entry.kind === target) {
-      continue;
-    }
-    const tokens = entry.value.split(/\s+/).filter((token) => token !== '');
-    const start = findTokenRange(tokens, payloadTokens, 0, covered);
-    if (start === -1) {
-      continue;
-    }
-    for (let index = start; index < start + tokens.length; index += 1) {
-      covered[index] = true;
-    }
   }
 
   const uncovered = (from: number, to: number): string[] => {

@@ -429,6 +429,52 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('moves attachments from collapsed middle-name pieces to the surviving piece', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(
+        person('P1', {
+          names: [
+            {
+              id: 'N1',
+              pieces: [
+                { id: 'NP1', kind: 'GIVN' as const, value: 'Ada', position: 0 },
+                { id: 'NP2', kind: 'GIVN' as const, value: 'Maria', position: 1 },
+                { id: 'NP3', kind: 'GIVN' as const, value: 'Elisabeth', position: 2 },
+              ],
+            },
+          ],
+        }),
+      );
+      service.addNote(note('NT2', 'name_piece', 'NP2'));
+      service.addNote(note('NT3', 'name_piece', 'NP3'));
+
+      const before = repo.getPerson('P1')!;
+      service.updatePerson(before, {
+        ...before,
+        names: [
+          {
+            ...before.names[0]!,
+            pieces: [before.names[0]!.pieces[0]!, { ...before.names[0]!.pieces[1]!, value: 'Maria Anna' }],
+          },
+        ],
+      });
+
+      expect(repo.getPerson('P1')?.names[0]?.pieces.map((piece) => piece.id)).toEqual(['NP1', 'NP2']);
+      expect(repo.listNotesFor('name_piece', 'NP2').map((entry) => entry.id)).toEqual(['NT2', 'NT3']);
+      expect(repo.listNotesFor('name_piece', 'NP3')).toEqual([]);
+
+      service.undo();
+
+      expect(repo.getPerson('P1')?.names[0]?.pieces.map((piece) => piece.id)).toEqual(['NP1', 'NP2', 'NP3']);
+      expect(repo.listNotesFor('name_piece', 'NP2').map((entry) => entry.id)).toEqual(['NT2']);
+      expect(repo.listNotesFor('name_piece', 'NP3').map((entry) => entry.id)).toEqual(['NT3']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps the piece id when only its spelling changes', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

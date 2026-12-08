@@ -41,10 +41,23 @@ import { parseLatitude, parseListText, parseLongitude, parsePersonalName } from 
 // Names and places
 // ---------------------------------------------------------------------------
 
-/** 7.0 name pieces: repeated tags ({0:M}). */
-export function pieces70(out: PersonalNamePieces, tag: string, child: RawNode, ctx: Ctx): void {
+/**
+ * 7.0 name pieces: repeated tags ({0:M}). The 5.5EL `TYPE RUF` marker under
+ * GIVN is a vendor extension that is recognized in both versions; other
+ * unexpected children stay generic extensions.
+ */
+export function pieces70(out: PersonalNamePieces, tag: string, child: RawNode, ctx: Ctx): string | undefined {
+  let ruf: string | undefined;
   for (const grandchild of child.children) {
-    // Full leniency: unexpected children stay generic extensions.
+    if (
+      tag === 'GIVN' &&
+      grandchild.tag === 'TYPE' &&
+      grandchild.value.kind === 'text' &&
+      grandchild.value.text.toUpperCase() === 'RUF'
+    ) {
+      ruf = reqText(child);
+      continue;
+    }
     addExtension(out, grandchild, ctx);
   }
   const text = reqText(child);
@@ -68,6 +81,7 @@ export function pieces70(out: PersonalNamePieces, tag: string, child: RawNode, c
       (out.nameSuffixes ??= []).push(text);
       break;
   }
+  return ruf;
 }
 
 /**
@@ -293,14 +307,11 @@ export function parsePersonalNameStructure(node: RawNode, ctx: Ctx): PersonalNam
   for (const tag of PIECE_TAGS) {
     handlers[tag] = (child) => {
       out.pieces ??= {};
-      if (ctx.version === '7.0') {
-        // 7.0 pieces are repeated tags; a comma is literal text.
-        pieces70(out.pieces, tag, child, ctx);
-        return;
-      }
-      // The 5.5.1 pieces grammar: comma-separated values, repeated
-      // pieces appended, a RUF-marked GIVN typed as the call name.
-      const ruf = pieces551(out.pieces, tag, child, ctx);
+      // 7.0 pieces are repeated tags with literal commas; 5.5.1 splits
+      // comma-separated values and appends repeated pieces. Both versions
+      // recognize the 5.5EL `TYPE RUF` call-name marker.
+      const ruf =
+        ctx.version === '7.0' ? pieces70(out.pieces, tag, child, ctx) : pieces551(out.pieces, tag, child, ctx);
       if (ruf !== undefined) {
         out.callName = ruf;
       }
