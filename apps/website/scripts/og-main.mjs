@@ -1,23 +1,19 @@
-// Electron main for the OpenGraph image renderer. Invoked by
-// scripts/og-images.ts: renders the design page for each variant into a
-// 2400x1260 PNG (2x of the final 1200x630) via offscreen rendering.
+// Electron main for the marketing image renderer. Invoked by
+// scripts/og-images.ts with a JSON list of targets: renders the design page
+// for each variant at the target's 2x size via offscreen rendering.
 import { app, BrowserWindow } from 'electron';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [, , htmlPath, outDir] = process.argv;
+const [, , htmlPath, outDir, specsJson] = process.argv;
+const targets = JSON.parse(specsJson);
 
 app.disableHardwareAcceleration();
 // Keep the throwaway Electron profile out of ~/Library/Application Support
 // and clear of the app's single-instance lock.
 app.setPath('userData', join(outDir, 'user-data'));
 mkdirSync(outDir, { recursive: true });
-
-const VARIANTS = [
-  ['og-icon', 'icon'],
-  ['og-shot', 'shot'],
-];
 
 function withTimeout(promise, ms, label) {
   return Promise.race([
@@ -38,16 +34,22 @@ async function render(win, name, variant) {
 }
 
 app.whenReady().then(async () => {
+  const [first] = targets;
+  // One window, resized per target: creating and destroying several
+  // offscreen windows in a row fails to load the second page on macOS.
   const win = new BrowserWindow({
-    width: 2400,
-    height: 1260,
+    width: first.width,
+    height: first.height,
     useContentSize: true,
     show: false,
     frame: false,
     webPreferences: { offscreen: true },
   });
   try {
-    for (const [name, variant] of VARIANTS) await render(win, name, variant);
+    for (const { name, variant, width, height } of targets) {
+      win.setContentSize(width, height);
+      await render(win, name, variant);
+    }
     console.log(`og images rendered to ${outDir}`);
     app.exit(0);
   } catch (error) {
