@@ -30,12 +30,11 @@ charts; the accent frame marks the focus person.
 
 Select a card to reveal the action toolbar:
 
-- **Add child / spouse / parent / sibling** — a new empty card appears next
-  to the person; type the name right in the card and confirm it with the
-  checkmark (the cross discards it). **Add child** opens a small picker when
-  the person has several unions; **Add parent** and **Add sibling** open one
-  when the person has several parent families. **Add spouse** always creates
-  a new union.
+- **Add relative** — opens a menu with **Child**, **Spouse**, **Parent** and
+  **Sibling**. A new empty card appears next to the person; type the name
+  right in the card and confirm it with the checkmark (the cross discards
+  it). When several unions or parent families fit, the menu shows a submenu
+  with the concrete family. **Spouse** always creates a new union.
 - **Edit** — opens the full person editor as a tab: names, sex, birth/death
   dates with a quality marker (*Exact / About / Before / After*) and a
   free-text form (e.g. a calendar date “23 Nivôse” that does not map to
@@ -43,8 +42,7 @@ Select a card to reveal the action toolbar:
 - Linking an existing person, removing a family member and deleting the
   person are done in the person editor, not in the card toolbar.
 
-Click a union line to open its popup. It has one action, **Open family**,
-which opens the family editor tab.
+Click a union line to open its toolbar. A union without partners shows only **Edit family**. **Add to family** opens a menu: **Child** adds a child when the union has a partner, and **Spouse** adds the missing spouse when a single-parent family already has a child. **Edit family** opens the family editor tab.
 
 A new (empty) tree shows one empty card: click it, type the name, confirm
 with the checkmark, and the first person appears on the canvas. After that,

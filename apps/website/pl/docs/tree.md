@@ -1,5 +1,5 @@
 ---
-source-hash: 317638aa599a
+source-hash: 1a2834454b76
 ---
 
 # Praca z drzewem
@@ -29,12 +29,7 @@ przodków; ramka wyróżnienia oznacza osobę w centrum.
 
 Wybierz kartę, aby pokazać pasek narzędzi akcji:
 
-- **Dodaj dziecko / małżonka / rodzica / rodzeństwo** — obok osoby pojawia się
-  nowa pusta karta; wpisz imię bezpośrednio w karcie i zatwierdź je znacznikiem
-  wyboru (krzyżyk ją odrzuca). **Dodaj dziecko** otwiera mały wybór, gdy osoba
-  ma kilka związków; **Dodaj rodzica** i **Dodaj rodzeństwo** otwierają go, gdy
-  osoba ma kilka rodzin pochodzenia. **Dodaj małżonka** zawsze tworzy nowy
-  związek.
+- **Dodaj krewnego** — otwiera menu z **Dzieckiem**, **Małżonkiem**, **Rodzicem** i **Rodzeństwem**. Obok osoby pojawia się nowa pusta karta; wpisz imię bezpośrednio w karcie i zatwierdź je znacznikiem wyboru (krzyżyk ją odrzuca). Gdy pasuje kilka związków lub rodzin pochodzenia, menu pokazuje podmenu z konkretną rodziną. **Małżonek** zawsze tworzy nowy związek.
 - **Edytuj** — otwiera pełny edytor osoby jako kartę: imiona, płeć, daty
   urodzenia/śmierci ze wskaźnikiem jakości (*Dokładnie / Około / Przed / Po*) i
   pole tekstu swobodnego dla daty (np. data kalendarzowa „23 Nivôse”, która
@@ -42,7 +37,7 @@ Wybierz kartę, aby pokazać pasek narzędzi akcji:
   multimedia.
 - **Połączyć istniejącą osobę, usunąć członka rodziny lub usunąć osobę** można w edytorze osoby, a nie na pasku karty.
 
-Kliknij linię związku, aby otworzyć jej okno podręczne. Ma ono jedną akcję, **Otwórz rodzinę**, która otwiera kartę edytora rodziny.
+Kliknij linię związku, aby otworzyć jej pasek narzędzi. Związek bez partnerów pokazuje tylko **Edytuj rodzinę**. **Dodaj do rodziny** otwiera menu: **Dziecko** dodaje dziecko, gdy związek ma partnera, a **Małżonek** dodaje brakującego małżonka, gdy rodzina niepełna ma już dziecko. **Edytuj rodzinę** otwiera kartę edytora rodziny.
 
 Nowe (puste) drzewo pokazuje jedną pustą kartę: kliknij ją, wpisz imię i
 nazwisko, zatwierdź znacznikiem wyboru, a pierwsza osoba pojawi się na płótnie.

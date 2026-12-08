@@ -1,5 +1,5 @@
 ---
-source-hash: 317638aa599a
+source-hash: 1a2834454b76
 ---
 
 # Travailler avec l'arbre
@@ -30,13 +30,7 @@ centre.
 
 Sélectionnez une carte pour révéler la barre d'actions :
 
-- **Ajouter un enfant / conjoint / parent / frère ou sœur** — une nouvelle carte
-  vide apparaît à côté de la personne ; saisissez le nom directement dans la carte
-  et confirmez-le avec la coche (la croix l'annule). **Ajouter un enfant**
-  ouvre un petit sélecteur lorsque la personne a plusieurs unions ; **Ajouter un
-  parent** et **Ajouter un frère ou une sœur** en ouvrent un lorsqu'elle a
-  plusieurs familles d'origine. **Ajouter un conjoint** crée toujours une
-  nouvelle union.
+- **Ajouter un proche** — ouvre un menu avec **Enfant**, **Conjoint**, **Parent** et **Frère/sœur**. Une nouvelle carte vide apparaît à côté de la personne ; saisissez le nom directement dans la carte et confirmez-le avec la coche (la croix l'annule). Lorsque plusieurs unions ou familles d'origine correspondent, le menu affiche un sous-menu avec la famille concernée. **Conjoint** crée toujours une nouvelle union.
 - **Modifier** — ouvre l'éditeur complet de la personne en onglet : noms, sexe,
   dates de naissance/décès avec un marqueur de qualité (*Exacte / Environ / Avant
   / Après*) et un champ de texte libre (par exemple une date calendaire « 23 Nivôse » qui
@@ -44,7 +38,7 @@ Sélectionnez une carte pour révéler la barre d'actions :
   notes et médias.
 - **Lier une personne existante, retirer un membre de la famille ou supprimer la personne** se fait dans l’éditeur de personne, pas dans la barre de la carte.
 
-Cliquez sur une ligne d'union pour ouvrir sa fenêtre contextuelle. Elle propose une seule action, **Ouvrir la famille**, qui ouvre l'onglet de l'éditeur de famille.
+Cliquez sur une ligne d'union pour ouvrir sa barre d'outils. Une union sans partenaire n'affiche que **Modifier la famille**. **Ajouter à la famille** ouvre un menu : **Enfant** ajoute un enfant lorsque l'union a un partenaire, et **Conjoint** ajoute le conjoint manquant lorsque la famille monoparentale a déjà un enfant. **Modifier la famille** ouvre l'onglet de l'éditeur de famille.
 
 Un nouvel arbre (vide) affiche une carte vide : cliquez dessus, saisissez le nom,
 confirmez avec la coche, et la première personne apparaît sur le canevas. Ensuite,

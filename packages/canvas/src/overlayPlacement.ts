@@ -17,6 +17,52 @@ export interface OverlayPlacement {
   maxHeight: number | undefined;
 }
 
+export interface HorizontalClampInput {
+  /** The desired overlay centre in canvas coordinates. */
+  centerX: number;
+  /** Measured overlay width in screen pixels. */
+  contentWidth: number;
+  /** Canvas root width in screen pixels. */
+  canvasWidth: number;
+  /** Minimum distance between the overlay and either canvas edge. */
+  margin?: number | undefined;
+}
+
+export interface HorizontalClamp {
+  /** The centre the overlay should use, clamped inside the canvas. */
+  centerX: number;
+  /** How far the overlay moved from its desired centre (positive = right). */
+  shift: number;
+}
+
+/**
+ * Keeps a screen-space overlay inside the canvas. The returned `shift` lets a
+ * caller keep an arrow pointing at the original anchor after the surface has
+ * been nudged away from an edge. Zero-sized measurements (jsdom, the first
+ * render) leave the desired position untouched.
+ */
+export function clampOverlayHorizontal({
+  centerX,
+  contentWidth,
+  canvasWidth,
+  margin = 8,
+}: HorizontalClampInput): HorizontalClamp {
+  if (contentWidth <= 0 || canvasWidth <= 0) {
+    return { centerX, shift: 0 };
+  }
+
+  const halfWidth = contentWidth / 2;
+  const minimum = margin + halfWidth;
+  const maximum = canvasWidth - margin - halfWidth;
+  if (minimum > maximum) {
+    const centered = canvasWidth / 2;
+    return { centerX: centered, shift: centered - centerX };
+  }
+
+  const clamped = Math.min(Math.max(centerX, minimum), maximum);
+  return { centerX: clamped, shift: clamped - centerX };
+}
+
 /**
  * Chooses which side of the anchor shows the overlay.
  *

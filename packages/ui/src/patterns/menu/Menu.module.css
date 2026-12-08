@@ -1,0 +1,166 @@
+.surface {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 304px;
+  padding: var(--doru-space-2);
+  background: var(--doru-bg-popover);
+  border: 1px solid var(--doru-border);
+  border-radius: var(--doru-radius-lg);
+  box-shadow: var(--doru-shadow-popover);
+}
+
+.submenu {
+  position: fixed;
+  z-index: 1000;
+  width: 264px;
+}
+
+/* The side arrow points back at the row that opened this submenu. */
+.submenu::before {
+  position: absolute;
+  top: var(--doru-space-4);
+  left: calc(-1 * var(--doru-space-2));
+  width: var(--doru-space-4);
+  height: var(--doru-space-4);
+  background: var(--doru-bg-popover);
+  border-bottom: 1px solid var(--doru-border);
+  border-left: 1px solid var(--doru-border);
+  content: '';
+  transform: rotate(45deg);
+}
+
+.submenu[data-side='end']::before {
+  right: calc(-1 * var(--doru-space-2));
+  left: auto;
+  border-top: 1px solid var(--doru-border);
+  border-right: 1px solid var(--doru-border);
+  border-bottom: none;
+  border-left: none;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--doru-space-1);
+  padding: var(--doru-space-3) var(--doru-space-4) var(--doru-space-2);
+}
+
+.title {
+  color: var(--doru-fg);
+  font-size: var(--doru-font-size-sm);
+  font-weight: 600;
+}
+
+.subtitle {
+  color: var(--doru-fg-muted);
+  font-size: var(--doru-font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--doru-space-1);
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Portalled submenus are height-capped from JS. The list flexes and scrolls
+   inside that cap so the header stays usable; the surface must not clip
+   because the side arrow sits outside its border box. */
+.submenu .list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--doru-space-3);
+  width: 100%;
+  padding: var(--doru-space-3) var(--doru-space-4);
+  background: transparent;
+  border: none;
+  border-radius: var(--doru-radius-md);
+  color: var(--doru-fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.item:hover,
+.item[aria-expanded='true'] {
+  background: var(--doru-overlay-hover);
+}
+
+.item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.leading {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--doru-control-height-sm);
+  color: var(--doru-fg-muted);
+}
+
+.itemText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--doru-space-1);
+  min-width: 0;
+}
+
+.itemLabel {
+  color: var(--doru-fg);
+  font-size: var(--doru-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.itemHint {
+  color: var(--doru-fg-muted);
+  font-size: var(--doru-font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.trailing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--doru-space-1);
+  color: var(--doru-fg-muted);
+  font-size: var(--doru-font-size-xs);
+}
+
+.submenuChevron {
+  flex: none;
+  color: var(--doru-fg-muted);
+}
+
+.separator {
+  height: 1px;
+  margin: var(--doru-space-2) var(--doru-space-3);
+  background: var(--doru-border);
+}
+
+.trigger {
+  gap: var(--doru-space-2);
+  padding: 0 var(--doru-space-3);
+  color: var(--doru-fg-muted);
+}
+
+.trigger:not(:disabled):hover,
+.trigger[aria-expanded='true'] {
+  color: var(--doru-fg);
+}
+
+.triggerChevron {
+  flex: none;
+}

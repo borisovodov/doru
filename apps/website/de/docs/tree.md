@@ -1,5 +1,5 @@
 ---
-source-hash: 317638aa599a
+source-hash: 1a2834454b76
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -29,13 +29,7 @@ Medien anzeigen. Der linke Rand markiert in Vorfahrendiagrammen die väterliche
 
 Wählen Sie eine Karte aus, um die Aktionsleiste einzublenden:
 
-- **Kind / Ehepartner / Elternteil / Geschwister hinzufügen** — neben der Person
-  erscheint eine neue leere Karte; geben Sie den Namen direkt in der Karte ein und
-  bestätigen Sie mit dem Häkchen (das Kreuz verwirft sie). **Kind hinzufügen**
-  öffnet eine kleine Auswahl, wenn die Person mehrere Partnerschaften hat;
-  **Elternteil hinzufügen** und **Geschwister hinzufügen** öffnen eine solche,
-  wenn die Person mehrere Herkunftsfamilien hat. **Ehepartner hinzufügen**
-  erstellt immer eine neue Partnerschaft.
+- **Verwandten hinzufügen** — öffnet ein Menü mit **Kind**, **Ehepartner**, **Elternteil** und **Geschwister**. Neben der Person erscheint eine neue leere Karte; geben Sie den Namen direkt in der Karte ein und bestätigen Sie mit dem Häkchen (das Kreuz verwirft sie). Wenn mehrere Partnerschaften oder Herkunftsfamilien passen, zeigt das Menü ein Untermenü mit der konkreten Familie. **Ehepartner** erstellt immer eine neue Partnerschaft.
 - **Bearbeiten** — öffnet den vollständigen Personen-Editor als Tab: Namen,
   Geschlecht, Geburts-/Sterbedaten mit einer Qualitätsmarkierung (*Genaue /
   Ungefähr / Vor / Nach*) und einer Freitextform (z. B. ein Kalenderdatum
@@ -43,7 +37,7 @@ Wählen Sie eine Karte aus, um die Aktionsleiste einzublenden:
   Ereignisse, Quellen, Notizen und Medien.
 - **Eine bestehende Person verknüpfen, ein Familienmitglied entfernen oder die Person löschen** erfolgt im Personen-Editor, nicht in der Kartenleiste.
 
-Klicken Sie auf eine Verbindungslinie, um ihr Kontextfenster zu öffnen. Es hat eine Aktion, **Familie öffnen**, die den Tab des Familien-Editors öffnet.
+Klicken Sie auf eine Verbindungslinie, um ihre Werkzeugleiste zu öffnen. Eine Partnerschaft ohne Partner zeigt nur **Familie bearbeiten**. **Zur Familie hinzufügen** öffnet ein Menü: **Kind** fügt ein Kind hinzu, wenn die Partnerschaft einen Partner hat, und **Ehepartner** fügt den fehlenden Ehepartner hinzu, wenn die Ein-Eltern-Familie bereits ein Kind hat. **Familie bearbeiten** öffnet den Tab des Familien-Editors.
 
 Ein neuer (leerer) Stammbaum zeigt eine leere Karte: Klicken Sie darauf, geben Sie
 den Namen ein, bestätigen Sie mit dem Häkchen, und die erste Person erscheint auf

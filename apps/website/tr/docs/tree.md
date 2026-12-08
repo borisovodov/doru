@@ -1,5 +1,5 @@
 ---
-source-hash: 317638aa599a
+source-hash: 1a2834454b76
 ---
 
 # Ağaçla çalışma
@@ -22,11 +22,11 @@ Her kart bir baş harf avatarı, adı, yaşam yıllarını (ölmüş kişiler i�
 
 Eylem araç çubuğunu göstermek için bir kart seçin:
 
-- **Çocuk / eş / ebeveyn / kardeş ekle** — kişinin yanında yeni boş bir kart belirir; adı doğrudan karta yazın ve onay işaretiyle onaylayın (çarpı onu atar). **Çocuk ekle**, kişinin birden çok birlikteliği varsa küçük bir seçici açar; **Ebeveyn ekle** ve **Kardeş ekle**, kişinin birden çok köken ailesi varsa bunu açar. **Eş ekle** her zaman yeni bir birliktelik oluşturur.
+- **Akraba ekle** — **Çocuk**, **Eş**, **Ebeveyn** ve **Kardeş** içeren bir menü açar. Kişinin yanında yeni boş bir kart belirir; adı doğrudan karta yazın ve onay işaretiyle onaylayın (çarpı onu atar). Birden çok birliktelik veya köken ailesi uyduğunda menü, ilgili aileyi içeren bir alt menü gösterir. **Eş** her zaman yeni bir birliktelik oluşturur.
 - **Düzenle** — tam kişi düzenleyicisini sekme olarak açar: adlar, cinsiyet, kalite işaretli doğum/ölüm tarihleri (*Kesin / Yaklaşık / Önce / Sonra*) ve serbest metin formu (ör. Gregoryen takvime karşılık gelmeyen “23 Nivôse” takvim tarihi), aileler, olaylar, kaynaklar, notlar ve medya.
 - **Mevcut bir kişiyi bağlamak, bir aile üyesini çıkarmak veya kişiyi silmek** kart araç çubuğunda değil, kişi düzenleyicisinde yapılır.
 
-Açılır penceresini açmak için bir birliktelik çizgisine tıklayın. Tek eylemi vardır: **Aileyi aç**, bu da aile düzenleyicisi sekmesini açar.
+Bir birliktelik çizgisine tıklayarak araç çubuğunu açın. Ortağı olmayan bir birliktelik yalnızca **Aileyi düzenle** gösterir. **Aileye ekle** bir menü açar: **Çocuk**, birlikteliğin bir ortağı varsa çocuk ekler; **Eş** ise tek ebeveynli ailenin zaten bir çocuğu varsa eksik eşi ekler. **Aileyi düzenle** aile düzenleyicisi sekmesini açar.
 
 Yeni (boş) bir ağaç tek bir boş kart gösterir: karta tıklayın, adı yazın, onay işaretiyle onaylayın ve ilk kişi tuvalde görünür. Ardından ağacı kartların kendisinden büyütün.
 

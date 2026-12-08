@@ -99,6 +99,25 @@ A raw `<button>`, `<input>` or `<select>` belongs only inside the `@doru/ui`
 component that owns its behavior; if no component fits, add one to the library
 with a gallery demo instead.
 
+## Menus
+
+`Menu` is the shared menu surface and `MenuButton` is its icon trigger with a
+chevron. The header title and optional data subtitle sit outside
+`role="menu"`; the list owns `menuitem` and `separator` roles. Items carry an
+icon or avatar, a label, an optional hint wired as `aria-describedby`, and
+optional trailing data such as a child count. A `submenu` array opens a
+second menu on the right from click, Enter or ArrowRight; ArrowLeft and
+Escape return focus to the parent row.
+
+Menus open with focus on the first item. ArrowUp/ArrowDown, Home and End rove
+between items, Enter and Space select, Escape returns focus to the trigger,
+and Tab dismisses. Outside pointerdown dismisses without moving focus (and
+ignores the trigger itself), so a draft editor's `autoFocus` wins after a
+selection. Item selection never steals focus either. A canvas embeds the menu
+and its toolbar in one `CanvasOverlay` stack; `CanvasOverlay` clamps the stack
+inside the canvas and exposes `--canvas-overlay-shift` so the menu arrow keeps
+pointing at the anchor when the surface is nudged away from an edge.
+
 ## Action icons
 
 - `Trash2` deletes the record and its owned attachments. A draft row that

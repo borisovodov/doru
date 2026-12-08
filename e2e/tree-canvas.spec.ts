@@ -1,9 +1,15 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launchApp } from './launch';
 import { seedFamilyTree } from './seed';
+
+/** Quick-add always starts from the person menu now. */
+async function addRelative(page: Page, relation: 'Child' | 'Spouse' | 'Parent' | 'Sibling'): Promise<void> {
+  await page.getByRole('button', { name: 'Add relative', exact: true }).click();
+  await page.getByRole('menuitem', { name: relation, exact: true }).click();
+}
 
 test('canvas editing cycle: add a child and undo', async () => {
   const project = join(mkdtempSync(join(tmpdir(), 'doru-canvas-e2e-')), 'family.doru');
@@ -23,7 +29,7 @@ test('canvas editing cycle: add a child and undo', async () => {
   const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
   const ibox = await ivan.boundingBox();
   await page.mouse.click(ibox!.x + ibox!.width / 2, ibox!.y + ibox!.height / 2);
-  await page.getByRole('button', { name: 'Add child' }).click();
+  await addRelative(page, 'Child');
   const draftCard = page.getByRole('form', { name: 'Add child', exact: true });
   await expect(draftCard).toBeVisible();
   await draftCard.getByRole('textbox', { name: 'Given name' }).fill('TestKid');
@@ -63,7 +69,7 @@ test('adds a sibling to the parent family', async () => {
   await expect(petr).toBeVisible({ timeout: 20_000 });
   const box = await petr.boundingBox();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await page.getByRole('button', { name: 'Add sibling', exact: true }).click();
+  await addRelative(page, 'Sibling');
   const draft = page.getByRole('form', { name: 'Add sibling', exact: true });
   await draft.getByRole('textbox', { name: 'Given name' }).fill('Sibling');
   await draft.getByRole('textbox', { name: 'Surname' }).fill('Ivanov');
@@ -90,7 +96,7 @@ test('the add-spouse draft does not cover the existing spouse card', async () =>
 
   const box = await ivan.boundingBox();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await page.getByRole('button', { name: 'Add spouse', exact: true }).click();
+  await addRelative(page, 'Spouse');
   const draft = page.getByRole('form', { name: 'Add spouse', exact: true });
   await expect(draft).toBeVisible();
 
@@ -131,7 +137,7 @@ test('child and parent drafts stay clear of existing cards', async () => {
 
   const ivanBox = await ivan.boundingBox();
   await page.mouse.click(ivanBox!.x + ivanBox!.width / 2, ivanBox!.y + ivanBox!.height / 2);
-  await page.getByRole('button', { name: 'Add child', exact: true }).click();
+  await addRelative(page, 'Child');
   const childForm = page.getByRole('form', { name: 'Add child', exact: true });
   await expect(childForm).toBeVisible();
   const childDraft = page.getByRole('group', { name: 'Add child', exact: true });
@@ -143,7 +149,7 @@ test('child and parent drafts stay clear of existing cards', async () => {
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   await petr.click();
-  await page.getByRole('button', { name: 'Add parent', exact: true }).click();
+  await addRelative(page, 'Parent');
   const parentForm = page.getByRole('form', { name: 'Add parent', exact: true });
   await expect(parentForm).toBeVisible();
   const parentDraft = page.getByRole('group', { name: 'Add parent', exact: true });
@@ -183,7 +189,7 @@ test('a child draft keeps a single-parent connector clear', async () => {
   await parent.dblclick();
   await page.waitForTimeout(600);
   await parent.click();
-  await page.getByRole('button', { name: 'Add child', exact: true }).click();
+  await addRelative(page, 'Child');
   await expect(page.getByRole('form', { name: 'Add child', exact: true })).toBeVisible();
   const draft = page.getByRole('group', { name: 'Add child', exact: true });
   const draftBox = await draft.boundingBox();
@@ -245,7 +251,7 @@ test('shows side siblings and spouses and opens a union from its line', async ()
   });
   await page.mouse.click(point.x, point.y);
   expect(await unionLine.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('none');
-  await page.getByRole('button', { name: 'Open family', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit family', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Ivan Ivanov & Maria Ivanova' })).toBeVisible();
   await app.close();
 });
@@ -337,10 +343,30 @@ test('asks which union when adding a child to a person with several unions', asy
   await page.waitForTimeout(500);
   const box = await ivan.boundingBox();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await page.getByRole('button', { name: 'Add child', exact: true }).click();
-  const picker = page.getByRole('group', { name: 'Choose a union', exact: true });
-  await expect(picker).toBeVisible();
-  await picker.getByRole('button', { name: 'Ivan Ivanov & Olga Ivanova', exact: true }).click();
+  await page.getByRole('button', { name: 'Add relative', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Child', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  const submenu = page.getByRole('menu', { name: 'Add child with', exact: true });
+  await expect(submenu).toBeVisible();
+  const maria = submenu.getByRole('menuitem', { name: 'Maria Ivanova', exact: true });
+  await expect(maria).toBeFocused();
+
+  // The submenu is portalled, but its clicks must not reach the canvas pane
+  // handler and clear the selection.
+  await page.getByText('Add child with', { exact: true }).click();
+  await expect(submenu).toBeVisible();
+  await maria.focus();
+
+  // Panning the canvas moves the root menu and must reposition the portalled
+  // submenu rather than dismiss either surface.
+  await page.mouse.move(120, 600);
+  await page.mouse.wheel(0, 120);
+  await expect(submenu).toBeVisible();
+  await expect(maria).toBeFocused();
+
+  await page.keyboard.press('ArrowDown');
+  await expect(submenu.getByRole('menuitem', { name: 'Olga Ivanova', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
   const draft = page.getByRole('form', { name: 'Add child', exact: true });
   await expect(draft).toBeVisible();
   await draft.getByRole('textbox', { name: 'Given name' }).fill('Third');
@@ -358,6 +384,164 @@ test('asks which union when adding a child to a person with several unions', asy
   await app.close();
 });
 
+test('union toolbar adds a child under the union line and offers only Child for a couple', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-union-child-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    for (const [id, given, surname] of [
+      ['A', 'Ada', 'One'],
+      ['B', 'Bert', 'One'],
+    ] as const) {
+      await window.doru.addPerson(projectPath, {
+        id,
+        names: [{ id: `N-${id}`, given, surname }],
+        sex: 'U',
+        facts: [],
+      });
+    }
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: ['A', 'B'], children: [] });
+  }, project);
+  await page.reload();
+
+  const ada = page.getByRole('group', { name: 'Ada One', exact: true });
+  const bert = page.getByRole('group', { name: 'Bert One', exact: true });
+  await expect(ada).toBeVisible({ timeout: 20_000 });
+  await ada.dblclick();
+  await page.waitForTimeout(500);
+
+  const adaBox = await ada.boundingBox();
+  const bertBox = await bert.boundingBox();
+  expect(adaBox).not.toBeNull();
+  expect(bertBox).not.toBeNull();
+  const unionPoint = {
+    x: (adaBox!.x + adaBox!.width / 2 + bertBox!.x + bertBox!.width / 2) / 2,
+    y: adaBox!.y + adaBox!.height / 2,
+  };
+  await page.mouse.click(unionPoint.x, unionPoint.y);
+
+  await page.getByRole('button', { name: 'Add to family', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Child', exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Spouse', exact: true })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Child', exact: true }).click();
+
+  const form = page.getByRole('form', { name: 'Add child', exact: true });
+  await expect(form).toBeVisible();
+  const draft = page.getByRole('group', { name: 'Add child', exact: true });
+  const draftBox = await draft.boundingBox();
+  expect(draftBox).not.toBeNull();
+  // The draft sits under the union point, not under either partner card.
+  expect(Math.abs(draftBox!.x + draftBox!.width / 2 - unionPoint.x)).toBeLessThan(3);
+  expect(draftBox!.y).toBeGreaterThanOrEqual(adaBox!.y + adaBox!.height);
+
+  await form.getByRole('textbox', { name: 'Given name' }).fill('Kid');
+  await form.getByRole('textbox', { name: 'Surname' }).fill('One');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('group', { name: 'Kid One', exact: true })).toBeVisible();
+
+  const families = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
+  const kidId = await page.evaluate(async (projectPath) => {
+    const persons = await window.doru.listPersons(projectPath);
+    return persons.find((person) => person.names.some((name) => name.given === 'Kid'))?.id;
+  }, project);
+  expect(families.find((family) => family.id === 'F1')?.children).toContain(kidId);
+  await app.close();
+});
+
+test('union toolbar completes a single-parent family with a spouse', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-union-spouse-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    await window.doru.addPerson(projectPath, {
+      id: 'P',
+      names: [{ id: 'NP', given: 'Parent', surname: 'One' }],
+      sex: 'U',
+      facts: [],
+    });
+    await window.doru.addPerson(projectPath, {
+      id: 'C',
+      names: [{ id: 'NC', given: 'Child', surname: 'One' }],
+      sex: 'U',
+      facts: [],
+    });
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: ['P'], children: ['C'] });
+  }, project);
+  await page.reload();
+
+  const parent = page.getByRole('group', { name: 'Parent One', exact: true });
+  await expect(parent).toBeVisible({ timeout: 20_000 });
+  await parent.dblclick();
+  await page.waitForTimeout(500);
+
+  const unionLine = page.getByRole('button', { name: 'Parent One', exact: true });
+  const point = await unionLine.evaluate((element) => {
+    const path = element as SVGPathElement;
+    const local = path.getPointAtLength(path.getTotalLength() / 2);
+    const matrix = path.getScreenCTM();
+    return matrix === null
+      ? { x: 0, y: 0 }
+      : {
+          x: local.x * matrix.a + local.y * matrix.c + matrix.e,
+          y: local.x * matrix.b + local.y * matrix.d + matrix.f,
+        };
+  });
+  await page.mouse.click(point.x, point.y);
+
+  await page.getByRole('button', { name: 'Add to family', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Child', exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Spouse', exact: true })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Spouse', exact: true }).click();
+
+  const form = page.getByRole('form', { name: 'Add spouse', exact: true });
+  await expect(form).toBeVisible();
+  await form.getByRole('textbox', { name: 'Given name' }).fill('Second');
+  await form.getByRole('textbox', { name: 'Surname' }).fill('Parent');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('group', { name: 'Second Parent', exact: true })).toBeVisible();
+
+  const families = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
+  const family = families.find((entry) => entry.id === 'F1');
+  expect(family?.partners).toHaveLength(2);
+  expect(family?.children).toContain('C');
+  await app.close();
+});
+
+test('a parentless union has no add action, only edit', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-parentless-union-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    await window.doru.addPerson(projectPath, {
+      id: 'C',
+      names: [{ id: 'NC', given: 'Child', surname: 'One' }],
+      sex: 'U',
+      facts: [],
+    });
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: [], children: ['C'] });
+  }, project);
+  await page.reload();
+
+  const child = page.getByRole('group', { name: 'Child One', exact: true });
+  await expect(child).toBeVisible({ timeout: 20_000 });
+  const unionLine = page.getByRole('button', { name: 'Child One …', exact: true });
+  const point = await unionLine.evaluate((element) => {
+    const path = element as SVGPathElement;
+    const local = path.getPointAtLength(path.getTotalLength() / 2);
+    const matrix = path.getScreenCTM();
+    return matrix === null
+      ? { x: 0, y: 0 }
+      : {
+          x: local.x * matrix.a + local.y * matrix.c + matrix.e,
+          y: local.x * matrix.b + local.y * matrix.d + matrix.f,
+        };
+  });
+  await page.mouse.click(point.x, point.y);
+
+  await expect(page.getByRole('button', { name: 'Edit family', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add to family', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit family', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Child One …' })).toBeVisible();
+  await app.close();
+});
+
 test('reveals a relative created outside the current view', async () => {
   const project = join(mkdtempSync(join(tmpdir(), 'doru-reveal-e2e-')), 'family.doru');
   const { app, page } = await launchApp({ project });
@@ -370,7 +554,7 @@ test('reveals a relative created outside the current view', async () => {
   const petr = page.getByRole('group', { name: 'Petr Ivanov', exact: true });
   const box = await petr.boundingBox();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await page.getByRole('button', { name: 'Add parent', exact: true }).click();
+  await addRelative(page, 'Parent');
   const draft = page.getByRole('form', { name: 'Add parent', exact: true });
   await draft.getByRole('textbox', { name: 'Given name' }).fill('Step');
   await draft.getByRole('textbox', { name: 'Surname' }).fill('Parent');
@@ -603,9 +787,9 @@ test('trackpad panning continues when the pointer is over a card toolbar', async
   await expect(ivan).toBeVisible({ timeout: 20_000 });
   const box = await ivan.boundingBox();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  const addChild = page.getByRole('button', { name: 'Add child', exact: true });
-  await expect(addChild).toBeVisible();
-  const toolbarBox = await addChild.boundingBox();
+  const addRelativeButton = page.getByRole('button', { name: 'Add relative', exact: true });
+  await expect(addRelativeButton).toBeVisible();
+  const toolbarBox = await addRelativeButton.boundingBox();
   const before = (await ivan.boundingBox())?.y ?? 0;
 
   // Keep the pointer on the screen-space toolbar while scrolling. The overlay

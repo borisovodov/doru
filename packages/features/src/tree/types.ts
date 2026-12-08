@@ -1,9 +1,6 @@
 import type { FamilyRecord, PersonCounts, PersonRecord, RelativeIntent } from '@doru/domain';
 
-export type { CardAction } from '@doru/ui/domain';
 export type { PersonCounts } from '@doru/domain';
-
-export type RelativeRelation = 'child' | 'spouse' | 'parent' | 'sibling';
 
 export interface TreeCanvasApi {
   /** Creates a person (used to add the first person of an empty tree). */

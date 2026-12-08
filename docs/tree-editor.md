@@ -40,7 +40,7 @@ lives in GitHub issues.
 - **Every mutation is one compound op.** Adding a relative is one op in
   `packages/store/src/ops/person.ts`; one Cmd+Z removes the person and the
   family link. The optional `FamilyTarget` selects the union or parent family;
-  ambiguous actions show a small family picker.
+  ambiguous actions open a submenu of concrete family targets.
 - **Bulk reads.** `tree:all` (all persons + families) and
   `tree:personCounts` (badge counts for a list of persons) avoid N+1 IPC.
 
@@ -51,9 +51,10 @@ lives in GitHub issues.
 - A card can add a child, spouse, parent or sibling. Linking an existing
   person, removing a family member and deleting the person stay in
   PersonTab/FamilyTab.
-- Clicking a union line selects the union and shows a popup with one action:
-  **Open family**. The family tab is the place for link metadata, marriage
-  events and structural edits.
+- Clicking a union line selects the union and shows its toolbar: **Add to
+  family** for a child or the missing spouse of a single-parent family, and
+  **Edit family** for everything else. The family tab is the place for link
+  metadata, marriage events and structural edits.
 - Focus is window navigation state: `App` owns the focused person and the
   Back/Forward history, while the canvas only reports a double-click. The
   history covers tab switches and tree focus changes.

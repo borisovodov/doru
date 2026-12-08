@@ -1,38 +1,35 @@
-import { Baby, Pencil, UserPlus, UserRoundPlus, Users } from 'lucide-react';
-import { IconButton } from '@doru/ui';
-import type { CardAction } from '@doru/ui/domain';
+import type { RefObject } from 'react';
+import { Pencil, UserRoundPlus } from 'lucide-react';
+import { IconButton, MenuButton } from '@doru/ui';
 import { nls } from '../nls';
+import treeMenuStyles from './treeMenus.module.css';
 
-const ACTIONS = [
-  { kind: 'child', icon: Baby, key: 'tree.canvas.addChild' },
-  { kind: 'spouse', icon: UserPlus, key: 'tree.canvas.addSpouse' },
-  { kind: 'parent', icon: Users, key: 'tree.canvas.addParent' },
-  { kind: 'sibling', icon: UserRoundPlus, key: 'tree.canvas.addSibling' },
-  { kind: 'edit', icon: Pencil, key: 'tree.canvas.edit' },
-] as const satisfies ReadonlyArray<{ kind: CardAction; icon: typeof Baby; key: string }>;
+export interface CardToolbarProps {
+  menuOpen: boolean;
+  menuTriggerId: string;
+  menuTriggerRef: RefObject<HTMLButtonElement | null>;
+  onToggleMenu(): void;
+  onEdit(): void;
+}
 
-export function CardToolbar({
-  personId,
-  onAction,
-}: {
-  personId: string;
-  onAction(action: CardAction, personId: string): void;
-}) {
+/** The two card actions: add a relative through the menu, or edit the person. */
+export function CardToolbar({ menuOpen, menuTriggerId, menuTriggerRef, onToggleMenu, onEdit }: CardToolbarProps) {
   return (
-    <div className="card-toolbar">
-      {ACTIONS.map(({ kind, icon: Icon, key }) => (
-        <IconButton
-          key={kind}
-          size="sm"
-          variant="ghost"
-          label={nls.t(key)}
-          icon={<Icon size={14} aria-hidden="true" />}
-          onClick={(event) => {
-            event.stopPropagation();
-            onAction(kind, personId);
-          }}
-        />
-      ))}
+    <div className={`card-toolbar ${treeMenuStyles['counterShift']}`}>
+      <MenuButton
+        ref={menuTriggerRef}
+        id={menuTriggerId}
+        label={nls.t('tree.canvas.addRelative')}
+        icon={<UserRoundPlus size={14} aria-hidden="true" />}
+        open={menuOpen}
+        onClick={onToggleMenu}
+      />
+      <IconButton
+        size="sm"
+        label={nls.t('tree.canvas.edit')}
+        icon={<Pencil size={14} aria-hidden="true" />}
+        onClick={onEdit}
+      />
     </div>
   );
 }

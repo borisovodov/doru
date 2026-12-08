@@ -92,12 +92,59 @@ export function years(person: PersonRecord): string {
 }
 
 /** The partners of a family as one label: "Ivan Petrov & Maria Sidorova". */
-export function familyLabel(family: FamilyRecord, personById: Map<string, PersonRecord>): string {
+export function familyLabel(family: FamilyRecord, personById: ReadonlyMap<string, PersonRecord>): string {
   const names = family.partners.map((id) => displayName(personById.get(id))).filter((name) => name !== '?');
   if (names.length === 0) {
     return family.children.length > 0 ? `${displayName(personById.get(family.children[0] ?? ''))} …` : family.id;
   }
   return names.join(' & ');
+}
+
+const LABEL_SEPARATOR = ' · ';
+const ID_SUFFIX_LENGTH = 8;
+
+/**
+ * Disambiguates menu or picker labels that would otherwise be identical.
+ *
+ * Families with the same partners produce the same `familyLabel`, and two
+ * parentless families both need the same "Without a partner" text. A first
+ * pass appends the children when they exist, otherwise a stable fragment of
+ * the family id. A second pass adds the id fragment when the child names still
+ * collide (for example two families with identical children).
+ */
+export function disambiguateLabels(
+  families: readonly FamilyRecord[],
+  baseLabels: readonly string[],
+  personById: ReadonlyMap<string, PersonRecord>,
+): string[] {
+  const baseCounts = new Map<string, number>();
+  for (const label of baseLabels) {
+    baseCounts.set(label, (baseCounts.get(label) ?? 0) + 1);
+  }
+
+  const labels = families.map((family, index) => {
+    const base = baseLabels[index] ?? family.id;
+    if ((baseCounts.get(base) ?? 0) < 2) {
+      return base;
+    }
+    const childNames = family.children
+      .map((childId) => displayName(personById.get(childId)))
+      .filter((name) => name !== '?');
+    const suffix = childNames.length > 0 ? childNames.join(', ') : family.id.slice(0, ID_SUFFIX_LENGTH);
+    return `${base}${LABEL_SEPARATOR}${suffix}`;
+  });
+
+  const labelCounts = new Map<string, number>();
+  for (const label of labels) {
+    labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+  }
+  return labels.map((label, index) => {
+    const family = families[index];
+    if (family === undefined || (labelCounts.get(label) ?? 0) < 2) {
+      return label;
+    }
+    return `${label}${LABEL_SEPARATOR}${family.id.slice(0, ID_SUFFIX_LENGTH)}`;
+  });
 }
 
 /** The name of the person or family a fact belongs to. */

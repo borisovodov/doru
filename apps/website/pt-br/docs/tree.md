@@ -1,5 +1,5 @@
 ---
-source-hash: 317638aa599a
+source-hash: 1a2834454b76
 ---
 
 # Trabalhando com a árvore
@@ -28,12 +28,7 @@ gráficos de antepassados; a moldura de destaque marca a pessoa em foco.
 
 Selecione um cartão para revelar a barra de ferramentas de ações:
 
-- **Adicionar filho / cônjuge / pai/mãe / irmão/irmã** — um novo cartão vazio
-  aparece ao lado da pessoa; digite o nome diretamente no cartão e confirme com a
-  marca de seleção (o X descarta o cartão). **Adicionar filho** abre um pequeno
-  seletor quando a pessoa tem várias uniões; **Adicionar pai/mãe** e **Adicionar
-  irmão/irmã** abrem um quando a pessoa tem várias famílias de origem.
-  **Adicionar cônjuge** sempre cria uma nova união.
+- **Adicionar parente** — abre um menu com **Filho**, **Cônjuge**, **Genitor** e **Irmão**. Um novo cartão vazio aparece ao lado da pessoa; digite o nome diretamente no cartão e confirme com a marca de seleção (o X descarta o cartão). Quando várias uniões ou famílias de origem se encaixam, o menu mostra um submenu com a família concreta. **Cônjuge** sempre cria uma nova união.
 - **Editar** — abre o editor completo da pessoa como uma aba: nomes, sexo,
   datas de nascimento/morte com um marcador de qualidade (*Exata / Aproximada
   / Antes / Depois*) e um campo de texto livre para a data (por exemplo, uma
@@ -41,7 +36,7 @@ Selecione um cartão para revelar a barra de ferramentas de ações:
   eventos, fontes, notas e mídia.
 - **Vincular uma pessoa existente, remover um membro da família ou excluir a pessoa** é feito no editor de pessoa, não na barra do cartão.
 
-Clique em uma linha de união para abrir sua janela pop-up. Ela tem uma única ação, **Abrir família**, que abre a aba do editor de família.
+Clique em uma linha de união para abrir sua barra de ferramentas. Uma união sem parceiros mostra apenas **Editar família**. **Adicionar à família** abre um menu: **Filho** adiciona um filho quando a união tem um parceiro, e **Cônjuge** adiciona o cônjuge que falta quando a família monoparental já tem um filho. **Editar família** abre a aba do editor de família.
 
 Uma árvore nova (vazia) mostra um cartão vazio: clique nele, digite o nome,
 confirme com a marca de seleção e a primeira pessoa aparece na tela. Depois
