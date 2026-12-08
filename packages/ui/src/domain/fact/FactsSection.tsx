@@ -80,6 +80,7 @@ export function FactsSection({
   const [description, setDescription] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const presetPendingId = useRef<string | undefined>(undefined);
+  const presetInserting = useRef(false);
   const placeLabel = (placeId: string | undefined): string => {
     const linked = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
     return linked !== undefined ? ` — ${placeName(linked)}` : '';
@@ -113,34 +114,37 @@ export function FactsSection({
   }, [facts]);
 
   const addPreset = async (preset: FactPreset) => {
+    // A second click must not race the insert: the fact may not be readable
+    // yet, and releasing the guard here would allow a duplicate.
+    if (presetInserting.current) {
+      return;
+    }
     const pendingId = presetPendingId.current;
     if (pendingId !== undefined) {
-      if (facts.some((fact) => fact.id === pendingId)) {
-        presetPendingId.current = undefined;
-      } else {
-        // The previous write may already be committed, or it may have been
-        // undone. Retry the authoritative read, not the insert. If the read
-        // succeeds, release the guard whether the claim is present or absent.
-        await refresh();
-        presetPendingId.current = undefined;
-        return;
-      }
+      // The insert finished but its read failed. Retry the authoritative
+      // read; a successful read releases the guard whether the claim is
+      // present or absent (the latter is the Undo case).
+      await refresh();
+      presetPendingId.current = undefined;
+      return;
     }
     if (factPresetExists(facts, preset)) {
       return;
     }
     const fact = factFromPreset(owner, preset);
     presetPendingId.current = fact.id;
+    presetInserting.current = true;
     try {
       await onAddFact(fact);
     } catch (error) {
       // The insert itself failed, so there is nothing to reconcile.
       presetPendingId.current = undefined;
+      presetInserting.current = false;
       throw error;
     }
-    // Keep the id until an authoritative read confirms the write (or its
-    // absence, e.g. after Undo). If the read throws, the next preset click
-    // retries the read instead of inserting again.
+    presetInserting.current = false;
+    // Keep the guard until an authoritative read confirms the write, or its
+    // absence after Undo. A failed read keeps the guard for the next click.
     await refresh();
     presetPendingId.current = undefined;
   };
