@@ -442,7 +442,15 @@ test('union toolbar adds a child under the union line and offers only Child for 
     ] as const) {
       await window.doru.addPerson(projectPath, {
         id,
-        names: [{ id: `N-${id}`, given, surname }],
+        names: [
+          {
+            id: `N-${id}`,
+            pieces: [
+              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
+              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
+            ],
+          },
+        ],
         sex: 'U',
         facts: [],
       });
@@ -489,7 +497,9 @@ test('union toolbar adds a child under the union line and offers only Child for 
   const families = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
   const kidId = await page.evaluate(async (projectPath) => {
     const persons = await window.doru.listPersons(projectPath);
-    return persons.find((person) => person.names.some((name) => name.given === 'Kid'))?.id;
+    return persons.find((person) =>
+      person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'Kid')),
+    )?.id;
   }, project);
   expect(families.find((family) => family.id === 'F1')?.children).toContain(kidId);
   await app.close();
@@ -501,13 +511,29 @@ test('union toolbar completes a single-parent family with a spouse', async () =>
   await page.evaluate(async (projectPath) => {
     await window.doru.addPerson(projectPath, {
       id: 'P',
-      names: [{ id: 'NP', given: 'Parent', surname: 'One' }],
+      names: [
+        {
+          id: 'NP',
+          pieces: [
+            { id: 'NP-GIVN', kind: 'GIVN', value: 'Parent', position: 0 },
+            { id: 'NP-SURN', kind: 'SURN', value: 'One', position: 1 },
+          ],
+        },
+      ],
       sex: 'U',
       facts: [],
     });
     await window.doru.addPerson(projectPath, {
       id: 'C',
-      names: [{ id: 'NC', given: 'Child', surname: 'One' }],
+      names: [
+        {
+          id: 'NC',
+          pieces: [
+            { id: 'NC-GIVN', kind: 'GIVN', value: 'Child', position: 0 },
+            { id: 'NC-SURN', kind: 'SURN', value: 'One', position: 1 },
+          ],
+        },
+      ],
       sex: 'U',
       facts: [],
     });
@@ -559,7 +585,15 @@ test('a parentless union has no add action, only edit', async () => {
   await page.evaluate(async (projectPath) => {
     await window.doru.addPerson(projectPath, {
       id: 'C',
-      names: [{ id: 'NC', given: 'Child', surname: 'One' }],
+      names: [
+        {
+          id: 'NC',
+          pieces: [
+            { id: 'NC-GIVN', kind: 'GIVN', value: 'Child', position: 0 },
+            { id: 'NC-SURN', kind: 'SURN', value: 'One', position: 1 },
+          ],
+        },
+      ],
       sex: 'U',
       facts: [],
     });

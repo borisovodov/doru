@@ -4,7 +4,20 @@ import { resolveRelativeTarget, unionAddRelations } from '../src/tree/relativeTa
 import { nls } from '../src/nls';
 
 function person(id: string, given: string, surname = 'Person'): PersonRecord {
-  return { id, sex: 'U', names: [{ id: `name-${id}`, given, surname }], facts: [] };
+  return {
+    id,
+    sex: 'U',
+    names: [
+      {
+        id: `name-${id}`,
+        pieces: [
+          { id: `name-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
+          { id: `name-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
+        ],
+      },
+    ],
+    facts: [],
+  };
 }
 
 function family(id: string, partners: string[], children: string[] = []): FamilyRecord {

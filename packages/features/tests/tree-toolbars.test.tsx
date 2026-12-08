@@ -10,7 +10,20 @@ import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
 
 function person(id: string, given: string, surname: string): PersonRecord {
-  return { id, sex: 'U', names: [{ id: `name-${id}`, given, surname }], facts: [] };
+  return {
+    id,
+    sex: 'U',
+    names: [
+      {
+        id: `name-${id}`,
+        pieces: [
+          { id: `name-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
+          { id: `name-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
+        ],
+      },
+    ],
+    facts: [],
+  };
 }
 
 function renderTree(persons: PersonRecord[], families: FamilyRecord[]) {

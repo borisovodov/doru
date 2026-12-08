@@ -32,7 +32,15 @@ const person: PersonRecord = {
 
 const bareDeath: PersonRecord = {
   id: 'P2',
-  names: [{ id: 'N2', given: 'Petr', surname: 'Petrov' }],
+  names: [
+    {
+      id: 'N2',
+      pieces: [
+        { id: 'N2-GIVN', kind: 'GIVN', value: 'Petr', position: 0 },
+        { id: 'N2-SURN', kind: 'SURN', value: 'Petrov', position: 1 },
+      ],
+    },
+  ],
   sex: 'M',
   facts: [{ id: 'F3', personId: 'P2', tag: 'DEAT' }],
 };
