@@ -459,12 +459,19 @@ function Submenu({
       };
       // The inline maxHeight from the previous placement would cap
       // offsetHeight; remove it while measuring so a grown canvas can use the
-      // natural submenu height before choosing the new top.
+      // natural submenu height before choosing the new top. Removing the cap
+      // also lets the list grow, so preserve its scroll offset before
+      // restoring the cap or scrolling would jump.
+      const list = surface.querySelector<HTMLElement>('[role="menu"]');
+      const previousScrollTop = list?.scrollTop ?? 0;
       const previousMaxHeight = surface.style.maxHeight;
       surface.style.maxHeight = 'none';
       const width = surface.offsetWidth;
       const height = surface.offsetHeight;
       surface.style.maxHeight = previousMaxHeight;
+      if (list !== null) {
+        list.scrollTop = previousScrollTop;
+      }
       const rootRect = rootSurfaceRef.current?.getBoundingClientRect();
       if (
         anchorRect === undefined ||
@@ -501,11 +508,19 @@ function Submenu({
     update();
     const view = surface.ownerDocument.defaultView;
     const document = surface.ownerDocument;
+    const onScroll = (event: Event): void => {
+      // Scrolling the submenu's own list must not trigger a height measure
+      // and disturb its scroll offset.
+      if (event.target instanceof Node && surface.contains(event.target)) {
+        return;
+      }
+      update();
+    };
     view?.addEventListener('resize', update);
-    document.addEventListener('scroll', update, true);
+    document.addEventListener('scroll', onScroll, true);
     return () => {
       view?.removeEventListener('resize', update);
-      document.removeEventListener('scroll', update, true);
+      document.removeEventListener('scroll', onScroll, true);
     };
   }, [anchorRef, repositionKey, rootSurfaceRef]);
 
