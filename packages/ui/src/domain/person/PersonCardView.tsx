@@ -81,7 +81,6 @@ export function PersonCardView({
         line === 'paternal' ? styles['linePaternal'] : line === 'maternal' ? styles['lineMaternal'] : false,
         selected && styles['selected'],
         isFocus && styles['focus'],
-        deceased && styles['deceased'],
         isDraft && styles['draft'],
       )}
       role="group"

@@ -99,11 +99,3 @@
 .lineMaternal {
   border-left-color: var(--doru-line-maternal);
 }
-
-.deceased {
-  opacity: 0.75;
-}
-
-.deceased .name {
-  color: var(--doru-fg-muted);
-}
