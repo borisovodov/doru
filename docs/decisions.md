@@ -172,6 +172,12 @@ take GEDCOM `pieces` (`{ kind, value }`) and no longer accept the old flat
 `given`/`surname`/`full` fields. This is a deliberate pre-1.0 API break; there
 is no compatibility shim.
 
+Name import chooses the primary name in this order: `_PRIM Y`, the first name
+without a `TYPE`, the first `BIRTH`-typed name, then the first name. An
+untyped primary is stored as `type='birth'`; untyped additional names become
+`type='other'`. Export writes `TYPE BIRTH`/`TYPE OTHER` accordingly and marks
+the primary name with `_PRIM Y`.
+
 GEDCOM name translations (`TRAN`), phonetic and romanized variants
 (`FONE`/`ROMN`), the vendor name language (`_LANG`) and the Hebrew-script
 name (`_HEB`) are still parsed by `@doru/gedcom` but dropped by

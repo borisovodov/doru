@@ -32,10 +32,10 @@ import {
 import type { NamePiece, NamePieceKind } from '@doru/domain';
 import styles from './NamesSection.module.css';
 
-/** The vendor name fields kept verbatim on the name row. */
 /** The advanced list owns every extra piece kind except GIVN. */
 const EXTRA_PIECE_FIELDS = NAME_PIECE_FIELDS.filter((kind) => kind !== 'GIVN');
 
+/** The vendor name fields kept verbatim on the name row. */
 const NAME_VENDOR_FIELDS = [
   'callName',
   'patronymic',

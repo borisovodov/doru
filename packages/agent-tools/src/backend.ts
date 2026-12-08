@@ -1,4 +1,5 @@
-import type { PersonName, PersonRecord } from '@doru/domain';
+import { NAME_PIECE_KINDS } from '@doru/domain';
+import type { NamePiece, PersonName, PersonRecord } from '@doru/domain';
 import { TreeService } from '@doru/core';
 
 export type TreeEditOp =
@@ -158,12 +159,7 @@ function normalizePerson(person: unknown): PersonRecord {
       type: name.type,
       typePhrase: name.typePhrase,
       pieces: Array.isArray(name.pieces)
-        ? name.pieces.map((piece, position) => ({
-            id: typeof piece.id === 'string' && piece.id !== '' ? piece.id : crypto.randomUUID(),
-            kind: piece.kind,
-            value: piece.value,
-            position,
-          }))
+        ? name.pieces.map((rawPiece: unknown, position) => normalizePiece(rawPiece, position))
         : [],
     };
   });
@@ -173,6 +169,26 @@ function normalizePerson(person: unknown): PersonRecord {
     sex: sex === 'M' || sex === 'F' || sex === 'X' || sex === 'U' ? sex : 'U',
     names,
     facts: Array.isArray(record['facts']) ? (record['facts'] as PersonRecord['facts']) : [],
+  };
+}
+
+/** Validates one model-supplied name piece before it reaches the store. */
+function normalizePiece(rawPiece: unknown, position: number): NamePiece {
+  if (rawPiece === null || typeof rawPiece !== 'object') {
+    throw new Error('a name piece must be an object with "kind" and "value"');
+  }
+  const piece = rawPiece as { id?: unknown; kind?: unknown; value?: unknown };
+  if (typeof piece.kind !== 'string' || !(NAME_PIECE_KINDS as readonly string[]).includes(piece.kind)) {
+    throw new Error(`a name piece kind must be one of: ${NAME_PIECE_KINDS.join(', ')}`);
+  }
+  if (typeof piece.value !== 'string') {
+    throw new Error('a name piece value must be a string');
+  }
+  return {
+    id: typeof piece.id === 'string' && piece.id !== '' ? piece.id : crypto.randomUUID(),
+    kind: piece.kind as NamePiece['kind'],
+    value: piece.value,
+    position,
   };
 }
 

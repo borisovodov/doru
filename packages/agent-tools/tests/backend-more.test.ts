@@ -45,6 +45,30 @@ describe('TreeMcpBackend coverage', () => {
     }
   });
 
+  it('rejects malformed name pieces before writing', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const backend = new TreeMcpBackend(fixture.service);
+      const addWithPieces = (pieces: unknown[]) =>
+        backend.invoke('tree_edit', {
+          op: {
+            kind: 'person.add',
+            person: { id: '@I2@', names: [{ pieces }], sex: 'U' },
+          },
+        });
+
+      await expect(addWithPieces([null])).rejects.toThrow('a name piece must be an object');
+      await expect(addWithPieces(['GIVN'])).rejects.toThrow('a name piece must be an object');
+      await expect(addWithPieces([{ kind: 'FULL', value: 'Ivan' }])).rejects.toThrow(
+        'a name piece kind must be one of',
+      );
+      await expect(addWithPieces([{ kind: 'GIVN', value: 42 }])).rejects.toThrow('a name piece value must be a string');
+      expect(fixture.repo.getPerson('@I2@')).toBeUndefined();
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
   it('updates a person through tree_edit with normalization', async () => {
     const fixture = makeAiFixture();
     try {

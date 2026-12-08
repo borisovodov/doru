@@ -404,17 +404,18 @@ export function emitNameType(w: Writer, version: Version, level: number, type: N
     return;
   }
   // 5.5.1: the known set in lowercase, or the phrase as the user-defined
-  // value. OTHER and PROFESSIONAL have no 5.5.1 spelling.
-  const spelled = NAME_TYPE_TO_551[type.payload];
+  // value. A phrase-bearing OTHER keeps its phrase instead of collapsing to
+  // the bare user-defined `other`.
+  const spelled = type.payload === 'OTHER' && type.phrase !== undefined ? undefined : NAME_TYPE_TO_551[type.payload];
   if (spelled !== undefined) {
     w.line(level, 'TYPE', { value: spelled });
     emitExtensions(w, version, level + 1, type);
     return;
   }
   if (type.phrase !== undefined) {
-    // OTHER and PROFESSIONAL have no 5.5.1 spelling; the phrase becomes
-    // the user-defined value. The known Nickname/Name Variation phrases
-    // spell the tree-internal nick/variation types compactly.
+    // A phrase-bearing OTHER becomes the user-defined value. The known
+    // Nickname/Name Variation phrases spell the tree-internal
+    // nick/variation types compactly.
     w.line(level, 'TYPE', { value: OTHER_PHRASE_TO_551[type.phrase.toLowerCase()] ?? type.phrase });
   }
   // Without a phrase the value cannot be spelled; dropped.

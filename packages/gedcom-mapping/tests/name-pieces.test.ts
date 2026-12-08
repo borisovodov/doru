@@ -324,6 +324,52 @@ describe('GEDCOM name pieces export', () => {
     }
   });
 
+  it('round-trips professional and a primary other through 5.5.1', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [
+          {
+            id: 'N1',
+            type: 'professional',
+            pieces: [{ id: 'P1', kind: 'GIVN', value: 'Ivan', position: 0 }],
+          },
+          {
+            id: 'N2',
+            type: 'other',
+            primary: true,
+            pieces: [{ id: 'P2', kind: 'GIVN', value: 'Anna', position: 0 }],
+          },
+        ],
+        facts: [],
+      });
+      const serialized = serializeGedcom551(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      const text = serialized.value.replaceAll('\r\n', '\n');
+      expect(text).toContain('2 TYPE professional');
+      expect(text).toContain('2 TYPE other');
+      expect(text).toContain('2 _PRIM Y');
+
+      const target = makeRepo();
+      try {
+        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        const names = target.repo.listAllPersons()[0]!.names;
+        expect(names.map((name) => name.type)).toEqual(['professional', 'other']);
+        expect(names[0]?.primary).toBeUndefined();
+        expect(names[1]?.primary).toBe(true);
+      } finally {
+        cleanupRepo(target);
+      }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('round-trips the name pieces through export and import', () => {
     const fixture = kitchenTree();
     try {

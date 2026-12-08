@@ -1028,9 +1028,6 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
     ...(structure.date !== undefined ? { date: mapDate(structure.date) } : {}),
   };
   importMediaLinks(structure.media, 'name', name.id, ctx);
-  // 5.5.1 permits NOTE/SOUR beneath the name pieces; they annotate the name.
-  importCitations(structure.pieces?.citations, 'name', name.id, ctx);
-  importNotes(structure.pieces?.notes, 'name', name.id, ctx);
   return name;
 }
 
@@ -1082,6 +1079,9 @@ function mapOtherNameType(phrase: string | undefined): { type: string; typePhras
   }
   if (lower === 'name variation' || lower === 'variation') {
     return { type: 'variation' };
+  }
+  if (lower === 'professional') {
+    return { type: 'professional' };
   }
   return { type: 'other', typePhrase: trimmed };
 }
