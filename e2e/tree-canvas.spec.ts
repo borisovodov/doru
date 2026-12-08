@@ -918,6 +918,68 @@ test('an empty tree shows an unfilled card that edits in place', async () => {
   await app.close();
 });
 
+test('keeps a remaining draft visible after saving another relative', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-two-drafts-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+
+  await page.evaluate(async (projectPath) => {
+    await window.doru.addPerson(projectPath, {
+      id: 'S1',
+      names: [
+        {
+          id: 'N-S1',
+          pieces: [
+            { id: 'N-S1-GIVN', kind: 'GIVN', value: 'Solo', position: 0 },
+            { id: 'N-S1-SURN', kind: 'SURN', value: 'Person', position: 1 },
+          ],
+        },
+      ],
+      sex: 'U',
+      facts: [],
+    });
+  }, project);
+  await page.reload();
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]?.setSize(800, 400);
+  });
+  await page.waitForTimeout(300);
+
+  const solo = page.getByRole('group', { name: 'Solo Person', exact: true });
+  await expect(solo).toBeVisible({ timeout: 20_000 });
+  await solo.click();
+  await addRelative(page, 'Parent');
+  const parentForm = page.getByRole('form', { name: 'Add parent', exact: true });
+  await expect(parentForm).toBeVisible();
+  await addRelative(page, 'Child');
+  const childForm = page.getByRole('form', { name: 'Add child', exact: true });
+  await expect(childForm).toBeVisible();
+
+  const parentGiven = parentForm.getByRole('textbox', { name: 'Given name' });
+  await parentGiven.fill('Parent');
+  // On the small test window the second draft may pan the parent form under
+  // the tab bar; Enter submits the form without relying on the Save hit area.
+  await parentGiven.press('Enter');
+  await expect(parentForm).toHaveCount(0);
+
+  const child = page.getByRole('group', { name: 'Add child', exact: true });
+  await expect
+    .poll(async () => {
+      const canvas = await page.getByRole('region', { name: 'Family Tree' }).boundingBox();
+      const box = await child.boundingBox();
+      return (
+        canvas !== null &&
+        box !== null &&
+        box.x >= canvas.x &&
+        box.y >= canvas.y &&
+        box.x + box.width <= canvas.x + canvas.width &&
+        box.y + box.height <= canvas.y + canvas.height
+      );
+    })
+    .toBe(true);
+
+  await app.close();
+});
+
 test('pans a pushed-aside draft form into view', async () => {
   const project = join(mkdtempSync(join(tmpdir(), 'doru-draft-reveal-e2e-')), 'family.doru');
   const { app, page } = await launchApp({ project });
@@ -967,7 +1029,7 @@ test('pans a pushed-aside draft form into view', async () => {
   const draft = page.getByRole('group', { name: 'Add child', exact: true });
   await expect
     .poll(async () => {
-      const canvas = await page.locator('.tree-canvas').boundingBox();
+      const canvas = await page.getByRole('region', { name: 'Family Tree' }).boundingBox();
       const box = await draft.boundingBox();
       return (
         canvas !== null &&

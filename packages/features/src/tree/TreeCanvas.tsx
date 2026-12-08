@@ -59,6 +59,24 @@ function rectsOverlap(
   return Math.abs(ax - bx) < (aw + bw) / 2 && Math.abs(ay - by) < (ah + bh) / 2;
 }
 
+/** The bounding box that contains every given rectangle. */
+function unionRects(rects: readonly Rect[]): Rect | undefined {
+  if (rects.length === 0) {
+    return undefined;
+  }
+  let left = Number.POSITIVE_INFINITY;
+  let top = Number.POSITIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const rect of rects) {
+    left = Math.min(left, rect.x);
+    top = Math.min(top, rect.y);
+    right = Math.max(right, rect.x + rect.width);
+    bottom = Math.max(bottom, rect.y + rect.height);
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 /**
  * A retry clears the stale-view notice only when its reload actually published
  * and no newer committed relative write happened while it was in flight.
@@ -577,13 +595,17 @@ function TreeCanvasInner({
       } else {
         const left = anchor.x - CARD_WIDTH / 2;
         const top = anchor.y - height / 2;
+        // A union label point can sit in a connector lane when the partner
+        // line detours around another spouse. The child row is relative to the
+        // partner row (the union's anchor), not to that lane.
+        const anchorRowY = unionAnchor === undefined ? anchor.y : unionAnchor.anchor.y;
         if (draft.relation === 'child' || draft.relation === 'parent') {
           // The form is taller than the row gap, so place it in the target row
           // (the child row for Add child, the parent row for Add parent) where
           // the new card will appear. Existing cards in that row make the
           // collision check below move it to a free slot.
           const verticalDirection = draft.relation === 'child' ? 1 : -1;
-          const centerY = anchor.y + verticalDirection * rowStep;
+          const centerY = anchorRowY + verticalDirection * rowStep;
           const candidates = [anchor.x];
           for (let step = 1; step <= 16; step += 1) {
             const distance = Math.ceil(step / 2) * sideStep;
@@ -642,25 +664,33 @@ function TreeCanvasInner({
   }, [visibleDrafts, view, layout]);
 
   // The form is taller than a row gap and can be moved to a free slot far from
-  // the anchor. Pan the canvas once when a draft appears or changes shape so
-  // the user can actually see the form they just opened.
+  // the anchor. Pan the canvas when a draft appears or changes shape so the
+  // user can actually see the form they just opened. An automatic fit from a
+  // layout change also moves the viewport, so re-check every remaining draft
+  // after that fit; user-initiated pans do not change shapeKey and stay put.
   const draftRevealKeys = useRef(new Map<string, string>());
+  const previousShapeKey = useRef(shapeKey);
   useEffect(() => {
+    if (previousShapeKey.current !== shapeKey) {
+      previousShapeKey.current = shapeKey;
+      draftRevealKeys.current = new Map();
+    }
     const next = new Map<string, string>();
-    let changed: { x: number; y: number; width: number; height: number } | null = null;
+    const changed: Rect[] = [];
     for (const { draft, x, y } of draftItems) {
       const height = draft.editing ? DRAFT_CARD_HEIGHT : CARD_HEIGHT;
       const key = `${draft.editing ? 'edit' : 'idle'}:${x}:${y}`;
       next.set(draft.id, key);
       if (draftRevealKeys.current.get(draft.id) !== key) {
-        changed = { x, y, width: CARD_WIDTH, height };
+        changed.push({ x, y, width: CARD_WIDTH, height });
       }
     }
     draftRevealKeys.current = next;
-    if (changed !== null) {
-      void canvas.ensureVisible(changed, { duration: 150 });
+    const changedBounds = unionRects(changed);
+    if (changedBounds !== undefined) {
+      void canvas.ensureVisible(changedBounds, { duration: 150 });
     }
-  }, [draftItems, canvas]);
+  }, [draftItems, canvas, shapeKey]);
 
   return (
     <div className="tree-view">
