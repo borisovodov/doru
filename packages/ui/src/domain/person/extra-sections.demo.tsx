@@ -24,7 +24,7 @@ export const Facts: DemoCase = {
       places={[]}
       placeApi={{ addPlace: noop, updateFactWithPlace: noop }}
       addresses={[]}
-      refresh={noop}
+      refresh={async () => []}
       onAddFact={noop}
       onUpdateFact={noop}
       onDeleteFact={noop}

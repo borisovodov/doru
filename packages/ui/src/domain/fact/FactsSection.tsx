@@ -63,7 +63,7 @@ export function FactsSection({
   placesError?: boolean | undefined;
   onRetryPlaces?: (() => void) | undefined;
   addresses: AddressRecord[];
-  refresh: () => Promise<void>;
+  refresh: () => Promise<FactRecord[]>;
   onAddFact: (fact: FactRecord) => Promise<void>;
   onUpdateFact: (before: FactRecord, after: FactRecord) => Promise<void>;
   onDeleteFact: (fact: FactRecord) => Promise<void>;
@@ -118,9 +118,11 @@ export function FactsSection({
       if (facts.some((fact) => fact.id === pendingId)) {
         presetPendingId.current = undefined;
       } else {
-        // The previous write may already be committed; retry the read, not
-        // the insert, so a transient refresh failure cannot duplicate it.
+        // The previous write may already be committed, or it may have been
+        // undone. Retry the authoritative read, not the insert. If the read
+        // succeeds, release the guard whether the claim is present or absent.
         await refresh();
+        presetPendingId.current = undefined;
         return;
       }
     }
@@ -136,9 +138,11 @@ export function FactsSection({
       presetPendingId.current = undefined;
       throw error;
     }
-    // Keep the id until the refreshed facts confirm the write. If this read
-    // fails, the next preset click retries the read instead of inserting.
+    // Keep the id until an authoritative read confirms the write (or its
+    // absence, e.g. after Undo). If the read throws, the next preset click
+    // retries the read instead of inserting again.
     await refresh();
+    presetPendingId.current = undefined;
   };
 
   const remove = async (fact: FactRecord) => {

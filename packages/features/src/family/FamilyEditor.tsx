@@ -138,7 +138,9 @@ export function FamilyEditor({
   }, [draft.id, api, persons]);
 
   const refreshFacts = async () => {
-    setFacts(await api.getFacts(undefined, draft.id));
+    const loaded = await api.getFacts(undefined, draft.id);
+    setFacts(loaded);
+    return loaded;
   };
 
   const patchPartner = (index: number, values: Partial<PartnerLinkDraft>) =>

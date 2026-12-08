@@ -109,7 +109,9 @@ export function PersonEditor({
   };
 
   const refreshFacts = async () => {
-    setFacts(await api.getFacts(draft.id));
+    const loaded = await api.getFacts(draft.id);
+    setFacts(loaded);
+    return loaded;
   };
 
   const refreshMedia = async () => {
