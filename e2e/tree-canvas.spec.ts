@@ -33,16 +33,20 @@ test('canvas editing cycle: add a child and undo', async () => {
   const draftCard = page.getByRole('form', { name: 'Add child', exact: true });
   await expect(draftCard).toBeVisible();
   await draftCard.getByRole('textbox', { name: 'Given name' }).fill('TestKid');
+  await draftCard.getByRole('button', { name: 'Female', exact: true }).click();
+  await expect(draftCard.getByRole('button', { name: 'Female', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await draftCard.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('group', { name: 'TestKid', exact: true })).toBeVisible();
 
-  const kidId = await page.evaluate(async (p) => {
+  const kid = await page.evaluate(async (p) => {
     const persons = await window.doru.listPersons(p);
     return persons.find((person) =>
       person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'TestKid')),
-    )?.id;
+    );
   }, project);
-  expect(kidId).toBeDefined();
+  expect(kid).toBeDefined();
+  expect(kid?.sex).toBe('F');
+  const kidId = kid?.id;
   const afterAdd = await page.evaluate((p) => window.doru.getFamilies(p), project);
   expect(afterAdd.find((family) => family.id === 'F1')?.children).toContain(kidId);
 

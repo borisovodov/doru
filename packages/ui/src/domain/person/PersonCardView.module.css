@@ -20,6 +20,7 @@
 }
 
 .editing {
+  height: 100%;
   padding: var(--doru-space-3) var(--doru-space-4);
   gap: var(--doru-space-3);
 }

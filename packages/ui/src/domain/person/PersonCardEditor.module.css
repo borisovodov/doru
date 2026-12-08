@@ -1,8 +1,9 @@
 .form {
   flex: 1;
   min-width: 0;
+  height: 100%;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--doru-space-3);
 }
 
@@ -11,12 +12,73 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--doru-space-2);
+  gap: var(--doru-space-1);
+}
+
+.sex {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  height: var(--doru-control-height-sm);
+  margin-top: var(--doru-space-1);
+  overflow: hidden;
+  border: 1px solid var(--doru-border);
+  border-radius: var(--doru-radius-sm);
+  background: var(--doru-bg-input);
+}
+
+.sexOption {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--doru-space-1);
+  border: none;
+  background: transparent;
+  color: var(--doru-fg-muted);
+  font: inherit;
+  font-size: var(--doru-font-size-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.sexOption + .sexOption {
+  border-left: 1px solid var(--doru-border);
+}
+
+.sexFemale {
+  --sex-tone: var(--doru-line-maternal);
+}
+
+.sexMale {
+  --sex-tone: var(--doru-info);
+}
+
+.sexOption:hover {
+  background: var(--doru-overlay-hover);
+  color: var(--doru-fg);
+}
+
+.sexOption:focus-visible {
+  outline: 2px solid var(--doru-focus);
+  outline-offset: -2px;
+}
+
+.sexOption[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--sex-tone) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sex-tone) 34%, transparent);
+  color: var(--sex-tone);
+}
+
+.sexOption[aria-pressed='true']:hover {
+  background: color-mix(in srgb, var(--sex-tone) 22%, transparent);
+  color: var(--sex-tone);
 }
 
 .actions {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: var(--doru-space-2);
+  gap: var(--doru-space-1);
 }
