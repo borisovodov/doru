@@ -1143,9 +1143,11 @@ function namePieces(
 }
 
 /**
- * Appends the vendor second-given values whose tokens are not already in the
- * reconstructed given-name list. The list may carry multi-word payload
- * groups, so matching is token-wise rather than string-wise.
+ * Appends a vendor second-given value when it adds at least one token to the
+ * reconstructed given-name list. A value that only repeats existing tokens is
+ * the same vendor duplicate and is skipped; a value with a new token is kept
+ * whole, so a distinct middle name such as `Mary Anne` does not lose `Mary`
+ * just because `Anne` is already the first given name.
  */
 function appendMissingGiven(given: string[], values: readonly string[]): void {
   const seen = new Set<string>();
@@ -1155,12 +1157,12 @@ function appendMissingGiven(given: string[], values: readonly string[]): void {
     }
   }
   for (const value of values) {
-    const missing = value.split(/\s+/).filter((token) => token !== '' && !seen.has(token));
-    if (missing.length === 0) {
+    const tokens = value.split(/\s+/).filter((token) => token !== '');
+    if (tokens.length === 0 || tokens.every((token) => seen.has(token))) {
       continue;
     }
-    given.push(missing.join(' '));
-    for (const token of missing) {
+    given.push(tokens.join(' '));
+    for (const token of tokens) {
       seen.add(token);
     }
   }
@@ -1197,7 +1199,13 @@ function mergePayloadGroup(
     return targetEntries.map((entry) => entry.value);
   }
 
-  const payloadTokens = text.split(/\s+/).filter((token) => token !== '');
+  // Export replaces slashes inside pieces with the delimiter-safe division
+  // slash in the payload; match against that spelling but keep the original
+  // piece values for storage and output.
+  const matchText = (value: string): string => value.replaceAll('/', '\u2215');
+  const payloadTokens = matchText(text)
+    .split(/\s+/)
+    .filter((token) => token !== '');
   const covered = new Array<boolean>(payloadTokens.length).fill(false);
   const targetRanges: Array<{ start: number; end: number; value: string }> = [];
   // Match the related prefix before its target (NPFX then GIVN, SPFX then
@@ -1205,7 +1213,9 @@ function mergePayloadGroup(
   // leave the prefix's own tokens uncovered.
   let searchFrom = 0;
   for (const entry of entries) {
-    const tokens = entry.value.split(/\s+/).filter((token) => token !== '');
+    const tokens = matchText(entry.value)
+      .split(/\s+/)
+      .filter((token) => token !== '');
     const start = findTokenRange(tokens, payloadTokens, searchFrom, covered);
     if (start === -1) {
       if (entry.kind === target) {

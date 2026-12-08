@@ -312,12 +312,7 @@ function MiddleNameField({
         value={raw ?? value}
         disabled={disabled}
         onFocus={() => setRaw(value)}
-        onBlur={() => {
-          if (raw !== null) {
-            setRaw(null);
-            onChange(raw);
-          }
-        }}
+        onBlur={() => setRaw(null)}
         onChange={(event) => {
           setRaw(event.target.value);
           onChange(event.target.value);

@@ -345,12 +345,18 @@ export class TreeService {
           if (index === 0 || nextPieceIds.has(piece.id) || survivor === undefined) {
             continue;
           }
+          const attachments = this.repo.listAttachmentsFor('name_piece', piece.id);
+          const destinationTaskIds = new Set(
+            this.repo.listTaskLinksFor('name_piece', survivor.id).map((link) => link.taskId),
+          );
+          const skippedTaskLinks = attachments.taskLinks.filter((link) => destinationTaskIds.has(link.taskId));
           transfers.push({
             fromType: 'name_piece',
             fromId: piece.id,
             toType: 'name_piece',
             toId: survivor.id,
-            attachments: this.repo.listAttachmentsFor('name_piece', piece.id),
+            attachments,
+            ...(skippedTaskLinks.length > 0 ? { skippedTaskLinks } : {}),
           });
         }
       }

@@ -39,6 +39,14 @@ export function updatePersonOp(
         );
       }
       ctx.repo.updatePerson(before);
+      for (const transfer of transfers) {
+        if (transfer.skippedTaskLinks !== undefined && transfer.skippedTaskLinks.length > 0) {
+          ctx.repo.restoreAttachments({
+            ...emptyAttachments(),
+            taskLinks: transfer.skippedTaskLinks,
+          });
+        }
+      }
       for (const nested of removedAttachments) {
         ctx.repo.restoreAttachments(nested.attachments);
       }
@@ -49,12 +57,22 @@ export function updatePersonOp(
       if (!sameRecord(ctx.repo.getPerson(before.id), before)) {
         return false;
       }
+      // The edit moves these attachments back out of the source rows; new
+      // evidence on a source that undo brought back would be moved or deleted.
+      const transfersSafe = transfers.every(
+        (transfer) =>
+          !attachmentTargetExists(ctx, transfer.fromType, transfer.fromId) ||
+          attachmentsMatch(ctx, transfer.fromType, transfer.fromId, transfer.attachments),
+      );
       // The edit removes these rows; new evidence on a row that undo brought
       // back would be deleted by the replay.
-      return removedAttachments.every(
-        (nested) =>
-          !attachmentTargetExists(ctx, nested.targetType, nested.targetId) ||
-          attachmentsMatch(ctx, nested.targetType, nested.targetId, nested.attachments),
+      return (
+        transfersSafe &&
+        removedAttachments.every(
+          (nested) =>
+            !attachmentTargetExists(ctx, nested.targetType, nested.targetId) ||
+            attachmentsMatch(ctx, nested.targetType, nested.targetId, nested.attachments),
+        )
       );
     },
   };

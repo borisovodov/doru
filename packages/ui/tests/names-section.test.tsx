@@ -106,6 +106,22 @@ describe('NamesSection name pieces', () => {
     expect(screen.getByRole('status')).toHaveTextContent('GIVN:Anna|GIVN:Maria Elisabeth|SURN:Petrova');
   });
 
+  it('does not collapse extra GIVN pieces on an unedited blur', () => {
+    const initial = emptyNameDraft();
+    initial.pieces = [
+      { id: 'G1', kind: 'GIVN', value: 'Anna', position: 0 },
+      { id: 'G2', kind: 'GIVN', value: 'Maria', position: 1 },
+      { id: 'G3', kind: 'GIVN', value: 'Elisabeth', position: 2 },
+    ];
+    renderUi(<StatefulNamesWithSummary initial={[initial]} />);
+
+    const middle = screen.getByLabelText(nls.t('features.tree.names.middleName'));
+    fireEvent.focus(middle);
+    fireEvent.blur(middle);
+
+    expect(screen.getByRole('status')).toHaveTextContent('GIVN:Anna|GIVN:Maria|GIVN:Elisabeth');
+  });
+
   it('disables Middle Name until a first given name exists', () => {
     const initial = emptyNameDraft();
     initial.pieces = [{ id: 'S1', kind: 'SURN', value: 'Petrova', position: 0 }];

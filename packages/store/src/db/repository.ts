@@ -848,6 +848,10 @@ export class SqliteTreeRepository implements TreeRepository {
     if (fromType === toType && fromId === toId) {
       return;
     }
+    const destinationHasPrimary =
+      this.db
+        .prepare('SELECT 1 FROM media_link WHERE target_type = ? AND target_id = ? AND primary_flag = 1 LIMIT 1')
+        .get(toType, toId) !== undefined;
     const move = (table: string, ids: readonly string[], orIgnore = false): void => {
       if (ids.length === 0) {
         return;
@@ -873,6 +877,28 @@ export class SqliteTreeRepository implements TreeRepository {
       'media_link',
       snapshot.mediaLinks.map((entry) => entry.link.id),
     );
+    if (snapshot.mediaLinks.length > 0) {
+      const ids = snapshot.mediaLinks.map((entry) => entry.link.id);
+      if (destinationHasPrimary) {
+        // Keep the destination's existing primary; the snapshot retains the
+        // moved link's original flag for the reverse move.
+        const placeholders = ids.map(() => '?').join(', ');
+        this.db
+          .prepare(
+            `UPDATE media_link SET primary_flag = 0
+             WHERE target_type = ? AND target_id = ? AND id IN (${placeholders})`,
+          )
+          .run(toType, toId, ...ids);
+      } else {
+        const setPrimary = this.db.prepare(
+          'UPDATE media_link SET primary_flag = ? WHERE id = ? AND target_type = ? AND target_id = ?',
+        );
+        for (const entry of snapshot.mediaLinks) {
+          setPrimary.run(entry.link.primary === true ? 1 : 0, entry.link.id, toType, toId);
+        }
+      }
+      this.normalizePrimaryLink(toType, toId);
+    }
     move(
       'task_link',
       snapshot.taskLinks.map((link) => link.id),

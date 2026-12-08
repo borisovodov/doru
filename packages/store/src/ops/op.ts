@@ -15,6 +15,8 @@ export interface AttachmentTransfer {
   toType: string;
   toId: string;
   attachments: AttachmentsSnapshot;
+  /** Task links left on the source because the destination already links the same task. */
+  skippedTaskLinks?: AttachmentsSnapshot['taskLinks'] | undefined;
 }
 
 export interface MutationContext {

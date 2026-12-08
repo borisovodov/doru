@@ -182,6 +182,9 @@ describe('GEDCOM name pieces import', () => {
         '2 _MIDN Newton',
         '1 NAME Henry /Gresham/',
         '2 _MIDN Newton',
+        '1 NAME Anne /Doe/',
+        '2 GIVN Anne',
+        '2 _MIDN Mary Anne',
         '0 TRLR',
         '',
       ].join('\n');
@@ -190,6 +193,9 @@ describe('GEDCOM name pieces import', () => {
       expect(namePieceValues(names[0]!, 'GIVN')).toEqual(['Henry Newton']);
       expect(namePayload(names[0]!)).toBe('Henry Newton Gresham');
       expect(namePieceValues(names[1]!, 'GIVN')).toEqual(['Henry', 'Newton']);
+      // A partially repeated vendor value is a distinct middle name: keep it
+      // whole instead of deleting the repeated word.
+      expect(namePieceValues(names[2]!, 'GIVN')).toEqual(['Anne', 'Mary Anne']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -508,6 +514,46 @@ describe('GEDCOM name pieces export', () => {
         expect(namePieceValues(name, 'GIVN')).toEqual(['John']);
         expect(namePieceValues(name, 'SURN')).toEqual(['A/B']);
         expect(namePayload(name)).toBe('John A/B');
+      } finally {
+        cleanupRepo(target);
+      }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('matches a slash-containing prefix in the sanitized payload on re-import', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [
+          {
+            id: 'N1',
+            pieces: [
+              { id: 'P1', kind: 'NPFX', value: 'A/B', position: 0 },
+              { id: 'P2', kind: 'GIVN', value: 'John', position: 1 },
+            ],
+          },
+        ],
+        facts: [],
+      });
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      const text = serialized.value.replaceAll('\r\n', '\n');
+      expect(text).toContain('2 NPFX A/B');
+      expect(text).toContain('1 NAME A\u2215B John//');
+
+      const target = makeRepo();
+      try {
+        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        const name = target.repo.listAllPersons()[0]!.names[0]!;
+        expect(namePieceValues(name, 'NPFX')).toEqual(['A/B']);
+        expect(namePieceValues(name, 'GIVN')).toEqual(['John']);
       } finally {
         cleanupRepo(target);
       }

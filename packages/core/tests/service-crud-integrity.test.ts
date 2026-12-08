@@ -470,6 +470,57 @@ describe('TreeService CRUD integrity', () => {
       expect(repo.getPerson('P1')?.names[0]?.pieces.map((piece) => piece.id)).toEqual(['NP1', 'NP2', 'NP3']);
       expect(repo.listNotesFor('name_piece', 'NP2').map((entry) => entry.id)).toEqual(['NT2']);
       expect(repo.listNotesFor('name_piece', 'NP3').map((entry) => entry.id)).toEqual(['NT3']);
+
+      // New evidence on a transfer source blocks redo instead of being moved
+      // with the captured rows and lost.
+      repo.insertNote(note('NT4', 'name_piece', 'NP3'));
+      expect(service.redo().redoBlocked).toBe(true);
+      expect(repo.listNotesFor('name_piece', 'NP3').map((entry) => entry.id)).toEqual(['NT3', 'NT4']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('restores a task link skipped by middle-name consolidation on undo', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(
+        person('P1', {
+          names: [
+            {
+              id: 'N1',
+              pieces: [
+                { id: 'NP1', kind: 'GIVN' as const, value: 'Ada', position: 0 },
+                { id: 'NP2', kind: 'GIVN' as const, value: 'Maria', position: 1 },
+                { id: 'NP3', kind: 'GIVN' as const, value: 'Elisabeth', position: 2 },
+              ],
+            },
+          ],
+        }),
+      );
+      service.addTask({ id: 'T1', text: 'Check names', targets: [] });
+      service.addTaskLink({ id: 'TL2', taskId: 'T1', targetType: 'name_piece', targetId: 'NP2' });
+      service.addTaskLink({ id: 'TL3', taskId: 'T1', targetType: 'name_piece', targetId: 'NP3' });
+
+      const before = repo.getPerson('P1')!;
+      service.updatePerson(before, {
+        ...before,
+        names: [
+          {
+            ...before.names[0]!,
+            pieces: [before.names[0]!.pieces[0]!, { ...before.names[0]!.pieces[1]!, value: 'Maria Anna' }],
+          },
+        ],
+      });
+
+      expect(repo.listTaskLinksFor('name_piece', 'NP2').map((link) => link.id)).toEqual(['TL2']);
+      expect(repo.listTaskLinksFor('name_piece', 'NP3')).toEqual([]);
+
+      service.undo();
+
+      expect(repo.listTaskLinksFor('name_piece', 'NP2').map((link) => link.id)).toEqual(['TL2']);
+      expect(repo.listTaskLinksFor('name_piece', 'NP3').map((link) => link.id)).toEqual(['TL3']);
     } finally {
       cleanupRepo(fixture);
     }
