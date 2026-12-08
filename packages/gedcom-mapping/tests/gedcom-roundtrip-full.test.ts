@@ -63,7 +63,6 @@ describe('buildGedcomDataset kitchen sink', () => {
         expect(birth?.primary).toBe(true);
         expect(ivan?.names[0]?.date?.component).toEqual(expect.objectContaining({ year: 1923 }));
         expect(ivan?.names[0]?.full).toBe('Dr. Ivan von Petrov Jr.');
-        expect(ivan?.names[0]?.language).toBe('ru');
 
         const families = target.repo.listFamilies();
         expect(families).toHaveLength(1);

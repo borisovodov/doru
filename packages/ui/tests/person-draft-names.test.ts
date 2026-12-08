@@ -4,7 +4,6 @@ import {
   draftToRecord,
   emptyDate,
   emptyNameDraft,
-  emptyVariantDraft,
   nameDraftEmpty,
   nameDraftToName,
   nameToDraft,
@@ -12,7 +11,6 @@ import {
   personDraftMatches,
   personToDraft,
   setPartValue,
-  variantDraftEmpty,
 } from '../src/domain/person/draft';
 import type { FactRecord, NamePart, PersonName, PersonRecord } from '@doru/domain';
 
@@ -56,19 +54,9 @@ describe('nameToDraft / nameDraftToName', () => {
   const sourceName: PersonName = {
     id: 'N1',
     type: 'maiden',
-    language: 'ru',
     primary: true,
     given: 'Ivan',
     surname: 'Petrov',
-    variants: [
-      {
-        id: 'V1',
-        kind: 'translation',
-        language: 'en',
-        given: 'John',
-        surname: 'Petrov',
-      },
-    ],
   };
 
   it('synthesizes parts from the flat pieces and round-trips them', () => {
@@ -76,35 +64,16 @@ describe('nameToDraft / nameDraftToName', () => {
     expect(draftName).toMatchObject({
       id: 'N1',
       type: 'maiden',
-      language: 'ru',
       primary: true,
-      variants: [
-        {
-          id: 'V1',
-          kind: 'translation',
-          language: 'en',
-          variants: [],
-        },
-      ],
     });
     expect(draftName.parts.map((entry) => entry.kind)).toEqual(['given', 'surname']);
     const written = nameDraftToName(draftName);
     expect(written).toMatchObject({
       id: 'N1',
       type: 'maiden',
-      language: 'ru',
       primary: true,
       given: 'Ivan',
       surname: 'Petrov',
-      variants: [
-        {
-          id: 'V1',
-          kind: 'translation',
-          language: 'en',
-          given: 'John',
-          surname: 'Petrov',
-        },
-      ],
     });
     expect(written?.parts?.map((entry) => entry.kind)).toEqual(['given', 'surname']);
   });
@@ -127,20 +96,6 @@ describe('nameToDraft / nameDraftToName', () => {
     expect(written?.given).toBe('Anna');
   });
 
-  it('defaults the variant kind to translation', () => {
-    const draftName = nameToDraft({ id: 'N1', variants: [{ id: 'V1', given: 'John' }] });
-    expect(draftName.variants[0]?.kind).toBe('translation');
-  });
-
-  it('preserves the type and primary marker of imported variants', () => {
-    const draftName = nameToDraft({
-      id: 'N1',
-      variants: [{ id: 'V1', kind: 'translation', type: 'aka', primary: true, given: 'John' }],
-    });
-    expect(draftName.variants[0]).toMatchObject({ type: 'aka', primary: true });
-    expect(nameDraftToName(draftName)?.variants?.[0]).toMatchObject({ type: 'aka', primary: true });
-  });
-
   it('preserves the verbatim display form of imported names', () => {
     const draftName = nameToDraft({ id: 'N1', full: '/Иван Петров/' });
     expect(partOf(draftName, 'full')).toBe('/Иван Петров/');
@@ -157,21 +112,11 @@ describe('nameToDraft / nameDraftToName', () => {
 });
 
 describe('empty name detection', () => {
-  it('drops names and variants without text', () => {
+  it('drops names without text', () => {
     expect(nameDraftEmpty(nameDraft({ parts: [] }))).toBe(true);
     expect(nameDraftEmpty(nameDraft({ parts: [], type: 'maiden' }))).toBe(true);
     expect(nameDraftEmpty(nameDraft())).toBe(false);
-    expect(nameDraftEmpty(nameDraft({ parts: [], variants: [emptyVariantDraft()] }))).toBe(true);
-    expect(
-      nameDraftEmpty(
-        nameDraft({
-          parts: [],
-          variants: [emptyVariantDraft(), { ...emptyVariantDraft(), parts: [part('given', 'John')] }],
-        }),
-      ),
-    ).toBe(false);
-    expect(variantDraftEmpty(emptyVariantDraft())).toBe(true);
-    expect(variantDraftEmpty({ ...emptyVariantDraft(), parts: [part('surname', 'Petrov')] })).toBe(false);
+    expect(nameDraftEmpty(nameDraft({ parts: [], callName: 'Anya' }))).toBe(false);
   });
 });
 
@@ -305,7 +250,6 @@ describe('draftToRecord', () => {
           patronymic: 'Ivanovna',
           marriedName: 'Sidorova',
           aka: 'Annette',
-          hebrewName: 'Chana',
           title: 'Dr',
           shortName: 'A. Petrova',
           nameAsRecorded: 'Anna Petrova',
@@ -319,7 +263,6 @@ describe('draftToRecord', () => {
       patronymic: 'Ivanovna',
       marriedName: 'Sidorova',
       aka: 'Annette',
-      hebrewName: 'Chana',
       title: 'Dr',
       shortName: 'A. Petrova',
       nameAsRecorded: 'Anna Petrova',
@@ -327,23 +270,11 @@ describe('draftToRecord', () => {
     });
   });
 
-  it('writes every name of the draft, preserving ids and variants', () => {
+  it('writes every name of the draft, preserving ids', () => {
     const record = draftToRecord(
       draft({
         names: [
-          nameDraft({
-            id: 'N1',
-            primary: true,
-            variants: [
-              {
-                ...emptyVariantDraft(),
-                id: 'V1',
-                kind: 'romanized',
-                language: 'en',
-                parts: [part('given', 'Ivan'), part('surname', 'Petrov')],
-              },
-            ],
-          }),
+          nameDraft({ id: 'N1', primary: true }),
           nameDraft({ id: 'N2', parts: [part('given', 'Vanya')], type: 'aka' }),
         ],
       }),
@@ -354,7 +285,6 @@ describe('draftToRecord', () => {
       primary: true,
       given: 'Ivan',
       surname: 'Petrov',
-      variants: [{ id: 'V1', kind: 'romanized', language: 'en', given: 'Ivan', surname: 'Petrov' }],
     });
     expect(record.names[0]?.parts?.map((entry) => entry.kind)).toEqual(['given', 'surname']);
     expect(record.names[1]).toMatchObject({ id: 'N2', type: 'aka', given: 'Vanya' });

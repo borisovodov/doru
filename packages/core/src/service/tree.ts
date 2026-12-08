@@ -341,12 +341,6 @@ export class TreeService {
             nextParts.add(part.id);
           }
         }
-        for (const variant of name.variants ?? []) {
-          addResolvedParts(
-            variant,
-            existing?.variants?.find((entry) => entry.id === variant.id),
-          );
-        }
       };
       for (const name of merged.names) {
         addResolvedParts(name, currentNameById.get(name.id));

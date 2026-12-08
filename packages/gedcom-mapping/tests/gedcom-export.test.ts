@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom551, serializeGedcom70 } from '@doru/gedcom';
+import type { IndividualRecord } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
 import { placeName, type DateValue, type FactRecord, type PersonRecord, type SourceRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
@@ -155,14 +156,6 @@ describe('buildGedcomDataset', () => {
             id: 'N1',
             given: 'Ivan',
             parts: [{ id: 'NP1', kind: 'given', value: 'Ivan', position: 0 }],
-            variants: [
-              {
-                id: 'NV1',
-                kind: 'translation',
-                language: 'ru',
-                parts: [{ id: 'NVP1', kind: 'given', value: 'Иван', position: 0 }],
-              },
-            ],
           },
         ],
       });
@@ -171,7 +164,6 @@ describe('buildGedcomDataset', () => {
 
       const notes = [
         { targetType: 'name_part', targetId: 'NP1', text: 'name part note' },
-        { targetType: 'name', targetId: 'NV1', text: 'name variant note' },
         { targetType: 'address', targetId: 'AD1', text: 'address note' },
         { targetType: 'media', targetId: 'M1', text: 'media note' },
       ];
@@ -184,7 +176,17 @@ describe('buildGedcomDataset', () => {
         });
       }
 
-      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      const dataset = buildGedcomDataset(repo);
+      const person = dataset.records.find((record): record is IndividualRecord => record.tag === 'INDI');
+      const name = person?.names?.[0];
+      expect(name).not.toHaveProperty('translations');
+      expect(name).not.toHaveProperty('phonetic');
+      expect(name).not.toHaveProperty('romanized');
+      expect(name).not.toHaveProperty('language');
+      expect(name).not.toHaveProperty('hebrewName');
+      expect((name?.extensions ?? []).some((extension) => extension.tag === '_LANG')).toBe(false);
+
+      const serialized = serializeGedcom70(dataset);
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;

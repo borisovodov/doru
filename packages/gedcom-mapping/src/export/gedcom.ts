@@ -19,13 +19,11 @@ import type {
   IndividualRecord,
   MultimediaLink,
   MultimediaRecord,
-  NameTranslation,
   NameTypeStructure,
   NonEventStructure,
   NoteStructure,
   PersonalNamePieces,
   PersonalNameStructure,
-  PhoneticNameVariation,
   PlaceRecord as GedcomPlaceRecord,
   PlaceStructure,
   QualityEnum,
@@ -56,8 +54,10 @@ import type {
  * Tree → GEDCOM dataset mapping, the mirror of `import/gedcom.ts`. The
  * exporter is a projection like the serializers it feeds: what the GEDCOM
  * model cannot express is dropped or mapped to the closest equivalent,
- * documented inline. The exported header always declares GEDCOM 7.0; the
- * serializers decide the wire form from there.
+ * documented inline. Every tree name is a top-level `NAME`; GEDCOM name
+ * translations (`TRAN`), phonetic/romanized variants (`FONE`/`ROMN`), name
+ * languages and `_HEB` are not written. The exported header always declares
+ * GEDCOM 7.0; the serializers decide the wire form from there.
  */
 
 /** The lowercase core fact flags mapped to the GEDCOM `_FLGS` vocabulary. */
@@ -348,11 +348,7 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
 
 function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): PersonalNameStructure {
   const pieces = piecesFromName(name);
-  const variantStructures = name.variants ?? [];
-  const extensions = [
-    ...(name.full !== undefined ? [{ tag: '_FULL', payload: name.full, children: [] }] : []),
-    ...(name.language !== undefined ? [{ tag: '_LANG', payload: name.language, children: [] }] : []),
-  ];
+  const extensions = name.full !== undefined ? [{ tag: '_FULL', payload: name.full, children: [] }] : [];
   const nameDate = name.date !== undefined ? buildDate(name.date) : undefined;
   return {
     tag: 'NAME',
@@ -367,7 +363,6 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
     ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
     ...(name.marriedName !== undefined ? { marriedName: name.marriedName } : {}),
     ...(name.aka !== undefined ? { alsoKnownAs: name.aka.split(',').map((value) => value.trim()) } : {}),
-    ...(name.hebrewName !== undefined ? { hebrewName: name.hebrewName } : {}),
     ...(name.title !== undefined ? { title: name.title } : {}),
     ...(name.shortName !== undefined ? { shortName: name.shortName } : {}),
     ...(name.nameAsRecorded !== undefined ? { nameAsRecorded: name.nameAsRecorded } : {}),
@@ -376,17 +371,6 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
     ...(nameDate !== undefined ? { date: nameDate } : {}),
     ...(name.primary === true ? { primary: true } : {}),
     ...(extensions.length > 0 ? { extensions } : {}),
-    ...(variantStructures.filter((variant) => variant.kind === 'translation').length > 0
-      ? {
-          translations: variantStructures.filter((variant) => variant.kind === 'translation').map(buildNameTranslation),
-        }
-      : {}),
-    ...(variantStructures.filter((variant) => variant.kind === 'phonetic').length > 0
-      ? { phonetic: variantStructures.filter((variant) => variant.kind === 'phonetic').map(buildNameVariation) }
-      : {}),
-    ...(variantStructures.filter((variant) => variant.kind === 'romanized').length > 0
-      ? { romanized: variantStructures.filter((variant) => variant.kind === 'romanized').map(buildNameVariation) }
-      : {}),
     ...withCitationList(repo, 'name', name.id, xrefs),
     ...withNoteTargets(repo, nameNoteTargets(name)),
     ...withMediaLinks(repo, 'name', name.id, xrefs),
@@ -405,30 +389,6 @@ function piecesFromName(name: PersonName): PersonalNamePieces {
     ...(values('suffix').length > 0 ? { nameSuffixes: values('suffix') } : {}),
   };
   return pieces;
-}
-
-function buildNameTranslation(variant: PersonName): NameTranslation {
-  const pieces = piecesFromName(variant);
-  return {
-    payload: {
-      ...(variant.given !== undefined ? { given: variant.given } : {}),
-      ...(variant.surname !== undefined ? { surname: variant.surname } : {}),
-    },
-    ...(variant.language !== undefined ? { language: variant.language } : {}),
-    ...(Object.keys(pieces).length > 0 ? { pieces } : {}),
-  };
-}
-
-function buildNameVariation(variant: PersonName): PhoneticNameVariation {
-  const pieces = piecesFromName(variant);
-  return {
-    payload: {
-      ...(variant.given !== undefined ? { given: variant.given } : {}),
-      ...(variant.surname !== undefined ? { surname: variant.surname } : {}),
-    },
-    ...(variant.variantType !== undefined ? { type: variant.variantType } : {}),
-    ...(Object.keys(pieces).length > 0 ? { pieces } : {}),
-  };
 }
 
 function mapNameType(type: string): NameTypeStructure {
@@ -913,10 +873,10 @@ interface NoteTarget {
 }
 
 /**
- * Notes on targets that have no GEDCOM note slot of their own (name parts and
- * variants) are emitted on the nearest enclosing standard NOTE slot. Import
- * attaches them back to that parent, so the note text round-trips but the
- * fine-grained target does not.
+ * Notes on targets that have no GEDCOM note slot of their own (name parts)
+ * are emitted on the nearest enclosing standard NOTE slot. Import attaches
+ * them back to that parent, so the note text round-trips but the fine-grained
+ * target does not.
  */
 function withNoteTargets(repo: TreeRepository, targets: readonly NoteTarget[]): { notes: NoteStructure[] } {
   return { notes: targets.flatMap((target) => withNoteList(repo, target.targetType, target.targetId).notes) };
@@ -926,7 +886,6 @@ function nameNoteTargets(name: PersonName): NoteTarget[] {
   return [
     { targetType: 'name', targetId: name.id },
     ...(name.parts ?? []).map((part) => ({ targetType: 'name_part', targetId: part.id })),
-    ...(name.variants ?? []).flatMap((variant) => nameNoteTargets(variant)),
   ];
 }
 

@@ -31,12 +31,8 @@ export interface DateDraft {
 // Names
 // ---------------------------------------------------------------------------
 
-/** How a name variant relates to its base name (GEDCOM TRAN/PHON/ROMN). */
-export type NameVariantKind = 'translation' | 'phonetic' | 'romanized';
-
+/** The GEDCOM `NAME.TYPE` values the form offers; any other imported value stays selectable. */
 export const NAME_TYPES = ['birth', 'maiden', 'married', 'aka', 'immigrant', 'professional', 'other'] as const;
-
-export const NAME_VARIANT_KINDS = ['translation', 'phonetic', 'romanized'] as const;
 
 /**
  * The part kinds the name form edits as labeled fields. 'full' — the
@@ -44,26 +40,6 @@ export const NAME_VARIANT_KINDS = ['translation', 'phonetic', 'romanized'] as co
  * separate input, shown only while a 'full' part exists.
  */
 export const NAME_PART_FIELDS = ['prefix', 'given', 'nickname', 'surnamePrefix', 'surname', 'suffix'] as const;
-
-/**
- * An editable variant of a name: the part list plus the variant kind and
- * language. Variants of variants are carried through unedited — the UI
- * edits one level, deeper levels survive saves verbatim.
- */
-export interface NameVariantDraft {
-  id: string;
-  kind: NameVariantKind;
-  /** Name type preserved from imported variants; not edited by the form. */
-  type: string;
-  /** The transliteration method (FONE/ROMN TYPE). */
-  variantType: string;
-  language: string;
-  /** Primary marker preserved from imported variants; not edited by the form. */
-  primary: boolean;
-  parts: NamePart[];
-  date?: DateDraft | undefined;
-  variants: NameVariantDraft[];
-}
 
 /**
  * An editable name of a person. The parts mirror the `name_part` rows
@@ -76,18 +52,15 @@ export interface NameVariantDraft {
 export interface NameDraft {
   id: string;
   type: string; // '' = ordinary; one of NAME_TYPES otherwise
-  language: string; // BCP 47
   primary: boolean;
   parts: NamePart[];
   date?: DateDraft | undefined;
-  variants: NameVariantDraft[];
   /** Vendor name fields kept verbatim on the name row. */
   callName: string;
   middleName: string;
   patronymic: string;
   marriedName: string;
   aka: string;
-  hebrewName: string;
   title: string;
   shortName: string;
   nameAsRecorded: string;
@@ -137,33 +110,17 @@ export function dateDraftBlank(date: DateDraft): boolean {
   );
 }
 
-export function emptyVariantDraft(): NameVariantDraft {
-  return {
-    id: crypto.randomUUID(),
-    kind: 'translation',
-    type: '',
-    variantType: '',
-    language: '',
-    primary: false,
-    parts: [],
-    variants: [],
-  };
-}
-
 export function emptyNameDraft(): NameDraft {
   return {
     id: crypto.randomUUID(),
     type: '',
-    language: '',
     primary: false,
     parts: [],
-    variants: [],
     callName: '',
     middleName: '',
     patronymic: '',
     marriedName: '',
     aka: '',
-    hebrewName: '',
     title: '',
     shortName: '',
     nameAsRecorded: '',
@@ -247,7 +204,7 @@ export function removeNamePart<T extends { parts: NamePart[] }>(name: T, partId:
 }
 
 /** The display form of a name draft: the verbatim form, else given + surname. */
-export function nameDraftDisplay(name: NameDraft | NameVariantDraft | undefined): string {
+export function nameDraftDisplay(name: NameDraft | undefined): string {
   if (!name) {
     return '';
   }
@@ -359,35 +316,18 @@ function dateValueFromDraft(draft: DateDraft): DateValue | undefined {
   };
 }
 
-export function variantToDraft(variant: PersonName): NameVariantDraft {
-  return {
-    id: variant.id,
-    kind: variant.kind ?? 'translation',
-    type: variant.type ?? '',
-    variantType: variant.variantType ?? '',
-    language: variant.language ?? '',
-    primary: variant.primary === true,
-    parts: [...partsOfName(variant)],
-    date: variant.date !== undefined ? toDateDraft(variant.date) : undefined,
-    variants: (variant.variants ?? []).map(variantToDraft),
-  };
-}
-
 export function nameToDraft(name: PersonName): NameDraft {
   return {
     id: name.id,
     type: name.type ?? '',
-    language: name.language ?? '',
     primary: name.primary === true,
     parts: [...partsOfName(name)],
     date: name.date !== undefined ? toDateDraft(name.date) : undefined,
-    variants: (name.variants ?? []).map(variantToDraft),
     callName: name.callName ?? '',
     middleName: name.middleName ?? '',
     patronymic: name.patronymic ?? '',
     marriedName: name.marriedName ?? '',
     aka: name.aka ?? '',
-    hebrewName: name.hebrewName ?? '',
     title: name.title ?? '',
     shortName: name.shortName ?? '',
     nameAsRecorded: name.nameAsRecorded ?? '',
@@ -431,25 +371,18 @@ function nameDraftMatches(a: NameDraft, b: NameDraft): boolean {
   return (
     a.id === b.id &&
     a.type === b.type &&
-    a.language === b.language &&
     a.primary === b.primary &&
     a.callName === b.callName &&
     a.middleName === b.middleName &&
     a.patronymic === b.patronymic &&
     a.marriedName === b.marriedName &&
     a.aka === b.aka &&
-    a.hebrewName === b.hebrewName &&
     a.title === b.title &&
     a.shortName === b.shortName &&
     a.nameAsRecorded === b.nameAsRecorded &&
     a.givenNameUsed === b.givenNameUsed &&
     partsEqual(a.parts, b.parts) &&
-    nameDateMatches(a.date, b.date) &&
-    a.variants.length === b.variants.length &&
-    a.variants.every((variant, index) => {
-      const otherVariant = b.variants[index];
-      return otherVariant !== undefined && variantDraftMatches(variant, otherVariant);
-    })
+    nameDateMatches(a.date, b.date)
   );
 }
 
@@ -463,24 +396,6 @@ function nameDateMatches(a: DateDraft | undefined, b: DateDraft | undefined): bo
   return dateDraftsEqual(a, b);
 }
 
-function variantDraftMatches(a: NameVariantDraft, b: NameVariantDraft): boolean {
-  return (
-    a.id === b.id &&
-    a.kind === b.kind &&
-    a.type === b.type &&
-    a.variantType === b.variantType &&
-    a.language === b.language &&
-    a.primary === b.primary &&
-    partsEqual(a.parts, b.parts) &&
-    nameDateMatches(a.date, b.date) &&
-    a.variants.length === b.variants.length &&
-    a.variants.every((variant, index) => {
-      const otherVariant = b.variants[index];
-      return otherVariant !== undefined && variantDraftMatches(variant, otherVariant);
-    })
-  );
-}
-
 /** Parts compare by id, kind and value in list order; positions are derived. */
 function partsEqual(a: NamePart[], b: NamePart[]): boolean {
   return (
@@ -492,28 +407,17 @@ function partsEqual(a: NamePart[], b: NamePart[]): boolean {
   );
 }
 
-/** True when the variant carries nothing to store (no text, no dated metadata). */
-export function variantDraftEmpty(variant: NameVariantDraft): boolean {
-  return (
-    (variant.date === undefined || dateDraftBlank(variant.date)) &&
-    variant.parts.every((part) => part.value.trim() === '') &&
-    variant.variants.every(variantDraftEmpty)
-  );
-}
-
 /** True when the name carries nothing to store. */
 export function nameDraftEmpty(name: NameDraft): boolean {
   return (
     (name.date === undefined || dateDraftBlank(name.date)) &&
     name.parts.every((part) => part.value.trim() === '') &&
-    name.variants.every(variantDraftEmpty) &&
     [
       name.callName,
       name.middleName,
       name.patronymic,
       name.marriedName,
       name.aka,
-      name.hebrewName,
       name.title,
       name.shortName,
       name.nameAsRecorded,
@@ -522,43 +426,19 @@ export function nameDraftEmpty(name: NameDraft): boolean {
   );
 }
 
-export function variantDraftToName(variant: NameVariantDraft, existing?: PersonName): PersonName | undefined {
-  if (variantDraftEmpty(variant)) {
-    return undefined;
-  }
-  const existingVariants = new Map((existing?.variants ?? []).map((entry) => [entry.id, entry]));
-  return {
-    id: variant.id,
-    kind: variant.kind,
-    type: variant.type.trim() || undefined,
-    variantType: variant.variantType.trim() || undefined,
-    language: variant.language.trim() || undefined,
-    primary: variant.primary || undefined,
-    parts: normalizedParts(variant.parts),
-    ...flatFromParts(variant.parts),
-    date: variant.date !== undefined ? fromDateDraft(variant.date, existing?.date) : undefined,
-    variants: variant.variants
-      .map((entry) => variantDraftToName(entry, existingVariants.get(entry.id)))
-      .filter((entry): entry is PersonName => entry !== undefined),
-  };
-}
-
 export function nameDraftToName(draft: NameDraft, existing?: PersonName): PersonName | undefined {
   if (nameDraftEmpty(draft)) {
     return undefined;
   }
-  const existingVariants = new Map((existing?.variants ?? []).map((entry) => [entry.id, entry]));
   return {
     id: draft.id,
     type: draft.type.trim() || undefined,
-    language: draft.language.trim() || undefined,
     primary: draft.primary || undefined,
     callName: draft.callName.trim() || undefined,
     middleName: draft.middleName.trim() || undefined,
     patronymic: draft.patronymic.trim() || undefined,
     marriedName: draft.marriedName.trim() || undefined,
     aka: draft.aka.trim() || undefined,
-    hebrewName: draft.hebrewName.trim() || undefined,
     title: draft.title.trim() || undefined,
     shortName: draft.shortName.trim() || undefined,
     nameAsRecorded: draft.nameAsRecorded.trim() || undefined,
@@ -566,9 +446,6 @@ export function nameDraftToName(draft: NameDraft, existing?: PersonName): Person
     parts: normalizedParts(draft.parts),
     ...flatFromParts(draft.parts),
     date: draft.date !== undefined ? fromDateDraft(draft.date, existing?.date) : undefined,
-    variants: draft.variants
-      .map((variant) => variantDraftToName(variant, existingVariants.get(variant.id)))
-      .filter((entry): entry is PersonName => entry !== undefined),
   };
 }
 

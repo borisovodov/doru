@@ -88,6 +88,9 @@ import type {
  *   stores no GEDCOM identifiers at all.
  * - source citations on notes (`NOTE.SOUR`/`SNOTE.SOUR`): a note is not an
  *   attachment target in the tree.
+ * - name translations and phonetic/romanized variants (`TRAN`, `FONE`,
+ *   `ROMN`), the vendor name language (`_LANG`) and the Hebrew-script name
+ *   (`_HEB`): `@doru/gedcom` parses them, the tree stores no name variants.
  *
  * Record timestamps are the exception to the "wire metadata is dropped" rule:
  * structured `CREA`/`CHAN` and the known vendor `_CREAT`/`_CREA`/`_CRE`/`_UPD`
@@ -980,7 +983,6 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
   const pieces = structure.pieces;
   const parts = nameParts(payload, pieces);
   const full = extensionText(structure.extensions, '_FULL') ?? joinName(payload, pieces);
-  const language = extensionText(structure.extensions, '_LANG');
   const type = structure.type
     ? structure.type.payload.toLowerCase() === 'other' && structure.type.phrase !== undefined
       ? structure.type.phrase
@@ -990,7 +992,6 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
     id: crypto.randomUUID(),
     type,
     primary: structure.primary,
-    ...(language !== undefined ? { language } : {}),
     full: full || undefined,
     ...(structure.callName !== undefined ? { callName: structure.callName } : {}),
     ...(structure.middleName !== undefined ? { middleName: structure.middleName } : {}),
@@ -999,7 +1000,6 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
     ...(structure.alsoKnownAs !== undefined && structure.alsoKnownAs.length > 0
       ? { aka: structure.alsoKnownAs.join(', ') }
       : {}),
-    ...(structure.hebrewName !== undefined ? { hebrewName: structure.hebrewName } : {}),
     ...(structure.title !== undefined ? { title: structure.title } : {}),
     ...(structure.shortName !== undefined ? { shortName: structure.shortName } : {}),
     ...(structure.nameAsRecorded !== undefined ? { nameAsRecorded: structure.nameAsRecorded } : {}),
@@ -1007,40 +1007,8 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
     parts: parts.length > 0 ? parts : undefined,
     ...(structure.date !== undefined ? { date: mapDate(structure.date) } : {}),
   };
-  const variants = [
-    ...(structure.translations ?? []).map((translation) =>
-      mapNameVariant(translation.payload, translation.pieces, 'translation', translation.language),
-    ),
-    ...(structure.phonetic ?? []).map((variation) =>
-      mapNameVariant(variation.payload, variation.pieces, 'phonetic', undefined, variation.type),
-    ),
-    ...(structure.romanized ?? []).map((variation) =>
-      mapNameVariant(variation.payload, variation.pieces, 'romanized', undefined, variation.type),
-    ),
-  ];
-  if (variants.length > 0) {
-    name.variants = variants;
-  }
   importMediaLinks(structure.media, 'name', name.id, ctx);
   return name;
-}
-
-function mapNameVariant(
-  payload: PersonalName,
-  pieces: PersonalNamePieces | undefined,
-  kind: 'translation' | 'phonetic' | 'romanized',
-  language: string | undefined,
-  variantType?: string,
-): PersonName {
-  const parts = nameParts(payload, pieces);
-  return {
-    id: crypto.randomUUID(),
-    kind,
-    language,
-    ...(variantType !== undefined ? { variantType } : {}),
-    full: joinName(payload, pieces) || undefined,
-    parts: parts.length > 0 ? parts : undefined,
-  };
 }
 
 function nameParts(payload: PersonalName, pieces: PersonalNamePieces | undefined): NamePart[] {

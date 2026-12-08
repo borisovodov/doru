@@ -9,7 +9,6 @@ import {
   draftSpan,
   emptyDate,
   emptyNameDraft,
-  emptyVariantDraft,
   fromDateDraft,
   nameDraftDisplay,
   nameDraftEmpty,
@@ -18,7 +17,6 @@ import {
   removeNamePart,
   setPartValue,
   toDateDraft,
-  variantDraftEmpty,
 } from '../src/domain/person/draft';
 import type { NamePart } from '@doru/domain';
 
@@ -218,7 +216,6 @@ describe('date refinements', () => {
     expect(dateDraftsEqual(emptyDate(), dateDraft({ kind: 'about' }))).toBe(true);
     expect(dateDraftsEqual(dateDraft({ kind: 'about' }), dateDraft({ kind: 'before' }))).toBe(true);
     expect(nameDraftEmpty({ ...emptyNameDraft(), date: dateDraft({ kind: 'about' }) })).toBe(true);
-    expect(variantDraftEmpty({ ...emptyVariantDraft(), date: dateDraft({ kind: 'about' }) })).toBe(true);
   });
 
   it('round-trips the kind and calendar', () => {

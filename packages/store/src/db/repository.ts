@@ -1006,16 +1006,10 @@ export class SqliteTreeRepository implements TreeRepository {
  */
 function personDateReservations(names: PersonName[], facts: FactRecord[]): DateReservations {
   const reserved = new Map<string, string>();
-  const visit = (name: PersonName): void => {
+  for (const name of names) {
     if (name.date?.id !== undefined) {
       reserved.set(name.date.id, dateOwnerKey('person_name', name.id));
     }
-    for (const variant of name.variants ?? []) {
-      visit(variant);
-    }
-  };
-  for (const name of names) {
-    visit(name);
   }
   for (const fact of facts) {
     if (fact.date?.id !== undefined) {

@@ -75,14 +75,17 @@ describe('undo restore sanitizers', () => {
       restorePerson(ctx, {
         id: 'P1',
         sex: 'U',
-        names: [{ id: 'N1', given: 'Ada', variants: [{ id: 'N2', given: 'Ada', language: 'ru' }] }],
+        names: [
+          { id: 'N1', given: 'Ada' },
+          { id: 'N2', given: 'Augusta', type: 'birth' },
+        ],
         facts: [
           { id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'missing' },
           { id: 'F2', personId: 'missing', tag: 'DEAT' },
         ],
       });
       const stored = repo.getPerson('P1')!;
-      expect(stored.names[0]?.variants?.[0]?.id).toBe('N2');
+      expect(stored.names.map((name) => name.id)).toEqual(['N1', 'N2']);
       expect(stored.facts.map((fact) => fact.id)).toEqual(['F1']);
     } finally {
       cleanupRepo(fixture);

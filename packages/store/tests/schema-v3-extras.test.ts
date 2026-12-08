@@ -14,13 +14,11 @@ describe('schema v3 extra structures', () => {
             id: 'N1',
             given: 'Anna',
             surname: 'Petrova',
-            variantType: 'pinyin',
             callName: 'Anya',
             middleName: 'Maria',
             patronymic: 'Ivanovna',
             marriedName: 'Sidorova',
             aka: 'Annette',
-            hebrewName: 'Chana',
             title: 'Dr',
             shortName: 'A. Petrova',
             nameAsRecorded: 'Anna Petrova',
@@ -57,13 +55,11 @@ describe('schema v3 extra structures', () => {
       });
 
       expect(repo.getPerson('P1')?.names[0]).toMatchObject({
-        variantType: 'pinyin',
         callName: 'Anya',
         middleName: 'Maria',
         patronymic: 'Ivanovna',
         marriedName: 'Sidorova',
         aka: 'Annette',
-        hebrewName: 'Chana',
         title: 'Dr',
         shortName: 'A. Petrova',
         nameAsRecorded: 'Anna Petrova',

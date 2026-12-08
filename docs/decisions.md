@@ -134,6 +134,18 @@ does not model "same person as" links between person records. AKA names
 (`NAME` `TYPE aka`) and record-level text-payload `ALIA` normalized to an AKA
 name are unaffected: they remain ordinary names of the same person.
 
+## Name variants are not stored
+
+A tree name is one top-level `person_name` row with ordered `name_part`
+pieces. GEDCOM name translations (`TRAN`), phonetic and romanized variants
+(`FONE`/`ROMN`), the vendor name language (`_LANG`) and the Hebrew-script
+name (`_HEB`) are parsed by `@doru/gedcom` but dropped by
+`@doru/gedcom-mapping` on import; export never writes them. The corpus rarely
+uses them, and a recursive variant model costs a second name tree in the
+storage, editor, attachment targeting and export layers. Multiple top-level
+names (`NAME` rows) are still supported, as are `NAME.TYPE`, name pieces,
+`_FULL`, name-level notes/sources/media and `name`/`name_part` attachments.
+
 ## GEDCOM task repositories, categories, localities, titles, and types
 
 The GEDCOM-L `_TODO` `REPO` slot is parsed by `@doru/gedcom` but ignored on
@@ -224,10 +236,10 @@ GEDCOM shared notes are copied to every referencing target on import; export
 writes inline `NOTE` structures and never emits `SNOTE` records or pointers.
 The note-link table and the split/attach/detach operations are gone.
 
-Some note targets have no GEDCOM note slot of their own: name parts and name
-variants. Their notes are emitted on the nearest enclosing standard NOTE slot
-(`NAME`). Import attaches them back to that parent, so the text round-trips
-but the fine-grained target does not.
+Some note targets have no GEDCOM note slot of their own: name parts. Their
+notes are emitted on the nearest enclosing standard NOTE slot (`NAME`).
+Import attaches them back to that parent, so the text round-trips but the
+fine-grained target does not.
 
 ## Contacts belong to their GEDCOM owner
 

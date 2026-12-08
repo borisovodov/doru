@@ -17,7 +17,7 @@ in its README; that guarantee does not extend to the tree database.
 
 ## At a glance
 
-- **25 tables**, **36 explicit indexes**, and no date-delete triggers.
+- **25 tables**, **35 explicit indexes**, and no date-delete triggers.
 - The core genealogy model is `person` → `person_name` / `fact`, with
   `family` joining people through `family_partner` and `family_child`.
 - Dates are normalized into one `date` value table; owner rows reference
@@ -105,16 +105,15 @@ does not synthesize `CHAN` or `CREA`.
 
 ## Persons and names
 
-A person row is intentionally thin: names and facts are separate
-rows. A person may have several names; each name
-may have several ordered parts and any number of nested translation,
-phonetic, or romanized variants.
+A person row is intentionally thin: names and facts are separate rows. A
+person may have several names; each name is a top-level row with several
+ordered parts. Translations, phonetic/romanized variants and name languages
+are not stored.
 
 ```mermaid
 erDiagram
     person ||--o{ person_name : "has names"
     person_name ||--o{ name_part : "has parts"
-    person_name |o--o{ person_name : "variant of"
 
     person {
         TEXT id PK
@@ -126,11 +125,7 @@ erDiagram
     person_name {
         TEXT id PK
         TEXT person_id FK
-        TEXT variant_of_id FK "nullable, self reference"
-        TEXT kind "translation, phonetic, romanized, or NULL"
-        TEXT language "BCP 47"
         TEXT type "aka, birth, maiden, married, immigrant, professional, other"
-        TEXT variant_type "FONE or ROMN method"
         INTEGER primary_flag "NOT NULL, default 0"
         INTEGER position "NOT NULL"
         TEXT call_name
@@ -138,7 +133,6 @@ erDiagram
         TEXT patronymic
         TEXT married_name
         TEXT aka
-        TEXT hebrew_name
         TEXT title
         TEXT short_name
         TEXT name_as_recorded
@@ -898,7 +892,7 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 36 regular indexes:
+The schema has 35 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `name_part`, `family_partner`, `family_child`, `fact_*`,

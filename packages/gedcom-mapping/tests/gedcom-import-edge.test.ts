@@ -18,8 +18,12 @@ const GEDCOM = [
   '1 NAME Ivan /Petrov/',
   '2 GIVN Ivan',
   '2 SURN Petrov',
+  '2 TRAN Иван /Петров/',
+  '3 LANG ru',
   '2 FONE Eevan',
   '2 ROMN Ivan Petrov',
+  '2 _LANG ru',
+  '2 _HEB משה',
   '1 SEX M',
   '1 RIN 12',
   '1 _SOSA 42',
@@ -181,8 +185,15 @@ describe('importGedcomDataset edge coverage', () => {
       const negation = ivan.facts.find((fact) => fact.tag === 'MARR')!;
       expect(negation.negation).toBe(true);
 
-      // Name phonetic/romanized variants survive.
-      expect(ivan.names[0]?.variants?.map((variant) => variant.kind)).toEqual(['phonetic', 'romanized']);
+      // @doru/gedcom parses TRAN/FONE/ROMN, _LANG and _HEB, but the tree
+      // stores one top-level name with no variants, language or Hebrew form.
+      const parsedName = ivan.names[0]!;
+      expect(parsedName.given).toBe('Ivan');
+      expect(parsedName.surname).toBe('Petrov');
+      expect(parsedName).not.toHaveProperty('variants');
+      expect(parsedName).not.toHaveProperty('language');
+      expect(parsedName).not.toHaveProperty('hebrewName');
+      expect(parsedName).not.toHaveProperty('variantType');
 
       // Associations and record-level aliases are dropped. The ALIA pointer
       // must not turn into a name, and export must not restore it.

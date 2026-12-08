@@ -36,8 +36,10 @@
  *   genealogical dates and not a change log: child and link rows have no
  *   timestamps, and attachment changes do not move the root's edit instant.
  * - Names are normalized into `person_name` rows plus `name_part` piece rows
- *   (any number of given names, surnames, …). The flat pieces exposed by the
- *   model (given, surname, …) are projections of the parts.
+ *   (any number of given names, surnames, …). Every name is a top-level row;
+ *   translations, phonetic/romanized forms and name languages are
+ *   deliberately not stored. The flat pieces exposed by the model (given,
+ *   surname, …) are projections of the parts.
  * - Places are first-class entities with one full place string and four
  *   optional refinements (municipality, county, state, country).
  * - Notes, citations and media attach to their targets through a
@@ -72,11 +74,7 @@ CREATE TABLE IF NOT EXISTS person (
 CREATE TABLE IF NOT EXISTS person_name (
   id TEXT PRIMARY KEY,
   person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  variant_of_id TEXT REFERENCES person_name(id) ON DELETE CASCADE,
-  kind TEXT,          -- NULL = ordinary name; translation | phonetic | romanized
-  language TEXT,      -- BCP 47
   type TEXT,          -- aka | birth | maiden | married | immigrant | professional | other
-  variant_type TEXT,  -- the FONE/ROMN method (kana, pinyin, …)
   primary_flag INTEGER NOT NULL DEFAULT 0,
   position INTEGER NOT NULL,
   call_name TEXT,
@@ -84,7 +82,6 @@ CREATE TABLE IF NOT EXISTS person_name (
   patronymic TEXT,
   married_name TEXT,
   aka TEXT,
-  hebrew_name TEXT,
   title TEXT,
   short_name TEXT,
   name_as_recorded TEXT,
@@ -395,7 +392,6 @@ CREATE TABLE IF NOT EXISTS task_link (
 -- Regular lookup indexes only; search indexes are not part of the schema yet.
 
 CREATE INDEX IF NOT EXISTS idx_person_name_person ON person_name(person_id, position);
-CREATE INDEX IF NOT EXISTS idx_person_name_variant ON person_name(variant_of_id);
 CREATE INDEX IF NOT EXISTS idx_name_part_name ON name_part(name_id, position);
 CREATE INDEX IF NOT EXISTS idx_family_partner_family ON family_partner(family_id, position);
 CREATE INDEX IF NOT EXISTS idx_family_partner_person ON family_partner(person_id);

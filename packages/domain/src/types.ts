@@ -256,62 +256,32 @@ export interface NamePart {
   position: number;
 }
 
+/** Every addressable name id of a person: the top-level `person_name` rows. */
+export function collectNameIds(names: PersonName[]): string[] {
+  return names.map((name) => name.id);
+}
+
+/** Every name part id of a person's names. */
+export function collectNamePartIds(names: PersonName[]): string[] {
+  return names.flatMap((name) => (name.parts ?? []).map((part) => part.id));
+}
+
 /**
  * One name of a person. A person can carry several names (birth name,
- * married name, alias, …) and each name can carry variants (translations,
- * phonetic and romanized forms) as nested `variants`. `id` keeps the name
- * addressable across edits (citations and notes may target it).
+ * married name, alias, …); every name is a top-level row with ordered parts
+ * and no nested variants. `id` keeps the name addressable across edits
+ * (citations and notes may target it).
  *
- * The flat fields (`full`, `given`, `surname`, …) are projections of the
- * first part of each kind — kept for the renderer and the agents; the parts
- * themselves live in `parts`. When `parts` is absent on write, the flat
- * fields are turned into parts by the repository.
+ * `type` is the GEDCOM `NAME.TYPE` ('birth', 'maiden', 'married', 'aka', …),
+ * not a variant kind. The flat fields (`full`, `given`, `surname`, …) are
+ * projections of the first part of each kind — kept for the renderer and the
+ * agents; the parts themselves live in `parts`. When `parts` is absent on
+ * write, the flat fields are turned into parts by the repository.
  */
-/**
- * Every addressable name id of a person: the top-level names and all nested
- * variants. Attachments target the individual `person_name` rows, so the
- * whole tree has to be walked before names are replaced or deleted.
- */
-export function collectNameIds(names: PersonName[]): string[] {
-  const ids: string[] = [];
-  const visit = (name: PersonName): void => {
-    ids.push(name.id);
-    for (const variant of name.variants ?? []) {
-      visit(variant);
-    }
-  };
-  for (const name of names) {
-    visit(name);
-  }
-  return ids;
-}
-
-/** Every name part id, including parts of nested variants. */
-export function collectNamePartIds(names: PersonName[]): string[] {
-  const ids: string[] = [];
-  const visit = (name: PersonName): void => {
-    for (const part of name.parts ?? []) {
-      ids.push(part.id);
-    }
-    for (const variant of name.variants ?? []) {
-      visit(variant);
-    }
-  };
-  for (const name of names) {
-    visit(name);
-  }
-  return ids;
-}
-
 export interface PersonName {
   id: string;
-  /** Translation/phonetic/romanized variant of another name; undefined for a top-level name. */
-  kind?: 'translation' | 'phonetic' | 'romanized' | undefined;
-  language?: string | undefined;
-  /** The name's kind: 'birth', 'maiden', 'married', 'aka', … */
+  /** The GEDCOM NAME.TYPE: 'birth', 'maiden', 'married', 'aka', … */
   type?: string | undefined;
-  /** The transliteration method of a phonetic/romanized variant (FONE/ROMN TYPE). */
-  variantType?: string | undefined;
   /** The preferred name of the person. */
   primary?: boolean | undefined;
   date?: DateValue | undefined;
@@ -330,13 +300,11 @@ export interface PersonName {
   patronymic?: string | undefined;
   marriedName?: string | undefined;
   aka?: string | undefined;
-  hebrewName?: string | undefined;
   title?: string | undefined;
   shortName?: string | undefined;
   nameAsRecorded?: string | undefined;
   givenNameUsed?: string | undefined;
   parts?: NamePart[] | undefined;
-  variants?: PersonName[] | undefined;
 }
 
 /**

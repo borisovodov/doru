@@ -109,7 +109,7 @@ export class PersonRepo {
 
   /**
    * Lowercased concatenation of every name-part value per person, across all
-   * names and variants. Persons without names stay absent from the map.
+   * names. Persons without names stay absent from the map.
    */
   private nameSearchText(sex: Sex | undefined): Map<string, string> {
     const rows = this.db

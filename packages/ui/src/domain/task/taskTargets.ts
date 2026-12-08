@@ -217,14 +217,11 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
 }
 
 function hasName(names: PersonName[], nameId: string): boolean {
-  return names.some((name) => name.id === nameId || (name.variants !== undefined && hasName(name.variants, nameId)));
+  return names.some((name) => name.id === nameId);
 }
 
 function hasNamePart(name: PersonName, partId: string): boolean {
-  return (
-    (name.parts ?? []).some((part) => part.id === partId) ||
-    (name.variants ?? []).some((variant) => hasNamePart(variant, partId))
-  );
+  return (name.parts ?? []).some((part) => part.id === partId);
 }
 
 /**
@@ -244,17 +241,7 @@ export function createTaskTargetLabeler(data: TaskTargetData): (type: string, id
 }
 
 function nameOptions(person: PersonRecord): TaskTargetOption[] {
-  const options: TaskTargetOption[] = [];
-  const visit = (name: PersonName): void => {
-    options.push({ id: name.id, label: `${displayName(person)} · ${nameLabel(name)}` });
-    for (const variant of name.variants ?? []) {
-      visit(variant);
-    }
-  };
-  for (const name of person.names) {
-    visit(name);
-  }
-  return options;
+  return person.names.map((name) => ({ id: name.id, label: `${displayName(person)} · ${nameLabel(name)}` }));
 }
 
 function nameLabel(name: PersonName): string {

@@ -421,7 +421,24 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
-  it('stores name parts and variants and projects the flat pieces', () => {
+  it('does not store name variant columns or their index', () => {
+    const fixture = makeRepo();
+    try {
+      const columns = fixture.store.db.prepare("PRAGMA table_info('person_name')").all() as Array<{ name: string }>;
+      const names = columns.map((column) => column.name);
+      for (const removed of ['variant_of_id', 'kind', 'language', 'variant_type', 'hebrew_name']) {
+        expect(names).not.toContain(removed);
+      }
+      const indexes = fixture.store.db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_person_name_variant'")
+        .all();
+      expect(indexes).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('stores name parts and projects the flat pieces', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -439,15 +456,15 @@ describe('SqliteTreeRepository', () => {
               { id: 'SP1', kind: 'surnamePrefix', value: 'van', position: 2 },
               { id: 'S1', kind: 'surname', value: 'Ivanov', position: 3 },
             ],
-            variants: [{ id: 'V1', kind: 'phonetic', language: 'ru-Latn', given: 'Ivan', surname: 'Ivanov' }],
           },
+          { id: 'N2', type: 'aka', given: 'Vanya', surname: 'Ivanov' },
         ],
         facts: [],
       };
       repo.insertPerson(person);
 
       const read = repo.getPerson('P1')!;
-      expect(read.names).toHaveLength(1);
+      expect(read.names).toHaveLength(2);
       const name = read.names[0]!;
       // Flat projections derive from the parts.
       expect(name.given).toBe('Ivan');
@@ -462,9 +479,12 @@ describe('SqliteTreeRepository', () => {
         ['surnamePrefix', 'van'],
         ['surname', 'Ivanov'],
       ]);
-      // Variants hang off the name and are searchable too.
-      expect(name.variants).toHaveLength(1);
-      expect(name.variants?.[0]?.given).toBe('Ivan');
+      // Every name is a top-level row; there are no variant fields.
+      expect(read.names.map((entry) => entry.id)).toEqual(['N1', 'N2']);
+      expect(name).not.toHaveProperty('variants');
+      expect(name).not.toHaveProperty('language');
+      expect(name).not.toHaveProperty('variantType');
+      expect(name).not.toHaveProperty('hebrewName');
       expect(repo.listPersons({ search: 'petrovich' }).map((p) => p.id)).toEqual(['P1']);
       expect(repo.listPersons({ search: 'ivanov' }).map((p) => p.id)).toEqual(['P1']);
     } finally {

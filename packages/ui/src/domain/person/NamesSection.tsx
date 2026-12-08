@@ -15,11 +15,9 @@ import { moveItem } from '../reorder';
 import {
   NAME_PART_FIELDS,
   NAME_TYPES,
-  NAME_VARIANT_KINDS,
   addNamePart,
   emptyDate,
   emptyNameDraft,
-  emptyVariantDraft,
   nameDraftDisplay,
   partOf,
   partsOfKind,
@@ -28,7 +26,6 @@ import {
   updateNamePart,
   type DateDraft,
   type NameDraft,
-  type NameVariantDraft,
 } from './draft';
 import type { NamePart, NamePartKind } from '@doru/domain';
 import styles from './NamesSection.module.css';
@@ -40,7 +37,6 @@ const NAME_VENDOR_FIELDS = [
   'patronymic',
   'marriedName',
   'aka',
-  'hebrewName',
   'title',
   'shortName',
   'nameAsRecorded',
@@ -49,9 +45,8 @@ const NAME_VENDOR_FIELDS = [
 
 /**
  * The editable list of a person's names: each name block carries its type,
- * language, the name-part fields and (for imported names) the verbatim
- * display form; name variants (translations, phonetic and romanized forms)
- * nest inside their base name.
+ * the name-part fields and (for imported names) the verbatim display form.
+ * Every name is a top-level entry; there are no nested variants.
  */
 export function NamesSection({
   names,
@@ -63,7 +58,7 @@ export function NamesSection({
 }: {
   names: NameDraft[];
   onChange: (names: NameDraft[]) => void;
-  renderAttachments?: ((name: NameDraft | NameVariantDraft) => ReactNode) | undefined;
+  renderAttachments?: ((name: NameDraft) => ReactNode) | undefined;
   renderPartAttachments?: ((partId: string) => ReactNode) | undefined;
   /** Focuses the first name's display form when a new person tab opens. */
   autoFocusName?: boolean;
@@ -96,39 +91,12 @@ export function NamesSection({
     onChange([target, ...others.filter((name) => name.id !== target.id)]);
   };
 
-  const patchVariant = (nameIndex: number, variantIndex: number, values: Partial<NameVariantDraft>) => {
-    const name = names[nameIndex];
-    if (name === undefined) {
-      return;
-    }
-    patch(nameIndex, {
-      variants: name.variants.map((variant, i) => (i === variantIndex ? { ...variant, ...values } : variant)),
-    });
-  };
-
   /**
    * Keep the date draft even when it is empty: the type/calendar selection is
    * an editor state, and saving drops a date without components.
    */
   const setDate = (index: number, date: DateDraft) => {
     patch(index, { date });
-  };
-
-  const addVariant = (nameIndex: number) => {
-    const name = names[nameIndex];
-    if (name === undefined) {
-      return;
-    }
-    patch(nameIndex, { variants: [...name.variants, emptyVariantDraft()] });
-  };
-
-  const removeVariant = (nameIndex: number, variantIndex: number) => {
-    const name = names[nameIndex];
-    if (name === undefined) {
-      return;
-    }
-    patch(nameIndex, { variants: name.variants.filter((_, i) => i !== variantIndex) });
-    onNameRemoved?.();
   };
 
   return (
@@ -158,24 +126,19 @@ export function NamesSection({
               onClick={() => removeName(index)}
             />
           </div>
-          <FieldGrid columns={2}>
-            <Field label={nls.t('features.tree.names.type')}>
-              <Select value={name.type} onChange={(event) => patch(index, { type: event.target.value })}>
-                <option value="">{nls.t('features.tree.names.type.none')}</option>
-                {NAME_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {nls.t(`features.tree.names.type.${type}`)}
-                  </option>
-                ))}
-                {!(NAME_TYPES as readonly string[]).includes(name.type) && name.type !== '' && (
-                  <option value={name.type}>{name.type}</option>
-                )}
-              </Select>
-            </Field>
-            <Field label={nls.t('features.tree.names.language')}>
-              <Input value={name.language} onChange={(event) => patch(index, { language: event.target.value })} />
-            </Field>
-          </FieldGrid>
+          <Field label={nls.t('features.tree.names.type')}>
+            <Select value={name.type} onChange={(event) => patch(index, { type: event.target.value })}>
+              <option value="">{nls.t('features.tree.names.type.none')}</option>
+              {NAME_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {nls.t(`features.tree.names.type.${type}`)}
+                </option>
+              ))}
+              {!(NAME_TYPES as readonly string[]).includes(name.type) && name.type !== '' && (
+                <option value={name.type}>{name.type}</option>
+              )}
+            </Select>
+          </Field>
           <DateEditor
             label={nls.t('features.tree.names.date')}
             value={name.date ?? emptyDate()}
@@ -220,157 +183,12 @@ export function NamesSection({
               ))}
             </FieldGrid>
           </details>
-          <div className={styles['variants']}>
-            {name.variants.map((variant, variantIndex) => (
-              <VariantEditor
-                key={variant.id}
-                variant={variant}
-                onChange={(next) => patchVariant(index, variantIndex, next)}
-                onRemove={() => removeVariant(index, variantIndex)}
-                onNameRemoved={onNameRemoved}
-                expandedPartId={expandedPartId}
-                onTogglePart={(partId) => setExpandedPartId(expandedPartId === partId ? null : partId)}
-                renderPartAttachments={renderPartAttachments}
-                renderAttachments={renderAttachments}
-              />
-            ))}
-            <Button
-              size="sm"
-              variant="secondary"
-              icon={<Plus size={13} aria-hidden="true" />}
-              onClick={() => addVariant(index)}
-            >
-              {nls.t('features.tree.names.variant.add')}
-            </Button>
-          </div>
           {renderAttachments?.(name)}
         </Subcard>
       ))}
       <Button size="sm" variant="secondary" icon={<Plus size={13} aria-hidden="true" />} onClick={addName}>
         {nls.t('features.tree.names.add')}
       </Button>
-    </div>
-  );
-}
-
-function VariantEditor({
-  variant,
-  onChange,
-  onRemove,
-  onNameRemoved,
-  expandedPartId,
-  onTogglePart,
-  renderPartAttachments,
-  renderAttachments,
-}: {
-  variant: NameVariantDraft;
-  onChange: (next: NameVariantDraft) => void;
-  onRemove: () => void;
-  onNameRemoved?: (() => void) | undefined;
-  expandedPartId: string | null;
-  onTogglePart: (partId: string) => void;
-  renderPartAttachments: ((partId: string) => ReactNode) | undefined;
-  renderAttachments: ((name: NameDraft | NameVariantDraft) => ReactNode) | undefined;
-}) {
-  const patch = (values: Partial<NameVariantDraft>) => onChange({ ...variant, ...values });
-  return (
-    <div className={styles['variant']}>
-      <div className={styles['variantHead']}>
-        <Select
-          aria-label={nls.t('features.tree.names.variant.kind.translation')}
-          value={variant.kind}
-          onChange={(event) => patch({ kind: event.target.value as NameVariantDraft['kind'] })}
-        >
-          {NAME_VARIANT_KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {nls.t(`features.tree.names.variant.kind.${kind}`)}
-            </option>
-          ))}
-          {!(NAME_VARIANT_KINDS as readonly string[]).includes(variant.kind) && (
-            <option value={variant.kind}>{variant.kind}</option>
-          )}
-        </Select>
-        <Input
-          aria-label={nls.t('features.tree.names.language')}
-          placeholder={nls.t('features.tree.names.language')}
-          value={variant.language}
-          onChange={(event) => patch({ language: event.target.value })}
-        />
-        <Input
-          aria-label={nls.t('features.tree.names.variantType')}
-          placeholder={nls.t('features.tree.names.variantType')}
-          value={variant.variantType}
-          onChange={(event) => patch({ variantType: event.target.value })}
-        />
-        <IconButton
-          size="sm"
-          label={nls.t('features.tree.names.variant.remove')}
-          icon={<Trash2 size={14} aria-hidden="true" />}
-          onClick={onRemove}
-        />
-      </div>
-      <Field label={nls.t('features.tree.names.displayForm')}>
-        <Input
-          value={partOf(variant, 'full')}
-          onChange={(event) => patch(setPartValue(variant, 'full', event.target.value))}
-        />
-      </Field>
-      <FieldGrid columns={3}>
-        {NAME_PART_FIELDS.map((field) => (
-          <NamePartField
-            key={field}
-            field={field}
-            value={partOf(variant, field)}
-            partId={partsOfKind(variant, field)[0]?.id}
-            expandedPartId={expandedPartId}
-            onTogglePart={onTogglePart}
-            renderPartAttachments={renderPartAttachments}
-            onChange={(value) => patch(setPartValue(variant, field, value))}
-          />
-        ))}
-      </FieldGrid>
-      <ExtraParts
-        name={variant}
-        onChange={onChange}
-        expandedPartId={expandedPartId}
-        onTogglePart={onTogglePart}
-        renderPartAttachments={renderPartAttachments}
-        onNameRemoved={onNameRemoved}
-      />
-      <DateEditor
-        label={nls.t('features.tree.names.date')}
-        value={variant.date ?? emptyDate()}
-        onChange={(date) => patch({ date })}
-      />
-      {variant.variants.map((child, index) => (
-        <VariantEditor
-          key={child.id}
-          variant={child}
-          onChange={(next) =>
-            patch({
-              variants: variant.variants.map((entry, entryIndex) => (entryIndex === index ? next : entry)),
-            })
-          }
-          onRemove={() => {
-            patch({ variants: variant.variants.filter((_, entryIndex) => entryIndex !== index) });
-            onNameRemoved?.();
-          }}
-          onNameRemoved={onNameRemoved}
-          expandedPartId={expandedPartId}
-          onTogglePart={onTogglePart}
-          renderPartAttachments={renderPartAttachments}
-          renderAttachments={renderAttachments}
-        />
-      ))}
-      <Button
-        size="sm"
-        variant="secondary"
-        icon={<Plus size={13} aria-hidden="true" />}
-        onClick={() => patch({ variants: [...variant.variants, emptyVariantDraft()] })}
-      >
-        {nls.t('features.tree.names.variant.add')}
-      </Button>
-      {renderAttachments?.(variant)}
     </div>
   );
 }

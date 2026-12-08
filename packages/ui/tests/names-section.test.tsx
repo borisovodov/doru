@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { NamesSection, emptyNameDraft, emptyVariantDraft, type NameDraft } from '@doru/ui/domain';
+import { NamesSection, emptyNameDraft, type NameDraft } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
@@ -18,14 +18,5 @@ describe('NamesSection validity period', () => {
 
     fireEvent.change(screen.getByLabelText(kindLabel), { target: { value: 'about' } });
     expect(screen.getByLabelText(kindLabel)).toHaveValue('about');
-  });
-
-  it('keeps the chosen date type on an empty variant date', () => {
-    renderUi(<StatefulNames initial={[{ ...emptyNameDraft(), variants: [emptyVariantDraft()] }]} />);
-
-    const kinds = screen.getAllByLabelText(kindLabel);
-    expect(kinds).toHaveLength(2);
-    fireEvent.change(kinds[1]!, { target: { value: 'before' } });
-    expect(screen.getAllByLabelText(kindLabel)[1]).toHaveValue('before');
   });
 });
