@@ -1877,7 +1877,6 @@ export class TreeService {
     return {
       id: current.id,
       sex: after.sex === before.sex ? current.sex : after.sex,
-      deathStatus: after.deathStatus === before.deathStatus ? current.deathStatus : after.deathStatus,
       names,
       facts,
     };

@@ -37,12 +37,6 @@ function mergePersonDraft(
     namesTouched: protectedField('names') || names !== refreshed.names ? current.namesTouched : false,
     sex: protectedField('sex') || current.sex !== base.sex ? current.sex : refreshed.sex,
     sexTouched: protectedField('sex') || current.sex !== base.sex ? current.sexTouched : false,
-    deathStatus:
-      protectedField('deathStatus') || current.deathStatus !== base.deathStatus
-        ? current.deathStatus
-        : refreshed.deathStatus,
-    deathStatusTouched:
-      protectedField('deathStatus') || current.deathStatus !== base.deathStatus ? current.deathStatusTouched : false,
     birth,
     birthTouched: protectedField('birth') || birth !== refreshed.birth ? current.birthTouched : false,
     death,
@@ -233,10 +227,6 @@ function PersonTabBody({
           const storedSex = personRef.current !== personAtStart ? personRef.current?.sex : persisted.sex;
           patch.sex = current.sex;
           patch.sexTouched = storedSex !== current.sex;
-        }
-        if (current.deathStatus === draft.deathStatus) {
-          patch.deathStatus = persisted.deathStatus;
-          patch.deathStatusTouched = false;
         }
         if (sameDraftValue(current.names, draft.names)) {
           patch.names = persisted.names;

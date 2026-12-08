@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
@@ -17,13 +17,18 @@ import { Textarea } from '../../atoms/form/Textarea';
 import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { emptyDate, fromDateDraft, type DateDraft } from '../person/draft';
-import { EVENT_TYPES } from './factDraft';
+import { EVENT_TYPES, factFromPreset, factPresetExists, type FactPreset } from './factDraft';
 import { FactEditor } from './FactEditor';
 import { formatDate } from '../format/format';
 import './FactsSection.css';
 
 /** The owner of the facts edited here: a person or a family. */
 export type FactOwner = { personId: string; familyId?: undefined } | { familyId: string; personId?: undefined };
+
+const DEATH_PRESETS = [
+  { label: 'features.tree.deathStatus.dead', tag: 'DEAT' },
+  { label: 'features.tree.deathStatus.alive', tag: 'DEAT', negation: true, dateLess: true },
+] as const;
 
 export function FactsSection({
   owner,
@@ -58,7 +63,7 @@ export function FactsSection({
   placesError?: boolean | undefined;
   onRetryPlaces?: (() => void) | undefined;
   addresses: AddressRecord[];
-  refresh: () => Promise<void>;
+  refresh: () => Promise<FactRecord[]>;
   onAddFact: (fact: FactRecord) => Promise<void>;
   onUpdateFact: (before: FactRecord, after: FactRecord) => Promise<void>;
   onDeleteFact: (fact: FactRecord) => Promise<void>;
@@ -74,6 +79,8 @@ export function FactsSection({
   const [date, setDate] = useState<DateDraft>(() => emptyDate());
   const [description, setDescription] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const presetPendingId = useRef<string | undefined>(undefined);
+  const presetInserting = useRef(false);
   const placeLabel = (placeId: string | undefined): string => {
     const linked = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
     return linked !== undefined ? ` — ${placeName(linked)}` : '';
@@ -97,6 +104,49 @@ export function FactsSection({
     setDate(emptyDate());
     setDescription('');
     await refresh();
+  };
+
+  useEffect(() => {
+    const pendingId = presetPendingId.current;
+    if (pendingId !== undefined && facts.some((fact) => fact.id === pendingId)) {
+      presetPendingId.current = undefined;
+    }
+  }, [facts]);
+
+  const addPreset = async (preset: FactPreset) => {
+    // A second click must not race the insert: the fact may not be readable
+    // yet, and releasing the guard here would allow a duplicate.
+    if (presetInserting.current) {
+      return;
+    }
+    const pendingId = presetPendingId.current;
+    if (pendingId !== undefined) {
+      // The insert finished but its read failed. Retry the authoritative
+      // read; a successful read releases the guard whether the claim is
+      // present or absent (the latter is the Undo case).
+      await refresh();
+      presetPendingId.current = undefined;
+      return;
+    }
+    if (factPresetExists(facts, preset)) {
+      return;
+    }
+    const fact = factFromPreset(owner, preset);
+    presetPendingId.current = fact.id;
+    presetInserting.current = true;
+    try {
+      await onAddFact(fact);
+    } catch (error) {
+      // The insert itself failed, so there is nothing to reconcile.
+      presetPendingId.current = undefined;
+      presetInserting.current = false;
+      throw error;
+    }
+    presetInserting.current = false;
+    // Keep the guard until an authoritative read confirms the write, or its
+    // absence after Undo. A failed read keeps the guard for the next click.
+    await refresh();
+    presetPendingId.current = undefined;
   };
 
   const remove = async (fact: FactRecord) => {
@@ -142,7 +192,11 @@ export function FactsSection({
                   </span>
                   {fact.value ? <span className="event-description">{fact.value}</span> : null}
                   {fact.negation === true && (
-                    <span className="event-negation">{nls.t('features.tree.fact.negation')}</span>
+                    <span className="event-negation">
+                      {fact.tag === 'DEAT' && fact.date === undefined
+                        ? nls.t('features.tree.deathStatus.alive')
+                        : nls.t('features.tree.fact.negation')}
+                    </span>
                   )}
                 </div>
               }
@@ -181,6 +235,21 @@ export function FactsSection({
             </AttachmentRow>
           ))}
         </RowList>
+      )}
+      {owner.personId !== undefined && (
+        <div className="events-presets">
+          {DEATH_PRESETS.map((preset) => (
+            <Button
+              key={preset.label}
+              variant="secondary"
+              size="sm"
+              disabled={factPresetExists(facts, preset)}
+              onClick={() => void addPreset(preset)}
+            >
+              {nls.t(preset.label)}
+            </Button>
+          ))}
+        </div>
       )}
       <div className="events-add">
         <Input

@@ -22,6 +22,13 @@ const person: PersonRecord = {
   ],
 };
 
+const bareDeath: PersonRecord = {
+  id: 'P2',
+  names: [{ id: 'N2', given: 'Petr', surname: 'Petrov' }],
+  sex: 'M',
+  facts: [{ id: 'F3', personId: 'P2', tag: 'DEAT' }],
+};
+
 const meta = {
   title: 'Domain/PersonCardView',
   component: PersonCardView,
@@ -41,6 +48,10 @@ export const Default: DemoCase = {};
 
 export const Deceased: DemoCase = {
   args: { isFocus: false, selected: false },
+};
+
+export const DeceasedWithoutDates: DemoCase = {
+  args: { person: bareDeath, isFocus: false, selected: false },
 };
 
 export const HiddenRelativesHint: DemoCase = {

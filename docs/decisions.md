@@ -268,6 +268,45 @@ parsing and serializing the wire structures, but the tree database does not
 store them, so an import/export round trip drops them until privacy is designed
 deliberately.
 
+## Death is a fact, not a person status
+
+The person row has no vital flag and no per-person status column. Death is
+evidence like any other claim: a positive `DEAT` fact means dead, a date-less
+negated `DEAT` (`NO DEAT`) means living, and no date-less negation leaves the
+summary unknown. A negated `DEAT` with a `DATE` period is a scoped claim — it
+only says the person did not die during that period — so it does not make the
+summary alive. The summary (`deathStatusOf`) prefers a positive assertion over
+a negation and is derived on demand, never stored. Conflicting claims are
+allowed evidence, not an error: the summary says dead when a positive exists,
+and no warning, dialog or hard validation is shown.
+
+GEDCOM import normalizes the person-level flags into that model. `ISDEAD Y`
+ensures a positive `DEAT` exists and `ISDEAD N` a date-less negated one,
+adding the claim when absent and never deleting existing facts. A dated
+`NO DEAT` does not suppress the person-level flag: the date-less claim is
+added beside it. The TNG `_LIVING` attribute (bare, `Y` or `YES`) becomes a
+date-less negated `DEAT`; `_LIVING N` and descriptive values stay ordinary
+facts. Details and dates on the marker are dropped by this normalization.
+The corpus contradictions are deliberately accepted: a person with both
+`DEAT` and `_LIVING Y` keeps both claims. The facts screen offers idempotent
+Dead and Alive presets (the Alive preset matches only a date-less negation),
+editing a death date touches only the positive fact, and a date-less negated
+`DEAT` is shown as Alive; a dated negation keeps the generic "Did not happen"
+label next to its date.
+
+Export writes a bare positive `DEAT` with no value, date or place as `DEAT Y`
+in both 7.0 and 5.5.1, so the assertion survives a round trip. A negated
+`DEAT` goes through the normal `NO` path: 7.0 writes `NO DEAT`; 5.5.1 writes
+the existing vendor negative `_NLIV` via the NO rule. In 5.5.1 the NO rule
+keeps only the bare claim, so a `NO DEAT` carrying a date or notes is dropped.
+Exact dates on a negated `DEAT` are not exportable — the non-event export only
+carries a period date — and the date picker is intentionally not constrained,
+because the fact editor remains a generic GEDCOM fact editor.
+
+There is no migration before 1.0.0: the schema is version 44 and the open
+guard refuses older `.doru` files. Re-import the GEDCOM source to rebuild an
+old project.
+
 ## Dates are forward-referenced values
 
 A date is a value row in `date`, not a child row with a polymorphic owner.

@@ -1,6 +1,6 @@
 import type { KeyboardEventHandler, ReactNode } from 'react';
 import { BookOpenText, Image as ImageIcon, StickyNote } from 'lucide-react';
-import { factOf, type PersonCounts, type PersonRecord } from '@doru/domain';
+import { deathStatusOf, type PersonCounts, type PersonRecord } from '@doru/domain';
 import { cx } from '../../lib/cx';
 import { Avatar } from '../../atoms/display/Avatar';
 import { Badge } from '../../atoms/display/Badge';
@@ -52,8 +52,13 @@ export function PersonCardView({
   tabIndex,
   onKeyDown,
 }: PersonCardViewProps) {
-  const deceased = factOf(person, 'DEAT')?.date?.component?.year !== undefined;
+  const deceased = deathStatusOf(person) === 'dead';
   const dates = years(person);
+  const accessibleLabel = isDraft
+    ? (label ?? nls.t('tree.canvas.addFirstPerson'))
+    : deceased
+      ? `${displayName(person)}, ${nls.t('features.tree.deathStatus.dead')}`
+      : displayName(person);
 
   if (isEditing) {
     return (
@@ -80,7 +85,7 @@ export function PersonCardView({
         isDraft && styles['draft'],
       )}
       role="group"
-      aria-label={isDraft ? (label ?? nls.t('tree.canvas.addFirstPerson')) : displayName(person)}
+      aria-label={accessibleLabel}
       aria-current={isFocus ? 'true' : undefined}
       tabIndex={tabIndex}
       onKeyDown={onKeyDown}
@@ -96,10 +101,14 @@ export function PersonCardView({
         <span className={styles['name']}>
           {isDraft ? (label ?? nls.t('tree.canvas.addFirstPerson')) : displayName(person)}
         </span>
-        {!isDraft && dates !== '' ? (
-          <span className={styles['years']}>
-            {deceased ? '† ' : ''}
-            {dates}
+        {!isDraft && (dates !== '' || deceased) ? (
+          <span className={styles['vital']}>
+            {dates !== '' ? <span className={styles['years']}>{dates}</span> : null}
+            {deceased ? (
+              <span className={styles['deceasedMark']} aria-hidden="true">
+                †
+              </span>
+            ) : null}
           </span>
         ) : null}
       </div>

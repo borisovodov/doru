@@ -198,7 +198,7 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
         payload: fact.tag as NonEventStructure['payload'],
         ...(fact.date !== undefined ? { date: buildDatePeriod(fact.date) } : {}),
         ...(citations.citations.length > 0 ? citations : {}),
-        ...withNoteList(repo, 'fact', fact.id),
+        ...withNoteListIfPresent(repo, 'fact', fact.id),
       });
       continue;
     }
@@ -214,7 +214,6 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     tag: 'INDI',
     xref: xrefs.of(person.id),
     sex: person.sex,
-    ...(person.deathStatus === 'dead' ? { deceased: true } : person.deathStatus === 'alive' ? { deceased: false } : {}),
     names: person.names.map((name) => buildName(name, repo, xrefs)),
     ...(events.length > 0 ? { events } : {}),
     ...(attributes.length > 0 ? { attributes } : {}),
@@ -301,6 +300,14 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
   const singlePartner =
     adoptionLink !== undefined && (repo.getFamily(adoptionLink.familyId)?.partners.length ?? 0) <= 1;
   const familyFields = eventFamilyFields(fact, xrefs, singlePartner);
+  // A bare positive DEAT is an assertion with no detail. Write the GEDCOM 7
+  // `Y` marker so the claim survives both target versions; a date, place or
+  // value already carries the assertion.
+  const bareDeathAssertion =
+    fact.tag === 'DEAT' &&
+    (fact.value === undefined || fact.value === '') &&
+    fact.date === undefined &&
+    fact.placeId === undefined;
   if (fact.tag === 'EVEN' || (!INDIVIDUAL_EVENT_TAGS.has(fact.tag) && !INDIVIDUAL_ATTRIBUTE_TAGS.has(fact.tag))) {
     return {
       kind: 'event',
@@ -327,7 +334,11 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
     kind: 'event',
     structure: {
       tag: fact.tag as IndividualEventStructure['tag'],
-      ...(fact.value !== undefined ? { payload: fact.value } : {}),
+      ...(fact.value !== undefined && fact.value !== ''
+        ? { payload: fact.value }
+        : bareDeathAssertion
+          ? { payload: 'Y' }
+          : {}),
       ...(fact.type !== undefined ? { type: fact.type } : {}),
       ...familyFields,
       ...(detail !== undefined ? { detail } : {}),
@@ -482,7 +493,7 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
         payload: fact.tag as NonEventStructure['payload'],
         ...(fact.date !== undefined ? { date: buildDatePeriod(fact.date) } : {}),
         ...(citations.citations.length > 0 ? citations : {}),
-        ...withNoteList(repo, 'fact', fact.id),
+        ...withNoteListIfPresent(repo, 'fact', fact.id),
       });
       continue;
     }
@@ -880,6 +891,20 @@ function withNoteList(repo: TreeRepository, targetType: string, targetId: string
     payload: note.text,
   }));
   return { notes };
+}
+
+/**
+ * Omits the `notes` property when the target has none. The 5.5.1 NO rule
+ * keeps only a bare negated fact, so an empty note list must not make the
+ * claim look annotated (it would be dropped instead of written as _NLIV).
+ */
+function withNoteListIfPresent(
+  repo: TreeRepository,
+  targetType: string,
+  targetId: string,
+): { notes?: NoteStructure[] } {
+  const notes = withNoteList(repo, targetType, targetId).notes;
+  return notes.length > 0 ? { notes } : {};
 }
 
 interface NoteTarget {

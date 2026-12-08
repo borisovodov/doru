@@ -12,6 +12,45 @@ import { dateDraftsEqual, emptyDate, fromDateDraft, rebaseDate, toDateDraft, typ
 /** The event/attribute tags the form suggests; the field stays free text. */
 export const EVENT_TYPES = ['BIRT', 'DEAT', 'BURI', 'MARR', 'RESI', 'OCCU', 'EMIG', 'IMMI', 'CENS', 'CHR', 'BAPM'];
 
+/** A one-click fact: a tag plus whether it is a negated (`NO`) claim. */
+export interface FactPreset {
+  tag: string;
+  negation?: boolean | undefined;
+  /** Match only a fact without a date (the date-less Alive claim). */
+  dateLess?: boolean | undefined;
+}
+
+/**
+ * True when the facts already carry an equivalent claim (same tag, same
+ * negation and, for a `dateLess` preset, no date). Presets are idempotent:
+ * adding an equivalent fact does nothing.
+ */
+export function factPresetExists(
+  facts: readonly Pick<FactRecord, 'tag' | 'negation' | 'date'>[],
+  preset: FactPreset,
+): boolean {
+  return facts.some(
+    (fact) =>
+      fact.tag === preset.tag &&
+      (fact.negation === true) === (preset.negation === true) &&
+      (preset.dateLess !== true || fact.date === undefined),
+  );
+}
+
+/** Builds the bare fact a preset adds; dates and details stay empty. */
+export function factFromPreset(
+  owner: { personId?: string | undefined; familyId?: string | undefined },
+  preset: FactPreset,
+): FactRecord {
+  return {
+    id: crypto.randomUUID(),
+    personId: owner.personId,
+    familyId: owner.familyId,
+    tag: preset.tag,
+    ...(preset.negation === true ? { negation: true } : {}),
+  };
+}
+
 /** The fact flags the form edits (Family Historian `_FLGS`). */
 export { FACT_FLAGS };
 

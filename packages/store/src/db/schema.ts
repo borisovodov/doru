@@ -65,7 +65,6 @@ export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
   id TEXT PRIMARY KEY,
   sex TEXT,
-  death_status TEXT,    -- alive | dead
   created_at INTEGER,
   updated_at INTEGER
 );

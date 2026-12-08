@@ -102,9 +102,6 @@ export interface PersonDraft {
   sex: Sex;
   /** True after the sex select was changed explicitly. */
   sexTouched?: boolean | undefined;
-  deathStatus?: 'alive' | 'dead' | undefined;
-  /** True after the death-status select was changed or cleared explicitly. */
-  deathStatusTouched?: boolean | undefined;
   birth: DateDraft;
   /** True after the birth date was changed. */
   birthTouched?: boolean | undefined;
@@ -320,8 +317,6 @@ export function newPersonDraft(defaultName = ''): PersonDraft {
     namesTouched: false,
     sex: 'U',
     sexTouched: false,
-    deathStatus: undefined,
-    deathStatusTouched: false,
     birth: emptyDate(),
     birthTouched: false,
     death: emptyDate(),
@@ -409,8 +404,6 @@ export function personToDraft(person: PersonRecord): PersonDraft {
     namesTouched: false,
     sex: person.sex,
     sexTouched: false,
-    deathStatus: person.deathStatus,
-    deathStatusTouched: false,
     birth: toDateDraft(birth?.date),
     birthTouched: false,
     death: toDateDraft(death?.date),
@@ -423,7 +416,6 @@ export function personDraftMatches(draft: PersonDraft, person: PersonRecord): bo
   const other = personToDraft(person);
   return (
     (draft.sexTouched !== true || draft.sex === other.sex) &&
-    (draft.deathStatusTouched !== true || draft.deathStatus === other.deathStatus) &&
     (draft.namesTouched !== true ||
       (draft.names.length === other.names.length &&
         draft.names.every((name, index) => {
@@ -583,11 +575,12 @@ export function nameDraftToName(draft: NameDraft, existing?: PersonName): Person
 /**
  * Builds the person record for a save. Every name of the draft is written
  * (empty ones are dropped); the person's other facts (residences,
- * occupations, …) are preserved from `existing`; the BIRT/DEAT facts are
- * updated in place from the draft's date fields — their other columns
- * (place, cause, ages, participants, flags, …) survive the save. Pass
- * `existing` when updating a person so the save does not clobber facts
- * edited elsewhere.
+ * occupations, …) are preserved from `existing`; the BIRT fact is updated
+ * in place from the draft and the positive DEAT fact is updated, added, or
+ * removed with the death date — other columns (place, cause, ages,
+ * participants, flags, …) survive when the fact is kept. Negated DEAT facts
+ * are never changed by the draft. Pass `existing` when updating a person so
+ * the save does not clobber facts edited elsewhere.
  */
 export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): PersonRecord {
   const existingNames = new Map((existing?.names ?? []).map((name) => [name.id, name]));
@@ -611,21 +604,26 @@ export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): Pers
   }
   if (existing === undefined || draft.deathTouched === true) {
     for (let index = facts.length - 1; index >= 0; index -= 1) {
-      if (facts[index]?.tag === 'DEAT') {
+      if (facts[index]?.tag === 'DEAT' && facts[index]?.negation !== true) {
         facts.splice(index, 1);
       }
     }
-    const death = factFromDraft(draft, existing, 'DEAT', draft.death);
-    if (death) {
-      facts.push(death);
+    // A cleared death date removes a dated positive claim. A bare positive
+    // claim survives: the quick editor cannot distinguish "no date" from
+    // "empty date", and a kind change on an empty draft must not delete it.
+    // Negated DEAT facts (living assertions) are never touched by this editor.
+    const storedDeath = existing ? factOf(existing, 'DEAT') : undefined;
+    if (!dateDraftBlank(draft.death) || storedDeath?.date === undefined) {
+      const death = factFromDraft(draft, existing, 'DEAT', draft.death);
+      if (death) {
+        facts.push(death);
+      }
     }
   }
-  const deathStatus = draft.deathStatusTouched === true ? draft.deathStatus : existing?.deathStatus;
   const sex = draft.sexTouched === true || existing === undefined ? draft.sex : existing.sex;
   return {
     id: draft.id,
     sex,
-    ...(deathStatus !== undefined ? { deathStatus } : {}),
     names,
     facts,
   };

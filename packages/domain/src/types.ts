@@ -440,19 +440,47 @@ export interface FactParticipant {
 export interface PersonRecord extends RecordTimestamps {
   id: string;
   sex: Sex;
-  /** The parser's ISDEAD vital flag: alive | dead; undefined = unknown. */
-  deathStatus?: 'alive' | 'dead' | undefined;
   names: PersonName[];
   /** The person's facts (events and attributes), including birth and death. */
   facts: FactRecord[];
 }
 
-/** The person's fact with the given tag, if any (e.g. 'BIRT'). */
-export function factOf(person: PersonRecord, tag: string): FactRecord | undefined {
-  return person.facts.find((fact) => fact.tag === tag);
+/**
+ * The life status summarized from the person's death facts. A positive
+ * `DEAT` fact means dead. Without one, a date-less negated `DEAT`
+ * (`NO DEAT`) means alive: a dated negation only covers its period and
+ * leaves the summary unknown. Without a date-less negation the status is
+ * unknown. Conflicting facts are allowed evidence, and a positive assertion
+ * wins the summary.
+ */
+export type DeathStatus = 'alive' | 'dead';
+
+/** The summary life status of a person (see `DeathStatus`). */
+export function deathStatusOf(person: PersonRecord): DeathStatus | undefined {
+  if (person.facts.some((fact) => fact.tag === 'DEAT' && fact.negation !== true)) {
+    return 'dead';
+  }
+  if (person.facts.some((fact) => fact.tag === 'DEAT' && fact.negation === true && fact.date === undefined)) {
+    return 'alive';
+  }
+  return undefined;
 }
 
-/** The year of the person's fact with the given tag, if known. */
+/**
+ * The person's asserting fact with the given tag, if any (e.g. 'BIRT').
+ * Negated facts (`NO DEAT` and other `NO` claims) are skipped; use
+ * `negatedFactOf` to find those.
+ */
+export function factOf(person: PersonRecord, tag: string): FactRecord | undefined {
+  return person.facts.find((fact) => fact.tag === tag && fact.negation !== true);
+}
+
+/** The person's negated fact with the given tag, if any. */
+export function negatedFactOf(person: PersonRecord, tag: string): FactRecord | undefined {
+  return person.facts.find((fact) => fact.tag === tag && fact.negation === true);
+}
+
+/** The year of the person's asserting fact with the given tag, if known. */
 export function factYear(person: PersonRecord | undefined, tag: string): number | undefined {
   return person ? dateYear(factOf(person, tag)?.date?.component) : undefined;
 }

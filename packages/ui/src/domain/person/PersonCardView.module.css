@@ -50,12 +50,27 @@
   padding-right: var(--doru-space-8);
 }
 
+.vital {
+  display: flex;
+  align-items: baseline;
+  gap: var(--doru-space-2);
+  min-width: 0;
+}
+
 .years {
   font-size: var(--doru-font-size-sm);
   color: var(--doru-fg-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.deceasedMark {
+  flex: none;
+  font-size: var(--doru-font-size-sm);
+  color: var(--doru-fg-muted);
+  line-height: 1;
 }
 
 .badges {

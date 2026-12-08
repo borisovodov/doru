@@ -142,6 +142,10 @@ describe('lifeSpan', () => {
       lifeSpan(withFacts({ ...birth(1923), date: { kind: 'about', component: { year: 1923 } } }, death(1990))),
     ).toBe('~1923 – 1990 (67)');
   });
+
+  it('ignores a negated death date', () => {
+    expect(lifeSpan(withFacts(birth(1923), { ...death(1990), negation: true }))).toBe('1923');
+  });
 });
 
 describe('years', () => {
@@ -162,6 +166,23 @@ describe('years', () => {
         }),
       ),
     ).toBe('— 1990');
+  });
+
+  it('ignores a negated death year', () => {
+    expect(
+      years(
+        withFacts(
+          { id: 'E1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
+          {
+            id: 'E2',
+            personId: 'P1',
+            tag: 'DEAT',
+            negation: true,
+            date: { kind: 'exact', component: { year: 1990 } },
+          },
+        ),
+      ),
+    ).toBe('1923');
   });
 });
 

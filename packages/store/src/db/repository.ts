@@ -216,7 +216,6 @@ export class SqliteTreeRepository implements TreeRepository {
       this.persons.insertPerson({
         id: person.id,
         sex: person.sex,
-        deathStatus: person.deathStatus,
         createdAt: person.createdAt,
         updatedAt: person.updatedAt,
       });
@@ -243,7 +242,6 @@ export class SqliteTreeRepository implements TreeRepository {
       this.persons.updatePerson({
         id: person.id,
         sex: person.sex,
-        deathStatus: person.deathStatus,
         createdAt: person.createdAt,
         updatedAt: person.updatedAt,
       });

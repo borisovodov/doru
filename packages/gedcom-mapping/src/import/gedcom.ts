@@ -581,6 +581,38 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
 // Persons
 // ---------------------------------------------------------------------------
 
+function isPositiveDeathFact(fact: FactRecord): boolean {
+  return fact.tag === 'DEAT' && fact.negation !== true;
+}
+
+function isDateLessNegatedDeathFact(fact: FactRecord): boolean {
+  return fact.tag === 'DEAT' && fact.negation === true && fact.date === undefined;
+}
+
+/**
+ * The TNG `_LIVING` marker after `@doru/gedcom` has normalized it to the
+ * generic FACT + TYPE "Living" attribute. A bare tag, `Y` and `YES` (any
+ * case) declare the person living; `N` and descriptive values are ordinary
+ * facts. Details and dates on the marker are intentionally dropped by the
+ * normalization.
+ */
+function isLivingMarker(structure: {
+  tag: string;
+  type?: string | undefined;
+  payload?: string | number | boolean | undefined;
+}): boolean {
+  if (structure.tag !== 'FACT' || structure.type !== 'Living') {
+    return false;
+  }
+  const payload =
+    structure.payload === true
+      ? 'Y'
+      : typeof structure.payload === 'string'
+        ? structure.payload.trim().toUpperCase()
+        : '';
+  return payload === '' || payload === 'Y' || payload === 'YES';
+}
+
 function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void {
   const id = crypto.randomUUID();
   if (record.xref !== undefined) {
@@ -635,7 +667,12 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
 
   const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure, ctx) }));
   const names = structures.map((entry) => entry.name);
-  const factStructures = [...(record.events ?? []), ...(record.attributes ?? [])];
+  const allFactStructures = [...(record.events ?? []), ...(record.attributes ?? [])];
+  // _LIVING is parsed as the generic FACT + TYPE "Living" attribute. Its
+  // bare/Y/YES form is a living assertion, not a fact to store: it becomes a
+  // negated DEAT below. `_LIVING N` and descriptive values stay generic facts.
+  const livingMarkerDeclared = allFactStructures.some(isLivingMarker);
+  const factStructures = allFactStructures.filter((structure) => !isLivingMarker(structure));
   const facts = factStructures.map((structure) =>
     mapFact(
       {
@@ -660,6 +697,20 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
       date: mapDatePeriod(nonEvent.date),
     });
   }
+  // ISDEAD and _LIVING are person-level vital flags on the wire; Dóru stores
+  // death as DEAT facts. Add the matching claim when it is missing, without
+  // removing anything: a contradiction stays as coexisting evidence. For a
+  // negative flag only a date-less claim supersedes it — a dated `NO DEAT`
+  // is a scoped period claim, so the date-less flag still adds its own fact.
+  if (record.deceased === true && !facts.some(isPositiveDeathFact)) {
+    facts.push({ id: crypto.randomUUID(), personId: id, tag: 'DEAT' });
+  }
+  if (record.deceased === false && !facts.some(isDateLessNegatedDeathFact)) {
+    facts.push({ id: crypto.randomUUID(), personId: id, tag: 'DEAT', negation: true });
+  }
+  if (livingMarkerDeclared && !facts.some(isDateLessNegatedDeathFact)) {
+    facts.push({ id: crypto.randomUUID(), personId: id, tag: 'DEAT', negation: true });
+  }
   // PAF and similar exporters put the person's postal address directly under
   // INDI. GEDCOM 7 has no such slot: the standard carrier is a RESI attribute
   // with ADDR. Preserve the vendor data as a synthetic residence fact.
@@ -678,11 +729,6 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   ctx.repo.insertPerson({
     id,
     sex: mapSex(record.sex),
-    ...(record.deceased === true
-      ? { deathStatus: 'dead' as const }
-      : record.deceased === false
-        ? { deathStatus: 'alive' as const }
-        : {}),
     ...importedRecordTimes(record, ctx, factChanges),
     names,
     facts,
@@ -800,7 +846,7 @@ function mapFact(
     familyId?: string | undefined;
     tag: string;
     type?: string | undefined;
-    payload?: string | number | undefined;
+    payload?: string | number | boolean | undefined;
   },
   detail: EventDetail | undefined,
   age: AgeStructure | undefined,
@@ -827,7 +873,8 @@ function mapFact(
     familyId: base.familyId,
     tag: base.tag,
     type: base.type,
-    value: base.payload === undefined || base.payload === 'Y' ? undefined : String(base.payload),
+    value:
+      base.payload === undefined || base.payload === true || base.payload === 'Y' ? undefined : String(base.payload),
     date:
       dateStructureHasEpoch(detail?.date) || dateStructureHasEpoch(detail?.endDate)
         ? undefined

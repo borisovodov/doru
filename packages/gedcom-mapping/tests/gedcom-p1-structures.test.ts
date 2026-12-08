@@ -70,12 +70,12 @@ const GEDCOM = [
 ].join('\n');
 
 describe('P1 schema v5 GEDCOM structures', () => {
-  it('imports and round-trips death status, person citations, link details, event families and will text', () => {
+  it('imports and round-trips death facts, person citations, link details, event families and will text', () => {
     const fixture = makeRepo();
     try {
       importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
       const person = fixture.repo.listAllPersons().find((entry) => entry.names[0]?.given === 'Child')!;
-      expect(person.deathStatus).toBe('dead');
+      expect(person.facts.find((fact) => fact.tag === 'DEAT' && fact.negation !== true)).toBeDefined();
 
       expect(fixture.repo.listCitationRecordsFor('person', person.id)).toHaveLength(1);
 
@@ -118,7 +118,8 @@ describe('P1 schema v5 GEDCOM structures', () => {
           continue;
         }
         const text = serialized.value;
-        expect(text).toContain('1 ISDEAD Y');
+        expect(text).toContain('1 DEAT Y');
+        expect(text).not.toContain('1 ISDEAD');
         expect(text).not.toContain('1 ANCI');
         expect(text).not.toContain('1 DESI');
         if (is70) {
@@ -140,7 +141,7 @@ describe('P1 schema v5 GEDCOM structures', () => {
         try {
           importGedcomDataset(parseDataset(text), target.repo);
           const imported = target.repo.listAllPersons().find((entry) => entry.names[0]?.given === 'Child')!;
-          expect(imported.deathStatus).toBe('dead');
+          expect(imported.facts.some((fact) => fact.tag === 'DEAT' && fact.negation !== true)).toBe(true);
           expect(target.repo.listCitationRecordsFor('person', imported.id)).toHaveLength(1);
           expect(imported.facts.find((fact) => fact.tag === 'ADOP')?.familyLinks?.[0]).toMatchObject({
             adoptedBy: 'BOTH',
