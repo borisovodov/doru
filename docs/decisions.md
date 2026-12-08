@@ -161,6 +161,17 @@ both versions: `SECG` is never written, and the internal `nick`/`variation`
 types are `TYPE nick`/`TYPE variation` on 5.5.1 and `TYPE OTHER` + `PHRASE`
 on 7.0. There is no MFT-specific export profile.
 
+The UI's single Middle Name field is the only editor for every `GIVN` after
+the first. It treats the ordered extra `GIVN` pieces as one string and writes
+them back as one piece when edited; the advanced pieces editor lists only
+`NPFX`, `NICK`, `SPFX`, `SURN` and `NSFX`, so a `GIVN` is never shown in two
+places.
+
+The agent tool payloads (`tree_edit` `person.add` and `tree_add_relative`)
+take GEDCOM `pieces` (`{ kind, value }`) and no longer accept the old flat
+`given`/`surname`/`full` fields. This is a deliberate pre-1.0 API break; there
+is no compatibility shim.
+
 GEDCOM name translations (`TRAN`), phonetic and romanized variants
 (`FONE`/`ROMN`), the vendor name language (`_LANG`) and the Hebrew-script
 name (`_HEB`) are still parsed by `@doru/gedcom` but dropped by

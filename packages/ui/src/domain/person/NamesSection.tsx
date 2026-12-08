@@ -33,6 +33,9 @@ import type { NamePiece, NamePieceKind } from '@doru/domain';
 import styles from './NamesSection.module.css';
 
 /** The vendor name fields kept verbatim on the name row. */
+/** The advanced list owns every extra piece kind except GIVN. */
+const EXTRA_PIECE_FIELDS = NAME_PIECE_FIELDS.filter((kind) => kind !== 'GIVN');
+
 const NAME_VENDOR_FIELDS = [
   'callName',
   'patronymic',
@@ -295,6 +298,11 @@ function NamePieceField({
 function extraPiecesOf(name: { pieces: NamePiece[] }): NamePiece[] {
   const seen = new Set<string>();
   return name.pieces.filter((piece) => {
+    // Every GIVN after the first is edited through the Middle Name field;
+    // the advanced list owns the other extra pieces only.
+    if (piece.kind === 'GIVN') {
+      return false;
+    }
     if (seen.has(piece.kind)) {
       return true;
     }
@@ -318,7 +326,7 @@ function ExtraPieces<T extends { pieces: NamePiece[] }>({
   renderPieceAttachments: ((pieceId: string) => ReactNode) | undefined;
   onNameRemoved?: (() => void) | undefined;
 }) {
-  const [newKind, setNewKind] = useState<NamePieceKind>('GIVN');
+  const [newKind, setNewKind] = useState<NamePieceKind>('NPFX');
   const extras = extraPiecesOf(name);
   return (
     <div className={styles['extraParts']}>
@@ -332,7 +340,7 @@ function ExtraPieces<T extends { pieces: NamePiece[] }>({
                 onChange(updateNamePiece(name, piece.id, { kind: event.target.value as NamePieceKind }))
               }
             >
-              {NAME_PIECE_FIELDS.map((kind) => (
+              {EXTRA_PIECE_FIELDS.map((kind) => (
                 <option key={kind} value={kind}>
                   {nls.t(`features.tree.names.piece.${kind}`)}
                 </option>
@@ -370,7 +378,7 @@ function ExtraPieces<T extends { pieces: NamePiece[] }>({
           value={newKind}
           onChange={(event) => setNewKind(event.target.value as NamePieceKind)}
         >
-          {NAME_PIECE_FIELDS.map((kind) => (
+          {EXTRA_PIECE_FIELDS.map((kind) => (
             <option key={kind} value={kind}>
               {nls.t(`features.tree.names.piece.${kind}`)}
             </option>

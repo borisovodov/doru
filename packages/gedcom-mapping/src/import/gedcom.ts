@@ -1105,38 +1105,167 @@ function namePieces(
       }
     }
   };
-  const kinds = new Set<NamePieceKind>();
-  const explicit = (kind: NamePieceKind, values: readonly string[] | undefined): void => {
-    if (values === undefined || values.length === 0) {
-      return;
-    }
-    kinds.add(kind);
-    push(kind, values);
-  };
 
-  explicit('NPFX', pieces?.namePrefixes);
-  explicit('GIVN', pieces?.givenNames);
-  explicit('NICK', pieces?.nicknames);
-  explicit('SPFX', pieces?.surnamePrefixes);
-  explicit('SURN', pieces?.surnames);
-  explicit('NSFX', pieces?.nameSuffixes);
-
-  // The payload fills only piece kinds the explicit pieces do not describe.
-  if (!kinds.has('GIVN') && payload.given !== undefined) {
-    push('GIVN', [payload.given]);
-  }
-  if (!kinds.has('SURN') && payload.surname !== undefined) {
-    push('SURN', [payload.surname]);
-  }
-  if (!kinds.has('NSFX') && payload.suffix !== undefined) {
-    push('NSFX', [payload.suffix]);
-  }
-
+  // The payload given includes NPFX, and the payload surname includes SPFX;
+  // match those prefix pieces together with their target kind so a complete
+  // piece set never duplicates the payload tokens.
+  const given = mergePayloadGroup(
+    'GIVN',
+    [
+      ...(pieces?.namePrefixes ?? []).map((value) => ({ kind: 'NPFX' as const, value })),
+      ...(pieces?.givenNames ?? []).map((value) => ({ kind: 'GIVN' as const, value })),
+    ],
+    payload.given,
+  );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
   // kinds: they become additional GIVN pieces after the existing ones.
-  push('GIVN', structure.furtherGivenNames ?? []);
-  push('GIVN', structure.middleNames ?? []);
+  given.push(...(structure.furtherGivenNames ?? []), ...(structure.middleNames ?? []));
+  const surname = mergePayloadGroup(
+    'SURN',
+    [
+      ...(pieces?.surnamePrefixes ?? []).map((value) => ({ kind: 'SPFX' as const, value })),
+      ...(pieces?.surnames ?? []).map((value) => ({ kind: 'SURN' as const, value })),
+    ],
+    payload.surname,
+  );
+  const suffix = mergePayloadGroup(
+    'NSFX',
+    (pieces?.nameSuffixes ?? []).map((value) => ({ kind: 'NSFX' as const, value })),
+    payload.suffix,
+  );
+
+  push('NPFX', pieces?.namePrefixes ?? []);
+  push('GIVN', given);
+  push('NICK', pieces?.nicknames ?? []);
+  push('SPFX', pieces?.surnamePrefixes ?? []);
+  push('SURN', surname);
+  push('NSFX', suffix);
   return out;
+}
+
+/**
+ * Merges a payload field with its explicit pieces. The payload is a fallback
+ * for the tokens the explicit pieces do not cover: `GIVN John` + payload
+ * `John William` keeps William, and `SURN Cruz` + payload `de la Cruz` keeps
+ * the particle before Cruz. An explicit empty value is not a piece and does
+ * not block the fallback. When an explicit piece cannot be found in the
+ * payload, the pieces win and no undocumented payload text is invented.
+ *
+ * `group` may carry the related prefix pieces (NPFX for GIVN, SPFX for
+ * SURN). A related piece that actually occurs in the payload covers those
+ * tokens but is not returned from this target-kind merge; a stray unmatched
+ * related piece is ignored instead of hiding the payload fallback.
+ */
+function mergePayloadGroup(
+  target: NamePieceKind,
+  group: ReadonlyArray<{ kind: NamePieceKind; value: string }>,
+  payloadText: string | undefined,
+): string[] {
+  const entries = group
+    .map((entry) => ({ kind: entry.kind, value: entry.value.trim() }))
+    .filter((entry) => entry.value !== '');
+  if (entries.length === 0) {
+    const text = payloadText?.trim();
+    return text !== undefined && text !== '' ? [text] : [];
+  }
+  const text = payloadText?.trim();
+  const targetEntries = entries.filter((entry) => entry.kind === target);
+  if (text === undefined || text === '') {
+    return targetEntries.map((entry) => entry.value);
+  }
+
+  const payloadTokens = text.split(/\s+/).filter((token) => token !== '');
+  const covered = new Array<boolean>(payloadTokens.length).fill(false);
+  const targetRanges: Array<{ start: number; end: number; value: string }> = [];
+  let searchFrom = 0;
+  for (const entry of targetEntries) {
+    const tokens = entry.value.split(/\s+/).filter((token) => token !== '');
+    const start = findTokenRange(tokens, payloadTokens, searchFrom, covered);
+    if (start === -1) {
+      // A target piece that the payload does not contain makes the pieces
+      // authoritative; no undocumented payload text is invented.
+      return targetEntries.map((item) => item.value);
+    }
+    const end = start + tokens.length;
+    targetRanges.push({ start, end, value: entry.value });
+    for (let index = start; index < end; index += 1) {
+      covered[index] = true;
+    }
+    searchFrom = end;
+  }
+
+  // Related prefix pieces (NPFX/SPFX) cover payload tokens too, but only
+  // when they actually occur in the payload. A stray piece must not hide a
+  // given name or surname the payload carries.
+  for (const entry of entries) {
+    if (entry.kind === target) {
+      continue;
+    }
+    const tokens = entry.value.split(/\s+/).filter((token) => token !== '');
+    const start = findTokenRange(tokens, payloadTokens, 0, covered);
+    if (start === -1) {
+      continue;
+    }
+    for (let index = start; index < start + tokens.length; index += 1) {
+      covered[index] = true;
+    }
+  }
+
+  const uncovered = (from: number, to: number): string[] => {
+    const groups: string[] = [];
+    let current: string[] = [];
+    for (let index = from; index < to; index += 1) {
+      if (covered[index] === true) {
+        if (current.length > 0) {
+          groups.push(current.join(' '));
+          current = [];
+        }
+        continue;
+      }
+      current.push(payloadTokens[index] as string);
+    }
+    if (current.length > 0) {
+      groups.push(current.join(' '));
+    }
+    return groups;
+  };
+
+  if (targetEntries.length === 0) {
+    return uncovered(0, payloadTokens.length);
+  }
+  const merged: string[] = [];
+  let position = 0;
+  for (const range of targetRanges) {
+    merged.push(...uncovered(position, range.start), range.value);
+    position = range.end;
+  }
+  merged.push(...uncovered(position, payloadTokens.length));
+  return merged;
+}
+
+/** Finds a contiguous token run that does not overlap a covered range. */
+function findTokenRange(
+  tokens: readonly string[],
+  payload: readonly string[],
+  from: number,
+  covered: readonly boolean[],
+): number {
+  if (tokens.length === 0) {
+    return -1;
+  }
+  for (let index = from; index + tokens.length <= payload.length; index += 1) {
+    let matches = true;
+    for (let offset = 0; offset < tokens.length; offset += 1) {
+      if (covered[index + offset] === true || payload[index + offset] !== tokens[offset]) {
+        matches = false;
+        break;
+      }
+    }
+    if (matches) {
+      return index;
+    }
+  }
+  return -1;
 }
 
 /**

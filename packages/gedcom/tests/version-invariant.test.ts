@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseGedcom551, parseGedcom70 } from '../src/parsing/assemble';
-import type { GedcomDataset } from '../src/structures';
+import { isIndividualRecord, type GedcomDataset } from '../src/structures';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 
@@ -104,8 +104,8 @@ describe('the import-grammar invariant', () => {
       ].join('\n');
     const as551 = parseOk(parseGedcom551(enc(source('5.5.1'))));
     const as70 = parseOk(parseGedcom70(enc(source('7.0'))));
-    const name551 = as551.records.find((record) => record.xref === '@I1@')?.names?.[0];
-    const name70 = as70.records.find((record) => record.xref === '@I1@')?.names?.[0];
+    const name551 = as551.records.find(isIndividualRecord)?.names?.[0];
+    const name70 = as70.records.find(isIndividualRecord)?.names?.[0];
     expect(name551?.pieces?.givenNames).toEqual(['Maria', 'Elisabeth']);
     expect(name551?.pieces?.nicknames).toEqual(['Masha', 'Mashka']);
     expect(name551?.pieces?.surnames).toEqual(['Ivanova', 'Petrova']);

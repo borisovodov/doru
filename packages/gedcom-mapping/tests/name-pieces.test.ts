@@ -120,6 +120,57 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it('fills only the payload tokens that explicit pieces do not cover', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME Dr. John William /Doe/',
+        '2 NPFX Dr.',
+        '2 GIVN John',
+        '1 NAME /de la Cruz/',
+        '2 SURN Cruz',
+        '1 NAME Ivan /Petrov/',
+        '2 GIVN',
+        '1 NAME Maria /Ivanova/',
+        '2 GIVN Maria',
+        '2 SURN Ivanova',
+        '1 NAME Maria, Elisabeth /Ivanova/',
+        '2 GIVN Maria, Elisabeth',
+        '2 SURN Ivanova',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const names = fixture.repo.listAllPersons()[0]!.names;
+
+      // A partial given name keeps the uncovered payload tokens.
+      expect(namePieceValues(names[0]!, 'NPFX')).toEqual(['Dr.']);
+      expect(namePieceValues(names[0]!, 'GIVN')).toEqual(['John', 'William']);
+      expect(namePieceValues(names[0]!, 'SURN')).toEqual(['Doe']);
+
+      // A particle before the explicit surname stays before it.
+      expect(namePieceValues(names[1]!, 'GIVN')).toEqual([]);
+      expect(namePieceValues(names[1]!, 'SURN')).toEqual(['de la', 'Cruz']);
+      expect(namePayload(names[1]!)).toBe('de la Cruz');
+
+      // An empty explicit piece is not coverage: the payload fills the kind.
+      expect(namePieceValues(names[2]!, 'GIVN')).toEqual(['Ivan']);
+      expect(namePieceValues(names[2]!, 'SURN')).toEqual(['Petrov']);
+
+      // Complete pieces do not duplicate the payload tokens.
+      expect(namePieceValues(names[3]!, 'GIVN')).toEqual(['Maria']);
+      expect(namePieceValues(names[3]!, 'SURN')).toEqual(['Ivanova']);
+
+      // 7.0 keeps a comma inside one literal piece; it is still complete.
+      expect(namePieceValues(names[4]!, 'GIVN')).toEqual(['Maria, Elisabeth']);
+      expect(namePieceValues(names[4]!, 'SURN')).toEqual(['Ivanova']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps the payload out of a conflict: explicit pieces win', () => {
     const fixture = makeRepo();
     try {

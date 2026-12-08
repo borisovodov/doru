@@ -53,6 +53,29 @@ describe('NamesSection name pieces', () => {
     );
   });
 
+  it('edits every extra GIVN through Middle Name without a duplicate piece row', () => {
+    const initial = emptyNameDraft();
+    initial.pieces = [
+      { id: 'G1', kind: 'GIVN', value: 'Anna', position: 0 },
+      { id: 'G2', kind: 'GIVN', value: 'Maria', position: 1 },
+      { id: 'G3', kind: 'GIVN', value: 'Elisabeth', position: 2 },
+      { id: 'S1', kind: 'SURN', value: 'Petrova', position: 3 },
+    ];
+    renderUi(<StatefulNamesWithSummary initial={[initial]} />);
+
+    const middle = screen.getByLabelText(nls.t('features.tree.names.middleName'));
+    expect(middle).toHaveValue('Maria Elisabeth');
+    expect(screen.queryByLabelText(nls.t('features.tree.names.piece.value'))).toBeNull();
+    expect(screen.queryAllByRole('option', { name: nls.t('features.tree.names.piece.GIVN') })).toHaveLength(0);
+
+    fireEvent.change(middle, { target: { value: 'Maria Anna' } });
+
+    // The single Middle Name field owns the ordered GIVN extras and writes
+    // them as one string; the advanced list does not repeat any GIVN row.
+    expect(screen.getByRole('status')).toHaveTextContent('GIVN:Anna|GIVN:Maria Anna|SURN:Petrova');
+    expect(screen.queryByLabelText(nls.t('features.tree.names.piece.value'))).toBeNull();
+  });
+
   it('offers the GEDCOM name types with their user-facing labels', () => {
     renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
     expect(screen.getAllByRole('option', { name: nls.t('features.tree.names.type.birth') }).length).toBeGreaterThan(0);

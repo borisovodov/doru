@@ -167,7 +167,11 @@ export function setPieceValue<T extends { pieces: NamePiece[] }>(name: T, kind: 
   return setPieceValueAt(name, first.id, trimmed);
 }
 
-/** Replaces every GIVN after the first with one middle-name piece. */
+/**
+ * Replaces every GIVN after the first with one middle-name piece. The single
+ * Middle Name field owns the ordered GIVN extras, so editing it speaks for
+ * the whole extra sequence; the advanced editor does not list those pieces.
+ */
 export function setMiddleName<T extends { pieces: NamePiece[] }>(name: T, value: string): T {
   const givens = piecesOfKind(name, 'GIVN');
   const first = givens[0];
