@@ -126,6 +126,30 @@ describe('FactEditor', () => {
     expect(saved).not.toHaveProperty('adoptionPhrase');
   });
 
+  it('keeps the event family while the family list is still loading', async () => {
+    const fact = { ...makeFact(), eventFamilyId: 'F1', adoptedBy: 'WIFE' as const };
+    const onSave = vi.fn(async () => {});
+    renderUi(
+      <FactEditor
+        fact={fact}
+        persons={[]}
+        families={[]}
+        familiesLoaded={false}
+        places={[]}
+        placeApi={placeApi}
+        addresses={[]}
+        onSave={onSave}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ eventFamilyId: 'F1', adoptedBy: 'WIFE' }));
+  });
+
   it('keeps an event family that still exists', async () => {
     const fact = { ...makeFact(), eventFamilyId: 'F1', adoptedBy: 'WIFE' as const };
     const onSave = vi.fn(async () => {});

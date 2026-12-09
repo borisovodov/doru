@@ -35,6 +35,7 @@ export function FactsSection({
   events: facts,
   persons,
   families,
+  familiesLoaded,
   places,
   placeApi,
   placesLoaded,
@@ -57,6 +58,8 @@ export function FactsSection({
   events: FactRecord[];
   persons: PersonRecord[];
   families: FamilyRecord[];
+  /** False until the complete family list has been loaded. */
+  familiesLoaded?: boolean | undefined;
   places: PlaceRecord[];
   placeApi: FactsPlaceApi;
   placesLoaded?: boolean | undefined;
@@ -214,6 +217,7 @@ export function FactsSection({
                   fact={fact}
                   persons={persons}
                   families={families}
+                  familiesLoaded={familiesLoaded}
                   places={places}
                   placeApi={placeApi}
                   placesLoaded={placesLoaded}
