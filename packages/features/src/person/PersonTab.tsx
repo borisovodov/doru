@@ -10,7 +10,12 @@ import { draftToRecord, newPersonDraft, personDraftMatches, personToDraft, type 
 
 const sameDraftValue = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 
-const samePersonRecord = (left: PersonRecord | undefined, right: PersonRecord | undefined): boolean =>
+/**
+ * Compares the part of a person that the identity editor owns: names and sex.
+ * Facts are deliberately ignored because the editor never writes them; the
+ * service merges the stored facts onto every person update.
+ */
+const sameIdentity = (left: PersonRecord | undefined, right: PersonRecord | undefined): boolean =>
   left !== undefined &&
   right !== undefined &&
   JSON.stringify(personToDraft(left)) === JSON.stringify(personToDraft(right));
@@ -195,9 +200,9 @@ function PersonTabBody({
           const current = committedRef.current;
           if (
             current === committedAtStart ||
-            samePersonRecord(current, personAtStart) ||
-            samePersonRecord(current, before) ||
-            samePersonRecord(current, next)
+            sameIdentity(current, personAtStart) ||
+            sameIdentity(current, before) ||
+            sameIdentity(current, next)
           ) {
             committedRef.current = next;
           }
@@ -209,7 +214,7 @@ function PersonTabBody({
           // newer; a pre-write snapshot must not stand in for the write.
           const current = personRef.current;
           committedRef.current =
-            current === personAtStart || samePersonRecord(current, personAtStart) || samePersonRecord(current, before)
+            current === personAtStart || sameIdentity(current, personAtStart) || sameIdentity(current, before)
               ? committedAtStart
               : current;
           if (submittedRef.current === submission) {

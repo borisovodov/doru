@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { newPersonDraft, personToDraft } from '@doru/ui/domain';
-import type { PersonRecord, PlaceRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord, PlaceRecord } from '@doru/domain';
 import { PersonEditor, type MediaTargetApi, type PersonEditorApi } from '@doru/features';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -49,7 +49,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function savedEditor(getPlaces: () => Promise<PlaceRecord[]>, options: { photo?: string } = {}) {
+function savedEditor(getPlaces: () => Promise<PlaceRecord[]>, options: { photo?: string; facts?: FactRecord[] } = {}) {
   const person: PersonRecord = {
     id: 'person-1',
     sex: 'F',
@@ -65,7 +65,7 @@ function savedEditor(getPlaces: () => Promise<PlaceRecord[]>, options: { photo?:
   const api = stubApi<PersonEditorApi>({
     getFamilies: async () => [],
     getPlaces,
-    getFacts: async () => person.facts,
+    getFacts: async () => options.facts ?? person.facts,
     getAddresses: async () => [],
     getNotes: async () => [],
     getCitations: async () => [],
@@ -160,6 +160,18 @@ describe('PersonEditor', () => {
     expect(screen.getByText('1923 – 1990 (67)')).toBeInTheDocument();
     expect(screen.queryByLabelText('Birth date')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Death date')).not.toBeInTheDocument();
+  });
+
+  it('shows facts loaded by the editor when the tree snapshot has none', async () => {
+    const facts: FactRecord[] = [
+      { id: 'birth', personId: 'person-1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
+      { id: 'death', personId: 'person-1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
+    ];
+    const { person, element } = savedEditor(async () => [], { facts });
+
+    renderUi(element([person]));
+
+    expect(await screen.findByText('1923 – 1990 (67)')).toBeInTheDocument();
   });
 
   it('renders the main photo in the header when one is linked', () => {

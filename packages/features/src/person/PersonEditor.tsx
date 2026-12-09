@@ -78,6 +78,8 @@ export function PersonEditor({
   const [sources, setSources] = useState<SourceRecord[]>([]);
   const [citations, setCitations] = useState<CitationRecord[]>([]);
   const [facts, setFacts] = useState<FactRecord[]>([]);
+  /** The person id that the loaded `facts` belong to. */
+  const [factsFor, setFactsFor] = useState<string | undefined>(undefined);
   const [media, setMedia] = useState<MediaWithPath[]>([]);
   const [contacts, setContacts] = useState<ContactRecord[]>([]);
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
@@ -107,6 +109,7 @@ export function PersonEditor({
   const refreshFacts = async () => {
     const loaded = await api.getFacts(draft.id);
     setFacts(loaded);
+    setFactsFor(draft.id);
     return loaded;
   };
 
@@ -143,6 +146,13 @@ export function PersonEditor({
     if (draft.isNew) {
       return;
     }
+    // Adopt the snapshot's facts immediately so an external fact change does
+    // not wait for the reload below; the reload then confirms the list.
+    const saved = persons.find((person) => person.id === draft.id);
+    if (saved !== undefined) {
+      setFacts(saved.facts);
+      setFactsFor(draft.id);
+    }
     let cancelled = false;
     void api.getNotes('person', draft.id).then((loadedNotes) => {
       if (!cancelled) {
@@ -161,7 +171,10 @@ export function PersonEditor({
       },
     );
     void api.getFacts(draft.id).then((loaded) => {
-      if (!cancelled) setFacts(loaded);
+      if (!cancelled) {
+        setFacts(loaded);
+        setFactsFor(draft.id);
+      }
     });
     void api.getMedia(draft.id).then((loaded) => {
       if (!cancelled) setMedia(loaded);
@@ -185,9 +198,15 @@ export function PersonEditor({
   const name = nameDraftDisplay(primaryNameDraft(draft));
   const displayTitle = name !== '' ? name : draft.isNew ? nls.t('features.tree.person.newPerson') : '—';
   const savedPerson = persons.find((person) => person.id === draft.id);
-  const span = savedPerson !== undefined ? lifeSpan(savedPerson) : '';
+  // The editor's own fact list is fresher than the tree snapshot right after
+  // a fact edit, and it stays usable when the snapshot reload fails.
+  const headerPerson =
+    savedPerson !== undefined
+      ? { ...savedPerson, facts: factsFor === draft.id ? facts : savedPerson.facts }
+      : undefined;
+  const span = headerPerson !== undefined ? lifeSpan(headerPerson) : '';
   const savedNameIds = new Set(savedPerson ? collectNameIds(savedPerson.names) : []);
-  const deceased = savedPerson !== undefined && deathStatusOf(savedPerson) === 'dead';
+  const deceased = headerPerson !== undefined && deathStatusOf(headerPerson) === 'dead';
   const badges = draft.isNew
     ? []
     : [
