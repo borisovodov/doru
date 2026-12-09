@@ -700,6 +700,39 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('clears adoption fields when a stale draft clears the event family', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
+      service.addFact({ id: 'ADOP1', personId: 'P1', tag: 'ADOP', eventFamilyId: 'F1' });
+      const before = repo.getPerson('P1')!;
+      // A concurrent writer adds an adoption marker after the draft snapshot.
+      repo.updateFact({ ...before.facts[0]!, adoptedBy: 'BOTH', adoptionPhrase: 'both parents' });
+
+      service.updatePerson(before, {
+        ...before,
+        facts: [
+          {
+            ...before.facts[0]!,
+            eventFamilyId: undefined,
+            adoptedBy: undefined,
+            adoptionPhrase: undefined,
+          },
+        ],
+      });
+
+      expect(repo.getPerson('P1')?.facts[0]).toMatchObject({
+        eventFamilyId: undefined,
+        adoptedBy: undefined,
+        adoptionPhrase: undefined,
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops ownership links whose family disappeared before the undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

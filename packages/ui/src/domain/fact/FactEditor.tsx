@@ -149,6 +149,13 @@ export function FactEditor({
     setSaving(true);
     try {
       const record = factDraftToRecord(draft, fact);
+      // A family deleted while the editor was open must not be written back:
+      // the foreign key would reject the save and roll back the whole edit.
+      if (record.eventFamilyId !== undefined && !families.some((family) => family.id === record.eventFamilyId)) {
+        delete record.eventFamilyId;
+        delete record.adoptedBy;
+        delete record.adoptionPhrase;
+      }
       if (draft.newPlace !== undefined) {
         await onSave(record, draft.newPlace);
       } else {

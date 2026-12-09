@@ -1709,6 +1709,13 @@ export class TreeService {
         }
         merged[key] = this.mergeChangedFields(beforeRecord[key], afterRecord[key], storedRecord[key]);
       }
+      // The adoption marker is meaningful only with an event family. A stale
+      // draft can clear eventFamilyId while its adoption fields still equal
+      // the baseline and therefore survive the merge; drop them together.
+      if (merged['eventFamilyId'] === undefined || merged['eventFamilyId'] === null) {
+        delete merged['adoptedBy'];
+        delete merged['adoptionPhrase'];
+      }
       return merged;
     }
     return after;
