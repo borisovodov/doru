@@ -127,9 +127,13 @@ export function nameDraftDisplay(name: NameDraft | undefined): string {
   return namePayload(name);
 }
 
-/** The display name of the draft: the canonically first name, if any. */
+/**
+ * The display name of the draft: the canonically first non-empty name, if any.
+ * Empty rows are ignored so a newly added blank name cannot hide a populated
+ * one or become the editor header while the user is still typing.
+ */
 export function defaultNameDraft(draft: PersonDraft): NameDraft | undefined {
-  return defaultName(draft.names);
+  return defaultName(draft.names.filter((name) => !nameDraftEmpty(name)));
 }
 
 /** The initials shown on the person view card, live from the draft. */

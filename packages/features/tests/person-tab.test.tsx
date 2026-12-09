@@ -39,20 +39,22 @@ function renderTab(
     getAllMedia: async () => [],
   });
 
-  renderUi(
+  const render = (persons: PersonRecord[]) => (
     <PersonTab
       entityId={overrides.entityId ?? 'new:1'}
-      persons={overrides.persons ?? []}
+      persons={persons}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={vi.fn()}
       onClose={overrides.onClose ?? vi.fn()}
       onCreated={overrides.onCreated ?? vi.fn()}
       onDeletePerson={vi.fn(async () => {})}
-    />,
+    />
   );
 
-  return { addPerson, updatePerson };
+  const result = renderUi(render(overrides.persons ?? []));
+
+  return { addPerson, updatePerson, rerender: (persons: PersonRecord[]) => result.rerender(render(persons)) };
 }
 
 describe('PersonTab', () => {
@@ -136,6 +138,32 @@ describe('PersonTab', () => {
         }),
       ],
     });
+  });
+
+  it('acknowledges a save when canonical name order differs from the draft order', async () => {
+    const anna = { id: 'N1', givenName: 'Anna' };
+    const maria = { id: 'N2', givenName: 'Maria' };
+    const person: PersonRecord = {
+      id: 'P1',
+      names: [anna, maria],
+      sex: 'U',
+      facts: [],
+    };
+    const { updatePerson, rerender } = renderTab({ entityId: 'P1', persons: [person] });
+
+    fireEvent.change(screen.getByDisplayValue('Anna'), { target: { value: 'Zoe' } });
+    fireEvent.blur(screen.getByDisplayValue('Zoe'), { relatedTarget: document.body });
+    await waitFor(() => expect(updatePerson).toHaveBeenCalledTimes(1));
+
+    // The store reads names back canonically: untyped Zoe now sorts after Maria.
+    const saved: PersonRecord = { ...person, names: [maria, { ...anna, givenName: 'Zoe' }] };
+    rerender([saved]);
+    await waitFor(() => expect(screen.getByDisplayValue('Zoe')).toBeInTheDocument());
+
+    // A concurrent writer changes Zoe to Zora. The acknowledged editor must
+    // adopt the stored value instead of keeping the submitted Zoe.
+    rerender([{ ...saved, names: [maria, { ...anna, givenName: 'Zora' }] }]);
+    await waitFor(() => expect(screen.getByDisplayValue('Zora')).toBeInTheDocument());
   });
 
   it('closes a new draft without saving', () => {

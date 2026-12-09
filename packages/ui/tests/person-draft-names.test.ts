@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DateDraft, NameDraft, PersonDraft } from '../src/domain/person/draft';
 import {
+  defaultNameDraft,
   draftToRecord,
   emptyDate,
   emptyNameDraft,
@@ -89,6 +90,17 @@ describe('empty name detection', () => {
     expect(nameDraftEmpty(nameDraft({ givenName: '', surname: '', type: 'maiden' }))).toBe(true);
     expect(nameDraftEmpty(nameDraft())).toBe(false);
     expect(nameDraftEmpty(nameDraft({ givenName: '', surname: '', callName: 'Anya' }))).toBe(false);
+  });
+});
+
+describe('defaultNameDraft', () => {
+  it('ignores blank rows when choosing the editor header name', () => {
+    const filled = nameDraft({ id: 'N1', type: 'married', givenName: 'Anna', surname: 'Petrova' });
+    expect(defaultNameDraft(draft({ names: [emptyNameDraft(), filled] }))?.id).toBe('N1');
+  });
+
+  it('returns undefined when every row is blank', () => {
+    expect(defaultNameDraft(draft({ names: [emptyNameDraft()] }))).toBeUndefined();
   });
 });
 
