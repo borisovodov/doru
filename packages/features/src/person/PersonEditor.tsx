@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FocusEventHandler, type ReactNode } from 'react';
-import { BookOpenText, HelpCircle, Image as ImageIcon, Mars, StickyNote, UserRound, Venus } from 'lucide-react';
+import { BookOpenText, Image as ImageIcon, StickyNote } from 'lucide-react';
 import { Avatar } from '@doru/ui';
 import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select } from '@doru/ui';
 import { collectNameIds, deathStatusOf, isVisibleMedia } from '@doru/domain';
@@ -18,9 +18,9 @@ import type {
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import { ContactsSection } from '@doru/ui/domain';
-import { DateEditor } from '@doru/ui/domain';
 import { FactsSection } from '@doru/ui/domain';
 import { FamilySection } from '@doru/ui/domain';
+import { lifeSpan } from '@doru/ui/domain';
 import { NotesSection } from '@doru/ui/domain';
 import { AttachmentsPanel } from '../attachments';
 import { CitationAttachments } from '../attachments/TargetAttachments';
@@ -28,14 +28,7 @@ import { MediaSection } from '../media/MediaSection';
 import { NamesSection } from '@doru/ui/domain';
 import { SourcesSection } from '@doru/ui/domain';
 import { TasksSection } from '@doru/ui/domain';
-import {
-  draftInitials,
-  draftSpan,
-  dateDraftBlank,
-  nameDraftDisplay,
-  primaryNameDraft,
-  type PersonDraft,
-} from '@doru/ui/domain';
+import { draftInitials, nameDraftDisplay, primaryNameDraft, type PersonDraft } from '@doru/ui/domain';
 import type { MediaTargetApi, MediaWithPath, PersonEditorApi } from './types';
 
 export interface PersonEditorProps {
@@ -48,6 +41,8 @@ export interface PersonEditorProps {
   mediaApi: MediaTargetApi;
   onOpenMedia?: ((mediaId: string) => void) | undefined;
   onOpenPlace?: ((placeId: string) => void) | undefined;
+  /** The person's main photo URL, when the media links provide one. */
+  photo?: string | undefined;
   /** Inline notice rendered under the header (autosave failure). */
   notice?: ReactNode;
   /** Requests a save after a focused name-remove button disappears. */
@@ -72,6 +67,7 @@ export function PersonEditor({
   mediaApi,
   onOpenMedia,
   onOpenPlace,
+  photo,
   notice,
   onNameRemoved,
   footer,
@@ -188,19 +184,10 @@ export function PersonEditor({
 
   const name = nameDraftDisplay(primaryNameDraft(draft));
   const displayTitle = name !== '' ? name : draft.isNew ? nls.t('features.tree.person.newPerson') : '—';
-  const span = draftSpan(draft);
   const savedPerson = persons.find((person) => person.id === draft.id);
+  const span = savedPerson !== undefined ? lifeSpan(savedPerson) : '';
   const savedNameIds = new Set(savedPerson ? collectNameIds(savedPerson.names) : []);
-  const deceased = (savedPerson !== undefined && deathStatusOf(savedPerson) === 'dead') || !dateDraftBlank(draft.death);
-  const SexIcon = draft.sex === 'M' ? Mars : draft.sex === 'F' ? Venus : draft.sex === 'X' ? UserRound : HelpCircle;
-  const sexTitle =
-    draft.sex === 'M'
-      ? nls.t('features.tree.sex.M')
-      : draft.sex === 'F'
-        ? nls.t('features.tree.sex.F')
-        : draft.sex === 'X'
-          ? nls.t('features.tree.sex.X')
-          : nls.t('features.tree.sex.U');
+  const deceased = savedPerson !== undefined && deathStatusOf(savedPerson) === 'dead';
   const badges = draft.isNew
     ? []
     : [
@@ -221,16 +208,11 @@ export function PersonEditor({
             initials={draftInitials(draft)}
             tone={draft.sex === 'M' ? 'male' : draft.sex === 'F' ? 'female' : 'neutral'}
             size="lg"
+            shape="circle"
+            {...(photo !== undefined ? { src: photo } : {})}
           />
         }
-        title={
-          <>
-            {displayTitle}
-            <span className="person-view-sex" title={sexTitle}>
-              <SexIcon size={13} aria-hidden="true" />
-            </span>
-          </>
-        }
+        title={displayTitle}
         subtitle={
           <>
             {deceased && <span className="person-view-cross">†</span>}
@@ -261,7 +243,7 @@ export function PersonEditor({
       />
       {notice}
 
-      <SectionCard title={nls.t('features.tree.names.title')}>
+      <SectionCard title={nls.t('features.tree.details')}>
         <NamesSection
           names={draft.names}
           autoFocusName={draft.isNew}
@@ -288,31 +270,14 @@ export function PersonEditor({
             ) : null
           }
         />
-      </SectionCard>
-
-      <SectionCard title={nls.t('features.tree.details')}>
         <Field label={nls.t('features.tree.field.sex')}>
           <Select value={draft.sex} onChange={(event) => set({ sex: event.target.value as Sex, sexTouched: true })}>
-            <option value="U">{nls.t('features.tree.sex.U')}</option>
-            <option value="M">{nls.t('features.tree.sex.M')}</option>
             <option value="F">{nls.t('features.tree.sex.F')}</option>
+            <option value="M">{nls.t('features.tree.sex.M')}</option>
+            <option value="U">{nls.t('features.tree.sex.U')}</option>
             <option value="X">{nls.t('features.tree.sex.X')}</option>
           </Select>
         </Field>
-        {!draft.isNew && (
-          <>
-            <DateEditor
-              label={nls.t('features.tree.field.birthDate')}
-              value={draft.birth}
-              onChange={(birth) => set({ birth, birthTouched: true })}
-            />
-            <DateEditor
-              label={nls.t('features.tree.field.deathDate')}
-              value={draft.death}
-              onChange={(death) => set({ death, deathTouched: true })}
-            />
-          </>
-        )}
       </SectionCard>
 
       {!draft.isNew && (

@@ -347,10 +347,12 @@ date-less negated `DEAT`; `_LIVING N` and descriptive values stay ordinary
 facts. Details and dates on the marker are dropped by this normalization.
 The corpus contradictions are deliberately accepted: a person with both
 `DEAT` and `_LIVING Y` keeps both claims. The facts screen offers idempotent
-Dead and Alive presets (the Alive preset matches only a date-less negation),
-editing a death date touches only the positive fact, and a date-less negated
-`DEAT` is shown as Alive; a dated negation keeps the generic "Did not happen"
-label next to its date.
+Dead and Alive presets (the Alive preset matches only a date-less negation);
+a date-less negated `DEAT` is shown as Alive, while a dated negation keeps
+the generic "Did not happen" label next to its date. The person editor has
+no separate birth or death fields: a person's `BIRT` and `DEAT` facts carry
+the dates, places and sources, and saving the identity form (names, sex)
+never creates, edits or removes a fact.
 
 Export writes a bare positive `DEAT` with no value, date or place as `DEAT Y`
 in both 7.0 and 5.5.1, so the assertion survives a round trip. A negated

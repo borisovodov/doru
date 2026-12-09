@@ -29,24 +29,19 @@ function mergePersonDraft(
   const protectedField = (key: keyof PersonDraft): boolean =>
     protectedDraft !== undefined && !sameDraftValue(protectedDraft[key], (protectedBase ?? base)[key]);
   const names = protectedField('names') || !sameDraftValue(current.names, base.names) ? current.names : refreshed.names;
-  const birth = protectedField('birth') || !sameDraftValue(current.birth, base.birth) ? current.birth : refreshed.birth;
-  const death = protectedField('death') || !sameDraftValue(current.death, base.death) ? current.death : refreshed.death;
   return {
     ...current,
     names,
     namesTouched: protectedField('names') || names !== refreshed.names ? current.namesTouched : false,
     sex: protectedField('sex') || current.sex !== base.sex ? current.sex : refreshed.sex,
     sexTouched: protectedField('sex') || current.sex !== base.sex ? current.sexTouched : false,
-    birth,
-    birthTouched: protectedField('birth') || birth !== refreshed.birth ? current.birthTouched : false,
-    death,
-    deathTouched: protectedField('death') || death !== refreshed.death ? current.deathTouched : false,
   };
 }
 
 export function PersonTab({
   entityId,
   persons,
+  photo,
   api,
   mediaApi,
   onOpenMedia,
@@ -57,6 +52,8 @@ export function PersonTab({
 }: {
   entityId: string;
   persons: PersonRecord[];
+  /** The person's main media photo, when one is linked. */
+  photo?: string | undefined;
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -76,6 +73,7 @@ export function PersonTab({
       personId={personId}
       isNew={isNew}
       persons={persons}
+      photo={photo}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
@@ -91,6 +89,7 @@ function PersonTabBody({
   personId,
   isNew,
   persons,
+  photo,
   api,
   mediaApi,
   onOpenMedia,
@@ -102,6 +101,7 @@ function PersonTabBody({
   personId: string;
   isNew: boolean;
   persons: PersonRecord[];
+  photo?: string | undefined;
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -232,14 +232,6 @@ function PersonTabBody({
           patch.names = persisted.names;
           patch.namesTouched = false;
         }
-        if (sameDraftValue(current.birth, draft.birth)) {
-          patch.birth = persisted.birth;
-          patch.birthTouched = false;
-        }
-        if (sameDraftValue(current.death, draft.death)) {
-          patch.death = persisted.death;
-          patch.deathTouched = false;
-        }
         return Object.keys(patch).length > 0 ? { ...current, ...patch } : current;
       });
     } catch (error) {
@@ -273,6 +265,7 @@ function PersonTabBody({
       onBlur={autoSave.onBlur}
       draft={draft}
       persons={persons}
+      photo={photo}
       onChange={(next) => {
         setSaveError(false);
         setDraft(next);
