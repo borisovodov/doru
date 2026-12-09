@@ -651,9 +651,9 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   const birthName = birthNameIndex(structures.map((entry) => entry.structure));
   structures.forEach(({ name }, index) => {
     if (name.type === undefined) {
-      // The `_PRIM` flag is not stored. It only decides which untyped name,
-      // if any, becomes the birth name; additional untyped names are just
-      // other names.
+      // `_PRIM` is deliberately ignored. An untyped name becomes `birth`
+      // only when the record has no typed BIRTH name; extra untyped names
+      // are just other names.
       name.type = index === birthName ? 'birth' : 'other';
     }
   });
@@ -967,15 +967,11 @@ function mapParticipants(detail: EventDetail | undefined, ctx: ImportContext): F
 
 /**
  * The index of the name that becomes the birth name when it has no TYPE:
- * `_PRIM Y` wins (read transiently, never stored), then the first BIRTH-typed
- * name, then the first untyped name, then the first name. BIRTH before untyped
- * matters: an existing birth name must not be overridden by a synthetic one.
+ * the first BIRTH-typed name, then the first untyped name, then the first
+ * name. `_PRIM` is deliberately ignored: the tree derives name priority from
+ * the same type-rank rule for every source.
  */
 function birthNameIndex(names: PersonalNameStructure[]): number {
-  const marked = names.findIndex((name) => name.primary === true);
-  if (marked !== -1) {
-    return marked;
-  }
   const birth = names.findIndex((name) => name.type?.payload.toUpperCase() === 'BIRTH');
   if (birth !== -1) {
     return birth;

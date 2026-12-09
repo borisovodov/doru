@@ -183,16 +183,16 @@ prefix, Suffix, Surname prefix, Nickname). The agent tool payloads
 this replaces the former GEDCOM `pieces` payload as a deliberate pre-1.0 API
 break, with no compatibility shim.
 
-Name import reads the vendor `_PRIM Y` mark only transiently: it chooses which
-untyped name, if any, becomes `type='birth'`, and is never stored. The choice
-order is `_PRIM Y`, the first `BIRTH`-typed name, the first untyped name, then the
-first name. Untyped additional names become `type='other'`. Names are an
-unordered set with no stored order and no primary flag: the default name and
-the display order are derived by `@doru/domain` (`defaultName`/`sortNames`) by
-type rank — `birth > untyped > maiden > married > immigrant > aka >
-professional > nick > variation > custom > other` — then the case-folded
-payload, then the name id. Export writes the names in that canonical order
-with the default name first and does not write `_PRIM`.
+Name import ignores the vendor `_PRIM Y` mark: it is parsed by
+`@doru/gedcom` but is neither stored nor written on export. Untyped names
+become `type='birth'` only when the record has no typed `BIRTH` name; the
+first such untyped name wins, and the remaining untyped names become
+`type='other'`. Names are an unordered set with no stored order and no primary
+flag: the default name and the display order are derived by `@doru/domain`
+(`defaultName`/`sortNames`) by type rank — `birth > untyped > maiden > married >
+immigrant > aka > professional > nick > variation > custom > other` — then the
+case-folded payload, then the name id. Export writes the names in that
+canonical order with the default name first.
 
 GEDCOM name translations (`TRAN`), phonetic and romanized variants
 (`FONE`/`ROMN`), the vendor name language (`_LANG`), the Hebrew-script

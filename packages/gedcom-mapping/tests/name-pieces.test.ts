@@ -132,6 +132,51 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it('ignores _PRIM when a typed BIRTH name exists', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME Anna /Ivanova/',
+        '2 _PRIM Y',
+        '1 NAME Maria /Ivanova/',
+        '2 TYPE BIRTH',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const names = fixture.repo.listAllPersons()[0]!.names;
+      expect(names.map((entry) => entry.type)).toEqual(['birth', 'other']);
+      expect(names[0]).toMatchObject({ givenName: 'Maria', type: 'birth' });
+      expect(names[1]).toMatchObject({ givenName: 'Anna', type: 'other' });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('ignores _PRIM when choosing the untyped birth name', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME Anna /Ivanova/',
+        '1 NAME Maria /Ivanova/',
+        '2 _PRIM Y',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const names = fixture.repo.listAllPersons()[0]!.names;
+      expect(names.map((entry) => entry.type)).toEqual(['birth', 'other']);
+      expect(names[0]).toMatchObject({ givenName: 'Anna', type: 'birth' });
+      expect(names[1]).toMatchObject({ givenName: 'Maria', type: 'other' });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops removed vendor name fields but keeps middle and patronymic', () => {
     const fixture = makeRepo();
     try {

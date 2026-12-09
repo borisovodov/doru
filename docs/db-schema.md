@@ -161,9 +161,10 @@ Names are an unordered set: `person_name` has no `position` and no
 `@doru/domain` (`defaultName`/`sortNames`): type rank `birth > untyped >
 maiden > married > immigrant > aka > professional > nick > variation >
 custom > other`, then the case-folded payload, then the name id. Export writes
-the names in that order with the default name first. Import reads `_PRIM Y`
-only transiently to choose which untyped name, if any, becomes `type='birth'`;
-the flag is not stored and is not written on export.
+the names in that order with the default name first. Import ignores `_PRIM`:
+it is neither stored nor written. Untyped names become `type='birth'` only
+when the record has no typed `BIRTH` name; the first such untyped name wins,
+and the rest become `other`.
 
 Death is a fact, not a person column: a positive `DEAT` means dead, a
 date-less negated `DEAT` (`NO DEAT`) means living, and anything else — no
