@@ -94,7 +94,8 @@ describe('buildGedcomDataset', () => {
             id: 'ADOP1',
             personId: 'P1',
             tag: 'ADOP',
-            familyLinks: [{ id: 'FF1', familyId: 'F1', phrase: 'raised together', position: 0 }],
+            eventFamilyId: 'F1',
+            adoptionPhrase: 'raised together',
           },
         ],
       });

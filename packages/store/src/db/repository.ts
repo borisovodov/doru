@@ -4,7 +4,6 @@ import type {
   AttachmentsSnapshot,
   CitationRecord,
   ContactRecord,
-  FactFamilyLink,
   FactParticipant,
   FactRecord,
   FamilyRecord,
@@ -74,11 +73,13 @@ export interface TreeRepository {
   /** Clears the deleted place from the current fact. */
   clearFactPlaceId(factId: string, placeId: string): void;
   deleteFact(id: string): boolean;
-  /** Adds an event-family link after the family records exist. */
-  insertFactEventFamilyLink(factId: string, link: FactFamilyLink): void;
+  /** Sets the event-level FAMC fields after the family records exist. */
+  setFactEventFamily(factId: string, fields: Pick<FactRecord, 'eventFamilyId' | 'adoptedBy' | 'adoptionPhrase'>): void;
+  /** Clears the event-level FAMC fields when their family is deleted. */
+  clearFactEventFamily(familyId: string): void;
   listFactsForPerson(personId: string): FactRecord[];
   listFactsForFamily(familyId: string): FactRecord[];
-  /** Facts that link to a family through fact_event_family. */
+  /** Facts that refer to a family through the event-level FAMC column. */
   listFactsLinkedToFamily(familyId: string): FactRecord[];
   /** Fact ids that reference an address. */
   listFactIdsForAddress(addressId: string): string[];
@@ -415,6 +416,9 @@ export class SqliteTreeRepository implements TreeRepository {
       }
       this.deleteAttachmentsFor('family', id);
       this.facts.deleteFactsForFamily(id);
+      // Facts that merely refer to the family survive, but their adoption
+      // marker must not outlive the link. The FK is SET NULL as a backstop.
+      this.facts.clearFactEventFamily(id);
       return this.families.deleteFamily(id);
     });
   }
@@ -455,8 +459,12 @@ export class SqliteTreeRepository implements TreeRepository {
     this.facts.clearFactPlaceId(factId, placeId);
   }
 
-  insertFactEventFamilyLink(factId: string, link: FactFamilyLink): void {
-    this.facts.insertFactEventFamilyLink(factId, link);
+  setFactEventFamily(factId: string, fields: Pick<FactRecord, 'eventFamilyId' | 'adoptedBy' | 'adoptionPhrase'>): void {
+    this.facts.setFactEventFamily(factId, fields);
+  }
+
+  clearFactEventFamily(familyId: string): void {
+    this.facts.clearFactEventFamily(familyId);
   }
 
   deleteFact(id: string): boolean {

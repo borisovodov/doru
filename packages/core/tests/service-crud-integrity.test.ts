@@ -165,7 +165,8 @@ describe('TreeService CRUD integrity', () => {
             id: 'ADOP1',
             personId: 'P1',
             tag: 'ADOP',
-            familyLinks: [{ id: 'FF1', familyId: 'F1', adoptedBy: 'BOTH', position: 0 }],
+            eventFamilyId: 'F1',
+            adoptedBy: 'BOTH',
           },
         ],
       });
@@ -176,15 +177,15 @@ describe('TreeService CRUD integrity', () => {
       service.deleteFamily(repo.getFamily('F1')!);
 
       expect(repo.listNotesFor('family_marriage_status', 'MS1')).toEqual([]);
-      expect(repo.getPerson('P1')?.facts[0]?.familyLinks).toBeUndefined();
+      expect(repo.getPerson('P1')?.facts[0]?.eventFamilyId).toBeUndefined();
+      expect(repo.getPerson('P1')?.facts[0]?.adoptedBy).toBeUndefined();
       expect(dateRow(fixture, statusDateId)).toBeUndefined();
 
       service.undo();
 
       expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.id).toBe('MS1');
-      expect(repo.getPerson('P1')?.facts[0]?.familyLinks?.[0]).toMatchObject({
-        id: 'FF1',
-        familyId: 'F1',
+      expect(repo.getPerson('P1')?.facts[0]).toMatchObject({
+        eventFamilyId: 'F1',
         adoptedBy: 'BOTH',
       });
       expect(repo.listNotesFor('family_marriage_status', 'MS1').map((entry) => entry.id)).toEqual(['N2']);
@@ -194,7 +195,7 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('restores only the deleted family link on surviving facts', () => {
+  it('leaves a concurrent event-family retarget alone when the family delete is undone', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -204,31 +205,19 @@ describe('TreeService CRUD integrity', () => {
       const personBefore = repo.getPerson('P1')!;
       service.updatePerson(personBefore, {
         ...personBefore,
-        facts: [
-          {
-            id: 'ADOP1',
-            personId: 'P1',
-            tag: 'ADOP',
-            familyLinks: [
-              { id: 'FF1', familyId: 'F1', position: 0 },
-              { id: 'FF2', familyId: 'F2', position: 1 },
-            ],
-          },
-        ],
+        facts: [{ id: 'ADOP1', personId: 'P1', tag: 'ADOP', eventFamilyId: 'F1' }],
       });
 
       service.deleteFamily(repo.getFamily('F1')!);
       const surviving = repo.getPerson('P1')!.facts[0]!;
-      repo.updateFact({ ...surviving, value: 'edited elsewhere' });
+      expect(surviving.eventFamilyId).toBeUndefined();
+      repo.updateFact({ ...surviving, value: 'edited elsewhere', eventFamilyId: 'F2' });
 
       service.undo();
 
       const restored = repo.getPerson('P1')!.facts[0]!;
       expect(restored.value).toBe('edited elsewhere');
-      expect(restored.familyLinks?.map((link) => [link.id, link.familyId])).toEqual([
-        ['FF1', 'F1'],
-        ['FF2', 'F2'],
-      ]);
+      expect(restored.eventFamilyId).toBe('F2');
     } finally {
       cleanupRepo(fixture);
     }
@@ -629,7 +618,6 @@ describe('TreeService CRUD integrity', () => {
     try {
       service.addPerson(person('P1'));
       service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
-      service.addFamily({ id: 'F2', partners: ['P1'], children: [] });
       const stale = repo.getPerson('P1')!;
       const current = repo.getPerson('P1')!;
       repo.updatePerson({
@@ -640,85 +628,73 @@ describe('TreeService CRUD integrity', () => {
             givenName: 'Augusta',
           },
         ],
-        facts: [
-          {
-            id: 'ADOP1',
-            personId: 'P1',
-            tag: 'ADOP',
-            familyLinks: [
-              { id: 'FF1', familyId: 'F1', position: 0 },
-              { id: 'FF2', familyId: 'F2', position: 1 },
-            ],
-          },
-        ],
+        facts: [{ id: 'ADOP1', personId: 'P1', tag: 'ADOP', eventFamilyId: 'F1' }],
       });
 
       service.deletePerson(stale);
       service.undo();
 
       expect(repo.getPerson('P1')?.names[0]?.id).toBe('N2');
-      expect(repo.getPerson('P1')?.facts[0]?.familyLinks?.map((link) => link.id)).toEqual(['FF1', 'FF2']);
+      expect(repo.getPerson('P1')?.facts[0]?.eventFamilyId).toBe('F1');
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('keeps concurrent ids when an optional link collection was absent', () => {
+  it('keeps a concurrent event-family retarget when the draft did not edit it', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
       service.addPerson(person('P1'));
       service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
-      service.addFamily({ id: 'F2', partners: ['P1'], children: [] });
       service.addFact({ id: 'ADOP1', personId: 'P1', tag: 'ADOP' });
       const before = repo.getPerson('P1')!;
-      expect(before.facts[0]?.familyLinks).toBeUndefined();
+      repo.updateFact({ ...before.facts[0]!, eventFamilyId: 'F1' });
 
-      repo.updateFact({
-        ...before.facts[0]!,
-        familyLinks: [{ id: 'FL1', familyId: 'F1', position: 0 }],
-      });
       service.updatePerson(before, {
         ...before,
-        facts: [{ ...before.facts[0]!, familyLinks: [{ id: 'FL2', familyId: 'F2', position: 0 }] }],
+        facts: [{ ...before.facts[0]!, value: 'edited' }],
       });
 
-      const links = repo.getPerson('P1')?.facts[0]?.familyLinks ?? [];
-      expect(links.map((link) => link.id).sort()).toEqual(['FL1', 'FL2']);
+      expect(repo.getPerson('P1')?.facts[0]).toMatchObject({ value: 'edited', eventFamilyId: 'F1' });
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('clears only baseline links when a draft removes its last family link', () => {
+  it('clears the event family and its adoption marker together', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
       service.addPerson(person('P1'));
       service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
-      service.addFamily({ id: 'F2', partners: ['P1'], children: [] });
       service.addFact({
         id: 'ADOP1',
         personId: 'P1',
         tag: 'ADOP',
-        familyLinks: [{ id: 'FL1', familyId: 'F1', position: 0 }],
+        eventFamilyId: 'F1',
+        adoptedBy: 'BOTH',
+        adoptionPhrase: 'both parents',
       });
       const before = repo.getPerson('P1')!;
-      repo.updateFact({
-        ...before.facts[0]!,
-        familyLinks: [
-          { id: 'FL1', familyId: 'F1', position: 0 },
-          { id: 'FL2', familyId: 'F2', position: 1 },
+
+      service.updatePerson(before, {
+        ...before,
+        facts: [
+          {
+            ...before.facts[0]!,
+            eventFamilyId: undefined,
+            adoptedBy: undefined,
+            adoptionPhrase: undefined,
+          },
         ],
       });
 
-      // The draft removes FL1 and omits the field entirely.
-      service.updatePerson(before, {
-        ...before,
-        facts: [{ ...before.facts[0]!, familyLinks: undefined }],
+      expect(repo.getPerson('P1')?.facts[0]).toMatchObject({
+        eventFamilyId: undefined,
+        adoptedBy: undefined,
+        adoptionPhrase: undefined,
       });
-
-      expect(repo.getPerson('P1')?.facts[0]?.familyLinks?.map((link) => link.id)).toEqual(['FL2']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -735,7 +711,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'ADOP1',
         familyId: 'F1',
         tag: 'ADOP',
-        familyLinks: [{ id: 'FF1', familyId: 'F2', position: 0 }],
+        eventFamilyId: 'F2',
       });
 
       service.deleteFamily(repo.getFamily('F1')!);
@@ -746,7 +722,7 @@ describe('TreeService CRUD integrity', () => {
       expect(repo.getFamily('F1')).toBeDefined();
       const restored = repo.listFactsForFamily('F1')[0]!;
       expect(restored.id).toBe('ADOP1');
-      expect(restored.familyLinks).toBeUndefined();
+      expect(restored.eventFamilyId).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -936,13 +912,14 @@ describe('TreeService CRUD integrity', () => {
         id: 'ADOP1',
         personId: 'C',
         tag: 'ADOP',
-        familyLinks: [{ id: 'FF1', familyId: 'F1', adoptedBy: 'HUSB', position: 0 }],
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, { ...before, partners: ['P2', 'P1'] });
-      expect(repo.getPerson('C')?.facts[0]?.familyLinks?.[0]?.adoptedBy).toBe('WIFE');
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
       service.undo();
-      expect(repo.getPerson('C')?.facts[0]?.familyLinks?.[0]?.adoptedBy).toBe('HUSB');
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('HUSB');
     } finally {
       cleanupRepo(fixture);
     }

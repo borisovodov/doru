@@ -46,8 +46,6 @@ describe('P1 GEDCOM export gaps', () => {
         familyId: 'FAM1',
         tag: 'MARR',
         date: { kind: 'exact', component: { year: 1890 } },
-        flags: ['preferred', 'private'],
-        primary: true,
         participants: [
           { id: 'FP1', value: 'Family Godparent', role: 'GODP', position: 0 },
           { id: 'FP2', value: 'Family Witness', role: 'WITN', position: 1 },
@@ -91,9 +89,8 @@ describe('P1 GEDCOM export gaps', () => {
         expect(text).toContain('_WITN Witness Name');
         expect(text).toContain('_GODP Family Godparent');
         expect(text).toContain('_WITN Family Witness');
-        expect(text).toContain('_FLGS');
-        expect(text).toContain('__PREFERRED Preferred');
-        expect(text).toContain('__PRIVATE Private');
+        expect(text).not.toContain('_FLGS');
+        expect(text).not.toMatch(/^\d+ _PRI(?: |$)/m);
         expect(text).toContain(`_TCDT ${new Date(2026, 10, 17).toISOString()}`);
         expect(text).toContain(`_TCDT ${new Date(2026, 10, 18).toISOString()}`);
         expect(text).toContain('_TSTS Waiting');
@@ -115,8 +112,6 @@ describe('P1 GEDCOM export gaps', () => {
           const marriage = target.repo
             .listFactsForFamily(family.id)
             .find((fact) => fact.tag === 'MARR' && fact.date?.component?.year === 1890)!;
-          expect(marriage.flags).toEqual(expect.arrayContaining(['preferred', 'private']));
-          expect(marriage.primary).toBe(true);
           expect(marriage.participants).toEqual(
             expect.arrayContaining([
               expect.objectContaining({ value: 'Family Godparent', role: 'GODP' }),
@@ -255,13 +250,15 @@ describe('P1 GEDCOM export gaps', () => {
             id: 'ADOP1',
             personId: 'P1',
             tag: 'ADOP',
-            familyLinks: [{ id: 'FF1', familyId: 'F1', adoptedBy: 'WIFE', position: 0 }],
+            eventFamilyId: 'F1',
+            adoptedBy: 'WIFE',
           },
           {
             id: 'ADOP2',
             personId: 'P1',
             tag: 'ADOP',
-            familyLinks: [{ id: 'FF2', familyId: 'F2', adoptedBy: 'WIFE', position: 0 }],
+            eventFamilyId: 'F2',
+            adoptedBy: 'WIFE',
           },
         ],
       });
@@ -301,7 +298,8 @@ describe('P1 GEDCOM export gaps', () => {
             id: 'ADOP1',
             personId: 'P1',
             tag: 'ADOP',
-            familyLinks: [{ id: 'FF1', familyId: 'F1', phrase: 'raised together', position: 0 }],
+            eventFamilyId: 'F1',
+            adoptionPhrase: 'raised together',
           },
         ],
       });
@@ -315,7 +313,7 @@ describe('P1 GEDCOM export gaps', () => {
       importGedcomDataset(parseDataset(serialized.value), target.repo);
       const child = target.repo.listAllPersons().find((entry) => entry.facts.some((fact) => fact.tag === 'ADOP'))!;
       const fact = child.facts.find((entry) => entry.tag === 'ADOP')!;
-      expect(fact.familyLinks?.[0]?.phrase).toBe('raised together');
+      expect(fact.adoptionPhrase).toBe('raised together');
       expect(target.repo.listAttachmentsFor('fact', fact.id).notes).toEqual([]);
     } finally {
       cleanupRepo(fixture);
@@ -387,7 +385,7 @@ describe('P1 GEDCOM export gaps', () => {
         fixture.repo,
       );
       const child = fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === 'Child')!;
-      expect(child.facts[0]?.familyLinks?.[0]?.adoptedBy).toBe('HUSB');
+      expect(child.facts[0]?.adoptedBy).toBe('HUSB');
 
       const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
       expect(serialized.ok).toBe(true);

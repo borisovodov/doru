@@ -1707,27 +1707,6 @@ export class TreeService {
           merged[key] = remaining.length > 0 ? remaining : undefined;
           continue;
         }
-        if (key === 'familyLinks' && afterRecord[key] === undefined && Array.isArray(beforeRecord[key])) {
-          // A draft that clears its last family link omits the field; remove
-          // only the baseline IDs and keep concurrent additions.
-          const baseline = new Set(
-            (beforeRecord[key] as unknown[]).flatMap((entry) =>
-              typeof entry === 'object' && entry !== null && 'id' in entry ? [(entry as { id: string }).id] : [],
-            ),
-          );
-          const storedLinks = Array.isArray(storedRecord[key]) ? (storedRecord[key] as unknown[]) : [];
-          const remaining = storedLinks.filter(
-            (entry) =>
-              !(
-                typeof entry === 'object' &&
-                entry !== null &&
-                'id' in entry &&
-                baseline.has((entry as { id: string }).id)
-              ),
-          );
-          merged[key] = remaining.length > 0 ? remaining : undefined;
-          continue;
-        }
         merged[key] = this.mergeChangedFields(beforeRecord[key], afterRecord[key], storedRecord[key]);
       }
       return merged;

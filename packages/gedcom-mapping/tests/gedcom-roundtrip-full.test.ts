@@ -60,8 +60,9 @@ describe('buildGedcomDataset kitchen sink', () => {
         expect(ivan?.sex).toBe('M');
         const birth = ivan?.facts.find((fact) => fact.tag === 'BIRT');
         expect(placeName(target.repo.getPlace(birth?.placeId ?? ''))).toBe('Moscow, Russia');
-        expect(new Set(birth?.flags)).toEqual(new Set(['private', 'preferred']));
-        expect(birth?.primary).toBe(true);
+        expect(birth?.agency).toBe('registry');
+        expect(birth?.religiousAffiliation).toBe('orthodox');
+        expect(birth?.cause).toBe('none');
         expect(ivan?.names[0]?.date?.component).toEqual(expect.objectContaining({ year: 1923 }));
         expect(ivan).toBeDefined();
         expect(namePayload(ivan!.names[0]!)).toBe('Dr. Ivan von Petrov Jr.');

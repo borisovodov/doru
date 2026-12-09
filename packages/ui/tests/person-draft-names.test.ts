@@ -380,7 +380,7 @@ describe('draftToRecord', () => {
       cause: 'old age',
       ages: [{ id: 'AG1', years: 80 }],
       participants: [{ id: 'PR1', value: 'midwife', role: 'witness', position: 0 }],
-      flags: ['preferred'],
+      eventFamilyId: 'F1',
     };
     const existing = person({
       names: [{ id: 'N1', givenName: 'Ivan', surname: 'Petrov' }],

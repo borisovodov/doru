@@ -36,6 +36,48 @@ describe('fact ops', () => {
     }
   });
 
+  it('stores the event family on the fact and clears it when the family is deleted', () => {
+    const fixture = makeRepo();
+    try {
+      const ctx = { repo: fixture.repo };
+      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      fixture.repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
+      fixture.repo.insertFamily({ id: 'F2', partners: ['P1'], children: [] });
+      const fact = {
+        id: 'E1',
+        personId: 'P1',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'BOTH' as const,
+        adoptionPhrase: 'both parents',
+      };
+      addFactOp(fact).apply(ctx);
+
+      expect(fixture.repo.getFact('E1')).toMatchObject({
+        eventFamilyId: 'F1',
+        adoptedBy: 'BOTH',
+        adoptionPhrase: 'both parents',
+      });
+      expect(fixture.repo.listFactsLinkedToFamily('F1').map((entry) => entry.id)).toEqual(['E1']);
+
+      fixture.repo.setFactEventFamily('E1', { eventFamilyId: 'F2', adoptedBy: 'WIFE' });
+      expect(fixture.repo.getFact('E1')).toMatchObject({
+        eventFamilyId: 'F2',
+        adoptedBy: 'WIFE',
+        adoptionPhrase: undefined,
+      });
+
+      fixture.repo.deleteFamily('F2');
+      expect(fixture.repo.getFact('E1')).toMatchObject({
+        eventFamilyId: undefined,
+        adoptedBy: undefined,
+        adoptionPhrase: undefined,
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('moves a fact from a person to a family and back on undo', () => {
     const fixture = makeRepo();
     try {

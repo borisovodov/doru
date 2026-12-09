@@ -104,14 +104,9 @@ describe('schema v3 extra structures', () => {
         tag: 'RESI',
         date: { kind: 'range', component: { year: 1910 }, end: { year: 1920 } },
         placeId: 'PL2',
-        placePrefix: 'near',
-        eventNumber: '7',
-        birthLength: '52 cm',
-        birthWeight: '3.4 kg',
-        cemetery: 'Central',
-        fna: true,
-        descriptionAware: true,
-        map: { latitude: 54.19, longitude: 37.61 },
+        agency: 'registry',
+        religiousAffiliation: 'orthodox',
+        cause: 'none',
       });
       repo.insertSource({
         id: 'S1',
@@ -136,14 +131,9 @@ describe('schema v3 extra structures', () => {
       expect(repo.getPerson('P1')?.facts[0]).toMatchObject({
         date: expect.objectContaining({ kind: 'range', end: { year: 1920 } }),
         placeId: 'PL2',
-        placePrefix: 'near',
-        eventNumber: '7',
-        birthLength: '52 cm',
-        birthWeight: '3.4 kg',
-        cemetery: 'Central',
-        fna: true,
-        descriptionAware: true,
-        map: { latitude: 54.19, longitude: 37.61 },
+        agency: 'registry',
+        religiousAffiliation: 'orthodox',
+        cause: 'none',
       });
       expect(repo.getSource('S1')).toMatchObject({
         publicationPlace: 'Tula',

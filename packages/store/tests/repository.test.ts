@@ -157,39 +157,27 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
-  it('rolls back a fact save when one family link cannot be written', () => {
+  it('rolls back a fact save when its event family cannot be written', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
       repo.insertPerson(ivan);
       repo.insertFamily({ id: 'F1', partners: [], children: [] });
-      repo.insertFamily({ id: 'F2', partners: [], children: [] });
       repo.insertFact({
         id: 'ADOP1',
         personId: 'P1',
         tag: 'ADOP',
-        familyLinks: [
-          { id: 'FF1', familyId: 'F1', position: 0 },
-          { id: 'FF2', familyId: 'F2', position: 1 },
-        ],
+        eventFamilyId: 'F1',
       });
       repo.deleteFamily('F1');
+      expect(repo.getFact('ADOP1')?.eventFamilyId).toBeUndefined();
 
       const stale = repo.getFact('ADOP1')!;
-      expect(() =>
-        repo.updateFact({
-          ...stale,
-          value: 'changed',
-          familyLinks: [
-            { id: 'FF1', familyId: 'F1', position: 0 },
-            { id: 'FF2', familyId: 'F2', position: 1 },
-          ],
-        }),
-      ).toThrow(/FOREIGN KEY/);
+      expect(() => repo.updateFact({ ...stale, value: 'changed', eventFamilyId: 'F1' })).toThrow(/FOREIGN KEY/);
 
       const restored = repo.getFact('ADOP1')!;
       expect(restored.value).toBeUndefined();
-      expect(restored.familyLinks?.map((link) => link.id)).toEqual(['FF2']);
+      expect(restored.eventFamilyId).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

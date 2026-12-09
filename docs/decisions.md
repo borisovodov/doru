@@ -113,6 +113,36 @@ counts showed them in only a handful of files (or not at all); the standard
 are stored. `WILL.TEXT` is normalized into a note on the `WILL` fact and is
 exported as `NOTE`, not as the vendor `TEXT` tag.
 
+## Event-level vendor fields are not stored
+
+GEDCOM 7's `EVENT_DETAIL` carries `DATE`, `PLAC`, `ADDR`,
+`PHON`/`EMAIL`/`FAX`/`WWW`, `AGNC`, `RELI`, `CAUS`, `RESN`, `SDATE`, `ASSO`,
+`NOTE`, `SOUR`, `OBJE` and `UID`. It has no slot for the Family Historian
+`_FLGS`/`_PRI`, RootsMagic/Legacy `_PPFX`/`_SENT`, Brother's Keeper `_EVN`,
+Aldfaer `_LENGTH`/`_WEIGHT`, phpGedView `CEME`, Heredis `_FNA`, MFT7 `_COR` or
+MyHeritage `_DESCRIPTION`, and the event-level `QUAY` is a non-standard
+position: the standard `QUAY` is a `SOURCE_CITATION` substructure. A scan of
+the 2,915-file corpus found zero fact-level `_FLGS`, `_PRI`, `_PPFX`, `_EVN`,
+`_LENGTH` or `_WEIGHT`, one file with `CEME`, three with
+`_COR`/`_DESCRIPTION`, four with `_FNA`, five with `_SENT` and six with the
+event-level `QUAY`.
+
+`@doru/gedcom` still parses and serializes all of them. `@doru/gedcom-mapping`
+deliberately drops them, and `fact` stores only the standard core.
+`citation.quality` keeps the standard `SOURCE_CITATION` `QUAY`, and
+`place.latitude`/`longitude` keep the standard `PLAC.MAP`.
+
+## An event family is a fact column, not a link table
+
+GEDCOM 7 defines `FAMC` under `ADOP`, `BIRT` and `CHR` as 0:1. The corpus has
+206 such links under stored events, never more than one per event (the larger
+`SLGC` group is not imported because Dóru does not model LDS ordinances).
+`fact_event_family` was therefore folded into `fact.event_family_id`,
+`fact.adopted_by` and `fact.adoption_phrase`. The reference is
+`ON DELETE SET NULL`, so deleting a family keeps the event; the repository
+also clears the adoption marker explicitly, and undo restores the three
+fields only when no concurrent retarget claimed the event family.
+
 ## GEDCOM identifiers are not stored
 
 `@doru/gedcom` parses the standard identifier structures (`REFN`, `UID`,

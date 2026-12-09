@@ -310,15 +310,8 @@ export interface PersonName extends NameParts {
   givenNameUsed?: string | undefined;
 }
 
-/**
- * The Family Historian fact flags (`_FLGS`). Stored in lowercase in the
- * `fact_flag` table and edited as checkboxes; the GEDCOM wire form is the
- * uppercase `FactFlag` of `@doru/gedcom`. The AGES! `_PRI` marker is a
- * separate concept and lives in `FactRecord.primary`.
- */
-export const FACT_FLAGS = ['private', 'preferred', 'tentative', 'rejected'] as const;
-
-export type FactFlag = (typeof FACT_FLAGS)[number];
+/** Which parent(s) in a family adopted the subject (GEDCOM `ADOP`). */
+export type FactAdoptedBy = 'HUSB' | 'WIFE' | 'BOTH';
 
 /**
  * A fact about a person or a family: a life event (birth, death, marriage)
@@ -326,6 +319,9 @@ export type FactFlag = (typeof FACT_FLAGS)[number];
  * ('BIRT', 'DEAT', 'MARR', 'OCCU', …; 'EVEN'/'FACT' carry their subtype in
  * `type`), `value` holds the payload — an attribute value, a free-text
  * description, or the assertion marker on events.
+ *
+ * The record stores the GEDCOM 7 event/attribute core. Event-level vendor
+ * fields are parsed by `@doru/gedcom` but deliberately dropped here.
  */
 export interface FactRecord {
   id: string;
@@ -333,6 +329,12 @@ export interface FactRecord {
   personId?: string | undefined;
   /** The owning family; exactly one of `personId` / `familyId` is set. */
   familyId?: string | undefined;
+  /** The family an event belongs to (GEDCOM event-level FAMC, 0:1). */
+  eventFamilyId?: string | undefined;
+  /** The parent(s) who adopted the subject (ADOP only). */
+  adoptedBy?: FactAdoptedBy | undefined;
+  /** The ADOP.FAMC phrase of the event family link. */
+  adoptionPhrase?: string | undefined;
   tag: string;
   /** Free-text subtype refining the tag (required for generic EVEN/FACT). */
   type?: string | undefined;
@@ -349,41 +351,10 @@ export interface FactRecord {
   agency?: string | undefined;
   religiousAffiliation?: string | undefined;
   cause?: string | undefined;
-  /** Display sentence template (GEDCOM SENT). */
-  sentence?: string | undefined;
-  quality?: string | undefined;
   /** Ages at the fact (the subject's, or per partner role on family facts). */
   ages?: FactAge[] | undefined;
   /** Witnesses and other participants. */
   participants?: FactParticipant[] | undefined;
-  /** The Family Historian `_FLGS` flags. */
-  flags?: FactFlag[] | undefined;
-  /** The fact is the primary one of its kind (AGES! `_PRI`). */
-  primary?: boolean | undefined;
-  /** Families referenced by the event (GEDCOM event-level FAMC). */
-  familyLinks?: FactFamilyLink[] | undefined;
-  /** The place prefix (vendor `_PPFX`). */
-  placePrefix?: string | undefined;
-  /** The vendor event number (vendor `_EVN`). */
-  eventNumber?: string | undefined;
-  birthLength?: string | undefined;
-  birthWeight?: string | undefined;
-  cemetery?: string | undefined;
-  /** The event carries a full recorded name (vendor `_FNA`). */
-  fna?: boolean | undefined;
-  descriptionAware?: boolean | undefined;
-  /** Event coordinates (vendor `_COR`). */
-  map?: { latitude: number; longitude: number } | undefined;
-}
-
-/** The family an event belongs to (GEDCOM event-level FAMC). */
-export interface FactFamilyLink {
-  id: string;
-  familyId: string;
-  /** The parent(s) who adopted the subject (ADOP only): HUSB | WIFE | BOTH. */
-  adoptedBy?: 'HUSB' | 'WIFE' | 'BOTH' | undefined;
-  phrase?: string | undefined;
-  position: number;
 }
 
 /** An age at a fact: the subject's (no person/role) or a partner's (HUSB/WIFE). */
