@@ -33,7 +33,10 @@ const page = await app.firstWindow();
 await page.setViewportSize({ width: 1440, height: 900 });
 await page.waitForSelector('.workbench', { timeout: 20_000 });
 
-const project = join(homedir(), 'Downloads', 'Doru Demo.doru');
+// The demo file is disposable and is never migrated. If an older schema is
+// still at the default path, move or delete it, or point DORU_DEMO_PROJECT at
+// a fresh path instead.
+const project = process.env['DORU_DEMO_PROJECT'] ?? join(homedir(), 'Downloads', 'Doru Demo.doru');
 // id: [given, surname, sex, birthYear, deathYear?]
 type PersonSeed = [given: string, surname: string, sex: Sex, birthYear: number, deathYear?: number];
 const persons: Record<string, PersonSeed> = {
@@ -109,10 +112,8 @@ await page.evaluate(
         names: [
           {
             id: `N-${id}`,
-            pieces: [
-              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
-              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
-            ],
+            givenName: given,
+            surname,
           },
         ],
         sex,

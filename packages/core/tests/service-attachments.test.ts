@@ -141,7 +141,7 @@ describe('TreeService attachments', () => {
         names: [
           {
             id: 'N1',
-            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+            givenName: 'Ivan',
           },
         ],
         facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT' }],

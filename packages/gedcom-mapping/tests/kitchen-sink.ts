@@ -32,10 +32,8 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     names: [
       {
         id: 'N4',
-        pieces: [
-          { id: 'N4-GIVN0', kind: 'GIVN' as const, value: 'Maria', position: 0 },
-          { id: 'N4-SURN1', kind: 'SURN' as const, value: 'Ivanova', position: 1 },
-        ],
+        givenName: 'Maria',
+        surname: 'Ivanova',
       },
     ],
     facts: [],
@@ -52,24 +50,22 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
         type: 'birth',
         primary: true,
         date: { kind: 'exact', component: { year: 1923 } },
-        pieces: [
-          { id: 'NP1', kind: 'NPFX' as const, value: 'Dr.', position: 0 },
-          { id: 'NP2', kind: 'GIVN' as const, value: 'Ivan', position: 1 },
-          { id: 'NP6', kind: 'NICK' as const, value: 'Vanya', position: 2 },
-          { id: 'NP3', kind: 'SPFX' as const, value: 'von', position: 3 },
-          { id: 'NP4', kind: 'SURN' as const, value: 'Petrov', position: 4 },
-          { id: 'NP5', kind: 'NSFX' as const, value: 'Jr.', position: 5 },
-        ],
+        namePrefix: 'Dr.',
+        givenName: 'Ivan',
+        nickname: 'Vanya',
+        surnamePrefix: 'von',
+        surname: 'Petrov',
+        nameSuffix: 'Jr.',
       },
       {
         id: 'N2',
         type: 'aka',
-        pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Johnny', position: 0 }],
+        givenName: 'Johnny',
       },
       {
         id: 'N3',
         type: 'custom-name-type',
-        pieces: [{ id: 'N3-GIVN0', kind: 'GIVN' as const, value: 'Zed', position: 0 }],
+        givenName: 'Zed',
       },
     ],
     facts: [

@@ -18,10 +18,8 @@ describe('schema v3 extra structures', () => {
             shortName: 'A. Petrova',
             nameAsRecorded: 'Anna Petrova',
             givenNameUsed: 'Anya',
-            pieces: [
-              { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Anna', position: 0 },
-              { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Petrova', position: 1 },
-            ],
+            givenName: 'Anna',
+            surname: 'Petrova',
           },
         ],
         facts: [],

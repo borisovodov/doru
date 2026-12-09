@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom70 } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
 import { placeName } from '@doru/domain';
-import { namePayload, namePieceValue } from '@doru/domain';
-import { cleanupRepo, makeRepo } from './helpers';
+import { namePayload } from '@doru/domain';
+import { cleanupRepo, makeRepo, nameField } from './helpers';
 import type { RepoFixture } from './helpers';
 import { buildKitchenSinkTree } from './kitchen-sink';
 
@@ -56,7 +56,7 @@ describe('buildGedcomDataset kitchen sink', () => {
 
         const persons = target.repo.listAllPersons();
         expect(persons).toHaveLength(3);
-        const ivan = persons.find((entry) => entry.names.some((name) => namePieceValue(name, 'GIVN') === 'Ivan'));
+        const ivan = persons.find((entry) => entry.names.some((name) => nameField(name, 'GIVN') === 'Ivan'));
         expect(ivan?.sex).toBe('M');
         const birth = ivan?.facts.find((fact) => fact.tag === 'BIRT');
         expect(placeName(target.repo.getPlace(birth?.placeId ?? ''))).toBe('Moscow, Russia');

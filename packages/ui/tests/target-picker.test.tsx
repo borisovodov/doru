@@ -15,10 +15,8 @@ const data: TargetData = {
       names: [
         {
           id: 'N1',
-          pieces: [
-            { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-            { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Petrov', position: 1 },
-          ],
+          givenName: 'Ivan',
+          surname: 'Petrov',
         },
       ],
       sex: 'M',
@@ -29,10 +27,8 @@ const data: TargetData = {
       names: [
         {
           id: 'N2',
-          pieces: [
-            { id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Anna', position: 0 },
-            { id: 'N2-SURN1', kind: 'SURN' as const, value: 'Petrova', position: 1 },
-          ],
+          givenName: 'Anna',
+          surname: 'Petrova',
         },
       ],
       sex: 'F',

@@ -27,7 +27,6 @@ import type {
 } from '@doru/domain';
 import {
   collectNameIds,
-  collectNamePieceIds,
   isCitationQuality,
   isVisibleMedia,
   normalizeTaskPriority,
@@ -86,7 +85,6 @@ import {
   updateSourceOp,
   updateTaskOp,
   sameRecord,
-  type AttachmentTransfer,
   type FactOwnerStamp,
   type FamilyLinkAttachments,
   type NestedAttachments,
@@ -318,61 +316,13 @@ export class TreeService {
         return undefined;
       }
       const removed: NestedAttachments[] = [];
-      const transfers: AttachmentTransfer[] = [];
       const nextNames = new Set(collectNameIds(merged.names));
-      const mergedNamesById = new Map(merged.names.map((name) => [name.id, name]));
       for (const name of current.names) {
         if (!nextNames.has(name.id)) {
           removed.push({
             targetType: 'name',
             targetId: name.id,
             attachments: this.repo.listAttachmentsFor('name', name.id),
-          });
-          continue;
-        }
-        const nextName = mergedNamesById.get(name.id);
-        if (nextName === undefined) {
-          continue;
-        }
-        const nextPieceIds = new Set(nextName.pieces.map((piece) => piece.id));
-        // Middle Name folds every extra GIVN into the first extra piece.
-        // Move the collapsed pieces' attachments to that survivor instead of
-        // deleting them with the removed rows.
-        const nextGivens = nextName.pieces.filter((piece) => piece.kind === 'GIVN');
-        const survivor = nextGivens.length > 1 ? nextGivens[1] : undefined;
-        const currentGivens = name.pieces.filter((piece) => piece.kind === 'GIVN');
-        for (const [index, piece] of currentGivens.entries()) {
-          if (index === 0 || nextPieceIds.has(piece.id) || survivor === undefined) {
-            continue;
-          }
-          const attachments = this.repo.listAttachmentsFor('name_piece', piece.id);
-          const destinationTaskIds = new Set(
-            this.repo.listTaskLinksFor('name_piece', survivor.id).map((link) => link.taskId),
-          );
-          const skippedTaskLinks = attachments.taskLinks.filter((link) => destinationTaskIds.has(link.taskId));
-          transfers.push({
-            fromType: 'name_piece',
-            fromId: piece.id,
-            toType: 'name_piece',
-            toId: survivor.id,
-            attachments,
-            ...(skippedTaskLinks.length > 0 ? { skippedTaskLinks } : {}),
-          });
-        }
-      }
-      const transferredPieceIds = new Set(transfers.map((transfer) => transfer.fromId));
-      const nextPieceIds = new Set<string>();
-      for (const name of merged.names) {
-        for (const piece of name.pieces) {
-          nextPieceIds.add(piece.id);
-        }
-      }
-      for (const pieceId of collectNamePieceIds(current.names)) {
-        if (!nextPieceIds.has(pieceId) && !transferredPieceIds.has(pieceId)) {
-          removed.push({
-            targetType: 'name_piece',
-            targetId: pieceId,
-            attachments: this.repo.listAttachmentsFor('name_piece', pieceId),
           });
         }
       }
@@ -392,7 +342,7 @@ export class TreeService {
         }
       }
       return composeOps([
-        updatePersonOp(current, stampRecordEdit(current, merged, now), removed, transfers),
+        updatePersonOp(current, stampRecordEdit(current, merged, now), removed),
         ...this.addressDeletionOps(removedAddresses),
       ]);
     });
@@ -426,13 +376,6 @@ export class TreeService {
           targetType: 'name',
           targetId: nameId,
           attachments: this.repo.listAttachmentsFor('name', nameId),
-        });
-      }
-      for (const partId of collectNamePieceIds(current.names)) {
-        nested.push({
-          targetType: 'name_piece',
-          targetId: partId,
-          attachments: this.repo.listAttachmentsFor('name_piece', partId),
         });
       }
       for (const fact of current.facts) {

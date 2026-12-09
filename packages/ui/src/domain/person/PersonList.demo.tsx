@@ -8,10 +8,8 @@ const persons: PersonRecord[] = [
     names: [
       {
         id: 'N1',
-        pieces: [
-          { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-          { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
-        ],
+        givenName: 'Ivan',
+        surname: 'Ivanov',
       },
     ],
     sex: 'M',
@@ -22,10 +20,8 @@ const persons: PersonRecord[] = [
     names: [
       {
         id: 'N2',
-        pieces: [
-          { id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Maria', position: 0 },
-          { id: 'N2-SURN1', kind: 'SURN' as const, value: 'Ivanova', position: 1 },
-        ],
+        givenName: 'Maria',
+        surname: 'Ivanova',
       },
     ],
     sex: 'F',
@@ -36,10 +32,8 @@ const persons: PersonRecord[] = [
     names: [
       {
         id: 'N3',
-        pieces: [
-          { id: 'N3-GIVN0', kind: 'GIVN' as const, value: 'Petr', position: 0 },
-          { id: 'N3-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
-        ],
+        givenName: 'Petr',
+        surname: 'Ivanov',
       },
     ],
     sex: 'M',

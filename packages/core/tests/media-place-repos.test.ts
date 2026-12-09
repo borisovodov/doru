@@ -132,21 +132,21 @@ describe('media repo edge cases', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      repo.insertMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'name_piece', targetId: 'NP2' });
-      repo.insertMedia({ id: 'M2', path: 'media/b.jpg', targetType: 'name_piece', targetId: 'NP3' });
-      const snapshot = repo.listAttachmentsFor('name_piece', 'NP3');
+      repo.insertMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'name', targetId: 'N2' });
+      repo.insertMedia({ id: 'M2', path: 'media/b.jpg', targetType: 'name', targetId: 'N3' });
+      const snapshot = repo.listAttachmentsFor('name', 'N3');
       expect(snapshot.mediaLinks[0]?.link.primary).toBe(true);
 
-      repo.moveAttachments('name_piece', 'NP3', 'name_piece', 'NP2', snapshot);
+      repo.moveAttachments('name', 'N3', 'name', 'N2', snapshot);
 
-      const folded = repo.listAttachmentsFor('name_piece', 'NP2').mediaLinks;
+      const folded = repo.listAttachmentsFor('name', 'N2').mediaLinks;
       expect(folded.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M1']);
       expect(folded.find((entry) => entry.media.id === 'M2')?.link.primary).toBeUndefined();
 
-      repo.moveAttachments('name_piece', 'NP2', 'name_piece', 'NP3', snapshot);
+      repo.moveAttachments('name', 'N2', 'name', 'N3', snapshot);
 
-      expect(repo.listAttachmentsFor('name_piece', 'NP3').mediaLinks[0]?.link.primary).toBe(true);
-      expect(repo.listAttachmentsFor('name_piece', 'NP2').mediaLinks[0]?.link.primary).toBe(true);
+      expect(repo.listAttachmentsFor('name', 'N3').mediaLinks[0]?.link.primary).toBe(true);
+      expect(repo.listAttachmentsFor('name', 'N2').mediaLinks[0]?.link.primary).toBe(true);
     } finally {
       cleanupRepo(fixture);
     }

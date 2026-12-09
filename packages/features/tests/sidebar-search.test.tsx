@@ -11,11 +11,9 @@ const person: PersonRecord = {
   names: [
     {
       id: 'n1',
-      pieces: [
-        { id: 'n1-givn', kind: 'GIVN', value: 'Ivan', position: 0 },
-        { id: 'n1-surn', kind: 'SURN', value: 'Ivanov', position: 1 },
-        { id: 'n1-nick', kind: 'NICK', value: 'Vanya', position: 2 },
-      ],
+      givenName: 'Ivan',
+      surname: 'Ivanov',
+      nickname: 'Vanya',
     },
   ],
   facts: [],
@@ -46,7 +44,7 @@ describe('SidebarSearch person names', () => {
     expect(screen.getByText('Ivan Ivanov')).toBeInTheDocument();
   });
 
-  it('still matches an individual nickname piece', () => {
+  it('still matches an individual nickname field', () => {
     const field = renderSearch();
     fireEvent.change(field, { target: { value: 'Vanya' } });
     expect(screen.getByText('Ivan Ivanov')).toBeInTheDocument();

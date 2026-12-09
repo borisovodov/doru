@@ -1,15 +1,5 @@
-import type {
-  DateComponent,
-  DateKind,
-  DateValue,
-  FactRecord,
-  NamePiece,
-  NamePieceKind,
-  PersonName,
-  PersonRecord,
-  Sex,
-} from '@doru/domain';
-import { factOf } from '@doru/domain';
+import type { DateComponent, DateKind, DateValue, FactRecord, PersonName, PersonRecord, Sex } from '@doru/domain';
+import { factOf, namePayload } from '@doru/domain';
 import { formatDate } from '../format/format';
 
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -44,22 +34,25 @@ export const NAME_TYPES = [
   'other',
 ] as const;
 
-/** The GEDCOM piece tags the name form edits as labeled fields. */
-export const NAME_PIECE_FIELDS = ['NPFX', 'GIVN', 'NICK', 'SPFX', 'SURN', 'NSFX'] as const;
-
 /**
- * An editable name of a person. The pieces mirror the `name_piece` rows (any
- * number per GEDCOM kind); the labeled fields edit the first piece of a kind,
- * while Middle Name projects every GIVN after the first. `primary` marks the
- * preferred display name; the UI keeps the primary name first in the list,
- * matching the model's display rule. `date` is the name's validity period.
+ * An editable name of a person. The structured fields mirror the stored name
+ * fields; Middle Name is every GIVN after the first (a Dóru projection, not a
+ * GEDCOM tag). `primary` marks the preferred display name;
+ * the UI keeps the primary name first in the list, matching the model's
+ * display rule. `date` is the name's validity period.
  */
 export interface NameDraft {
   id: string;
   type: string; // '' = ordinary; one of NAME_TYPES otherwise
   typePhrase: string;
   primary: boolean;
-  pieces: NamePiece[];
+  namePrefix: string;
+  givenName: string;
+  middleName: string;
+  surnamePrefix: string;
+  surname: string;
+  nameSuffix: string;
+  nickname: string;
   date?: DateDraft | undefined;
   /** Vendor name fields kept verbatim on the name row. */
   callName: string;
@@ -119,7 +112,13 @@ export function emptyNameDraft(): NameDraft {
     type: '',
     typePhrase: '',
     primary: false,
-    pieces: [],
+    namePrefix: '',
+    givenName: '',
+    middleName: '',
+    surnamePrefix: '',
+    surname: '',
+    nameSuffix: '',
+    nickname: '',
     callName: '',
     patronymic: '',
     title: '',
@@ -129,132 +128,12 @@ export function emptyNameDraft(): NameDraft {
   };
 }
 
-/** The first piece of the kind — the value the form field edits. */
-export function pieceOf(name: { pieces: NamePiece[] }, kind: NamePieceKind): string {
-  return name.pieces.find((piece) => piece.kind === kind)?.value ?? '';
-}
-
-/** Every piece of the kind, in list order. */
-export function piecesOfKind(name: { pieces: NamePiece[] }, kind: NamePieceKind): NamePiece[] {
-  return name.pieces.filter((piece) => piece.kind === kind);
-}
-
-/** The values of every GIVN piece after the first: the Middle Name projection. */
-export function middleNameOf(name: { pieces: NamePiece[] }): string {
-  return piecesOfKind(name, 'GIVN')
-    .slice(1)
-    .map((piece) => piece.value)
-    .join(' ');
-}
-
-/**
- * Updates the first piece of the kind in place (keeping its id and order) or
- * appends one when the kind has no piece yet. Emptying the field drops only
- * that first piece — additional pieces of the same kind stay untouched.
- */
-export function setPieceValue<T extends { pieces: NamePiece[] }>(name: T, kind: NamePieceKind, value: string): T {
-  const first = name.pieces.find((piece) => piece.kind === kind);
-  const trimmed = value.trim();
-  if (first === undefined) {
-    if (trimmed === '') {
-      return name;
-    }
-    return addNamePiece(name, kind, trimmed);
-  }
-  if (trimmed === '') {
-    return removeNamePiece(name, first.id);
-  }
-  return setPieceValueAt(name, first.id, trimmed);
-}
-
-/**
- * Replaces every GIVN after the first with one middle-name piece. The single
- * Middle Name field owns the ordered GIVN extras, so editing it speaks for
- * the whole extra sequence; the advanced editor does not list those pieces.
- */
-export function setMiddleName<T extends { pieces: NamePiece[] }>(name: T, value: string): T {
-  const givens = piecesOfKind(name, 'GIVN');
-  const first = givens[0];
-  const extras = givens.slice(1);
-  const trimmed = value.trim();
-  const keptIds = new Set(extras.map((piece) => piece.id));
-  const pieces = name.pieces.filter((piece) => !keptIds.has(piece.id));
-  if (trimmed === '') {
-    return { ...name, pieces };
-  }
-  const piece: NamePiece = {
-    id: extras[0]?.id ?? crypto.randomUUID(),
-    kind: 'GIVN',
-    value: trimmed,
-    position: first === undefined ? 0 : pieces.length,
-  };
-  // Keep the new middle name directly after the first given name; a name
-  // without a first given keeps it as the first GIVN.
-  const insertion = first === undefined ? 0 : pieces.indexOf(first) + 1;
-  return { ...name, pieces: [...pieces.slice(0, insertion), piece, ...pieces.slice(insertion)] };
-}
-
-/** Updates exactly one piece by id, preserving its id and list position. */
-export function setPieceValueAt<T extends { pieces: NamePiece[] }>(name: T, pieceId: string, value: string): T {
-  const trimmed = value.trim();
-  if (trimmed === '') {
-    return removeNamePiece(name, pieceId);
-  }
-  return {
-    ...name,
-    pieces: name.pieces.map((piece) => (piece.id === pieceId ? { ...piece, value: trimmed } : piece)),
-  };
-}
-
-/** Changes the kind and/or value of one piece, preserving its id and position. */
-export function updateNamePiece<T extends { pieces: NamePiece[] }>(
-  name: T,
-  pieceId: string,
-  patch: { kind?: NamePieceKind; value?: string },
-): T {
-  return {
-    ...name,
-    pieces: name.pieces.map((piece) =>
-      piece.id === pieceId
-        ? {
-            ...piece,
-            ...(patch.kind !== undefined ? { kind: patch.kind } : {}),
-            ...(patch.value !== undefined ? { value: patch.value } : {}),
-          }
-        : piece,
-    ),
-  };
-}
-
-/** Appends a piece with a fresh id; positions are derived on save. */
-export function addNamePiece<T extends { pieces: NamePiece[] }>(name: T, kind: NamePieceKind, value = ''): T {
-  return {
-    ...name,
-    pieces: [...name.pieces, { id: crypto.randomUUID(), kind, value, position: name.pieces.length }],
-  };
-}
-
-/** Removes one piece by id. */
-export function removeNamePiece<T extends { pieces: NamePiece[] }>(name: T, pieceId: string): T {
-  return { ...name, pieces: name.pieces.filter((piece) => piece.id !== pieceId) };
-}
-
-/** The display payload of a name draft, rebuilt from its pieces. */
+/** The display payload of a name draft, rebuilt from its fields. */
 export function nameDraftDisplay(name: NameDraft | undefined): string {
   if (!name) {
     return '';
   }
-  return payloadOf(name.pieces);
-}
-
-/** NPFX + GIVN + SPFX + SURN + NSFX; NICK and the title stay out. */
-function payloadOf(pieces: NamePiece[]): string {
-  const values = (kind: NamePieceKind): string[] =>
-    pieces.filter((piece) => piece.kind === kind).map((piece) => piece.value);
-  return [...values('NPFX'), ...values('GIVN'), ...values('SPFX'), ...values('SURN'), ...values('NSFX')]
-    .map((value) => value.trim())
-    .filter((value) => value !== '')
-    .join(' ');
+  return namePayload(name);
 }
 
 /** The display name of the draft: the primary name, else the first one. */
@@ -299,7 +178,7 @@ export function newPersonDraft(defaultName = ''): PersonDraft {
   const name = emptyNameDraft();
   return {
     id: crypto.randomUUID(),
-    names: [defaultName !== '' ? setPieceValue(name, 'GIVN', defaultName) : name],
+    names: [defaultName !== '' ? { ...name, givenName: defaultName } : name],
     namesTouched: false,
     sex: 'U',
     sexTouched: false,
@@ -351,7 +230,13 @@ export function nameToDraft(name: PersonName): NameDraft {
     type: name.type ?? '',
     typePhrase: name.typePhrase ?? '',
     primary: name.primary === true,
-    pieces: [...name.pieces],
+    namePrefix: name.namePrefix ?? '',
+    givenName: name.givenName ?? '',
+    middleName: name.middleName ?? '',
+    surnamePrefix: name.surnamePrefix ?? '',
+    surname: name.surname ?? '',
+    nameSuffix: name.nameSuffix ?? '',
+    nickname: name.nickname ?? '',
     date: name.date !== undefined ? toDateDraft(name.date) : undefined,
     callName: name.callName ?? '',
     patronymic: name.patronymic ?? '',
@@ -406,7 +291,13 @@ function nameDraftMatches(a: NameDraft, b: NameDraft): boolean {
     a.shortName === b.shortName &&
     a.nameAsRecorded === b.nameAsRecorded &&
     a.givenNameUsed === b.givenNameUsed &&
-    piecesEqual(a.pieces, b.pieces) &&
+    a.namePrefix === b.namePrefix &&
+    a.givenName === b.givenName &&
+    a.middleName === b.middleName &&
+    a.surnamePrefix === b.surnamePrefix &&
+    a.surname === b.surname &&
+    a.nameSuffix === b.nameSuffix &&
+    a.nickname === b.nickname &&
     nameDateMatches(a.date, b.date)
   );
 }
@@ -421,23 +312,18 @@ function nameDateMatches(a: DateDraft | undefined, b: DateDraft | undefined): bo
   return dateDraftsEqual(a, b);
 }
 
-/** Pieces compare by id, kind and value in list order; positions are derived. */
-function piecesEqual(a: NamePiece[], b: NamePiece[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((piece, index) => {
-      const other = b[index];
-      return other !== undefined && piece.id === other.id && piece.kind === other.kind && piece.value === other.value;
-    })
-  );
-}
-
 /** True when the name carries nothing to store. */
 export function nameDraftEmpty(name: NameDraft): boolean {
   return (
     (name.date === undefined || dateDraftBlank(name.date)) &&
-    name.pieces.every((piece) => piece.value.trim() === '') &&
     [
+      name.namePrefix,
+      name.givenName,
+      name.middleName,
+      name.surnamePrefix,
+      name.surname,
+      name.nameSuffix,
+      name.nickname,
       name.typePhrase,
       name.callName,
       name.patronymic,
@@ -453,18 +339,25 @@ export function nameDraftToName(draft: NameDraft, existing?: PersonName): Person
   if (nameDraftEmpty(draft)) {
     return undefined;
   }
+  const optional = (value: string): string | undefined => value.trim() || undefined;
   return {
     id: draft.id,
     type: draft.type.trim() || undefined,
-    typePhrase: draft.typePhrase.trim() || undefined,
+    typePhrase: optional(draft.typePhrase),
     primary: draft.primary || undefined,
-    callName: draft.callName.trim() || undefined,
-    patronymic: draft.patronymic.trim() || undefined,
-    title: draft.title.trim() || undefined,
-    shortName: draft.shortName.trim() || undefined,
-    nameAsRecorded: draft.nameAsRecorded.trim() || undefined,
-    givenNameUsed: draft.givenNameUsed.trim() || undefined,
-    pieces: normalizedPieces(draft.pieces),
+    namePrefix: optional(draft.namePrefix),
+    givenName: optional(draft.givenName),
+    middleName: optional(draft.middleName),
+    surnamePrefix: optional(draft.surnamePrefix),
+    surname: optional(draft.surname),
+    nameSuffix: optional(draft.nameSuffix),
+    nickname: optional(draft.nickname),
+    callName: optional(draft.callName),
+    patronymic: optional(draft.patronymic),
+    title: optional(draft.title),
+    shortName: optional(draft.shortName),
+    nameAsRecorded: optional(draft.nameAsRecorded),
+    givenNameUsed: optional(draft.givenNameUsed),
     date: draft.date !== undefined ? fromDateDraft(draft.date, existing?.date) : undefined,
   };
 }
@@ -524,15 +417,6 @@ export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): Pers
     names,
     facts,
   };
-}
-
-// ---------------------------------------------------------------------------
-// Name piece plumbing
-// ---------------------------------------------------------------------------
-
-/** Pieces with contiguous positions (0-based, in list order); blank rows are dropped. */
-function normalizedPieces(pieces: NamePiece[]): NamePiece[] {
-  return pieces.filter((piece) => piece.value.trim() !== '').map((piece, index) => ({ ...piece, position: index }));
 }
 
 function factFromDraft(

@@ -68,7 +68,7 @@ export function SidebarSearch({
     const matches = (text: string | undefined): boolean => text !== undefined && foldCase(text).includes(needle);
 
     const matchedPersons = persons.filter((person) =>
-      person.names.some((name) => matches(namePayload(name)) || name.pieces.some((piece) => matches(piece.value))),
+      person.names.some((name) => matches(namePayload(name)) || matches(name.nickname)),
     );
 
     const matchedFamilies = families.filter((family) =>

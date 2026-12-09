@@ -8,7 +8,7 @@ export interface NestedAttachments {
   attachments: AttachmentsSnapshot;
 }
 
-/** Attachments re-targeted when a name-piece edit folds one piece into another. */
+/** Attachments re-targeted when an edit folds one row into another. */
 export interface AttachmentTransfer {
   fromType: string;
   fromId: string;

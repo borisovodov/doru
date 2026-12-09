@@ -7,10 +7,8 @@ const person: PersonRecord = {
   names: [
     {
       id: 'N1',
-      pieces: [
-        { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-        { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
-      ],
+      givenName: 'Ivan',
+      surname: 'Ivanov',
     },
   ],
   sex: 'M',
@@ -35,10 +33,8 @@ const bareDeath: PersonRecord = {
   names: [
     {
       id: 'N2',
-      pieces: [
-        { id: 'N2-GIVN', kind: 'GIVN', value: 'Petr', position: 0 },
-        { id: 'N2-SURN', kind: 'SURN', value: 'Petrov', position: 1 },
-      ],
+      givenName: 'Petr',
+      surname: 'Petrov',
     },
   ],
   sex: 'M',

@@ -44,10 +44,8 @@ export const SEEDS: Record<'ru' | 'en', Seed> = {
         names: [
           {
             id: 'N1',
-            pieces: [
-              { id: 'N1-GIVN', kind: 'GIVN', value: 'Иван', position: 0 },
-              { id: 'N1-SURN', kind: 'SURN', value: 'Петров', position: 1 },
-            ],
+            givenName: 'Иван',
+            surname: 'Петров',
           },
         ],
         sex: 'M',
@@ -58,10 +56,8 @@ export const SEEDS: Record<'ru' | 'en', Seed> = {
         names: [
           {
             id: 'N2',
-            pieces: [
-              { id: 'N2-GIVN', kind: 'GIVN', value: 'Мария', position: 0 },
-              { id: 'N2-SURN', kind: 'SURN', value: 'Сидорова', position: 1 },
-            ],
+            givenName: 'Мария',
+            surname: 'Сидорова',
           },
         ],
         sex: 'F',
@@ -72,10 +68,8 @@ export const SEEDS: Record<'ru' | 'en', Seed> = {
         names: [
           {
             id: 'N3',
-            pieces: [
-              { id: 'N3-GIVN', kind: 'GIVN', value: 'Анна', position: 0 },
-              { id: 'N3-SURN', kind: 'SURN', value: 'Ковалёва', position: 1 },
-            ],
+            givenName: 'Анна',
+            surname: 'Ковалёва',
           },
         ],
         sex: 'F',
@@ -86,10 +80,8 @@ export const SEEDS: Record<'ru' | 'en', Seed> = {
         names: [
           {
             id: 'N4',
-            pieces: [
-              { id: 'N4-GIVN', kind: 'GIVN', value: 'Борис', position: 0 },
-              { id: 'N4-SURN', kind: 'SURN', value: 'Иванов', position: 1 },
-            ],
+            givenName: 'Борис',
+            surname: 'Иванов',
           },
         ],
         sex: 'M',
@@ -100,10 +92,8 @@ export const SEEDS: Record<'ru' | 'en', Seed> = {
         names: [
           {
             id: 'N5',
-            pieces: [
-              { id: 'N5-GIVN', kind: 'GIVN', value: 'Пётр', position: 0 },
-              { id: 'N5-SURN', kind: 'SURN', value: 'Петров', position: 1 },
-            ],
+            givenName: 'Пётр',
+            surname: 'Петров',
           },
         ],
         sex: 'M',
@@ -119,10 +109,8 @@ export const SEEDS: Record<'ru' | 'en', Seed> = {
         names: [
           {
             id: 'N1',
-            pieces: [
-              { id: 'N1-GIVN', kind: 'GIVN', value: 'Ivan', position: 0 },
-              { id: 'N1-SURN', kind: 'SURN', value: 'Petrov', position: 1 },
-            ],
+            givenName: 'Ivan',
+            surname: 'Petrov',
           },
         ],
         sex: 'M',
@@ -133,10 +121,8 @@ export const SEEDS: Record<'ru' | 'en', Seed> = {
         names: [
           {
             id: 'N2',
-            pieces: [
-              { id: 'N2-GIVN', kind: 'GIVN', value: 'Maria', position: 0 },
-              { id: 'N2-SURN', kind: 'SURN', value: 'Sidorova', position: 1 },
-            ],
+            givenName: 'Maria',
+            surname: 'Sidorova',
           },
         ],
         sex: 'F',
@@ -147,10 +133,8 @@ export const SEEDS: Record<'ru' | 'en', Seed> = {
         names: [
           {
             id: 'N3',
-            pieces: [
-              { id: 'N3-GIVN', kind: 'GIVN', value: 'Anna', position: 0 },
-              { id: 'N3-SURN', kind: 'SURN', value: 'Kovaleva', position: 1 },
-            ],
+            givenName: 'Anna',
+            surname: 'Kovaleva',
           },
         ],
         sex: 'F',
@@ -161,10 +145,8 @@ export const SEEDS: Record<'ru' | 'en', Seed> = {
         names: [
           {
             id: 'N4',
-            pieces: [
-              { id: 'N4-GIVN', kind: 'GIVN', value: 'Boris', position: 0 },
-              { id: 'N4-SURN', kind: 'SURN', value: 'Ivanov', position: 1 },
-            ],
+            givenName: 'Boris',
+            surname: 'Ivanov',
           },
         ],
         sex: 'M',
@@ -175,10 +157,8 @@ export const SEEDS: Record<'ru' | 'en', Seed> = {
         names: [
           {
             id: 'N5',
-            pieces: [
-              { id: 'N5-GIVN', kind: 'GIVN', value: 'Pyotr', position: 0 },
-              { id: 'N5-SURN', kind: 'SURN', value: 'Petrov', position: 1 },
-            ],
+            givenName: 'Pyotr',
+            surname: 'Petrov',
           },
         ],
         sex: 'M',
@@ -229,20 +209,7 @@ function personAdd(
     if (op?.['kind'] !== 'person.add') {
       return `tree_edit op kind is ${JSON.stringify(op?.['kind'])}, expected "person.add"`;
     }
-    const hasName = names?.some((name) => {
-      const pieces = name['pieces'];
-      if (!Array.isArray(pieces)) {
-        return false;
-      }
-      const values = (kind: string): string[] =>
-        pieces
-          .filter((piece): piece is { kind: string; value: string } => {
-            const entry = piece as { kind?: unknown; value?: unknown };
-            return entry.kind === kind && typeof entry.value === 'string';
-          })
-          .map((piece) => piece.value);
-      return values('GIVN').includes(given) && values('SURN').includes(surname);
-    });
+    const hasName = names?.some((name) => name['givenName'] === given && name['surname'] === surname);
     if (!hasName) {
       return `tree_edit person names do not include ${given} ${surname}: ${JSON.stringify(names)}`;
     }
@@ -310,13 +277,11 @@ function personNamed(
 ): PersonRecord | undefined {
   return repo.listAllPersons().find((person) =>
     person.names.some((name) => {
-      const values = (kind: string): string =>
-        name.pieces
-          .filter((piece) => piece.kind === kind)
-          .map((piece) => piece.value.toLowerCase())
-          .join(' ');
-      const given = values('GIVN');
-      const surname = values('SURN');
+      const given = [name.givenName, name.middleName]
+        .filter((value): value is string => value !== undefined)
+        .join(' ')
+        .toLowerCase();
+      const surname = (name.surname ?? '').toLowerCase();
       return (
         givenAlts.some((alt) => given.includes(alt.toLowerCase())) &&
         surnameAlts.some((alt) => surname.includes(alt.toLowerCase()))
