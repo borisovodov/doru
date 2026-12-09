@@ -33,7 +33,7 @@ import {
   draftSpan,
   dateDraftBlank,
   nameDraftDisplay,
-  primaryNameDraft,
+  defaultNameDraft,
   type PersonDraft,
 } from '@doru/ui/domain';
 import type { MediaTargetApi, MediaWithPath, PersonEditorApi } from './types';
@@ -186,7 +186,7 @@ export function PersonEditor({
 
   const set = (patch: Partial<PersonDraft>) => onChange({ ...draft, ...patch });
 
-  const name = nameDraftDisplay(primaryNameDraft(draft));
+  const name = nameDraftDisplay(defaultNameDraft(draft));
   const displayTitle = name !== '' ? name : draft.isNew ? nls.t('features.tree.person.newPerson') : '—';
   const span = draftSpan(draft);
   const savedPerson = persons.find((person) => person.id === draft.id);

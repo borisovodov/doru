@@ -131,7 +131,7 @@ export class PersonRepo {
            FROM person_name pn
            JOIN person p ON p.id = pn.person_id
            ${sex ? 'WHERE p.sex = ?' : ''}
-          ORDER BY pn.person_id, pn.position`,
+          ORDER BY pn.person_id`,
       )
       .all(...(sex ? [sex] : [])) as unknown as NameSearchRow[];
     const valuesByPerson = new Map<string, string[]>();

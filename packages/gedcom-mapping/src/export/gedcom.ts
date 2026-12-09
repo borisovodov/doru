@@ -348,7 +348,6 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
 
 function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): PersonalNameStructure {
   const pieces = piecesFromName(name);
-  const nameDate = name.date !== undefined ? buildDate(name.date) : undefined;
   // The payload is rebuilt from the fields (NPFX + GIVN + middle GIVN + SPFX
   // + SURN + NSFX); NICK and the separate title field stay out of it. A slash
   // inside a field cannot be represented in the slash-delimited payload, so
@@ -375,12 +374,7 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
     ...(name.callName !== undefined ? { callName: name.callName } : {}),
     ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
     ...(name.title !== undefined ? { title: name.title } : {}),
-    ...(name.shortName !== undefined ? { shortName: name.shortName } : {}),
-    ...(name.nameAsRecorded !== undefined ? { nameAsRecorded: name.nameAsRecorded } : {}),
-    ...(name.givenNameUsed !== undefined ? { givenNameUsed: name.givenNameUsed } : {}),
     pieces,
-    ...(nameDate !== undefined ? { date: nameDate } : {}),
-    ...(name.primary === true ? { primary: true } : {}),
     ...withCitationList(repo, 'name', name.id, xrefs),
     ...withNoteTargets(repo, nameNoteTargets(name)),
     ...withMediaLinks(repo, 'name', name.id, xrefs),

@@ -13,7 +13,6 @@ const data: TargetData = {
       names: [
         {
           id: 'N1',
-          primary: true,
           givenName: 'Anna',
           surname: 'Ivanova',
         },

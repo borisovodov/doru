@@ -11,7 +11,6 @@ import type {
   MediaLinkRecord,
   MediaRecord,
   NoteRecord,
-  PersonName,
   PersonRecord,
   PlaceRecord,
   RepositoryRecord,
@@ -202,7 +201,7 @@ export class SqliteTreeRepository implements TreeRepository {
     this.transactions = new TransactionScope(db);
     const dates = new DateRepo(db);
     this.persons = new PersonRepo(db, this.transactions);
-    this.names = new NameRepo(db, dates, this.transactions);
+    this.names = new NameRepo(db, this.transactions);
     this.families = new FamilyRepo(db, this.transactions, dates);
     this.facts = new FactRepo(db, dates, this.transactions);
     this.places = new PlaceRepo(db, this.transactions);
@@ -242,14 +241,14 @@ export class SqliteTreeRepository implements TreeRepository {
     this.transactions.run(() => {
       const oldNames = this.names.listNamesForPerson(person.id);
       const oldFacts = this.facts.listFactsForPerson(person.id);
-      const reservedDates = personDateReservations(oldNames, oldFacts);
+      const reservedDates = factDateReservations(oldFacts);
       this.persons.updatePerson({
         id: person.id,
         sex: person.sex,
         createdAt: person.createdAt,
         updatedAt: person.updatedAt,
       });
-      this.names.replaceNamesForPerson(person.id, person.names, reservedDates);
+      this.names.replaceNamesForPerson(person.id, person.names);
       const newNames = new Set(collectNameIds(person.names));
       for (const nameId of collectNameIds(oldNames)) {
         if (!newNames.has(nameId)) {
@@ -1058,17 +1057,12 @@ export class SqliteTreeRepository implements TreeRepository {
 }
 
 /**
- * All date ids owned by a person aggregate before an update. Reserving them
- * for the whole operation keeps a copy written into another slot (a fact
- * copied from a removed name, or a date moved between facts) on a fresh id.
+ * All date ids owned by the person's facts before an update. Reserving them
+ * for the whole operation keeps a date copied into another slot on a fresh
+ * id.
  */
-function personDateReservations(names: PersonName[], facts: FactRecord[]): DateReservations {
+function factDateReservations(facts: FactRecord[]): DateReservations {
   const reserved = new Map<string, string>();
-  for (const name of names) {
-    if (name.date?.id !== undefined) {
-      reserved.set(name.date.id, dateOwnerKey('person_name', name.id));
-    }
-  }
   for (const fact of facts) {
     if (fact.date?.id !== undefined) {
       reserved.set(fact.date.id, dateOwnerKey('fact', fact.id, 'date'));

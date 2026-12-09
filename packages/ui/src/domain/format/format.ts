@@ -1,19 +1,11 @@
-import type {
-  AddressRecord,
-  DateKind,
-  DateValue,
-  FactRecord,
-  FamilyRecord,
-  PersonName,
-  PersonRecord,
-} from '@doru/domain';
-import { factOf, factYear, namePayload } from '@doru/domain';
+import type { AddressRecord, DateKind, DateValue, FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
+import { defaultName, factOf, factYear, namePayload } from '@doru/domain';
 
 export function displayName(person: PersonRecord | undefined): string {
   if (!person) {
     return '?';
   }
-  const name = primaryName(person);
+  const name = defaultName(person.names);
   if (!name) {
     return person.id;
   }
@@ -21,16 +13,8 @@ export function displayName(person: PersonRecord | undefined): string {
   return payload !== '' ? payload : person.id;
 }
 
-/**
- * The name shown for the person: the one carrying the primary flag, or the
- * first name when no name is flagged (the common single-name case).
- */
-export function primaryName(person: PersonRecord): PersonName | undefined {
-  return person.names.find((name) => name.primary === true) ?? person.names[0];
-}
-
 export function initials(person: PersonRecord): string {
-  const name = primaryName(person);
+  const name = defaultName(person.names);
   if (!name) {
     return '?';
   }

@@ -188,6 +188,11 @@ export function parsePersonalNameStructure(node: RawNode, ctx: Ctx): PersonalNam
       // PersonalNameStructure.patronymic).
       out.patronymic = reqText(child);
     },
+    _PATR: (child) => {
+      // The second vendor spelling of the patronymic under NAME; same slot
+      // as _PATN, written back as _PATN.
+      out.patronymic = reqText(child);
+    },
     CREA: (child) => {
       // MFT7: the name entry's creation date (see
       // PersonalNameStructure.creationDate).

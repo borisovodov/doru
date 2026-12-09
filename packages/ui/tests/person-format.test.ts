@@ -64,20 +64,20 @@ describe('displayName', () => {
     expect(displayName(person({ names: [name('N1')] }))).toBe('P1');
   });
 
-  it('prefers the primary name over the first one', () => {
+  it('prefers the birth name over a married name', () => {
     expect(
       displayName(
         person({
           names: [
-            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Sidorova']), type: 'maiden' },
-            { ...name('N2', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'married', primary: true },
+            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'married' },
+            { ...name('N2', ['GIVN', 'Maria'], ['SURN', 'Petrova']), type: 'birth' },
           ],
         }),
       ),
-    ).toBe('Maria Ivanova');
+    ).toBe('Maria Petrova');
   });
 
-  it('falls back to the first name when no name is primary', () => {
+  it('falls back to the lexicographically first name when types tie', () => {
     expect(
       displayName(
         person({
@@ -85,6 +85,36 @@ describe('displayName', () => {
         }),
       ),
     ).toBe('Ivan');
+  });
+
+  it('ranks maiden above married, untyped above aka, and other last', () => {
+    const ranked = (types: Array<[string | undefined, string]>): string =>
+      displayName(
+        person({
+          names: types.map(([type, given], index) => ({
+            ...name(`N${index + 1}`, ['GIVN', given]),
+            ...(type !== undefined ? { type } : {}),
+          })),
+        }),
+      );
+    expect(
+      ranked([
+        ['married', 'Married'],
+        ['maiden', 'Maiden'],
+      ]),
+    ).toBe('Maiden');
+    expect(
+      ranked([
+        ['aka', 'Aka'],
+        [undefined, 'Untyped'],
+      ]),
+    ).toBe('Untyped');
+    expect(
+      ranked([
+        ['other', 'Other'],
+        ['variation', 'Variation'],
+      ]),
+    ).toBe('Variation');
   });
 });
 
@@ -107,17 +137,17 @@ describe('initials', () => {
     expect(initials(person({ names: [name('N1')] }))).toBe('?');
   });
 
-  it('prefers the primary name for the initials', () => {
+  it('uses the default name for the initials', () => {
     expect(
       initials(
         person({
           names: [
-            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Sidorova']), type: 'maiden' },
-            { ...name('N2', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'married', primary: true },
+            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'married' },
+            { ...name('N2', ['GIVN', 'Maria'], ['SURN', 'Petrova']), type: 'birth' },
           ],
         }),
       ),
-    ).toBe('MI');
+    ).toBe('MP');
   });
 });
 
