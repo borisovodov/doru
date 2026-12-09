@@ -45,9 +45,7 @@ test('canvas editing cycle: add a child and undo', async () => {
 
   const kid = await page.evaluate(async (p) => {
     const persons = await window.doru.listPersons(p);
-    return persons.find((person) =>
-      person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'TestKid')),
-    );
+    return persons.find((person) => person.names.some((name) => name.givenName === 'TestKid'));
   }, project);
   expect(kid).toBeDefined();
   expect(kid?.sex).toBe('F');
@@ -61,9 +59,7 @@ test('canvas editing cycle: add a child and undo', async () => {
   const afterUndo = await page.evaluate(async (p) => {
     const [persons, families] = await Promise.all([window.doru.listPersons(p), window.doru.getFamilies(p)]);
     return {
-      exists: persons.some((person) =>
-        person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'TestKid')),
-      ),
+      exists: persons.some((person) => person.names.some((name) => name.givenName === 'TestKid')),
       children: families.find((family) => family.id === 'F1')?.children ?? [],
     };
   }, project);
@@ -92,9 +88,7 @@ test('adds a sibling to the parent family', async () => {
   const families = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
   const sibling = await page.evaluate(async (projectPath) => {
     const persons = await window.doru.listPersons(projectPath);
-    return persons.find((person) =>
-      person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'Sibling')),
-    )?.id;
+    return persons.find((person) => person.names.some((name) => name.givenName === 'Sibling'))?.id;
   }, project);
   expect(families.find((family) => family.id === 'F1')?.children).toContain(sibling);
   await app.close();
@@ -188,10 +182,8 @@ test('a child draft keeps a single-parent connector clear', async () => {
       names: [
         {
           id: 'NP',
-          pieces: [
-            { id: 'NP-GIVN', kind: 'GIVN', value: 'Parent', position: 0 },
-            { id: 'NP-SURN', kind: 'SURN', value: 'One', position: 1 },
-          ],
+          givenName: 'Parent',
+          surname: 'One',
         },
       ],
       sex: 'U',
@@ -202,10 +194,8 @@ test('a child draft keeps a single-parent connector clear', async () => {
       names: [
         {
           id: 'NC',
-          pieces: [
-            { id: 'NC-GIVN', kind: 'GIVN', value: 'Child', position: 0 },
-            { id: 'NC-SURN', kind: 'SURN', value: 'One', position: 1 },
-          ],
+          givenName: 'Child',
+          surname: 'One',
         },
       ],
       sex: 'U',
@@ -250,10 +240,8 @@ test('shows side siblings and spouses and opens a union from its line', async ()
         names: [
           {
             id: `N-${id}`,
-            pieces: [
-              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
-              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
-            ],
+            givenName: given,
+            surname,
           },
         ],
         sex: id === 'G2' || id === 'I3' ? 'F' : 'M',
@@ -311,10 +299,8 @@ test('routes partner lines around side spouses and keeps union clicks distinct',
         names: [
           {
             id: `N-${id}`,
-            pieces: [
-              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
-              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
-            ],
+            givenName: given,
+            surname,
           },
         ],
         sex,
@@ -378,10 +364,8 @@ test('asks which union when adding a child to a person with several unions', asy
         names: [
           {
             id: `N-${id}`,
-            pieces: [
-              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
-              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
-            ],
+            givenName: given,
+            surname,
           },
         ],
         sex: id === 'I2' || id === 'I3' ? 'F' : 'M',
@@ -433,9 +417,7 @@ test('asks which union when adding a child to a person with several unions', asy
   const children = families.find((family) => family.id === 'F2')?.children ?? [];
   const third = await page.evaluate(async (projectPath) => {
     const persons = await window.doru.listPersons(projectPath);
-    return persons.find((person) =>
-      person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'Third')),
-    )?.id;
+    return persons.find((person) => person.names.some((name) => name.givenName === 'Third'))?.id;
   }, project);
   expect(children).toContain(third);
   await app.close();
@@ -454,10 +436,8 @@ test('union toolbar adds a child under the union line and offers only Child for 
         names: [
           {
             id: `N-${id}`,
-            pieces: [
-              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
-              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
-            ],
+            givenName: given,
+            surname,
           },
         ],
         sex: 'U',
@@ -506,9 +486,7 @@ test('union toolbar adds a child under the union line and offers only Child for 
   const families = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
   const kidId = await page.evaluate(async (projectPath) => {
     const persons = await window.doru.listPersons(projectPath);
-    return persons.find((person) =>
-      person.names.some((name) => name.pieces.some((piece) => piece.kind === 'GIVN' && piece.value === 'Kid')),
-    )?.id;
+    return persons.find((person) => person.names.some((name) => name.givenName === 'Kid'))?.id;
   }, project);
   expect(families.find((family) => family.id === 'F1')?.children).toContain(kidId);
   await app.close();
@@ -523,10 +501,8 @@ test('union toolbar completes a single-parent family with a spouse', async () =>
       names: [
         {
           id: 'NP',
-          pieces: [
-            { id: 'NP-GIVN', kind: 'GIVN', value: 'Parent', position: 0 },
-            { id: 'NP-SURN', kind: 'SURN', value: 'One', position: 1 },
-          ],
+          givenName: 'Parent',
+          surname: 'One',
         },
       ],
       sex: 'U',
@@ -537,10 +513,8 @@ test('union toolbar completes a single-parent family with a spouse', async () =>
       names: [
         {
           id: 'NC',
-          pieces: [
-            { id: 'NC-GIVN', kind: 'GIVN', value: 'Child', position: 0 },
-            { id: 'NC-SURN', kind: 'SURN', value: 'One', position: 1 },
-          ],
+          givenName: 'Child',
+          surname: 'One',
         },
       ],
       sex: 'U',
@@ -597,10 +571,8 @@ test('a parentless union has no add action, only edit', async () => {
       names: [
         {
           id: 'NC',
-          pieces: [
-            { id: 'NC-GIVN', kind: 'GIVN', value: 'Child', position: 0 },
-            { id: 'NC-SURN', kind: 'SURN', value: 'One', position: 1 },
-          ],
+          givenName: 'Child',
+          surname: 'One',
         },
       ],
       sex: 'U',
@@ -673,10 +645,8 @@ test('shows one child card with two parent families', async () => {
         names: [
           {
             id: `N-${id}`,
-            pieces: [
-              { id: `N-${id}-GIVN`, kind: 'GIVN', value: given, position: 0 },
-              { id: `N-${id}-SURN`, kind: 'SURN', value: surname, position: 1 },
-            ],
+            givenName: given,
+            surname,
           },
         ],
         sex: id === 'A' || id === 'D' ? 'F' : 'M',
@@ -928,10 +898,8 @@ test('keeps a remaining draft visible after saving another relative', async () =
       names: [
         {
           id: 'N-S1',
-          pieces: [
-            { id: 'N-S1-GIVN', kind: 'GIVN', value: 'Solo', position: 0 },
-            { id: 'N-S1-SURN', kind: 'SURN', value: 'Person', position: 1 },
-          ],
+          givenName: 'Solo',
+          surname: 'Person',
         },
       ],
       sex: 'U',
@@ -990,10 +958,8 @@ test('pans a pushed-aside draft form into view', async () => {
       names: [
         {
           id: `N-${id}`,
-          pieces: [
-            { id: `N-${id}-GIVN`, kind: 'GIVN' as const, value: given, position: 0 },
-            { id: `N-${id}-SURN`, kind: 'SURN' as const, value: 'Ivanov', position: 1 },
-          ],
+          givenName: given,
+          surname: 'Ivanov',
         },
       ],
       sex,

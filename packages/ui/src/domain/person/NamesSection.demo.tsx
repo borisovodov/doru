@@ -16,13 +16,10 @@ const meta = {
       {
         ...emptyNameDraft(),
         type: 'birth',
-        pieces: [
-          { id: 'N1', kind: 'GIVN', value: 'Ivan', position: 0 },
-          { id: 'N2', kind: 'GIVN', value: 'Petrovich', position: 1 },
-          { id: 'N3', kind: 'SURN', value: 'Ivanov', position: 2 },
-          { id: 'N4', kind: 'SURN', value: 'Sidorov', position: 3 },
-          { id: 'N5', kind: 'NICK', value: 'Vanya', position: 4 },
-        ],
+        givenName: 'Ivan',
+        middleName: 'Petrovich',
+        surname: 'Ivanov Sidorov',
+        nickname: 'Vanya',
       },
     ],
     onChange: () => undefined,

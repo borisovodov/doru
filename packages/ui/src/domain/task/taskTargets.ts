@@ -12,7 +12,6 @@ import type {
   TaskRecord,
 } from '@doru/domain';
 import { mediaDisplayName, namePayload, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
-import { nls } from '../../nls';
 import { displayName, factOwnerName, familyLabel, formatAddress, formatDate } from '../format/format';
 
 /**
@@ -111,15 +110,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       }));
     case 'name':
       return data.persons.flatMap((person) => nameOptions(person));
-    case 'name_piece':
-      return data.persons.flatMap((person) =>
-        person.names.flatMap((name) =>
-          name.pieces.map((piece) => ({
-            id: piece.id,
-            label: `${displayName(person)} · ${nameLabel(name)} · ${nls.t(`features.tree.names.piece.${piece.kind}`)}`,
-          })),
-        ),
-      );
     case 'source':
       return data.sources.map((source) => ({ id: source.id, label: source.title ?? source.id }));
     case 'citation':
@@ -186,10 +176,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
       const person = data.persons.find((entry) => hasName(entry.names, target.targetId));
       return person === undefined ? undefined : ref('person', person.id);
     }
-    case 'name_piece': {
-      const person = data.persons.find((entry) => entry.names.some((name) => hasNamePiece(name, target.targetId)));
-      return person === undefined ? undefined : ref('person', person.id);
-    }
     case 'family_partner': {
       const family = data.families.find((entry) =>
         (entry.partnerLinks ?? []).some((link) => link.id === target.targetId),
@@ -219,10 +205,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
 
 function hasName(names: PersonName[], nameId: string): boolean {
   return names.some((name) => name.id === nameId);
-}
-
-function hasNamePiece(name: PersonName, pieceId: string): boolean {
-  return name.pieces.some((piece) => piece.id === pieceId);
 }
 
 /**

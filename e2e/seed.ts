@@ -12,10 +12,8 @@ export async function seedFamilyTree(page: Page, project: string): Promise<void>
       names: [
         {
           id: 'N1',
-          pieces: [
-            { id: 'N1-GIVN', kind: 'GIVN', value: 'Ivan', position: 0 },
-            { id: 'N1-SURN', kind: 'SURN', value: 'Ivanov', position: 1 },
-          ],
+          givenName: 'Ivan',
+          surname: 'Ivanov',
         },
       ],
       sex: 'M',
@@ -26,10 +24,8 @@ export async function seedFamilyTree(page: Page, project: string): Promise<void>
       names: [
         {
           id: 'N2',
-          pieces: [
-            { id: 'N2-GIVN', kind: 'GIVN', value: 'Maria', position: 0 },
-            { id: 'N2-SURN', kind: 'SURN', value: 'Ivanova', position: 1 },
-          ],
+          givenName: 'Maria',
+          surname: 'Ivanova',
         },
       ],
       sex: 'F',
@@ -40,10 +36,8 @@ export async function seedFamilyTree(page: Page, project: string): Promise<void>
       names: [
         {
           id: 'N3',
-          pieces: [
-            { id: 'N3-GIVN', kind: 'GIVN', value: 'Petr', position: 0 },
-            { id: 'N3-SURN', kind: 'SURN', value: 'Ivanov', position: 1 },
-          ],
+          givenName: 'Petr',
+          surname: 'Ivanov',
         },
       ],
       sex: 'M',

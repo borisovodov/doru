@@ -17,7 +17,7 @@ in its README; that guarantee does not extend to the tree database.
 
 ## At a glance
 
-- **25 tables**, **35 explicit indexes**, and no date-delete triggers.
+- **24 tables**, **34 explicit indexes**, and no date-delete triggers.
 - The core genealogy model is `person` → `person_name` / `fact`, with
   `family` joining people through `family_partner` and `family_child`.
 - Dates are normalized into one `date` value table; owner rows reference
@@ -54,7 +54,7 @@ in its README; that guarantee does not extend to the tree database.
   `fact_flag`.
 - GEDCOM xrefs are not stored. Import uses them transiently to resolve
   pointers, and export generates fresh `@…@` identifiers for every record.
-- `position` preserves user-visible order in names, name pieces, family
+- `position` preserves user-visible order in names, family
   partners/children, marriage statuses, family witnesses, event-family links,
   and participants.
 - Boolean-like columns are `INTEGER` with `0`/`1`; flags are stored in
@@ -106,14 +106,13 @@ does not synthesize `CHAN` or `CREA`.
 ## Persons and names
 
 A person row is intentionally thin: names and facts are separate rows. A
-person may have several names; each name is a top-level row with several
-ordered GEDCOM pieces. Translations, phonetic/romanized variants and name languages
-are not stored.
+person may have several names; each name is a top-level row with flat structured
+parts. Translations, phonetic/romanized variants and name languages are not
+stored.
 
 ```mermaid
 erDiagram
     person ||--o{ person_name : "has names"
-    person_name ||--o{ name_piece : "has pieces"
 
     person {
         TEXT id PK
@@ -129,34 +128,37 @@ erDiagram
         TEXT type_phrase "PHRASE for OTHER/unknown types"
         INTEGER primary_flag "NOT NULL, default 0"
         INTEGER position "NOT NULL"
+        TEXT name_prefix "NPFX"
+        TEXT given_name "first GIVN"
+        TEXT middle_name "remaining GIVN, joined"
+        TEXT surname_prefix "SPFX"
+        TEXT surname "SURN"
+        TEXT name_suffix "NSFX"
+        TEXT nickname "NICK"
         TEXT call_name
         TEXT patronymic
-        TEXT title "TITL under NAME, not a piece"
+        TEXT title "TITL under NAME, not NPFX"
         TEXT short_name
         TEXT name_as_recorded
         TEXT given_name_used
         TEXT period_date_id FK "nullable, RESTRICT"
     }
-
-    name_piece {
-        TEXT id PK
-        TEXT name_id FK
-        TEXT piece_kind "NOT NULL: NPFX, GIVN, SPFX, SURN, NSFX, NICK"
-        TEXT value "NOT NULL"
-        INTEGER position "NOT NULL"
-    }
 ```
 
-The GEDCOM pieces are the stored source of truth. The name payload
-(`NPFX + GIVN + SPFX + SURN + NSFX`, with slashes around the surname) is not a
-column: it is rebuilt from the pieces for display and export, and used only as
-an import fallback when a file carries no or incomplete pieces.
+The structured fields are the stored source of truth. The name payload
+(`NPFX + GIVN + middle GIVN + SPFX + SURN + NSFX`, with slashes around the
+surname) is not a column: it is rebuilt from the fields for display and export,
+and used only as an import fallback when a file carries no or incomplete
+pieces. Multiple GEDCOM pieces of one kind are joined into one field with a
+space; the first `GIVN` is `given_name` and every later `GIVN` becomes
+`middle_name`.
 
 Import normalizes the vendor second-given spellings (`SECG`, `_SECG`, `MIDDLE`,
-`_MIDN`) into additional `GIVN` pieces. A `TITL` under `NAME` stays the separate
-`person_name.title` field. `_MARNM`/`_MARN` and `_AKA`/`_AKAN` become separate
-`person_name` rows with `type` `married` or `aka`; they are not stored beside
-the primary name. There is no `full` piece and no `payload` column.
+`_MIDN`) into `middle_name`. A `TITL` under `NAME` stays the separate
+`person_name.title` field, distinct from the standard `NPFX` prefix. `_MARNM`/
+`_MARN` and `_AKA`/`_AKAN` become separate `person_name` rows with `type`
+`married` or `aka`; they are not stored beside the primary name. There is no
+`full` field and no `payload` column.
 
 Death is a fact, not a person column: a positive `DEAT` means dead, a
 date-less negated `DEAT` (`NO DEAT`) means living, and anything else — no
@@ -805,11 +807,11 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_piece, source, citation, media, place, repository, address, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_piece, media, place, address |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_piece, source, place, address, task |
+| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, source, citation, media, place, repository, address, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, media, place, address |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, source, place, address, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, name_piece, source, media, place, address |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, source, media, place, address |
 
 `name` refers to the `person_name` table. `family_witness` is deliberately
 absent from every set: it is free text without stable identity. A note record
@@ -870,7 +872,7 @@ snapshot.
 
 Most child rows are removed with their parent:
 
-- `person` → names, name pieces, family partner/child links, facts,
+- `person` → names, family partner/child links, facts,
   fact participants.
 - `family` → partner/child links, marriage statuses, witnesses, facts,
   event-family links.
@@ -897,10 +899,10 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 35 regular indexes:
+The schema has 34 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
-  `name_piece`, `family_partner`, `family_child`, `fact_*`,
+  `family_partner`, `family_child`, `fact_*`,
   `source_*`, `citation_*`, `media_*`, and the rest.
 - Ordered child lists use `(parent_id, position)`.
 - Polymorphic attachment tables use `(target_type, target_id)`.
@@ -909,7 +911,7 @@ The schema has 35 regular indexes:
 - `task.remind_at` is indexed for reminder lists and ordering;
   `task_link.target_type/target_id` is indexed for target lookups.
 - No search index or FTS table exists yet. Person search is an in-memory
-  substring scan over the stored name pieces.
+  substring scan over the stored name fields.
 
 ## UI mapping
 
@@ -918,7 +920,7 @@ edited inside a parent card or through an attachment section.
 
 | Tab prefix | Main tables |
 |---|---|
-| `person:` | `person`, `person_name`, `name_piece`, `fact` + fact children, attachments |
+| `person:` | `person`, `person_name`, `fact` + fact children, attachments |
 | `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `family_witness`, `fact` |
 | `source:` | `source`, `citation` |
 | `place:` | `place` |

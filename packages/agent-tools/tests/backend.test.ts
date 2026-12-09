@@ -8,10 +8,8 @@ const ivan: PersonRecord = {
   names: [
     {
       id: 'N1',
-      pieces: [
-        { id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 },
-        { id: 'N1-SURN1', kind: 'SURN' as const, value: 'Ivanov', position: 1 },
-      ],
+      givenName: 'Ivan',
+      surname: 'Ivanov',
     },
   ],
   sex: 'M',
@@ -29,10 +27,7 @@ describe('TreeMcpBackend', () => {
 
       const results = (await backend.invoke('tree_query', { query: 'ivan' })) as PersonRecord[];
       expect(results).toEqual([expect.objectContaining({ id: '@I1@', sex: 'M' })]);
-      expect(results[0]?.names[0]?.pieces).toEqual([
-        expect.objectContaining({ kind: 'GIVN', value: 'Ivan' }),
-        expect.objectContaining({ kind: 'SURN', value: 'Ivanov' }),
-      ]);
+      expect(results[0]?.names[0]).toMatchObject({ givenName: 'Ivan', surname: 'Ivanov' });
       expect(await backend.invoke('tree_stats', {})).toEqual({ persons: 1, families: 0 });
 
       await backend.invoke('tree_edit', {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, NamePiece, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, PersonRecord } from '@doru/domain';
 import {
   displayName,
   factOwnerName,
@@ -20,10 +20,31 @@ const person = (overrides: Partial<PersonRecord> = {}): PersonRecord => ({
   ...overrides,
 });
 
-const name = (id: string, ...pieces: Array<[NamePiece['kind'], string]>) => ({
-  id,
-  pieces: pieces.map(([kind, value], position) => ({ id: `${id}-${position}`, kind, value, position })),
-});
+type TestNameKind = 'NPFX' | 'GIVN' | 'NICK' | 'SPFX' | 'SURN' | 'NSFX';
+
+const name = (id: string, ...parts: Array<[TestNameKind, string]>) => {
+  const fields: Record<string, string> = {};
+  let hasGiven = false;
+  for (const [kind, value] of parts) {
+    const field =
+      kind === 'NPFX'
+        ? 'namePrefix'
+        : kind === 'GIVN'
+          ? hasGiven
+            ? 'middleName'
+            : 'givenName'
+          : kind === 'NICK'
+            ? 'nickname'
+            : kind === 'SPFX'
+              ? 'surnamePrefix'
+              : kind === 'SURN'
+                ? 'surname'
+                : 'nameSuffix';
+    if (kind === 'GIVN') hasGiven = true;
+    fields[field] = fields[field] === undefined ? value : `${fields[field]} ${value}`;
+  }
+  return { id, ...fields };
+};
 
 describe('displayName', () => {
   it('returns "?" for a missing person', () => {
@@ -34,7 +55,7 @@ describe('displayName', () => {
     expect(displayName(person())).toBe('P1');
   });
 
-  it('joins the name pieces', () => {
+  it('joins the name fields', () => {
     expect(displayName(person({ names: [name('N1', ['GIVN', 'Ivan'], ['SURN', 'Petrov'])] }))).toBe('Ivan Petrov');
   });
 

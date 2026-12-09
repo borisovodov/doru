@@ -57,8 +57,6 @@ import type {
   FactRecord,
   FamilyChildLink,
   FamilyPartnerLink,
-  NamePiece,
-  NamePieceKind,
   PersonName,
   Sex,
   TaskRecord,
@@ -381,7 +379,7 @@ function collectIndividualNames(records: GedcomRecord[], ctx: ImportContext): vo
     }
     const name = record.names?.[0];
     if (name !== undefined) {
-      const display = namePayload({ pieces: namePieces(name.payload, name.pieces, name) });
+      const display = namePayload(nameFields(name.payload, name.pieces, name));
       if (display !== '') {
         ctx.individualNames.set(record.xref, display);
       }
@@ -998,7 +996,7 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
     id: crypto.randomUUID(),
     ...(mappedType.type !== undefined ? { type: mappedType.type } : {}),
     ...(mappedType.typePhrase !== undefined ? { typePhrase: mappedType.typePhrase } : {}),
-    pieces: namePieces(structure.payload, structure.pieces, structure),
+    ...nameFields(structure.payload, structure.pieces, structure),
     ...(structure.callName !== undefined ? { callName: structure.callName } : {}),
     ...(structure.patronymic !== undefined ? { patronymic: structure.patronymic } : {}),
     ...(structure.title !== undefined ? { title: structure.title } : {}),
@@ -1082,25 +1080,17 @@ function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'):
 }
 
 /**
- * The stored pieces of one NAME: the explicit GEDCOM pieces, the payload as
- * a fallback for piece kinds it can express, then the vendor second-given
- * fields normalized into additional GIVN pieces. The payload itself is never
- * stored.
+ * The flat fields of one NAME: the explicit GEDCOM pieces, the payload as a
+ * fallback for kinds it can express, then the vendor second-given fields
+ * normalized into the middle name. The payload itself is never stored.
+ * Multiple values of one kind are joined with a single space; the first GIVN
+ * becomes `givenName` and every further GIVN becomes `middleName`.
  */
-function namePieces(
+function nameFields(
   payload: PersonalName,
   pieces: PersonalNamePieces | undefined,
   structure: PersonalNameStructure,
-): NamePiece[] {
-  const out: NamePiece[] = [];
-  const push = (kind: NamePieceKind, values: readonly string[]): void => {
-    for (const value of values) {
-      if (value.trim() !== '') {
-        out.push({ id: crypto.randomUUID(), kind, value, position: out.length });
-      }
-    }
-  };
-
+): Partial<PersonName> {
   // The payload given includes NPFX, and the payload surname includes SPFX;
   // match those prefix pieces together with their target kind so a complete
   // piece set never duplicates the payload tokens.
@@ -1113,7 +1103,7 @@ function namePieces(
     payload.given,
   );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
-  // kinds: they become additional GIVN pieces after the existing ones. A
+  // kinds: they become part of the middle name after the existing ones. A
   // vendor value that only repeats tokens already present in the payload
   // (e.g. `_MIDN Newton` under `NAME Henry Newton /Gresham/`) is not added
   // twice; a token the payload lacks is still appended.
@@ -1132,14 +1122,32 @@ function namePieces(
     (pieces?.nameSuffixes ?? []).map((value) => ({ kind: 'NSFX' as const, value })),
     payload.suffix,
   );
+  const givenName = joinNameParts(given.slice(0, 1));
+  const middleName = joinNameParts(given.slice(1));
+  const namePrefix = joinNameParts(pieces?.namePrefixes ?? []);
+  const nickname = joinNameParts(pieces?.nicknames ?? []);
+  const surnamePrefix = joinNameParts(pieces?.surnamePrefixes ?? []);
+  const surnameText = joinNameParts(surname);
+  const nameSuffix = joinNameParts(suffix);
 
-  push('NPFX', pieces?.namePrefixes ?? []);
-  push('GIVN', given);
-  push('NICK', pieces?.nicknames ?? []);
-  push('SPFX', pieces?.surnamePrefixes ?? []);
-  push('SURN', surname);
-  push('NSFX', suffix);
-  return out;
+  return {
+    ...(namePrefix !== undefined ? { namePrefix } : {}),
+    ...(givenName !== undefined ? { givenName } : {}),
+    ...(middleName !== undefined ? { middleName } : {}),
+    ...(nickname !== undefined ? { nickname } : {}),
+    ...(surnamePrefix !== undefined ? { surnamePrefix } : {}),
+    ...(surnameText !== undefined ? { surname: surnameText } : {}),
+    ...(nameSuffix !== undefined ? { nameSuffix } : {}),
+  };
+}
+
+/** Joins non-empty name parts into the one stored string for that field. */
+function joinNameParts(values: readonly string[]): string | undefined {
+  const text = values
+    .map((value) => value.trim())
+    .filter((value) => value !== '')
+    .join(' ');
+  return text === '' ? undefined : text;
 }
 
 /**
@@ -1181,9 +1189,11 @@ function appendMissingGiven(given: string[], values: readonly string[]): void {
  * tokens but is not returned from this target-kind merge; a stray unmatched
  * related piece is ignored instead of hiding the payload fallback.
  */
+type NamePartKind = 'NPFX' | 'GIVN' | 'NICK' | 'SPFX' | 'SURN' | 'NSFX';
+
 function mergePayloadGroup(
-  target: NamePieceKind,
-  group: ReadonlyArray<{ kind: NamePieceKind; value: string }>,
+  target: NamePartKind,
+  group: ReadonlyArray<{ kind: NamePartKind; value: string }>,
   payloadText: string | undefined,
 ): string[] {
   const entries = group
@@ -1300,15 +1310,15 @@ function findTokenRange(
 function mapAlternativeNames(structure: PersonalNameStructure): PersonName[] {
   const names: PersonName[] = [];
   for (const value of structure.marriedNames ?? []) {
-    const pieces = piecesFromAlternativeName(value, 'married');
-    if (pieces.length > 0) {
-      names.push({ id: crypto.randomUUID(), type: 'married', pieces });
+    const fields = fieldsFromAlternativeName(value, 'married');
+    if (fields !== undefined) {
+      names.push({ id: crypto.randomUUID(), type: 'married', ...fields });
     }
   }
   for (const value of structure.alsoKnownAs ?? []) {
-    const pieces = piecesFromAlternativeName(value, 'aka');
-    if (pieces.length > 0) {
-      names.push({ id: crypto.randomUUID(), type: 'aka', pieces });
+    const fields = fieldsFromAlternativeName(value, 'aka');
+    if (fields !== undefined) {
+      names.push({ id: crypto.randomUUID(), type: 'aka', ...fields });
     }
   }
   return names;
@@ -1316,35 +1326,29 @@ function mapAlternativeNames(structure: PersonalNameStructure): PersonName[] {
 
 /**
  * Reads one free-text alternative name. A standard slash payload yields
- * given/surname/suffix pieces; a no-slash married name is a surname (the
+ * given/surname/suffix fields; a no-slash married name is a surname (the
  * tag carries the name after marriage), while any other bare text is a given
  * name — the same no-slash fallback the NAME payload uses.
  */
-function piecesFromAlternativeName(text: string, type: 'married' | 'aka'): NamePiece[] {
+function fieldsFromAlternativeName(text: string, type: 'married' | 'aka'): Partial<PersonName> | undefined {
   const value = text.trim();
   if (value === '') {
-    return [];
+    return undefined;
   }
   const parts = value.split('/').map((part) => part.trim());
-  const pieces: NamePiece[] = [];
-  const push = (kind: NamePieceKind, pieceValue: string | undefined): void => {
-    if (pieceValue !== undefined && pieceValue !== '') {
-      pieces.push({ id: crypto.randomUUID(), kind, value: pieceValue, position: pieces.length });
-    }
-  };
   if (parts.length === 3) {
-    push('GIVN', parts[0]);
-    push('SURN', parts[1]);
-    push('NSFX', parts[2]);
-    return pieces;
+    const fields: Partial<PersonName> = {
+      ...(parts[0] !== '' ? { givenName: parts[0] } : {}),
+      ...(parts[1] !== '' ? { surname: parts[1] } : {}),
+      ...(parts[2] !== '' ? { nameSuffix: parts[2] } : {}),
+    };
+    return Object.keys(fields).length > 0 ? fields : undefined;
   }
   if (parts.length === 1 && type === 'married') {
-    push('SURN', value);
-    return pieces;
+    return { surname: value };
   }
   // No standard slash shape (or a bare AKA): the whole text is a given name.
-  push('GIVN', value);
-  return pieces;
+  return { givenName: value };
 }
 
 function mapSex(sex: GedcomIndividualRecord['sex']): Sex {

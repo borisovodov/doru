@@ -29,6 +29,17 @@ interface PersonDbRow {
   updated_at: number | null;
 }
 
+interface NameSearchRow {
+  person_id: string;
+  name_prefix: string | null;
+  given_name: string | null;
+  middle_name: string | null;
+  surname_prefix: string | null;
+  surname: string | null;
+  name_suffix: string | null;
+  nickname: string | null;
+}
+
 export class PersonRepo {
   constructor(
     private readonly db: DatabaseSync,
@@ -69,7 +80,7 @@ export class PersonRepo {
 
   /**
    * Persons matching the query, ordered by id. Search is a temporary
-   * in-memory substring scan over the stored name pieces: there is no search
+   * in-memory substring scan over the stored name fields: there is no search
    * index yet, and SQLite's lower() folds ASCII only, so the comparison runs
    * in JavaScript to keep every script case-insensitive.
    */
@@ -108,24 +119,35 @@ export class PersonRepo {
   }
 
   /**
-   * Lowercased concatenation of every name-piece value per person, across
-   * all names. Persons without names stay absent from the map.
+   * Lowercased concatenation of every structured name field per person,
+   * across all names. Persons without names stay absent from the map.
    */
   private nameSearchText(sex: Sex | undefined): Map<string, string> {
     const rows = this.db
       .prepare(
-        `SELECT pn.person_id AS person_id, np.value AS value
+        `SELECT pn.person_id AS person_id, pn.name_prefix AS name_prefix, pn.given_name AS given_name,
+           pn.middle_name AS middle_name, pn.surname_prefix AS surname_prefix, pn.surname AS surname,
+           pn.name_suffix AS name_suffix, pn.nickname AS nickname
            FROM person_name pn
-           JOIN name_piece np ON np.name_id = pn.id
            JOIN person p ON p.id = pn.person_id
            ${sex ? 'WHERE p.sex = ?' : ''}
-          ORDER BY pn.person_id, pn.position, np.position`,
+          ORDER BY pn.person_id, pn.position`,
       )
-      .all(...(sex ? [sex] : [])) as unknown as Array<{ person_id: string; value: string }>;
+      .all(...(sex ? [sex] : [])) as unknown as NameSearchRow[];
     const valuesByPerson = new Map<string, string[]>();
     for (const row of rows) {
       const values = valuesByPerson.get(row.person_id) ?? [];
-      values.push(row.value);
+      values.push(
+        ...[
+          row.name_prefix,
+          row.given_name,
+          row.middle_name,
+          row.surname_prefix,
+          row.surname,
+          row.name_suffix,
+          row.nickname,
+        ].filter((value): value is string => value !== null),
+      );
       valuesByPerson.set(row.person_id, values);
     }
     const textByPerson = new Map<string, string>();

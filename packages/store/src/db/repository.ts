@@ -20,7 +20,7 @@ import type {
   TaskTargetLink,
   TreeDocument,
 } from '@doru/domain';
-import { collectNameIds, collectNamePieceIds, emptyAttachments } from '@doru/domain';
+import { collectNameIds, emptyAttachments } from '@doru/domain';
 import { AddressRepo } from './addressRepo';
 import { AttachmentRepo } from './attachmentRepo';
 import { dateOwnerKey, DateRepo, type DateReservations } from './dateRepo';
@@ -249,16 +249,11 @@ export class SqliteTreeRepository implements TreeRepository {
         createdAt: person.createdAt,
         updatedAt: person.updatedAt,
       });
-      const newPieceIds = this.names.replaceNamesForPerson(person.id, person.names, reservedDates);
+      this.names.replaceNamesForPerson(person.id, person.names, reservedDates);
       const newNames = new Set(collectNameIds(person.names));
       for (const nameId of collectNameIds(oldNames)) {
         if (!newNames.has(nameId)) {
           this.deleteAttachmentsFor('name', nameId);
-        }
-      }
-      for (const pieceId of collectNamePieceIds(oldNames)) {
-        if (!newPieceIds.has(pieceId)) {
-          this.deleteAttachmentsFor('name_piece', pieceId);
         }
       }
       const incoming = new Map(person.facts.map((fact) => [fact.id, fact]));
@@ -291,7 +286,7 @@ export class SqliteTreeRepository implements TreeRepository {
   }
 
   /**
-   * Deletes the person together with their name index rows, facts (and
+   * Deletes the person together with their name rows, facts (and
    * their dates), family links and every attachment. The op that deletes a
    * person captures the attachments first and restores them on undo.
    */
@@ -300,9 +295,6 @@ export class SqliteTreeRepository implements TreeRepository {
       const names = this.names.listNamesForPerson(id);
       for (const nameId of collectNameIds(names)) {
         this.deleteAttachmentsFor('name', nameId);
-      }
-      for (const pieceId of collectNamePieceIds(names)) {
-        this.deleteAttachmentsFor('name_piece', pieceId);
       }
       for (const fact of this.facts.listFactsForPerson(id)) {
         this.deleteAttachmentsFor('fact', fact.id);

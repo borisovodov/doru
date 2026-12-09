@@ -55,7 +55,7 @@ describe('date ownership', () => {
           {
             id: 'N1',
             date: exact(1900),
-            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+            givenName: 'Ivan',
           },
         ],
         sex: 'M',
@@ -134,7 +134,7 @@ describe('date ownership', () => {
           {
             id: 'N1',
             date: exact(1900),
-            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+            givenName: 'Ivan',
           },
         ],
         sex: 'M',
@@ -191,12 +191,12 @@ describe('date ownership', () => {
           {
             id: 'N1',
             date: exact(1900),
-            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'One', position: 0 }],
+            givenName: 'One',
           },
           {
             id: 'N2',
             date: exact(1901),
-            pieces: [{ id: 'N2-GIVN0', kind: 'GIVN' as const, value: 'Two', position: 0 }],
+            givenName: 'Two',
           },
         ],
         sex: 'M',
@@ -219,7 +219,7 @@ describe('date ownership', () => {
           {
             id: 'N1',
             date: exact(1900),
-            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'One', position: 0 }],
+            givenName: 'One',
           },
         ],
       });
@@ -267,7 +267,7 @@ describe('date ownership', () => {
           {
             id: 'N1',
             date: exact(1900),
-            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+            givenName: 'Ivan',
           },
         ],
         sex: 'M',
@@ -277,7 +277,8 @@ describe('date ownership', () => {
       const originalDateId = original.date!.id;
       const copy = {
         id: 'N2',
-        pieces: [{ id: 'N2-GIVN', kind: 'GIVN' as const, value: 'Copy', position: 0 }],
+        givenName: 'Copy',
+
         date: original.date,
       };
 
@@ -366,7 +367,7 @@ describe('date ownership', () => {
           {
             id: 'N1',
             date: exact(1900),
-            pieces: [{ id: 'N1-GIVN0', kind: 'GIVN' as const, value: 'Ivan', position: 0 }],
+            givenName: 'Ivan',
           },
         ],
         sex: 'M',

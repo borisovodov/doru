@@ -197,8 +197,6 @@ export function sameRecord(left: unknown, right: unknown): boolean {
 /** Whether a captured nested attachment target still exists to restore onto. */
 export function attachmentTargetExists(ctx: MutationContext, targetType: string, targetId: string): boolean {
   const names = (): string[] => ctx.repo.listAllPersons().flatMap((person) => person.names.map((name) => name.id));
-  const pieces = (): string[] =>
-    ctx.repo.listAllPersons().flatMap((person) => person.names.flatMap((name) => name.pieces.map((piece) => piece.id)));
   switch (targetType) {
     case 'person':
       return ctx.repo.getPerson(targetId) !== undefined;
@@ -222,8 +220,6 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
       return ctx.repo.getCitation(targetId) !== undefined;
     case 'name':
       return names().includes(targetId);
-    case 'name_piece':
-      return pieces().includes(targetId);
     case 'family_partner':
     case 'family_child':
     case 'family_marriage_status':

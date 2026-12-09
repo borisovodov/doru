@@ -1,5 +1,5 @@
-import { Paperclip, Plus, Star, Trash2 } from 'lucide-react';
-import { useState, type ReactNode, type Ref } from 'react';
+import { Plus, Star, Trash2 } from 'lucide-react';
+import type { ReactNode, Ref } from 'react';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
 import { IconButton } from '../../atoms/icon-button/IconButton';
@@ -12,28 +12,8 @@ import { Subcard } from '../../patterns/subcard/Subcard';
 import { useAutoFocusSelect } from '../../lib/useAutoFocusSelect';
 import { DateEditor } from '../date/DateEditor';
 import { moveItem } from '../reorder';
-import {
-  NAME_PIECE_FIELDS,
-  NAME_TYPES,
-  addNamePiece,
-  emptyDate,
-  emptyNameDraft,
-  middleNameOf,
-  nameDraftDisplay,
-  pieceOf,
-  piecesOfKind,
-  removeNamePiece,
-  setMiddleName,
-  setPieceValue,
-  updateNamePiece,
-  type DateDraft,
-  type NameDraft,
-} from './draft';
-import type { NamePiece, NamePieceKind } from '@doru/domain';
+import { NAME_TYPES, emptyDate, emptyNameDraft, nameDraftDisplay, type DateDraft, type NameDraft } from './draft';
 import styles from './NamesSection.module.css';
-
-/** The advanced list adds every extra piece kind except GIVN. */
-const EXTRA_PIECE_FIELDS = NAME_PIECE_FIELDS.filter((kind) => kind !== 'GIVN');
 
 /** The vendor name fields kept verbatim on the name row. */
 const NAME_VENDOR_FIELDS = [
@@ -45,31 +25,58 @@ const NAME_VENDOR_FIELDS = [
   'givenNameUsed',
 ] as const satisfies readonly (keyof NameDraft)[];
 
+type NameTextField =
+  | 'namePrefix'
+  | 'givenName'
+  | 'middleName'
+  | 'surnamePrefix'
+  | 'surname'
+  | 'nameSuffix'
+  | 'nickname';
+
+type NameFieldLabel =
+  | 'features.tree.names.first'
+  | 'features.tree.names.middleName'
+  | 'features.tree.names.last'
+  | 'features.tree.names.titlePiece'
+  | 'features.tree.names.suffix'
+  | 'features.tree.names.surnamePrefix'
+  | 'features.tree.names.nickname';
+
+/** The structured name fields shown in the main grid, in reading order. */
+const NAME_FIELDS = [
+  { field: 'givenName', label: 'features.tree.names.first' },
+  { field: 'middleName', label: 'features.tree.names.middleName' },
+  { field: 'surname', label: 'features.tree.names.last' },
+  { field: 'namePrefix', label: 'features.tree.names.titlePiece' },
+  { field: 'nameSuffix', label: 'features.tree.names.suffix' },
+  { field: 'surnamePrefix', label: 'features.tree.names.surnamePrefix' },
+  { field: 'nickname', label: 'features.tree.names.nickname' },
+] as const satisfies ReadonlyArray<{ field: NameTextField; label: NameFieldLabel }>;
+
 /**
  * The editable list of a person's names: each name block carries its type,
- * the GEDCOM name pieces (first/middle/last, title, suffix, surname prefix,
- * nickname), the additional vendor fields and the advanced piece editor.
+ * the structured name fields (first/middle/last, title, suffix, surname
+ * prefix, nickname), the vendor fields and the name-level attachments.
  * Every name is a top-level entry; there are no nested variants.
  */
 export function NamesSection({
   names,
   onChange,
   renderAttachments,
-  renderPieceAttachments,
   autoFocusName = false,
   onNameRemoved,
 }: {
   names: NameDraft[];
   onChange: (names: NameDraft[]) => void;
   renderAttachments?: ((name: NameDraft) => ReactNode) | undefined;
-  renderPieceAttachments?: ((pieceId: string) => ReactNode) | undefined;
   /** Focuses the first name field when a new person tab opens. */
-  autoFocusName?: boolean;
+  autoFocusName?: boolean | undefined;
   /** Requests a save after a focused row-remove button disappears. */
   onNameRemoved?: (() => void) | undefined;
 }) {
   const firstNameRef = useAutoFocusSelect<HTMLInputElement>(autoFocusName);
-  const [expandedPieceId, setExpandedPieceId] = useState<string | null>(null);
+
   const patch = (index: number, values: Partial<NameDraft>) =>
     onChange(names.map((name, i) => (i === index ? { ...name, ...values } : name)));
 
@@ -161,75 +168,17 @@ export function NamesSection({
             onChange={(date) => setDate(index, date)}
           />
           <FieldGrid columns={3}>
-            <NamePieceField
-              label={nls.t('features.tree.names.first')}
-              inputRef={index === 0 ? firstNameRef : undefined}
-              value={pieceOf(name, 'GIVN')}
-              pieceId={piecesOfKind(name, 'GIVN')[0]?.id}
-              expandedPieceId={expandedPieceId}
-              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
-              renderPieceAttachments={renderPieceAttachments}
-              onChange={(value) => patch(index, setPieceValue(name, 'GIVN', value))}
-            />
-            <MiddleNameField
-              value={middleNameOf(name)}
-              disabled={piecesOfKind(name, 'GIVN').length === 0}
-              onChange={(value) => patch(index, setMiddleName(name, value))}
-            />
-            <NamePieceField
-              label={nls.t('features.tree.names.last')}
-              value={pieceOf(name, 'SURN')}
-              pieceId={piecesOfKind(name, 'SURN')[0]?.id}
-              expandedPieceId={expandedPieceId}
-              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
-              renderPieceAttachments={renderPieceAttachments}
-              onChange={(value) => patch(index, setPieceValue(name, 'SURN', value))}
-            />
-            <NamePieceField
-              label={nls.t('features.tree.names.titlePiece')}
-              value={pieceOf(name, 'NPFX')}
-              pieceId={piecesOfKind(name, 'NPFX')[0]?.id}
-              expandedPieceId={expandedPieceId}
-              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
-              renderPieceAttachments={renderPieceAttachments}
-              onChange={(value) => patch(index, setPieceValue(name, 'NPFX', value))}
-            />
-            <NamePieceField
-              label={nls.t('features.tree.names.suffix')}
-              value={pieceOf(name, 'NSFX')}
-              pieceId={piecesOfKind(name, 'NSFX')[0]?.id}
-              expandedPieceId={expandedPieceId}
-              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
-              renderPieceAttachments={renderPieceAttachments}
-              onChange={(value) => patch(index, setPieceValue(name, 'NSFX', value))}
-            />
-            <NamePieceField
-              label={nls.t('features.tree.names.surnamePrefix')}
-              value={pieceOf(name, 'SPFX')}
-              pieceId={piecesOfKind(name, 'SPFX')[0]?.id}
-              expandedPieceId={expandedPieceId}
-              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
-              renderPieceAttachments={renderPieceAttachments}
-              onChange={(value) => patch(index, setPieceValue(name, 'SPFX', value))}
-            />
-            <NamePieceField
-              label={nls.t('features.tree.names.nickname')}
-              value={pieceOf(name, 'NICK')}
-              pieceId={piecesOfKind(name, 'NICK')[0]?.id}
-              expandedPieceId={expandedPieceId}
-              onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
-              renderPieceAttachments={renderPieceAttachments}
-              onChange={(value) => patch(index, setPieceValue(name, 'NICK', value))}
-            />
+            {NAME_FIELDS.map(({ field, label }) => (
+              <NameField
+                key={field}
+                field={field}
+                label={nls.t(label)}
+                value={name[field]}
+                inputRef={field === 'givenName' && index === 0 ? firstNameRef : undefined}
+                onChange={(value) => patch(index, { [field]: value })}
+              />
+            ))}
           </FieldGrid>
-          <ExtraPieces
-            name={name}
-            onChange={(next) => patch(index, next)}
-            expandedPieceId={expandedPieceId}
-            onTogglePiece={(pieceId) => setExpandedPieceId(expandedPieceId === pieceId ? null : pieceId)}
-            renderPieceAttachments={renderPieceAttachments}
-            onNameRemoved={onNameRemoved}
-          />
           <details className={styles['vendorFields']}>
             <summary>{nls.t('features.tree.names.additional')}</summary>
             <FieldGrid columns={2}>
@@ -250,186 +199,22 @@ export function NamesSection({
   );
 }
 
-function NamePieceField({
+function NameField({
+  field,
   label,
   value,
-  pieceId,
   inputRef,
-  expandedPieceId,
-  onTogglePiece,
-  renderPieceAttachments,
   onChange,
 }: {
+  field: NameTextField;
   label: string;
   value: string;
-  pieceId: string | undefined;
   inputRef?: Ref<HTMLInputElement> | undefined;
-  expandedPieceId: string | null;
-  onTogglePiece: (pieceId: string) => void;
-  renderPieceAttachments: ((pieceId: string) => ReactNode) | undefined;
   onChange: (value: string) => void;
 }) {
   return (
-    <>
-      <div className={styles['partFieldRow']}>
-        <Field label={label}>
-          <Input ref={inputRef} value={value} onChange={(event) => onChange(event.target.value)} />
-        </Field>
-        {pieceId !== undefined && renderPieceAttachments !== undefined && (
-          <IconButton
-            size="sm"
-            label={nls.t('features.tree.attachments.show')}
-            icon={<Paperclip size={13} aria-hidden="true" />}
-            onClick={() => onTogglePiece(pieceId)}
-          />
-        )}
-      </div>
-      {pieceId !== undefined && expandedPieceId === pieceId && renderPieceAttachments?.(pieceId)}
-    </>
-  );
-}
-
-/**
- * The Middle Name field keeps the raw text while it has focus, so a trailing
- * space is not trimmed away between keystrokes. The draft receives the
- * trimmed value on every change; blurring clears the raw display state.
- */
-function MiddleNameField({
-  value,
-  disabled,
-  onChange,
-}: {
-  value: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
-  // null means "not focused": render the trimmed draft value. While focused,
-  // the raw text keeps trailing spaces until the field is blurred.
-  const [raw, setRaw] = useState<string | null>(null);
-  return (
-    <Field label={nls.t('features.tree.names.middleName')}>
-      <Input
-        value={raw ?? value}
-        disabled={disabled}
-        onFocus={() => setRaw(value)}
-        onBlur={() => setRaw(null)}
-        onChange={(event) => {
-          setRaw(event.target.value);
-          onChange(event.target.value);
-        }}
-      />
+    <Field label={label}>
+      <Input ref={inputRef} name={field} value={value} onChange={(event) => onChange(event.target.value)} />
     </Field>
-  );
-}
-
-/**
- * The pieces beyond the first one of each kind. The labeled fields above
- * edit the first piece; these rows keep every additional piece reachable
- * instead of collapsing them on save. Extra GIVN rows expose only their
- * attachments — the Middle Name field owns their text.
- */
-function extraPiecesOf(name: { pieces: NamePiece[] }): NamePiece[] {
-  const seen = new Set<NamePiece['kind']>();
-  return name.pieces.filter((piece) => {
-    if (seen.has(piece.kind)) {
-      return true;
-    }
-    seen.add(piece.kind);
-    return false;
-  });
-}
-
-function ExtraPieces<T extends { pieces: NamePiece[] }>({
-  name,
-  onChange,
-  expandedPieceId,
-  onTogglePiece,
-  renderPieceAttachments,
-  onNameRemoved,
-}: {
-  name: T;
-  onChange: (next: T) => void;
-  expandedPieceId: string | null;
-  onTogglePiece: (pieceId: string) => void;
-  renderPieceAttachments: ((pieceId: string) => ReactNode) | undefined;
-  onNameRemoved?: (() => void) | undefined;
-}) {
-  const [newKind, setNewKind] = useState<NamePieceKind>('NPFX');
-  const extras = extraPiecesOf(name);
-  return (
-    <div className={styles['extraParts']}>
-      {extras.map((piece) => (
-        <div key={piece.id}>
-          <div className={styles['extraPartRow']}>
-            {piece.kind === 'GIVN' ? (
-              <>
-                <span className={styles['extraPartKind']}>{nls.t('features.tree.names.piece.GIVN')}</span>
-                <span className={styles['extraPartValue']}>{piece.value}</span>
-              </>
-            ) : (
-              <>
-                <Select
-                  aria-label={nls.t('features.tree.names.piece.kind')}
-                  value={piece.kind}
-                  onChange={(event) =>
-                    onChange(updateNamePiece(name, piece.id, { kind: event.target.value as NamePieceKind }))
-                  }
-                >
-                  {EXTRA_PIECE_FIELDS.map((kind) => (
-                    <option key={kind} value={kind}>
-                      {nls.t(`features.tree.names.piece.${kind}`)}
-                    </option>
-                  ))}
-                </Select>
-                <Input
-                  aria-label={nls.t('features.tree.names.piece.value')}
-                  value={piece.value}
-                  onChange={(event) => onChange(updateNamePiece(name, piece.id, { value: event.target.value }))}
-                />
-              </>
-            )}
-            {renderPieceAttachments !== undefined && (
-              <IconButton
-                size="sm"
-                label={nls.t('features.tree.attachments.show')}
-                icon={<Paperclip size={13} aria-hidden="true" />}
-                onClick={() => onTogglePiece(piece.id)}
-              />
-            )}
-            <IconButton
-              size="sm"
-              label={nls.t('features.tree.names.piece.remove')}
-              icon={<Trash2 size={14} aria-hidden="true" />}
-              onClick={() => {
-                onChange(removeNamePiece(name, piece.id));
-                onNameRemoved?.();
-              }}
-            />
-          </div>
-          {expandedPieceId === piece.id && renderPieceAttachments?.(piece.id)}
-        </div>
-      ))}
-      <div className={styles['addPartRow']}>
-        <Select
-          aria-label={nls.t('features.tree.names.piece.kind')}
-          value={newKind}
-          onChange={(event) => setNewKind(event.target.value as NamePieceKind)}
-        >
-          {EXTRA_PIECE_FIELDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {nls.t(`features.tree.names.piece.${kind}`)}
-            </option>
-          ))}
-        </Select>
-        <Button
-          size="sm"
-          variant="secondary"
-          icon={<Plus size={13} aria-hidden="true" />}
-          onClick={() => onChange(addNamePiece(name, newKind))}
-        >
-          {nls.t('features.tree.names.piece.add')}
-        </Button>
-      </div>
-    </div>
   );
 }

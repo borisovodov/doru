@@ -35,12 +35,12 @@
  *   epoch-millisecond instants. They are operational provenance, not
  *   genealogical dates and not a change log: child and link rows have no
  *   timestamps, and attachment changes do not move the root's edit instant.
- * - Names are normalized into `person_name` rows plus `name_piece` rows
- *   (any number of GEDCOM NAME pieces: NPFX, GIVN, SPFX, SURN, NSFX, NICK).
- *   Every name is a top-level row; translations, phonetic/romanized forms and
- *   name languages are deliberately not stored. The name payload is not
- *   stored either: it is rebuilt from the pieces for display and export and
- *   used only as an import fallback.
+ * - Names are stored as one `person_name` row per name with flat structured
+ *   parts (NPFX, GIVN, the additional GIVN as `middle_name`, SPFX, SURN,
+ *   NSFX, NICK). Translations, phonetic/romanized forms and name languages
+ *   are deliberately not stored. The name payload is not stored either: it is
+ *   rebuilt from the fields for display and export and used only as an import
+ *   fallback.
  * - Places are first-class entities with one full place string and four
  *   optional refinements (municipality, county, state, country).
  * - Notes, citations and media attach to their targets through a
@@ -48,7 +48,7 @@
  *   plain so SQLite needs no polymorphic FK tricks. A note stores its target
  *   directly; there is no separate note-link row.
  * - There are no search index tables yet: person search scans the stored
- *   name pieces until the dedicated search layer lands.
+ *   name fields until the dedicated search layer lands.
  * - Family children and partners carry a `position` so their order is stable
  *   in the UI and on export.
  */
@@ -59,10 +59,10 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * Bumped whenever the schema changes. There are no migrations before 1.0.0:
  * a newer version may simply not understand files written by older ones
  * (the store refuses to open them with a loud error). This schema uses
- * version 45; the previous release wrote 44 and the old model reached 18,
+ * version 46; the previous release wrote 45 and the old model reached 18,
  * so the open guard cannot mistake an old file for this one.
  */
-export const SCHEMA_VERSION = 45;
+export const SCHEMA_VERSION = 46;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -80,21 +80,20 @@ CREATE TABLE IF NOT EXISTS person_name (
   type_phrase TEXT,   -- PHRASE for OTHER / unknown types
   primary_flag INTEGER NOT NULL DEFAULT 0,
   position INTEGER NOT NULL,
+  name_prefix TEXT,    -- NPFX
+  given_name TEXT,     -- first GIVN
+  middle_name TEXT,    -- remaining GIVN, joined
+  surname_prefix TEXT, -- SPFX
+  surname TEXT,        -- SURN
+  name_suffix TEXT,    -- NSFX
+  nickname TEXT,       -- NICK
   call_name TEXT,
   patronymic TEXT,
-  title TEXT,         -- TITL under NAME (not a name piece)
+  title TEXT,         -- TITL under NAME (not NPFX)
   short_name TEXT,
   name_as_recorded TEXT,
   given_name_used TEXT,
   period_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT
-);
-
-CREATE TABLE IF NOT EXISTS name_piece (
-  id TEXT PRIMARY KEY,
-  name_id TEXT NOT NULL REFERENCES person_name(id) ON DELETE CASCADE,
-  piece_kind TEXT NOT NULL,  -- NPFX | GIVN | SPFX | SURN | NSFX | NICK
-  value TEXT NOT NULL,
-  position INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS family (
@@ -392,7 +391,6 @@ CREATE TABLE IF NOT EXISTS task_link (
 -- Regular lookup indexes only; search indexes are not part of the schema yet.
 
 CREATE INDEX IF NOT EXISTS idx_person_name_person ON person_name(person_id, position);
-CREATE INDEX IF NOT EXISTS idx_name_piece_name ON name_piece(name_id, position);
 CREATE INDEX IF NOT EXISTS idx_family_partner_family ON family_partner(family_id, position);
 CREATE INDEX IF NOT EXISTS idx_family_partner_person ON family_partner(person_id);
 CREATE INDEX IF NOT EXISTS idx_family_child_family ON family_child(family_id, position);

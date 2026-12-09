@@ -14,10 +14,8 @@ const pat: PersonRecord = {
   names: [
     {
       id: 'name-pat',
-      pieces: [
-        { id: 'name-pat-GIVN0', kind: 'GIVN' as const, value: 'Pat', position: 0 },
-        { id: 'name-pat-SURN1', kind: 'SURN' as const, value: 'Anchor', position: 1 },
-      ],
+      givenName: 'Pat',
+      surname: 'Anchor',
     },
   ],
   facts: [],
@@ -29,10 +27,8 @@ const sam: PersonRecord = {
   names: [
     {
       id: 'name-sam',
-      pieces: [
-        { id: 'name-sam-GIVN0', kind: 'GIVN' as const, value: 'Sam', position: 0 },
-        { id: 'name-sam-SURN1', kind: 'SURN' as const, value: 'First', position: 1 },
-      ],
+      givenName: 'Sam',
+      surname: 'First',
     },
   ],
   facts: [],
@@ -44,10 +40,8 @@ const sky: PersonRecord = {
   names: [
     {
       id: 'name-sky',
-      pieces: [
-        { id: 'name-sky-GIVN0', kind: 'GIVN' as const, value: 'Sky', position: 0 },
-        { id: 'name-sky-SURN1', kind: 'SURN' as const, value: 'Second', position: 1 },
-      ],
+      givenName: 'Sky',
+      surname: 'Second',
     },
   ],
   facts: [],

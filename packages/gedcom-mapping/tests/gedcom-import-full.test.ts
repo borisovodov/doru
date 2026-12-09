@@ -1,8 +1,8 @@
 import { parse } from '@doru/gedcom';
 import { describe, expect, it } from 'vitest';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
-import { namePayload, namePieceValue, placeName } from '@doru/domain';
-import { cleanupRepo, makeRepo } from './helpers';
+import { namePayload, placeName } from '@doru/domain';
+import { cleanupRepo, makeRepo, nameField } from './helpers';
 
 /** A rich dataset exercising the full core projection. */
 const RICH_GEDCOM = [
@@ -133,13 +133,12 @@ describe('importGedcomDataset (phase 4)', () => {
 
       // Persons, names with parts and projections.
       const persons = repo.listAllPersons();
-      const ivan = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Ivan')!;
+      const ivan = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Ivan')!;
       const name = ivan.names[0]!;
-      expect(namePieceValue(name, 'GIVN')).toBe('Ivan');
-      expect(namePieceValue(name, 'SURN')).toBe('Petrov');
-      expect(namePieceValue(name, 'NICK')).toBe('Vanya');
+      expect(nameField(name, 'GIVN')).toBe('Ivan');
+      expect(nameField(name, 'SURN')).toBe('Petrov');
+      expect(nameField(name, 'NICK')).toBe('Vanya');
       expect(namePayload(name)).toBe('Ivan Petrov');
-      expect(name.pieces.map((piece) => piece.kind)).toEqual(['GIVN', 'NICK', 'SURN']);
 
       // Contacts: RIN is not imported.
       expect(repo.listContactsFor('person', ivan.id)).toEqual([
@@ -176,13 +175,13 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(notes).toContain('shared note text');
 
       // Tasks.
-      const maria = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Maria')!;
+      const maria = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Maria')!;
       expect(repo.listTasksFor('person', ivan.id)).toEqual([expect.objectContaining({ text: 'check the archive' })]);
 
       // Family with link details and a marriage fact with partner ages.
       const family = repo.listFamilies()[0]!;
       expect(family.partners).toEqual([ivan.id, maria.id]);
-      const child = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Child')!;
+      const child = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Child')!;
       expect(family.children).toEqual([child.id]);
       expect(family.childLinks?.[0]).toEqual(
         expect.objectContaining({ childId: child.id, pedigree: 'adopted', fatherRelation: 'adopted' }),
@@ -253,9 +252,9 @@ describe('importGedcomDataset (phase 4)', () => {
       // The same persons, names and facts come back.
       const persons = second.repo.listAllPersons();
       expect(persons).toHaveLength(3);
-      const ivan = persons.find((person) => namePieceValue(person.names[0]!, 'GIVN') === 'Ivan')!;
-      expect(namePieceValue(ivan.names[0]!, 'GIVN')).toBe('Ivan');
-      expect(namePieceValue(ivan.names[0]!, 'SURN')).toBe('Petrov');
+      const ivan = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Ivan')!;
+      expect(nameField(ivan.names[0]!, 'GIVN')).toBe('Ivan');
+      expect(nameField(ivan.names[0]!, 'SURN')).toBe('Petrov');
       const birth = second.repo.listFactsForPerson(ivan.id).find((fact) => fact.tag === 'BIRT')!;
       expect(birth.date?.component).toEqual(expect.objectContaining({ year: 1892, month: 'MAR', day: 2 }));
       expect(placeName(second.repo.getPlace(birth.placeId ?? ''))).toBe('Moscow, Russia');
