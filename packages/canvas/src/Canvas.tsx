@@ -41,6 +41,11 @@ interface PendingFit {
   options: FitOptions | undefined;
 }
 
+interface PendingReveal {
+  bounds: Rect;
+  options: ViewportTransitionOptions | undefined;
+}
+
 const MAX_PANE_CLICK_DISTANCE = 4;
 
 function applyWorldTransform(world: HTMLDivElement | null, viewport: Viewport): void {
@@ -58,6 +63,7 @@ function createCanvasController(
 ): ControllerHandle {
   const selection = select(root);
   let pendingFit: PendingFit | null = null;
+  let pendingReveal: PendingReveal | null = null;
   let retryFrame = 0;
 
   const applyViewport = (viewport: Viewport): void => {
@@ -141,19 +147,40 @@ function createCanvasController(
     return true;
   };
 
+  const ensureVisibleNow = (bounds: Rect, options: ViewportTransitionOptions | undefined): boolean => {
+    if (root.clientWidth === 0 || root.clientHeight === 0) {
+      pendingReveal = { bounds, options };
+      return false;
+    }
+    const current = store.getSnapshot();
+    const next = revealViewport(current, root.clientWidth, root.clientHeight, bounds);
+    if (next.x === current.x && next.y === current.y) {
+      return false;
+    }
+    void setViewportInstant(next, options);
+    return true;
+  };
+
   const retryPendingFit = (): void => {
-    if (pendingFit === null || retryFrame !== 0) {
+    if ((pendingFit === null && pendingReveal === null) || retryFrame !== 0) {
       return;
     }
     retryFrame = requestAnimationFrame(() => {
       retryFrame = 0;
       const pending = pendingFit;
-      if (pending === null) {
-        return;
+      if (pending !== null) {
+        pendingFit = null;
+        if (!fitNow(pending.bounds, pending.options)) {
+          pendingFit = pending;
+        }
       }
-      pendingFit = null;
-      if (!fitNow(pending.bounds, pending.options)) {
-        pendingFit = pending;
+      // A reveal requested while the tab was hidden must run after the fit
+      // has made the canvas measurable; otherwise its key stays recorded and
+      // it would never be retried.
+      const reveal = pendingReveal;
+      if (reveal !== null) {
+        pendingReveal = null;
+        ensureVisibleNow(reveal.bounds, reveal.options);
       }
     });
   };
@@ -168,15 +195,8 @@ function createCanvasController(
       return Promise.resolve(false);
     },
     ensureVisible: (bounds, options) => {
-      if (root.clientWidth === 0 || root.clientHeight === 0) {
-        return Promise.resolve(false);
-      }
-      const current = store.getSnapshot();
-      const next = revealViewport(current, root.clientWidth, root.clientHeight, bounds);
-      if (next.x === current.x && next.y === current.y) {
-        return Promise.resolve(false);
-      }
-      return setViewportInstant(next, options);
+      pendingReveal = null;
+      return Promise.resolve(ensureVisibleNow(bounds, options));
     },
     setViewport: (viewport, options) => {
       if (root.clientWidth === 0 || root.clientHeight === 0) {
