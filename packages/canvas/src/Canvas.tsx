@@ -11,7 +11,7 @@ import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom
 import 'd3-transition';
 import type { RefObject } from 'react';
 import type { CanvasConfig, CanvasController } from './CanvasContext';
-import { clamp, fitViewport, isMacOs, wheelDelta } from './geometry';
+import { clamp, fitViewport, isMacOs, revealViewport, wheelDelta } from './geometry';
 import type { FitOptions, Rect, Viewport, ViewportTransitionOptions } from './types';
 import { useCanvasContext } from './useCanvas';
 import { ViewportStore } from './viewportStore';
@@ -41,6 +41,11 @@ interface PendingFit {
   options: FitOptions | undefined;
 }
 
+interface PendingReveal {
+  bounds: Rect;
+  options: ViewportTransitionOptions | undefined;
+}
+
 const MAX_PANE_CLICK_DISTANCE = 4;
 
 function applyWorldTransform(world: HTMLDivElement | null, viewport: Viewport): void {
@@ -58,6 +63,7 @@ function createCanvasController(
 ): ControllerHandle {
   const selection = select(root);
   let pendingFit: PendingFit | null = null;
+  let pendingReveal: PendingReveal | null = null;
   let retryFrame = 0;
 
   const applyViewport = (viewport: Viewport): void => {
@@ -121,39 +127,79 @@ function createCanvasController(
     return Promise.resolve(true);
   };
 
-  const fitNow = (bounds: Rect, options: FitOptions | undefined): boolean => {
+  const fitTarget = (bounds: Rect, options: FitOptions | undefined): Viewport | null => {
     const width = root.clientWidth;
     const height = root.clientHeight;
     if (width === 0 || height === 0 || bounds.width <= 0 || bounds.height <= 0) {
-      return false;
+      return null;
     }
     // A per-fit maxZoom may exceed the canvas limits; clamp it before
     // computing the translation, otherwise setViewportInstant would clamp
     // only the zoom and leave the bounds off-center.
     const minZoom = Math.min(config.maxZoom, Math.max(config.minZoom, options?.minZoom ?? config.minZoom));
     const maxZoom = Math.max(minZoom, Math.min(config.maxZoom, options?.maxZoom ?? config.maxZoom));
-    const viewport = fitViewport(bounds, width, height, {
+    return fitViewport(bounds, width, height, {
       padding: options?.padding,
       minZoom,
       maxZoom,
     });
+  };
+
+  const fitNow = (bounds: Rect, options: FitOptions | undefined): boolean => {
+    const viewport = fitTarget(bounds, options);
+    if (viewport === null) {
+      return false;
+    }
     void setViewportInstant(viewport, options);
     return true;
   };
 
+  const ensureVisibleNow = (bounds: Rect, options: ViewportTransitionOptions | undefined): boolean => {
+    if (root.clientWidth === 0 || root.clientHeight === 0) {
+      pendingReveal = { bounds, options };
+      return false;
+    }
+    const current = store.getSnapshot();
+    const next = revealViewport(current, root.clientWidth, root.clientHeight, bounds);
+    if (next.x === current.x && next.y === current.y) {
+      return false;
+    }
+    void setViewportInstant(next, options);
+    return true;
+  };
+
   const retryPendingFit = (): void => {
-    if (pendingFit === null || retryFrame !== 0) {
+    if ((pendingFit === null && pendingReveal === null) || retryFrame !== 0) {
       return;
     }
     retryFrame = requestAnimationFrame(() => {
       retryFrame = 0;
       const pending = pendingFit;
-      if (pending === null) {
-        return;
+      let fitOptions: FitOptions | undefined;
+      let fitted: Viewport | null = null;
+      if (pending !== null) {
+        pendingFit = null;
+        fitOptions = pending.options;
+        fitted = fitTarget(pending.bounds, pending.options);
+        if (fitted === null) {
+          pendingFit = pending;
+        }
       }
-      pendingFit = null;
-      if (!fitNow(pending.bounds, pending.options)) {
-        pendingFit = pending;
+      // A reveal queued while the tab was hidden must start from the viewport
+      // the fit produces, not from the hidden pre-fit viewport, and must not
+      // start a second transition that would cancel the fit. Compute both
+      // targets and apply one transition to the combined result.
+      const reveal = pendingReveal;
+      if (reveal !== null) {
+        pendingReveal = null;
+        if (fitted !== null) {
+          const adjusted = revealViewport(fitted, root.clientWidth, root.clientHeight, reveal.bounds);
+          void setViewportInstant(adjusted, fitOptions);
+        } else {
+          ensureVisibleNow(reveal.bounds, reveal.options);
+        }
+      } else if (fitted !== null) {
+        void setViewportInstant(fitted, fitOptions);
       }
     });
   };
@@ -166,6 +212,10 @@ function createCanvasController(
       }
       pendingFit = { bounds, options };
       return Promise.resolve(false);
+    },
+    ensureVisible: (bounds, options) => {
+      pendingReveal = null;
+      return Promise.resolve(ensureVisibleNow(bounds, options));
     },
     setViewport: (viewport, options) => {
       if (root.clientWidth === 0 || root.clientHeight === 0) {

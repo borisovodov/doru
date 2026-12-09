@@ -20,6 +20,7 @@
 }
 
 .editing {
+  height: 100%;
   padding: var(--doru-space-3) var(--doru-space-4);
   gap: var(--doru-space-3);
 }
@@ -97,12 +98,4 @@
 
 .lineMaternal {
   border-left-color: var(--doru-line-maternal);
-}
-
-.deceased {
-  opacity: 0.75;
-}
-
-.deceased .name {
-  color: var(--doru-fg-muted);
 }

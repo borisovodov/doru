@@ -5,6 +5,8 @@ import type { FitOptions, Point, Rect, Viewport, ViewportTransitionOptions } fro
 
 export interface CanvasApi {
   fit(bounds: Rect, options?: FitOptions): Promise<boolean>;
+  /** Pans the minimum amount needed to bring the bounds into view. */
+  ensureVisible(bounds: Rect, options?: ViewportTransitionOptions): Promise<boolean>;
   setViewport(viewport: Viewport, options?: ViewportTransitionOptions): Promise<boolean>;
   zoomIn(options?: ViewportTransitionOptions): Promise<boolean>;
   zoomOut(options?: ViewportTransitionOptions): Promise<boolean>;
@@ -31,6 +33,11 @@ export function useCanvas(): CanvasApi {
     (bounds: Rect, options?: FitOptions) => controllerRef.current?.fit(bounds, options) ?? Promise.resolve(false),
     [controllerRef],
   );
+  const ensureVisible = useCallback(
+    (bounds: Rect, options?: ViewportTransitionOptions) =>
+      controllerRef.current?.ensureVisible(bounds, options) ?? Promise.resolve(false),
+    [controllerRef],
+  );
   const setViewport = useCallback(
     (viewport: Viewport, options?: ViewportTransitionOptions) =>
       controllerRef.current?.setViewport(viewport, options) ?? Promise.resolve(false),
@@ -49,8 +56,8 @@ export function useCanvas(): CanvasApi {
   const worldToScreen = useCallback((point: Point) => toScreen(point, store.getSnapshot()), [store]);
 
   return useMemo(
-    () => ({ fit, setViewport, zoomIn, zoomOut, getViewport, screenToWorld, worldToScreen }),
-    [fit, setViewport, zoomIn, zoomOut, getViewport, screenToWorld, worldToScreen],
+    () => ({ fit, ensureVisible, setViewport, zoomIn, zoomOut, getViewport, screenToWorld, worldToScreen }),
+    [fit, ensureVisible, setViewport, zoomIn, zoomOut, getViewport, screenToWorld, worldToScreen],
   );
 }
 

@@ -32,15 +32,24 @@ test('canvas editing cycle: add a child and undo', async () => {
   await addRelative(page, 'Child');
   const draftCard = page.getByRole('form', { name: 'Add child', exact: true });
   await expect(draftCard).toBeVisible();
+  const draftGroup = page.getByRole('group', { name: 'Add child', exact: true });
+  // The editing card grows to fit the name fields and the sex selector.
+  await expect
+    .poll(async () => draftGroup.evaluate((element) => (element instanceof HTMLElement ? element.offsetHeight : 0)))
+    .toBe(92);
   await draftCard.getByRole('textbox', { name: 'Given name' }).fill('TestKid');
+  await draftCard.getByRole('button', { name: 'Female', exact: true }).click();
+  await expect(draftCard.getByRole('button', { name: 'Female', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await draftCard.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('group', { name: 'TestKid', exact: true })).toBeVisible();
 
-  const kidId = await page.evaluate(async (p) => {
+  const kid = await page.evaluate(async (p) => {
     const persons = await window.doru.listPersons(p);
-    return persons.find((person) => person.names.some((name) => name.givenName === 'TestKid'))?.id;
+    return persons.find((person) => person.names.some((name) => name.givenName === 'TestKid'));
   }, project);
-  expect(kidId).toBeDefined();
+  expect(kid).toBeDefined();
+  expect(kid?.sex).toBe('F');
+  const kidId = kid?.id;
   const afterAdd = await page.evaluate((p) => window.doru.getFamilies(p), project);
   expect(afterAdd.find((family) => family.id === 'F1')?.children).toContain(kidId);
 
@@ -876,5 +885,128 @@ test('an empty tree shows an unfilled card that edits in place', async () => {
   // The person lands on the canvas; the draft card is gone.
   await expect(page.getByRole('group', { name: 'Ivan Ivanov', exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Add the first person', exact: true })).toHaveCount(0);
+  await app.close();
+});
+
+test('keeps a remaining draft visible after saving another relative', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-two-drafts-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+
+  await page.evaluate(async (projectPath) => {
+    await window.doru.addPerson(projectPath, {
+      id: 'S1',
+      names: [
+        {
+          id: 'N-S1',
+          givenName: 'Solo',
+          surname: 'Person',
+        },
+      ],
+      sex: 'U',
+      facts: [],
+    });
+  }, project);
+  await page.reload();
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]?.setSize(800, 400);
+  });
+  await page.waitForTimeout(300);
+
+  const solo = page.getByRole('group', { name: 'Solo Person', exact: true });
+  await expect(solo).toBeVisible({ timeout: 20_000 });
+  await solo.click();
+  await addRelative(page, 'Parent');
+  const parentForm = page.getByRole('form', { name: 'Add parent', exact: true });
+  await expect(parentForm).toBeVisible();
+  await addRelative(page, 'Child');
+  const childForm = page.getByRole('form', { name: 'Add child', exact: true });
+  await expect(childForm).toBeVisible();
+
+  const parentGiven = parentForm.getByRole('textbox', { name: 'Given name' });
+  await parentGiven.fill('Parent');
+  // On the small test window the second draft may pan the parent form under
+  // the tab bar; Enter submits the form without relying on the Save hit area.
+  await parentGiven.press('Enter');
+  await expect(parentForm).toHaveCount(0);
+
+  const child = page.getByRole('group', { name: 'Add child', exact: true });
+  await expect
+    .poll(async () => {
+      const canvas = await page.getByRole('region', { name: 'Family Tree' }).boundingBox();
+      const box = await child.boundingBox();
+      return (
+        canvas !== null &&
+        box !== null &&
+        box.x >= canvas.x &&
+        box.y >= canvas.y &&
+        box.x + box.width <= canvas.x + canvas.width &&
+        box.y + box.height <= canvas.y + canvas.height
+      );
+    })
+    .toBe(true);
+
+  await app.close();
+});
+
+test('pans a pushed-aside draft form into view', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-draft-reveal-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+
+  await page.evaluate(async (projectPath) => {
+    const person = (id: string, given: string, sex: 'M' | 'F', birth: number) => ({
+      id,
+      names: [
+        {
+          id: `N-${id}`,
+          givenName: given,
+          surname: 'Ivanov',
+        },
+      ],
+      sex,
+      facts: [
+        {
+          id: `B-${id}`,
+          personId: id,
+          tag: 'BIRT',
+          date: { kind: 'exact' as const, component: { year: birth } },
+        },
+      ],
+    });
+    await window.doru.addPerson(projectPath, person('I1', 'Ivan', 'M', 1923));
+    await window.doru.addPerson(projectPath, person('I2', 'Maria', 'F', 1927));
+    const children = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
+    for (const [index, id] of children.entries()) {
+      await window.doru.addPerson(
+        projectPath,
+        person(id, `Child${index + 1}`, index % 2 === 0 ? 'M' : 'F', 1950 + index),
+      );
+    }
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: ['I1', 'I2'], children });
+  }, project);
+
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  await expect(ivan).toBeVisible({ timeout: 20_000 });
+  await ivan.click();
+  await addRelative(page, 'Child');
+
+  const form = page.getByRole('form', { name: 'Add child', exact: true });
+  await expect(form).toBeVisible();
+  const draft = page.getByRole('group', { name: 'Add child', exact: true });
+  await expect
+    .poll(async () => {
+      const canvas = await page.getByRole('region', { name: 'Family Tree' }).boundingBox();
+      const box = await draft.boundingBox();
+      return (
+        canvas !== null &&
+        box !== null &&
+        box.x >= canvas.x &&
+        box.y >= canvas.y &&
+        box.x + box.width <= canvas.x + canvas.width &&
+        box.y + box.height <= canvas.y + canvas.height
+      );
+    })
+    .toBe(true);
+
   await app.close();
 });

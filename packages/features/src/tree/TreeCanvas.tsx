@@ -29,7 +29,7 @@ import { TreeEdges } from './TreeEdges';
 import { UnionAddMenu } from './UnionAddMenu';
 import { UnionToolbar } from './UnionToolbar';
 import { unionAddRelations } from './relativeTargets';
-import { CARD_HEIGHT, CARD_WIDTH, ROW_GAP } from './sizes';
+import { CARD_HEIGHT, CARD_WIDTH, DRAFT_CARD_HEIGHT, ROW_GAP } from './sizes';
 import { buildTreeView } from './view';
 import treeCanvasStyles from './TreeCanvas.module.css';
 import treeMenuStyles from './treeMenus.module.css';
@@ -45,9 +45,36 @@ const EMPTY_COUNTS: Record<string, PersonCounts> = {};
 const EMPTY_PERSON_COUNTS: PersonCounts = { notes: 0, sources: 0, media: 0 };
 const FIT_OPTIONS = { padding: 0.12, maxZoom: 1 } as const;
 
-/** Whether two fixed-size cards centred at the given points overlap. */
-function cardsOverlap(ax: number, ay: number, bx: number, by: number): boolean {
-  return Math.abs(ax - bx) < CARD_WIDTH && Math.abs(ay - by) < CARD_HEIGHT;
+/** Whether two centred rectangles overlap. */
+function rectsOverlap(
+  ax: number,
+  ay: number,
+  aw: number,
+  ah: number,
+  bx: number,
+  by: number,
+  bw: number,
+  bh: number,
+): boolean {
+  return Math.abs(ax - bx) < (aw + bw) / 2 && Math.abs(ay - by) < (ah + bh) / 2;
+}
+
+/** The bounding box that contains every given rectangle. */
+function unionRects(rects: readonly Rect[]): Rect | undefined {
+  if (rects.length === 0) {
+    return undefined;
+  }
+  let left = Number.POSITIVE_INFINITY;
+  let top = Number.POSITIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const rect of rects) {
+    left = Math.min(left, rect.x);
+    top = Math.min(top, rect.y);
+    right = Math.max(right, rect.x + rect.width);
+    bottom = Math.max(bottom, rect.y + rect.height);
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 /**
@@ -100,6 +127,7 @@ function TreeCanvasInner({
   onFocusPerson,
 }: TreeCanvasProps) {
   const { addPerson, addRelative, refreshTree, getPersonCounts, openEditor, openFamily } = api;
+  const canvas = useCanvas();
   const [drafts, setDrafts] = useState<DraftCard[]>([]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [selectedUnionKey, setSelectedUnionKey] = useState<string | null>(null);
@@ -508,14 +536,14 @@ function TreeCanvasInner({
   const draftItems = useMemo(() => {
     const cards = view?.cards ?? [];
     const sideStep = CARD_WIDTH + DEFAULT_TREE_LAYOUT_OPTIONS.sideGap;
-    const rowGap = layout ? layout.rowHeight - CARD_HEIGHT : ROW_GAP;
-    const placed: Array<{ x: number; y: number }> = [];
+    const rowStep = layout?.rowHeight ?? CARD_HEIGHT + ROW_GAP;
+    const placed: Array<{ x: number; y: number; width: number; height: number }> = [];
     const pendingSpouses = new Map<string, number>();
-    const coversConnector = (centerX: number, centerY: number): boolean => {
+    const coversConnector = (centerX: number, centerY: number, height: number): boolean => {
       const left = centerX - CARD_WIDTH / 2;
       const right = centerX + CARD_WIDTH / 2;
-      const top = centerY - CARD_HEIGHT / 2;
-      const bottom = centerY + CARD_HEIGHT / 2;
+      const top = centerY - height / 2;
+      const bottom = centerY + height / 2;
       for (const union of view?.unions ?? []) {
         const bus = union.childBus;
         if (!bus) {
@@ -542,11 +570,16 @@ function TreeCanvasInner({
       }
       return false;
     };
-    const collides = (centerX: number, centerY: number): boolean =>
-      cards.some((entry) => cardsOverlap(centerX, centerY, entry.card.x, entry.card.y)) ||
-      placed.some((entry) => cardsOverlap(centerX, centerY, entry.x, entry.y)) ||
-      coversConnector(centerX, centerY);
+    const collides = (centerX: number, centerY: number, height: number): boolean =>
+      cards.some((entry) =>
+        rectsOverlap(centerX, centerY, CARD_WIDTH, height, entry.card.x, entry.card.y, CARD_WIDTH, CARD_HEIGHT),
+      ) ||
+      placed.some((entry) =>
+        rectsOverlap(centerX, centerY, CARD_WIDTH, height, entry.x, entry.y, entry.width, entry.height),
+      ) ||
+      coversConnector(centerX, centerY, height);
     return visibleDrafts.map((draft, index) => {
+      const height = draft.editing ? DRAFT_CARD_HEIGHT : CARD_HEIGHT;
       const anchorCard = cards.find((entry) => entry.card.key === draft.anchorKey)?.card;
       const unionAnchor =
         draft.anchorUnionKey === undefined
@@ -558,16 +591,21 @@ function TreeCanvasInner({
       let y: number;
       if (!anchor) {
         x = -CARD_WIDTH / 2;
-        y = -CARD_HEIGHT / 2;
+        y = -height / 2;
       } else {
         const left = anchor.x - CARD_WIDTH / 2;
-        const top = anchor.y - CARD_HEIGHT / 2;
+        const top = anchor.y - height / 2;
+        // A union label point can sit in a connector lane when the partner
+        // line detours around another spouse. The child row is relative to the
+        // partner row (the union's anchor), not to that lane.
+        const anchorRowY = unionAnchor === undefined ? anchor.y : unionAnchor.anchor.y;
         if (draft.relation === 'child' || draft.relation === 'parent') {
-          // The draft card is the same height as a normal card. Centre it in
-          // the row gap instead of pushing it into the neighbouring row.
-          const gapOffset = Math.max(0, (rowGap - CARD_HEIGHT) / 2);
+          // The form is taller than the row gap, so place it in the target row
+          // (the child row for Add child, the parent row for Add parent) where
+          // the new card will appear. Existing cards in that row make the
+          // collision check below move it to a free slot.
           const verticalDirection = draft.relation === 'child' ? 1 : -1;
-          const centerY = anchor.y + verticalDirection * (CARD_HEIGHT + gapOffset);
+          const centerY = anchorRowY + verticalDirection * rowStep;
           const candidates = [anchor.x];
           for (let step = 1; step <= 16; step += 1) {
             const distance = Math.ceil(step / 2) * sideStep;
@@ -585,10 +623,10 @@ function TreeCanvasInner({
           const fallbackRight = rightBoundary + CARD_WIDTH / 2 + sideStep;
           const fallback =
             Math.abs(anchor.x - fallbackLeft) <= Math.abs(anchor.x - fallbackRight) ? fallbackLeft : fallbackRight;
-          const centerX = candidates.find((candidate) => !collides(candidate, centerY)) ?? fallback;
+          const centerX = candidates.find((candidate) => !collides(candidate, centerY, height)) ?? fallback;
           x = centerX - CARD_WIDTH / 2;
-          y = centerY - CARD_HEIGHT / 2;
-          placed.push({ x: centerX, y: centerY });
+          y = centerY - height / 2;
+          placed.push({ x: centerX, y: centerY, width: CARD_WIDTH, height });
         } else if (draft.relation === 'spouse' || draft.relation === 'sibling') {
           // Spouses alternate right/left around the anchor (first right,
           // second left); siblings always go left. Keep moving outwards until
@@ -610,12 +648,12 @@ function TreeCanvasInner({
           }
           const centerY = anchor.y + cascade;
           let centerX = anchor.x + direction * sideStep;
-          while (collides(centerX, centerY)) {
+          while (collides(centerX, centerY, height)) {
             centerX += direction * sideStep;
           }
           x = centerX - CARD_WIDTH / 2;
-          y = top + cascade;
-          placed.push({ x: centerX, y: centerY });
+          y = centerY - height / 2;
+          placed.push({ x: centerX, y: centerY, width: CARD_WIDTH, height });
         } else {
           x = left;
           y = top + cascade;
@@ -624,6 +662,35 @@ function TreeCanvasInner({
       return { draft, x, y };
     });
   }, [visibleDrafts, view, layout]);
+
+  // The form is taller than a row gap and can be moved to a free slot far from
+  // the anchor. Pan the canvas when a draft appears or changes shape so the
+  // user can actually see the form they just opened. An automatic fit from a
+  // layout change also moves the viewport, so re-check every remaining draft
+  // after that fit; user-initiated pans do not change shapeKey and stay put.
+  const draftRevealKeys = useRef(new Map<string, string>());
+  const previousShapeKey = useRef(shapeKey);
+  useEffect(() => {
+    if (previousShapeKey.current !== shapeKey) {
+      previousShapeKey.current = shapeKey;
+      draftRevealKeys.current = new Map();
+    }
+    const next = new Map<string, string>();
+    const changed: Rect[] = [];
+    for (const { draft, x, y } of draftItems) {
+      const height = draft.editing ? DRAFT_CARD_HEIGHT : CARD_HEIGHT;
+      const key = `${draft.editing ? 'edit' : 'idle'}:${x}:${y}`;
+      next.set(draft.id, key);
+      if (draftRevealKeys.current.get(draft.id) !== key) {
+        changed.push({ x, y, width: CARD_WIDTH, height });
+      }
+    }
+    draftRevealKeys.current = next;
+    const changedBounds = unionRects(changed);
+    if (changedBounds !== undefined) {
+      void canvas.ensureVisible(changedBounds, { duration: 150 });
+    }
+  }, [draftItems, canvas, shapeKey]);
 
   return (
     <div className="tree-view">
@@ -828,7 +895,7 @@ function DraftPersonCard({
       x={x}
       y={y}
       width={CARD_WIDTH}
-      height={CARD_HEIGHT}
+      height={draft.editing ? DRAFT_CARD_HEIGHT : CARD_HEIGHT}
       onClick={(event) => {
         if (!draft.editing && event.detail === 1) {
           onStartEditing();

@@ -1,8 +1,9 @@
 import { useState, type SubmitEvent } from 'react';
 import { Check, X } from 'lucide-react';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, Sex } from '@doru/domain';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
+import { cx } from '../../lib/cx';
 import { nls } from '../../nls';
 import styles from './PersonCardEditor.module.css';
 
@@ -26,6 +27,7 @@ export function PersonCardEditor({
 }: PersonCardEditorProps) {
   const [given, setGiven] = useState('');
   const [surname, setSurname] = useState('');
+  const [sex, setSex] = useState<Sex>('U');
 
   const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -43,7 +45,7 @@ export function PersonCardEditor({
           ...(trimmedSurname !== '' ? { surname: trimmedSurname } : {}),
         },
       ],
-      sex: 'U',
+      sex,
       facts: [],
     });
   };
@@ -66,6 +68,24 @@ export function PersonCardEditor({
           aria-label={nls.t('features.tree.field.surname')}
           onChange={(event) => setSurname(event.target.value)}
         />
+        <div className={styles['sex']} role="group" aria-label={nls.t('features.tree.field.sex')}>
+          <button
+            type="button"
+            className={cx(styles['sexOption'], styles['sexFemale'])}
+            aria-pressed={sex === 'F'}
+            onClick={() => setSex((current) => (current === 'F' ? 'U' : 'F'))}
+          >
+            {nls.t('features.tree.sex.F')}
+          </button>
+          <button
+            type="button"
+            className={cx(styles['sexOption'], styles['sexMale'])}
+            aria-pressed={sex === 'M'}
+            onClick={() => setSex((current) => (current === 'M' ? 'U' : 'M'))}
+          >
+            {nls.t('features.tree.sex.M')}
+          </button>
+        </div>
       </div>
       <div className={styles['actions']}>
         <IconButton
