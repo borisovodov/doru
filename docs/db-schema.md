@@ -17,7 +17,7 @@ in its README; that guarantee does not extend to the tree database.
 
 ## At a glance
 
-- **22 tables**, **33 explicit indexes**, and no date-delete triggers.
+- There are no date-delete triggers.
 - The core genealogy model is `person` → `person_name` / `fact`, with
   `family` joining people through `family_partner` and `family_child`.
 - Dates are normalized into one `date` value table; owner rows reference
@@ -855,20 +855,19 @@ Most child rows are removed with their parent:
 
 - `person` → names, family partner/child links, facts,
   fact participants.
-- `family` → partner/child links, marriage statuses, witnesses, facts,
-  event-family links.
+- `family` → partner/child links, marriage statuses, witnesses, facts.
 - `source` → citations (its text is a column).
 - `citation` → no owned child rows; its text is a column.
 - `media` → media links.
 - `note` → none (a note is a leaf annotation).
 - Every target → its notes (notes are owned by one target).
 - `task` → task links (the task itself survives a target deletion).
-- `fact` → ages, participants, flags, event-family links.
+- `fact` → ages, participants.
 
 References that are cleared instead of deleting the child use `SET NULL`:
 
 - `repository.address_id`
-- `fact.place_id`, `fact.address_id`
+- `fact.place_id`, `fact.address_id`, `fact.event_family_id`
 - `family_marriage_status.place_id`
 - `source.repository_id`
 
@@ -879,8 +878,6 @@ rejects deleting a date that is still referenced. Any new date-owning table
 must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
-
-The schema has 34 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `family_partner`, `family_child`, `fact_*`,

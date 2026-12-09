@@ -324,8 +324,7 @@ CREATE TABLE IF NOT EXISTS contact (
   value TEXT NOT NULL
 );
 
--- Fact details: ages, participants (witnesses, shared-event people) and
--- flags on facts; user-defined fact types.
+-- Fact details: ages and participants (witnesses, shared-event people).
 
 CREATE TABLE IF NOT EXISTS fact_age (
   id TEXT PRIMARY KEY,

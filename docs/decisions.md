@@ -141,7 +141,10 @@ GEDCOM 7 defines `FAMC` under `ADOP`, `BIRT` and `CHR` as 0:1. The corpus has
 `fact.adopted_by` and `fact.adoption_phrase`. The reference is
 `ON DELETE SET NULL`, so deleting a family keeps the event; the repository
 also clears the adoption marker explicitly, and undo restores the three
-fields only when no concurrent retarget claimed the event family.
+fields only when no concurrent retarget claimed the event family. Because the
+relationship is scalar, a direct fact-editor save writes the draft's event
+family even over a concurrent retarget; the person editor keeps an unchanged
+field through its merge.
 
 ## GEDCOM identifiers are not stored
 

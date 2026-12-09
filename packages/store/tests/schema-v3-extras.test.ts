@@ -85,7 +85,7 @@ describe('schema v3 extra structures', () => {
     }
   });
 
-  it('round-trips place details, fact periods/extra places and source citations', () => {
+  it('round-trips place details, fact periods and source citations', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;

@@ -74,7 +74,7 @@ describe('Phase 2: attachments cascade and undo', () => {
 });
 
 describe('Phase 2: fact details', () => {
-  it('round-trips ages, participants and flags', () => {
+  it('round-trips ages, participants and detail fields', () => {
     const fixture = makeRepo();
     try {
       const repo = fixture.repo;

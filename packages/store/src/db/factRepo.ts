@@ -50,8 +50,8 @@ function factSlotReservation(
 /**
  * Facts (events and attributes) with exactly one owner — a person or a
  * family. Dates are value rows in the `date` table owned by the fact: they
- * are inserted/updated here and deleted together with the fact. Ages,
- * participants and flags are sub-rows of the fact aggregate.
+ * are inserted/updated here and deleted together with the fact. Ages and
+ * participants are sub-rows of the fact aggregate.
  */
 export class FactRepo {
   constructor(

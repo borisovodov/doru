@@ -536,7 +536,7 @@ function buildFamilyFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
   const husbandAge = fact.ages?.find((age) => age.role === 'HUSB');
   const wifeAge = fact.ages?.find((age) => age.role === 'WIFE');
   // FamilyEventDetail nests the shared EventDetail and the per-partner ages;
-  // the emitter reads flags, primary, witnesses and godparents from detail.detail.
+  // the emitter reads witnesses and godparents from detail.detail.
   const familyDetail: import('@doru/gedcom').FamilyEventDetail | undefined =
     detail !== undefined || husbandAge !== undefined || wifeAge !== undefined
       ? {

@@ -333,7 +333,7 @@ export interface FactRecord {
   eventFamilyId?: string | undefined;
   /** The parent(s) who adopted the subject (ADOP only). */
   adoptedBy?: FactAdoptedBy | undefined;
-  /** The ADOP.FAMC phrase of the event family link. */
+  /** The ADOP.FAMC phrase of the event family reference. */
   adoptionPhrase?: string | undefined;
   tag: string;
   /** Free-text subtype refining the tag (required for generic EVEN/FACT). */

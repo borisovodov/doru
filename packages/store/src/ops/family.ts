@@ -161,9 +161,9 @@ export function deleteFamilyOp(
       for (const fact of facts) {
         restoreFact(ctx, fact);
       }
-      // Facts owned by the family were re-inserted with their links above.
-      // Surviving facts may have been edited since the delete, so restore the
-      // event family only when no concurrent retarget claimed the field.
+      // Facts owned by the family were re-inserted with their event family
+      // above. Surviving facts may have been edited since the delete, so
+      // restore the event family only when no concurrent retarget claimed it.
       const reinserted = new Set(facts.map((fact) => fact.id));
       for (const fact of linkedFacts) {
         if (reinserted.has(fact.id)) {

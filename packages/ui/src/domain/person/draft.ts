@@ -368,7 +368,7 @@ export function nameDraftToName(draft: NameDraft, existing?: PersonName): Person
  * occupations, …) are preserved from `existing`; the BIRT fact is updated
  * in place from the draft and the positive DEAT fact is updated, added, or
  * removed with the death date — other columns (place, cause, ages,
- * participants, flags, …) survive when the fact is kept. Negated DEAT facts
+ * participants, …) survive when the fact is kept. Negated DEAT facts
  * are never changed by the draft. Pass `existing` when updating a person so
  * the save does not clobber facts edited elsewhere.
  */
@@ -435,7 +435,7 @@ function factFromDraft(
     // The visible fields are unchanged: keep the stored fact verbatim —
     // rebuilding it would drop what the draft cannot express (time,
     // calendar, placeId, addressId, sortDate, cause, ages,
-    // participants, flags, …).
+    // participants, …).
     return stored;
   }
   // Update in place: the quick editor only edits the date; everything else
