@@ -733,6 +733,59 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('clears a deleted event family on fact save', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'P1',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'BOTH',
+        adoptionPhrase: 'both parents',
+      });
+      const stale = repo.getFact('ADOP1')!;
+      service.deleteFamily(repo.getFamily('F1')!);
+
+      service.updateFact(repo.getFact('ADOP1')!, { ...stale, value: 'edited' });
+
+      expect(repo.getFact('ADOP1')).toMatchObject({
+        value: 'edited',
+        eventFamilyId: undefined,
+        adoptedBy: undefined,
+        adoptionPhrase: undefined,
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps an event family restored by undo on fact save', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
+      service.addFact({ id: 'ADOP1', personId: 'P1', tag: 'ADOP', eventFamilyId: 'F1', adoptedBy: 'BOTH' });
+      service.deleteFamily(repo.getFamily('F1')!);
+      service.undo();
+
+      const before = repo.getFact('ADOP1')!;
+      service.updateFact(before, { ...before, value: 'edited' });
+
+      expect(repo.getFact('ADOP1')).toMatchObject({
+        value: 'edited',
+        eventFamilyId: 'F1',
+        adoptedBy: 'BOTH',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops ownership links whose family disappeared before the undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

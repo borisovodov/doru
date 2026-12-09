@@ -79,7 +79,6 @@ export function PersonEditor({
 }: PersonEditorProps) {
   const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [families, setFamilies] = useState<FamilyRecord[]>([]);
-  const [familiesLoaded, setFamiliesLoaded] = useState(false);
   const [sources, setSources] = useState<SourceRecord[]>([]);
   const [citations, setCitations] = useState<CitationRecord[]>([]);
   const [facts, setFacts] = useState<FactRecord[]>([]);
@@ -92,9 +91,7 @@ export function PersonEditor({
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
 
   const refreshFamilies = async () => {
-    const loaded = await api.getFamilies();
-    setFamilies(loaded);
-    setFamiliesLoaded(true);
+    setFamilies(await api.getFamilies());
   };
 
   /** Reloads the universal contact list of the person. */
@@ -157,10 +154,7 @@ export function PersonEditor({
       }
     });
     void api.getFamilies().then((loaded) => {
-      if (!cancelled) {
-        setFamilies(loaded);
-        setFamiliesLoaded(true);
-      }
+      if (!cancelled) setFamilies(loaded);
     });
     void Promise.all([api.getCitations('person', draft.id), api.getSources()]).then(
       ([loadedCitations, loadedSources]) => {
@@ -341,7 +335,6 @@ export function PersonEditor({
             events={facts}
             persons={persons}
             families={families}
-            familiesLoaded={familiesLoaded}
             places={places}
             placeApi={{ addPlace: api.addPlace, updateFactWithPlace: api.updateFactWithPlace }}
             placesLoaded={placesLoaded}

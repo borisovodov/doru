@@ -53,7 +53,6 @@ export function FactEditor({
   fact,
   persons,
   families,
-  familiesLoaded,
   places,
   placeApi,
   placesLoaded,
@@ -74,8 +73,6 @@ export function FactEditor({
   fact: FactRecord;
   persons: PersonRecord[];
   families: FamilyRecord[];
-  /** False until the complete family list has been loaded. */
-  familiesLoaded?: boolean | undefined;
   places: PlaceRecord[];
   placeApi: PlaceSectionApi;
   placesLoaded?: boolean | undefined;
@@ -152,18 +149,6 @@ export function FactEditor({
     setSaving(true);
     try {
       const record = factDraftToRecord(draft, fact);
-      // A family deleted while the editor was open must not be written back:
-      // the foreign key would reject the save and roll back the whole edit.
-      // An unloaded list is not evidence of deletion.
-      if (
-        familiesLoaded !== false &&
-        record.eventFamilyId !== undefined &&
-        !families.some((family) => family.id === record.eventFamilyId)
-      ) {
-        delete record.eventFamilyId;
-        delete record.adoptedBy;
-        delete record.adoptionPhrase;
-      }
       if (draft.newPlace !== undefined) {
         await onSave(record, draft.newPlace);
       } else {

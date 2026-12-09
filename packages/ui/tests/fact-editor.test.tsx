@@ -95,38 +95,7 @@ describe('FactEditor', () => {
     );
   });
 
-  it('drops an event family that disappeared while the editor was open', async () => {
-    const fact = {
-      ...makeFact(),
-      eventFamilyId: 'F-MISSING',
-      adoptedBy: 'BOTH' as const,
-      adoptionPhrase: 'both parents',
-    };
-    const onSave = vi.fn(async (_fact: unknown) => {});
-    renderUi(
-      <FactEditor
-        fact={fact}
-        persons={[]}
-        families={[]}
-        places={[]}
-        placeApi={placeApi}
-        addresses={[]}
-        onSave={onSave}
-        onCancel={vi.fn()}
-        onDelete={vi.fn(async () => {})}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
-    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-
-    const saved = onSave.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(saved).not.toHaveProperty('eventFamilyId');
-    expect(saved).not.toHaveProperty('adoptedBy');
-    expect(saved).not.toHaveProperty('adoptionPhrase');
-  });
-
-  it('keeps the event family while the family list is still loading', async () => {
+  it('passes the event family through to the save callback', async () => {
     const fact = { ...makeFact(), eventFamilyId: 'F1', adoptedBy: 'WIFE' as const };
     const onSave = vi.fn(async () => {});
     renderUi(
@@ -134,30 +103,6 @@ describe('FactEditor', () => {
         fact={fact}
         persons={[]}
         families={[]}
-        familiesLoaded={false}
-        places={[]}
-        placeApi={placeApi}
-        addresses={[]}
-        onSave={onSave}
-        onCancel={vi.fn()}
-        onDelete={vi.fn(async () => {})}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
-    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
-
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ eventFamilyId: 'F1', adoptedBy: 'WIFE' }));
-  });
-
-  it('keeps an event family that still exists', async () => {
-    const fact = { ...makeFact(), eventFamilyId: 'F1', adoptedBy: 'WIFE' as const };
-    const onSave = vi.fn(async () => {});
-    renderUi(
-      <FactEditor
-        fact={fact}
-        persons={[]}
-        families={[{ id: 'F1', partners: [], children: [] }]}
         places={[]}
         placeApi={placeApi}
         addresses={[]}

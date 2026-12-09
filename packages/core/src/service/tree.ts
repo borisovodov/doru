@@ -1015,7 +1015,8 @@ export class TreeService {
   addFact(fact: FactRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
       const now = Date.now();
-      return addFactOp(fact, this.factOwnerStamps([fact], now));
+      const next = this.withExistingEventFamily(fact);
+      return addFactOp(next, this.factOwnerStamps([next], now));
     });
   }
 
@@ -1025,17 +1026,18 @@ export class TreeService {
     }
     return this.applyAfterCommit(() => {
       const stored = this.repo.getFact(before.id);
-      const current = stored ?? before;
-      if (sameRecord(current, after)) {
+      const current = this.withExistingEventFamily(stored ?? before);
+      const next = this.withExistingEventFamily(after);
+      if (sameRecord(current, next)) {
         return undefined;
       }
-      if (after.addressId !== undefined && this.repo.getAddress(after.addressId) === undefined) {
-        throw new Error(`address ${after.addressId} no longer exists`);
+      if (next.addressId !== undefined && this.repo.getAddress(next.addressId) === undefined) {
+        throw new Error(`address ${next.addressId} no longer exists`);
       }
       const now = Date.now();
       return composeOps([
-        updateFactOp(current, after, this.factOwnerStamps([current, after], now)),
-        ...this.addressDeletionOps(current.addressId === after.addressId ? [] : [current.addressId]),
+        updateFactOp(current, next, this.factOwnerStamps([current, next], now)),
+        ...this.addressDeletionOps(current.addressId === next.addressId ? [] : [current.addressId]),
       ]);
     });
   }
@@ -1048,12 +1050,12 @@ export class TreeService {
   updateFactWithPlace(before: FactRecord, after: FactRecord, place: PlaceRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
       const stored = this.repo.getFact(before.id);
-      const current = stored ?? before;
-      if (after.addressId !== undefined && this.repo.getAddress(after.addressId) === undefined) {
-        throw new Error(`address ${after.addressId} no longer exists`);
+      const current = this.withExistingEventFamily(stored ?? before);
+      const next = { ...this.withExistingEventFamily(after), placeId: place.id };
+      if (next.addressId !== undefined && this.repo.getAddress(next.addressId) === undefined) {
+        throw new Error(`address ${next.addressId} no longer exists`);
       }
       const now = Date.now();
-      const next = { ...after, placeId: place.id };
       return composeOps([
         addPlaceOp(stampNewRecord(place, now)),
         updateFactOp(current, next, this.factOwnerStamps([current, next], now)),
@@ -1074,6 +1076,22 @@ export class TreeService {
         ...this.addressDeletionOps([current.addressId]),
       ]);
     });
+  }
+
+  /**
+   * A stale editor can name an event family that no longer exists. Clearing
+   * the reference at write time keeps the save from failing the foreign key,
+   * while a family restored by undo is preserved.
+   */
+  private withExistingEventFamily(fact: FactRecord): FactRecord {
+    if (fact.eventFamilyId === undefined || this.repo.getFamily(fact.eventFamilyId) !== undefined) {
+      return fact;
+    }
+    const rest = { ...fact };
+    delete rest.eventFamilyId;
+    delete rest.adoptedBy;
+    delete rest.adoptionPhrase;
+    return rest;
   }
 
   /**
