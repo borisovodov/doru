@@ -127,22 +127,29 @@ function createCanvasController(
     return Promise.resolve(true);
   };
 
-  const fitNow = (bounds: Rect, options: FitOptions | undefined): boolean => {
+  const fitTarget = (bounds: Rect, options: FitOptions | undefined): Viewport | null => {
     const width = root.clientWidth;
     const height = root.clientHeight;
     if (width === 0 || height === 0 || bounds.width <= 0 || bounds.height <= 0) {
-      return false;
+      return null;
     }
     // A per-fit maxZoom may exceed the canvas limits; clamp it before
     // computing the translation, otherwise setViewportInstant would clamp
     // only the zoom and leave the bounds off-center.
     const minZoom = Math.min(config.maxZoom, Math.max(config.minZoom, options?.minZoom ?? config.minZoom));
     const maxZoom = Math.max(minZoom, Math.min(config.maxZoom, options?.maxZoom ?? config.maxZoom));
-    const viewport = fitViewport(bounds, width, height, {
+    return fitViewport(bounds, width, height, {
       padding: options?.padding,
       minZoom,
       maxZoom,
     });
+  };
+
+  const fitNow = (bounds: Rect, options: FitOptions | undefined): boolean => {
+    const viewport = fitTarget(bounds, options);
+    if (viewport === null) {
+      return false;
+    }
     void setViewportInstant(viewport, options);
     return true;
   };
@@ -168,19 +175,31 @@ function createCanvasController(
     retryFrame = requestAnimationFrame(() => {
       retryFrame = 0;
       const pending = pendingFit;
+      let fitOptions: FitOptions | undefined;
+      let fitted: Viewport | null = null;
       if (pending !== null) {
         pendingFit = null;
-        if (!fitNow(pending.bounds, pending.options)) {
+        fitOptions = pending.options;
+        fitted = fitTarget(pending.bounds, pending.options);
+        if (fitted === null) {
           pendingFit = pending;
         }
       }
-      // A reveal requested while the tab was hidden must run after the fit
-      // has made the canvas measurable; otherwise its key stays recorded and
-      // it would never be retried.
+      // A reveal queued while the tab was hidden must start from the viewport
+      // the fit produces, not from the hidden pre-fit viewport, and must not
+      // start a second transition that would cancel the fit. Compute both
+      // targets and apply one transition to the combined result.
       const reveal = pendingReveal;
       if (reveal !== null) {
         pendingReveal = null;
-        ensureVisibleNow(reveal.bounds, reveal.options);
+        if (fitted !== null) {
+          const adjusted = revealViewport(fitted, root.clientWidth, root.clientHeight, reveal.bounds);
+          void setViewportInstant(adjusted, fitOptions);
+        } else {
+          ensureVisibleNow(reveal.bounds, reveal.options);
+        }
+      } else if (fitted !== null) {
+        void setViewportInstant(fitted, fitOptions);
       }
     });
   };
