@@ -195,43 +195,42 @@ sample normalizes its repeated `GIVN`/`SURN` parts into the same fields.
 Import normalizes vendor carriers instead of storing them:
 
 - `SECG`/`_SECG`/`MIDDLE`/`_MIDN` become `middle_name`.
-- `_RUFNAME` (and the USM6 `UGNM`) becomes the vendor `call_name` field;
-  export writes `_RUFNAME`.
+- `_RUFNAME` (and the USM6 `UGNM`) is parsed by `@doru/gedcom` but not stored;
+  export does not write `_RUFNAME`.
 - `_PATN` and its second vendor spelling `_PATR` become `patronymic`; export
   always writes `_PATN`.
-- A `TITL` under `NAME` stays the separate `person_name.title` field; `NPFX`
-  is the standard title/prefix field, not the vendor `TITL`.
+- `TITL` under `NAME` is parsed but not stored; `NPFX` is the standard
+  title/prefix field.
 - `_MARNM`/`_MARN` and `_AKA`/`_AKAN` become separate `person_name` rows of
-  type `married` and `aka`.
-- `OTHER` + `PHRASE` keeps `type='other'` + `type_phrase`; the known
-  `Nickname` and `Name Variation` phrases map back to `nick`/`variation`, and
-  the Dóru-only `Adoptive`, `Double-barrelled`, `Family`, `Formal` and
-  `Religious` phrases map to their first-class types.
+  type `married` and `aka`. An alternative that adds no new name field (for
+  example `_MARNM Petrova` under an existing `Anna /Petrova/`) is skipped.
+- `OTHER` + `PHRASE Religious` maps to `religious`. Every other removed or
+  unknown type — `Nickname`, `Name Variation`, `Adoptive`, `Double-barrelled`,
+  `Family`, `Formal`, arbitrary custom labels — falls back to `aka`; the
+  phrase is not stored, and there is no `type_phrase` column.
 
-Export is standard for both versions: `SECG` is never written, and the internal
-`nick`/`variation` types are `TYPE nick`/`TYPE variation` on 5.5.1 and
-`TYPE OTHER` + `PHRASE` on 7.0. The Dóru-only `adoptive`,
-`double-barrelled`, `family`, `formal` and `religious` types have no GEDCOM
-enum value: 5.5.1 writes their phrase as the user-defined `TYPE` value and 7.0
-writes `TYPE OTHER` + `PHRASE`. There is no MFT-specific export profile.
+Export is standard for both versions: `SECG` is never written. The six
+GEDCOM 7 enum values are written as their enum codes. `religious` has no enum
+value: 5.5.1 writes its phrase as the user-defined `TYPE` value and 7.0 writes
+`TYPE OTHER` + `PHRASE Religious`. There is no MFT-specific export profile.
 
 The UI edits the structural fields directly (First, Middle, Last, Title /
-prefix, Suffix, Surname prefix, Nickname). The agent tool payloads
-(`tree_edit` `person.add` and `tree_add_relative`) take the same flat fields;
-this replaces the former GEDCOM `pieces` payload as a deliberate pre-1.0 API
-break, with no compatibility shim.
+prefix, Suffix, Surname prefix, Nickname) plus the vendor patronymic. The agent
+tool payloads (`tree_edit` `person.add` and `tree_add_relative`) take the same
+flat fields; this replaces the former GEDCOM `pieces` payload as a deliberate
+pre-1.0 API break, with no compatibility shim.
 
 Name import ignores the vendor `_PRIM Y` mark: it is parsed by
 `@doru/gedcom` but is neither stored nor written on export. Untyped names stay
 untyped on import. Names are an unordered set with no stored order and no
 primary flag: the canonical order is derived by `@doru/domain` (`sortNames`)
-by type rank — `untyped > birth > maiden > married > adoptive >
-double-barrelled > family > formal > immigrant > aka > professional >
-religious > nick > variation > custom > other` — then the case-folded payload,
-then the name id. `defaultName` returns the first name in that order with a
-non-empty display payload; when every name has an empty payload, it returns
-the canonically first name. Export writes the names in that canonical order
-with the default name first. Several untyped names are ordered by payload like
+by type rank — `untyped > birth > maiden > married > immigrant > aka >
+professional > religious` — then the case-folded payload, then the name id.
+Unknown leftover types rank after `religious`, so they never become the
+default. `defaultName` returns the first name in that order with a non-empty
+display payload; when every name has an empty payload, it returns the
+canonically first name. Export writes the names in that canonical order with
+the default name first. Several untyped names are ordered by payload like
 every other tie.
 
 GEDCOM name translations (`TRAN`), phonetic and romanized variants

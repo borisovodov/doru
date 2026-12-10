@@ -111,7 +111,6 @@ const NAME_TYPE_CODES: Record<string, string> = {
   maiden: 'MAIDEN',
   married: 'MARRIED',
   professional: 'PROFESSIONAL',
-  other: 'OTHER',
 };
 
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -372,10 +371,8 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
   return {
     tag: 'NAME',
     payload,
-    ...(name.type !== undefined ? { type: mapNameType(name.type, name.typePhrase) } : {}),
-    ...(name.callName !== undefined ? { callName: name.callName } : {}),
+    ...(name.type !== undefined ? { type: mapNameType(name.type) } : {}),
     ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
-    ...(name.title !== undefined ? { title: name.title } : {}),
     pieces,
     ...withCitationList(repo, 'name', name.id, xrefs),
     ...withNoteTargets(repo, nameNoteTargets(name)),
@@ -406,34 +403,29 @@ function piecesFromName(name: PersonName): PersonalNamePieces {
 }
 
 /**
- * Maps the tree name type onto the GEDCOM `NAME.TYPE` structure. The internal
- * `nick`/`variation` and the Dóru-only types have no 7.0 enum value, so they
- * travel as OTHER + PHRASE; the 5.5.1 serializer spells the nick/variation
- * phrases as the user-defined `nick`/`variation` values and writes the other
- * phrases verbatim.
+ * Maps the tree name type onto the GEDCOM `NAME.TYPE` structure. The seven
+ * stored types are the GEDCOM 7 enum (without OTHER) plus `religious`;
+ * `religious` has no enum value, so it travels as OTHER + PHRASE (the 5.5.1
+ * serializer writes the phrase as the user-defined TYPE value). A leftover
+ * unknown value is preserved the same way instead of being dropped.
  */
-function mapNameType(type: string, typePhrase: string | undefined): NameTypeStructure {
-  const lower = type.toLowerCase();
-  if (lower === 'nick') {
-    return { payload: 'OTHER', phrase: 'Nickname' };
-  }
-  if (lower === 'variation') {
-    return { payload: 'OTHER', phrase: 'Name Variation' };
-  }
-  if (lower === 'other') {
-    const phrase = typePhrase?.trim();
-    return { payload: 'OTHER', ...(phrase !== undefined && phrase !== '' ? { phrase } : {}) };
+function mapNameType(type: string): NameTypeStructure {
+  const lower = type.trim().toLowerCase();
+  if (lower === '') {
+    return { payload: 'OTHER' };
   }
   const otherPhrase = NAME_TYPE_OTHER_PHRASES[lower];
   if (otherPhrase !== undefined) {
     return { payload: 'OTHER', phrase: otherPhrase };
   }
+  if (lower === 'other') {
+    return { payload: 'OTHER' };
+  }
   const code = NAME_TYPE_CODES[lower];
   if (code !== undefined) {
     return { payload: code } as NameTypeStructure;
   }
-  const phrase = typePhrase?.trim();
-  return { payload: 'OTHER', phrase: phrase !== undefined && phrase !== '' ? phrase : type };
+  return { payload: 'OTHER', phrase: type };
 }
 
 // ---------------------------------------------------------------------------

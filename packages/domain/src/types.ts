@@ -270,8 +270,8 @@ export function collectNameIds(names: PersonName[]): string[] {
 
 /**
  * The display payload rebuilt from the fields: NPFX + GIVN + middle GIVN +
- * SPFX + SURN + NSFX. NICK and the separate `title` field are not part of the
- * spoken name and stay out of the payload.
+ * SPFX + SURN + NSFX. NICK is not part of the spoken name and stays out of
+ * the payload.
  */
 export function namePayload(name: NameParts): string {
   return [name.namePrefix, name.givenName, name.middleName, name.surnamePrefix, name.surname, name.nameSuffix]
@@ -283,26 +283,12 @@ export function namePayload(name: NameParts): string {
 /**
  * The name-type vocabulary the tree offers. An untyped name (`type`
  * undefined) is the ordinary hand-entered default and is not part of this
- * list. GEDCOM has no enum values for `nick`, `variation`, `adoptive`,
- * `double-barrelled`, `family`, `formal` and `religious`; they travel as
- * user-defined `TYPE` values on 5.5.1 and as `OTHER` + `PHRASE` on 7.0.
+ * list. The values are the GEDCOM 7 `NAME.TYPE` enum except `OTHER`, plus
+ * `religious`: GEDCOM has no enum value for it, so it travels as a
+ * user-defined `TYPE` value on 5.5.1 and as `OTHER` + `PHRASE` on 7.0.
+ * Removed or unknown incoming types fall back to `aka` on import.
  */
-export const NAME_TYPES = [
-  'birth',
-  'maiden',
-  'married',
-  'adoptive',
-  'double-barrelled',
-  'family',
-  'formal',
-  'immigrant',
-  'aka',
-  'professional',
-  'religious',
-  'nick',
-  'variation',
-  'other',
-] as const;
+export const NAME_TYPES = ['birth', 'maiden', 'married', 'immigrant', 'aka', 'professional', 'religious'] as const;
 
 /**
  * One name of a person. A person can carry several names (birth name,
@@ -310,25 +296,18 @@ export const NAME_TYPES = [
  * flat structured parts and no nested variants. `id` keeps the name
  * addressable across edits (citations and notes may target it).
  *
- * `type` is the name-type vocabulary used by the tree (see `NAME_TYPES`):
- * GEDCOM `NAME.TYPE` values plus Dóru-only types ('adoptive',
- * 'double-barrelled', 'religious', …), not a variant kind. `typePhrase`
- * keeps the `PHRASE` of an OTHER/unknown type. Vendor fields (call name,
- * patronymic, title) stay verbatim. Names are an unordered set: no stored
- * order and no primary flag — the display order and the default name are
- * derived (see `compareNames`).
+ * `type` is the name-type vocabulary used by the tree (see `NAME_TYPES`).
+ * Names are an unordered set: no stored order and no primary flag — the
+ * display order and the default name are derived (see `compareNames`).
+ * `patronymic` is the one vendor field kept on the row (GEDKeeper's
+ * `_PATN`/`_PATR`).
  */
 export interface PersonName extends NameParts {
   id: string;
-  /** The mapped NAME.TYPE or a Dóru-only type; undefined = the default name. */
+  /** The mapped NAME.TYPE; undefined = the default name. */
   type?: string | undefined;
-  /** The PHRASE of an OTHER or unknown `NAME.TYPE`. */
-  typePhrase?: string | undefined;
-  /** Vendor name fields kept verbatim (GEDCOM-L/FamilySearch/MyHeritage). */
-  callName?: string | undefined;
+  /** The vendor patronymic kept verbatim (`_PATN`/`_PATR`). */
   patronymic?: string | undefined;
-  /** A `TITL` under NAME; not the standard NPFX prefix. */
-  title?: string | undefined;
 }
 
 /** The minimal shape the name ordering helpers need. */
@@ -340,9 +319,10 @@ export type NameOrderable = NameParts & {
 /**
  * The display rank of a name type. An untyped name is the ordinary
  * hand-entered default and ranks first; a birth name follows. The rest run
- * from the most identity-bearing to the least. Unknown (custom) types rank
- * before `other`, the catch-all bucket. Comparison is case-insensitive so a
- * custom `Birth` still ranks as `birth`.
+ * from the most identity-bearing to the least. Unknown values (leftovers
+ * from older files) rank after `religious`, so they never become the
+ * default. Comparison is case-insensitive so a `Birth` still ranks as
+ * `birth`.
  */
 export function nameTypeRank(type: string | undefined): number {
   switch ((type ?? '').trim().toLowerCase()) {
@@ -354,30 +334,16 @@ export function nameTypeRank(type: string | undefined): number {
       return 2;
     case 'married':
       return 3;
-    case 'adoptive':
-      return 4;
-    case 'double-barrelled':
-      return 5;
-    case 'family':
-      return 6;
-    case 'formal':
-      return 7;
     case 'immigrant':
-      return 8;
+      return 4;
     case 'aka':
-      return 9;
+      return 5;
     case 'professional':
-      return 10;
+      return 6;
     case 'religious':
-      return 11;
-    case 'nick':
-      return 12;
-    case 'variation':
-      return 13;
-    case 'other':
-      return 15;
+      return 7;
     default:
-      return 14;
+      return 8;
   }
 }
 

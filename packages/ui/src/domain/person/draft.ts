@@ -29,9 +29,8 @@ export interface DateDraft {
  */
 export interface NameDraft {
   id: string;
-  /** '' = the untyped default; one of `NAME_TYPES` otherwise. */
+  /** '' = the untyped default; one of `NAME_TYPES` or a legacy unknown value. */
   type: string;
-  typePhrase: string;
   namePrefix: string;
   givenName: string;
   middleName: string;
@@ -39,10 +38,8 @@ export interface NameDraft {
   surname: string;
   nameSuffix: string;
   nickname: string;
-  /** Vendor name fields kept verbatim on the name row. */
-  callName: string;
+  /** The vendor patronymic kept verbatim on the name row. */
   patronymic: string;
-  title: string;
 }
 
 /**
@@ -90,7 +87,6 @@ export function emptyNameDraft(type = ''): NameDraft {
   return {
     id: crypto.randomUUID(),
     type,
-    typePhrase: '',
     namePrefix: '',
     givenName: '',
     middleName: '',
@@ -98,9 +94,7 @@ export function emptyNameDraft(type = ''): NameDraft {
     surname: '',
     nameSuffix: '',
     nickname: '',
-    callName: '',
     patronymic: '',
-    title: '',
   };
 }
 
@@ -184,7 +178,6 @@ export function nameToDraft(name: PersonName): NameDraft {
   return {
     id: name.id,
     type: name.type ?? '',
-    typePhrase: name.typePhrase ?? '',
     namePrefix: name.namePrefix ?? '',
     givenName: name.givenName ?? '',
     middleName: name.middleName ?? '',
@@ -192,9 +185,7 @@ export function nameToDraft(name: PersonName): NameDraft {
     surname: name.surname ?? '',
     nameSuffix: name.nameSuffix ?? '',
     nickname: name.nickname ?? '',
-    callName: name.callName ?? '',
     patronymic: name.patronymic ?? '',
-    title: name.title ?? '',
   };
 }
 
@@ -227,10 +218,7 @@ function nameDraftMatches(a: NameDraft, b: NameDraft): boolean {
   return (
     a.id === b.id &&
     a.type === b.type &&
-    a.typePhrase === b.typePhrase &&
-    a.callName === b.callName &&
     a.patronymic === b.patronymic &&
-    a.title === b.title &&
     a.namePrefix === b.namePrefix &&
     a.givenName === b.givenName &&
     a.middleName === b.middleName &&
@@ -251,10 +239,7 @@ export function nameDraftEmpty(name: NameDraft): boolean {
     name.surname,
     name.nameSuffix,
     name.nickname,
-    name.typePhrase,
-    name.callName,
     name.patronymic,
-    name.title,
   ].every((value) => value.trim() === '');
 }
 
@@ -266,7 +251,6 @@ export function nameDraftToName(draft: NameDraft): PersonName | undefined {
   return {
     id: draft.id,
     type: draft.type.trim() || undefined,
-    typePhrase: optional(draft.typePhrase),
     namePrefix: optional(draft.namePrefix),
     givenName: optional(draft.givenName),
     middleName: optional(draft.middleName),
@@ -274,9 +258,7 @@ export function nameDraftToName(draft: NameDraft): PersonName | undefined {
     surname: optional(draft.surname),
     nameSuffix: optional(draft.nameSuffix),
     nickname: optional(draft.nickname),
-    callName: optional(draft.callName),
     patronymic: optional(draft.patronymic),
-    title: optional(draft.title),
   };
 }
 

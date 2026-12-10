@@ -7,7 +7,6 @@ interface NameRow {
   id: string;
   person_id: string;
   type: string | null;
-  type_phrase: string | null;
   name_prefix: string | null;
   given_name: string | null;
   middle_name: string | null;
@@ -15,9 +14,7 @@ interface NameRow {
   surname: string | null;
   name_suffix: string | null;
   nickname: string | null;
-  call_name: string | null;
   patronymic: string | null;
-  title: string | null;
 }
 
 /**
@@ -34,10 +31,10 @@ export class NameRepo {
     private readonly transactions: TransactionScope,
   ) {
     this.insertName = this.db.prepare(
-      `INSERT INTO person_name (id, person_id, type, type_phrase, name_prefix,
-         given_name, middle_name, surname_prefix, surname, name_suffix, nickname, call_name,
-         patronymic, title)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO person_name (id, person_id, type, name_prefix,
+         given_name, middle_name, surname_prefix, surname, name_suffix, nickname,
+         patronymic)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
   }
 
@@ -74,9 +71,8 @@ export class NameRepo {
     const placeholders = personIds.map(() => '?').join(', ');
     const rows = this.db
       .prepare(
-        `SELECT id, person_id, type, type_phrase, name_prefix, given_name,
-           middle_name, surname_prefix, surname, name_suffix, nickname, call_name, patronymic,
-           title
+        `SELECT id, person_id, type, name_prefix, given_name,
+           middle_name, surname_prefix, surname, name_suffix, nickname, patronymic
          FROM person_name WHERE person_id IN (${placeholders})`,
       )
       .all(...personIds) as unknown as NameRow[];
@@ -100,7 +96,6 @@ export class NameRepo {
       name.id,
       personId,
       name.type ?? null,
-      name.typePhrase ?? null,
       name.namePrefix ?? null,
       name.givenName ?? null,
       name.middleName ?? null,
@@ -108,9 +103,7 @@ export class NameRepo {
       name.surname ?? null,
       name.nameSuffix ?? null,
       name.nickname ?? null,
-      name.callName ?? null,
       name.patronymic ?? null,
-      name.title ?? null,
     );
   }
 
@@ -118,7 +111,6 @@ export class NameRepo {
     return {
       id: row.id,
       type: row.type ?? undefined,
-      typePhrase: row.type_phrase ?? undefined,
       namePrefix: row.name_prefix ?? undefined,
       givenName: row.given_name ?? undefined,
       middleName: row.middle_name ?? undefined,
@@ -126,9 +118,7 @@ export class NameRepo {
       surname: row.surname ?? undefined,
       nameSuffix: row.name_suffix ?? undefined,
       nickname: row.nickname ?? undefined,
-      callName: row.call_name ?? undefined,
       patronymic: row.patronymic ?? undefined,
-      title: row.title ?? undefined,
     };
   }
 }

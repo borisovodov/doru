@@ -137,10 +137,10 @@ describe('displayName', () => {
     ).toBe('Untyped');
     expect(
       ranked([
-        ['other', 'Other'],
-        ['variation', 'Variation'],
+        ['religious', 'Religious'],
+        ['custom', 'Custom'],
       ]),
-    ).toBe('Variation');
+    ).toBe('Religious');
   });
 });
 

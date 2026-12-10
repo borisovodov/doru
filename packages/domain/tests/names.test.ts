@@ -11,34 +11,24 @@ function name(
 }
 
 describe('nameTypeRank', () => {
-  it('orders the known name types from the untyped default to the catch-all', () => {
+  it('orders the remaining name types from the untyped default to religious', () => {
     expect(
-      [
-        '',
-        'birth',
-        'maiden',
-        'married',
-        'adoptive',
-        'double-barrelled',
-        'family',
-        'formal',
-        'immigrant',
-        'aka',
-        'professional',
-        'religious',
-        'nick',
-        'variation',
-        'custom',
-        'other',
-      ].map((type) => nameTypeRank(type)),
-    ).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+      ['', 'birth', 'maiden', 'married', 'immigrant', 'aka', 'professional', 'religious'].map((type) =>
+        nameTypeRank(type),
+      ),
+    ).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('ranks unknown leftovers after every known type', () => {
+    expect(nameTypeRank('other')).toBe(8);
+    expect(nameTypeRank('nick')).toBe(8);
+    expect(nameTypeRank(' Custom ')).toBe(8);
   });
 
   it('treats undefined as untyped and compares case-insensitively', () => {
     expect(nameTypeRank(undefined)).toBe(nameTypeRank(''));
     expect(nameTypeRank('BIRTH')).toBe(1);
-    expect(nameTypeRank('Other')).toBe(15);
-    expect(nameTypeRank(' Custom ')).toBe(14);
+    expect(nameTypeRank('Religious')).toBe(7);
   });
 });
 
@@ -70,7 +60,7 @@ describe('defaultName', () => {
     expect(defaultName([name('N1', 'married', 'Anna'), name('N2', 'birth', 'Maria')])?.id).toBe('N2');
     expect(defaultName([name('N1', 'birth', 'Maria'), name('N2', undefined, 'Zoe')])?.id).toBe('N2');
     expect(defaultName([name('N1', undefined, 'Zoe'), name('N2', 'aka', 'Anna')])?.id).toBe('N1');
-    expect(defaultName([name('N1', 'other', 'Anna'), name('N2', 'custom', 'Maria')])?.id).toBe('N2');
+    expect(defaultName([name('N1', 'religious', 'Anna'), name('N2', 'custom', 'Maria')])?.id).toBe('N1');
     expect(defaultName([name('N1', 'birth', 'Maria'), name('N2', 'birth', 'Anna')])?.id).toBe('N2');
   });
 
@@ -78,7 +68,7 @@ describe('defaultName', () => {
     expect(defaultName([name('N1', 'birth', 'Maria'), name('N2', undefined, '', { nickname: 'Masha' })])?.id).toBe(
       'N1',
     );
-    expect(defaultName([name('N1', 'birth', ''), name('N2', 'other', 'Anna')])?.id).toBe('N2');
+    expect(defaultName([name('N1', 'birth', ''), name('N2', 'custom', 'Anna')])?.id).toBe('N2');
     expect(defaultName([name('N1', 'married', ''), name('N2', undefined, '')])?.id).toBe('N2');
   });
 });

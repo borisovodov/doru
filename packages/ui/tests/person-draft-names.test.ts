@@ -83,7 +83,7 @@ describe('empty name detection', () => {
     expect(nameDraftEmpty(nameDraft({ givenName: '', surname: '' }))).toBe(true);
     expect(nameDraftEmpty(nameDraft({ givenName: '', surname: '', type: 'maiden' }))).toBe(true);
     expect(nameDraftEmpty(nameDraft())).toBe(false);
-    expect(nameDraftEmpty(nameDraft({ givenName: '', surname: '', callName: 'Anya' }))).toBe(false);
+    expect(nameDraftEmpty(nameDraft({ givenName: '', surname: '', patronymic: 'Ivanovna' }))).toBe(false);
   });
 });
 
@@ -220,25 +220,20 @@ describe('draftToRecord', () => {
     expect(record.names).toEqual([]);
   });
 
-  it('carries vendor name fields through an edit', () => {
+  it('carries the vendor patronymic through an edit', () => {
     const existing = person({
       names: [
         {
           id: 'N1',
-          type: 'other',
-          typePhrase: 'Name at court',
+          type: 'religious',
           givenName: 'Anna',
-          callName: 'Anya',
           patronymic: 'Ivanovna',
-          title: 'Dr',
         },
       ],
     });
     expect(draftToRecord(personToDraft(existing), existing).names[0]).toMatchObject({
-      typePhrase: 'Name at court',
-      callName: 'Anya',
+      type: 'religious',
       patronymic: 'Ivanovna',
-      title: 'Dr',
     });
   });
 

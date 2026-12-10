@@ -12,9 +12,7 @@ describe('schema v3 extra structures', () => {
         names: [
           {
             id: 'N1',
-            callName: 'Anya',
             patronymic: 'Ivanovna',
-            title: 'Dr',
             givenName: 'Anna',
             surname: 'Petrova',
           },
@@ -49,9 +47,7 @@ describe('schema v3 extra structures', () => {
       });
 
       expect(repo.getPerson('P1')?.names[0]).toMatchObject({
-        callName: 'Anya',
         patronymic: 'Ivanovna',
-        title: 'Dr',
       });
       expect(repo.getFamily('F1')).toMatchObject({
         preferred: true,

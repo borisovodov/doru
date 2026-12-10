@@ -62,7 +62,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
       },
       {
         id: 'N3',
-        type: 'custom-name-type',
+        type: 'religious',
         givenName: 'Zed',
       },
     ],

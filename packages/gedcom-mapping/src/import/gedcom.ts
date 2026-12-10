@@ -39,6 +39,7 @@ import type {
 } from '@doru/gedcom';
 import type { TreeRepository } from '@doru/store';
 import {
+  foldCase,
   isImagePath,
   mediaTitleFromPath,
   mergeDateBounds,
@@ -646,10 +647,16 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   }
 
   const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure, ctx) }));
-  const names = [
-    ...structures.map((entry) => entry.name),
-    ...structures.flatMap((entry) => mapAlternativeNames(entry.structure)),
-  ];
+  const names = structures.map((entry) => entry.name);
+  for (const entry of structures) {
+    for (const alternative of mapAlternativeNames(entry.structure)) {
+      // _MARNM/_MARN and _AKA/_AKAN often restate a name the file already
+      // carries. Keep only alternatives that add at least one new name field.
+      if (!isNameCovered(alternative, names)) {
+        names.push(alternative);
+      }
+    }
+  }
   const allFactStructures = [...(record.events ?? []), ...(record.attributes ?? [])];
   // _LIVING is parsed as the generic FACT + TYPE "Living" attribute. Its
   // bare/Y/YES form is a living assertion, not a fact to store: it becomes a
@@ -921,20 +928,14 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
   const name: PersonName = {
     id: crypto.randomUUID(),
     ...(mappedType.type !== undefined ? { type: mappedType.type } : {}),
-    ...(mappedType.typePhrase !== undefined ? { typePhrase: mappedType.typePhrase } : {}),
     ...nameFields(structure.payload, structure.pieces, structure),
-    ...(structure.callName !== undefined ? { callName: structure.callName } : {}),
     ...(structure.patronymic !== undefined ? { patronymic: structure.patronymic } : {}),
-    ...(structure.title !== undefined ? { title: structure.title } : {}),
   };
   importMediaLinks(structure.media, 'name', name.id, ctx);
   return name;
 }
 
-function mapNameType(
-  structure: PersonalNameStructure,
-  version: '7.0' | '5.5.1',
-): { type?: string | undefined; typePhrase?: string | undefined } {
+function mapNameType(structure: PersonalNameStructure, version: '7.0' | '5.5.1'): { type?: string | undefined } {
   const raw = structure.type;
   if (raw === undefined) {
     return {};
@@ -949,11 +950,6 @@ function mapNameType(
     case 'immigrant':
     case 'professional':
       return { type: lower };
-    case 'nick':
-    case 'nickname':
-      return { type: 'nick' };
-    case 'variation':
-      return { type: 'variation' };
     case 'other':
       return mapOtherNameType(raw.phrase, version);
     default: {
@@ -963,47 +959,34 @@ function mapNameType(
       if (phrase !== undefined && phrase !== '') {
         return mapOtherNameType(phrase, version);
       }
-      // An extension value that kept its payload (e.g. `_MYTYPE`) is the
-      // phrase too: unknown types stay editable and round-trip.
-      return { type: 'other', ...(value !== '' && value !== 'OTHER' ? { typePhrase: value } : {}) };
+      // Every removed or unnamed type falls back to the standard alternative
+      // name bucket, so it cannot outrank a real default name.
+      return { type: 'aka' };
     }
   }
 }
 
 /**
- * Known OTHER phrases that describe the internal non-GEDCOM name types. The
- * Dóru-only types (adoptive, double-barrelled, family, formal, religious) keep
- * their phrase in both versions. The 5.5.1 grammar uses user-defined TYPE
- * values, so its bare `nick`, `variation`, `professional` and `other`
- * spellings are normalized there; 7.0 keeps every other explicit PHRASE.
+ * Maps an OTHER/unknown TYPE to the reduced name-type vocabulary. `Religious`
+ * keeps its own type; the 5.5.1 user-defined `professional` spelling is
+ * recognized. Everything else — removed types, Nickname/Name Variation and
+ * arbitrary custom phrases — becomes `aka`, the standard alternative-name
+ * bucket. The old phrase is not stored.
  */
-function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'): { type: string; typePhrase?: string } {
+function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'): { type: string } {
   const trimmed = phrase?.trim();
   if (trimmed === undefined || trimmed === '') {
-    return { type: 'other' };
+    return { type: 'aka' };
   }
   const lower = trimmed.toLowerCase();
   const mapped = NAME_TYPE_PHRASE_TO_TYPE.get(lower);
   if (mapped !== undefined) {
     return { type: mapped };
   }
-  if (version === '5.5.1') {
-    if (lower === 'other') {
-      return { type: 'other' };
-    }
-    if (lower === 'nickname' || lower === 'nick') {
-      return { type: 'nick' };
-    }
-    if (lower === 'name variation' || lower === 'variation') {
-      return { type: 'variation' };
-    }
-    if (lower === 'professional') {
-      return { type: 'professional' };
-    }
-  } else if (lower === 'nickname' || lower === 'name variation') {
-    return { type: lower === 'nickname' ? 'nick' : 'variation' };
+  if (version === '5.5.1' && lower === 'professional') {
+    return { type: 'professional' };
   }
-  return { type: 'other', typePhrase: trimmed };
+  return { type: 'aka' };
 }
 
 /**
@@ -1249,6 +1232,27 @@ function mapAlternativeNames(structure: PersonalNameStructure): PersonName[] {
     }
   }
   return names;
+}
+
+/**
+ * True when an alternative name adds no field the person does not already
+ * have. Empty alternative fields act as wildcards: `_MARNM Petrova` is
+ * covered by an existing `Anna /Petrova/`, so the married row is not
+ * duplicated. A non-empty field must match the existing name exactly
+ * (case-insensitively).
+ */
+function isNameCovered(alternative: PersonName, existing: PersonName[]): boolean {
+  const fields = ['givenName', 'surname', 'nameSuffix'] as const;
+  const values = fields.map((field) => (alternative[field] ?? '').trim());
+  if (values.every((value) => value === '')) {
+    return true;
+  }
+  return existing.some((name) =>
+    fields.every((field, index) => {
+      const value = values[index] ?? '';
+      return value === '' || foldCase(value) === foldCase((name[field] ?? '').trim());
+    }),
+  );
 }
 
 /**
