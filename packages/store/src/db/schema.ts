@@ -52,10 +52,12 @@
  *   name fields until the dedicated search layer lands.
  * - Family children and partners carry a `position` so their order is stable
  *   in the UI and on export.
- * - The `fact` row stores the GEDCOM 7 event/attribute core. Event-level
- *   vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`,
- *   `CEME`, `_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level
- *   `QUAY`) are parsed by `@doru/gedcom` and intentionally not stored.
+ * - The `fact` row stores the event/attribute core that Dóru models.
+ *   Event-level vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`,
+ *   `_WEIGHT`, `CEME`, `_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the
+ *   event-level `QUAY`), ages and event participants are parsed by
+ *   `@doru/gedcom` and intentionally not stored. Free-text family witnesses
+ *   are treated the same way.
  * - An event-level `FAMC` is 0:1 in GEDCOM 7, so it lives on the fact row as
  *   `event_family_id` with its `adopted_by`/`adoption_phrase` markers. The
  *   reference is `ON DELETE SET NULL`: deleting a family keeps the fact.
@@ -70,7 +72,7 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * `user_version` with this constant. Do not repeat the current number in
  * comments or docs: this constant is the only source of truth.
  */
-export const SCHEMA_VERSION = 48;
+export const SCHEMA_VERSION = 49;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -141,8 +143,7 @@ CREATE TABLE IF NOT EXISTS family_child (
   UNIQUE (family_id, child_id)
 );
 
--- GEDCOM-L/Family Tree Maker marriage status history and free-text
--- witnesses attached to the family itself.
+-- GEDCOM-L/Family Tree Maker marriage status history.
 CREATE TABLE IF NOT EXISTS family_marriage_status (
   id TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
@@ -150,15 +151,6 @@ CREATE TABLE IF NOT EXISTS family_marriage_status (
   place_id TEXT REFERENCES place(id) ON DELETE SET NULL,
   position INTEGER NOT NULL,
   date_id TEXT REFERENCES date(id) ON DELETE RESTRICT
-);
-
--- Free-text vendor witnesses (_WITN/_GODT), names rather than person
--- pointers. Deliberately not an attachment target.
-CREATE TABLE IF NOT EXISTS family_witness (
-  id TEXT PRIMARY KEY,
-  family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
-  value TEXT NOT NULL,
-  position INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS date (
@@ -320,25 +312,6 @@ CREATE TABLE IF NOT EXISTS contact (
   value TEXT NOT NULL
 );
 
--- Fact details: ages and participants (witnesses, shared-event people).
-
-CREATE TABLE IF NOT EXISTS fact_age (
-  id TEXT PRIMARY KEY,
-  fact_id TEXT NOT NULL REFERENCES fact(id) ON DELETE CASCADE,
-  role TEXT,                 -- HUSB | WIFE for family facts; NULL = the subject
-  bound TEXT, years INTEGER, months INTEGER, weeks INTEGER, days INTEGER,
-  phrase TEXT
-);
-
-CREATE TABLE IF NOT EXISTS fact_participant (
-  id TEXT PRIMARY KEY,
-  fact_id TEXT NOT NULL REFERENCES fact(id) ON DELETE CASCADE,
-  person_id TEXT REFERENCES person(id) ON DELETE CASCADE,
-  value TEXT,                -- free-text name when no person row exists
-  role TEXT,
-  position INTEGER NOT NULL
-);
-
 -- The research layer.
 
 -- No repository_id, category, locality, title, type, or result text on
@@ -379,9 +352,6 @@ CREATE INDEX IF NOT EXISTS idx_fact_family ON fact(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_place_ref ON fact(place_id);
 CREATE INDEX IF NOT EXISTS idx_fact_address ON fact(address_id);
 CREATE INDEX IF NOT EXISTS idx_family_marriage_status_family ON family_marriage_status(family_id);
-CREATE INDEX IF NOT EXISTS idx_family_witness_family ON family_witness(family_id);
-CREATE INDEX IF NOT EXISTS idx_fact_age_fact ON fact_age(fact_id);
-CREATE INDEX IF NOT EXISTS idx_fact_participant_fact ON fact_participant(fact_id, position);
 CREATE INDEX IF NOT EXISTS idx_note_target ON note(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_citation_source ON citation(source_id);
 CREATE INDEX IF NOT EXISTS idx_citation_target ON citation(target_type, target_id);
@@ -405,7 +375,6 @@ CREATE INDEX IF NOT EXISTS idx_task_remind_at ON task(remind_at);
 -- Foreign-key child columns. SQLite does not index these automatically, so
 -- deleting or updating a parent would otherwise scan the child table.
 CREATE INDEX IF NOT EXISTS idx_repository_address ON repository(address_id);
-CREATE INDEX IF NOT EXISTS idx_fact_participant_person ON fact_participant(person_id);
 CREATE INDEX IF NOT EXISTS idx_family_status_place ON family_marriage_status(place_id);
 CREATE INDEX IF NOT EXISTS idx_source_repository ON source(repository_id);
 

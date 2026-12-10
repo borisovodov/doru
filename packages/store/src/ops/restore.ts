@@ -26,7 +26,7 @@ interface RestoringOwner {
   familyId?: string;
 }
 
-/** Drops fact references (place, address, event family, participants) whose rows are gone. */
+/** Drops fact references (place, address, event family) whose rows are gone. */
 export function sanitizeFactForRestore(
   ctx: MutationContext,
   fact: FactRecord,
@@ -57,19 +57,6 @@ export function sanitizeFactForRestore(
     delete clean.eventFamilyId;
     delete clean.adoptedBy;
     delete clean.adoptionPhrase;
-  }
-  if (clean.participants !== undefined) {
-    clean.participants = clean.participants.map((participant) => {
-      if (
-        participant.personId === undefined ||
-        participant.personId === owner.personId ||
-        ctx.repo.getPerson(participant.personId) !== undefined
-      ) {
-        return participant;
-      }
-      const { personId: _personId, ...rest } = participant;
-      return rest;
-    });
   }
   return clean;
 }

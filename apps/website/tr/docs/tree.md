@@ -1,5 +1,5 @@
 ---
-source-hash: 8afa93a74f70
+source-hash: 70ae9c97ef0d
 ---
 
 # Ağaçla çalışma

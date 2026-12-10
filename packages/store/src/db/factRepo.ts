@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { TransactionScope } from './transaction';
-import { dateYear, type DateValue, type FactAge, type FactParticipant, type FactRecord } from '@doru/domain';
+import { dateYear, type DateValue, type FactRecord } from '@doru/domain';
 import { dateOwnerKey, type DateRepo, type DateReservations, type DateSlotReservation } from './dateRepo';
 
 interface FactRow {
@@ -50,8 +50,7 @@ function factSlotReservation(
 /**
  * Facts (events and attributes) with exactly one owner — a person or a
  * family. Dates are value rows in the `date` table owned by the fact: they
- * are inserted/updated here and deleted together with the fact. Ages and
- * participants are sub-rows of the fact aggregate.
+ * are inserted/updated here and deleted together with the fact.
  */
 export class FactRepo {
   constructor(
@@ -81,7 +80,6 @@ export class FactRepo {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(fact.id, ...factValueParams(fact), dateId, sortDateId);
-    this.replaceSubRows(fact);
   }
 
   updateFact(fact: FactRecord, reservedDates?: DateReservations): void {
@@ -110,7 +108,6 @@ export class FactRepo {
       )
       .run(...factValueParams(fact), ...prepared.ids, fact.id);
     this.dates.deleteMany(prepared.obsolete);
-    this.replaceSubRows(fact);
   }
 
   setFactAddressId(factId: string, addressId: string | undefined): void {
@@ -190,61 +187,6 @@ export class FactRepo {
     return this.hydrate(rows);
   }
 
-  /** Participants that point at a person, with the fact they belong to. */
-  listParticipantsForPerson(personId: string): Array<{ factId: string; participant: FactParticipant }> {
-    const rows = this.db
-      .prepare(
-        `SELECT fact_id, id, person_id, value, role, position FROM fact_participant
-         WHERE person_id = ? ORDER BY fact_id, position`,
-      )
-      .all(personId) as unknown as {
-      fact_id: string;
-      id: string;
-      person_id: string | null;
-      value: string | null;
-      role: string | null;
-      position: number;
-    }[];
-    return rows.map((row) => ({
-      factId: row.fact_id,
-      participant: {
-        id: row.id,
-        personId: row.person_id ?? undefined,
-        value: row.value ?? undefined,
-        role: row.role ?? undefined,
-        position: row.position,
-      },
-    }));
-  }
-
-  insertParticipant(factId: string, participant: FactParticipant): void {
-    this.transactions.run(() => {
-      // Make room only when the saved position is actually occupied; a gap
-      // means the surviving rows keep their original positions.
-      const occupied =
-        this.db
-          .prepare('SELECT 1 FROM fact_participant WHERE fact_id = ? AND position = ?')
-          .get(factId, participant.position) !== undefined;
-      if (occupied) {
-        this.db
-          .prepare('UPDATE fact_participant SET position = position + 1 WHERE fact_id = ? AND position >= ?')
-          .run(factId, participant.position);
-      }
-      this.db
-        .prepare(
-          'INSERT INTO fact_participant (id, fact_id, person_id, value, role, position) VALUES (?, ?, ?, ?, ?, ?)',
-        )
-        .run(
-          participant.id,
-          factId,
-          participant.personId ?? null,
-          participant.value ?? null,
-          participant.role ?? null,
-          participant.position,
-        );
-    });
-  }
-
   /** Deletes an owner's facts and the dates those facts owned. */
   deleteFactsForPerson(personId: string): void {
     this.deleteFactsForOwner('person_id', personId);
@@ -302,58 +244,20 @@ export class FactRepo {
   }
 
   /**
-   * Attaches each fact's dates and sub-rows and orders by the effective
-   * sorting date: `sortDate` when it has a usable date, otherwise `date`.
-   * Date-only components compare at their start; `BEF` sorts before the
-   * component and `AFT` after it; unknown dates go last. Row id breaks ties.
+   * Attaches each fact's dates and orders by the effective sorting date:
+   * `sortDate` when it has a usable date, otherwise `date`. Date-only
+   * components compare at their start; `BEF` sorts before the component and
+   * `AFT` after it; unknown dates go last. Row id breaks ties.
    */
   private hydrate(rows: FactRow[]): FactRecord[] {
-    const factIds = rows.map((row) => row.id);
     const dates = this.dates.getMany(rows.flatMap((row) => [row.date_id, row.sort_date_id]));
-    const agesByFact = this.agesForFacts(factIds);
-    const participantsByFact = this.participantsForFacts(factIds);
     return rows
       .map((row) => ({
-        fact: rowToFact(row, dates, agesByFact, participantsByFact),
+        fact: rowToFact(row, dates),
         rowid: row.rowid,
       }))
       .sort((a, b) => compareFactDates(a.fact, b.fact) || a.rowid - b.rowid)
       .map(({ fact }) => fact);
-  }
-
-  private replaceSubRows(fact: FactRecord): void {
-    this.db.prepare('DELETE FROM fact_age WHERE fact_id = ?').run(fact.id);
-    this.db.prepare('DELETE FROM fact_participant WHERE fact_id = ?').run(fact.id);
-    const insertAge = this.db.prepare(
-      `INSERT INTO fact_age (id, fact_id, role, bound, years, months, weeks, days, phrase)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    );
-    for (const age of fact.ages ?? []) {
-      insertAge.run(
-        age.id,
-        fact.id,
-        age.role ?? null,
-        age.bound ?? null,
-        age.years ?? null,
-        age.months ?? null,
-        age.weeks ?? null,
-        age.days ?? null,
-        age.phrase ?? null,
-      );
-    }
-    const insertParticipant = this.db.prepare(
-      'INSERT INTO fact_participant (id, fact_id, person_id, value, role, position) VALUES (?, ?, ?, ?, ?, ?)',
-    );
-    (fact.participants ?? []).forEach((participant, position) => {
-      insertParticipant.run(
-        participant.id,
-        fact.id,
-        participant.personId ?? null,
-        participant.value ?? null,
-        participant.role ?? null,
-        position,
-      );
-    });
   }
 
   /** Sets the event-level FAMC fields after the families themselves are imported. */
@@ -371,77 +275,6 @@ export class FactRepo {
          WHERE event_family_id = ?`,
       )
       .run(familyId);
-  }
-
-  private agesForFacts(factIds: string[]): Map<string, FactAge[]> {
-    const byFact = new Map<string, FactAge[]>();
-    if (factIds.length === 0) {
-      return byFact;
-    }
-    const placeholders = factIds.map(() => '?').join(', ');
-    const rows = this.db
-      .prepare(
-        `SELECT id, fact_id, role, bound, years, months, weeks, days, phrase
-         FROM fact_age WHERE fact_id IN (${placeholders}) ORDER BY rowid`,
-      )
-      .all(...factIds) as unknown as {
-      id: string;
-      fact_id: string;
-      role: string | null;
-      bound: string | null;
-      years: number | null;
-      months: number | null;
-      weeks: number | null;
-      days: number | null;
-      phrase: string | null;
-    }[];
-    for (const row of rows) {
-      const ages = byFact.get(row.fact_id) ?? [];
-      ages.push({
-        id: row.id,
-        role: row.role ?? undefined,
-        bound: row.bound ?? undefined,
-        years: row.years ?? undefined,
-        months: row.months ?? undefined,
-        weeks: row.weeks ?? undefined,
-        days: row.days ?? undefined,
-        phrase: row.phrase ?? undefined,
-      });
-      byFact.set(row.fact_id, ages);
-    }
-    return byFact;
-  }
-
-  private participantsForFacts(factIds: string[]): Map<string, FactParticipant[]> {
-    const byFact = new Map<string, FactParticipant[]>();
-    if (factIds.length === 0) {
-      return byFact;
-    }
-    const placeholders = factIds.map(() => '?').join(', ');
-    const rows = this.db
-      .prepare(
-        `SELECT id, fact_id, person_id, value, role FROM fact_participant
-         WHERE fact_id IN (${placeholders}) ORDER BY position`,
-      )
-      .all(...factIds) as unknown as {
-      id: string;
-      fact_id: string;
-      person_id: string | null;
-      value: string | null;
-      role: string | null;
-    }[];
-    for (const row of rows) {
-      const participants = byFact.get(row.fact_id) ?? [];
-      participants.push({
-        id: row.id,
-        personId: row.person_id ?? undefined,
-        value: row.value ?? undefined,
-        role: row.role ?? undefined,
-        position: participants.length,
-      });
-      byFact.set(row.fact_id, participants);
-    }
-    return byFact;
   }
 
   // --- fact types -----------------------------------------------------------
@@ -631,14 +464,7 @@ function daysInMonth(year: number, month: number, calendar: string | undefined):
   return [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 31;
 }
 
-function rowToFact(
-  row: FactRow,
-  dates: Map<string, DateValue>,
-  agesByFact: Map<string, FactAge[]>,
-  participantsByFact: Map<string, FactParticipant[]>,
-): FactRecord {
-  const ages = agesByFact.get(row.id);
-  const participants = participantsByFact.get(row.id);
+function rowToFact(row: FactRow, dates: Map<string, DateValue>): FactRecord {
   return {
     id: row.id,
     personId: row.person_id ?? undefined,
@@ -658,7 +484,5 @@ function rowToFact(
     agency: row.agency ?? undefined,
     religiousAffiliation: row.religious_affiliation ?? undefined,
     cause: row.cause ?? undefined,
-    ages: ages !== undefined && ages.length > 0 ? ages : undefined,
-    participants: participants !== undefined && participants.length > 0 ? participants : undefined,
   };
 }

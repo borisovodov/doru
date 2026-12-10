@@ -12,7 +12,7 @@ function parseDataset(text: string): GedcomDataset {
 }
 
 describe('P1 GEDCOM export gaps', () => {
-  it('round-trips family non-events, godparents, place metadata and tasks', () => {
+  it('round-trips family non-events, place metadata and tasks', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -33,10 +33,6 @@ describe('P1 GEDCOM export gaps', () => {
             id: 'F1',
             personId: 'P1',
             tag: 'BIRT',
-            participants: [
-              { id: 'PT1', value: 'Godparent Name', role: 'GODP', position: 0 },
-              { id: 'PT2', value: 'Witness Name', role: 'WITN', position: 1 },
-            ],
           },
         ],
       });
@@ -46,10 +42,6 @@ describe('P1 GEDCOM export gaps', () => {
         familyId: 'FAM1',
         tag: 'MARR',
         date: { kind: 'exact', component: { year: 1890 } },
-        participants: [
-          { id: 'FP1', value: 'Family Godparent', role: 'GODP', position: 0 },
-          { id: 'FP2', value: 'Family Witness', role: 'WITN', position: 1 },
-        ],
       });
       repo.insertFact({
         id: 'FN1',
@@ -85,10 +77,6 @@ describe('P1 GEDCOM export gaps', () => {
           continue;
         }
         const text = serialized.value;
-        expect(text).toContain('_GODP Godparent Name');
-        expect(text).toContain('_WITN Witness Name');
-        expect(text).toContain('_GODP Family Godparent');
-        expect(text).toContain('_WITN Family Witness');
         expect(text).not.toContain('_FLGS');
         expect(text).not.toMatch(/^\d+ _PRI(?: |$)/m);
         expect(text).toContain(`_TCDT ${new Date(2026, 10, 17).toISOString()}`);
@@ -100,24 +88,7 @@ describe('P1 GEDCOM export gaps', () => {
         try {
           importGedcomDataset(parseDataset(text), target.repo);
           const person = target.repo.listAllPersons().find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Ivan')!;
-          const birth = person.facts.find((fact) => fact.tag === 'BIRT')!;
-          expect(birth.participants).toEqual(
-            expect.arrayContaining([
-              expect.objectContaining({ value: 'Godparent Name', role: 'GODP' }),
-              expect.objectContaining({ value: 'Witness Name', role: 'WITN' }),
-            ]),
-          );
-
           const family = target.repo.listFamilies()[0]!;
-          const marriage = target.repo
-            .listFactsForFamily(family.id)
-            .find((fact) => fact.tag === 'MARR' && fact.date?.component?.year === 1890)!;
-          expect(marriage.participants).toEqual(
-            expect.arrayContaining([
-              expect.objectContaining({ value: 'Family Godparent', role: 'GODP' }),
-              expect.objectContaining({ value: 'Family Witness', role: 'WITN' }),
-            ]),
-          );
 
           if (hasNonEvents) {
             const nonEvent = target.repo.listFactsForFamily(family.id).find((fact) => fact.negation === true)!;

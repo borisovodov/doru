@@ -153,8 +153,6 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(placeName(place)).toBe('Moscow, Russia');
       expect(place.latitude).toBeCloseTo(55.7558);
       expect(place.longitude).toBeCloseTo(37.6173);
-      expect(birth.ages).toEqual([expect.objectContaining({ years: 0 })]);
-      expect(birth.participants).toEqual([expect.objectContaining({ value: 'Witness Name', role: 'WITN' })]);
 
       // Death with a bound date; negation for the non-event.
       expect(repo.listFactsForPerson(ivan.id).find((fact) => fact.tag === 'DEAT')?.date?.kind).toBe('after');
@@ -178,7 +176,7 @@ describe('importGedcomDataset (phase 4)', () => {
       const maria = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Maria')!;
       expect(repo.listTasksFor('person', ivan.id)).toEqual([expect.objectContaining({ text: 'check the archive' })]);
 
-      // Family with link details and a marriage fact with partner ages.
+      // Family with link details.
       const family = repo.listFamilies()[0]!;
       expect(family.partners).toEqual([ivan.id, maria.id]);
       const child = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Child')!;
@@ -188,10 +186,6 @@ describe('importGedcomDataset (phase 4)', () => {
       );
       expect(family.partnerLinks?.[0]?.date).toEqual(expect.objectContaining({ kind: 'exact' }));
       const marriage = repo.listFactsForFamily(family.id).find((fact) => fact.tag === 'MARR')!;
-      expect(marriage.ages?.map((age) => [age.role, age.years])).toEqual([
-        ['HUSB', 23],
-        ['WIFE', 21],
-      ]);
       expect(placeName(repo.getPlace(marriage.placeId ?? ''))).toBe('Tomsk');
       expect(repo.listNotesFor('family', family.id).map((note) => note.text)).toEqual(['family note']);
     } finally {
@@ -258,7 +252,6 @@ describe('importGedcomDataset (phase 4)', () => {
       const birth = second.repo.listFactsForPerson(ivan.id).find((fact) => fact.tag === 'BIRT')!;
       expect(birth.date?.component).toEqual(expect.objectContaining({ year: 1892, month: 'MAR', day: 2 }));
       expect(placeName(second.repo.getPlace(birth.placeId ?? ''))).toBe('Moscow, Russia');
-      expect(birth.participants).toEqual([expect.objectContaining({ value: 'Witness Name', role: 'WITN' })]);
 
       // The shared GEDCOM note is copied onto the person again.
       expect(second.repo.listNotesFor('person', ivan.id).map((note) => note.text)).toContain('shared note text');
@@ -269,11 +262,6 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(family.partners).toHaveLength(2);
       expect(family.children).toHaveLength(1);
       expect(family.childLinks?.[0]?.pedigree).toBe('adopted');
-      const marriage = second.repo.listFactsForFamily(family.id).find((fact) => fact.tag === 'MARR')!;
-      expect(marriage.ages?.map((age) => [age.role, age.years])).toEqual([
-        ['HUSB', 23],
-        ['WIFE', 21],
-      ]);
     } finally {
       cleanupRepo(first);
       cleanupRepo(second);

@@ -53,9 +53,9 @@ in its README; that guarantee does not extend to the tree database.
   application.
 - GEDCOM xrefs are not stored. Import uses them transiently to resolve
   pointers, and export generates fresh `@…@` identifiers for every record.
-- `position` preserves user-visible order in family partners/children,
-  marriage statuses, family witnesses, and participants. Names carry no
-  stored order: the canonical display order is derived in `@doru/domain`.
+- `position` preserves user-visible order in family partners/children and
+  marriage statuses. Names carry no stored order: the canonical display order
+  is derived in `@doru/domain`.
 - Boolean-like columns are `INTEGER` with `0`/`1`.
 - Tag-like enum columns have no `CHECK` constraint. The only structural check
   is the "exactly one owner" check on `fact`. Citation quality is the one
@@ -184,7 +184,6 @@ erDiagram
     family ||--o{ family_child : "children"
     family ||--o{ family_marriage_status : "status history"
     place |o--o{ family_marriage_status : "place"
-    family ||--o{ family_witness : "free-text witnesses"
 
     family {
         TEXT id PK
@@ -235,13 +234,6 @@ erDiagram
         TEXT date_id FK "nullable, RESTRICT"
     }
 
-    family_witness {
-        TEXT id PK
-        TEXT family_id FK
-        TEXT value "NOT NULL, free-text name"
-        INTEGER position "NOT NULL"
-    }
-
     person {
         TEXT id PK
     }
@@ -251,16 +243,13 @@ erDiagram
     }
 ```
 
-`family_witness` is deliberately not an attachment target: it is a name
-written into the record, not a person with stable identity.
-
 ## Facts and events
 
 A fact is an event or an attribute. It belongs to exactly one owner — a person
-or a family — enforced by a `CHECK`. Ages and participants are separate rows.
-A fact has at most one place link. An event-level `FAMC` is 0:1 in GEDCOM 7,
-so the family an event belongs to is a fact column rather than a link table;
-`ON DELETE SET NULL` keeps the fact when that family is deleted.
+or a family — enforced by a `CHECK`. A fact has at most one place link. An
+event-level `FAMC` is 0:1 in GEDCOM 7, so the family an event belongs to is a
+fact column rather than a link table; `ON DELETE SET NULL` keeps the fact when
+that family is deleted.
 
 ```mermaid
 erDiagram
@@ -269,9 +258,6 @@ erDiagram
     family |o--o{ fact : "event family"
     fact }o--o| place : "place_id"
     fact }o--o| address : "address_id"
-    fact ||--o{ fact_age : "ages"
-    fact ||--o{ fact_participant : "participants"
-    person |o--o{ fact_participant : "participant person"
 
     fact {
         TEXT id PK
@@ -293,27 +279,6 @@ erDiagram
         TEXT sort_date_id FK "nullable, RESTRICT"
     }
 
-    fact_age {
-        TEXT id PK
-        TEXT fact_id FK
-        TEXT role "HUSB, WIFE, or NULL for the subject"
-        TEXT bound
-        INTEGER years
-        INTEGER months
-        INTEGER weeks
-        INTEGER days
-        TEXT phrase
-    }
-
-    fact_participant {
-        TEXT id PK
-        TEXT fact_id FK
-        TEXT person_id FK "nullable; either person or free-text value"
-        TEXT value "free-text name when no person row exists"
-        TEXT role
-        INTEGER position "NOT NULL"
-    }
-
     person {
         TEXT id PK
     }
@@ -331,11 +296,12 @@ erDiagram
     }
 ```
 
-The `fact` row stores only the GEDCOM 7 event/attribute core. Event-level
+The `fact` row stores the event/attribute core that Dóru models. Event-level
 vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`, `CEME`,
-`_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`) are parsed
-by `@doru/gedcom` and dropped by the tree mapping. Standard `QUAY` lives on
-`citation.quality`; standard `MAP` lives on `place`. Deleting a family clears
+`_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`), ages and
+event participants are parsed by `@doru/gedcom` and dropped by the tree
+mapping. Standard `QUAY` lives on `citation.quality`; standard `MAP` lives on
+`place`. Deleting a family clears
 `event_family_id`, `adopted_by` and `adoption_phrase` on surviving facts; the
 foreign key is `SET NULL` as a backstop.
 
@@ -801,10 +767,8 @@ is no global runtime target list.
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
 | `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, source, media, place, address |
 
-`name` refers to the `person_name` table. `family_witness` is deliberately
-absent from every set: it is free text without stable identity. A note record
-is not itself a target type: it is a leaf annotation and no attachment may
-point at a note.
+`name` refers to the `person_name` table. A note record is not itself a target
+type: it is a leaf annotation and no attachment may point at a note.
 
 `task_link` stores one task's links to any number of targets. A task may point
 at a source (for example, "check this source"), the records the work concerns,
@@ -860,16 +824,14 @@ snapshot.
 
 Most child rows are removed with their parent:
 
-- `person` → names, family partner/child links, facts,
-  fact participants.
-- `family` → partner/child links, marriage statuses, witnesses, facts.
+- `person` → names, family partner/child links, facts.
+- `family` → partner/child links, marriage statuses, facts.
 - `source` → citations (its text is a column).
 - `citation` → no owned child rows; its text is a column.
 - `media` → media links.
 - `note` → none (a note is a leaf annotation).
 - Every target → its notes (notes are owned by one target).
 - `task` → task links (the task itself survives a target deletion).
-- `fact` → ages, participants.
 
 References that are cleared instead of deleting the child use `SET NULL`:
 
@@ -908,7 +870,7 @@ edited inside a parent card or through an attachment section.
 | Tab prefix | Main tables |
 |---|---|
 | `person:` | `person`, `person_name`, `fact` + fact children, attachments |
-| `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `family_witness`, `fact` |
+| `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `fact` |
 | `source:` | `source`, `citation` |
 | `place:` | `place` |
 | `repository:` | `repository`, `address` |
@@ -965,7 +927,6 @@ When adding a table or column, keep the following checklist:
   `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`.
 - There is no HEAD/header table. GEDCOM metadata is not persisted.
 - There is no search index or FTS table; search is in memory.
-- `family_witness` is intentionally not an attachment target.
 - A source keeps only its first valid `SOUR.REPO`; extra repository links,
   `CALN`/`MEDI` and link-level `SOUR.REPO.NOTE`/`SNOTE` are dropped
   (see decisions.md).

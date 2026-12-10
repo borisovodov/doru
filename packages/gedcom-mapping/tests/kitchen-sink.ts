@@ -78,11 +78,6 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
         religiousAffiliation: 'orthodox',
         cause: 'none',
         sortDate: { kind: 'exact', component: { year: 1923 } },
-        ages: [{ id: 'AG1', years: 0 }],
-        participants: [
-          { id: 'PT1', personId: 'P2', role: 'witness', position: 0 },
-          { id: 'PT2', value: 'a neighbour', position: 1 },
-        ],
       },
       { id: 'O1', personId: 'P1', tag: 'OCCU', value: 'Engineer', type: 'main' },
       { id: 'X1', personId: 'P1', tag: '_MILT', value: '2nd regiment' },
@@ -133,10 +128,6 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     tag: 'MARR',
     date: { kind: 'exact', component: { year: 1945 } },
     placeId: 'PL1',
-    ages: [
-      { id: 'MA1', role: 'HUSB', years: 22 },
-      { id: 'MA2', role: 'WIFE', bound: '<', years: 20, phrase: 'about twenty' },
-    ],
   });
   repo.insertFact({ id: 'FAM1', familyId: 'F1', tag: 'FACT', type: 'story', value: 'Met at the factory' });
   repo.insertFact({ id: 'FAM2', familyId: 'F1', tag: 'DIV', negation: true });

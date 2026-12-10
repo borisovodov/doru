@@ -68,8 +68,6 @@ describe('emptyFactDraft', () => {
       agency: '',
       religiousAffiliation: '',
       cause: '',
-      ages: [],
-      participants: [],
       relatedFamilyId: '',
       adoptedBy: '',
       adoptionPhrase: '',
@@ -91,14 +89,6 @@ describe('factToDraft / factDraftToRecord', () => {
       agency: 'Archive',
       religiousAffiliation: 'Orthodox',
       cause: 'pneumonia',
-      ages: [
-        { id: 'A1', role: 'HUSB', years: 67, phrase: 'old' },
-        { id: 'A2', years: 5, months: 3 },
-      ],
-      participants: [
-        { id: 'W1', personId: 'P2', role: 'witness', position: 0 },
-        { id: 'W2', value: 'Unknown woman', position: 1 },
-      ],
       eventFamilyId: 'FAM1',
       adoptedBy: 'BOTH',
       adoptionPhrase: 'both parents',
@@ -118,8 +108,6 @@ describe('factToDraft / factDraftToRecord', () => {
       agency: 'Archive',
       religiousAffiliation: 'Orthodox',
       cause: 'pneumonia',
-      ages: source.ages,
-      participants: source.participants,
       relatedFamilyId: 'FAM1',
       adoptedBy: 'BOTH',
       adoptionPhrase: 'both parents',
@@ -145,8 +133,6 @@ describe('factToDraft / factDraftToRecord', () => {
       agency: undefined,
       religiousAffiliation: undefined,
       cause: undefined,
-      ages: undefined,
-      participants: undefined,
     });
   });
 
@@ -160,14 +146,6 @@ describe('factToDraft / factDraftToRecord', () => {
     const record = factDraftToRecord(draft);
     expect(record.placeId).toBe('PL1');
     expect(record.sortDate).toBeUndefined();
-  });
-
-  it('preserves extra sub-row fields verbatim', () => {
-    const source = fact({
-      ages: [{ id: 'A1', bound: 'before', weeks: 2 }],
-    });
-    const record = factDraftToRecord(factToDraft(source));
-    expect(record.ages).toEqual(source.ages);
   });
 
   it('keeps the invisible date fields of an unchanged fact on an unrelated edit', () => {

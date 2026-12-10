@@ -1,17 +1,7 @@
 import { Button } from '../../atoms/button/Button';
 import { InlineError } from '../../atoms/feedback/InlineError';
-import { IconButton } from '../../atoms/icon-button/IconButton';
 import { useState, type ReactNode } from 'react';
-import { Plus, X } from 'lucide-react';
-import type {
-  AddressRecord,
-  FactAge,
-  FactParticipant,
-  FactRecord,
-  FamilyRecord,
-  PersonRecord,
-  PlaceRecord,
-} from '@doru/domain';
+import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
 import { PlaceSection, type PlaceSectionApi } from '../place/PlaceSection';
@@ -20,9 +10,7 @@ import { Field } from '../../atoms/field/Field';
 import { Input } from '../../atoms/form/Input';
 import { Select } from '../../atoms/form/Select';
 import { Textarea } from '../../atoms/form/Textarea';
-import { ReorderButtons } from '../../atoms/reorder-buttons/ReorderButtons';
 import { displayName, familyLabel, formatAddress } from '../format/format';
-import { moveItem } from '../reorder';
 import { AddressFields } from '../registries/AddressFields';
 import {
   addressDraftEmpty,
@@ -31,23 +19,13 @@ import {
   emptyAddressDraft,
   type AddressDraft,
 } from '../registries/address';
-import {
-  EVENT_TYPES,
-  FACT_AGE_ROLES,
-  factDraftToRecord,
-  factOwnerRef,
-  factToDraft,
-  setFactOwner,
-  type FactDraft,
-} from './factDraft';
+import { EVENT_TYPES, factDraftToRecord, factOwnerRef, factToDraft, setFactOwner, type FactDraft } from './factDraft';
 import './FactEditor.css';
 
-const AGE_NUMBER_FIELDS = ['years', 'months', 'weeks', 'days'] as const;
-
 /**
- * The full fact form: kind and value, dates (with sort date), the
- * detail fields (cause, agency, …), ages and participants. Used inline
- * under an expanded event row in the events section.
+ * The full fact form: kind and value, dates (with sort date) and the detail
+ * fields (cause, agency, …). Used inline under an expanded event row in the
+ * events section.
  */
 export function FactEditor({
   fact,
@@ -179,36 +157,6 @@ export function FactEditor({
     }
     setDraft((current) => ({ ...current, addressId: record.id }));
     setAddressDraft(undefined);
-  };
-
-  const patchAge = (index: number, values: Partial<FactAge>) =>
-    set({ ages: draft.ages.map((age, i) => (i === index ? { ...age, ...values } : age)) });
-  const addAge = () => set({ ages: [...draft.ages, { id: crypto.randomUUID() }] });
-  const removeAge = (index: number) => set({ ages: draft.ages.filter((_, i) => i !== index) });
-
-  const patchParticipant = (index: number, values: Partial<FactParticipant>) =>
-    set({
-      participants: draft.participants.map((participant, i) =>
-        i === index ? { ...participant, ...values } : participant,
-      ),
-    });
-  const addParticipant = () =>
-    set({
-      participants: [...draft.participants, { id: crypto.randomUUID(), position: draft.participants.length }],
-    });
-  const removeParticipant = (index: number) =>
-    set({
-      participants: draft.participants
-        .filter((_, i) => i !== index)
-        .map((participant, position) => ({ ...participant, position })),
-    });
-
-  const pickParticipantPerson = (index: number, personId: string) => {
-    if (personId === '') {
-      patchParticipant(index, { personId: undefined });
-    } else {
-      patchParticipant(index, { personId, value: undefined });
-    }
   };
 
   return (
@@ -406,132 +354,6 @@ export function FactEditor({
             onChange={(event) => set({ religiousAffiliation: event.target.value })}
           />
         </label>
-      </div>
-
-      <div className="fact-subsection">
-        <h4>{nls.t('features.tree.fact.ages.title')}</h4>
-        {draft.ages.map((age, index) => (
-          <div className="fact-age-row" key={age.id}>
-            <Select
-              aria-label={nls.t('features.tree.fact.ages.bound')}
-              value={age.bound ?? ''}
-              onChange={(event) => patchAge(index, { bound: event.target.value || undefined })}
-            >
-              <option value="">{nls.t('features.tree.fact.ages.bound.none')}</option>
-              <option value="<">{nls.t('features.tree.fact.ages.bound.lt')}</option>
-              <option value=">">{nls.t('features.tree.fact.ages.bound.gt')}</option>
-            </Select>
-            <Select
-              value={age.role ?? ''}
-              onChange={(event) => patchAge(index, { role: event.target.value || undefined })}
-            >
-              {FACT_AGE_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {role === ''
-                    ? nls.t('features.tree.fact.ages.role.none')
-                    : nls.t(
-                        role === 'HUSB' ? 'features.tree.fact.ages.role.husband' : 'features.tree.fact.ages.role.wife',
-                      )}
-                </option>
-              ))}
-              {!(FACT_AGE_ROLES as readonly string[]).includes(age.role ?? '') && (age.role ?? '') !== '' && (
-                <option value={age.role}>{age.role}</option>
-              )}
-            </Select>
-            {AGE_NUMBER_FIELDS.map((field) => (
-              <Input
-                key={field}
-                type="number"
-                min={0}
-                placeholder={nls.t(`features.tree.fact.ages.${field}`)}
-                value={age[field] ?? ''}
-                onChange={(event) => {
-                  const text = event.target.value;
-                  const number = text === '' ? undefined : Number(text);
-                  patchAge(index, { [field]: Number.isFinite(number) ? number : undefined });
-                }}
-              />
-            ))}
-            <Input
-              placeholder={nls.t('features.tree.fact.ages.phrase')}
-              value={age.phrase ?? ''}
-              onChange={(event) => patchAge(index, { phrase: event.target.value || undefined })}
-            />
-            <IconButton
-              size="sm"
-              label={nls.t('features.tree.fact.ages.remove')}
-              icon={<X size={13} aria-hidden="true" />}
-              onClick={() => removeAge(index)}
-            />
-          </div>
-        ))}
-        <Button variant="secondary" size="sm" onClick={addAge}>
-          <Plus size={13} aria-hidden="true" />
-          {nls.t('features.tree.fact.ages.add')}
-        </Button>
-      </div>
-
-      <div className="fact-subsection">
-        <h4>{nls.t('features.tree.fact.participants.title')}</h4>
-        {draft.participants.map((participant, index) => (
-          <div className="fact-participant-row" key={participant.id}>
-            <Select
-              value={participant.personId ?? ''}
-              onChange={(event) => pickParticipantPerson(index, event.target.value)}
-            >
-              <option value="">{nls.t('features.tree.fact.participants.person.none')}</option>
-              {persons.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {displayName(person)}
-                </option>
-              ))}
-            </Select>
-            {participant.personId === undefined && (
-              <Input
-                placeholder={nls.t('features.tree.fact.participants.name')}
-                value={participant.value ?? ''}
-                onChange={(event) => patchParticipant(index, { value: event.target.value || undefined })}
-              />
-            )}
-            <Input
-              placeholder={nls.t('features.tree.fact.participants.role')}
-              value={participant.role ?? ''}
-              onChange={(event) => patchParticipant(index, { role: event.target.value || undefined })}
-            />
-            <ReorderButtons
-              upLabel={nls.t('features.tree.reorder.up')}
-              downLabel={nls.t('features.tree.reorder.down')}
-              canMoveUp={index > 0}
-              canMoveDown={index < draft.participants.length - 1}
-              onMoveUp={() =>
-                set({
-                  participants: moveItem(draft.participants, index, index - 1).map((entry, position) => ({
-                    ...entry,
-                    position,
-                  })),
-                })
-              }
-              onMoveDown={() =>
-                set({
-                  participants: moveItem(draft.participants, index, index + 1).map((entry, position) => ({
-                    ...entry,
-                    position,
-                  })),
-                })
-              }
-            />
-            <IconButton
-              size="sm"
-              label={nls.t('features.tree.fact.participants.remove')}
-              icon={<X size={13} aria-hidden="true" />}
-              onClick={() => removeParticipant(index)}
-            />
-          </div>
-        ))}
-        <Button variant="secondary" size="sm" onClick={addParticipant}>
-          <Plus size={13} aria-hidden="true" />
-          {nls.t('features.tree.fact.participants.add')}
-        </Button>
       </div>
 
       {attachments}

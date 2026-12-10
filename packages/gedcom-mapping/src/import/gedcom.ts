@@ -9,7 +9,6 @@ import type {
 } from '@doru/gedcom';
 import type {
   AddressStructure,
-  AgeStructure,
   ChangeDate,
   CreationDate,
   DateExactStructure,
@@ -666,7 +665,6 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
         payload: structure.payload,
       },
       structure.detail,
-      structure.detail?.age,
       ctx,
       structure as EventFamilyRef,
     ),
@@ -829,7 +827,6 @@ function mapFact(
     payload?: string | number | boolean | undefined;
   },
   detail: EventDetail | undefined,
-  age: AgeStructure | undefined,
   ctx: ImportContext,
   structure?: EventFamilyRef,
 ): FactRecord {
@@ -870,50 +867,7 @@ function mapFact(
     agency: detail?.agency,
     religiousAffiliation: detail?.religiousAffiliation,
     cause: detail?.cause,
-    ages: mapAges(age),
-    participants: mapParticipants(detail, ctx),
   };
-}
-
-function mapAges(age: AgeStructure | undefined): FactRecord['ages'] {
-  if (age === undefined) {
-    return undefined;
-  }
-  return [mapAge(age, undefined)];
-}
-
-function mapAge(age: AgeStructure, role: string | undefined): NonNullable<FactRecord['ages']>[number] {
-  return {
-    id: crypto.randomUUID(),
-    role,
-    bound: age.payload?.bound,
-    years: age.payload?.years,
-    months: age.payload?.months,
-    weeks: age.payload?.weeks,
-    days: age.payload?.days,
-    phrase: age.phrase ?? age.payload?.description,
-  };
-}
-
-function mapParticipants(detail: EventDetail | undefined, ctx: ImportContext): FactRecord['participants'] {
-  const participants: NonNullable<FactRecord['participants']> = [];
-  for (const witness of detail?.witnesses ?? []) {
-    participants.push({ id: crypto.randomUUID(), value: witness, role: 'WITN', position: participants.length });
-  }
-  for (const godparent of detail?.godparents ?? []) {
-    participants.push({ id: crypto.randomUUID(), value: godparent, role: 'GODP', position: participants.length });
-  }
-  for (const association of detail?.associations ?? []) {
-    const personId = association.individual === '@VOID@' ? undefined : ctx.personIds.get(association.individual);
-    participants.push({
-      id: crypto.randomUUID(),
-      personId,
-      value: personId === undefined ? association.phrase : undefined,
-      role: association.role?.payload ?? association.relationship,
-      position: participants.length,
-    });
-  }
-  return participants.length > 0 ? participants : undefined;
 }
 
 function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonName {
@@ -1383,7 +1337,6 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     unionStatus: record.unionStatus,
     marriageBeginStatus: record.marriageBeginningStatus,
     marriageEndStatus: record.marriageEndingStatus,
-    witnesses: record.witnesses,
     ...importedRecordTimes(record, ctx, factChanges),
     marriageStatuses: marriageStatuses.map((entry) => entry.mapped),
     partners: partnerLinks.map((link) => link.personId),
@@ -1429,26 +1382,9 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
         payload: structure.payload,
       },
       detail,
-      undefined,
       ctx,
       structure,
     );
-    const husbandAge = structure.detail?.husband?.age;
-    const wifeAge = structure.detail?.wife?.age;
-    if (husbandAge !== undefined || wifeAge !== undefined) {
-      const ages: NonNullable<FactRecord['ages']> = [];
-      // The exporter normalizes a wife-only family to the HUSB slot, so the
-      // wife's age must follow that slot too.
-      const wifeOnly = !husbandResolved && wifeResolved;
-      if (husbandAge !== undefined) {
-        // An unmatched husband slot has no person to attach to.
-        ages.push(mapAge(husbandAge, wifeOnly ? undefined : 'HUSB'));
-      }
-      if (wifeAge !== undefined) {
-        ages.push(mapAge(wifeAge, wifeOnly ? 'HUSB' : 'WIFE'));
-      }
-      fact.ages = ages;
-    }
     facts.push(fact);
   }
   for (const nonEvent of record.nonEvents ?? []) {
@@ -2011,21 +1947,18 @@ function importGedcomTodoStructure(
 }
 
 function importOccurrence(record: GedcomOccurrenceRecord, ctx: ImportContext): void {
-  const participants = (record.participants ?? []).map((participant) => ({
-    personId: ctx.personIds.get(participant.individual),
-    role: participant.role,
-  }));
-  if (participants.length === 0) {
+  const personIds = (record.participants ?? []).map((participant) => ctx.personIds.get(participant.individual));
+  if (personIds.length === 0) {
     ctx.dropped += 1;
     return;
   }
-  for (const participant of participants) {
-    if (participant.personId === undefined) {
+  for (const personId of personIds) {
+    if (personId === undefined) {
       continue;
     }
     const fact: FactRecord = {
       id: crypto.randomUUID(),
-      personId: participant.personId,
+      personId,
       tag: 'EVEN',
       type: record.type,
       date: mapDate(record.date),
@@ -2033,12 +1966,6 @@ function importOccurrence(record: GedcomOccurrenceRecord, ctx: ImportContext): v
       agency: record.agency,
       religiousAffiliation: record.religion,
       cause: record.cause,
-      participants: participants.map((entry, position) => ({
-        id: crypto.randomUUID(),
-        personId: entry.personId,
-        role: entry.role,
-        position,
-      })),
     };
     ctx.repo.insertFact(fact);
   }

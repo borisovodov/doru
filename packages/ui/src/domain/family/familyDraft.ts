@@ -53,7 +53,6 @@ export interface FamilyDraft {
   unionStatus: string;
   marriageBeginStatus: string;
   marriageEndStatus: string;
-  witnesses: string[];
   marriageStatuses: MarriageStatusDraft[];
   partnerLinks: PartnerLinkDraft[];
   childLinks: ChildLinkDraft[];
@@ -100,7 +99,6 @@ export function emptyFamilyDraft(): FamilyDraft {
     unionStatus: '',
     marriageBeginStatus: '',
     marriageEndStatus: '',
-    witnesses: [],
     marriageStatuses: [],
     partnerLinks: [],
     childLinks: [],
@@ -128,7 +126,6 @@ export function familyToDraft(family: FamilyRecord): FamilyDraft {
     unionStatus: family.unionStatus ?? '',
     marriageBeginStatus: family.marriageBeginStatus ?? '',
     marriageEndStatus: family.marriageEndStatus ?? '',
-    witnesses: [...(family.witnesses ?? [])],
     marriageStatuses: (family.marriageStatuses ?? []).map((status) => ({
       id: status.id,
       status: status.status,
@@ -193,7 +190,6 @@ export function familyDraftToRecord(draft: FamilyDraft, existing?: FamilyRecord)
       ...(link.preferred ? { preferred: true } : {}),
       ...(link.multiplicity.trim() !== '' ? { multiplicity: link.multiplicity.trim() } : {}),
     }));
-  const witnesses = draft.witnesses.map((witness) => witness.trim()).filter((witness) => witness !== '');
   const marriageStatuses = draft.marriageStatuses
     .filter((status) => status.status.trim() !== '')
     .map((status) => {
@@ -213,7 +209,6 @@ export function familyDraftToRecord(draft: FamilyDraft, existing?: FamilyRecord)
     ...(draft.unionStatus.trim() !== '' ? { unionStatus: draft.unionStatus.trim() } : {}),
     ...(draft.marriageBeginStatus.trim() !== '' ? { marriageBeginStatus: draft.marriageBeginStatus.trim() } : {}),
     ...(draft.marriageEndStatus.trim() !== '' ? { marriageEndStatus: draft.marriageEndStatus.trim() } : {}),
-    ...(witnesses.length > 0 ? { witnesses } : {}),
     ...(marriageStatuses.length > 0 ? { marriageStatuses } : {}),
     partners: partnerLinks.map((link) => link.personId),
     children: childLinks.map((link) => link.childId),
@@ -233,8 +228,6 @@ export function familyDraftMatches(draft: FamilyDraft, family: FamilyRecord): bo
     draft.unionStatus === other.unionStatus &&
     draft.marriageBeginStatus === other.marriageBeginStatus &&
     draft.marriageEndStatus === other.marriageEndStatus &&
-    draft.witnesses.length === other.witnesses.length &&
-    draft.witnesses.every((witness, index) => witness === other.witnesses[index]) &&
     draft.marriageStatuses.length === other.marriageStatuses.length &&
     draft.marriageStatuses.every((status, index) => {
       const entry = other.marriageStatuses[index];

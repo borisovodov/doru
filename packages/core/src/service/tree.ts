@@ -403,13 +403,9 @@ export class TreeService {
           attachments: this.repo.listAttachmentsFor('fact', fact.id),
         });
       }
-      const ownFactIds = new Set(this.repo.listFactsForPerson(current.id).map((fact) => fact.id));
-      const participants = this.repo
-        .listParticipantsForPerson(current.id)
-        .filter((entry) => !ownFactIds.has(entry.factId));
       const linkAttachments = links.flatMap(({ before, after }) => this.removedLinkAttachments(before, after));
       return composeOps([
-        deletePersonOp(current, links, attachments, nested, linkAttachments, participants),
+        deletePersonOp(current, links, attachments, nested, linkAttachments),
         ...this.addressDeletionOps(current.facts.map((fact) => fact.addressId)),
       ]);
     });
@@ -1720,29 +1716,6 @@ export class TreeService {
       const storedRecord = stored as Record<string, unknown>;
       const merged: Record<string, unknown> = { ...storedRecord };
       for (const key of new Set([...Object.keys(beforeRecord), ...Object.keys(afterRecord)])) {
-        if (
-          (key === 'participants' || key === 'ages') &&
-          afterRecord[key] === undefined &&
-          Array.isArray(beforeRecord[key])
-        ) {
-          const baseline = new Set(
-            (beforeRecord[key] as unknown[]).flatMap((entry) =>
-              typeof entry === 'object' && entry !== null && 'id' in entry ? [(entry as { id: string }).id] : [],
-            ),
-          );
-          const storedRows = Array.isArray(storedRecord[key]) ? (storedRecord[key] as unknown[]) : [];
-          const remaining = storedRows.filter(
-            (entry) =>
-              !(
-                typeof entry === 'object' &&
-                entry !== null &&
-                'id' in entry &&
-                baseline.has((entry as { id: string }).id)
-              ),
-          );
-          merged[key] = remaining.length > 0 ? remaining : undefined;
-          continue;
-        }
         merged[key] = this.mergeChangedFields(beforeRecord[key], afterRecord[key], storedRecord[key]);
       }
       // The adoption marker is meaningful only with an event family. A stale
