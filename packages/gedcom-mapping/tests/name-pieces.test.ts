@@ -741,6 +741,29 @@ describe('GEDCOM name pieces export', () => {
     }
   });
 
+  it('writes the displayable default name before a payload-empty name', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [
+          { id: 'N1', nickname: 'Masha' },
+          { id: 'N2', type: 'birth', givenName: 'Anna', surname: 'Ivanova' },
+        ],
+        facts: [],
+      });
+      const dataset = buildGedcomDataset(fixture.repo);
+      const indi = dataset.records.find((record) => record.tag === 'INDI');
+      if (indi?.tag !== 'INDI') {
+        throw new Error('expected an INDI record');
+      }
+      expect(indi.names?.map((name) => name.payload.given)).toEqual(['Anna', undefined]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps a slash inside a surname out of the NAME delimiter syntax', () => {
     const fixture = makeRepo();
     try {
