@@ -16,7 +16,7 @@ function renderTab(
     updatePerson?: (before: PersonRecord, after: PersonRecord) => Promise<void>;
   } = {},
 ) {
-  const addPerson = vi.fn(async () => {});
+  const addPerson = vi.fn(async (_person: PersonRecord) => {});
   const updatePerson = vi.fn(overrides.updatePerson ?? (async (_before: PersonRecord, _after: PersonRecord) => {}));
   const api = stubApi<PersonEditorApi>({
     addPerson,
@@ -77,6 +77,9 @@ describe('PersonTab', () => {
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.create') }));
 
     await waitFor(() => expect(addPerson).toHaveBeenCalledTimes(1));
+    const created = addPerson.mock.calls[0]?.[0];
+    expect(created?.names[0]).toMatchObject({ givenName: 'Ada Lovelace' });
+    expect(created?.names[0]?.type).toBeUndefined();
     expect(onCreated).toHaveBeenCalledTimes(1);
     expect(onCreated).toHaveBeenCalledWith(expect.any(String));
   });

@@ -9,7 +9,7 @@ export interface ToolDefinition {
 
 /** One structured name supplied by the model for a newly created person. */
 const nameInputSchema = z.object({
-  type: z.string().optional().describe('Mapped NAME.TYPE, e.g. birth, married, aka, nick'),
+  type: z.string().optional().describe('Name type, e.g. birth, married, aka, nick, adoptive, religious'),
   namePrefix: z.string().optional().describe('Title or prefix before the given name (NPFX: Dr., Sir)'),
   givenName: z.string().optional().describe('First given name (GIVN)'),
   middleName: z.string().optional().describe('Further given names, joined into one string'),

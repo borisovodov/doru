@@ -83,8 +83,9 @@ CREATE TABLE IF NOT EXISTS person (
 CREATE TABLE IF NOT EXISTS person_name (
   id TEXT PRIMARY KEY,
   person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  type TEXT,          -- birth | maiden | married | aka | nick | variation |
-                      -- immigrant | professional | other
+  type TEXT,          -- birth | maiden | married | adoptive | double-barrelled |
+                      -- family | formal | immigrant | aka | professional |
+                      -- religious | nick | variation | other
   type_phrase TEXT,   -- PHRASE for OTHER / unknown types
   name_prefix TEXT,    -- NPFX
   given_name TEXT,     -- first GIVN

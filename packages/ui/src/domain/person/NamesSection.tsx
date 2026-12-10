@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
+import { NAME_TYPES } from '@doru/domain';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
 import { IconButton } from '../../atoms/icon-button/IconButton';
@@ -9,7 +10,7 @@ import { Input } from '../../atoms/form/Input';
 import { Select } from '../../atoms/form/Select';
 import { Subcard } from '../../patterns/subcard/Subcard';
 import { useAutoFocusSelect } from '../../lib/useAutoFocusSelect';
-import { NAME_TYPES, emptyNameDraft, nameDraftDisplay, type NameDraft } from './draft';
+import { emptyNameDraft, nameDraftDisplay, type NameDraft } from './draft';
 import styles from './NamesSection.module.css';
 
 /** The vendor name fields kept verbatim on the name row. */
@@ -74,7 +75,7 @@ export function NamesSection({
   const patch = (index: number, values: Partial<NameDraft>) =>
     onChange(names.map((name, i) => (i === index ? { ...name, ...values } : name)));
 
-  const addName = () => onChange([...names, emptyNameDraft()]);
+  const addName = () => onChange([...names, emptyNameDraft('other')]);
 
   const removeName = (index: number) => {
     onChange(names.filter((_, i) => i !== index));

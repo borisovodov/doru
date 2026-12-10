@@ -49,6 +49,7 @@ test('canvas editing cycle: add a child and undo', async () => {
   }, project);
   expect(kid).toBeDefined();
   expect(kid?.sex).toBe('F');
+  expect(kid?.names[0]?.type).toBeUndefined();
   const kidId = kid?.id;
   const afterAdd = await page.evaluate((p) => window.doru.getFamilies(p), project);
   expect(afterAdd.find((family) => family.id === 'F1')?.children).toContain(kidId);

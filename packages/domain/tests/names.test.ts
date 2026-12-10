@@ -11,29 +11,34 @@ function name(
 }
 
 describe('nameTypeRank', () => {
-  it('orders the known name types from birth to the catch-all', () => {
+  it('orders the known name types from the untyped default to the catch-all', () => {
     expect(
       [
-        'birth',
         '',
+        'birth',
         'maiden',
         'married',
+        'adoptive',
+        'double-barrelled',
+        'family',
+        'formal',
         'immigrant',
         'aka',
         'professional',
+        'religious',
         'nick',
         'variation',
         'custom',
         'other',
       ].map((type) => nameTypeRank(type)),
-    ).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    ).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   });
 
   it('treats undefined as untyped and compares case-insensitively', () => {
     expect(nameTypeRank(undefined)).toBe(nameTypeRank(''));
-    expect(nameTypeRank('BIRTH')).toBe(0);
-    expect(nameTypeRank('Other')).toBe(10);
-    expect(nameTypeRank(' Custom ')).toBe(9);
+    expect(nameTypeRank('BIRTH')).toBe(1);
+    expect(nameTypeRank('Other')).toBe(15);
+    expect(nameTypeRank(' Custom ')).toBe(14);
   });
 });
 
@@ -63,6 +68,7 @@ describe('defaultName', () => {
 
   it('picks by type rank, then payload', () => {
     expect(defaultName([name('N1', 'married', 'Anna'), name('N2', 'birth', 'Maria')])?.id).toBe('N2');
+    expect(defaultName([name('N1', 'birth', 'Maria'), name('N2', undefined, 'Zoe')])?.id).toBe('N2');
     expect(defaultName([name('N1', undefined, 'Zoe'), name('N2', 'aka', 'Anna')])?.id).toBe('N1');
     expect(defaultName([name('N1', 'other', 'Anna'), name('N2', 'custom', 'Maria')])?.id).toBe('N2');
     expect(defaultName([name('N1', 'birth', 'Maria'), name('N2', 'birth', 'Anna')])?.id).toBe('N2');
@@ -76,5 +82,10 @@ describe('sortNames', () => {
     expect(sorted.map((entry) => entry.id)).toEqual(['N2', 'N1', 'N3']);
     expect(sorted).not.toBe(input);
     expect(input.map((entry) => entry.id)).toEqual(['N1', 'N2', 'N3']);
+  });
+
+  it('puts an untyped name before a birth name', () => {
+    const sorted = sortNames([name('N1', 'birth', 'Maria'), name('N2', undefined, 'Anna')]);
+    expect(sorted.map((entry) => entry.id)).toEqual(['N2', 'N1']);
   });
 });

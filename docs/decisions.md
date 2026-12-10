@@ -204,11 +204,16 @@ Import normalizes vendor carriers instead of storing them:
 - `_MARNM`/`_MARN` and `_AKA`/`_AKAN` become separate `person_name` rows of
   type `married` and `aka`.
 - `OTHER` + `PHRASE` keeps `type='other'` + `type_phrase`; the known
-  `Nickname` and `Name Variation` phrases map back to `nick`/`variation`.
+  `Nickname` and `Name Variation` phrases map back to `nick`/`variation`, and
+  the Dóru-only `Adoptive`, `Double-barrelled`, `Family`, `Formal` and
+  `Religious` phrases map to their first-class types.
 
 Export is standard for both versions: `SECG` is never written, and the internal
 `nick`/`variation` types are `TYPE nick`/`TYPE variation` on 5.5.1 and
-`TYPE OTHER` + `PHRASE` on 7.0. There is no MFT-specific export profile.
+`TYPE OTHER` + `PHRASE` on 7.0. The Dóru-only `adoptive`,
+`double-barrelled`, `family`, `formal` and `religious` types have no GEDCOM
+enum value: 5.5.1 writes their phrase as the user-defined `TYPE` value and 7.0
+writes `TYPE OTHER` + `PHRASE`. There is no MFT-specific export profile.
 
 The UI edits the structural fields directly (First, Middle, Last, Title /
 prefix, Suffix, Surname prefix, Nickname). The agent tool payloads
@@ -217,15 +222,15 @@ this replaces the former GEDCOM `pieces` payload as a deliberate pre-1.0 API
 break, with no compatibility shim.
 
 Name import ignores the vendor `_PRIM Y` mark: it is parsed by
-`@doru/gedcom` but is neither stored nor written on export. Untyped names
-become `type='birth'` only when the record has no typed `BIRTH` name; the
-first such untyped name wins, and the remaining untyped names become
-`type='other'`. Names are an unordered set with no stored order and no primary
-flag: the default name and the display order are derived by `@doru/domain`
-(`defaultName`/`sortNames`) by type rank — `birth > untyped > maiden > married >
-immigrant > aka > professional > nick > variation > custom > other` — then the
+`@doru/gedcom` but is neither stored nor written on export. Untyped names stay
+untyped on import. Names are an unordered set with no stored order and no
+primary flag: the default name and the display order are derived by
+`@doru/domain` (`defaultName`/`sortNames`) by type rank — `untyped > birth >
+maiden > married > adoptive > double-barrelled > family > formal > immigrant >
+aka > professional > religious > nick > variation > custom > other` — then the
 case-folded payload, then the name id. Export writes the names in that
-canonical order with the default name first.
+canonical order with the default name first. Several untyped names are ordered
+by payload like every other tie.
 
 GEDCOM name translations (`TRAN`), phonetic and romanized variants
 (`FONE`/`ROMN`), the vendor name language (`_LANG`), the Hebrew-script

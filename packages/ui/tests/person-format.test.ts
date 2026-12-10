@@ -64,6 +64,19 @@ describe('displayName', () => {
     expect(displayName(person({ names: [name('N1')] }))).toBe('P1');
   });
 
+  it('prefers the untyped default over a birth name', () => {
+    expect(
+      displayName(
+        person({
+          names: [
+            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'birth' },
+            { ...name('N2', ['GIVN', 'Maria'], ['SURN', 'Petrova']) },
+          ],
+        }),
+      ),
+    ).toBe('Maria Petrova');
+  });
+
   it('prefers the birth name over a married name', () => {
     expect(
       displayName(

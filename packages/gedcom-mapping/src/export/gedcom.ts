@@ -113,6 +113,19 @@ const NAME_TYPE_CODES: Record<string, string> = {
   other: 'OTHER',
 };
 
+/**
+ * Dóru-only name types without a GEDCOM enum value. They travel as OTHER +
+ * PHRASE in 7.0 and as the user-defined TYPE value in 5.5.1; the importer maps
+ * the same phrases back.
+ */
+const NAME_TYPE_OTHER_PHRASES: Record<string, string> = {
+  adoptive: 'Adoptive',
+  'double-barrelled': 'Double-barrelled',
+  family: 'Family',
+  formal: 'Formal',
+  religious: 'Religious',
+};
+
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 /** Builds the GEDCOM dataset for the whole tree with fresh xrefs. */
@@ -398,9 +411,10 @@ function piecesFromName(name: PersonName): PersonalNamePieces {
 
 /**
  * Maps the tree name type onto the GEDCOM `NAME.TYPE` structure. The internal
- * `nick`/`variation` types have no 7.0 enum value, so they travel as
- * OTHER + PHRASE; the 5.5.1 serializer spells those known phrases as the
- * user-defined `nick`/`variation` values.
+ * `nick`/`variation` and the Dóru-only types have no 7.0 enum value, so they
+ * travel as OTHER + PHRASE; the 5.5.1 serializer spells the nick/variation
+ * phrases as the user-defined `nick`/`variation` values and writes the other
+ * phrases verbatim.
  */
 function mapNameType(type: string, typePhrase: string | undefined): NameTypeStructure {
   const lower = type.toLowerCase();
@@ -413,6 +427,10 @@ function mapNameType(type: string, typePhrase: string | undefined): NameTypeStru
   if (lower === 'other') {
     const phrase = typePhrase?.trim();
     return { payload: 'OTHER', ...(phrase !== undefined && phrase !== '' ? { phrase } : {}) };
+  }
+  const otherPhrase = NAME_TYPE_OTHER_PHRASES[lower];
+  if (otherPhrase !== undefined) {
+    return { payload: 'OTHER', phrase: otherPhrase };
   }
   const code = NAME_TYPE_CODES[lower];
   if (code !== undefined) {

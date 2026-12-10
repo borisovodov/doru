@@ -57,18 +57,35 @@ describe('NamesSection name fields', () => {
     expect(screen.getByText(`attachments:${initial.id}`)).toBeInTheDocument();
   });
 
-  it('offers the GEDCOM name types with their user-facing labels', () => {
+  it('offers the name types with their user-facing labels', () => {
     renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
-    expect(screen.getAllByRole('option', { name: nls.t('features.tree.names.type.birth') }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('option', { name: nls.t('features.tree.names.type.maiden') }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('option', { name: nls.t('features.tree.names.type.married') }).length).toBeGreaterThan(
-      0,
-    );
-    expect(screen.getAllByRole('option', { name: nls.t('features.tree.names.type.aka') }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('option', { name: nls.t('features.tree.names.type.nick') }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('option', { name: nls.t('features.tree.names.type.variation') }).length).toBeGreaterThan(
-      0,
-    );
-    expect(screen.getAllByRole('option', { name: nls.t('features.tree.names.type.other') }).length).toBeGreaterThan(0);
+    for (const type of [
+      'birth',
+      'maiden',
+      'married',
+      'adoptive',
+      'double-barrelled',
+      'family',
+      'formal',
+      'immigrant',
+      'aka',
+      'professional',
+      'religious',
+      'nick',
+      'variation',
+      'other',
+    ] as const) {
+      expect(screen.getAllByRole('option', { name: nls.t(`features.tree.names.type.${type}`) }).length).toBeGreaterThan(
+        0,
+      );
+    }
+  });
+
+  it('adds a new name as Other so it does not take over the default', () => {
+    renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.names.add') }));
+    const selects = screen.getAllByRole('combobox');
+    expect(selects).toHaveLength(2);
+    expect(selects[1]).toHaveValue('other');
   });
 });

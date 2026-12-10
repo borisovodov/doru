@@ -122,7 +122,7 @@ erDiagram
     person_name {
         TEXT id PK
         TEXT person_id FK
-        TEXT type "birth, maiden, married, aka, nick, variation, immigrant, professional, other"
+        TEXT type "birth, maiden, married, adoptive, double-barrelled, family, formal, immigrant, aka, professional, religious, nick, variation, other"
         TEXT type_phrase "PHRASE for OTHER/unknown types"
         TEXT name_prefix "NPFX"
         TEXT given_name "first GIVN"
@@ -155,13 +155,13 @@ There is no `full` field and no `payload` column.
 
 Names are an unordered set: `person_name` has no `position` and no
 `primary_flag`. The default name and the canonical order are derived by
-`@doru/domain` (`defaultName`/`sortNames`): type rank `birth > untyped >
-maiden > married > immigrant > aka > professional > nick > variation >
-custom > other`, then the case-folded payload, then the name id. Export writes
-the names in that order with the default name first. Import ignores `_PRIM`:
-it is neither stored nor written. Untyped names become `type='birth'` only
-when the record has no typed `BIRTH` name; the first such untyped name wins,
-and the rest become `other`.
+`@doru/domain` (`defaultName`/`sortNames`): type rank `untyped > birth >
+maiden > married > adoptive > double-barrelled > family > formal > immigrant >
+aka > professional > religious > nick > variation > custom > other`, then the
+case-folded payload, then the name id. Export writes the names in that order
+with the default name first. Import ignores `_PRIM`: it is neither stored nor
+written. Untyped names stay untyped on import; several untyped names are
+ordered by payload like every other tie.
 
 Death is a fact, not a person column: a positive `DEAT` means dead, a
 date-less negated `DEAT` (`NO DEAT`) means living, and anything else — no
