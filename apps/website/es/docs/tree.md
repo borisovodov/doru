@@ -1,5 +1,5 @@
 ---
-source-hash: 1a2834454b76
+source-hash: 8afa93a74f70
 ---
 
 # Trabajar con el árbol
@@ -31,11 +31,7 @@ central.
 Selecciona una tarjeta para mostrar la barra de acciones:
 
 - **Añadir familiar** — abre un menú con **Hijo**, **Cónyuge**, **Progenitor** y **Hermano**. Aparece una nueva tarjeta vacía junto a la persona; escribe el nombre directamente en la tarjeta y confírmalo con la marca de verificación (la cruz la descarta). Cuando encajan varias uniones o familias de origen, el menú muestra un submenú con la familia concreta. **Cónyuge** siempre crea una unión nueva.
-- **Editar** — abre el editor completo de la persona como pestaña: nombres, sexo,
-  fechas de nacimiento/fallecimiento con un marcador de calidad (*Exacta /
-  Aproximada / Antes / Después*) y un campo de texto libre (por ejemplo, una
-  fecha de calendario «23 Nivôse» que no se corresponde con el gregoriano),
-  familias, eventos, fuentes, notas y multimedia.
+- **Editar** — abre el editor completo de la persona como pestaña: nombres, sexo, familias, eventos (nacimiento, fallecimiento, residencias, etc.) con sus fechas, lugares y fuentes, notas y multimedia.
 - **Vincular una persona existente, quitar a un miembro de la familia o eliminar a la persona** se hace en el editor de persona, no en la barra de la tarjeta.
 
 Haz clic en una línea de unión para abrir su barra de herramientas. Una unión sin pareja solo muestra **Editar familia**. **Añadir a la familia** abre un menú: **Hijo** añade un hijo cuando la unión tiene pareja, y **Cónyuge** añade el cónyuge que falta cuando la familia monoparental ya tiene un hijo. **Editar familia** abre la pestaña del editor de familias.

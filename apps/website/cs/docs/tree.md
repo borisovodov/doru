@@ -1,5 +1,5 @@
 ---
-source-hash: 1a2834454b76
+source-hash: 8afa93a74f70
 ---
 
 # Práce se stromem
@@ -33,10 +33,7 @@ Vyberte kartu a zobrazí se panel nástrojů akcí:
   potvrďte je zaškrtnutím (křížek ji zahodí). Když připadá v úvahu několik
   svazků nebo rodin, z nichž osoba pochází, nabídka zobrazí podnabídku s
   konkrétní rodinou. **Manžel/ka** vždy vytvoří nový svazek.
-- **Upravit** — otevře úplný editor osoby jako kartu: jména, pohlaví, data
-  narození/úmrtí s ukazatelem kvality (*Přesně / Přibližně / Před / Po*) a pole
-  volného textu pro datum (např. kalendářní datum „23 Nivôse“, které
-  neodpovídá gregoriánskému), rodiny, události, prameny, poznámky a média.
+- **Upravit** — otevře úplný editor osoby jako kartu: jména, pohlaví, rodiny, události (narození, úmrtí, pobyty atd.) s daty, místy a prameny, poznámky a média.
 - **Propojit existující osobu, odebrat člena rodiny nebo osobu smazat** lze v editoru osoby, ne v liště karty.
 
 Kliknutím na linii svazku otevřete jeho panel nástrojů. Svazek bez partnerů zobrazuje pouze **Upravit rodinu**. **Přidat do rodiny** otevře nabídku: **Dítě** přidá dítě, pokud má svazek partnera, a **Manžel/ka** přidá chybějícího manžela/manželku, pokud jednorodičovská rodina už má dítě. **Upravit rodinu** otevře kartu editoru rodiny.

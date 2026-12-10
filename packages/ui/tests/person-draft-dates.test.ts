@@ -5,7 +5,6 @@ import {
   dateDraftBlank,
   dateDraftsEqual,
   draftInitials,
-  draftSpan,
   emptyDate,
   emptyNameDraft,
   fromDateDraft,
@@ -26,8 +25,6 @@ const draft = (overrides: Partial<PersonDraft> = {}): PersonDraft => ({
   id: 'P1',
   names: [nameDraft()],
   sex: 'U',
-  birth: emptyDate(),
-  death: emptyDate(),
   isNew: false,
   ...overrides,
 });
@@ -114,38 +111,6 @@ describe('draftInitials', () => {
         }),
       ),
     ).toBe('AI');
-  });
-});
-
-describe('draftSpan', () => {
-  const withBirth = (birth: DateDraft): PersonDraft => draft({ birth });
-
-  it('is empty when both dates are empty', () => {
-    expect(draftSpan(draft())).toBe('');
-  });
-
-  it('shows one side only', () => {
-    expect(draftSpan(withBirth(dateDraft({ year: '1923' })))).toBe('1923');
-  });
-
-  it('appends the age when both years are plain', () => {
-    const span = draftSpan(draft({ birth: dateDraft({ year: '1923' }), death: dateDraft({ year: '1990' }) }));
-    expect(span).toBe('1923 – 1990 (67)');
-  });
-
-  it('skips the age for negative or implausible spans', () => {
-    expect(draftSpan(draft({ birth: dateDraft({ year: '1990' }), death: dateDraft({ year: '1923' }) }))).toBe(
-      '1990 – 1923',
-    );
-    expect(draftSpan(draft({ birth: dateDraft({ year: '1800' }), death: dateDraft({ year: '1990' }) }))).toBe(
-      '1800 – 1990',
-    );
-  });
-
-  it('appends the age for approximate dates', () => {
-    expect(
-      draftSpan(draft({ birth: dateDraft({ year: '1923', kind: 'about' }), death: dateDraft({ year: '1990' }) })),
-    ).toBe('~1923 – 1990 (67)');
   });
 });
 

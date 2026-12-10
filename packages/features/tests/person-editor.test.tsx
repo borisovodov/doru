@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { newPersonDraft, personToDraft } from '@doru/ui/domain';
-import type { PersonRecord, PlaceRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord, PlaceRecord } from '@doru/domain';
 import { PersonEditor, type MediaTargetApi, type PersonEditorApi } from '@doru/features';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -49,7 +49,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function savedEditor(getPlaces: () => Promise<PlaceRecord[]>) {
+function savedEditor(getPlaces: () => Promise<PlaceRecord[]>, options: { photo?: string; facts?: FactRecord[] } = {}) {
   const person: PersonRecord = {
     id: 'person-1',
     sex: 'F',
@@ -65,7 +65,7 @@ function savedEditor(getPlaces: () => Promise<PlaceRecord[]>) {
   const api = stubApi<PersonEditorApi>({
     getFamilies: async () => [],
     getPlaces,
-    getFacts: async () => person.facts,
+    getFacts: async () => options.facts ?? person.facts,
     getAddresses: async () => [],
     getNotes: async () => [],
     getCitations: async () => [],
@@ -83,7 +83,15 @@ function savedEditor(getPlaces: () => Promise<PlaceRecord[]>) {
   });
   const draft = personToDraft(person);
   const element = (persons: PersonRecord[]) => (
-    <PersonEditor draft={draft} persons={persons} onChange={vi.fn()} onSave={vi.fn()} api={api} mediaApi={mediaApi} />
+    <PersonEditor
+      draft={draft}
+      persons={persons}
+      photo={options.photo}
+      onChange={vi.fn()}
+      onSave={vi.fn()}
+      api={api}
+      mediaApi={mediaApi}
+    />
   );
   return { person, other, element };
 }
@@ -96,10 +104,12 @@ describe('PersonEditor', () => {
 
     expect(screen.getByLabelText(nls.t('features.personEditor.title'))).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: nls.t('features.tree.person.newPerson') })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: nls.t('features.tree.names.title') })).toBeInTheDocument();
+    const details = screen.getByRole('region', { name: nls.t('features.tree.details') });
+    expect(within(details).getByLabelText(nls.t('features.tree.field.sex'))).toBeInTheDocument();
     // A new person has no saved-record attachment sections yet.
     expect(screen.queryByRole('heading', { name: nls.t('features.tree.media.title') })).not.toBeInTheDocument();
     const nameInput = screen.getByDisplayValue(nls.t('features.tree.person.newPerson'));
+    expect(within(details).getByDisplayValue(nls.t('features.tree.person.newPerson'))).toBe(nameInput);
     expect(nameInput).toHaveFocus();
     expect((nameInput as HTMLInputElement).selectionStart).toBe(0);
     expect((nameInput as HTMLInputElement).selectionEnd).toBe(nls.t('features.tree.person.newPerson').length);
@@ -117,6 +127,60 @@ describe('PersonEditor', () => {
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.field.sex')), { target: { value: 'F' } });
 
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ sex: 'F' }));
+  });
+
+  it('lists sex options as Female, Male, Unknown, Intersex', () => {
+    renderEditor();
+
+    const select = screen.getByLabelText<HTMLSelectElement>(nls.t('features.tree.field.sex'));
+
+    expect([...select.options].map((option) => option.value)).toEqual(['F', 'M', 'U', 'X']);
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      nls.t('features.tree.sex.F'),
+      nls.t('features.tree.sex.M'),
+      nls.t('features.tree.sex.U'),
+      nls.t('features.tree.sex.X'),
+    ]);
+  });
+
+  it('shows the life span from facts and no separate date fields', () => {
+    const dated: PersonRecord = {
+      id: 'person-1',
+      sex: 'F',
+      names: [{ id: 'name-1', givenName: 'Ada' }],
+      facts: [
+        { id: 'birth', personId: 'person-1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
+        { id: 'death', personId: 'person-1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
+      ],
+    };
+    const { element } = savedEditor(async () => []);
+
+    renderUi(element([dated]));
+
+    expect(screen.getByText('1923 – 1990 (67)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Birth date')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Death date')).not.toBeInTheDocument();
+  });
+
+  it('shows facts loaded by the editor when the tree snapshot has none', async () => {
+    const facts: FactRecord[] = [
+      { id: 'birth', personId: 'person-1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
+      { id: 'death', personId: 'person-1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
+    ];
+    const { person, element } = savedEditor(async () => [], { facts });
+
+    renderUi(element([person]));
+
+    expect(await screen.findByText('1923 – 1990 (67)')).toBeInTheDocument();
+  });
+
+  it('renders the main photo in the header when one is linked', () => {
+    const photo = 'doru-media://local/?path=%2Fmedia%2Fada.jpg';
+    const { person, element } = savedEditor(async () => [], { photo });
+
+    const { container } = renderUi(element([person]));
+
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(photo);
   });
 
   it('ignores a superseded place-list response', async () => {

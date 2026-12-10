@@ -1,5 +1,5 @@
 ---
-source-hash: 1a2834454b76
+source-hash: 8afa93a74f70
 ---
 
 # Lavorare con l'albero
@@ -30,11 +30,7 @@ diagrammi degli antenati; la cornice colorata segna la persona in focus.
 Seleziona una scheda per mostrare la barra degli strumenti delle azioni:
 
 - **Aggiungi parente** — apre un menu con **Figlio**, **Coniuge**, **Genitore** e **Fratello**. Accanto alla persona appare una nuova scheda vuota; digita il nome direttamente nella scheda e confermalo con il segno di spunta (la croce la scarta). Quando si adattano più unioni o famiglie di origine, il menu mostra un sottomenu con la famiglia concreta. **Coniuge** crea sempre una nuova unione.
-- **Modifica** — apre l'editor completo della persona come scheda: nomi,
-  sesso, date di nascita/morte con un indicatore di qualità (*Esatta / Circa /
-  Prima / Dopo*) e un campo di testo libero per la data (ad es. una data del
-  calendario «23 Nivôse» che non corrisponde al gregoriano), famiglie, eventi,
-  fonti, note e media.
+- **Modifica** — apre l’editor completo della persona come scheda: nomi, sesso, famiglie, eventi (nascita, morte, residenze, ecc.) con date, luoghi e fonti, note e media.
 - **Collegare una persona esistente, rimuovere un membro della famiglia o eliminare la persona** si fa nell’editor della persona, non nella barra della scheda.
 
 Fai clic su una linea di unione per aprire la sua barra degli strumenti. Un'unione senza partner mostra solo **Modifica famiglia**. **Aggiungi alla famiglia** apre un menu: **Figlio** aggiunge un figlio quando l'unione ha un partner, e **Coniuge** aggiunge il coniuge mancante quando la famiglia monoparentale ha già un figlio. **Modifica famiglia** apre la scheda dell'editor della famiglia.

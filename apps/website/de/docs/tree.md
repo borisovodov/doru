@@ -1,5 +1,5 @@
 ---
-source-hash: 1a2834454b76
+source-hash: 8afa93a74f70
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -30,11 +30,7 @@ Medien anzeigen. Der linke Rand markiert in Vorfahrendiagrammen die väterliche
 Wählen Sie eine Karte aus, um die Aktionsleiste einzublenden:
 
 - **Verwandten hinzufügen** — öffnet ein Menü mit **Kind**, **Ehepartner**, **Elternteil** und **Geschwister**. Neben der Person erscheint eine neue leere Karte; geben Sie den Namen direkt in der Karte ein und bestätigen Sie mit dem Häkchen (das Kreuz verwirft sie). Wenn mehrere Partnerschaften oder Herkunftsfamilien passen, zeigt das Menü ein Untermenü mit der konkreten Familie. **Ehepartner** erstellt immer eine neue Partnerschaft.
-- **Bearbeiten** — öffnet den vollständigen Personen-Editor als Tab: Namen,
-  Geschlecht, Geburts-/Sterbedaten mit einer Qualitätsmarkierung (*Genaue /
-  Ungefähr / Vor / Nach*) und einer Freitextform (z. B. ein Kalenderdatum
-  „23 Nivôse“, das sich nicht in den gregorianischen Kalender übertragen lässt), Familien,
-  Ereignisse, Quellen, Notizen und Medien.
+- **Bearbeiten** — öffnet den vollständigen Personen-Editor als Tab: Namen, Geschlecht, Familien, Ereignisse (Geburt, Tod, Wohnsitze usw.) mit ihren Daten, Orten und Quellen, Notizen und Medien.
 - **Eine bestehende Person verknüpfen, ein Familienmitglied entfernen oder die Person löschen** erfolgt im Personen-Editor, nicht in der Kartenleiste.
 
 Klicken Sie auf eine Verbindungslinie, um ihre Werkzeugleiste zu öffnen. Eine Partnerschaft ohne Partner zeigt nur **Familie bearbeiten**. **Zur Familie hinzufügen** öffnet ein Menü: **Kind** fügt ein Kind hinzu, wenn die Partnerschaft einen Partner hat, und **Ehepartner** fügt den fehlenden Ehepartner hinzu, wenn die Ein-Eltern-Familie bereits ein Kind hat. **Familie bearbeiten** öffnet den Tab des Familien-Editors.

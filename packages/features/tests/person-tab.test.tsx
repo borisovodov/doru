@@ -10,6 +10,7 @@ function renderTab(
   overrides: {
     entityId?: string;
     persons?: PersonRecord[];
+    photo?: string;
     onClose?: () => void;
     onCreated?: (realId: string) => void;
     updatePerson?: (before: PersonRecord, after: PersonRecord) => Promise<void>;
@@ -43,6 +44,7 @@ function renderTab(
     <PersonTab
       entityId={overrides.entityId ?? 'new:1'}
       persons={persons}
+      photo={overrides.photo}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={vi.fn()}
@@ -54,7 +56,12 @@ function renderTab(
 
   const result = renderUi(render(overrides.persons ?? []));
 
-  return { addPerson, updatePerson, rerender: (persons: PersonRecord[]) => result.rerender(render(persons)) };
+  return {
+    addPerson,
+    updatePerson,
+    container: result.container,
+    rerender: (persons: PersonRecord[]) => result.rerender(render(persons)),
+  };
 }
 
 describe('PersonTab', () => {
@@ -138,6 +145,51 @@ describe('PersonTab', () => {
         }),
       ],
     });
+  });
+
+  it('saves identity fields without touching the stored facts', async () => {
+    const facts = [
+      {
+        id: 'B1',
+        personId: 'P1',
+        tag: 'BIRT',
+        date: { kind: 'exact' as const, component: { year: 1923 } },
+      },
+      {
+        id: 'D1',
+        personId: 'P1',
+        tag: 'DEAT',
+        date: { kind: 'exact' as const, component: { year: 1990 } },
+      },
+    ];
+    const person: PersonRecord = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts,
+    };
+    const { updatePerson } = renderTab({ entityId: 'P1', persons: [person] });
+    const given = screen.getByDisplayValue('Ivan');
+
+    fireEvent.change(given, { target: { value: 'Ivan Jr' } });
+    fireEvent.blur(given, { relatedTarget: document.body });
+
+    await waitFor(() => expect(updatePerson).toHaveBeenCalledTimes(1));
+    expect(updatePerson.mock.calls[0]?.[1]?.facts).toEqual(facts);
+  });
+
+  it('forwards the main photo to the editor header', () => {
+    const person: PersonRecord = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts: [],
+    };
+    const photo = 'doru-media://local/?path=%2Fmedia%2Fivan.jpg';
+
+    const { container } = renderTab({ entityId: 'P1', persons: [person], photo });
+
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(photo);
   });
 
   it('acknowledges a save when canonical name order differs from the draft order', async () => {
