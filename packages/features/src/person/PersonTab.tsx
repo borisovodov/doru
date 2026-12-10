@@ -10,15 +10,33 @@ import { draftToRecord, newPersonDraft, personDraftMatches, personToDraft, type 
 
 const sameDraftValue = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 
+/** Name rows are an unordered set; compare them by id and content. */
+const sameNameDraftSet = (left: PersonDraft['names'], right: PersonDraft['names']): boolean => {
+  if (left.length !== right.length) {
+    return false;
+  }
+  const rightById = new Map(right.map((name) => [name.id, name]));
+  return left.every((name) => {
+    const other = rightById.get(name.id);
+    return other !== undefined && sameDraftValue(name, other);
+  });
+};
+
 /**
  * Compares the part of a person that the identity editor owns: names and sex.
  * Facts are deliberately ignored because the editor never writes them; the
  * service merges the stored facts onto every person update.
  */
-const sameIdentity = (left: PersonRecord | undefined, right: PersonRecord | undefined): boolean =>
-  left !== undefined &&
-  right !== undefined &&
-  JSON.stringify(personToDraft(left)) === JSON.stringify(personToDraft(right));
+const sameIdentity = (left: PersonRecord | undefined, right: PersonRecord | undefined): boolean => {
+  if (left === undefined || right === undefined) {
+    return false;
+  }
+  const leftDraft = personToDraft(left);
+  const rightDraft = personToDraft(right);
+  const { names: leftNames, ...leftContent } = leftDraft;
+  const { names: rightNames, ...rightContent } = rightDraft;
+  return sameDraftValue(leftContent, rightContent) && sameNameDraftSet(leftNames, rightNames);
+};
 
 function mergePersonDraft(
   current: PersonDraft,
@@ -33,11 +51,13 @@ function mergePersonDraft(
   // turn an untouched submitted field into a protected one.
   const protectedField = (key: keyof PersonDraft): boolean =>
     protectedDraft !== undefined && !sameDraftValue(protectedDraft[key], (protectedBase ?? base)[key]);
-  const names = protectedField('names') || !sameDraftValue(current.names, base.names) ? current.names : refreshed.names;
+  const namesProtected =
+    protectedDraft !== undefined && !sameNameDraftSet(protectedDraft.names, (protectedBase ?? base).names);
+  const names = namesProtected || !sameNameDraftSet(current.names, base.names) ? current.names : refreshed.names;
   return {
     ...current,
     names,
-    namesTouched: protectedField('names') || names !== refreshed.names ? current.namesTouched : false,
+    namesTouched: namesProtected || names !== refreshed.names ? current.namesTouched : false,
     sex: protectedField('sex') || current.sex !== base.sex ? current.sex : refreshed.sex,
     sexTouched: protectedField('sex') || current.sex !== base.sex ? current.sexTouched : false,
   };
@@ -142,9 +162,7 @@ function PersonTabBody({
     const previous = personRef.current;
     personRef.current = person;
     const submittedRecord = submittedRecordRef.current;
-    const confirms =
-      submittedRecord !== undefined &&
-      JSON.stringify(personToDraft(person)) === JSON.stringify(personToDraft(submittedRecord));
+    const confirms = submittedRecord !== undefined && sameIdentity(person, submittedRecord);
     const submitted = confirms ? submittedRef.current : undefined;
     const protectedDraft = submittedRef.current !== undefined && !confirms ? submittedRef.current : undefined;
     const protectedBase = protectedDraft !== undefined ? submittedBaselineRef.current : undefined;
@@ -233,7 +251,7 @@ function PersonTabBody({
           patch.sex = current.sex;
           patch.sexTouched = storedSex !== current.sex;
         }
-        if (sameDraftValue(current.names, draft.names)) {
+        if (sameNameDraftSet(current.names, draft.names)) {
           patch.names = persisted.names;
           patch.namesTouched = false;
         }

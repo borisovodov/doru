@@ -648,18 +648,13 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   }
 
   const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure, ctx) }));
-  const primaryName = primaryNameIndex(structures.map((entry) => entry.structure));
+  const birthName = birthNameIndex(structures.map((entry) => entry.structure));
   structures.forEach(({ name }, index) => {
-    const primary = index === primaryName;
-    if (primary) {
-      name.primary = true;
-    } else {
-      delete name.primary;
-    }
     if (name.type === undefined) {
-      // A name without TYPE is the birth name when it is the primary one;
-      // additional untyped names are just other names.
-      name.type = primary ? 'birth' : 'other';
+      // `_PRIM` is deliberately ignored. An untyped name becomes `birth`
+      // only when the record has no typed BIRTH name; extra untyped names
+      // are just other names.
+      name.type = index === birthName ? 'birth' : 'other';
     }
   });
   const names = [
@@ -971,21 +966,19 @@ function mapParticipants(detail: EventDetail | undefined, ctx: ImportContext): F
 }
 
 /**
- * The primary name index: `_PRIM Y` wins, then the first name without a
- * TYPE, then the first BIRTH-typed name, then the first name.
+ * The index of the name that becomes the birth name when it has no TYPE:
+ * the first BIRTH-typed name, then the first untyped name, then the first
+ * name. `_PRIM` is deliberately ignored: the tree derives name priority from
+ * the same type-rank rule for every source.
  */
-function primaryNameIndex(names: PersonalNameStructure[]): number {
-  const marked = names.findIndex((name) => name.primary === true);
-  if (marked !== -1) {
-    return marked;
+function birthNameIndex(names: PersonalNameStructure[]): number {
+  const birth = names.findIndex((name) => name.type?.payload.toUpperCase() === 'BIRTH');
+  if (birth !== -1) {
+    return birth;
   }
   const untyped = names.findIndex((name) => name.type === undefined);
   if (untyped !== -1) {
     return untyped;
-  }
-  const birth = names.findIndex((name) => name.type?.payload.toUpperCase() === 'BIRTH');
-  if (birth !== -1) {
-    return birth;
   }
   return names.length > 0 ? 0 : -1;
 }
@@ -1000,10 +993,6 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
     ...(structure.callName !== undefined ? { callName: structure.callName } : {}),
     ...(structure.patronymic !== undefined ? { patronymic: structure.patronymic } : {}),
     ...(structure.title !== undefined ? { title: structure.title } : {}),
-    ...(structure.shortName !== undefined ? { shortName: structure.shortName } : {}),
-    ...(structure.nameAsRecorded !== undefined ? { nameAsRecorded: structure.nameAsRecorded } : {}),
-    ...(structure.givenNameUsed !== undefined ? { givenNameUsed: structure.givenNameUsed } : {}),
-    ...(structure.date !== undefined ? { date: mapDate(structure.date) } : {}),
   };
   importMediaLinks(structure.media, 'name', name.id, ctx);
   return name;

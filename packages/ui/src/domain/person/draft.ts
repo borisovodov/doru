@@ -1,5 +1,5 @@
 import type { DateComponent, DateKind, DateValue, PersonName, PersonRecord, Sex } from '@doru/domain';
-import { namePayload } from '@doru/domain';
+import { defaultName, namePayload } from '@doru/domain';
 
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -36,15 +36,14 @@ export const NAME_TYPES = [
 /**
  * An editable name of a person. The structured fields mirror the stored name
  * fields; Middle Name is every GIVN after the first (a Dóru projection, not a
- * GEDCOM tag). `primary` marks the preferred display name;
- * the UI keeps the primary name first in the list, matching the model's
- * display rule. `date` is the name's validity period.
+ * GEDCOM tag). Names carry no primary flag and no validity period: the
+ * display default and the order are derived in `@doru/domain` from the type
+ * and the payload.
  */
 export interface NameDraft {
   id: string;
   type: string; // '' = ordinary; one of NAME_TYPES otherwise
   typePhrase: string;
-  primary: boolean;
   namePrefix: string;
   givenName: string;
   middleName: string;
@@ -52,14 +51,10 @@ export interface NameDraft {
   surname: string;
   nameSuffix: string;
   nickname: string;
-  date?: DateDraft | undefined;
   /** Vendor name fields kept verbatim on the name row. */
   callName: string;
   patronymic: string;
   title: string;
-  shortName: string;
-  nameAsRecorded: string;
-  givenNameUsed: string;
 }
 
 /**
@@ -108,7 +103,6 @@ export function emptyNameDraft(): NameDraft {
     id: crypto.randomUUID(),
     type: '',
     typePhrase: '',
-    primary: false,
     namePrefix: '',
     givenName: '',
     middleName: '',
@@ -119,9 +113,6 @@ export function emptyNameDraft(): NameDraft {
     callName: '',
     patronymic: '',
     title: '',
-    shortName: '',
-    nameAsRecorded: '',
-    givenNameUsed: '',
   };
 }
 
@@ -133,14 +124,18 @@ export function nameDraftDisplay(name: NameDraft | undefined): string {
   return namePayload(name);
 }
 
-/** The display name of the draft: the primary name, else the first one. */
-export function primaryNameDraft(draft: PersonDraft): NameDraft | undefined {
-  return draft.names.find((name) => name.primary) ?? draft.names[0];
+/**
+ * The display name of the draft: the canonically first non-empty name, if any.
+ * Empty rows are ignored so a newly added blank name cannot hide a populated
+ * one or become the editor header while the user is still typing.
+ */
+export function defaultNameDraft(draft: PersonDraft): NameDraft | undefined {
+  return defaultName(draft.names.filter((name) => !nameDraftEmpty(name)));
 }
 
 /** The initials shown on the person view card, live from the draft. */
 export function draftInitials(draft: PersonDraft): string {
-  const name = primaryNameDraft(draft);
+  const name = defaultNameDraft(draft);
   if (!name) {
     return '?';
   }
@@ -202,7 +197,6 @@ export function nameToDraft(name: PersonName): NameDraft {
     id: name.id,
     type: name.type ?? '',
     typePhrase: name.typePhrase ?? '',
-    primary: name.primary === true,
     namePrefix: name.namePrefix ?? '',
     givenName: name.givenName ?? '',
     middleName: name.middleName ?? '',
@@ -210,13 +204,9 @@ export function nameToDraft(name: PersonName): NameDraft {
     surname: name.surname ?? '',
     nameSuffix: name.nameSuffix ?? '',
     nickname: name.nickname ?? '',
-    date: name.date !== undefined ? toDateDraft(name.date) : undefined,
     callName: name.callName ?? '',
     patronymic: name.patronymic ?? '',
     title: name.title ?? '',
-    shortName: name.shortName ?? '',
-    nameAsRecorded: name.nameAsRecorded ?? '',
-    givenNameUsed: name.givenNameUsed ?? '',
   };
 }
 
@@ -238,8 +228,8 @@ export function personDraftMatches(draft: PersonDraft, person: PersonRecord): bo
     (draft.sexTouched !== true || draft.sex === other.sex) &&
     (draft.namesTouched !== true ||
       (draft.names.length === other.names.length &&
-        draft.names.every((name, index) => {
-          const otherName = other.names[index];
+        draft.names.every((name) => {
+          const otherName = other.names.find((entry) => entry.id === name.id);
           return otherName !== undefined && nameDraftMatches(name, otherName);
         })))
   );
@@ -250,58 +240,37 @@ function nameDraftMatches(a: NameDraft, b: NameDraft): boolean {
     a.id === b.id &&
     a.type === b.type &&
     a.typePhrase === b.typePhrase &&
-    a.primary === b.primary &&
     a.callName === b.callName &&
     a.patronymic === b.patronymic &&
     a.title === b.title &&
-    a.shortName === b.shortName &&
-    a.nameAsRecorded === b.nameAsRecorded &&
-    a.givenNameUsed === b.givenNameUsed &&
     a.namePrefix === b.namePrefix &&
     a.givenName === b.givenName &&
     a.middleName === b.middleName &&
     a.surnamePrefix === b.surnamePrefix &&
     a.surname === b.surname &&
     a.nameSuffix === b.nameSuffix &&
-    a.nickname === b.nickname &&
-    nameDateMatches(a.date, b.date)
+    a.nickname === b.nickname
   );
-}
-
-/** The name period compares as two date drafts; a blank draft is no period. */
-function nameDateMatches(a: DateDraft | undefined, b: DateDraft | undefined): boolean {
-  const aBlank = a === undefined || dateDraftBlank(a);
-  const bBlank = b === undefined || dateDraftBlank(b);
-  if (aBlank || bBlank) {
-    return aBlank === bBlank;
-  }
-  return dateDraftsEqual(a, b);
 }
 
 /** True when the name carries nothing to store. */
 export function nameDraftEmpty(name: NameDraft): boolean {
-  return (
-    (name.date === undefined || dateDraftBlank(name.date)) &&
-    [
-      name.namePrefix,
-      name.givenName,
-      name.middleName,
-      name.surnamePrefix,
-      name.surname,
-      name.nameSuffix,
-      name.nickname,
-      name.typePhrase,
-      name.callName,
-      name.patronymic,
-      name.title,
-      name.shortName,
-      name.nameAsRecorded,
-      name.givenNameUsed,
-    ].every((value) => value.trim() === '')
-  );
+  return [
+    name.namePrefix,
+    name.givenName,
+    name.middleName,
+    name.surnamePrefix,
+    name.surname,
+    name.nameSuffix,
+    name.nickname,
+    name.typePhrase,
+    name.callName,
+    name.patronymic,
+    name.title,
+  ].every((value) => value.trim() === '');
 }
 
-export function nameDraftToName(draft: NameDraft, existing?: PersonName): PersonName | undefined {
+export function nameDraftToName(draft: NameDraft): PersonName | undefined {
   if (nameDraftEmpty(draft)) {
     return undefined;
   }
@@ -310,7 +279,6 @@ export function nameDraftToName(draft: NameDraft, existing?: PersonName): Person
     id: draft.id,
     type: draft.type.trim() || undefined,
     typePhrase: optional(draft.typePhrase),
-    primary: draft.primary || undefined,
     namePrefix: optional(draft.namePrefix),
     givenName: optional(draft.givenName),
     middleName: optional(draft.middleName),
@@ -321,10 +289,6 @@ export function nameDraftToName(draft: NameDraft, existing?: PersonName): Person
     callName: optional(draft.callName),
     patronymic: optional(draft.patronymic),
     title: optional(draft.title),
-    shortName: optional(draft.shortName),
-    nameAsRecorded: optional(draft.nameAsRecorded),
-    givenNameUsed: optional(draft.givenNameUsed),
-    date: draft.date !== undefined ? fromDateDraft(draft.date, existing?.date) : undefined,
   };
 }
 
@@ -336,13 +300,10 @@ export function nameDraftToName(draft: NameDraft, existing?: PersonName): Person
  * updating a person so the save keeps its facts untouched.
  */
 export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): PersonRecord {
-  const existingNames = new Map((existing?.names ?? []).map((name) => [name.id, name]));
   const names =
     existing !== undefined && draft.namesTouched !== true
       ? existing.names
-      : draft.names
-          .map((name) => nameDraftToName(name, existingNames.get(name.id)))
-          .filter((name): name is PersonName => name !== undefined);
+      : draft.names.map((name) => nameDraftToName(name)).filter((name): name is PersonName => name !== undefined);
   const sex = draft.sexTouched === true || existing === undefined ? draft.sex : existing.sex;
   return {
     id: draft.id,

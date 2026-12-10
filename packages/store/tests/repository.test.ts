@@ -504,18 +504,44 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
-  it('does not store name variant columns or their index', () => {
+  it('does not store dropped name columns or their indexes', () => {
     const fixture = makeRepo();
     try {
       const columns = fixture.store.db.prepare("PRAGMA table_info('person_name')").all() as Array<{ name: string }>;
       const names = columns.map((column) => column.name);
-      for (const removed of ['variant_of_id', 'kind', 'language', 'variant_type', 'hebrew_name']) {
+      expect(names).toHaveLength(14);
+      for (const removed of [
+        'variant_of_id',
+        'kind',
+        'language',
+        'variant_type',
+        'hebrew_name',
+        'short_name',
+        'name_as_recorded',
+        'given_name_used',
+        'period_date_id',
+        'primary_flag',
+        'position',
+      ]) {
         expect(names).not.toContain(removed);
       }
+      expect(names).toContain('middle_name');
       const indexes = fixture.store.db
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_person_name_variant'")
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND name IN ('idx_person_name_variant', 'idx_person_name_period_date')",
+        )
         .all();
       expect(indexes).toEqual([]);
+      const personIndex = fixture.store.db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_person_name_person'")
+        .all();
+      expect(personIndex).toHaveLength(1);
+      const personIndexColumns = fixture.store.db
+        .prepare("PRAGMA index_info('idx_person_name_person')")
+        .all() as Array<{
+        name: string;
+      }>;
+      expect(personIndexColumns.map((column) => column.name)).toEqual(['person_id']);
       const pieceTable = fixture.store.db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'name_piece'")
         .all();
@@ -536,7 +562,6 @@ describe('SqliteTreeRepository', () => {
           {
             id: 'N1',
             type: 'birth',
-            primary: true,
             givenName: 'Ivan',
             middleName: 'Petrovich',
             surnamePrefix: 'van',
@@ -562,7 +587,6 @@ describe('SqliteTreeRepository', () => {
         surnamePrefix: 'van',
         surname: 'Ivanov',
         type: 'birth',
-        primary: true,
       });
       // Every name is a top-level row; there are no variant fields.
       expect(read.names.map((entry) => entry.id)).toEqual(['N1', 'N2']);

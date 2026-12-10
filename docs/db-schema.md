@@ -17,7 +17,7 @@ in its README; that guarantee does not extend to the tree database.
 
 ## At a glance
 
-- **24 tables**, **34 explicit indexes**, and no date-delete triggers.
+- **24 tables**, **33 explicit indexes**, and no date-delete triggers.
 - The core genealogy model is `person` → `person_name` / `fact`, with
   `family` joining people through `family_partner` and `family_child`.
 - Dates are normalized into one `date` value table; owner rows reference
@@ -54,9 +54,10 @@ in its README; that guarantee does not extend to the tree database.
   `fact_flag`.
 - GEDCOM xrefs are not stored. Import uses them transiently to resolve
   pointers, and export generates fresh `@…@` identifiers for every record.
-- `position` preserves user-visible order in names, family
-  partners/children, marriage statuses, family witnesses, event-family links,
-  and participants.
+- `position` preserves user-visible order in family partners/children,
+  marriage statuses, family witnesses, event-family links, and participants.
+  Names carry no stored order: the canonical display order is derived in
+  `@doru/domain`.
 - Boolean-like columns are `INTEGER` with `0`/`1`; flags are stored in
   lowercase where they have a textual form.
 - Tag-like enum columns have no `CHECK` constraint. The only structural check
@@ -126,8 +127,6 @@ erDiagram
         TEXT person_id FK
         TEXT type "birth, maiden, married, aka, nick, variation, immigrant, professional, other"
         TEXT type_phrase "PHRASE for OTHER/unknown types"
-        INTEGER primary_flag "NOT NULL, default 0"
-        INTEGER position "NOT NULL"
         TEXT name_prefix "NPFX"
         TEXT given_name "first GIVN"
         TEXT middle_name "remaining GIVN, joined"
@@ -138,10 +137,6 @@ erDiagram
         TEXT call_name
         TEXT patronymic
         TEXT title "TITL under NAME, not NPFX"
-        TEXT short_name
-        TEXT name_as_recorded
-        TEXT given_name_used
-        TEXT period_date_id FK "nullable, RESTRICT"
     }
 ```
 
@@ -154,11 +149,22 @@ space; the first `GIVN` is `given_name` and every later `GIVN` becomes
 `middle_name`.
 
 Import normalizes the vendor second-given spellings (`SECG`, `_SECG`, `MIDDLE`,
-`_MIDN`) into `middle_name`. A `TITL` under `NAME` stays the separate
-`person_name.title` field, distinct from the standard `NPFX` prefix. `_MARNM`/
-`_MARN` and `_AKA`/`_AKAN` become separate `person_name` rows with `type`
-`married` or `aka`; they are not stored beside the primary name. There is no
-`full` field and no `payload` column.
+`_MIDN`) into `middle_name`. `_PATN` and its second vendor spelling `_PATR`
+become `patronymic`; export always writes `_PATN`. A `TITL` under `NAME` stays
+the separate `person_name.title` field, distinct from the standard `NPFX`
+prefix. `_MARNM`/`_MARN` and `_AKA`/`_AKAN` become separate `person_name` rows
+with `type` `married` or `aka`; they are not stored beside the default name.
+There is no `full` field and no `payload` column.
+
+Names are an unordered set: `person_name` has no `position` and no
+`primary_flag`. The default name and the canonical order are derived by
+`@doru/domain` (`defaultName`/`sortNames`): type rank `birth > untyped >
+maiden > married > immigrant > aka > professional > nick > variation >
+custom > other`, then the case-folded payload, then the name id. Export writes
+the names in that order with the default name first. Import ignores `_PRIM`:
+it is neither stored nor written. Untyped names become `type='birth'` only
+when the record has no typed `BIRTH` name; the first such untyped name wins,
+and the rest become `other`.
 
 Death is a fact, not a person column: a positive `DEAT` means dead, a
 date-less negated `DEAT` (`NO DEAT`) means living, and anything else — no
@@ -403,7 +409,6 @@ The role of a date is the name of the column that references it:
 
 | Owner table | Date columns |
 |---|---|
-| `person_name` | `period_date_id` |
 | `family_partner` | `date_id` |
 | `family_marriage_status` | `date_id` |
 | `fact` | `date_id`, `sort_date_id` |
@@ -899,15 +904,17 @@ must add a `*_date_id` column and date cleanup to its repository.
 
 ## Indexes
 
-The schema has 34 regular indexes:
+The schema has 33 regular indexes:
 
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `family_partner`, `family_child`, `fact_*`,
   `source_*`, `citation_*`, `media_*`, and the rest.
-- Ordered child lists use `(parent_id, position)`.
+- Ordered child lists use `(parent_id, position)` on the family and fact link
+  tables; names have no order, so `person_name` is indexed on `person_id`
+  alone.
 - Polymorphic attachment tables use `(target_type, target_id)`.
-- Every date slot has its own index (`person_name.period_date_id`,
-  `fact.date_id`, …) so the `RESTRICT` check does not scan owner tables.
+- Every date slot has its own index (`fact.date_id`, …) so the `RESTRICT`
+  check does not scan owner tables.
 - `task.remind_at` is indexed for reminder lists and ordering;
   `task_link.target_type/target_id` is indexed for target lookups.
 - No search index or FTS table exists yet. Person search is an in-memory
@@ -949,7 +956,9 @@ older builds cannot read files written by newer ones.
 
 When adding a table or column, keep the following checklist:
 
-1. Bump `SCHEMA_VERSION` in `packages/store/src/db/schema.ts`.
+1. Bump `SCHEMA_VERSION` in `packages/store/src/db/schema.ts`. Do not repeat
+   the resulting number in comments, docs or UI strings: `SCHEMA_VERSION` is
+   the only source of truth.
 2. Give the row a UUID primary key unless its identity is inherently a
    composite pair.
 3. Add `position` when the rows are user-ordered.

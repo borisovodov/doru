@@ -100,17 +100,17 @@ describe('draftInitials', () => {
     expect(draftInitials(draft({ names: [nameDraft({ givenName: '   ', surname: 'Petrov' })] }))).toBe('P');
   });
 
-  it('prefers the primary name', () => {
+  it('uses the default name', () => {
     expect(
       draftInitials(
         draft({
           names: [
-            nameDraft({ id: 'N1', givenName: 'Maria', surname: 'Sidorova' }),
-            nameDraft({ id: 'N2', primary: true, givenName: 'Maria', surname: 'Ivanova' }),
+            nameDraft({ id: 'N1', type: 'aka', givenName: 'Maria', surname: 'Sidorova' }),
+            nameDraft({ id: 'N2', type: 'birth', givenName: 'Anna', surname: 'Ivanova' }),
           ],
         }),
       ),
-    ).toBe('MI');
+    ).toBe('AI');
   });
 });
 
@@ -129,7 +129,6 @@ describe('date refinements', () => {
   it('treats a kind-only empty date as no date', () => {
     expect(dateDraftsEqual(emptyDate(), dateDraft({ kind: 'about' }))).toBe(true);
     expect(dateDraftsEqual(dateDraft({ kind: 'about' }), dateDraft({ kind: 'before' }))).toBe(true);
-    expect(nameDraftEmpty({ ...emptyNameDraft(), date: dateDraft({ kind: 'about' }) })).toBe(true);
   });
 
   it('round-trips the kind and calendar', () => {

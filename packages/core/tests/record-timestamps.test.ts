@@ -179,6 +179,33 @@ describe('record timestamps', () => {
     }
   });
 
+  it('does not stamp a person when only the name array order differs', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FIRST);
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(
+        person('P1', {
+          names: [
+            { id: 'N1', givenName: 'Anna' },
+            { id: 'N2', givenName: 'Maria' },
+          ],
+        }),
+      );
+      const stored = service.getPerson('P1')!;
+      const updatedAt = stored.updatedAt;
+
+      vi.setSystemTime(THIRD);
+      service.updatePerson(stored, { ...stored, names: [...stored.names].reverse() });
+
+      const after = service.getPerson('P1')!;
+      expect(after.updatedAt).toBe(updatedAt);
+      expect(after.names.map((name) => name.id)).toEqual(['N1', 'N2']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('does not stamp an unchanged fact and keeps a newer owner stamp on undo', () => {
     vi.useFakeTimers();
     vi.setSystemTime(FIRST);

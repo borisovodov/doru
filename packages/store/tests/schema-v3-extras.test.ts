@@ -15,9 +15,6 @@ describe('schema v3 extra structures', () => {
             callName: 'Anya',
             patronymic: 'Ivanovna',
             title: 'Dr',
-            shortName: 'A. Petrova',
-            nameAsRecorded: 'Anna Petrova',
-            givenNameUsed: 'Anya',
             givenName: 'Anna',
             surname: 'Petrova',
           },
@@ -55,9 +52,6 @@ describe('schema v3 extra structures', () => {
         callName: 'Anya',
         patronymic: 'Ivanovna',
         title: 'Dr',
-        shortName: 'A. Petrova',
-        nameAsRecorded: 'Anna Petrova',
-        givenNameUsed: 'Anya',
       });
       expect(repo.getFamily('F1')).toMatchObject({
         preferred: true,

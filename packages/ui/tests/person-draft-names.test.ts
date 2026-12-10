@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NameDraft, PersonDraft } from '../src/domain/person/draft';
 import {
+  defaultNameDraft,
   draftToRecord,
   emptyNameDraft,
   nameDraftEmpty,
@@ -40,7 +41,6 @@ describe('nameToDraft / nameDraftToName', () => {
   const sourceName: PersonName = {
     id: 'N1',
     type: 'maiden',
-    primary: true,
     givenName: 'Ivan',
     surname: 'Petrov',
   };
@@ -50,7 +50,6 @@ describe('nameToDraft / nameDraftToName', () => {
     expect(draftName).toMatchObject({
       id: 'N1',
       type: 'maiden',
-      primary: true,
       givenName: 'Ivan',
       surname: 'Petrov',
     });
@@ -58,7 +57,6 @@ describe('nameToDraft / nameDraftToName', () => {
     expect(written).toMatchObject({
       id: 'N1',
       type: 'maiden',
-      primary: true,
       givenName: 'Ivan',
       surname: 'Petrov',
     });
@@ -77,12 +75,6 @@ describe('nameToDraft / nameDraftToName', () => {
     const written = nameDraftToName(draftName);
     expect(written).toMatchObject({ givenName: 'Anna', middleName: 'Maria', surname: 'Schmidt' });
   });
-
-  it('keeps a name with only a date (no text)', () => {
-    const date = { kind: 'exact' as const, component: { year: 1900 } };
-    expect(nameDraftEmpty(nameToDraft({ id: 'N1', date }))).toBe(false);
-    expect(nameDraftToName(nameToDraft({ id: 'N1', date }))).toMatchObject({ id: 'N1', date });
-  });
 });
 
 describe('empty name detection', () => {
@@ -91,6 +83,17 @@ describe('empty name detection', () => {
     expect(nameDraftEmpty(nameDraft({ givenName: '', surname: '', type: 'maiden' }))).toBe(true);
     expect(nameDraftEmpty(nameDraft())).toBe(false);
     expect(nameDraftEmpty(nameDraft({ givenName: '', surname: '', callName: 'Anya' }))).toBe(false);
+  });
+});
+
+describe('defaultNameDraft', () => {
+  it('ignores blank rows when choosing the editor header name', () => {
+    const filled = nameDraft({ id: 'N1', type: 'married', givenName: 'Anna', surname: 'Petrova' });
+    expect(defaultNameDraft(draft({ names: [emptyNameDraft(), filled] }))?.id).toBe('N1');
+  });
+
+  it('returns undefined when every row is blank', () => {
+    expect(defaultNameDraft(draft({ names: [emptyNameDraft()] }))).toBeUndefined();
   });
 });
 
@@ -168,7 +171,7 @@ describe('personDraftMatches', () => {
     expect(personDraftMatches(base, person({ ...source, facts: [] }))).toBe(true);
   });
 
-  it('detects added, removed and reordered names', () => {
+  it('detects added and removed names and ignores reordering', () => {
     const base = personToDraft(source);
     expect(
       personDraftMatches(
@@ -183,12 +186,14 @@ describe('personDraftMatches', () => {
         { id: 'N2', givenName: 'Vanya' },
       ],
     });
+    // Names are an unordered set: the same names in another array order are
+    // not an edit.
     expect(
       personDraftMatches(
         { ...personToDraft(twoNames), namesTouched: true, names: [...personToDraft(twoNames).names].reverse() },
         twoNames,
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 
@@ -217,9 +222,6 @@ describe('draftToRecord', () => {
           callName: 'Anya',
           patronymic: 'Ivanovna',
           title: 'Dr',
-          shortName: 'A. Petrova',
-          nameAsRecorded: 'Anna Petrova',
-          givenNameUsed: 'Anya',
         },
       ],
     });
@@ -228,23 +230,17 @@ describe('draftToRecord', () => {
       callName: 'Anya',
       patronymic: 'Ivanovna',
       title: 'Dr',
-      shortName: 'A. Petrova',
-      nameAsRecorded: 'Anna Petrova',
-      givenNameUsed: 'Anya',
     });
   });
 
   it('writes every name of the draft, preserving ids', () => {
     const record = draftToRecord(
       draft({
-        names: [
-          nameDraft({ id: 'N1', primary: true }),
-          nameDraft({ id: 'N2', givenName: 'Vanya', surname: '', type: 'aka' }),
-        ],
+        names: [nameDraft({ id: 'N1' }), nameDraft({ id: 'N2', givenName: 'Vanya', surname: '', type: 'aka' })],
       }),
     );
     expect(record.names).toHaveLength(2);
-    expect(record.names[0]).toMatchObject({ id: 'N1', primary: true, givenName: 'Ivan', surname: 'Petrov' });
+    expect(record.names[0]).toMatchObject({ id: 'N1', givenName: 'Ivan', surname: 'Petrov' });
     expect(record.names[1]).toMatchObject({ id: 'N2', type: 'aka', givenName: 'Vanya' });
     expect(nameToDraft(record.names[1]!).givenName).toBe('Vanya');
   });
