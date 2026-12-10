@@ -148,6 +148,24 @@ function sameRecordContent<T extends RecordTimestamps>(left: T, right: T): boole
 }
 
 /**
+ * Person content comparison that ignores the order of the name rows. Names
+ * are an unordered set: the repository derives their canonical order on read,
+ * so a pure reorder must not create an undo step or move `updatedAt`.
+ */
+function samePersonContent(left: PersonRecord, right: PersonRecord): boolean {
+  const { names: leftNames, createdAt: _leftCreatedAt, updatedAt: _leftUpdatedAt, ...leftContent } = left;
+  const { names: rightNames, createdAt: _rightCreatedAt, updatedAt: _rightUpdatedAt, ...rightContent } = right;
+  if (JSON.stringify(leftContent) !== JSON.stringify(rightContent) || leftNames.length !== rightNames.length) {
+    return false;
+  }
+  const rightById = new Map(rightNames.map((name) => [name.id, name]));
+  return leftNames.every((name) => {
+    const other = rightById.get(name.id);
+    return other !== undefined && JSON.stringify(name) === JSON.stringify(other);
+  });
+}
+
+/**
  * The tree domain service: every mutation of the tree flows through here as
  * an op on the project's queue (one undo step per call), and every read goes
  * through the repository. The UI (IPC handlers) and the agents (MCP backend)
@@ -312,7 +330,7 @@ export class TreeService {
       // it, so facts/names added by another writer survive a stale draft.
       const current = this.repo.getPerson(before.id) ?? before;
       const merged = this.mergePersonEdit(before, after, current);
-      if (sameRecordContent(current, merged)) {
+      if (samePersonContent(current, merged)) {
         return undefined;
       }
       const removed: NestedAttachments[] = [];
@@ -1743,7 +1761,7 @@ export class TreeService {
     const previousNames = new Map(before.names.map((name) => [name.id, name]));
     const currentNames = new Map(current.names.map((name) => [name.id, name]));
     const afterNameIds = new Set(after.names.map((name) => name.id));
-    let names: PersonRecord['names'] = [];
+    const names: PersonRecord['names'] = [];
     for (const name of after.names) {
       const previous = previousNames.get(name.id);
       const stored = currentNames.get(name.id);
@@ -1765,52 +1783,6 @@ export class TreeService {
         names.push(name);
       }
     }
-    const beforeOrder = before.names.map((name) => name.id).filter((id) => afterNameIds.has(id));
-    const draftOrder = after.names.map((name) => name.id).filter((id) => previousNames.has(id));
-    if (draftOrder.length === beforeOrder.length && draftOrder.every((id, index) => id === beforeOrder[index])) {
-      // The draft kept the original relative order; adopt a concurrent
-      // reorder of existing names, but keep inserted names at the positions
-      // the draft requested.
-      const mergedById = new Map(names.map((name) => [name.id, name]));
-      const ordered: PersonRecord['names'] = [];
-      for (const name of current.names) {
-        const merged = mergedById.get(name.id);
-        if (merged !== undefined) {
-          ordered.push(merged);
-          mergedById.delete(name.id);
-        }
-      }
-      for (const name of after.names) {
-        if (previousNames.has(name.id)) {
-          continue;
-        }
-        const merged = mergedById.get(name.id);
-        if (merged === undefined) {
-          continue;
-        }
-        const anchorIndex = after.names
-          .slice(after.names.indexOf(name) + 1)
-          .findIndex((entry) => previousNames.has(entry.id) && ordered.some((row) => row.id === entry.id));
-        if (anchorIndex === -1) {
-          ordered.push(merged);
-        } else {
-          const anchor = after.names[after.names.indexOf(name) + 1 + anchorIndex];
-          if (anchor !== undefined) {
-            ordered.splice(
-              ordered.findIndex((row) => row.id === anchor.id),
-              0,
-              merged,
-            );
-          }
-        }
-        mergedById.delete(name.id);
-      }
-      for (const name of mergedById.values()) {
-        ordered.push(name);
-      }
-      names = ordered;
-    }
-
     const previousFacts = new Map(before.facts.map((fact) => [fact.id, fact]));
     const currentFacts = new Map(current.facts.map((fact) => [fact.id, fact]));
     const afterFactIds = new Set(after.facts.map((fact) => fact.id));

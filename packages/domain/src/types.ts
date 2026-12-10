@@ -289,7 +289,9 @@ export function namePayload(name: NameParts): string {
  * `type` is the GEDCOM `NAME.TYPE` vocabulary used by the tree ('birth',
  * 'maiden', 'married', 'aka', 'nick', 'variation', …), not a variant kind.
  * `typePhrase` keeps the `PHRASE` of an OTHER/unknown type. Vendor fields
- * (call name, patronymic, title, …) stay verbatim.
+ * (call name, patronymic, title) stay verbatim. Names are an unordered set:
+ * no stored order and no primary flag — the display order and the default
+ * name are derived (see `compareNames`).
  */
 export interface PersonName extends NameParts {
   id: string;
@@ -297,17 +299,90 @@ export interface PersonName extends NameParts {
   type?: string | undefined;
   /** The PHRASE of an OTHER or unknown `NAME.TYPE`. */
   typePhrase?: string | undefined;
-  /** The preferred name of the person. */
-  primary?: boolean | undefined;
-  date?: DateValue | undefined;
   /** Vendor name fields kept verbatim (GEDCOM-L/FamilySearch/MyHeritage). */
   callName?: string | undefined;
   patronymic?: string | undefined;
   /** A `TITL` under NAME; not the standard NPFX prefix. */
   title?: string | undefined;
-  shortName?: string | undefined;
-  nameAsRecorded?: string | undefined;
-  givenNameUsed?: string | undefined;
+}
+
+/** The minimal shape the name ordering helpers need. */
+export type NameOrderable = NameParts & {
+  type?: string | undefined;
+  id?: string | undefined;
+};
+
+/**
+ * The display rank of a name type. Birth names anchor genealogical identity,
+ * an untyped name is the ordinary hand-entered one, and the rest follow from
+ * the most identity-bearing to the least. Unknown (custom) types rank before
+ * `other`, the catch-all bucket. Comparison is case-insensitive so a custom
+ * `Birth` still ranks as `birth`.
+ */
+export function nameTypeRank(type: string | undefined): number {
+  switch ((type ?? '').trim().toLowerCase()) {
+    case 'birth':
+      return 0;
+    case '':
+      return 1;
+    case 'maiden':
+      return 2;
+    case 'married':
+      return 3;
+    case 'immigrant':
+      return 4;
+    case 'aka':
+      return 5;
+    case 'professional':
+      return 6;
+    case 'nick':
+      return 7;
+    case 'variation':
+      return 8;
+    case 'other':
+      return 10;
+    default:
+      return 9;
+  }
+}
+
+/**
+ * The canonical name order: type rank, then the case-folded payload (so
+ * `middleName` participates as a tie-break), then the id. Two names with the
+ * same type and payload are ordered stably by their addressable id.
+ */
+export function compareNames(a: NameOrderable, b: NameOrderable): number {
+  const byRank = nameTypeRank(a.type) - nameTypeRank(b.type);
+  if (byRank !== 0) {
+    return byRank;
+  }
+  const aPayload = foldCase(namePayload(a));
+  const bPayload = foldCase(namePayload(b));
+  if (aPayload !== bPayload) {
+    return aPayload < bPayload ? -1 : 1;
+  }
+  const aId = a.id ?? '';
+  const bId = b.id ?? '';
+  if (aId !== bId) {
+    return aId < bId ? -1 : 1;
+  }
+  return 0;
+}
+
+/** Returns the names in canonical order without mutating the input. */
+export function sortNames<T extends NameOrderable>(names: readonly T[]): T[] {
+  return [...names].sort(compareNames);
+}
+
+/** The name shown for the person: the canonically first one, if any. */
+export function defaultName<T extends NameOrderable>(names: readonly T[]): T | undefined {
+  let best: T | undefined;
+  for (const name of names) {
+    if (best === undefined || compareNames(name, best) < 0) {
+      best = name;
+    }
+  }
+  return best;
 }
 
 /** Which parent(s) in a family adopted the subject (GEDCOM `ADOP`). */

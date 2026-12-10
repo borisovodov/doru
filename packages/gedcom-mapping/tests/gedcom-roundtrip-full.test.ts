@@ -63,7 +63,6 @@ describe('buildGedcomDataset kitchen sink', () => {
         expect(birth?.agency).toBe('registry');
         expect(birth?.religiousAffiliation).toBe('orthodox');
         expect(birth?.cause).toBe('none');
-        expect(ivan?.names[0]?.date?.component).toEqual(expect.objectContaining({ year: 1923 }));
         expect(ivan).toBeDefined();
         expect(namePayload(ivan!.names[0]!)).toBe('Dr. Ivan von Petrov Jr.');
 

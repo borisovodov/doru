@@ -218,30 +218,6 @@ describe('db cleanup paths', () => {
 });
 
 describe('date cleanup on delete/update', () => {
-  it('deletes name dates with the person', () => {
-    const fixture = makeRepo();
-    try {
-      const { repo } = fixture;
-      repo.insertPerson({
-        id: 'P1',
-        names: [
-          {
-            id: 'N1',
-            date: { kind: 'exact', component: { year: 1900 } },
-            givenName: 'Ivan',
-          },
-        ],
-        sex: 'M',
-        facts: [],
-      });
-      repo.deletePerson('P1');
-      const count = (fixture.store.db.prepare('SELECT COUNT(*) AS n FROM date').get() as { n: number }).n;
-      expect(count).toBe(0);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('replaces the source publication date instead of leaking the old row', () => {
     const fixture = makeRepo();
     try {

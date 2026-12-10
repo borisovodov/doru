@@ -35,10 +35,9 @@ Select a card to reveal the action toolbar:
   right in the card and confirm it with the checkmark (the cross discards
   it). When several unions or parent families fit, the menu shows a submenu
   with the concrete family. **Spouse** always creates a new union.
-- **Edit** — opens the full person editor as a tab: names, sex, birth/death
-  dates with a quality marker (*Exact / About / Before / After*) and a
-  free-text form (e.g. a calendar date “23 Nivôse” that does not map to
-  Gregorian), families, events, sources, notes and media.
+- **Edit** — opens the full person editor as a tab: names, sex, families,
+  events (birth, death, residences, …) with their dates, places and sources,
+  notes and media.
 - Linking an existing person, removing a family member and deleting the
   person are done in the person editor, not in the card toolbar.
 

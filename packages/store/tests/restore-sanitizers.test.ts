@@ -96,7 +96,9 @@ describe('undo restore sanitizers', () => {
         ],
       });
       const stored = repo.getPerson('P1')!;
-      expect(stored.names.map((name) => name.id)).toEqual(['N1', 'N2']);
+      // Names are unordered; reads return the canonical order: the birth name
+      // first, then the untyped one.
+      expect(stored.names.map((name) => name.id)).toEqual(['N2', 'N1']);
       expect(stored.facts.map((fact) => fact.id)).toEqual(['F1']);
     } finally {
       cleanupRepo(fixture);

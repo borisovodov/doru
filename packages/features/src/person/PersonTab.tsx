@@ -10,10 +10,33 @@ import { draftToRecord, newPersonDraft, personDraftMatches, personToDraft, type 
 
 const sameDraftValue = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 
-const samePersonRecord = (left: PersonRecord | undefined, right: PersonRecord | undefined): boolean =>
-  left !== undefined &&
-  right !== undefined &&
-  JSON.stringify(personToDraft(left)) === JSON.stringify(personToDraft(right));
+/** Name rows are an unordered set; compare them by id and content. */
+const sameNameDraftSet = (left: PersonDraft['names'], right: PersonDraft['names']): boolean => {
+  if (left.length !== right.length) {
+    return false;
+  }
+  const rightById = new Map(right.map((name) => [name.id, name]));
+  return left.every((name) => {
+    const other = rightById.get(name.id);
+    return other !== undefined && sameDraftValue(name, other);
+  });
+};
+
+/**
+ * Compares the part of a person that the identity editor owns: names and sex.
+ * Facts are deliberately ignored because the editor never writes them; the
+ * service merges the stored facts onto every person update.
+ */
+const sameIdentity = (left: PersonRecord | undefined, right: PersonRecord | undefined): boolean => {
+  if (left === undefined || right === undefined) {
+    return false;
+  }
+  const leftDraft = personToDraft(left);
+  const rightDraft = personToDraft(right);
+  const { names: leftNames, ...leftContent } = leftDraft;
+  const { names: rightNames, ...rightContent } = rightDraft;
+  return sameDraftValue(leftContent, rightContent) && sameNameDraftSet(leftNames, rightNames);
+};
 
 function mergePersonDraft(
   current: PersonDraft,
@@ -28,25 +51,22 @@ function mergePersonDraft(
   // turn an untouched submitted field into a protected one.
   const protectedField = (key: keyof PersonDraft): boolean =>
     protectedDraft !== undefined && !sameDraftValue(protectedDraft[key], (protectedBase ?? base)[key]);
-  const names = protectedField('names') || !sameDraftValue(current.names, base.names) ? current.names : refreshed.names;
-  const birth = protectedField('birth') || !sameDraftValue(current.birth, base.birth) ? current.birth : refreshed.birth;
-  const death = protectedField('death') || !sameDraftValue(current.death, base.death) ? current.death : refreshed.death;
+  const namesProtected =
+    protectedDraft !== undefined && !sameNameDraftSet(protectedDraft.names, (protectedBase ?? base).names);
+  const names = namesProtected || !sameNameDraftSet(current.names, base.names) ? current.names : refreshed.names;
   return {
     ...current,
     names,
-    namesTouched: protectedField('names') || names !== refreshed.names ? current.namesTouched : false,
+    namesTouched: namesProtected || names !== refreshed.names ? current.namesTouched : false,
     sex: protectedField('sex') || current.sex !== base.sex ? current.sex : refreshed.sex,
     sexTouched: protectedField('sex') || current.sex !== base.sex ? current.sexTouched : false,
-    birth,
-    birthTouched: protectedField('birth') || birth !== refreshed.birth ? current.birthTouched : false,
-    death,
-    deathTouched: protectedField('death') || death !== refreshed.death ? current.deathTouched : false,
   };
 }
 
 export function PersonTab({
   entityId,
   persons,
+  photo,
   api,
   mediaApi,
   onOpenMedia,
@@ -57,6 +77,8 @@ export function PersonTab({
 }: {
   entityId: string;
   persons: PersonRecord[];
+  /** The person's main media photo, when one is linked. */
+  photo?: string | undefined;
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -76,6 +98,7 @@ export function PersonTab({
       personId={personId}
       isNew={isNew}
       persons={persons}
+      photo={photo}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
@@ -91,6 +114,7 @@ function PersonTabBody({
   personId,
   isNew,
   persons,
+  photo,
   api,
   mediaApi,
   onOpenMedia,
@@ -102,6 +126,7 @@ function PersonTabBody({
   personId: string;
   isNew: boolean;
   persons: PersonRecord[];
+  photo?: string | undefined;
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -137,9 +162,7 @@ function PersonTabBody({
     const previous = personRef.current;
     personRef.current = person;
     const submittedRecord = submittedRecordRef.current;
-    const confirms =
-      submittedRecord !== undefined &&
-      JSON.stringify(personToDraft(person)) === JSON.stringify(personToDraft(submittedRecord));
+    const confirms = submittedRecord !== undefined && sameIdentity(person, submittedRecord);
     const submitted = confirms ? submittedRef.current : undefined;
     const protectedDraft = submittedRef.current !== undefined && !confirms ? submittedRef.current : undefined;
     const protectedBase = protectedDraft !== undefined ? submittedBaselineRef.current : undefined;
@@ -195,9 +218,9 @@ function PersonTabBody({
           const current = committedRef.current;
           if (
             current === committedAtStart ||
-            samePersonRecord(current, personAtStart) ||
-            samePersonRecord(current, before) ||
-            samePersonRecord(current, next)
+            sameIdentity(current, personAtStart) ||
+            sameIdentity(current, before) ||
+            sameIdentity(current, next)
           ) {
             committedRef.current = next;
           }
@@ -209,7 +232,7 @@ function PersonTabBody({
           // newer; a pre-write snapshot must not stand in for the write.
           const current = personRef.current;
           committedRef.current =
-            current === personAtStart || samePersonRecord(current, personAtStart) || samePersonRecord(current, before)
+            current === personAtStart || sameIdentity(current, personAtStart) || sameIdentity(current, before)
               ? committedAtStart
               : current;
           if (submittedRef.current === submission) {
@@ -228,17 +251,9 @@ function PersonTabBody({
           patch.sex = current.sex;
           patch.sexTouched = storedSex !== current.sex;
         }
-        if (sameDraftValue(current.names, draft.names)) {
+        if (sameNameDraftSet(current.names, draft.names)) {
           patch.names = persisted.names;
           patch.namesTouched = false;
-        }
-        if (sameDraftValue(current.birth, draft.birth)) {
-          patch.birth = persisted.birth;
-          patch.birthTouched = false;
-        }
-        if (sameDraftValue(current.death, draft.death)) {
-          patch.death = persisted.death;
-          patch.deathTouched = false;
         }
         return Object.keys(patch).length > 0 ? { ...current, ...patch } : current;
       });
@@ -273,6 +288,7 @@ function PersonTabBody({
       onBlur={autoSave.onBlur}
       draft={draft}
       persons={persons}
+      photo={photo}
       onChange={(next) => {
         setSaveError(false);
         setDraft(next);

@@ -1,5 +1,5 @@
 ---
-source-hash: 1a2834454b76
+source-hash: 8afa93a74f70
 ---
 
 # A családfa használata
@@ -23,7 +23,7 @@ Minden kártya egy monogram-avatart, a nevet, az élettartam éveit (elhunyt sze
 Válasszon ki egy kártyát a műveleti eszköztár megjelenítéséhez:
 
 - **Rokon hozzáadása** — menüt nyit a **Gyermek**, **Házastárs**, **Szülő** és **Testvér** elemekkel. A személy mellett új üres kártya jelenik meg; írja be a nevet közvetlenül a kártyára, és erősítse meg a pipával (az X elveti). Ha több kapcsolat vagy származási család illik, a menü almenüben mutatja a konkrét családot. **Házastárs** mindig új kapcsolatot hoz létre.
-- **Szerkesztés** — megnyitja a teljes személyszerkesztőt lapként: nevek, nem, születési/halálozási dátumok minőségjelölővel (*Pontos / Körülbelül / Előtt / Után*) és szabad szöveges formával (például egy „23 Nivôse” naptári dátum, amely nem feleltethető meg a Gergely-naptárnak), családok, események, források, jegyzetek és média.
+- **Szerkesztés** — megnyitja a teljes személyszerkesztőt lapként: nevek, nem, családok, események (születés, halálozás, lakóhelyek stb.) dátumaikkal, helyeikkel és forrásaikkal, jegyzetek és média.
 - **Meglévő személy összekapcsolása, családtag eltávolítása vagy a személy törlése** a személyszerkesztőben történik, nem a kártya eszköztárában.
 
 Kattintson egy kapcsolatvonalra az eszköztárának megnyitásához. A partners nélküli kapcsolat csak a **Család szerkesztése** lehetőséget mutatja. **Hozzáadás a családhoz** menüt nyit: a **Gyermek** gyermeket ad hozzá, ha a kapcsolatnak van partnere, a **Házastárs** pedig a hiányzó házastársat adja hozzá, ha az egyszülős családnak már van gyermeke. **Család szerkesztése** megnyitja a családszerkesztő lapját.

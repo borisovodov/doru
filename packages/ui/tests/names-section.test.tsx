@@ -5,8 +5,6 @@ import { NamesSection, emptyNameDraft, type NameDraft } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
-const kindLabel = nls.t('features.tree.date.kind');
-
 function StatefulNames({ initial }: { initial: NameDraft[] }) {
   const [names, setNames] = useState(initial);
   return <NamesSection names={names} onChange={setNames} />;
@@ -26,15 +24,6 @@ function StatefulNamesWithSummary({ initial }: { initial: NameDraft[] }) {
     </>
   );
 }
-
-describe('NamesSection validity period', () => {
-  it('keeps the chosen date type on an empty name date', () => {
-    renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
-
-    fireEvent.change(screen.getByLabelText(kindLabel), { target: { value: 'about' } });
-    expect(screen.getByLabelText(kindLabel)).toHaveValue('about');
-  });
-});
 
 describe('NamesSection name fields', () => {
   it('edits the first/middle/last/title/suffix/prefix/nickname fields', () => {

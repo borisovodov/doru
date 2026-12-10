@@ -10,6 +10,7 @@ function renderTab(
   overrides: {
     entityId?: string;
     persons?: PersonRecord[];
+    photo?: string;
     onClose?: () => void;
     onCreated?: (realId: string) => void;
     updatePerson?: (before: PersonRecord, after: PersonRecord) => Promise<void>;
@@ -39,20 +40,28 @@ function renderTab(
     getAllMedia: async () => [],
   });
 
-  renderUi(
+  const render = (persons: PersonRecord[]) => (
     <PersonTab
       entityId={overrides.entityId ?? 'new:1'}
-      persons={overrides.persons ?? []}
+      persons={persons}
+      photo={overrides.photo}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={vi.fn()}
       onClose={overrides.onClose ?? vi.fn()}
       onCreated={overrides.onCreated ?? vi.fn()}
       onDeletePerson={vi.fn(async () => {})}
-    />,
+    />
   );
 
-  return { addPerson, updatePerson };
+  const result = renderUi(render(overrides.persons ?? []));
+
+  return {
+    addPerson,
+    updatePerson,
+    container: result.container,
+    rerender: (persons: PersonRecord[]) => result.rerender(render(persons)),
+  };
 }
 
 describe('PersonTab', () => {
@@ -136,6 +145,77 @@ describe('PersonTab', () => {
         }),
       ],
     });
+  });
+
+  it('saves identity fields without touching the stored facts', async () => {
+    const facts = [
+      {
+        id: 'B1',
+        personId: 'P1',
+        tag: 'BIRT',
+        date: { kind: 'exact' as const, component: { year: 1923 } },
+      },
+      {
+        id: 'D1',
+        personId: 'P1',
+        tag: 'DEAT',
+        date: { kind: 'exact' as const, component: { year: 1990 } },
+      },
+    ];
+    const person: PersonRecord = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts,
+    };
+    const { updatePerson } = renderTab({ entityId: 'P1', persons: [person] });
+    const given = screen.getByDisplayValue('Ivan');
+
+    fireEvent.change(given, { target: { value: 'Ivan Jr' } });
+    fireEvent.blur(given, { relatedTarget: document.body });
+
+    await waitFor(() => expect(updatePerson).toHaveBeenCalledTimes(1));
+    expect(updatePerson.mock.calls[0]?.[1]?.facts).toEqual(facts);
+  });
+
+  it('forwards the main photo to the editor header', () => {
+    const person: PersonRecord = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts: [],
+    };
+    const photo = 'doru-media://local/?path=%2Fmedia%2Fivan.jpg';
+
+    const { container } = renderTab({ entityId: 'P1', persons: [person], photo });
+
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(photo);
+  });
+
+  it('acknowledges a save when canonical name order differs from the draft order', async () => {
+    const anna = { id: 'N1', givenName: 'Anna' };
+    const maria = { id: 'N2', givenName: 'Maria' };
+    const person: PersonRecord = {
+      id: 'P1',
+      names: [anna, maria],
+      sex: 'U',
+      facts: [],
+    };
+    const { updatePerson, rerender } = renderTab({ entityId: 'P1', persons: [person] });
+
+    fireEvent.change(screen.getByDisplayValue('Anna'), { target: { value: 'Zoe' } });
+    fireEvent.blur(screen.getByDisplayValue('Zoe'), { relatedTarget: document.body });
+    await waitFor(() => expect(updatePerson).toHaveBeenCalledTimes(1));
+
+    // The store reads names back canonically: untyped Zoe now sorts after Maria.
+    const saved: PersonRecord = { ...person, names: [maria, { ...anna, givenName: 'Zoe' }] };
+    rerender([saved]);
+    await waitFor(() => expect(screen.getByDisplayValue('Zoe')).toBeInTheDocument());
+
+    // A concurrent writer changes Zoe to Zora. The acknowledged editor must
+    // adopt the stored value instead of keeping the submitted Zoe.
+    rerender([{ ...saved, names: [maria, { ...anna, givenName: 'Zora' }] }]);
+    await waitFor(() => expect(screen.getByDisplayValue('Zora')).toBeInTheDocument());
   });
 
   it('closes a new draft without saving', () => {

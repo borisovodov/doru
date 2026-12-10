@@ -195,6 +195,10 @@ sample normalizes its repeated `GIVN`/`SURN` parts into the same fields.
 Import normalizes vendor carriers instead of storing them:
 
 - `SECG`/`_SECG`/`MIDDLE`/`_MIDN` become `middle_name`.
+- `_RUFNAME` (and the USM6 `UGNM`) becomes the vendor `call_name` field;
+  export writes `_RUFNAME`.
+- `_PATN` and its second vendor spelling `_PATR` become `patronymic`; export
+  always writes `_PATN`.
 - A `TITL` under `NAME` stays the separate `person_name.title` field; `NPFX`
   is the standard title/prefix field, not the vendor `TITL`.
 - `_MARNM`/`_MARN` and `_AKA`/`_AKAN` become separate `person_name` rows of
@@ -212,23 +216,29 @@ prefix, Suffix, Surname prefix, Nickname). The agent tool payloads
 this replaces the former GEDCOM `pieces` payload as a deliberate pre-1.0 API
 break, with no compatibility shim.
 
-Name import chooses the primary name in this order: `_PRIM Y`, the first name
-without a `TYPE`, the first `BIRTH`-typed name, then the first name. An
-untyped primary is stored as `type='birth'`; untyped additional names become
-`type='other'`. Export writes `TYPE BIRTH`/`TYPE OTHER` accordingly and marks
-the primary name with `_PRIM Y`.
+Name import ignores the vendor `_PRIM Y` mark: it is parsed by
+`@doru/gedcom` but is neither stored nor written on export. Untyped names
+become `type='birth'` only when the record has no typed `BIRTH` name; the
+first such untyped name wins, and the remaining untyped names become
+`type='other'`. Names are an unordered set with no stored order and no primary
+flag: the default name and the display order are derived by `@doru/domain`
+(`defaultName`/`sortNames`) by type rank — `birth > untyped > maiden > married >
+immigrant > aka > professional > nick > variation > custom > other` — then the
+case-folded payload, then the name id. Export writes the names in that
+canonical order with the default name first.
 
 GEDCOM name translations (`TRAN`), phonetic and romanized variants
-(`FONE`/`ROMN`), the vendor name language (`_LANG`) and the Hebrew-script
-name (`_HEB`) are still parsed by `@doru/gedcom` but dropped by
-`@doru/gedcom-mapping` on import; export never writes them. Multiple
-top-level names (`NAME` rows), `NAME.TYPE` and name-level notes/sources/media
-are supported.
+(`FONE`/`ROMN`), the vendor name language (`_LANG`), the Hebrew-script
+name (`_HEB`), the vendor name scalars `_SHON`, `_KB_NAME` and
+`_USED`/`_PGVN`, and a `DATE`/`_DATE` under `NAME` are still parsed by
+`@doru/gedcom` but dropped by `@doru/gedcom-mapping` on import; export never
+writes them. Multiple top-level names (`NAME` rows), `NAME.TYPE` and
+name-level notes/sources/media are supported.
 
-The schema version is 46. There are no migrations before 1.0.0: a `.doru`
-file written with schema 45 (or any other version) is refused with a loud
-error and must be re-imported from GEDCOM. The verbatim `NAME` payload is not
-preserved when it disagrees with the fields.
+`SCHEMA_VERSION` is the only place that names the current schema version.
+There are no migrations before 1.0.0: a `.doru` file written with any other
+version is refused with a loud error and must be re-imported from GEDCOM. The
+verbatim `NAME` payload is not preserved when it disagrees with the fields.
 
 ## GEDCOM task repositories, categories, localities, titles, and types
 
@@ -380,10 +390,12 @@ date-less negated `DEAT`; `_LIVING N` and descriptive values stay ordinary
 facts. Details and dates on the marker are dropped by this normalization.
 The corpus contradictions are deliberately accepted: a person with both
 `DEAT` and `_LIVING Y` keeps both claims. The facts screen offers idempotent
-Dead and Alive presets (the Alive preset matches only a date-less negation),
-editing a death date touches only the positive fact, and a date-less negated
-`DEAT` is shown as Alive; a dated negation keeps the generic "Did not happen"
-label next to its date.
+Dead and Alive presets (the Alive preset matches only a date-less negation);
+a date-less negated `DEAT` is shown as Alive, while a dated negation keeps
+the generic "Did not happen" label next to its date. The person editor has
+no separate birth or death fields: a person's `BIRT` and `DEAT` facts carry
+the dates, places and sources, and saving the identity form (names, sex)
+never creates, edits or removes a fact.
 
 Export writes a bare positive `DEAT` with no value, date or place as `DEAT Y`
 in both 7.0 and 5.5.1, so the assertion survives a round trip. A negated
@@ -394,9 +406,9 @@ Exact dates on a negated `DEAT` are not exportable — the non-event export only
 carries a period date — and the date picker is intentionally not constrained,
 because the fact editor remains a generic GEDCOM fact editor.
 
-There is no migration before 1.0.0: the schema is version 44 and the open
-guard refuses older `.doru` files. Re-import the GEDCOM source to rebuild an
-old project.
+There is no migration before 1.0.0: the open guard compares the file's
+`user_version` with the build's `SCHEMA_VERSION` and refuses any other
+version. Re-import the GEDCOM source to rebuild an old project.
 
 ## Dates are forward-referenced values
 

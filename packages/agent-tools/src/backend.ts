@@ -1,4 +1,4 @@
-import type { DateComponent, DateKind, DateValue, PersonName, PersonRecord } from '@doru/domain';
+import type { PersonName, PersonRecord } from '@doru/domain';
 import { TreeService } from '@doru/core';
 
 export type TreeEditOp =
@@ -165,17 +165,6 @@ function normalizePerson(person: unknown, mode: PersonNormalizeMode = 'create'):
   };
 }
 
-const DATE_KINDS: ReadonlySet<DateKind> = new Set([
-  'exact',
-  'about',
-  'calculated',
-  'estimated',
-  'before',
-  'after',
-  'range',
-  'period',
-]);
-
 /** Validates one model-supplied name before it reaches the store. */
 function normalizeName(rawName: unknown, mode: PersonNormalizeMode): PersonName {
   const name = (typeof rawName === 'object' && rawName !== null ? rawName : {}) as Record<string, unknown>;
@@ -188,7 +177,6 @@ function normalizeName(rawName: unknown, mode: PersonNormalizeMode): PersonName 
     }
     return value === '' ? undefined : value;
   };
-  const date = normalizeNameDate(name['date']);
   const suppliedId = text(name['id']);
   return {
     id:
@@ -197,8 +185,6 @@ function normalizeName(rawName: unknown, mode: PersonNormalizeMode): PersonName 
         : (suppliedId ?? requiredUpdateId(mode, 'name', 'read the person with tree_get first')),
     type: text(name['type']),
     typePhrase: text(name['typePhrase']),
-    primary: name['primary'] === true ? true : undefined,
-    ...(date !== undefined ? { date } : {}),
     namePrefix: text(name['namePrefix']),
     givenName: text(name['givenName']),
     middleName: text(name['middleName']),
@@ -209,71 +195,6 @@ function normalizeName(rawName: unknown, mode: PersonNormalizeMode): PersonName 
     callName: text(name['callName']),
     patronymic: text(name['patronymic']),
     title: text(name['title']),
-    shortName: text(name['shortName']),
-    nameAsRecorded: text(name['nameAsRecorded']),
-    givenNameUsed: text(name['givenNameUsed']),
-  };
-}
-
-/** Validates one model-supplied name date and drops unknown extra fields. */
-function normalizeNameDate(value: unknown): DateValue | undefined {
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  if (typeof value !== 'object') {
-    throw new Error('a name date must be an object');
-  }
-  const date = value as Record<string, unknown>;
-  const kind = date['kind'];
-  if (typeof kind !== 'string' || !DATE_KINDS.has(kind as DateKind)) {
-    throw new Error('a name date kind is invalid');
-  }
-  const id = date['id'];
-  if (id !== undefined && (typeof id !== 'string' || id === '')) {
-    throw new Error('a name date id must be a non-empty string');
-  }
-  const calendar = date['calendar'];
-  if (calendar !== undefined && (typeof calendar !== 'string' || calendar === '')) {
-    throw new Error('a name date calendar must be a non-empty string');
-  }
-  const component = normalizeDateComponent(date['component']);
-  const end = normalizeDateComponent(date['end']);
-  return {
-    ...(typeof id === 'string' ? { id } : {}),
-    kind: kind as DateKind,
-    ...(typeof calendar === 'string' ? { calendar } : {}),
-    ...(component !== undefined ? { component } : {}),
-    ...(end !== undefined ? { end } : {}),
-  };
-}
-
-function normalizeDateComponent(value: unknown): DateComponent | undefined {
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  if (typeof value !== 'object') {
-    throw new Error('a name date component must be an object');
-  }
-  const component = value as Record<string, unknown>;
-  const year = component['year'];
-  const month = component['month'];
-  const day = component['day'];
-  if (year !== undefined && (typeof year !== 'number' || !Number.isInteger(year))) {
-    throw new Error('a name date year must be an integer');
-  }
-  if (month !== undefined && (typeof month !== 'string' || month === '')) {
-    throw new Error('a name date month must be a non-empty string');
-  }
-  if (day !== undefined && (typeof day !== 'number' || !Number.isInteger(day) || day < 1 || day > 31)) {
-    throw new Error('a name date day must be an integer between 1 and 31');
-  }
-  if (year === undefined && month === undefined && day === undefined) {
-    return undefined;
-  }
-  return {
-    ...(typeof year === 'number' ? { year } : {}),
-    ...(typeof month === 'string' ? { month } : {}),
-    ...(typeof day === 'number' ? { day } : {}),
   };
 }
 

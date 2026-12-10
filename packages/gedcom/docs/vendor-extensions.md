@@ -721,6 +721,7 @@ its JSDoc.
 | `_PHOTO @M…@` under INDI | MyHeritage | A pointer to the person's photo record | `IndividualRecord.media` (the standard media link) |
 | `PHON` under INDI | PAF and the ged4web exports | The individual's phone number directly under the record | `IndividualRecord.phone` (written back as `PHON`) |
 | `_PATN` under NAME | Russian/Ukrainian trees | The patronymic, written as its own line under NAME | `PersonalNameStructure.patronymic` |
+| `_PATR` under NAME | Romanov trees (`Examples_romanovy_romanovy.ged`) | The second vendor spelling of the patronymic under NAME; normalized into the same slot and written back as `_PATN` | `PersonalNameStructure.patronymic` |
 | `_TEXT`/`TEXT` under the OBJE record | ged4web exports | The media object's comment text — the same slot the FH `_NOTE` carries | `MultimediaRecord.mediaNote` (written back as `_NOTE`) |
 | `_WLNK` under INDI | Ancestry-family exports | A web-link block: the TITL description and the NOTE payload carrying the URL | `IndividualRecord.webLinks` (WebLinkStructure) |
 | `_COR` under events | MFT7 | The event's coordinates, written with the DMS block directly under the event (beside or instead of a PLAC) | `EventDetail.map` (written back as the standard MAP/LATI/LONG) |
