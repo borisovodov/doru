@@ -58,8 +58,11 @@ describe('GEDCOM import edge slots', () => {
       '1 _WITN Peter',
     ]);
     try {
-      const person = fixture.repo.listAllPersons()[0]!;
-      const birth = person.facts.find((fact) => fact.tag === 'BIRT')!;
+      const birth = fixture.repo
+        .listAllPersons()
+        .flatMap((person) => person.facts)
+        .find((fact) => fact.tag === 'BIRT');
+      expect(birth).toBeDefined();
       expect(birth).not.toHaveProperty('ages');
       expect(birth).not.toHaveProperty('participants');
       expect(fixture.repo.listFamilies()[0]).not.toHaveProperty('witnesses');
