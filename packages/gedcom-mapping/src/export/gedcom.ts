@@ -1,4 +1,5 @@
 import { ADOPTION_PHRASE_TAG } from '../gedcomPhraseMarker';
+import { NAME_TYPE_OTHER_PHRASES } from '../nameTypes';
 import type {
   Calendar,
   DateFields,
@@ -32,7 +33,7 @@ import type {
   PedigreeEnum,
 } from '@doru/gedcom';
 import type { TreeRepository } from '@doru/store';
-import { normalizeTaskPriority, normalizeTaskStatus, placeFieldLabels, placeLines } from '@doru/domain';
+import { defaultName, normalizeTaskPriority, normalizeTaskStatus, placeFieldLabels, placeLines } from '@doru/domain';
 import type {
   DateComponent,
   DateValue,
@@ -200,11 +201,19 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     }
   }
   const { www: websites, ...contacts } = withContacts(repo, 'person', person.id);
+  // The store returns the canonical order, but a payload-empty name can sort
+  // first. GEDCOM readers treat the first NAME as preferred, so write the
+  // derived default name first and keep the remaining names in canonical
+  // order.
+  const names = person.names;
+  const primaryName = defaultName(names);
+  const orderedNames =
+    primaryName === undefined ? names : [primaryName, ...names.filter((name) => name.id !== primaryName.id)];
   return {
     tag: 'INDI',
     xref: xrefs.of(person.id),
     sex: person.sex,
-    names: person.names.map((name) => buildName(name, repo, xrefs)),
+    names: orderedNames.map((name) => buildName(name, repo, xrefs)),
     ...(events.length > 0 ? { events } : {}),
     ...(attributes.length > 0 ? { attributes } : {}),
     ...(nonEvents.length > 0 ? { nonEvents } : {}),
@@ -398,9 +407,10 @@ function piecesFromName(name: PersonName): PersonalNamePieces {
 
 /**
  * Maps the tree name type onto the GEDCOM `NAME.TYPE` structure. The internal
- * `nick`/`variation` types have no 7.0 enum value, so they travel as
- * OTHER + PHRASE; the 5.5.1 serializer spells those known phrases as the
- * user-defined `nick`/`variation` values.
+ * `nick`/`variation` and the Dóru-only types have no 7.0 enum value, so they
+ * travel as OTHER + PHRASE; the 5.5.1 serializer spells the nick/variation
+ * phrases as the user-defined `nick`/`variation` values and writes the other
+ * phrases verbatim.
  */
 function mapNameType(type: string, typePhrase: string | undefined): NameTypeStructure {
   const lower = type.toLowerCase();
@@ -413,6 +423,10 @@ function mapNameType(type: string, typePhrase: string | undefined): NameTypeStru
   if (lower === 'other') {
     const phrase = typePhrase?.trim();
     return { payload: 'OTHER', ...(phrase !== undefined && phrase !== '' ? { phrase } : {}) };
+  }
+  const otherPhrase = NAME_TYPE_OTHER_PHRASES[lower];
+  if (otherPhrase !== undefined) {
+    return { payload: 'OTHER', phrase: otherPhrase };
   }
   const code = NAME_TYPE_CODES[lower];
   if (code !== undefined) {

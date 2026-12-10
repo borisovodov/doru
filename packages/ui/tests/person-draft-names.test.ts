@@ -7,6 +7,7 @@ import {
   nameDraftEmpty,
   nameDraftToName,
   nameToDraft,
+  newPersonDraft,
   personDraftMatches,
   personToDraft,
 } from '../src/domain/person/draft';
@@ -83,6 +84,14 @@ describe('empty name detection', () => {
     expect(nameDraftEmpty(nameDraft({ givenName: '', surname: '', type: 'maiden' }))).toBe(true);
     expect(nameDraftEmpty(nameDraft())).toBe(false);
     expect(nameDraftEmpty(nameDraft({ givenName: '', surname: '', callName: 'Anya' }))).toBe(false);
+  });
+});
+
+describe('new person draft', () => {
+  it('offers the first name without a type', () => {
+    const draft = newPersonDraft('Ada');
+    expect(draft.names[0]?.type).toBe('');
+    expect(nameDraftToName(draft.names[0]!)?.type).toBeUndefined();
   });
 });
 

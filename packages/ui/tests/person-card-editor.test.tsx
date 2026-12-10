@@ -34,6 +34,17 @@ describe('PersonCardEditor sex selector', () => {
     expect(onSave.mock.calls[0]?.[0]).toMatchObject({ sex: 'F' });
   });
 
+  it('saves the card name without a type', () => {
+    const onSave = vi.fn();
+    renderUi(<PersonCardEditor onSave={onSave} onCancel={vi.fn()} />);
+
+    fillGiven();
+    save();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0]?.[0].names[0]).toMatchObject({ givenName: 'Anna' });
+    expect(onSave.mock.calls[0]?.[0].names[0]).not.toHaveProperty('type');
+  });
+
   it('toggles the active value back to unknown', () => {
     const onSave = vi.fn();
     renderUi(<PersonCardEditor onSave={onSave} onCancel={vi.fn()} />);

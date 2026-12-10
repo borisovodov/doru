@@ -62,8 +62,8 @@ describe('GEDCOM name pieces import', () => {
 
       const person = fixture.repo.listAllPersons()[0]!;
       expect(person.names).toHaveLength(7);
-      const name = person.names.find((entry) => entry.type === 'birth')!;
-      expect(name.type).toBe('birth');
+      const name = person.names[0]!;
+      expect(name.type).toBeUndefined();
       expect(name.title).toBe('Professor');
       expect(nameFieldValues(name, 'NPFX')).toEqual(['Dr.']);
       expect(name).toMatchObject({
@@ -82,7 +82,7 @@ describe('GEDCOM name pieces import', () => {
       // Names are unordered; the store returns the canonical order: type rank,
       // then payload.
       expect(person.names.map((entry) => entry.type)).toEqual([
-        'birth',
+        undefined,
         'married',
         'married',
         'aka',
@@ -110,7 +110,7 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
-  it('keeps an existing BIRTH name and does not promote an untyped one', () => {
+  it('keeps an existing BIRTH name and leaves the untyped name untyped', () => {
     const fixture = makeRepo();
     try {
       const GEDCOM = [
@@ -124,9 +124,9 @@ describe('GEDCOM name pieces import', () => {
       ].join('\n');
       importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
       const names = fixture.repo.listAllPersons()[0]!.names;
-      expect(names.map((entry) => entry.type)).toEqual(['birth', 'other']);
-      expect(names[0]).toMatchObject({ givenName: 'Maria', type: 'birth' });
-      expect(names[1]).toMatchObject({ givenName: 'Anna', type: 'other' });
+      expect(names.map((entry) => entry.type)).toEqual([undefined, 'birth']);
+      expect(names[0]).toMatchObject({ givenName: 'Anna' });
+      expect(names[1]).toMatchObject({ givenName: 'Maria', type: 'birth' });
     } finally {
       cleanupRepo(fixture);
     }
@@ -147,15 +147,15 @@ describe('GEDCOM name pieces import', () => {
       ].join('\n');
       importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
       const names = fixture.repo.listAllPersons()[0]!.names;
-      expect(names.map((entry) => entry.type)).toEqual(['birth', 'other']);
-      expect(names[0]).toMatchObject({ givenName: 'Maria', type: 'birth' });
-      expect(names[1]).toMatchObject({ givenName: 'Anna', type: 'other' });
+      expect(names.map((entry) => entry.type)).toEqual([undefined, 'birth']);
+      expect(names[0]).toMatchObject({ givenName: 'Anna' });
+      expect(names[1]).toMatchObject({ givenName: 'Maria', type: 'birth' });
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('ignores _PRIM when choosing the untyped birth name', () => {
+  it('leaves several untyped names untyped and ignores _PRIM', () => {
     const fixture = makeRepo();
     try {
       const GEDCOM = [
@@ -169,9 +169,9 @@ describe('GEDCOM name pieces import', () => {
       ].join('\n');
       importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
       const names = fixture.repo.listAllPersons()[0]!.names;
-      expect(names.map((entry) => entry.type)).toEqual(['birth', 'other']);
-      expect(names[0]).toMatchObject({ givenName: 'Anna', type: 'birth' });
-      expect(names[1]).toMatchObject({ givenName: 'Maria', type: 'other' });
+      expect(names.map((entry) => entry.type)).toEqual([undefined, undefined]);
+      expect(names[0]).toMatchObject({ givenName: 'Anna' });
+      expect(names[1]).toMatchObject({ givenName: 'Maria' });
     } finally {
       cleanupRepo(fixture);
     }
@@ -198,13 +198,13 @@ describe('GEDCOM name pieces import', () => {
       ].join('\n');
       importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
       const person = fixture.repo.listAllPersons()[0]!;
-      const name = person.names.find((entry) => entry.type === 'birth')!;
+      const name = person.names[0]!;
       expect(name).toMatchObject({
         givenName: 'Ivan',
         middleName: 'Petrovich',
         patronymic: 'Ivanovich',
-        type: 'birth',
       });
+      expect(name.type).toBeUndefined();
       for (const removed of ['shortName', 'nameAsRecorded', 'givenNameUsed', 'date', 'primary']) {
         expect(name).not.toHaveProperty(removed);
       }
@@ -414,6 +414,73 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it('maps the Dóru-only name types from 7.0 phrases and 5.5.1 type values', () => {
+    const fixture70 = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME Anna /Ivanova/',
+        '2 TYPE OTHER',
+        '3 PHRASE Adoptive',
+        '1 NAME Anna /Ivanova/',
+        '2 TYPE OTHER',
+        '3 PHRASE Double-barrelled',
+        '1 NAME Anna /Ivanova/',
+        '2 TYPE OTHER',
+        '3 PHRASE Family',
+        '1 NAME Anna /Ivanova/',
+        '2 TYPE OTHER',
+        '3 PHRASE Formal',
+        '1 NAME Anna /Ivanova/',
+        '2 TYPE OTHER',
+        '3 PHRASE Religious name',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture70.repo);
+      expect(fixture70.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
+        'adoptive',
+        'double-barrelled',
+        'family',
+        'formal',
+        'religious',
+      ]);
+    } finally {
+      cleanupRepo(fixture70);
+    }
+
+    const fixture551 = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_551,
+        '0 @I1@ INDI',
+        '1 NAME Anna /Ivanova/',
+        '2 TYPE Adoptive',
+        '1 NAME Anna /Ivanova/',
+        '2 TYPE Double-barrelled Name',
+        '1 NAME Anna /Ivanova/',
+        '2 TYPE Family',
+        '1 NAME Anna /Ivanova/',
+        '2 TYPE Formal name',
+        '1 NAME Anna /Ivanova/',
+        '2 TYPE Religious',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture551.repo);
+      expect(fixture551.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
+        'adoptive',
+        'double-barrelled',
+        'family',
+        'formal',
+        'religious',
+      ]);
+    } finally {
+      cleanupRepo(fixture551);
+    }
+  });
+
   it('keeps the payload out of a conflict: explicit pieces win', () => {
     const fixture = makeRepo();
     try {
@@ -615,6 +682,83 @@ describe('GEDCOM name pieces export', () => {
       } finally {
         cleanupRepo(target);
       }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('writes and round-trips the Dóru-only name types', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [
+          { id: 'N1', type: 'adoptive', givenName: 'Anna' },
+          { id: 'N2', type: 'double-barrelled', givenName: 'Anna' },
+          { id: 'N3', type: 'family', givenName: 'Anna' },
+          { id: 'N4', type: 'formal', givenName: 'Anna' },
+          { id: 'N5', type: 'religious', givenName: 'Anna' },
+        ],
+        facts: [],
+      });
+      const dataset = buildGedcomDataset(fixture.repo);
+      const seven = serializeGedcom70(dataset);
+      expect(seven.ok).toBe(true);
+      if (!seven.ok) {
+        return;
+      }
+      const text = seven.value.replaceAll('\r\n', '\n');
+      for (const phrase of ['Adoptive', 'Double-barrelled', 'Family', 'Formal', 'Religious']) {
+        expect(text).toContain(`2 TYPE OTHER\n3 PHRASE ${phrase}`);
+      }
+
+      const five = serializeGedcom551(dataset);
+      expect(five.ok).toBe(true);
+      if (!five.ok) {
+        return;
+      }
+      const text551 = five.value.replaceAll('\r\n', '\n');
+      for (const phrase of ['Adoptive', 'Double-barrelled', 'Family', 'Formal', 'Religious']) {
+        expect(text551).toContain(`2 TYPE ${phrase}`);
+      }
+
+      const target = makeRepo();
+      try {
+        importGedcomDataset(datasetOf(seven.value), target.repo);
+        expect(target.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
+          'adoptive',
+          'double-barrelled',
+          'family',
+          'formal',
+          'religious',
+        ]);
+      } finally {
+        cleanupRepo(target);
+      }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('writes the displayable default name before a payload-empty name', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [
+          { id: 'N1', nickname: 'Masha' },
+          { id: 'N2', type: 'birth', givenName: 'Anna', surname: 'Ivanova' },
+        ],
+        facts: [],
+      });
+      const dataset = buildGedcomDataset(fixture.repo);
+      const indi = dataset.records.find((record) => record.tag === 'INDI');
+      if (indi?.tag !== 'INDI') {
+        throw new Error('expected an INDI record');
+      }
+      expect(indi.names?.map((name) => name.payload.given)).toEqual(['Anna', undefined]);
     } finally {
       cleanupRepo(fixture);
     }

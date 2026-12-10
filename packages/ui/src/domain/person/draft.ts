@@ -20,19 +20,6 @@ export interface DateDraft {
 // Names
 // ---------------------------------------------------------------------------
 
-/** The GEDCOM `NAME.TYPE` values the form offers; any other imported value stays selectable. */
-export const NAME_TYPES = [
-  'birth',
-  'maiden',
-  'married',
-  'aka',
-  'nick',
-  'variation',
-  'immigrant',
-  'professional',
-  'other',
-] as const;
-
 /**
  * An editable name of a person. The structured fields mirror the stored name
  * fields; Middle Name is every GIVN after the first (a Dóru projection, not a
@@ -42,7 +29,8 @@ export const NAME_TYPES = [
  */
 export interface NameDraft {
   id: string;
-  type: string; // '' = ordinary; one of NAME_TYPES otherwise
+  /** '' = the untyped default; one of `NAME_TYPES` otherwise. */
+  type: string;
   typePhrase: string;
   namePrefix: string;
   givenName: string;
@@ -98,10 +86,10 @@ export function dateDraftBlank(date: DateDraft): boolean {
   );
 }
 
-export function emptyNameDraft(): NameDraft {
+export function emptyNameDraft(type = ''): NameDraft {
   return {
     id: crypto.randomUUID(),
-    type: '',
+    type,
     typePhrase: '',
     namePrefix: '',
     givenName: '',

@@ -1,4 +1,5 @@
 import { ADOPTION_PHRASE_TAG } from '../gedcomPhraseMarker';
+import { NAME_TYPE_PHRASE_TO_TYPE } from '../nameTypes';
 import type {
   Calendar,
   DateFields,
@@ -645,15 +646,6 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   }
 
   const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure, ctx) }));
-  const birthName = birthNameIndex(structures.map((entry) => entry.structure));
-  structures.forEach(({ name }, index) => {
-    if (name.type === undefined) {
-      // `_PRIM` is deliberately ignored. An untyped name becomes `birth`
-      // only when the record has no typed BIRTH name; extra untyped names
-      // are just other names.
-      name.type = index === birthName ? 'birth' : 'other';
-    }
-  });
   const names = [
     ...structures.map((entry) => entry.name),
     ...structures.flatMap((entry) => mapAlternativeNames(entry.structure)),
@@ -924,24 +916,6 @@ function mapParticipants(detail: EventDetail | undefined, ctx: ImportContext): F
   return participants.length > 0 ? participants : undefined;
 }
 
-/**
- * The index of the name that becomes the birth name when it has no TYPE:
- * the first BIRTH-typed name, then the first untyped name, then the first
- * name. `_PRIM` is deliberately ignored: the tree derives name priority from
- * the same type-rank rule for every source.
- */
-function birthNameIndex(names: PersonalNameStructure[]): number {
-  const birth = names.findIndex((name) => name.type?.payload.toUpperCase() === 'BIRTH');
-  if (birth !== -1) {
-    return birth;
-  }
-  const untyped = names.findIndex((name) => name.type === undefined);
-  if (untyped !== -1) {
-    return untyped;
-  }
-  return names.length > 0 ? 0 : -1;
-}
-
 function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonName {
   const mappedType = mapNameType(structure, ctx.gedcomVersion);
   const name: PersonName = {
@@ -997,10 +971,11 @@ function mapNameType(
 }
 
 /**
- * Known OTHER phrases that describe the internal nick/variation types. The
- * 5.5.1 grammar uses user-defined TYPE values, so its bare `nick`,
- * `variation`, `professional` and `other` spellings are normalized there;
- * 7.0 keeps every explicit PHRASE except the two documented aliases.
+ * Known OTHER phrases that describe the internal non-GEDCOM name types. The
+ * Dóru-only types (adoptive, double-barrelled, family, formal, religious) keep
+ * their phrase in both versions. The 5.5.1 grammar uses user-defined TYPE
+ * values, so its bare `nick`, `variation`, `professional` and `other`
+ * spellings are normalized there; 7.0 keeps every other explicit PHRASE.
  */
 function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'): { type: string; typePhrase?: string } {
   const trimmed = phrase?.trim();
@@ -1008,6 +983,10 @@ function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'):
     return { type: 'other' };
   }
   const lower = trimmed.toLowerCase();
+  const mapped = NAME_TYPE_PHRASE_TO_TYPE.get(lower);
+  if (mapped !== undefined) {
+    return { type: mapped };
+  }
   if (version === '5.5.1') {
     if (lower === 'other') {
       return { type: 'other' };

@@ -281,21 +281,46 @@ export function namePayload(name: NameParts): string {
 }
 
 /**
+ * The name-type vocabulary the tree offers. An untyped name (`type`
+ * undefined) is the ordinary hand-entered default and is not part of this
+ * list. GEDCOM has no enum values for `nick`, `variation`, `adoptive`,
+ * `double-barrelled`, `family`, `formal` and `religious`; they travel as
+ * user-defined `TYPE` values on 5.5.1 and as `OTHER` + `PHRASE` on 7.0.
+ */
+export const NAME_TYPES = [
+  'birth',
+  'maiden',
+  'married',
+  'adoptive',
+  'double-barrelled',
+  'family',
+  'formal',
+  'immigrant',
+  'aka',
+  'professional',
+  'religious',
+  'nick',
+  'variation',
+  'other',
+] as const;
+
+/**
  * One name of a person. A person can carry several names (birth name,
  * married name, alias, …); every name is a top-level `person_name` row with
  * flat structured parts and no nested variants. `id` keeps the name
  * addressable across edits (citations and notes may target it).
  *
- * `type` is the GEDCOM `NAME.TYPE` vocabulary used by the tree ('birth',
- * 'maiden', 'married', 'aka', 'nick', 'variation', …), not a variant kind.
- * `typePhrase` keeps the `PHRASE` of an OTHER/unknown type. Vendor fields
- * (call name, patronymic, title) stay verbatim. Names are an unordered set:
- * no stored order and no primary flag — the display order and the default
- * name are derived (see `compareNames`).
+ * `type` is the name-type vocabulary used by the tree (see `NAME_TYPES`):
+ * GEDCOM `NAME.TYPE` values plus Dóru-only types ('adoptive',
+ * 'double-barrelled', 'religious', …), not a variant kind. `typePhrase`
+ * keeps the `PHRASE` of an OTHER/unknown type. Vendor fields (call name,
+ * patronymic, title) stay verbatim. Names are an unordered set: no stored
+ * order and no primary flag — the display order and the default name are
+ * derived (see `compareNames`).
  */
 export interface PersonName extends NameParts {
   id: string;
-  /** The mapped GEDCOM NAME.TYPE: 'birth', 'maiden', 'married', 'aka', … */
+  /** The mapped NAME.TYPE or a Dóru-only type; undefined = the default name. */
   type?: string | undefined;
   /** The PHRASE of an OTHER or unknown `NAME.TYPE`. */
   typePhrase?: string | undefined;
@@ -313,36 +338,46 @@ export type NameOrderable = NameParts & {
 };
 
 /**
- * The display rank of a name type. Birth names anchor genealogical identity,
- * an untyped name is the ordinary hand-entered one, and the rest follow from
- * the most identity-bearing to the least. Unknown (custom) types rank before
- * `other`, the catch-all bucket. Comparison is case-insensitive so a custom
- * `Birth` still ranks as `birth`.
+ * The display rank of a name type. An untyped name is the ordinary
+ * hand-entered default and ranks first; a birth name follows. The rest run
+ * from the most identity-bearing to the least. Unknown (custom) types rank
+ * before `other`, the catch-all bucket. Comparison is case-insensitive so a
+ * custom `Birth` still ranks as `birth`.
  */
 export function nameTypeRank(type: string | undefined): number {
   switch ((type ?? '').trim().toLowerCase()) {
-    case 'birth':
-      return 0;
     case '':
+      return 0;
+    case 'birth':
       return 1;
     case 'maiden':
       return 2;
     case 'married':
       return 3;
-    case 'immigrant':
+    case 'adoptive':
       return 4;
-    case 'aka':
+    case 'double-barrelled':
       return 5;
-    case 'professional':
+    case 'family':
       return 6;
-    case 'nick':
+    case 'formal':
       return 7;
-    case 'variation':
+    case 'immigrant':
       return 8;
-    case 'other':
-      return 10;
-    default:
+    case 'aka':
       return 9;
+    case 'professional':
+      return 10;
+    case 'religious':
+      return 11;
+    case 'nick':
+      return 12;
+    case 'variation':
+      return 13;
+    case 'other':
+      return 15;
+    default:
+      return 14;
   }
 }
 
@@ -374,12 +409,24 @@ export function sortNames<T extends NameOrderable>(names: readonly T[]): T[] {
   return [...names].sort(compareNames);
 }
 
-/** The name shown for the person: the canonically first one, if any. */
+/**
+ * The name shown for the person: the canonically first name with a non-empty
+ * display payload. When every name has an empty payload (for example only a
+ * nickname or a vendor title is stored), the canonically first name is
+ * returned.
+ */
 export function defaultName<T extends NameOrderable>(names: readonly T[]): T | undefined {
   let best: T | undefined;
+  let bestHasPayload = false;
   for (const name of names) {
-    if (best === undefined || compareNames(name, best) < 0) {
+    const hasPayload = namePayload(name) !== '';
+    if (
+      best === undefined ||
+      (hasPayload && !bestHasPayload) ||
+      (hasPayload === bestHasPayload && compareNames(name, best) < 0)
+    ) {
       best = name;
+      bestHasPayload = hasPayload;
     }
   }
   return best;
