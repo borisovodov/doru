@@ -71,5 +71,5 @@ Mediální záznam lze propojit s několika cíli nebo s žádným. **Odpojit od
 
 ## Řazení
 
-Seznamy, u nichž záleží na pořadí — jména, partneři a děti rodiny a účastníci událostí — mají ovládání nahoru/dolů.
+Seznamy, u nichž záleží na pořadí — jména, partneři a děti rodiny — mají ovládání nahoru/dolů.
 Pořadí se ukládá jako pozice řádku.

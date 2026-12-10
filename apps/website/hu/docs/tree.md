@@ -57,4 +57,4 @@ Egy médiarekord több célhoz vagy egyhez sem kapcsolható. A **Leválasztás e
 
 ## Sorrendezés
 
-Azok a listák, amelyeknél a sorrend számít — nevek, családi partnerek és gyermekek és tényrésztvevők — fel/le vezérlőkkel rendelkeznek. A sorrend sorpozícióként tárolódik.
+Azok a listák, amelyeknél a sorrend számít — nevek, családi partnerek és gyermekek — fel/le vezérlőkkel rendelkeznek. A sorrend sorpozícióként tárolódik.

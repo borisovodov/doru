@@ -57,4 +57,4 @@ Bir medya kaydı birkaç hedefe veya hiçbirine bağlanabilir. **Bu kayıttan ay
 
 ## Sıralama
 
-Sırası önemli olan listeler — adlar, aile partnerleri ve çocukları ve olgu katılımcıları — yukarı/aşağı kontrollerine sahiptir. Sıra, satır konumu olarak saklanır.
+Sırası önemli olan listeler — adlar, aile partnerleri ve çocukları — yukarı/aşağı kontrollerine sahiptir. Sıra, satır konumu olarak saklanır.
