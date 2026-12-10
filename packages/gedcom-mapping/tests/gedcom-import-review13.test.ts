@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parse } from '@doru/gedcom';
-import { importGedcomDataset } from '../src';
+import { parse, serializeGedcom551, serializeGedcom70 } from '@doru/gedcom';
+import { buildGedcomDataset, importGedcomDataset } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const HEAD = ['0 HEAD', '1 GEDC', '2 VERS 7.0', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8'];
@@ -36,6 +36,42 @@ describe('GEDCOM import edge slots', () => {
     ]);
     try {
       expect(fixture.repo.listFamilies()[0]?.partnerLinks?.[0]?.date?.component?.year).toBe(1900);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('drops ages, event associations and family witnesses on import and export', () => {
+    const fixture = importText([
+      ...HEAD,
+      '0 @I1@ INDI',
+      '1 NAME A /B/',
+      '1 BIRT',
+      '2 DATE 1900',
+      '2 AGE 30',
+      '2 ASSO @I2@',
+      '3 ROLE WITN',
+      '0 @I2@ INDI',
+      '1 NAME C /D/',
+      '0 @F1@ FAM',
+      '1 HUSB @I1@',
+      '1 _WITN Peter',
+    ]);
+    try {
+      const person = fixture.repo.listAllPersons()[0]!;
+      const birth = person.facts.find((fact) => fact.tag === 'BIRT')!;
+      expect(birth).not.toHaveProperty('ages');
+      expect(birth).not.toHaveProperty('participants');
+      expect(fixture.repo.listFamilies()[0]).not.toHaveProperty('witnesses');
+
+      for (const serialize of [serializeGedcom70, serializeGedcom551]) {
+        const serialized = serialize(buildGedcomDataset(fixture.repo));
+        expect(serialized.ok).toBe(true);
+        if (!serialized.ok) {
+          continue;
+        }
+        expect(serialized.value).not.toMatch(/^\s*\d+\s+(AGE|ASSO|_WITN)(?:\s|$)/m);
+      }
     } finally {
       cleanupRepo(fixture);
     }

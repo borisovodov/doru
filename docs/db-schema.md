@@ -869,7 +869,7 @@ edited inside a parent card or through an attachment section.
 
 | Tab prefix | Main tables |
 |---|---|
-| `person:` | `person`, `person_name`, `fact` + fact children, attachments |
+| `person:` | `person`, `person_name`, `fact`, attachments |
 | `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `fact` |
 | `source:` | `source`, `citation` |
 | `place:` | `place` |
