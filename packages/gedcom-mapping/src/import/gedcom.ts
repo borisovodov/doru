@@ -15,7 +15,6 @@ import type {
   DatePeriodStructure,
   DateStructure,
   EventDetail,
-  FactFlag as GedcomFactFlag,
   FamilyRecord as GedcomFamilyRecord,
   GedcomDataset,
   GedcomRecord,
@@ -53,7 +52,6 @@ import type {
   ContactRecord,
   DateComponent,
   DateValue,
-  FactFlag,
   FactRecord,
   FamilyChildLink,
   FamilyPartnerLink,
@@ -181,7 +179,6 @@ interface ImportContext {
     familyXref: string;
     adoptedBy?: 'HUSB' | 'WIFE' | 'BOTH' | undefined;
     phrase?: string | undefined;
-    position: number;
   }>;
   /** Families imported with only a WIFE slot (the exporter moves them to HUSB). */
   singleWifeFamilies: Set<string>;
@@ -806,12 +803,11 @@ function queueFactFamily(
       familyXref: structure.adoptionFamily.family,
       adoptedBy: structure.adoptionFamily.adoption?.payload as 'HUSB' | 'WIFE' | 'BOTH' | undefined,
       phrase: structure.adoptionFamily.adoption?.phrase ?? marker?.payload,
-      position: 0,
     });
     return;
   }
   if ((structure?.tag === 'BIRT' || structure?.tag === 'CHR') && structure.familyChild !== undefined) {
-    ctx.pendingFactFamilies.push({ factId, familyXref: structure.familyChild, position: 0 });
+    ctx.pendingFactFamilies.push({ factId, familyXref: structure.familyChild });
   }
 }
 
@@ -823,12 +819,10 @@ function linkFactFamilies(ctx: ImportContext): void {
     }
     const movedToHusband =
       ctx.singleWifeFamilies.has(pending.familyXref) && (pending.adoptedBy === 'WIFE' || pending.adoptedBy === 'BOTH');
-    ctx.repo.insertFactEventFamilyLink(pending.factId, {
-      id: crypto.randomUUID(),
-      familyId,
+    ctx.repo.setFactEventFamily(pending.factId, {
+      eventFamilyId: familyId,
       adoptedBy: movedToHusband ? 'HUSB' : pending.adoptedBy,
-      phrase: pending.phrase,
-      position: pending.position,
+      adoptionPhrase: pending.phrase,
     });
   }
 }
@@ -881,47 +875,12 @@ function mapFact(
     sortDate: mapSortDate(detail?.sortDate),
     placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
     addressId: detail?.address ? importAddress(detail.address, ctx) : undefined,
-    placePrefix: detail?.placePrefix,
-    eventNumber: detail?.eventNumber,
-    birthLength: detail?.birthLength,
-    birthWeight: detail?.birthWeight,
-    cemetery: detail?.cemetery,
-    fna: detail?.fna === true ? true : undefined,
-    descriptionAware: detail?.descriptionAware,
-    map:
-      detail?.map !== undefined
-        ? {
-            latitude: mapCoordinate(detail.map.latitude, 'S') ?? 0,
-            longitude: mapCoordinate(detail.map.longitude, 'W') ?? 0,
-          }
-        : undefined,
     agency: detail?.agency,
     religiousAffiliation: detail?.religiousAffiliation,
     cause: detail?.cause,
-    sentence: detail?.sentence,
-    quality: detail?.quality,
     ages: mapAges(age),
     participants: mapParticipants(detail, ctx),
-    flags: factFlags(detail),
-    primary: detail?.primary === true ? true : undefined,
   };
-}
-
-/** The GEDCOM wire flags mapped to the lowercase core vocabulary. */
-const GEDCOM_TO_CORE_FACT_FLAG: Readonly<Record<GedcomFactFlag, FactFlag>> = {
-  PRIVATE: 'private',
-  PREFERRED: 'preferred',
-  TENTATIVE: 'tentative',
-  REJECTED: 'rejected',
-};
-
-/** The Family Historian `_FLGS` flags; `_PRI` is mapped to `primary` separately. */
-function factFlags(detail: EventDetail | undefined): FactFlag[] | undefined {
-  const flags = detail?.factFlags;
-  if (flags === undefined || flags.length === 0) {
-    return undefined;
-  }
-  return [...new Set(flags.map((flag) => GEDCOM_TO_CORE_FACT_FLAG[flag]))];
 }
 
 function mapAges(age: AgeStructure | undefined): FactRecord['ages'] {

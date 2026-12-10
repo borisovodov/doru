@@ -149,9 +149,7 @@ export function deleteFamilyOp(
         if (captured === undefined) {
           return false;
         }
-        const wanted = (captured.familyLinks ?? []).filter((link) => link.familyId === family.id);
-        const live = (fact.familyLinks ?? []).filter((link) => link.familyId === family.id);
-        if (!sameRecord(wanted, live)) {
+        if (captured.adoptedBy !== fact.adoptedBy || captured.adoptionPhrase !== fact.adoptionPhrase) {
           return false;
         }
         capturedLinked.delete(fact.id);
@@ -163,24 +161,23 @@ export function deleteFamilyOp(
       for (const fact of facts) {
         restoreFact(ctx, fact);
       }
-      // Facts owned by the family were re-inserted with their links above.
-      // Surviving facts may have been edited since the delete, so restore
-      // only the link rows to this family instead of rewriting the fact.
+      // Facts owned by the family were re-inserted with their event family
+      // above. Surviving facts may have been edited since the delete, so
+      // restore the event family only when no concurrent retarget claimed it.
       const reinserted = new Set(facts.map((fact) => fact.id));
       for (const fact of linkedFacts) {
         if (reinserted.has(fact.id)) {
           continue;
         }
         const current = ctx.repo.getFact(fact.id);
-        if (current === undefined) {
+        if (current === undefined || current.eventFamilyId !== undefined) {
           continue;
         }
-        const existing = new Set((current.familyLinks ?? []).map((link) => link.id));
-        for (const link of fact.familyLinks ?? []) {
-          if (link.familyId === family.id && !existing.has(link.id)) {
-            ctx.repo.insertFactEventFamilyLink(fact.id, link);
-          }
-        }
+        ctx.repo.setFactEventFamily(fact.id, {
+          eventFamilyId: family.id,
+          adoptedBy: fact.adoptedBy,
+          adoptionPhrase: fact.adoptionPhrase,
+        });
       }
       ctx.repo.restoreAttachments(attachments);
       const restoredFamily = ctx.repo.getFamily(family.id);
@@ -227,7 +224,7 @@ function remapAdoptionFacts(
   fromPartners: string[],
   toPartners: string[],
 ): void {
-  const adoptersFor = (adoptedBy: NonNullable<FactRecord['familyLinks']>[number]['adoptedBy']): string[] => {
+  const adoptersFor = (adoptedBy: NonNullable<FactRecord['adoptedBy']>): string[] => {
     if (adoptedBy === 'BOTH') {
       return fromPartners.slice(0, 2);
     }
@@ -235,7 +232,7 @@ function remapAdoptionFacts(
     const personId = fromPartners[index];
     return personId === undefined ? [] : [personId];
   };
-  const markerFor = (personIds: string[]): 'HUSB' | 'WIFE' | 'BOTH' | undefined => {
+  const markerFor = (personIds: string[]): NonNullable<FactRecord['adoptedBy']> | undefined => {
     const slots = new Set<'HUSB' | 'WIFE'>();
     for (const personId of personIds) {
       const index = toPartners.indexOf(personId);
@@ -251,19 +248,18 @@ function remapAdoptionFacts(
     return slots.values().next().value;
   };
   for (const fact of ctx.repo.listFactsLinkedToFamily(familyId)) {
-    const familyLinks = (fact.familyLinks ?? []).map((link) => {
-      if (link.familyId !== familyId || link.adoptedBy === undefined) {
-        return link;
-      }
-      const adoptedBy = markerFor(adoptersFor(link.adoptedBy));
-      if (adoptedBy === link.adoptedBy) {
-        return link;
-      }
-      return { ...link, adoptedBy };
-    });
-    if (familyLinks.some((link, index) => link !== (fact.familyLinks ?? [])[index])) {
-      ctx.repo.updateFact({ ...fact, familyLinks });
+    if (fact.adoptedBy === undefined) {
+      continue;
     }
+    const adoptedBy = markerFor(adoptersFor(fact.adoptedBy));
+    if (adoptedBy === fact.adoptedBy) {
+      continue;
+    }
+    ctx.repo.setFactEventFamily(fact.id, {
+      eventFamilyId: fact.eventFamilyId,
+      adoptedBy,
+      adoptionPhrase: fact.adoptionPhrase,
+    });
   }
 }
 

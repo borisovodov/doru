@@ -52,6 +52,13 @@
  *   name fields until the dedicated search layer lands.
  * - Family children and partners carry a `position` so their order is stable
  *   in the UI and on export.
+ * - The `fact` row stores the GEDCOM 7 event/attribute core. Event-level
+ *   vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`,
+ *   `CEME`, `_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level
+ *   `QUAY`) are parsed by `@doru/gedcom` and intentionally not stored.
+ * - An event-level `FAMC` is 0:1 in GEDCOM 7, so it lives on the fact row as
+ *   `event_family_id` with its `adopted_by`/`adoption_phrase` markers. The
+ *   reference is `ON DELETE SET NULL`: deleting a family keeps the fact.
  */
 
 export const DORU_APPLICATION_ID = 0x444f5255;
@@ -63,7 +70,7 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * `user_version` with this constant. Do not repeat the current number in
  * comments or docs: this constant is the only source of truth.
  */
-export const SCHEMA_VERSION = 47;
+export const SCHEMA_VERSION = 48;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -167,41 +174,23 @@ CREATE TABLE IF NOT EXISTS fact (
   id TEXT PRIMARY KEY,
   person_id TEXT REFERENCES person(id) ON DELETE CASCADE,
   family_id TEXT REFERENCES family(id) ON DELETE CASCADE,
+  -- The family an event belongs to (GEDCOM event-level FAMC: ADOP, BIRT, CHR).
+  -- 0:1 by the standard, so it is a column rather than a link table.
+  event_family_id TEXT REFERENCES family(id) ON DELETE SET NULL,
+  adopted_by TEXT,       -- HUSB | WIFE | BOTH (ADOP only)
+  adoption_phrase TEXT,
   tag TEXT NOT NULL,
   type TEXT,
   value TEXT,
   negation INTEGER NOT NULL DEFAULT 0,   -- non-events (GEDCOM NO)
-  primary_flag INTEGER NOT NULL DEFAULT 0, -- AGES! _PRI (not an FH _FLGS flag)
   place_id TEXT REFERENCES place(id) ON DELETE SET NULL,
   address_id TEXT REFERENCES address(id) ON DELETE SET NULL,
   agency TEXT,
   religious_affiliation TEXT,
   cause TEXT,
-  sentence TEXT,
-  quality TEXT,
-  place_prefix TEXT,
-  event_number TEXT,
-  birth_length TEXT,
-  birth_weight TEXT,
-  cemetery TEXT,
-  fna TEXT,
-  description_aware INTEGER NOT NULL DEFAULT 0,
-  map_latitude REAL,
-  map_longitude REAL,
   date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   sort_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   CHECK ((person_id IS NULL) + (family_id IS NULL) = 1)
-);
-
--- The family an event belongs to (GEDCOM event-level FAMC: ADOP, BIRT, CHR),
--- with the "which parent adopted" marker for ADOP.
-CREATE TABLE IF NOT EXISTS fact_event_family (
-  id TEXT PRIMARY KEY,
-  fact_id TEXT NOT NULL REFERENCES fact(id) ON DELETE CASCADE,
-  family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
-  adopted_by TEXT,       -- HUSB | WIFE | BOTH (ADOP only)
-  phrase TEXT,
-  position INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS place (
@@ -330,8 +319,7 @@ CREATE TABLE IF NOT EXISTS contact (
   value TEXT NOT NULL
 );
 
--- Fact details: ages, participants (witnesses, shared-event people) and
--- flags on facts; user-defined fact types.
+-- Fact details: ages and participants (witnesses, shared-event people).
 
 CREATE TABLE IF NOT EXISTS fact_age (
   id TEXT PRIMARY KEY,
@@ -348,12 +336,6 @@ CREATE TABLE IF NOT EXISTS fact_participant (
   value TEXT,                -- free-text name when no person row exists
   role TEXT,
   position INTEGER NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS fact_flag (
-  fact_id TEXT NOT NULL REFERENCES fact(id) ON DELETE CASCADE,
-  flag TEXT NOT NULL,        -- private | preferred | tentative | rejected
-  PRIMARY KEY (fact_id, flag)
 );
 
 -- The research layer.
@@ -390,8 +372,7 @@ CREATE INDEX IF NOT EXISTS idx_family_partner_family ON family_partner(family_id
 CREATE INDEX IF NOT EXISTS idx_family_partner_person ON family_partner(person_id);
 CREATE INDEX IF NOT EXISTS idx_family_child_family ON family_child(family_id, position);
 CREATE INDEX IF NOT EXISTS idx_family_child_child ON family_child(child_id);
-CREATE INDEX IF NOT EXISTS idx_fact_event_family_fact ON fact_event_family(fact_id, position);
-CREATE INDEX IF NOT EXISTS idx_fact_event_family_family ON fact_event_family(family_id);
+CREATE INDEX IF NOT EXISTS idx_fact_event_family ON fact(event_family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_person ON fact(person_id);
 CREATE INDEX IF NOT EXISTS idx_fact_family ON fact(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_place_ref ON fact(place_id);

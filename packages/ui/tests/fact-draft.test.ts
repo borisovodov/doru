@@ -68,12 +68,8 @@ describe('emptyFactDraft', () => {
       agency: '',
       religiousAffiliation: '',
       cause: '',
-      sentence: '',
-      quality: '',
       ages: [],
       participants: [],
-      flags: [],
-      primary: false,
       relatedFamilyId: '',
       adoptedBy: '',
       adoptionPhrase: '',
@@ -92,19 +88,9 @@ describe('factToDraft / factDraftToRecord', () => {
       sortDate: { kind: 'exact', component: { year: 1991 } },
       placeId: 'PL1',
       addressId: 'AD1',
-      placePrefix: 'near',
-      eventNumber: '7',
-      birthLength: '52 cm',
-      birthWeight: '3.4 kg',
-      cemetery: 'Central',
-      fna: true,
-      descriptionAware: true,
-      map: { latitude: 54.19, longitude: 37.61 },
       agency: 'Archive',
       religiousAffiliation: 'Orthodox',
       cause: 'pneumonia',
-      sentence: 'He died in {0}.',
-      quality: '2',
       ages: [
         { id: 'A1', role: 'HUSB', years: 67, phrase: 'old' },
         { id: 'A2', years: 5, months: 3 },
@@ -113,9 +99,9 @@ describe('factToDraft / factDraftToRecord', () => {
         { id: 'W1', personId: 'P2', role: 'witness', position: 0 },
         { id: 'W2', value: 'Unknown woman', position: 1 },
       ],
-      flags: ['private', 'tentative'],
-      primary: true,
-      familyLinks: [{ id: 'FF1', familyId: 'FAM1', adoptedBy: 'BOTH', phrase: 'both parents', position: 0 }],
+      eventFamilyId: 'FAM1',
+      adoptedBy: 'BOTH',
+      adoptionPhrase: 'both parents',
     });
     const draft = factToDraft(source);
     expect(draft).toMatchObject({
@@ -129,26 +115,12 @@ describe('factToDraft / factDraftToRecord', () => {
       sortDate: { ...emptyDate(), year: '1991' },
       placeId: 'PL1',
       addressId: 'AD1',
-      placePrefix: 'near',
-      eventNumber: '7',
-      birthLength: '52 cm',
-      birthWeight: '3.4 kg',
-      cemetery: 'Central',
-      fna: true,
-      descriptionAware: true,
-      mapLatitude: '54.19',
-      mapLongitude: '37.61',
       agency: 'Archive',
       religiousAffiliation: 'Orthodox',
       cause: 'pneumonia',
-      sentence: 'He died in {0}.',
-      quality: '2',
       ages: source.ages,
       participants: source.participants,
-      flags: ['private', 'tentative'],
-      primary: true,
       relatedFamilyId: 'FAM1',
-      familyLinkId: 'FF1',
       adoptedBy: 'BOTH',
       adoptionPhrase: 'both parents',
     });
@@ -173,12 +145,8 @@ describe('factToDraft / factDraftToRecord', () => {
       agency: undefined,
       religiousAffiliation: undefined,
       cause: undefined,
-      sentence: undefined,
-      quality: undefined,
       ages: undefined,
       participants: undefined,
-      flags: undefined,
-      primary: undefined,
     });
   });
 
@@ -263,23 +231,23 @@ describe('factKindLabel', () => {
     expect(factKindLabel(emptyFactDraft({}))).toBe('—');
   });
 
-  it('preserves family links outside the edited first link', () => {
-    const source = fact({
-      familyLinks: [
-        { id: 'L1', familyId: 'F1', position: 0 },
-        { id: 'L2', familyId: 'F2', position: 1 },
-      ],
+  it('round-trips the event family and its adoption marker', () => {
+    const source = fact({ eventFamilyId: 'F1', adoptedBy: 'BOTH', adoptionPhrase: 'both parents' });
+    const draft = factToDraft(source);
+    expect(draft).toMatchObject({
+      relatedFamilyId: 'F1',
+      adoptedBy: 'BOTH',
+      adoptionPhrase: 'both parents',
     });
-    const edited = factToDraft(source);
-    edited.primary = true;
-    expect(factDraftToRecord(edited, source).familyLinks).toEqual(source.familyLinks);
+    expect(factDraftToRecord(draft, source)).toEqual(source);
 
-    const cleared = factDraftToRecord({ ...edited, relatedFamilyId: '' }, source);
-    expect(cleared.familyLinks).toEqual([source.familyLinks![1]]);
+    const retargeted = factDraftToRecord({ ...draft, relatedFamilyId: 'F2' }, source);
+    expect(retargeted.eventFamilyId).toBe('F2');
 
-    // A stale draft must not recreate a link removed by another writer, but
-    // the unrelated link still survives.
-    const refreshed: FactRecord = { ...source, familyLinks: [source.familyLinks![1]!] };
-    expect(factDraftToRecord(edited, refreshed).familyLinks).toEqual([source.familyLinks![1]]);
+    // Clearing the family clears the marker with it.
+    const cleared = factDraftToRecord({ ...draft, relatedFamilyId: '' }, source);
+    expect(cleared.eventFamilyId).toBeUndefined();
+    expect(cleared.adoptedBy).toBeUndefined();
+    expect(cleared.adoptionPhrase).toBeUndefined();
   });
 });

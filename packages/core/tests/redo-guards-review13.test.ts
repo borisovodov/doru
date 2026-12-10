@@ -216,18 +216,16 @@ describe('redo guards for nested attachment targets', () => {
         id: 'ADOP1',
         personId: 'C',
         tag: 'ADOP',
-        familyLinks: [{ id: 'FF1', familyId: 'F1', adoptedBy: 'HUSB', position: 0 }],
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, { ...before, partners: ['B', 'A'] });
       // Another writer points the marker at B (now HUSB) before the undo.
-      repo.updateFact({
-        ...repo.getFact('ADOP1')!,
-        familyLinks: [{ id: 'FF1', familyId: 'F1', adoptedBy: 'HUSB', position: 0 }],
-      });
+      repo.updateFact({ ...repo.getFact('ADOP1')!, adoptedBy: 'HUSB' });
       service.undo();
       expect(repo.getFamily('F1')?.partners).toEqual(['A', 'B']);
-      expect(repo.getFact('ADOP1')?.familyLinks?.[0]?.adoptedBy).toBe('WIFE');
+      expect(repo.getFact('ADOP1')?.adoptedBy).toBe('WIFE');
     } finally {
       cleanupRepo(fixture);
     }
@@ -366,11 +364,12 @@ describe('redo guards for nested attachment targets', () => {
         id: 'ADOP1',
         personId: 'C',
         tag: 'ADOP',
-        familyLinks: [{ id: 'FF1', familyId: 'F1', adoptedBy: 'HUSB', position: 0 }],
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
       });
       expect(service.redo().redoBlocked).toBeUndefined();
       expect(repo.getFamily('F1')?.partners).toEqual(['B', 'A']);
-      expect(repo.getFact('ADOP1')?.familyLinks?.[0]?.adoptedBy).toBe('WIFE');
+      expect(repo.getFact('ADOP1')?.adoptedBy).toBe('WIFE');
     } finally {
       cleanupRepo(fixture);
     }

@@ -40,14 +40,18 @@ describe('undo restore sanitizers', () => {
           tag: 'BIRT',
           placeId: 'missing',
           addressId: 'missing',
-          familyLinks: [{ id: 'FL1', familyId: 'missing', position: 0 }],
+          eventFamilyId: 'missing',
+          adoptedBy: 'BOTH',
+          adoptionPhrase: 'both parents',
           participants: [{ id: 'PT1', personId: 'missing', position: 0 }],
         }),
       ).toBe(true);
       const stored = repo.getFact('F1')!;
       expect(stored.placeId).toBeUndefined();
       expect(stored.addressId).toBeUndefined();
-      expect(stored.familyLinks).toBeUndefined();
+      expect(stored.eventFamilyId).toBeUndefined();
+      expect(stored.adoptedBy).toBeUndefined();
+      expect(stored.adoptionPhrase).toBeUndefined();
       expect(stored.participants?.[0]).toMatchObject({ id: 'PT1' });
       expect(stored.participants?.[0]?.personId).toBeUndefined();
     } finally {

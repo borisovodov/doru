@@ -5,7 +5,6 @@ import type {
   DateStructure,
   DateValue as GedcomDateValue,
   EventDetail,
-  FactFlag as GedcomFactFlag,
   ChildFamilyLink,
   FamilyAttributeStructure,
   FamilyEventStructure,
@@ -37,7 +36,6 @@ import { normalizeTaskPriority, normalizeTaskStatus, placeFieldLabels, placeLine
 import type {
   DateComponent,
   DateValue,
-  FactFlag,
   FactRecord,
   FamilyRecord,
   MediaLinkRecord,
@@ -59,14 +57,6 @@ import type {
  * languages and `_HEB` are not written. The exported header always declares
  * GEDCOM 7.0; the serializers decide the wire form from there.
  */
-
-/** The lowercase core fact flags mapped to the GEDCOM `_FLGS` vocabulary. */
-const CORE_TO_GEDCOM_FACT_FLAG: Readonly<Record<FactFlag, GedcomFactFlag>> = {
-  private: 'PRIVATE',
-  preferred: 'PREFERRED',
-  tentative: 'TENTATIVE',
-  rejected: 'REJECTED',
-};
 
 const INDIVIDUAL_EVENT_TAGS = new Set([
   'ADOP',
@@ -255,24 +245,23 @@ function eventFamilyFields(
   };
   familyChild?: string;
 } {
-  const link = fact.familyLinks?.[0];
-  if (link === undefined) {
+  if (fact.eventFamilyId === undefined) {
     return {};
   }
   if (fact.tag === 'ADOP') {
     // A family with one partner exports that person in the HUSB slot even
     // when the stored marker names WIFE; the marker must name a real slot.
-    const adoptedBy = link.adoptedBy === undefined ? undefined : singlePartner ? 'HUSB' : link.adoptedBy;
+    const adoptedBy = fact.adoptedBy === undefined ? undefined : singlePartner ? 'HUSB' : fact.adoptedBy;
     return {
       adoptionFamily: {
         tag: 'FAMC',
-        family: xrefs.of(link.familyId),
+        family: xrefs.of(fact.eventFamilyId),
         ...(adoptedBy !== undefined
           ? {
               adoption: {
                 tag: 'ADOP' as const,
                 payload: adoptedBy,
-                ...(link.phrase !== undefined ? { phrase: link.phrase } : {}),
+                ...(fact.adoptionPhrase !== undefined ? { phrase: fact.adoptionPhrase } : {}),
               },
             }
           : {}),
@@ -280,25 +269,29 @@ function eventFamilyFields(
     };
   }
   if (fact.tag === 'BIRT' || fact.tag === 'CHR') {
-    return { familyChild: xrefs.of(link.familyId) };
+    return { familyChild: xrefs.of(fact.eventFamilyId) };
   }
   return {};
 }
 
 function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): MappedPersonFact {
   let detail = buildDetail(fact, repo, xrefs);
-  const adoptionLink = fact.tag === 'ADOP' ? fact.familyLinks?.[0] : undefined;
-  if (adoptionLink?.adoptedBy === undefined && adoptionLink?.phrase !== undefined) {
+  if (
+    fact.tag === 'ADOP' &&
+    fact.eventFamilyId !== undefined &&
+    fact.adoptedBy === undefined &&
+    fact.adoptionPhrase !== undefined
+  ) {
     detail = {
       ...(detail ?? {}),
       extensions: [
         ...(detail?.extensions ?? []),
-        { tag: ADOPTION_PHRASE_TAG, payload: adoptionLink.phrase, children: [] },
+        { tag: ADOPTION_PHRASE_TAG, payload: fact.adoptionPhrase, children: [] },
       ],
     } as typeof detail;
   }
   const singlePartner =
-    adoptionLink !== undefined && (repo.getFamily(adoptionLink.familyId)?.partners.length ?? 0) <= 1;
+    fact.eventFamilyId !== undefined && (repo.getFamily(fact.eventFamilyId)?.partners.length ?? 0) <= 1;
   const familyFields = eventFamilyFields(fact, xrefs, singlePartner);
   // A bare positive DEAT is an assertion with no detail. Write the GEDCOM 7
   // `Y` marker so the claim survives both target versions; a date, place or
@@ -537,7 +530,7 @@ function buildFamilyFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
   const husbandAge = fact.ages?.find((age) => age.role === 'HUSB');
   const wifeAge = fact.ages?.find((age) => age.role === 'WIFE');
   // FamilyEventDetail nests the shared EventDetail and the per-partner ages;
-  // the emitter reads flags, primary, witnesses and godparents from detail.detail.
+  // the emitter reads witnesses and godparents from detail.detail.
   const familyDetail: import('@doru/gedcom').FamilyEventDetail | undefined =
     detail !== undefined || husbandAge !== undefined || wifeAge !== undefined
       ? {
@@ -1026,23 +1019,10 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
   const notes = withNoteList(repo, 'fact', fact.id).notes;
   const media = withMediaLinks(repo, 'fact', fact.id, xrefs).media;
   const contacts = withContacts(repo, 'fact', fact.id);
-  const flags =
-    fact.flags !== undefined && fact.flags.length > 0
-      ? fact.flags.map((flag) => CORE_TO_GEDCOM_FACT_FLAG[flag])
-      : undefined;
-  const primary = fact.primary === true;
   if (
     date === undefined &&
     place === undefined &&
     address === undefined &&
-    fact.placePrefix === undefined &&
-    fact.eventNumber === undefined &&
-    fact.birthLength === undefined &&
-    fact.birthWeight === undefined &&
-    fact.cemetery === undefined &&
-    fact.fna === undefined &&
-    fact.descriptionAware === undefined &&
-    fact.map === undefined &&
     (ages ?? []).length === 0 &&
     witnesses.length === 0 &&
     godparents.length === 0 &&
@@ -1057,11 +1037,7 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
     fact.sortDate === undefined &&
     fact.agency === undefined &&
     fact.religiousAffiliation === undefined &&
-    fact.cause === undefined &&
-    fact.sentence === undefined &&
-    fact.quality === undefined &&
-    flags === undefined &&
-    !primary
+    fact.cause === undefined
   ) {
     return undefined;
   }
@@ -1075,31 +1051,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
     ...(fact.agency !== undefined ? { agency: fact.agency } : {}),
     ...(fact.religiousAffiliation !== undefined ? { religiousAffiliation: fact.religiousAffiliation } : {}),
     ...(fact.cause !== undefined ? { cause: fact.cause } : {}),
-    ...(fact.sentence !== undefined ? { sentence: fact.sentence } : {}),
-    ...(fact.quality !== undefined ? { quality: fact.quality as QualityEnum } : {}),
-    ...(fact.placePrefix !== undefined ? { placePrefix: fact.placePrefix } : {}),
-    ...(fact.eventNumber !== undefined ? { eventNumber: fact.eventNumber } : {}),
-    ...(fact.birthLength !== undefined ? { birthLength: fact.birthLength } : {}),
-    ...(fact.birthWeight !== undefined ? { birthWeight: fact.birthWeight } : {}),
-    ...(fact.cemetery !== undefined ? { cemetery: fact.cemetery } : {}),
-    ...(fact.fna === true ? { fna: true } : {}),
-    ...(fact.descriptionAware === true ? { descriptionAware: true } : {}),
-    ...(fact.map !== undefined
-      ? {
-          map: {
-            latitude: {
-              direction: fact.map.latitude >= 0 ? 'N' : 'S',
-              degrees: Math.abs(fact.map.latitude),
-            },
-            longitude: {
-              direction: fact.map.longitude >= 0 ? 'E' : 'W',
-              degrees: Math.abs(fact.map.longitude),
-            },
-          },
-        }
-      : {}),
-    ...(flags !== undefined ? { factFlags: flags } : {}),
-    ...(primary ? { primary: true } : {}),
     ...(witnesses.length > 0 ? { witnesses } : {}),
     ...(godparents.length > 0 ? { godparents } : {}),
     ...(witnessAssociations.length > 0 ? { associations: witnessAssociations } : {}),

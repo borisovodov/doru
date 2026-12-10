@@ -6,7 +6,6 @@ import { Plus, X } from 'lucide-react';
 import type {
   AddressRecord,
   FactAge,
-  FactFlag,
   FactParticipant,
   FactRecord,
   FamilyRecord,
@@ -35,7 +34,6 @@ import {
 import {
   EVENT_TYPES,
   FACT_AGE_ROLES,
-  FACT_FLAGS,
   factDraftToRecord,
   factOwnerRef,
   factToDraft,
@@ -48,8 +46,8 @@ const AGE_NUMBER_FIELDS = ['years', 'months', 'weeks', 'days'] as const;
 
 /**
  * The full fact form: kind and value, dates (with sort date), the
- * detail fields (cause, agency, …), ages, participants and flags. Used
- * inline under an expanded event row in the events section.
+ * detail fields (cause, agency, …), ages and participants. Used inline
+ * under an expanded event row in the events section.
  */
 export function FactEditor({
   fact,
@@ -204,9 +202,6 @@ export function FactEditor({
         .filter((_, i) => i !== index)
         .map((participant, position) => ({ ...participant, position })),
     });
-
-  const toggleFlag = (flag: FactFlag) =>
-    set({ flags: draft.flags.includes(flag) ? draft.flags.filter((entry) => entry !== flag) : [...draft.flags, flag] });
 
   const pickParticipantPerson = (index: number, personId: string) => {
     if (personId === '') {
@@ -411,48 +406,7 @@ export function FactEditor({
             onChange={(event) => set({ religiousAffiliation: event.target.value })}
           />
         </label>
-        <label className="fact-field">
-          {nls.t('features.tree.fact.quality')}
-          <Input value={draft.quality} onChange={(event) => set({ quality: event.target.value })} />
-        </label>
-        <label className="fact-field">
-          {nls.t('features.tree.fact.placePrefix')}
-          <Input value={draft.placePrefix} onChange={(event) => set({ placePrefix: event.target.value })} />
-        </label>
-        <label className="fact-field">
-          {nls.t('features.tree.fact.eventNumber')}
-          <Input value={draft.eventNumber} onChange={(event) => set({ eventNumber: event.target.value })} />
-        </label>
-        <label className="fact-field">
-          {nls.t('features.tree.fact.birthLength')}
-          <Input value={draft.birthLength} onChange={(event) => set({ birthLength: event.target.value })} />
-        </label>
-        <label className="fact-field">
-          {nls.t('features.tree.fact.birthWeight')}
-          <Input value={draft.birthWeight} onChange={(event) => set({ birthWeight: event.target.value })} />
-        </label>
-        <label className="fact-field">
-          {nls.t('features.tree.fact.cemetery')}
-          <Input value={draft.cemetery} onChange={(event) => set({ cemetery: event.target.value })} />
-        </label>
       </div>
-      {/* Event map coordinates are not edited in the UI; the draft preserves the stored values. */}
-      <div className="fact-editor-row">
-        <Checkbox
-          label={nls.t('features.tree.fact.fna')}
-          checked={draft.fna}
-          onChange={(event) => set({ fna: event.target.checked })}
-        />
-        <Checkbox
-          label={nls.t('features.tree.fact.descriptionAware')}
-          checked={draft.descriptionAware}
-          onChange={(event) => set({ descriptionAware: event.target.checked })}
-        />
-      </div>
-      <label className="fact-field">
-        {nls.t('features.tree.fact.sentence')}
-        <Textarea rows={3} value={draft.sentence} onChange={(event) => set({ sentence: event.target.value })} />
-      </label>
 
       <div className="fact-subsection">
         <h4>{nls.t('features.tree.fact.ages.title')}</h4>
@@ -578,25 +532,6 @@ export function FactEditor({
           <Plus size={13} aria-hidden="true" />
           {nls.t('features.tree.fact.participants.add')}
         </Button>
-      </div>
-
-      <div className="fact-subsection">
-        <h4>{nls.t('features.tree.fact.flags.title')}</h4>
-        <div className="fact-flags">
-          {FACT_FLAGS.map((flag) => (
-            <Checkbox
-              key={flag}
-              label={nls.t(`features.tree.fact.flags.${flag}`)}
-              checked={draft.flags.includes(flag)}
-              onChange={() => toggleFlag(flag)}
-            />
-          ))}
-          <Checkbox
-            label={nls.t('features.tree.fact.primaryEvent')}
-            checked={draft.primary}
-            onChange={() => set({ primary: !draft.primary })}
-          />
-        </div>
       </div>
 
       {attachments}

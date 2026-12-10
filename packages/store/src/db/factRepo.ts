@@ -1,54 +1,32 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { TransactionScope } from './transaction';
-import {
-  FACT_FLAGS,
-  dateYear,
-  type DateValue,
-  type FactAge,
-  type FactFamilyLink,
-  type FactFlag,
-  type FactParticipant,
-  type FactRecord,
-} from '@doru/domain';
+import { dateYear, type DateValue, type FactAge, type FactParticipant, type FactRecord } from '@doru/domain';
 import { dateOwnerKey, type DateRepo, type DateReservations, type DateSlotReservation } from './dateRepo';
-
-const FACT_FLAG_SET = new Set<string>(FACT_FLAGS);
 
 interface FactRow {
   id: string;
   person_id: string | null;
   family_id: string | null;
+  event_family_id: string | null;
+  adopted_by: string | null;
+  adoption_phrase: string | null;
   tag: string;
   type: string | null;
   value: string | null;
   negation: number;
-  primary_flag: number;
   place_id: string | null;
   address_id: string | null;
   agency: string | null;
   religious_affiliation: string | null;
   cause: string | null;
-  sentence: string | null;
-  quality: string | null;
-  place_prefix: string | null;
-  event_number: string | null;
-  birth_length: string | null;
-  birth_weight: string | null;
-  cemetery: string | null;
-  fna: string | null;
-  description_aware: number;
-  map_latitude: number | null;
-  map_longitude: number | null;
   date_id: string | null;
   sort_date_id: string | null;
   rowid: number;
 }
 
-const FACT_COLUMNS = `id, person_id, family_id, tag, type, value, negation, primary_flag,
-  place_id, address_id, agency,
-  religious_affiliation, cause, sentence, quality, place_prefix, event_number,
-  birth_length, birth_weight, cemetery, fna, description_aware, map_latitude,
-  map_longitude, date_id, sort_date_id, rowid`;
+const FACT_COLUMNS = `id, person_id, family_id, event_family_id, adopted_by, adoption_phrase,
+  tag, type, value, negation, place_id, address_id, agency,
+  religious_affiliation, cause, date_id, sort_date_id, rowid`;
 
 type FactDateIds = Pick<FactRow, 'date_id' | 'sort_date_id'>;
 
@@ -72,8 +50,8 @@ function factSlotReservation(
 /**
  * Facts (events and attributes) with exactly one owner — a person or a
  * family. Dates are value rows in the `date` table owned by the fact: they
- * are inserted/updated here and deleted together with the fact. Ages,
- * participants and flags are sub-rows of the fact aggregate.
+ * are inserted/updated here and deleted together with the fact. Ages and
+ * participants are sub-rows of the fact aggregate.
  */
 export class FactRepo {
   constructor(
@@ -97,12 +75,10 @@ export class FactRepo {
         : null;
     this.db
       .prepare(
-        `INSERT INTO fact (id, person_id, family_id, tag, type, value, negation, primary_flag,
-           place_id, address_id, agency,
-           religious_affiliation, cause, sentence, quality, place_prefix, event_number,
-           birth_length, birth_weight, cemetery, fna, description_aware, map_latitude,
-           map_longitude, date_id, sort_date_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO fact (id, person_id, family_id, event_family_id, adopted_by, adoption_phrase,
+           tag, type, value, negation, place_id, address_id, agency,
+           religious_affiliation, cause, date_id, sort_date_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(fact.id, ...factValueParams(fact), dateId, sortDateId);
     this.replaceSubRows(fact);
@@ -126,11 +102,9 @@ export class FactRepo {
     );
     this.db
       .prepare(
-        `UPDATE fact SET person_id = ?, family_id = ?, tag = ?, type = ?, value = ?, negation = ?,
-           primary_flag = ?, place_id = ?, address_id = ?,
-           agency = ?, religious_affiliation = ?, cause = ?, sentence = ?, quality = ?,
-           place_prefix = ?, event_number = ?, birth_length = ?, birth_weight = ?, cemetery = ?,
-           fna = ?, description_aware = ?, map_latitude = ?, map_longitude = ?,
+        `UPDATE fact SET person_id = ?, family_id = ?, event_family_id = ?, adopted_by = ?,
+           adoption_phrase = ?, tag = ?, type = ?, value = ?, negation = ?,
+           place_id = ?, address_id = ?, agency = ?, religious_affiliation = ?, cause = ?,
            date_id = ?, sort_date_id = ?
          WHERE id = ?`,
       )
@@ -171,12 +145,10 @@ export class FactRepo {
     return this.queryFacts('family_id', familyId);
   }
 
-  /** Facts that link to a family through fact_event_family, without scanning the tree. */
+  /** Facts that refer to a family through the event-level FAMC column. */
   listFactsLinkedToFamily(familyId: string): FactRecord[] {
     const rows = this.db
-      .prepare(
-        `SELECT ${FACT_COLUMNS} FROM fact WHERE id IN (SELECT DISTINCT fact_id FROM fact_event_family WHERE family_id = ?)`,
-      )
+      .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE event_family_id = ?`)
       .all(familyId) as unknown as FactRow[];
     const facts: FactRecord[] = [];
     // Hydrating in bounded batches keeps the parameter count below SQLite's
@@ -340,11 +312,9 @@ export class FactRepo {
     const dates = this.dates.getMany(rows.flatMap((row) => [row.date_id, row.sort_date_id]));
     const agesByFact = this.agesForFacts(factIds);
     const participantsByFact = this.participantsForFacts(factIds);
-    const flagsByFact = this.flagsForFacts(factIds);
-    const familyLinksByFact = this.familyLinksForFacts(factIds);
     return rows
       .map((row) => ({
-        fact: rowToFact(row, dates, agesByFact, participantsByFact, flagsByFact, familyLinksByFact),
+        fact: rowToFact(row, dates, agesByFact, participantsByFact),
         rowid: row.rowid,
       }))
       .sort((a, b) => compareFactDates(a.fact, b.fact) || a.rowid - b.rowid)
@@ -354,8 +324,6 @@ export class FactRepo {
   private replaceSubRows(fact: FactRecord): void {
     this.db.prepare('DELETE FROM fact_age WHERE fact_id = ?').run(fact.id);
     this.db.prepare('DELETE FROM fact_participant WHERE fact_id = ?').run(fact.id);
-    this.db.prepare('DELETE FROM fact_flag WHERE fact_id = ?').run(fact.id);
-    this.db.prepare('DELETE FROM fact_event_family WHERE fact_id = ?').run(fact.id);
     const insertAge = this.db.prepare(
       `INSERT INTO fact_age (id, fact_id, role, bound, years, months, weeks, days, phrase)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -386,27 +354,23 @@ export class FactRepo {
         position,
       );
     });
-    const insertFlag = this.db.prepare('INSERT INTO fact_flag (fact_id, flag) VALUES (?, ?)');
-    for (const flag of fact.flags ?? []) {
-      insertFlag.run(fact.id, flag);
-    }
-    const insertFamily = this.db.prepare(
-      `INSERT INTO fact_event_family (id, fact_id, family_id, adopted_by, phrase, position)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    );
-    for (const link of fact.familyLinks ?? []) {
-      insertFamily.run(link.id, fact.id, link.familyId, link.adoptedBy ?? null, link.phrase ?? null, link.position);
-    }
   }
 
-  /** Adds one event-family link after the families themselves are imported. */
-  insertFactEventFamilyLink(factId: string, link: FactFamilyLink): void {
+  /** Sets the event-level FAMC fields after the families themselves are imported. */
+  setFactEventFamily(factId: string, fields: Pick<FactRecord, 'eventFamilyId' | 'adoptedBy' | 'adoptionPhrase'>): void {
+    this.db
+      .prepare('UPDATE fact SET event_family_id = ?, adopted_by = ?, adoption_phrase = ? WHERE id = ?')
+      .run(fields.eventFamilyId ?? null, fields.adoptedBy ?? null, fields.adoptionPhrase ?? null, factId);
+  }
+
+  /** Clears the event-level FAMC fields when their family is deleted. */
+  clearFactEventFamily(familyId: string): void {
     this.db
       .prepare(
-        `INSERT INTO fact_event_family (id, fact_id, family_id, adopted_by, phrase, position)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `UPDATE fact SET event_family_id = NULL, adopted_by = NULL, adoption_phrase = NULL
+         WHERE event_family_id = ?`,
       )
-      .run(link.id, factId, link.familyId, link.adoptedBy ?? null, link.phrase ?? null, link.position);
+      .run(familyId);
   }
 
   private agesForFacts(factIds: string[]): Map<string, FactAge[]> {
@@ -480,62 +444,6 @@ export class FactRepo {
     return byFact;
   }
 
-  private familyLinksForFacts(factIds: string[]): Map<string, FactFamilyLink[]> {
-    const byFact = new Map<string, FactFamilyLink[]>();
-    if (factIds.length === 0) {
-      return byFact;
-    }
-    const placeholders = factIds.map(() => '?').join(', ');
-    const rows = this.db
-      .prepare(
-        `SELECT id, fact_id, family_id, adopted_by, phrase, position FROM fact_event_family
-         WHERE fact_id IN (${placeholders}) ORDER BY position`,
-      )
-      .all(...factIds) as unknown as {
-      id: string;
-      fact_id: string;
-      family_id: string;
-      adopted_by: string | null;
-      phrase: string | null;
-      position: number;
-    }[];
-    for (const row of rows) {
-      const links = byFact.get(row.fact_id) ?? [];
-      links.push({
-        id: row.id,
-        familyId: row.family_id,
-        adoptedBy:
-          row.adopted_by === 'HUSB' || row.adopted_by === 'WIFE' || row.adopted_by === 'BOTH'
-            ? row.adopted_by
-            : undefined,
-        phrase: row.phrase ?? undefined,
-        position: row.position,
-      });
-      byFact.set(row.fact_id, links);
-    }
-    return byFact;
-  }
-
-  private flagsForFacts(factIds: string[]): Map<string, FactFlag[]> {
-    const byFact = new Map<string, FactFlag[]>();
-    if (factIds.length === 0) {
-      return byFact;
-    }
-    const placeholders = factIds.map(() => '?').join(', ');
-    const rows = this.db
-      .prepare(`SELECT fact_id, flag FROM fact_flag WHERE fact_id IN (${placeholders}) ORDER BY flag`)
-      .all(...factIds) as unknown as { fact_id: string; flag: string }[];
-    for (const row of rows) {
-      if (!FACT_FLAG_SET.has(row.flag)) {
-        continue;
-      }
-      const flags = byFact.get(row.fact_id) ?? [];
-      flags.push(row.flag as FactFlag);
-      byFact.set(row.fact_id, flags);
-    }
-    return byFact;
-  }
-
   // --- fact types -----------------------------------------------------------
 }
 
@@ -543,27 +451,18 @@ function factValueParams(fact: FactRecord): Array<string | number | null> {
   return [
     fact.personId ?? null,
     fact.familyId ?? null,
+    fact.eventFamilyId ?? null,
+    fact.adoptedBy ?? null,
+    fact.adoptionPhrase ?? null,
     fact.tag,
     fact.type ?? null,
     fact.value ?? null,
     fact.negation ? 1 : 0,
-    fact.primary ? 1 : 0,
     fact.placeId ?? null,
     fact.addressId ?? null,
     fact.agency ?? null,
     fact.religiousAffiliation ?? null,
     fact.cause ?? null,
-    fact.sentence ?? null,
-    fact.quality ?? null,
-    fact.placePrefix ?? null,
-    fact.eventNumber ?? null,
-    fact.birthLength ?? null,
-    fact.birthWeight ?? null,
-    fact.cemetery ?? null,
-    fact.fna === true ? 'Y' : null,
-    fact.descriptionAware ? 1 : 0,
-    fact.map?.latitude ?? null,
-    fact.map?.longitude ?? null,
   ];
 }
 
@@ -737,45 +636,29 @@ function rowToFact(
   dates: Map<string, DateValue>,
   agesByFact: Map<string, FactAge[]>,
   participantsByFact: Map<string, FactParticipant[]>,
-  flagsByFact: Map<string, FactFlag[]>,
-  familyLinksByFact: Map<string, FactFamilyLink[]>,
 ): FactRecord {
   const ages = agesByFact.get(row.id);
   const participants = participantsByFact.get(row.id);
-  const flags = flagsByFact.get(row.id);
-  const familyLinks = familyLinksByFact.get(row.id);
   return {
     id: row.id,
     personId: row.person_id ?? undefined,
     familyId: row.family_id ?? undefined,
+    eventFamilyId: row.event_family_id ?? undefined,
+    adoptedBy:
+      row.adopted_by === 'HUSB' || row.adopted_by === 'WIFE' || row.adopted_by === 'BOTH' ? row.adopted_by : undefined,
+    adoptionPhrase: row.adoption_phrase ?? undefined,
     tag: row.tag,
     type: row.type ?? undefined,
     value: row.value ?? undefined,
     negation: row.negation === 1 ? true : undefined,
-    primary: row.primary_flag === 1 ? true : undefined,
     date: row.date_id !== null ? dates.get(row.date_id) : undefined,
     sortDate: row.sort_date_id !== null ? dates.get(row.sort_date_id) : undefined,
-    placePrefix: row.place_prefix ?? undefined,
-    eventNumber: row.event_number ?? undefined,
-    birthLength: row.birth_length ?? undefined,
-    birthWeight: row.birth_weight ?? undefined,
-    cemetery: row.cemetery ?? undefined,
-    fna: row.fna !== null ? true : undefined,
-    descriptionAware: row.description_aware === 1 ? true : undefined,
-    map:
-      row.map_latitude !== null && row.map_longitude !== null
-        ? { latitude: row.map_latitude, longitude: row.map_longitude }
-        : undefined,
     placeId: row.place_id ?? undefined,
     addressId: row.address_id ?? undefined,
     agency: row.agency ?? undefined,
     religiousAffiliation: row.religious_affiliation ?? undefined,
     cause: row.cause ?? undefined,
-    sentence: row.sentence ?? undefined,
-    quality: row.quality ?? undefined,
     ages: ages !== undefined && ages.length > 0 ? ages : undefined,
     participants: participants !== undefined && participants.length > 0 ? participants : undefined,
-    flags: flags !== undefined && flags.length > 0 ? flags : undefined,
-    familyLinks: familyLinks !== undefined && familyLinks.length > 0 ? familyLinks : undefined,
   };
 }
