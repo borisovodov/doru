@@ -667,6 +667,31 @@ describe('GEDCOM name pieces export', () => {
     }
   });
 
+  it('does not treat prototype keys as name types', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [
+          { id: 'N1', type: 'constructor', givenName: 'Ivan' },
+          { id: 'N2', type: ' BIRTH ', givenName: 'Anna' },
+        ],
+        facts: [],
+      });
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      const text = serialized.value.replaceAll('\r\n', '\n');
+      expect(text).toContain('2 TYPE BIRTH');
+      expect(text).toContain('2 TYPE OTHER\n3 PHRASE constructor');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('round-trips professional and religious names through 5.5.1', () => {
     const fixture = makeRepo();
     try {

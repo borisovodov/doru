@@ -414,14 +414,16 @@ function mapNameType(type: string): NameTypeStructure {
   if (lower === '') {
     return { payload: 'OTHER' };
   }
-  const otherPhrase = NAME_TYPE_OTHER_PHRASES[lower];
+  const otherPhrase = Object.prototype.hasOwnProperty.call(NAME_TYPE_OTHER_PHRASES, lower)
+    ? NAME_TYPE_OTHER_PHRASES[lower]
+    : undefined;
   if (otherPhrase !== undefined) {
     return { payload: 'OTHER', phrase: otherPhrase };
   }
   if (lower === 'other') {
     return { payload: 'OTHER' };
   }
-  const code = NAME_TYPE_CODES[lower];
+  const code = Object.prototype.hasOwnProperty.call(NAME_TYPE_CODES, lower) ? NAME_TYPE_CODES[lower] : undefined;
   if (code !== undefined) {
     return { payload: code } as NameTypeStructure;
   }

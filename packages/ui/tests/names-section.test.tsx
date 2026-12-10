@@ -66,7 +66,7 @@ describe('NamesSection name fields', () => {
     }
   });
 
-  it('adds a new name as Aka so it does not take over the default', () => {
+  it('adds a new name as Aka', () => {
     renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.names.add') }));
     const selects = screen.getAllByRole('combobox');

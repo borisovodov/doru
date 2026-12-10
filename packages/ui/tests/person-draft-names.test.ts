@@ -104,6 +104,15 @@ describe('defaultNameDraft', () => {
   it('returns undefined when every row is blank', () => {
     expect(defaultNameDraft(draft({ names: [emptyNameDraft()] }))).toBeUndefined();
   });
+
+  it('lets a filled Aka row outrank professional and religious names', () => {
+    expect(
+      defaultNameDraft(draft({ names: [nameDraft({ type: 'professional' }), nameDraft({ type: 'aka' })] }))?.type,
+    ).toBe('aka');
+    expect(
+      defaultNameDraft(draft({ names: [nameDraft({ type: 'religious' }), nameDraft({ type: 'aka' })] }))?.type,
+    ).toBe('aka');
+  });
 });
 
 describe('personToDraft', () => {
@@ -231,7 +240,9 @@ describe('draftToRecord', () => {
         },
       ],
     });
-    expect(draftToRecord(personToDraft(existing), existing).names[0]).toMatchObject({
+    const edited = { ...personToDraft(existing), namesTouched: true };
+    expect(draftToRecord(edited, existing).names[0]).toMatchObject({
+      givenName: 'Anna',
       type: 'religious',
       patronymic: 'Ivanovna',
     });
