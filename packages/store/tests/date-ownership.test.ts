@@ -17,8 +17,7 @@ function expectNoOrphanDates(fixture: RepoFixture): void {
   const orphans = fixture.store.db
     .prepare(
       `SELECT id FROM date WHERE id NOT IN (
-         SELECT period_date_id FROM person_name WHERE period_date_id IS NOT NULL
-         UNION ALL SELECT date_id FROM family_partner WHERE date_id IS NOT NULL
+         SELECT date_id FROM family_partner WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM family_marriage_status WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM fact WHERE date_id IS NOT NULL
          UNION ALL SELECT sort_date_id FROM fact WHERE sort_date_id IS NOT NULL
@@ -32,8 +31,7 @@ function expectNoOrphanDates(fixture: RepoFixture): void {
   const shared = fixture.store.db
     .prepare(
       `SELECT date_id, COUNT(*) AS n FROM (
-         SELECT period_date_id AS date_id FROM person_name WHERE period_date_id IS NOT NULL
-         UNION ALL SELECT date_id FROM family_partner WHERE date_id IS NOT NULL
+         SELECT date_id FROM family_partner WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM family_marriage_status WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM fact WHERE date_id IS NOT NULL
          UNION ALL SELECT sort_date_id FROM fact WHERE sort_date_id IS NOT NULL
@@ -51,13 +49,7 @@ describe('date ownership', () => {
     try {
       const person: PersonRecord = {
         id: 'P1',
-        names: [
-          {
-            id: 'N1',
-            date: exact(1900),
-            givenName: 'Ivan',
-          },
-        ],
+        names: [],
         sex: 'M',
         facts: [
           {
@@ -71,19 +63,15 @@ describe('date ownership', () => {
       };
       fixture.repo.insertPerson(person);
 
-      const name = fixture.store.db.prepare('SELECT period_date_id FROM person_name WHERE id = ?').get('N1') as {
-        period_date_id: string;
-      };
       const fact = fixture.store.db.prepare('SELECT date_id, sort_date_id FROM fact WHERE id = ?').get('F1') as {
         date_id: string;
         sort_date_id: string;
       };
       const dates = fixture.store.db.prepare('SELECT year, end_year FROM date WHERE id = ?');
 
-      expect((dates.get(name.period_date_id) as { year: number }).year).toBe(1900);
       expect(dates.get(fact.date_id)).toEqual({ year: 1901, end_year: 1902 });
       expect((dates.get(fact.sort_date_id) as { year: number }).year).toBe(1903);
-      expect(dateCount(fixture)).toBe(3);
+      expect(dateCount(fixture)).toBe(2);
       expectNoOrphanDates(fixture);
     } finally {
       cleanupRepo(fixture);
@@ -130,13 +118,7 @@ describe('date ownership', () => {
     try {
       fixture.repo.insertPerson({
         id: 'P1',
-        names: [
-          {
-            id: 'N1',
-            date: exact(1900),
-            givenName: 'Ivan',
-          },
-        ],
+        names: [{ id: 'N1', givenName: 'Ivan' }],
         sex: 'M',
         facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', date: exact(1901) }],
       });
@@ -147,7 +129,7 @@ describe('date ownership', () => {
         partnerLinks: [{ id: 'L1', personId: 'P1', date: exact(1902) }],
         marriageStatuses: [{ id: 'S1', status: 'married', date: exact(1903) }],
       });
-      expect(dateCount(fixture)).toBe(4);
+      expect(dateCount(fixture)).toBe(3);
 
       fixture.repo.deletePerson('P1');
       expect(dateCount(fixture)).toBe(1);
@@ -188,16 +170,8 @@ describe('date ownership', () => {
       fixture.repo.insertPerson({
         id: 'P1',
         names: [
-          {
-            id: 'N1',
-            date: exact(1900),
-            givenName: 'One',
-          },
-          {
-            id: 'N2',
-            date: exact(1901),
-            givenName: 'Two',
-          },
+          { id: 'N1', givenName: 'One' },
+          { id: 'N2', givenName: 'Two' },
         ],
         sex: 'M',
         facts: [],
@@ -211,23 +185,17 @@ describe('date ownership', () => {
           { id: 'S2', status: 'divorced', date: exact(1907) },
         ],
       });
-      expect(dateCount(fixture)).toBe(4);
+      expect(dateCount(fixture)).toBe(2);
 
       fixture.repo.updatePerson({
         ...fixture.repo.getPerson('P1')!,
-        names: [
-          {
-            id: 'N1',
-            date: exact(1900),
-            givenName: 'One',
-          },
-        ],
+        names: [{ id: 'N1', givenName: 'One' }],
       });
       fixture.repo.updateFamily({
         ...fixture.repo.getFamily('FAM1')!,
         marriageStatuses: [{ id: 'S1', status: 'married', date: exact(1906) }],
       });
-      expect(dateCount(fixture)).toBe(2);
+      expect(dateCount(fixture)).toBe(1);
       expectNoOrphanDates(fixture);
     } finally {
       cleanupRepo(fixture);
@@ -252,45 +220,6 @@ describe('date ownership', () => {
       delete source.publicationDate;
       fixture.repo.updateSource(source);
       expect(dateCount(fixture)).toBe(0);
-      expectNoOrphanDates(fixture);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('keeps a surviving name date id when a copy is written first', () => {
-    const fixture = makeRepo();
-    try {
-      fixture.repo.insertPerson({
-        id: 'P1',
-        names: [
-          {
-            id: 'N1',
-            date: exact(1900),
-            givenName: 'Ivan',
-          },
-        ],
-        sex: 'M',
-        facts: [],
-      });
-      const original = fixture.repo.getPerson('P1')!.names[0]!;
-      const originalDateId = original.date!.id;
-      const copy = {
-        id: 'N2',
-        givenName: 'Copy',
-
-        date: original.date,
-      };
-
-      fixture.repo.updatePerson({
-        ...fixture.repo.getPerson('P1')!,
-        names: [copy, original],
-      });
-
-      const names = new Map(fixture.repo.getPerson('P1')!.names.map((name) => [name.id, name]));
-      expect(names.get('N1')?.date?.id).toBe(originalDateId);
-      expect(names.get('N2')?.date?.id).toBeDefined();
-      expect(names.get('N2')?.date?.id).not.toBe(originalDateId);
       expectNoOrphanDates(fixture);
     } finally {
       cleanupRepo(fixture);
@@ -352,37 +281,6 @@ describe('date ownership', () => {
       expect(links.get('L1')?.date?.id).toBe(originalDateId);
       expect(links.get('L2')?.date?.id).toBeDefined();
       expect(links.get('L2')?.date?.id).not.toBe(originalDateId);
-      expectNoOrphanDates(fixture);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('keeps a removed name date id reserved when a fact copies it', () => {
-    const fixture = makeRepo();
-    try {
-      fixture.repo.insertPerson({
-        id: 'P1',
-        names: [
-          {
-            id: 'N1',
-            date: exact(1900),
-            givenName: 'Ivan',
-          },
-        ],
-        sex: 'M',
-        facts: [],
-      });
-      const nameDate = fixture.repo.getPerson('P1')!.names[0]!.date!;
-
-      fixture.repo.updatePerson({
-        ...fixture.repo.getPerson('P1')!,
-        names: [],
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', date: nameDate }],
-      });
-
-      const fact = fixture.repo.getPerson('P1')!.facts[0]!;
-      expect(fact.date?.id).not.toBe(nameDate.id);
       expectNoOrphanDates(fixture);
     } finally {
       cleanupRepo(fixture);

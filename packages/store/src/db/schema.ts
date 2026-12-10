@@ -40,7 +40,8 @@
  *   NSFX, NICK). Translations, phonetic/romanized forms and name languages
  *   are deliberately not stored. The name payload is not stored either: it is
  *   rebuilt from the fields for display and export and used only as an import
- *   fallback.
+ *   fallback. The order of names is not stored: it is derived in
+ *   `@doru/domain` (`sortNames`/`defaultName`).
  * - Places are first-class entities with one full place string and four
  *   optional refinements (municipality, county, state, country).
  * - Notes, citations and media attach to their targets through a
@@ -56,13 +57,13 @@
 export const DORU_APPLICATION_ID = 0x444f5255;
 
 /**
- * Bumped whenever the schema changes. There are no migrations before 1.0.0:
- * a newer version may simply not understand files written by older ones
- * (the store refuses to open them with a loud error). This schema uses
- * version 46; the previous release wrote 45 and the old model reached 18,
- * so the open guard cannot mistake an old file for this one.
+ * Bumped on schema changes. There are no migrations before 1.0.0: a newer
+ * version may simply not understand files written by older ones (the store
+ * refuses to open them with a loud error). The open guard compares
+ * `user_version` with this constant. Do not repeat the current number in
+ * comments or docs: this constant is the only source of truth.
  */
-export const SCHEMA_VERSION = 46;
+export const SCHEMA_VERSION = 47;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -78,8 +79,6 @@ CREATE TABLE IF NOT EXISTS person_name (
   type TEXT,          -- birth | maiden | married | aka | nick | variation |
                       -- immigrant | professional | other
   type_phrase TEXT,   -- PHRASE for OTHER / unknown types
-  primary_flag INTEGER NOT NULL DEFAULT 0,
-  position INTEGER NOT NULL,
   name_prefix TEXT,    -- NPFX
   given_name TEXT,     -- first GIVN
   middle_name TEXT,    -- remaining GIVN, joined
@@ -89,11 +88,7 @@ CREATE TABLE IF NOT EXISTS person_name (
   nickname TEXT,       -- NICK
   call_name TEXT,
   patronymic TEXT,
-  title TEXT,         -- TITL under NAME (not NPFX)
-  short_name TEXT,
-  name_as_recorded TEXT,
-  given_name_used TEXT,
-  period_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT
+  title TEXT          -- TITL under NAME (not NPFX)
 );
 
 CREATE TABLE IF NOT EXISTS family (
@@ -390,7 +385,7 @@ CREATE TABLE IF NOT EXISTS task_link (
 
 -- Regular lookup indexes only; search indexes are not part of the schema yet.
 
-CREATE INDEX IF NOT EXISTS idx_person_name_person ON person_name(person_id, position);
+CREATE INDEX IF NOT EXISTS idx_person_name_person ON person_name(person_id);
 CREATE INDEX IF NOT EXISTS idx_family_partner_family ON family_partner(family_id, position);
 CREATE INDEX IF NOT EXISTS idx_family_partner_person ON family_partner(person_id);
 CREATE INDEX IF NOT EXISTS idx_family_child_family ON family_child(family_id, position);
@@ -417,7 +412,6 @@ CREATE INDEX IF NOT EXISTS idx_task_link_target ON task_link(target_type, target
 -- these foreign keys; the indexes keep date deletion (and the RESTRICT
 -- check) from scanning the owner tables.
 
-CREATE INDEX IF NOT EXISTS idx_person_name_period_date ON person_name(period_date_id);
 CREATE INDEX IF NOT EXISTS idx_family_partner_date ON family_partner(date_id);
 CREATE INDEX IF NOT EXISTS idx_family_marriage_status_date ON family_marriage_status(date_id);
 CREATE INDEX IF NOT EXISTS idx_fact_date ON fact(date_id);

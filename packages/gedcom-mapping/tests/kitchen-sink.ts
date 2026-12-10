@@ -48,8 +48,6 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
       {
         id: 'N1',
         type: 'birth',
-        primary: true,
-        date: { kind: 'exact', component: { year: 1923 } },
         namePrefix: 'Dr.',
         givenName: 'Ivan',
         nickname: 'Vanya',

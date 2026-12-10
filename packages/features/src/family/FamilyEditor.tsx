@@ -289,7 +289,7 @@ export function FamilyEditor({
             </div>
             {expandedStatusId === status.id && renderStatusAttachments?.(status.id)}
             <DateEditor
-              label={nls.t('features.tree.names.date')}
+              label={nls.t('features.tree.family.marriageStatusDate')}
               value={status.date}
               onChange={(date) =>
                 set({

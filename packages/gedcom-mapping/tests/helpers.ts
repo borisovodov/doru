@@ -17,7 +17,7 @@ const FIELD_OF: Record<NameFieldKind, keyof PersonName> = {
 
 /** The first stored value for a GEDCOM kind, as the old piece helper did. */
 export function nameField(name: PersonName, kind: NameFieldKind): string | undefined {
-  return name[FIELD_OF[kind]] as string | undefined;
+  return name[FIELD_OF[kind]];
 }
 
 /** Every stored value for a GEDCOM kind; GIVN carries given and middle. */

@@ -1,4 +1,4 @@
-import { Plus, Star, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
@@ -7,23 +7,13 @@ import { Field } from '../../atoms/field/Field';
 import { FieldGrid } from '../../atoms/field-grid/FieldGrid';
 import { Input } from '../../atoms/form/Input';
 import { Select } from '../../atoms/form/Select';
-import { ReorderButtons } from '../../atoms/reorder-buttons/ReorderButtons';
 import { Subcard } from '../../patterns/subcard/Subcard';
 import { useAutoFocusSelect } from '../../lib/useAutoFocusSelect';
-import { DateEditor } from '../date/DateEditor';
-import { moveItem } from '../reorder';
-import { NAME_TYPES, emptyDate, emptyNameDraft, nameDraftDisplay, type DateDraft, type NameDraft } from './draft';
+import { NAME_TYPES, emptyNameDraft, nameDraftDisplay, type NameDraft } from './draft';
 import styles from './NamesSection.module.css';
 
 /** The vendor name fields kept verbatim on the name row. */
-const NAME_VENDOR_FIELDS = [
-  'callName',
-  'patronymic',
-  'title',
-  'shortName',
-  'nameAsRecorded',
-  'givenNameUsed',
-] as const satisfies readonly (keyof NameDraft)[];
+const NAME_VENDOR_FIELDS = ['callName', 'patronymic', 'title'] as const satisfies readonly (keyof NameDraft)[];
 
 type NameTextField =
   | 'namePrefix'
@@ -59,6 +49,10 @@ const NAME_FIELDS = [
  * the structured name fields (first/middle/last, title, suffix, surname
  * prefix, nickname), the vendor fields and the name-level attachments.
  * Every name is a top-level entry; there are no nested variants.
+ *
+ * The cards render in the order of the draft array. After a load or save that
+ * order is the canonical one, but the list is not re-sorted while the user
+ * edits, so cards do not jump under the cursor.
  */
 export function NamesSection({
   names,
@@ -87,48 +81,12 @@ export function NamesSection({
     onNameRemoved?.();
   };
 
-  /**
-   * Marks the name as the primary one: the flag moves with it to the front
-   * of the list, the position the display name is read from.
-   */
-  const markPrimary = (index: number) => {
-    const current = names[index];
-    if (current === undefined) {
-      return;
-    }
-    const target: NameDraft = { ...current, primary: true };
-    const others = names.map((name, i) => (i === index ? target : { ...name, primary: false }));
-    onChange([target, ...others.filter((name) => name.id !== target.id)]);
-  };
-
-  /**
-   * Keep the date draft even when it is empty: the type/calendar selection is
-   * an editor state, and saving drops a date without components.
-   */
-  const setDate = (index: number, date: DateDraft) => {
-    patch(index, { date });
-  };
-
   return (
     <div className={styles['namesSection']}>
       {names.map((name, index) => (
         <Subcard key={name.id}>
           <div className={styles['head']}>
             <span className={styles['label']}>{nameDraftDisplay(name) || '—'}</span>
-            <ReorderButtons
-              upLabel={nls.t('features.tree.reorder.up')}
-              downLabel={nls.t('features.tree.reorder.down')}
-              canMoveUp={index > 0}
-              canMoveDown={index < names.length - 1}
-              onMoveUp={() => onChange(moveItem(names, index, index - 1))}
-              onMoveDown={() => onChange(moveItem(names, index, index + 1))}
-            />
-            <IconButton
-              size="sm"
-              label={nls.t('features.tree.names.primary')}
-              icon={<Star size={14} fill={name.primary ? 'currentColor' : 'none'} aria-hidden="true" />}
-              onClick={() => markPrimary(index)}
-            />
             <IconButton
               size="sm"
               label={nls.t('features.tree.names.remove')}
@@ -162,11 +120,6 @@ export function NamesSection({
               <Input value={name.typePhrase} onChange={(event) => patch(index, { typePhrase: event.target.value })} />
             </Field>
           )}
-          <DateEditor
-            label={nls.t('features.tree.names.date')}
-            value={name.date ?? emptyDate()}
-            onChange={(date) => setDate(index, date)}
-          />
           <FieldGrid columns={3}>
             {NAME_FIELDS.map(({ field, label }) => (
               <NameField

@@ -48,11 +48,13 @@ export interface PersonalNameStructure extends GedcomStructureBase {
    */
   middleNames?: Text[];
   /**
-   * `_PATN {0:1}` — the patronymic (the father-derived name), written
-   * under NAME as its own line (the Russian/Ukrainian trees, e.g. the
-   * corpus file Емаши1811.ged). Kept verbatim. Not part of any GEDCOM
-   * version. Recognized on input and written back as `_PATN` in both
-   * versions.
+   * `_PATN` / `_PATR` {0:1} — the patronymic (the father-derived name),
+   * written under NAME as its own line (the Russian/Ukrainian trees, e.g.
+   * the corpus file Емаши1811.ged). `_PATR` is the second vendor spelling
+   * of the same field (the Romanov corpus file
+   * Examples_romanovy_romanovy.ged), normalized into this slot. Kept
+   * verbatim. Not part of any GEDCOM version. Recognized on input in both
+   * spellings and always written back as `_PATN` in both versions.
    */
   patronymic?: Text;
   /**

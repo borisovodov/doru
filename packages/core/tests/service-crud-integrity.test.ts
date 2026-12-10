@@ -477,6 +477,26 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('merges a stale person edit without dropping an externally added name', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { names: [{ id: 'N1', givenName: 'Anna' }] }));
+      const stale = repo.getPerson('P1')!;
+      repo.updatePerson({
+        ...stale,
+        names: [...stale.names, { id: 'N2', givenName: 'Maria' }],
+      });
+
+      service.updatePerson(stale, { ...stale, sex: 'F' });
+
+      expect(repo.getPerson('P1')?.sex).toBe('F');
+      expect(repo.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N1', 'N2']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('merges changed fact fields onto concurrent edits and omits deleted rows', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -948,35 +968,7 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('keeps a concurrent name reorder when the draft order is unchanged', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson({
-        id: 'P1',
-        sex: 'U',
-        names: [
-          {
-            id: 'N1',
-            givenName: 'Anna',
-          },
-          {
-            id: 'N2',
-            givenName: 'Maria',
-          },
-        ],
-        facts: [],
-      });
-      const before = repo.getPerson('P1')!;
-      repo.updatePerson({ ...before, names: [before.names[1]!, before.names[0]!] });
-      service.updatePerson(before, { ...before, sex: 'F' });
-      expect(repo.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N2', 'N1']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('keeps inserted names at their requested position', () => {
+  it('returns names in canonical order', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -1006,7 +998,9 @@ describe('TreeService CRUD integrity', () => {
           ...before.names,
         ],
       });
-      expect(repo.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N3', 'N1', 'N2']);
+      // Names are an unordered set: every untyped name sorts lexicographically
+      // by its payload, so the insertion position does not matter.
+      expect(repo.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N1', 'N2', 'N3']);
     } finally {
       cleanupRepo(fixture);
     }

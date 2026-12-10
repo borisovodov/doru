@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseGedcom70 } from '../src/parsing/assemble';
+import { serializeGedcom70 } from '../src/serialize/serialize';
 import type { GedcomDataset } from '../src/structures';
 import { isIndividualRecord } from '../src/structures';
 
@@ -8,6 +9,14 @@ const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 function parseOk(text: string | string[]): GedcomDataset {
   const source = Array.isArray(text) ? text.join('\n') : text;
   const result = parseGedcom70(enc(source));
+  if (!result.ok) {
+    throw new Error(result.error.message);
+  }
+  return result.value;
+}
+
+function ser70(dataset: GedcomDataset): string {
+  const result = serializeGedcom70(dataset);
   if (!result.ok) {
     throw new Error(result.error.message);
   }
@@ -33,6 +42,7 @@ describe('name structure vendor fields', () => {
       '2 MIDDLE Thomas',
       '2 _PGVN Esther',
       '2 _PATN Ivanovich',
+      '2 _PATR Ivanovich',
       '2 CREA not a date',
       '2 _CRE',
       '3 DATE 2026',
@@ -70,6 +80,26 @@ describe('name structure vendor fields', () => {
         expect.objectContaining({ tag: 'CREA', payload: 'not a date' }),
       ]),
     });
+
+    // The second vendor spelling of the patronymic normalizes into the same
+    // slot and is written back as _PATN; _PATR never appears on output.
+    const text = ser70(dataset);
+    expect(text).toContain('2 _PATN Ivanovich');
+    expect(text).not.toContain('_PATR');
+  });
+
+  test('lets the later patronymic spelling win', () => {
+    const dataset = parseOk([
+      ...HEADER,
+      '0 @I1@ INDI',
+      '1 NAME Ivan /Petrov/',
+      '2 _PATN Ivanovich',
+      '2 _PATR Petrovich',
+      '0 TRLR',
+    ]);
+    const individual = dataset.records.find(isIndividualRecord);
+    expect(individual?.names?.[0]?.patronymic).toBe('Petrovich');
+    expect(ser70(dataset)).toContain('2 _PATN Petrovich');
   });
 });
 
