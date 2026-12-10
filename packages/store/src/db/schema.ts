@@ -70,7 +70,7 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * `user_version` with this constant. Do not repeat the current number in
  * comments or docs: this constant is the only source of truth.
  */
-export const SCHEMA_VERSION = 47;
+export const SCHEMA_VERSION = 48;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
