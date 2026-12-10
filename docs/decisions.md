@@ -202,12 +202,13 @@ Import normalizes vendor carriers instead of storing them:
 - `TITL` under `NAME` is parsed but not stored; `NPFX` is the standard
   title/prefix field.
 - `_MARNM`/`_MARN` and `_AKA`/`_AKAN` become separate `person_name` rows of
-  type `married` and `aka`. An alternative that adds no new name field (for
-  example `_MARNM Petrova` under an existing `Anna /Petrova/`) is skipped.
-- `OTHER` + `PHRASE Religious` maps to `religious`. Every other removed or
-  unknown type — `Nickname`, `Name Variation`, `Adoptive`, `Double-barrelled`,
-  `Family`, `Formal`, arbitrary custom labels — falls back to `aka`; the
-  phrase is not stored, and there is no `type_phrase` column.
+  type `married` and `aka`. They stay separate even when they repeat fields of
+  an existing name (for example `_MARNM Petrova` under `Anna /Petrova/`).
+- `OTHER` + `PHRASE Religious` maps to `religious`, and `PHRASE Professional`
+  maps to `professional`. Every other removed or unknown type — `Nickname`,
+  `Name Variation`, `Adoptive`, `Double-barrelled`, `Family`, `Formal`,
+  arbitrary custom labels — falls back to `aka`; the phrase is not stored, and
+  there is no `type_phrase` column.
 
 Export is standard for both versions: `SECG` is never written. The six
 GEDCOM 7 enum values are written as their enum codes. `religious` has no enum
@@ -226,12 +227,12 @@ untyped on import. Names are an unordered set with no stored order and no
 primary flag: the canonical order is derived by `@doru/domain` (`sortNames`)
 by type rank — `untyped > birth > maiden > married > immigrant > aka >
 professional > religious` — then the case-folded payload, then the name id.
-Unknown leftover types rank after `religious`, so they never become the
-default. `defaultName` returns the first name in that order with a non-empty
-display payload; when every name has an empty payload, it returns the
-canonically first name. Export writes the names in that canonical order with
-the default name first. Several untyped names are ordered by payload like
-every other tie.
+Unknown leftover types rank after `religious`, but `defaultName` still prefers
+any name with a non-empty payload over an empty one: it returns the first name
+in order with a display payload, or the canonically first name when every
+payload is empty. Export writes the names in that canonical order with the
+default name first. Several untyped names are ordered by payload like every
+other tie.
 
 GEDCOM name translations (`TRAN`), phonetic and romanized variants
 (`FONE`/`ROMN`), the vendor name language (`_LANG`), the Hebrew-script

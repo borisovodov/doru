@@ -110,7 +110,7 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
-  it('skips an alternative name already covered by an existing name', () => {
+  it('keeps alternative names even when they repeat the main name fields', () => {
     const fixture = makeRepo();
     try {
       const GEDCOM = [
@@ -119,22 +119,14 @@ describe('GEDCOM name pieces import', () => {
         '1 NAME Anna /Petrova/',
         '2 _MARNM Petrova',
         '2 _AKA Anna',
-        '0 @I2@ INDI',
-        '1 NAME Anna /Petrova/',
-        '2 _MARNM Sidorova',
         '0 TRLR',
         '',
       ].join('\n');
       importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
-      const persons = fixture.repo.listAllPersons();
-      const covered = persons.find((person) => person.names.every((name) => name.surname !== 'Sidorova'))!;
-      expect(covered.names).toHaveLength(1);
-      expect(covered.names[0]).toMatchObject({ givenName: 'Anna', surname: 'Petrova' });
-      expect(covered.names[0]?.type).toBeUndefined();
-
-      const added = persons.find((person) => person.names.some((name) => name.surname === 'Sidorova'))!;
-      expect(added.names.map((name) => name.type)).toEqual([undefined, 'married']);
-      expect(added.names[1]?.surname).toBe('Sidorova');
+      const names = fixture.repo.listAllPersons()[0]!.names;
+      expect(names.map((name) => name.type)).toEqual([undefined, 'married', 'aka']);
+      expect(names.find((name) => name.type === 'married')).toMatchObject({ surname: 'Petrova' });
+      expect(names.find((name) => name.type === 'aka')).toMatchObject({ givenName: 'Anna' });
     } finally {
       cleanupRepo(fixture);
     }
@@ -390,7 +382,7 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
-  it('collapses removed 7.0 OTHER phrases to aka without storing the phrase', () => {
+  it('maps 7.0 OTHER phrases to the remaining types and aka without storing the phrase', () => {
     const fixture = makeRepo();
     try {
       const GEDCOM = [
@@ -413,7 +405,8 @@ describe('GEDCOM name pieces import', () => {
       ].join('\n');
       importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
       const names = fixture.repo.listAllPersons()[0]!.names;
-      expect(names.map((name) => name.type)).toEqual(['aka', 'aka', 'aka', 'aka']);
+      expect(names.map((name) => name.type)).toEqual(['aka', 'aka', 'aka', 'professional']);
+      expect(names.find((name) => name.givenName === 'Ivan')?.type).toBe('professional');
       for (const name of names) {
         expect(name).not.toHaveProperty('typePhrase');
       }
@@ -427,9 +420,15 @@ describe('GEDCOM name pieces import', () => {
         }
         const text = serialized.value.replaceAll('\r\n', '\n');
         expect(text).toContain('2 TYPE AKA');
+        expect(text).toContain('2 TYPE PROFESSIONAL');
         expect(text).not.toContain('PHRASE');
         importGedcomDataset(datasetOf(serialized.value), target.repo);
-        expect(target.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual(['aka', 'aka', 'aka', 'aka']);
+        expect(target.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
+          'aka',
+          'aka',
+          'aka',
+          'professional',
+        ]);
       } finally {
         cleanupRepo(target);
       }

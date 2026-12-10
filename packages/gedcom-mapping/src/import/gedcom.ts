@@ -39,7 +39,6 @@ import type {
 } from '@doru/gedcom';
 import type { TreeRepository } from '@doru/store';
 import {
-  foldCase,
   isImagePath,
   mediaTitleFromPath,
   mergeDateBounds,
@@ -647,16 +646,10 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   }
 
   const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure, ctx) }));
-  const names = structures.map((entry) => entry.name);
-  for (const entry of structures) {
-    for (const alternative of mapAlternativeNames(entry.structure)) {
-      // _MARNM/_MARN and _AKA/_AKAN often restate a name the file already
-      // carries. Keep only alternatives that add at least one new name field.
-      if (!isNameCovered(alternative, names)) {
-        names.push(alternative);
-      }
-    }
-  }
+  const names = [
+    ...structures.map((entry) => entry.name),
+    ...structures.flatMap((entry) => mapAlternativeNames(entry.structure)),
+  ];
   const allFactStructures = [...(record.events ?? []), ...(record.attributes ?? [])];
   // _LIVING is parsed as the generic FACT + TYPE "Living" attribute. Its
   // bare/Y/YES form is a living assertion, not a fact to store: it becomes a
@@ -924,7 +917,7 @@ function mapParticipants(detail: EventDetail | undefined, ctx: ImportContext): F
 }
 
 function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonName {
-  const mappedType = mapNameType(structure, ctx.gedcomVersion);
+  const mappedType = mapNameType(structure);
   const name: PersonName = {
     id: crypto.randomUUID(),
     ...(mappedType.type !== undefined ? { type: mappedType.type } : {}),
@@ -935,7 +928,7 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
   return name;
 }
 
-function mapNameType(structure: PersonalNameStructure, version: '7.0' | '5.5.1'): { type?: string | undefined } {
+function mapNameType(structure: PersonalNameStructure): { type?: string | undefined } {
   const raw = structure.type;
   if (raw === undefined) {
     return {};
@@ -951,13 +944,13 @@ function mapNameType(structure: PersonalNameStructure, version: '7.0' | '5.5.1')
     case 'professional':
       return { type: lower };
     case 'other':
-      return mapOtherNameType(raw.phrase, version);
+      return mapOtherNameType(raw.phrase);
     default: {
       // The parser folds an unknown type to OTHER and keeps its original
       // spelling in the phrase; a vendor extension value stays the phrase.
       const phrase = raw.phrase?.trim();
       if (phrase !== undefined && phrase !== '') {
-        return mapOtherNameType(phrase, version);
+        return mapOtherNameType(phrase);
       }
       // Every removed or unnamed type falls back to the standard alternative
       // name bucket, so it cannot outrank a real default name.
@@ -968,12 +961,12 @@ function mapNameType(structure: PersonalNameStructure, version: '7.0' | '5.5.1')
 
 /**
  * Maps an OTHER/unknown TYPE to the reduced name-type vocabulary. `Religious`
- * keeps its own type; the 5.5.1 user-defined `professional` spelling is
- * recognized. Everything else — removed types, Nickname/Name Variation and
- * arbitrary custom phrases — becomes `aka`, the standard alternative-name
- * bucket. The old phrase is not stored.
+ * and `Professional` keep their own types, including their 5.5.1 user-defined
+ * and 7.0 phrase spellings. Everything else — removed types, Nickname/Name
+ * Variation and arbitrary custom phrases — becomes `aka`, the standard
+ * alternative-name bucket. The old phrase is not stored.
  */
-function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'): { type: string } {
+function mapOtherNameType(phrase: string | undefined): { type: string } {
   const trimmed = phrase?.trim();
   if (trimmed === undefined || trimmed === '') {
     return { type: 'aka' };
@@ -983,7 +976,7 @@ function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'):
   if (mapped !== undefined) {
     return { type: mapped };
   }
-  if (version === '5.5.1' && lower === 'professional') {
+  if (lower === 'professional') {
     return { type: 'professional' };
   }
   return { type: 'aka' };
@@ -1232,27 +1225,6 @@ function mapAlternativeNames(structure: PersonalNameStructure): PersonName[] {
     }
   }
   return names;
-}
-
-/**
- * True when an alternative name adds no field the person does not already
- * have. Empty alternative fields act as wildcards: `_MARNM Petrova` is
- * covered by an existing `Anna /Petrova/`, so the married row is not
- * duplicated. A non-empty field must match the existing name exactly
- * (case-insensitively).
- */
-function isNameCovered(alternative: PersonName, existing: PersonName[]): boolean {
-  const fields = ['givenName', 'surname', 'nameSuffix'] as const;
-  const values = fields.map((field) => (alternative[field] ?? '').trim());
-  if (values.every((value) => value === '')) {
-    return true;
-  }
-  return existing.some((name) =>
-    fields.every((field, index) => {
-      const value = values[index] ?? '';
-      return value === '' || foldCase(value) === foldCase((name[field] ?? '').trim());
-    }),
-  );
 }
 
 /**
