@@ -77,6 +77,19 @@ describe('displayName', () => {
     ).toBe('Maria Petrova');
   });
 
+  it('prefers a spelled name over a payload-empty untyped name', () => {
+    expect(
+      displayName(
+        person({
+          names: [
+            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'birth' },
+            name('N2', ['NICK', 'Masha']),
+          ],
+        }),
+      ),
+    ).toBe('Maria Ivanova');
+  });
+
   it('prefers the birth name over a married name', () => {
     expect(
       displayName(

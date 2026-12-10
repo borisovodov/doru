@@ -1,4 +1,5 @@
 import { ADOPTION_PHRASE_TAG } from '../gedcomPhraseMarker';
+import { NAME_TYPE_OTHER_PHRASES } from '../nameTypes';
 import type {
   Calendar,
   DateFields,
@@ -111,19 +112,6 @@ const NAME_TYPE_CODES: Record<string, string> = {
   married: 'MARRIED',
   professional: 'PROFESSIONAL',
   other: 'OTHER',
-};
-
-/**
- * Dóru-only name types without a GEDCOM enum value. They travel as OTHER +
- * PHRASE in 7.0 and as the user-defined TYPE value in 5.5.1; the importer maps
- * the same phrases back.
- */
-const NAME_TYPE_OTHER_PHRASES: Record<string, string> = {
-  adoptive: 'Adoptive',
-  'double-barrelled': 'Double-barrelled',
-  family: 'Family',
-  formal: 'Formal',
-  religious: 'Religious',
 };
 
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];

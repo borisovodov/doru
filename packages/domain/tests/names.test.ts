@@ -73,6 +73,14 @@ describe('defaultName', () => {
     expect(defaultName([name('N1', 'other', 'Anna'), name('N2', 'custom', 'Maria')])?.id).toBe('N2');
     expect(defaultName([name('N1', 'birth', 'Maria'), name('N2', 'birth', 'Anna')])?.id).toBe('N2');
   });
+
+  it('prefers a name with a display payload over a payload-empty name', () => {
+    expect(defaultName([name('N1', 'birth', 'Maria'), name('N2', undefined, '', { nickname: 'Masha' })])?.id).toBe(
+      'N1',
+    );
+    expect(defaultName([name('N1', 'birth', ''), name('N2', 'other', 'Anna')])?.id).toBe('N2');
+    expect(defaultName([name('N1', 'married', ''), name('N2', undefined, '')])?.id).toBe('N2');
+  });
 });
 
 describe('sortNames', () => {

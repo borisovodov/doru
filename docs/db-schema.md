@@ -154,12 +154,14 @@ with `type` `married` or `aka`; they are not stored beside the default name.
 There is no `full` field and no `payload` column.
 
 Names are an unordered set: `person_name` has no `position` and no
-`primary_flag`. The default name and the canonical order are derived by
-`@doru/domain` (`defaultName`/`sortNames`): type rank `untyped > birth >
-maiden > married > adoptive > double-barrelled > family > formal > immigrant >
-aka > professional > religious > nick > variation > custom > other`, then the
-case-folded payload, then the name id. Export writes the names in that order
-with the default name first. Import ignores `_PRIM`: it is neither stored nor
+`primary_flag`. The canonical order is derived by `@doru/domain`
+(`sortNames`): type rank `untyped > birth > maiden > married > adoptive >
+double-barrelled > family > formal > immigrant > aka > professional >
+religious > nick > variation > custom > other`, then the case-folded payload,
+then the name id. `defaultName` returns the first name in that order with a
+non-empty display payload; when every name has an empty payload, it returns
+the canonically first name. Export writes the names in canonical order with
+the default name first. Import ignores `_PRIM`: it is neither stored nor
 written. Untyped names stay untyped on import; several untyped names are
 ordered by payload like every other tie.
 

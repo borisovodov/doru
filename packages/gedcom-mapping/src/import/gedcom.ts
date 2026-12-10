@@ -1,4 +1,5 @@
 import { ADOPTION_PHRASE_TAG } from '../gedcomPhraseMarker';
+import { NAME_TYPE_PHRASE_TO_TYPE } from '../nameTypes';
 import type {
   Calendar,
   DateFields,
@@ -970,28 +971,6 @@ function mapNameType(
 }
 
 /**
- * True for the Dóru-only name types and the phrases that identify them on
- * the wire. The same spellings are written back by the exporter, so a file
- * round-trips through the tree without losing the label.
- */
-const OTHER_NAME_TYPE_ALIASES = new Map<string, string>([
-  ['adoptive', 'adoptive'],
-  ['adoptive name', 'adoptive'],
-  ['adoption', 'adoptive'],
-  ['adopted name', 'adoptive'],
-  ['double-barrelled', 'double-barrelled'],
-  ['double-barrelled name', 'double-barrelled'],
-  ['double barrelled', 'double-barrelled'],
-  ['double barrelled name', 'double-barrelled'],
-  ['family', 'family'],
-  ['family name', 'family'],
-  ['formal', 'formal'],
-  ['formal name', 'formal'],
-  ['religious', 'religious'],
-  ['religious name', 'religious'],
-]);
-
-/**
  * Known OTHER phrases that describe the internal non-GEDCOM name types. The
  * Dóru-only types (adoptive, double-barrelled, family, formal, religious) keep
  * their phrase in both versions. The 5.5.1 grammar uses user-defined TYPE
@@ -1004,7 +983,7 @@ function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'):
     return { type: 'other' };
   }
   const lower = trimmed.toLowerCase();
-  const mapped = OTHER_NAME_TYPE_ALIASES.get(lower);
+  const mapped = NAME_TYPE_PHRASE_TO_TYPE.get(lower);
   if (mapped !== undefined) {
     return { type: mapped };
   }

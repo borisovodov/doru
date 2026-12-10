@@ -224,13 +224,15 @@ break, with no compatibility shim.
 Name import ignores the vendor `_PRIM Y` mark: it is parsed by
 `@doru/gedcom` but is neither stored nor written on export. Untyped names stay
 untyped on import. Names are an unordered set with no stored order and no
-primary flag: the default name and the display order are derived by
-`@doru/domain` (`defaultName`/`sortNames`) by type rank — `untyped > birth >
-maiden > married > adoptive > double-barrelled > family > formal > immigrant >
-aka > professional > religious > nick > variation > custom > other` — then the
-case-folded payload, then the name id. Export writes the names in that
-canonical order with the default name first. Several untyped names are ordered
-by payload like every other tie.
+primary flag: the canonical order is derived by `@doru/domain` (`sortNames`)
+by type rank — `untyped > birth > maiden > married > adoptive >
+double-barrelled > family > formal > immigrant > aka > professional >
+religious > nick > variation > custom > other` — then the case-folded payload,
+then the name id. `defaultName` returns the first name in that order with a
+non-empty display payload; when every name has an empty payload, it returns
+the canonically first name. Export writes the names in that canonical order
+with the default name first. Several untyped names are ordered by payload like
+every other tie.
 
 GEDCOM name translations (`TRAN`), phonetic and romanized variants
 (`FONE`/`ROMN`), the vendor name language (`_LANG`), the Hebrew-script

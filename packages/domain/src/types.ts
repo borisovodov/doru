@@ -409,12 +409,24 @@ export function sortNames<T extends NameOrderable>(names: readonly T[]): T[] {
   return [...names].sort(compareNames);
 }
 
-/** The name shown for the person: the canonically first one, if any. */
+/**
+ * The name shown for the person: the canonically first name with a non-empty
+ * display payload. When every name has an empty payload (for example only a
+ * nickname or a vendor title is stored), the canonically first name is
+ * returned.
+ */
 export function defaultName<T extends NameOrderable>(names: readonly T[]): T | undefined {
   let best: T | undefined;
+  let bestHasPayload = false;
   for (const name of names) {
-    if (best === undefined || compareNames(name, best) < 0) {
+    const hasPayload = namePayload(name) !== '';
+    if (
+      best === undefined ||
+      (hasPayload && !bestHasPayload) ||
+      (hasPayload === bestHasPayload && compareNames(name, best) < 0)
+    ) {
       best = name;
+      bestHasPayload = hasPayload;
     }
   }
   return best;
