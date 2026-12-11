@@ -1072,4 +1072,122 @@ describe('TreeService CRUD integrity', () => {
       cleanupRepo(fixture);
     }
   });
+  it('normalizes a single-parent adoption marker when a partner is removed', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'F' }));
+      service.addPerson(person('P2', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: ['C'] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'C',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'WIFE',
+      });
+
+      service.deletePerson(repo.getPerson('P1')!);
+      expect(repo.getFamily('F1')?.partners).toEqual(['P2']);
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('HUSB');
+      service.undo();
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('remaps an adoption slot on a standalone birth-fact edit', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(
+        person('P1', {
+          sex: 'M',
+          facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
+        }),
+      );
+      service.addPerson(
+        person('P2', {
+          sex: 'M',
+          facts: [{ id: 'B2', personId: 'P2', tag: 'BIRT', date: { kind: 'exact', component: { year: 1950 } } }],
+        }),
+      );
+      service.addPerson(person('C'));
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: ['C'] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'C',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+      });
+
+      const birth = repo.getPerson('P1')!.facts[0]!;
+      service.updateFact(birth, {
+        ...birth,
+        date: { kind: 'exact', component: { year: 1960 } },
+      });
+      expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
+      service.undo();
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('HUSB');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('translates an adoption marker into the restored family order on undo', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'M' }));
+      service.addPerson(person('P2', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: ['C'] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'C',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+      });
+      service.deleteFamily(repo.getFamily('F1')!);
+      repo.updatePerson({ ...repo.getPerson('P1')!, sex: 'U' });
+
+      service.undo();
+      expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('discovers a partner family created after a person edit was recorded', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'U' }));
+      const before = repo.getPerson('P1')!;
+      service.updatePerson(before, { ...before, sex: 'M' });
+
+      repo.insertPerson(person('P2', { sex: 'F' }));
+      repo.insertPerson(person('C'));
+      repo.insertFamily({ id: 'F1', partners: ['P1', 'P2'], children: ['C'] });
+      repo.insertFact({
+        id: 'ADOP1',
+        personId: 'C',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+      });
+
+      service.undo();
+      expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
 });

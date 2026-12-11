@@ -1,7 +1,8 @@
 import type { AttachmentsSnapshot, FamilyRecord, PersonRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
-import { remapAdoptionFacts, type FamilyLinkAttachments } from './family';
-import type { AttachmentTransfer, MutationContext, NestedAttachments, Op } from './op';
+import { capturePartnerOrders, partnerFamilyIdsForPerson, remapAdoptionsForFamilies } from './adoption';
+import type { FamilyLinkAttachments } from './family';
+import type { AttachmentTransfer, NestedAttachments, Op } from './op';
 import { attachmentTargetExists, attachmentsMatch, restorePerson, sameFamilyRecord, sameRecord } from './restore';
 
 export function updatePersonOp(
@@ -9,7 +10,6 @@ export function updatePersonOp(
   after: PersonRecord,
   removedAttachments: NestedAttachments[] = [],
   transfers: AttachmentTransfer[] = [],
-  adoptionFamilyIds: readonly string[] = [],
 ): Op {
   return {
     id: crypto.randomUUID(),
@@ -18,7 +18,8 @@ export function updatePersonOp(
     change: { targetType: 'person', targetId: before.id, kind: 'changed' },
     snapshots: removedAttachments.map((nested) => nested.attachments),
     apply(ctx) {
-      const beforeOrders = capturePartnerOrders(ctx, adoptionFamilyIds);
+      const familyIds = partnerFamilyIdsForPerson(ctx, before.id);
+      const beforeOrders = capturePartnerOrders(ctx, familyIds);
       for (const transfer of transfers) {
         ctx.repo.moveAttachments(
           transfer.fromType,
@@ -29,10 +30,11 @@ export function updatePersonOp(
         );
       }
       ctx.repo.updatePerson(after);
-      remapPersonAdoptions(ctx, adoptionFamilyIds, beforeOrders);
+      remapAdoptionsForFamilies(ctx, familyIds, beforeOrders);
     },
     inverse(ctx) {
-      const afterOrders = capturePartnerOrders(ctx, adoptionFamilyIds);
+      const familyIds = partnerFamilyIdsForPerson(ctx, before.id);
+      const afterOrders = capturePartnerOrders(ctx, familyIds);
       for (const transfer of transfers) {
         ctx.repo.moveAttachments(
           transfer.toType,
@@ -43,7 +45,7 @@ export function updatePersonOp(
         );
       }
       ctx.repo.updatePerson(before);
-      remapPersonAdoptions(ctx, adoptionFamilyIds, afterOrders);
+      remapAdoptionsForFamilies(ctx, familyIds, afterOrders);
       for (const transfer of transfers) {
         if (transfer.skippedTaskLinks !== undefined && transfer.skippedTaskLinks.length > 0) {
           ctx.repo.restoreAttachments({
@@ -110,10 +112,13 @@ export function deletePersonOp(
       ...linkAttachments.map((link) => link.attachments),
     ],
     apply(ctx) {
+      const familyIds = familyLinks.map((link) => link.before.id);
+      const beforeOrders = capturePartnerOrders(ctx, familyIds);
       for (const link of familyLinks) {
         ctx.repo.updateFamily(link.after);
       }
       ctx.repo.deletePerson(person.id);
+      remapAdoptionsForFamilies(ctx, familyIds, beforeOrders);
     },
     redoSafe(ctx) {
       const current = ctx.repo.getPerson(person.id);
@@ -162,10 +167,13 @@ export function deletePersonOp(
       return true;
     },
     inverse(ctx) {
+      const familyIds = familyLinks.map((link) => link.before.id);
+      const afterOrders = capturePartnerOrders(ctx, familyIds);
       restorePerson(ctx, person);
       for (const link of familyLinks) {
         ctx.repo.updateFamily(link.before);
       }
+      remapAdoptionsForFamilies(ctx, familyIds, afterOrders);
       ctx.repo.restoreAttachments(attachments);
       for (const nested of nestedAttachments) {
         ctx.repo.restoreAttachments(nested.attachments);
@@ -183,39 +191,6 @@ export function deletePersonOp(
         }));
     },
   };
-}
-
-function partnerIdsOf(ctx: MutationContext, familyId: string): string[] | undefined {
-  const family = ctx.repo.getFamily(familyId);
-  if (family === undefined) {
-    return undefined;
-  }
-  return family.partnerLinks !== undefined ? family.partnerLinks.map((link) => link.personId) : family.partners;
-}
-
-function capturePartnerOrders(ctx: MutationContext, familyIds: readonly string[]): Map<string, string[]> {
-  const orders = new Map<string, string[]>();
-  for (const familyId of familyIds) {
-    const order = partnerIdsOf(ctx, familyId);
-    if (order !== undefined) {
-      orders.set(familyId, order);
-    }
-  }
-  return orders;
-}
-
-function remapPersonAdoptions(
-  ctx: MutationContext,
-  familyIds: readonly string[],
-  fromOrders: ReadonlyMap<string, string[]>,
-): void {
-  for (const familyId of familyIds) {
-    const from = fromOrders.get(familyId);
-    const to = partnerIdsOf(ctx, familyId);
-    if (from !== undefined && to !== undefined) {
-      remapAdoptionFacts(ctx, familyId, from, to);
-    }
-  }
 }
 
 /**
@@ -243,7 +218,7 @@ export function addRelativeOp(
       if (created) {
         ctx.repo.insertFamily(created);
       }
-      remapPersonAdoptions(ctx, familyIds, beforeOrders);
+      remapAdoptionsForFamilies(ctx, familyIds, beforeOrders);
     },
     redoSafe(ctx) {
       // The inverse removed the person again; a person with this id means
@@ -271,7 +246,7 @@ export function addRelativeOp(
         ctx.repo.updateFamily(link.before);
       }
       ctx.repo.deletePerson(person.id);
-      remapPersonAdoptions(ctx, familyIds, afterOrders);
+      remapAdoptionsForFamilies(ctx, familyIds, afterOrders);
     },
   };
 }

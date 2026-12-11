@@ -359,12 +359,8 @@ export class TreeService {
           removedAddresses.push(fact.addressId);
         }
       }
-      const adoptionFamilyIds = this.repo
-        .listFamiliesForPerson(current.id)
-        .filter((family) => family.partners.includes(current.id))
-        .map((family) => family.id);
       return composeOps([
-        updatePersonOp(current, stampRecordEdit(current, merged, now), removed, [], adoptionFamilyIds),
+        updatePersonOp(current, stampRecordEdit(current, merged, now), removed),
         ...this.addressDeletionOps(removedAddresses),
       ]);
     });

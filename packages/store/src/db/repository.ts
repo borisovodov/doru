@@ -61,6 +61,8 @@ export interface TreeRepository {
   listFamiliesForGraph(): FamilyRecord[];
   /** Every family the person belongs to, as a partner or a child. */
   listFamiliesForPerson(personId: string): FamilyRecord[];
+  /** The person's raw family rows, without person hydration or derived order. */
+  listFamiliesForPersonForGraph(personId: string): FamilyRecord[];
   insertFact(fact: FactRecord): void;
   updateFact(fact: FactRecord): void;
   getFact(id: string): FactRecord | undefined;
@@ -449,6 +451,10 @@ export class SqliteTreeRepository implements TreeRepository {
 
   listFamiliesForGraph(): FamilyRecord[] {
     return this.families.listFamilies();
+  }
+
+  listFamiliesForPersonForGraph(personId: string): FamilyRecord[] {
+    return this.families.listFamiliesForPerson(personId);
   }
 
   insertFact(fact: FactRecord): void {

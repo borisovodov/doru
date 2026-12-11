@@ -1,6 +1,7 @@
 import type { AttachmentsSnapshot, FactRecord, FamilyRecord } from '@doru/domain';
+import { remapAdoptionFacts, remapAdoptionMarker } from './adoption';
 import { emptyAttachments } from '@doru/domain';
-import type { MutationContext, NestedAttachments, Op } from './op';
+import type { NestedAttachments, Op } from './op';
 import {
   attachmentTargetExists,
   attachmentsMatch,
@@ -161,9 +162,16 @@ export function deleteFamilyOp(
       return capturedLinked.size === 0;
     },
     inverse(ctx) {
+      const snapshotPartners = partnerIds(family);
       restoreFamily(ctx, family);
+      const restoredPartners = partnerIds(ctx.repo.getFamily(family.id) ?? family);
       for (const fact of facts) {
-        restoreFact(ctx, fact);
+        const eventFamilyId = fact.eventFamilyId === family.id ? family.id : fact.eventFamilyId;
+        const adoptedBy =
+          fact.adoptedBy === undefined || eventFamilyId !== family.id
+            ? fact.adoptedBy
+            : remapAdoptionMarker(fact.adoptedBy, snapshotPartners, restoredPartners);
+        restoreFact(ctx, { ...fact, adoptedBy });
       }
       // Facts owned by the family were re-inserted with their event family
       // above. Surviving facts may have been edited since the delete, so
@@ -179,7 +187,10 @@ export function deleteFamilyOp(
         }
         ctx.repo.setFactEventFamily(fact.id, {
           eventFamilyId: family.id,
-          adoptedBy: fact.adoptedBy,
+          adoptedBy:
+            fact.adoptedBy === undefined
+              ? undefined
+              : remapAdoptionMarker(fact.adoptedBy, snapshotPartners, restoredPartners),
           adoptionPhrase: fact.adoptionPhrase,
         });
       }
@@ -220,52 +231,7 @@ export function deleteFamilyOp(
   };
 }
 
-export function remapAdoptionFacts(
-  ctx: MutationContext,
-  familyId: string,
-  fromPartners: string[],
-  toPartners: string[],
-): void {
-  const adoptersFor = (adoptedBy: NonNullable<FactRecord['adoptedBy']>): string[] => {
-    if (adoptedBy === 'BOTH') {
-      return fromPartners.slice(0, 2);
-    }
-    const index = adoptedBy === 'HUSB' ? 0 : 1;
-    const personId = fromPartners[index];
-    return personId === undefined ? [] : [personId];
-  };
-  const markerFor = (personIds: string[]): NonNullable<FactRecord['adoptedBy']> | undefined => {
-    const slots = new Set<'HUSB' | 'WIFE'>();
-    for (const personId of personIds) {
-      const index = toPartners.indexOf(personId);
-      if (index === 0) {
-        slots.add('HUSB');
-      } else if (index === 1) {
-        slots.add('WIFE');
-      }
-    }
-    if (slots.size >= 2) {
-      return 'BOTH';
-    }
-    return slots.values().next().value;
-  };
-  for (const fact of ctx.repo.listFactsLinkedToFamily(familyId)) {
-    if (fact.adoptedBy === undefined) {
-      continue;
-    }
-    const adoptedBy = markerFor(adoptersFor(fact.adoptedBy));
-    if (adoptedBy === fact.adoptedBy) {
-      continue;
-    }
-    ctx.repo.setFactEventFamily(fact.id, {
-      eventFamilyId: fact.eventFamilyId,
-      adoptedBy,
-      adoptionPhrase: fact.adoptionPhrase,
-    });
-  }
-}
-
-function activeChildIds(family: FamilyRecord): string[] {
+export function activeChildIds(family: FamilyRecord): string[] {
   return family.childLinks !== undefined
     ? family.childLinks.filter((link) => link.status !== 'disproven').map((link) => link.childId)
     : family.children;
