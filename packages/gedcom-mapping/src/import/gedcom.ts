@@ -376,7 +376,11 @@ function collectIndividualNames(records: GedcomRecord[], ctx: ImportContext): vo
     }
     const name = record.names?.[0];
     if (name !== undefined) {
-      const display = namePayload(nameFields(name.payload, name.pieces, name));
+      const fields = nameFields(name.payload, name.pieces, name);
+      const display = namePayload({
+        ...fields,
+        ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
+      });
       if (display !== '') {
         ctx.individualNames.set(record.xref, display);
       }
