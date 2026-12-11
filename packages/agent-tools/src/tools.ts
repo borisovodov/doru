@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NAME_TYPES } from '@doru/domain';
 
 export interface ToolDefinition {
   name: string;
@@ -9,7 +10,12 @@ export interface ToolDefinition {
 
 /** One structured name supplied by the model for a newly created person. */
 const nameInputSchema = z.object({
-  type: z.string().optional().describe('Name type, e.g. birth, married, aka, nick, adoptive, religious'),
+  type: z
+    .enum(NAME_TYPES)
+    .optional()
+    .describe(
+      'Name type: birth, maiden, married, immigrant, aka, professional, or religious. Omit for the ordinary untyped name.',
+    ),
   namePrefix: z.string().optional().describe('Title or prefix before the given name (NPFX: Dr., Sir)'),
   givenName: z.string().optional().describe('First given name (GIVN)'),
   middleName: z.string().optional().describe('Further given names, joined into one string'),

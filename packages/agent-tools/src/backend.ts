@@ -184,7 +184,6 @@ function normalizeName(rawName: unknown, mode: PersonNormalizeMode): PersonName 
         ? crypto.randomUUID()
         : (suppliedId ?? requiredUpdateId(mode, 'name', 'read the person with tree_get first')),
     type: text(name['type']),
-    typePhrase: text(name['typePhrase']),
     namePrefix: text(name['namePrefix']),
     givenName: text(name['givenName']),
     middleName: text(name['middleName']),
@@ -192,9 +191,7 @@ function normalizeName(rawName: unknown, mode: PersonNormalizeMode): PersonName 
     surname: text(name['surname']),
     nameSuffix: text(name['nameSuffix']),
     nickname: text(name['nickname']),
-    callName: text(name['callName']),
     patronymic: text(name['patronymic']),
-    title: text(name['title']),
   };
 }
 

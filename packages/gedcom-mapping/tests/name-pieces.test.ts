@@ -50,7 +50,7 @@ describe('GEDCOM name pieces import', () => {
         '1 NAME John /Doe/',
         '2 TYPE OTHER',
         '3 PHRASE Nickname',
-        '1 NAME Johnny /Doe/',
+        '1 NAME Jan /Doe/',
         '2 TYPE OTHER',
         '3 PHRASE Name Variation',
         '1 NAME Ivan /Sidorov/',
@@ -64,7 +64,7 @@ describe('GEDCOM name pieces import', () => {
       expect(person.names).toHaveLength(7);
       const name = person.names[0]!;
       expect(name.type).toBeUndefined();
-      expect(name.title).toBe('Professor');
+      expect(name).not.toHaveProperty('title');
       expect(nameFieldValues(name, 'NPFX')).toEqual(['Dr.']);
       expect(name).toMatchObject({
         namePrefix: 'Dr.',
@@ -87,8 +87,8 @@ describe('GEDCOM name pieces import', () => {
         'married',
         'aka',
         'aka',
-        'nick',
-        'variation',
+        'aka',
+        'aka',
       ]);
       const married = person.names.filter((entry) => entry.type === 'married');
       const marriedVendor = married.find((entry) => entry.surname === 'Smith')!;
@@ -97,14 +97,36 @@ describe('GEDCOM name pieces import', () => {
       expect(nameFieldValues(marriedVendor, 'SURN')).toEqual(['Smith']);
       const aka = person.names.filter((entry) => entry.type === 'aka');
       const akaPlain = aka.find((entry) => entry.surname === undefined)!;
-      const akaVendor = aka.find((entry) => entry.surname === 'Doe')!;
+      const akaVendor = aka.find((entry) => entry.givenName === 'Johnny' && entry.surname === 'Doe')!;
       expect(akaPlain).toMatchObject({ type: 'aka' });
       expect(nameFieldValues(akaPlain, 'GIVN')).toEqual(['Johnny']);
       expect(akaVendor).toMatchObject({ type: 'aka' });
       expect(nameFieldValues(akaVendor, 'GIVN')).toEqual(['Johnny']);
       expect(nameFieldValues(akaVendor, 'SURN')).toEqual(['Doe']);
-      expect(person.names.find((entry) => entry.type === 'nick')).toBeDefined();
-      expect(person.names.find((entry) => entry.type === 'variation')).toBeDefined();
+      expect(person.names.find((entry) => entry.givenName === 'John' && entry.surname === 'Doe')?.type).toBe('aka');
+      expect(person.names.find((entry) => entry.givenName === 'Jan' && entry.surname === 'Doe')?.type).toBe('aka');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps alternative names even when they repeat the main name fields', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME Anna /Petrova/',
+        '2 _MARNM Petrova',
+        '2 _AKA Anna',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const names = fixture.repo.listAllPersons()[0]!.names;
+      expect(names.map((name) => name.type)).toEqual([undefined, 'married', 'aka']);
+      expect(names.find((name) => name.type === 'married')).toMatchObject({ surname: 'Petrova' });
+      expect(names.find((name) => name.type === 'aka')).toMatchObject({ givenName: 'Anna' });
     } finally {
       cleanupRepo(fixture);
     }
@@ -191,6 +213,8 @@ describe('GEDCOM name pieces import', () => {
         '2 _KB_NAME Iwan Petrow',
         '2 _USED Vanya',
         '2 _PGVN Vanya',
+        '2 _RUFNAME Vanya',
+        '2 TITL Professor',
         '2 DATE 1900',
         '2 _PRIM Y',
         '0 TRLR',
@@ -205,7 +229,7 @@ describe('GEDCOM name pieces import', () => {
         patronymic: 'Ivanovich',
       });
       expect(name.type).toBeUndefined();
-      for (const removed of ['shortName', 'nameAsRecorded', 'givenNameUsed', 'date', 'primary']) {
+      for (const removed of ['shortName', 'nameAsRecorded', 'givenNameUsed', 'date', 'primary', 'callName', 'title']) {
         expect(name).not.toHaveProperty(removed);
       }
 
@@ -218,9 +242,10 @@ describe('GEDCOM name pieces import', () => {
       expect(text).toContain('2 GIVN Ivan');
       expect(text).toContain('2 GIVN Petrovich');
       expect(text).toContain('2 _PATN Ivanovich');
-      for (const tag of ['_SHON', '_KB_NAME', '_USED', '_PGVN', '_DATE', '_PRIM', '_PATR']) {
+      for (const tag of ['_SHON', '_KB_NAME', '_USED', '_PGVN', '_RUFNAME', '_DATE', '_PRIM', '_PATR']) {
         expect(text).not.toMatch(new RegExp(`^\\d+ ${tag}\\b`, 'm'));
       }
+      expect(text).not.toMatch(/^2 TITL\b/m);
       expect(text).not.toContain('2 DATE 1900');
     } finally {
       cleanupRepo(fixture);
@@ -357,7 +382,7 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
-  it('preserves explicit 7.0 OTHER phrases instead of collapsing them to internal types', () => {
+  it('maps 7.0 OTHER phrases to the remaining types and aka without storing the phrase', () => {
     const fixture = makeRepo();
     try {
       const GEDCOM = [
@@ -380,11 +405,11 @@ describe('GEDCOM name pieces import', () => {
       ].join('\n');
       importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
       const names = fixture.repo.listAllPersons()[0]!.names;
-      expect(names.map((name) => name.type)).toEqual(['nick', 'variation', 'other', 'other']);
-      const professional = names.find((name) => name.typePhrase === 'Professional')!;
-      const other = names.find((name) => name.typePhrase === 'Other')!;
-      expect(professional).toMatchObject({ type: 'other', typePhrase: 'Professional' });
-      expect(other).toMatchObject({ type: 'other', typePhrase: 'Other' });
+      expect(names.map((name) => name.type)).toEqual(['aka', 'aka', 'aka', 'professional']);
+      expect(names.find((name) => name.givenName === 'Ivan')?.type).toBe('professional');
+      for (const name of names) {
+        expect(name).not.toHaveProperty('typePhrase');
+      }
 
       const target = makeRepo();
       try {
@@ -394,18 +419,16 @@ describe('GEDCOM name pieces import', () => {
           return;
         }
         const text = serialized.value.replaceAll('\r\n', '\n');
-        expect(text).toContain('2 TYPE OTHER\n3 PHRASE Professional');
-        expect(text).toContain('2 TYPE OTHER\n3 PHRASE Other');
+        expect(text).toContain('2 TYPE AKA');
+        expect(text).toContain('2 TYPE PROFESSIONAL');
+        expect(text).not.toContain('PHRASE');
         importGedcomDataset(datasetOf(serialized.value), target.repo);
-        const roundTripped = target.repo.listAllPersons()[0]!.names;
-        expect(roundTripped.find((name) => name.typePhrase === 'Professional')).toMatchObject({
-          type: 'other',
-          typePhrase: 'Professional',
-        });
-        expect(roundTripped.find((name) => name.typePhrase === 'Other')).toMatchObject({
-          type: 'other',
-          typePhrase: 'Other',
-        });
+        expect(target.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
+          'aka',
+          'aka',
+          'aka',
+          'professional',
+        ]);
       } finally {
         cleanupRepo(target);
       }
@@ -414,7 +437,7 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
-  it('maps the Dóru-only name types from 7.0 phrases and 5.5.1 type values', () => {
+  it('maps removed Dóru-only types to aka and keeps religious', () => {
     const fixture70 = makeRepo();
     try {
       const GEDCOM = [
@@ -440,10 +463,10 @@ describe('GEDCOM name pieces import', () => {
       ].join('\n');
       importGedcomDataset(datasetOf(GEDCOM), fixture70.repo);
       expect(fixture70.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
-        'adoptive',
-        'double-barrelled',
-        'family',
-        'formal',
+        'aka',
+        'aka',
+        'aka',
+        'aka',
         'religious',
       ]);
     } finally {
@@ -464,16 +487,19 @@ describe('GEDCOM name pieces import', () => {
         '1 NAME Anna /Ivanova/',
         '2 TYPE Formal name',
         '1 NAME Anna /Ivanova/',
+        '2 TYPE Professional',
+        '1 NAME Anna /Ivanova/',
         '2 TYPE Religious',
         '0 TRLR',
         '',
       ].join('\n');
       importGedcomDataset(datasetOf(GEDCOM), fixture551.repo);
       expect(fixture551.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
-        'adoptive',
-        'double-barrelled',
-        'family',
-        'formal',
+        'aka',
+        'aka',
+        'aka',
+        'aka',
+        'professional',
         'religious',
       ]);
     } finally {
@@ -542,7 +568,6 @@ describe('GEDCOM name pieces export', () => {
           {
             id: 'N1',
             type: 'birth',
-            title: 'Professor',
             namePrefix: 'Dr.',
             givenName: 'Ivan',
             middleName: 'Johann',
@@ -550,21 +575,21 @@ describe('GEDCOM name pieces export', () => {
             surnamePrefix: 'von',
             surname: 'Petrov',
             nameSuffix: 'Jr.',
+            patronymic: 'Ivanovich',
           },
           {
             id: 'N2',
-            type: 'nick',
+            type: 'aka',
             givenName: 'Johnny',
           },
           {
             id: 'N3',
-            type: 'variation',
+            type: 'aka',
             givenName: 'John',
           },
           {
             id: 'N4',
-            type: 'other',
-            typePhrase: 'Name at court',
+            type: 'religious',
             givenName: 'Anna',
           },
           {
@@ -611,16 +636,15 @@ describe('GEDCOM name pieces export', () => {
       expect(text).toContain('2 SPFX von');
       expect(text).toContain('2 SURN Petrov');
       expect(text).toContain('2 NSFX Jr.');
-      expect(text).toContain('2 TITL Professor');
-      expect(text).toContain('2 TYPE OTHER\n3 PHRASE Nickname');
-      expect(text).toContain('2 TYPE OTHER\n3 PHRASE Name Variation');
-      expect(text).toContain('2 TYPE OTHER\n3 PHRASE Name at court');
+      expect(text).toContain('2 _PATN Ivanovich');
+      expect(text).toContain('2 TYPE OTHER\n3 PHRASE Religious');
       expect(text).toContain('2 TYPE MARRIED');
       expect(text).toContain('2 TYPE PROFESSIONAL');
       expect(text).toContain('2 TYPE AKA');
-      for (const tag of ['SECG', '_SECG', '_FULL', '_MARNM', '_AKA', '_AKAN']) {
+      for (const tag of ['SECG', '_SECG', '_FULL', '_MARNM', '_AKA', '_AKAN', '_RUFNAME']) {
         expect(text).not.toMatch(new RegExp(`^\\d+ ${tag}\\b`, 'm'));
       }
+      expect(text).not.toMatch(/^2 TITL\b/m);
 
       const five = serializeGedcom551(dataset);
       expect(five.ok).toBe(true);
@@ -630,21 +654,45 @@ describe('GEDCOM name pieces export', () => {
       const text551 = five.value.replaceAll('\r\n', '\n');
       expect(text551).toContain('2 GIVN Ivan, Johann');
       expect(text551).toContain('2 NICK Vanya');
-      expect(text551).toContain('2 TYPE nick');
-      expect(text551).toContain('2 TYPE variation');
-      expect(text551).toContain('2 TYPE Name at court');
+      expect(text551).toContain('2 TYPE Religious');
       expect(text551).toContain('2 TYPE married');
       expect(text551).toContain('2 TYPE professional');
       expect(text551).toContain('2 TYPE aka');
-      for (const tag of ['SECG', '_SECG', '_FULL', '_MARNM', '_AKA', '_AKAN']) {
+      for (const tag of ['SECG', '_SECG', '_FULL', '_MARNM', '_AKA', '_AKAN', '_RUFNAME']) {
         expect(text551).not.toMatch(new RegExp(`^\\d+ ${tag}\\b`, 'm'));
       }
+      expect(text551).not.toMatch(/^2 TITL\b/m);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('round-trips professional and other names through 5.5.1', () => {
+  it('does not treat prototype keys as name types', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        names: [
+          { id: 'N1', type: 'constructor', givenName: 'Ivan' },
+          { id: 'N2', type: ' BIRTH ', givenName: 'Anna' },
+        ],
+        facts: [],
+      });
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      const text = serialized.value.replaceAll('\r\n', '\n');
+      expect(text).toContain('2 TYPE BIRTH');
+      expect(text).toContain('2 TYPE OTHER\n3 PHRASE constructor');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('round-trips professional and religious names through 5.5.1', () => {
     const fixture = makeRepo();
     try {
       fixture.repo.insertPerson({
@@ -658,7 +706,7 @@ describe('GEDCOM name pieces export', () => {
           },
           {
             id: 'N2',
-            type: 'other',
+            type: 'religious',
             givenName: 'Anna',
           },
         ],
@@ -671,14 +719,14 @@ describe('GEDCOM name pieces export', () => {
       }
       const text = serialized.value.replaceAll('\r\n', '\n');
       expect(text).toContain('2 TYPE professional');
-      expect(text).toContain('2 TYPE other');
+      expect(text).toContain('2 TYPE Religious');
       expect(text).not.toContain('2 _PRIM Y');
 
       const target = makeRepo();
       try {
         importGedcomDataset(datasetOf(serialized.value), target.repo);
         const names = target.repo.listAllPersons()[0]!.names;
-        expect(names.map((name) => name.type)).toEqual(['professional', 'other']);
+        expect(names.map((name) => name.type)).toEqual(['professional', 'religious']);
       } finally {
         cleanupRepo(target);
       }
@@ -687,19 +735,13 @@ describe('GEDCOM name pieces export', () => {
     }
   });
 
-  it('writes and round-trips the Dóru-only name types', () => {
+  it('writes and round-trips the religious name type', () => {
     const fixture = makeRepo();
     try {
       fixture.repo.insertPerson({
         id: 'P1',
         sex: 'U',
-        names: [
-          { id: 'N1', type: 'adoptive', givenName: 'Anna' },
-          { id: 'N2', type: 'double-barrelled', givenName: 'Anna' },
-          { id: 'N3', type: 'family', givenName: 'Anna' },
-          { id: 'N4', type: 'formal', givenName: 'Anna' },
-          { id: 'N5', type: 'religious', givenName: 'Anna' },
-        ],
+        names: [{ id: 'N1', type: 'religious', givenName: 'Anna' }],
         facts: [],
       });
       const dataset = buildGedcomDataset(fixture.repo);
@@ -709,9 +751,7 @@ describe('GEDCOM name pieces export', () => {
         return;
       }
       const text = seven.value.replaceAll('\r\n', '\n');
-      for (const phrase of ['Adoptive', 'Double-barrelled', 'Family', 'Formal', 'Religious']) {
-        expect(text).toContain(`2 TYPE OTHER\n3 PHRASE ${phrase}`);
-      }
+      expect(text).toContain('2 TYPE OTHER\n3 PHRASE Religious');
 
       const five = serializeGedcom551(dataset);
       expect(five.ok).toBe(true);
@@ -719,20 +759,12 @@ describe('GEDCOM name pieces export', () => {
         return;
       }
       const text551 = five.value.replaceAll('\r\n', '\n');
-      for (const phrase of ['Adoptive', 'Double-barrelled', 'Family', 'Formal', 'Religious']) {
-        expect(text551).toContain(`2 TYPE ${phrase}`);
-      }
+      expect(text551).toContain('2 TYPE Religious');
 
       const target = makeRepo();
       try {
         importGedcomDataset(datasetOf(seven.value), target.repo);
-        expect(target.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
-          'adoptive',
-          'double-barrelled',
-          'family',
-          'formal',
-          'religious',
-        ]);
+        expect(target.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual(['religious']);
       } finally {
         cleanupRepo(target);
       }
@@ -857,10 +889,10 @@ describe('GEDCOM name pieces export', () => {
           'birth',
           'married',
           'aka',
+          'aka',
+          'aka',
           'professional',
-          'nick',
-          'variation',
-          'other',
+          'religious',
         ]);
         expect(nameFieldValues(names[0]!, 'GIVN')).toEqual(['Ivan', 'Johann']);
         expect(nameFieldValues(names[0]!, 'NICK')).toEqual(['Vanya']);
@@ -868,14 +900,16 @@ describe('GEDCOM name pieces export', () => {
         expect(nameFieldValues(names[0]!, 'SPFX')).toEqual(['von']);
         expect(nameFieldValues(names[0]!, 'SURN')).toEqual(['Petrov']);
         expect(nameFieldValues(names[0]!, 'NSFX')).toEqual(['Jr.']);
+        expect(names[0]?.patronymic).toBe('Ivanovich');
         expect(names[1]?.type).toBe('married');
-        expect(names[2]).toMatchObject({ type: 'aka' });
-        expect(nameFieldValues(names[2]!, 'GIVN')).toEqual(['Johnny']);
-        expect(nameFieldValues(names[2]!, 'SURN')).toEqual(['Doe']);
-        expect(names[3]?.type).toBe('professional');
-        expect(names[4]?.type).toBe('nick');
-        expect(names[5]?.type).toBe('variation');
-        expect(names[6]).toMatchObject({ type: 'other', typePhrase: 'Name at court' });
+        const john = names.find((name) => name.givenName === 'John' && name.surname === undefined)!;
+        const johnny = names.find((name) => name.givenName === 'Johnny' && name.surname === undefined)!;
+        const johnnyDoe = names.find((name) => name.givenName === 'Johnny' && name.surname === 'Doe')!;
+        expect(john.type).toBe('aka');
+        expect(johnny.type).toBe('aka');
+        expect(johnnyDoe.type).toBe('aka');
+        expect(names.find((name) => name.type === 'professional')?.givenName).toBe('Ivan');
+        expect(names.find((name) => name.type === 'religious')?.givenName).toBe('Anna');
       } finally {
         cleanupRepo(target);
       }

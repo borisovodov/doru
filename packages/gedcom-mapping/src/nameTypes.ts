@@ -1,13 +1,9 @@
 /**
- * The canonical GEDCOM phrase for every Dóru-only name type. GEDCOM has no
- * enum value for them, so 7.0 writes OTHER + PHRASE and 5.5.1 writes the
- * phrase as the user-defined TYPE value.
+ * The canonical GEDCOM phrase for every remaining Dóru-only name type.
+ * GEDCOM has no enum value for `religious`, so 7.0 writes OTHER + PHRASE and
+ * 5.5.1 writes the phrase as the user-defined TYPE value.
  */
 const NAME_TYPE_PHRASES = {
-  adoptive: 'Adoptive',
-  'double-barrelled': 'Double-barrelled',
-  family: 'Family',
-  formal: 'Formal',
   religious: 'Religious',
 } as const;
 
@@ -16,17 +12,7 @@ export const NAME_TYPE_OTHER_PHRASES: Readonly<Record<string, string>> = NAME_TY
 type OtherNameType = keyof typeof NAME_TYPE_PHRASES;
 
 /** Alternate spellings understood on import, keyed by lower-case phrase. */
-const NAME_TYPE_PHRASE_ALIASES: ReadonlyArray<readonly [string, OtherNameType]> = [
-  ['adoptive name', 'adoptive'],
-  ['adoption', 'adoptive'],
-  ['adopted name', 'adoptive'],
-  ['double-barrelled name', 'double-barrelled'],
-  ['double barrelled', 'double-barrelled'],
-  ['double barrelled name', 'double-barrelled'],
-  ['family name', 'family'],
-  ['formal name', 'formal'],
-  ['religious name', 'religious'],
-];
+const NAME_TYPE_PHRASE_ALIASES: ReadonlyArray<readonly [string, OtherNameType]> = [['religious name', 'religious']];
 
 /**
  * Lower-case wire phrase → internal type. The canonical phrases are included,

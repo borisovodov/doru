@@ -12,8 +12,7 @@ describe('person names', () => {
         names: [
           {
             id: 'N1',
-            type: 'other',
-            typePhrase: 'Name at court',
+            type: 'religious',
             namePrefix: 'Dr.',
             givenName: 'Maria',
             middleName: 'Elisabeth',
@@ -21,14 +20,14 @@ describe('person names', () => {
             surname: 'Petrova',
             nameSuffix: 'Jr.',
             nickname: 'Masha',
+            patronymic: 'Ivanovna',
           },
         ],
         facts: [],
       });
 
       const name = fixture.repo.getPerson('P1')!.names[0]!;
-      expect(name.type).toBe('other');
-      expect(name.typePhrase).toBe('Name at court');
+      expect(name.type).toBe('religious');
       expect(name).toMatchObject({
         namePrefix: 'Dr.',
         givenName: 'Maria',
@@ -37,6 +36,7 @@ describe('person names', () => {
         surname: 'Petrova',
         nameSuffix: 'Jr.',
         nickname: 'Masha',
+        patronymic: 'Ivanovna',
       });
     } finally {
       cleanupRepo(fixture);

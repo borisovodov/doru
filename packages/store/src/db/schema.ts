@@ -37,7 +37,9 @@
  *   timestamps, and attachment changes do not move the root's edit instant.
  * - Names are stored as one `person_name` row per name with flat structured
  *   parts (NPFX, GIVN, the additional GIVN as `middle_name`, SPFX, SURN,
- *   NSFX, NICK). Translations, phonetic/romanized forms and name languages
+ *   NSFX, NICK). The vendor patronymic (`_PATN`/`_PATR`) is kept verbatim in
+ *   `patronymic`; `_RUFNAME`/`UGNM` and `TITL` under `NAME` are not stored.
+ *   Translations, phonetic/romanized forms and name languages
  *   are deliberately not stored. The name payload is not stored either: it is
  *   rebuilt from the fields for display and export and used only as an import
  *   fallback. The order of names is not stored: it is derived in
@@ -85,10 +87,8 @@ CREATE TABLE IF NOT EXISTS person (
 CREATE TABLE IF NOT EXISTS person_name (
   id TEXT PRIMARY KEY,
   person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  type TEXT,          -- birth | maiden | married | adoptive | double-barrelled |
-                      -- family | formal | immigrant | aka | professional |
-                      -- religious | nick | variation | other
-  type_phrase TEXT,   -- PHRASE for OTHER / unknown types
+  type TEXT,          -- birth | maiden | married | immigrant | aka |
+                      -- professional | religious
   name_prefix TEXT,    -- NPFX
   given_name TEXT,     -- first GIVN
   middle_name TEXT,    -- remaining GIVN, joined
@@ -96,9 +96,7 @@ CREATE TABLE IF NOT EXISTS person_name (
   surname TEXT,        -- SURN
   name_suffix TEXT,    -- NSFX
   nickname TEXT,       -- NICK
-  call_name TEXT,
-  patronymic TEXT,
-  title TEXT          -- TITL under NAME (not NPFX)
+  patronymic TEXT     -- vendor _PATN/_PATR
 );
 
 CREATE TABLE IF NOT EXISTS family (

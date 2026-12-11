@@ -14,7 +14,7 @@ import { emptyNameDraft, nameDraftDisplay, type NameDraft } from './draft';
 import styles from './NamesSection.module.css';
 
 /** The vendor name fields kept verbatim on the name row. */
-const NAME_VENDOR_FIELDS = ['callName', 'patronymic', 'title'] as const satisfies readonly (keyof NameDraft)[];
+const NAME_VENDOR_FIELDS = ['patronymic'] as const satisfies readonly (keyof NameDraft)[];
 
 type NameTextField =
   | 'namePrefix'
@@ -48,7 +48,7 @@ const NAME_FIELDS = [
 /**
  * The editable list of a person's names: each name block carries its type,
  * the structured name fields (first/middle/last, title, suffix, surname
- * prefix, nickname), the vendor fields and the name-level attachments.
+ * prefix, nickname), the vendor patronymic and the name-level attachments.
  * Every name is a top-level entry; there are no nested variants.
  *
  * The cards render in the order of the draft array. After a load or save that
@@ -75,7 +75,7 @@ export function NamesSection({
   const patch = (index: number, values: Partial<NameDraft>) =>
     onChange(names.map((name, i) => (i === index ? { ...name, ...values } : name)));
 
-  const addName = () => onChange([...names, emptyNameDraft('other')]);
+  const addName = () => onChange([...names, emptyNameDraft('aka')]);
 
   const removeName = (index: number) => {
     onChange(names.filter((_, i) => i !== index));
@@ -96,15 +96,7 @@ export function NamesSection({
             />
           </div>
           <Field label={nls.t('features.tree.names.type')}>
-            <Select
-              value={name.type}
-              onChange={(event) =>
-                patch(index, {
-                  type: event.target.value,
-                  ...(event.target.value === 'other' ? {} : { typePhrase: '' }),
-                })
-              }
-            >
+            <Select value={name.type} onChange={(event) => patch(index, { type: event.target.value })}>
               <option value="">{nls.t('features.tree.names.type.none')}</option>
               {NAME_TYPES.map((type) => (
                 <option key={type} value={type}>
@@ -116,11 +108,6 @@ export function NamesSection({
               )}
             </Select>
           </Field>
-          {name.type === 'other' && (
-            <Field label={nls.t('features.tree.names.typePhrase')}>
-              <Input value={name.typePhrase} onChange={(event) => patch(index, { typePhrase: event.target.value })} />
-            </Field>
-          )}
           <FieldGrid columns={3}>
             {NAME_FIELDS.map(({ field, label }) => (
               <NameField

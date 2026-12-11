@@ -871,24 +871,18 @@ function mapFact(
 }
 
 function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonName {
-  const mappedType = mapNameType(structure, ctx.gedcomVersion);
+  const mappedType = mapNameType(structure);
   const name: PersonName = {
     id: crypto.randomUUID(),
     ...(mappedType.type !== undefined ? { type: mappedType.type } : {}),
-    ...(mappedType.typePhrase !== undefined ? { typePhrase: mappedType.typePhrase } : {}),
     ...nameFields(structure.payload, structure.pieces, structure),
-    ...(structure.callName !== undefined ? { callName: structure.callName } : {}),
     ...(structure.patronymic !== undefined ? { patronymic: structure.patronymic } : {}),
-    ...(structure.title !== undefined ? { title: structure.title } : {}),
   };
   importMediaLinks(structure.media, 'name', name.id, ctx);
   return name;
 }
 
-function mapNameType(
-  structure: PersonalNameStructure,
-  version: '7.0' | '5.5.1',
-): { type?: string | undefined; typePhrase?: string | undefined } {
+function mapNameType(structure: PersonalNameStructure): { type?: string | undefined } {
   const raw = structure.type;
   if (raw === undefined) {
     return {};
@@ -903,61 +897,43 @@ function mapNameType(
     case 'immigrant':
     case 'professional':
       return { type: lower };
-    case 'nick':
-    case 'nickname':
-      return { type: 'nick' };
-    case 'variation':
-      return { type: 'variation' };
     case 'other':
-      return mapOtherNameType(raw.phrase, version);
+      return mapOtherNameType(raw.phrase);
     default: {
       // The parser folds an unknown type to OTHER and keeps its original
       // spelling in the phrase; a vendor extension value stays the phrase.
       const phrase = raw.phrase?.trim();
       if (phrase !== undefined && phrase !== '') {
-        return mapOtherNameType(phrase, version);
+        return mapOtherNameType(phrase);
       }
-      // An extension value that kept its payload (e.g. `_MYTYPE`) is the
-      // phrase too: unknown types stay editable and round-trip.
-      return { type: 'other', ...(value !== '' && value !== 'OTHER' ? { typePhrase: value } : {}) };
+      // Every removed or unnamed type falls back to the standard alternative
+      // name bucket, so it cannot outrank a real default name.
+      return { type: 'aka' };
     }
   }
 }
 
 /**
- * Known OTHER phrases that describe the internal non-GEDCOM name types. The
- * Dóru-only types (adoptive, double-barrelled, family, formal, religious) keep
- * their phrase in both versions. The 5.5.1 grammar uses user-defined TYPE
- * values, so its bare `nick`, `variation`, `professional` and `other`
- * spellings are normalized there; 7.0 keeps every other explicit PHRASE.
+ * Maps an OTHER/unknown TYPE to the reduced name-type vocabulary. `Religious`
+ * and `Professional` keep their own types, including their 5.5.1 user-defined
+ * and 7.0 phrase spellings. Everything else — removed types, Nickname/Name
+ * Variation and arbitrary custom phrases — becomes `aka`, the standard
+ * alternative-name bucket. The old phrase is not stored.
  */
-function mapOtherNameType(phrase: string | undefined, version: '7.0' | '5.5.1'): { type: string; typePhrase?: string } {
+function mapOtherNameType(phrase: string | undefined): { type: string } {
   const trimmed = phrase?.trim();
   if (trimmed === undefined || trimmed === '') {
-    return { type: 'other' };
+    return { type: 'aka' };
   }
   const lower = trimmed.toLowerCase();
   const mapped = NAME_TYPE_PHRASE_TO_TYPE.get(lower);
   if (mapped !== undefined) {
     return { type: mapped };
   }
-  if (version === '5.5.1') {
-    if (lower === 'other') {
-      return { type: 'other' };
-    }
-    if (lower === 'nickname' || lower === 'nick') {
-      return { type: 'nick' };
-    }
-    if (lower === 'name variation' || lower === 'variation') {
-      return { type: 'variation' };
-    }
-    if (lower === 'professional') {
-      return { type: 'professional' };
-    }
-  } else if (lower === 'nickname' || lower === 'name variation') {
-    return { type: lower === 'nickname' ? 'nick' : 'variation' };
+  if (lower === 'professional') {
+    return { type: 'professional' };
   }
-  return { type: 'other', typePhrase: trimmed };
+  return { type: 'aka' };
 }
 
 /**

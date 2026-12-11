@@ -122,8 +122,7 @@ erDiagram
     person_name {
         TEXT id PK
         TEXT person_id FK
-        TEXT type "birth, maiden, married, adoptive, double-barrelled, family, formal, immigrant, aka, professional, religious, nick, variation, other"
-        TEXT type_phrase "PHRASE for OTHER/unknown types"
+        TEXT type "birth, maiden, married, immigrant, aka, professional, religious"
         TEXT name_prefix "NPFX"
         TEXT given_name "first GIVN"
         TEXT middle_name "remaining GIVN, joined"
@@ -131,9 +130,7 @@ erDiagram
         TEXT surname "SURN"
         TEXT name_suffix "NSFX"
         TEXT nickname "NICK"
-        TEXT call_name
-        TEXT patronymic
-        TEXT title "TITL under NAME, not NPFX"
+        TEXT patronymic "vendor _PATN/_PATR"
     }
 ```
 
@@ -147,23 +144,29 @@ space; the first `GIVN` is `given_name` and every later `GIVN` becomes
 
 Import normalizes the vendor second-given spellings (`SECG`, `_SECG`, `MIDDLE`,
 `_MIDN`) into `middle_name`. `_PATN` and its second vendor spelling `_PATR`
-become `patronymic`; export always writes `_PATN`. A `TITL` under `NAME` stays
-the separate `person_name.title` field, distinct from the standard `NPFX`
-prefix. `_MARNM`/`_MARN` and `_AKA`/`_AKAN` become separate `person_name` rows
-with `type` `married` or `aka`; they are not stored beside the default name.
-There is no `full` field and no `payload` column.
+become `patronymic`; export always writes `_PATN`. `TITL` under `NAME` and the
+vendor `_RUFNAME`/`UGNM` call name are parsed by `@doru/gedcom` but not stored;
+`NPFX` is the standard title/prefix field. `_MARNM`/`_MARN` and `_AKA`/`_AKAN`
+become separate `person_name` rows with `type` `married` or `aka`; they stay
+separate even when they repeat fields of an existing name.
+`OTHER` + `PHRASE Religious` maps to `religious`, and `PHRASE Professional`
+maps to `professional`; every other removed or unknown type — `Nickname`,
+`Name Variation`, `Adoptive`, `Double-barrelled`, `Family`, `Formal`, custom
+labels — falls back to `aka`, and the phrase itself is not stored. There is no
+`full` field, no `payload` column, no `type_phrase`, no `call_name` and no
+`title`.
 
 Names are an unordered set: `person_name` has no `position` and no
 `primary_flag`. The canonical order is derived by `@doru/domain`
-(`sortNames`): type rank `untyped > birth > maiden > married > adoptive >
-double-barrelled > family > formal > immigrant > aka > professional >
-religious > nick > variation > custom > other`, then the case-folded payload,
-then the name id. `defaultName` returns the first name in that order with a
-non-empty display payload; when every name has an empty payload, it returns
-the canonically first name. Export writes the names in canonical order with
-the default name first. Import ignores `_PRIM`: it is neither stored nor
-written. Untyped names stay untyped on import; several untyped names are
-ordered by payload like every other tie.
+(`sortNames`): type rank `untyped > birth > maiden > married > immigrant > aka >
+professional > religious`, then the case-folded payload, then the name id.
+Unknown leftover types rank after `religious`, but `defaultName` still
+prefers any name with a non-empty payload over an empty one: it returns the
+first name in order with a display payload, or the canonically first name when
+every payload is empty. Export writes the names in canonical order with the
+default name first. Import ignores `_PRIM`: it is neither stored nor written.
+Untyped names stay untyped on import; several untyped names are ordered by
+payload like every other tie.
 
 Death is a fact, not a person column: a positive `DEAT` means dead, a
 date-less negated `DEAT` (`NO DEAT`) means living, and anything else — no

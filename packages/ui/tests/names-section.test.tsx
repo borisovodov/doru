@@ -59,33 +59,18 @@ describe('NamesSection name fields', () => {
 
   it('offers the name types with their user-facing labels', () => {
     renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
-    for (const type of [
-      'birth',
-      'maiden',
-      'married',
-      'adoptive',
-      'double-barrelled',
-      'family',
-      'formal',
-      'immigrant',
-      'aka',
-      'professional',
-      'religious',
-      'nick',
-      'variation',
-      'other',
-    ] as const) {
+    for (const type of ['birth', 'maiden', 'married', 'immigrant', 'aka', 'professional', 'religious'] as const) {
       expect(screen.getAllByRole('option', { name: nls.t(`features.tree.names.type.${type}`) }).length).toBeGreaterThan(
         0,
       );
     }
   });
 
-  it('adds a new name as Other so it does not take over the default', () => {
+  it('adds a new name as Aka', () => {
     renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.names.add') }));
     const selects = screen.getAllByRole('combobox');
     expect(selects).toHaveLength(2);
-    expect(selects[1]).toHaveValue('other');
+    expect(selects[1]).toHaveValue('aka');
   });
 });

@@ -497,7 +497,7 @@ describe('SqliteTreeRepository', () => {
     try {
       const columns = fixture.store.db.prepare("PRAGMA table_info('person_name')").all() as Array<{ name: string }>;
       const names = columns.map((column) => column.name);
-      expect(names).toHaveLength(14);
+      expect(names).toHaveLength(11);
       for (const removed of [
         'variant_of_id',
         'kind',
@@ -510,6 +510,9 @@ describe('SqliteTreeRepository', () => {
         'period_date_id',
         'primary_flag',
         'position',
+        'type_phrase',
+        'call_name',
+        'title',
       ]) {
         expect(names).not.toContain(removed);
       }
@@ -539,7 +542,7 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
-  it('stores the flat name fields and the type phrase', () => {
+  it('stores the flat name fields', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
