@@ -956,13 +956,14 @@ function nameFields(
   // The payload given includes NPFX, and the payload surname includes SPFX;
   // match those prefix pieces together with their target kind so a complete
   // piece set never duplicates the payload tokens.
+  const hasExplicitGiven = (pieces?.givenNames ?? []).some((value) => value.trim() !== '');
   const given = mergePayloadGroup(
     'GIVN',
     [
       ...(pieces?.namePrefixes ?? []).map((value) => ({ kind: 'NPFX' as const, value })),
       ...(pieces?.givenNames ?? []).map((value) => ({ kind: 'GIVN' as const, value })),
     ],
-    stripTrailingToken(payload.given, structure.patronymic),
+    hasExplicitGiven ? payload.given : stripPayloadPatronymic(payload.given, pieces, structure.patronymic),
   );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
   // kinds: they become part of the middle name after the existing ones. A
@@ -1010,6 +1011,49 @@ function joinNameParts(values: readonly string[]): string | undefined {
     .filter((value) => value !== '')
     .join(' ');
   return text === '' ? undefined : text;
+}
+
+/**
+ * The payload fallback may repeat the patronymic, but the payload also carries
+ * NPFX before the given name. Count only the tokens left after the matched
+ * prefixes before stripping: `Dr. Ali` plus NPFX `Dr.` and `_PATN Ali` has one
+ * real given token, so it must keep `Ali`.
+ */
+function stripPayloadPatronymic(
+  value: string | undefined,
+  pieces: PersonalNamePieces | undefined,
+  patronymic: string | undefined,
+): string | undefined {
+  if (value === undefined || patronymic === undefined) {
+    return value;
+  }
+  const tokens = value
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part !== '');
+  let prefixCount = 0;
+  for (const prefix of pieces?.namePrefixes ?? []) {
+    const prefixTokens = prefix
+      .trim()
+      .split(/\s+/)
+      .filter((part) => part !== '');
+    if (prefixTokens.length === 0) {
+      continue;
+    }
+    const candidate = tokens.slice(prefixCount, prefixCount + prefixTokens.length);
+    const matches = candidate.every((part, index) => {
+      const expected = prefixTokens[index];
+      return expected !== undefined && foldCase(part) === foldCase(expected);
+    });
+    if (!matches) {
+      return value;
+    }
+    prefixCount += prefixTokens.length;
+  }
+  if (tokens.length - prefixCount <= 1) {
+    return value;
+  }
+  return stripTrailingToken(value, patronymic);
 }
 
 /**
