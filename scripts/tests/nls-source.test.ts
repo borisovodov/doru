@@ -24,6 +24,20 @@ describe('stripComments', () => {
     expect(stripped).not.toContain('chat.empty');
   });
 
+  it('strips a line comment that starts right after a colon', () => {
+    const stripped = stripComments("const labels = { first:// chat.copied\n  'value',\n};\n");
+    expect(stripped).not.toContain('chat.copied');
+    expect(stripped).toContain("'value'");
+  });
+
+  it('keeps URLs in strings and JSX text', () => {
+    const source = "const url = 'https://example.com'; // chat.copied\nconst link = <p>https://example.com</p>;\n";
+    const stripped = stripComments(source);
+    expect(stripped).toContain("'https://example.com'");
+    expect(stripped).toContain('<p>https://example.com</p>');
+    expect(stripped).not.toContain('chat.copied');
+  });
+
   it('keeps JSX closing tags intact', () => {
     const stripped = stripComments('const view = <div></div>; // chat.empty\n');
     expect(stripped).toContain('<div></div>');

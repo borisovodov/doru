@@ -64,6 +64,19 @@ function startsRegex(source: string, index: number): boolean {
   return REGEX_PREFIX_WORDS.has(source.slice(start, cursor + 1));
 }
 
+/** Whether the `//` at `index` belongs to a URL scheme rather than a comment. */
+function isUrlScheme(source: string, index: number): boolean {
+  if (source[index - 1] !== ':') {
+    return false;
+  }
+  let start = index - 2;
+  while (start >= 0 && /[A-Za-z0-9+.-]/.test(source[start] ?? '')) {
+    start--;
+  }
+  const scheme = source.slice(start + 1, index - 1).toLowerCase();
+  return /^(?:https?|ftp|file|data|mailto|ssh|ws|wss|git(?:\+ssh|\+https)?)$/.test(scheme);
+}
+
 /**
  * Replaces `//` and block comments with spaces, preserving string, template
  * and regex literals and the line structure. A commented-out call must not
@@ -143,7 +156,7 @@ export function stripComments(source: string): string {
       state = 'double';
     } else if (char === '`') {
       state = 'template';
-    } else if (char === '/' && next === '/' && source[index - 1] !== ':') {
+    } else if (char === '/' && next === '/' && !isUrlScheme(source, index)) {
       state = 'line';
       result += '  ';
       index += 2;
