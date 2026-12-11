@@ -132,6 +132,21 @@ deliberately drops them, and `fact` stores only the standard core.
 `citation.quality` keeps the standard `SOURCE_CITATION` `QUAY`, and
 `place.latitude`/`longitude` keep the standard `PLAC.MAP`.
 
+## Ages, participants and family witnesses are not stored
+
+GEDCOM 7 `AGE` and event-level `ASSO` structures are parsed by `@doru/gedcom`
+but deliberately dropped by `@doru/gedcom-mapping`. The same applies to the
+free-text witness/godparent tags (`_WITN`, `_GODP`, `_SHAR`, `_ASSO`) and to
+the family-level `_WITN`/`_GODT` witnesses. There is no `fact_age`,
+`fact_participant` or `family_witness` table.
+
+The corpus supported the cut: `AGE` appeared in 137 of 2,915 files, but 87% of
+the values came from one MyHeritage export where the age is usually derivable
+from the birth date; event-level `ASSO` appeared 201 times in 40 files, almost
+all parser fixtures, and family-level `_WITN`/`_GODT` did not appear at all.
+Record-level `ASSO` had already been removed. The format package keeps full
+parse/serialize support for callers that need these structures.
+
 ## An event family is a fact column, not a link table
 
 GEDCOM 7 defines `FAMC` under `ADOP`, `BIRT` and `CHR` as 0:1. The corpus has
@@ -717,14 +732,6 @@ Undo/redo is an in-memory op queue; the database does not persist who changed
 what. This keeps the document model minimal and avoids duplicating GEDCOM's
 weakly typed change stamps. Revisit only when the product needs a real audit or
 history feature.
-
-## Free-text family witnesses
-
-`family_witness` preserves the vendor `_WITN` and `_GODT` family witnesses
-verbatim as text. They are names, not person pointers, and are deliberately
-not an attachment target: giving the free-text rows stable ids and
-attachment panels would make them look like first-class entities that Dóru
-does not model.
 
 ## No tags or global attachment lists
 

@@ -1,5 +1,5 @@
 ---
-source-hash: 8afa93a74f70
+source-hash: 70ae9c97ef0d
 ---
 
 # Praca z drzewem
@@ -68,4 +68,4 @@ Rekord multimediów można powiązać z kilkoma celami albo z żadnym. **Odłąc
 
 ## Kolejność
 
-Listy, w których kolejność ma znaczenie — imiona, partnerzy i dzieci rodziny i uczestnicy wydarzeń — mają kontrolki w górę/w dół. Kolejność jest zapisywana jako pozycja wiersza.
+Listy, w których kolejność ma znaczenie — imiona, partnerzy i dzieci rodziny — mają kontrolki w górę/w dół. Kolejność jest zapisywana jako pozycja wiersza.

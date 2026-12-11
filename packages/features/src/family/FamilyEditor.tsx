@@ -2,7 +2,7 @@ import { IconButton } from '@doru/ui';
 import { EmptyText } from '@doru/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Checkbox, Field, FieldGrid, InlineForm, Input, ReorderButtons, Select, SectionCard, Subcard } from '@doru/ui';
-import { Paperclip, Plus, Trash2, Unlink, Users, X } from 'lucide-react';
+import { Paperclip, Plus, Trash2, Unlink, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
 import { nls } from '../nls';
@@ -218,39 +218,6 @@ export function FamilyEditor({
             />
           </Field>
         </FieldGrid>
-        <h4>{nls.t('features.tree.family.witnesses')}</h4>
-        {draft.witnesses.map((witness, index) => (
-          // oxlint-disable-next-line react/no-array-index-key -- witnesses are plain text rows
-          <div className="family-link-head" key={index}>
-            <Input
-              value={witness}
-              aria-label={nls.t('features.tree.family.witnesses')}
-              onChange={(event) =>
-                set({ witnesses: draft.witnesses.map((value, i) => (i === index ? event.target.value : value)) })
-              }
-            />
-            <IconButton
-              size="sm"
-              label={nls.t('features.tree.family.removeWitness')}
-              icon={<X size={13} aria-hidden="true" />}
-              onClick={() => {
-                set({ witnesses: draft.witnesses.filter((_, i) => i !== index) });
-                onRowsChanged?.();
-              }}
-            />
-          </div>
-        ))}
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            set({ witnesses: [...draft.witnesses, ''] });
-            onRowsChanged?.();
-          }}
-        >
-          <Plus size={13} aria-hidden="true" />
-          {nls.t('features.tree.family.addWitness')}
-        </Button>
       </SectionCard>
 
       <SectionCard title={nls.t('features.tree.family.marriageStatuses')}>

@@ -284,7 +284,6 @@ export class FamilyRepo {
             })),
           }
         : {}),
-      ...(this.listWitnesses(row.id).length > 0 ? { witnesses: this.listWitnesses(row.id) } : {}),
     };
   }
 
@@ -323,20 +322,11 @@ export class FamilyRepo {
     }>;
   }
 
-  private listWitnesses(familyId: string): string[] {
-    return (
-      this.db
-        .prepare('SELECT value FROM family_witness WHERE family_id = ? ORDER BY position')
-        .all(familyId) as unknown as { value: string }[]
-    ).map((row) => row.value);
-  }
-
   private replaceDetails(family: FamilyRecord, reservedDates: ReadonlyMap<string, string>): void {
     const currentStatuses = this.listMarriageStatuses(family.id);
     const staleStatusDates = currentStatuses.map((status) => status.date_id);
     this.db.prepare('DELETE FROM family_marriage_status WHERE family_id = ?').run(family.id);
     this.dates.deleteMany(staleStatusDates);
-    this.db.prepare('DELETE FROM family_witness WHERE family_id = ?').run(family.id);
     const insertStatus = this.db.prepare(
       `INSERT INTO family_marriage_status (id, family_id, status, place_id, position, date_id)
        VALUES (?, ?, ?, ?, ?, ?)`,
@@ -347,12 +337,6 @@ export class FamilyRepo {
           ? this.dates.create(status.date, { ownerKey: `family_marriage_status:${status.id}`, reserved: reservedDates })
           : null;
       insertStatus.run(status.id, family.id, status.status, status.placeId ?? null, position, dateId);
-    });
-    const insertWitness = this.db.prepare(
-      'INSERT INTO family_witness (id, family_id, value, position) VALUES (?, ?, ?, ?)',
-    );
-    (family.witnesses ?? []).forEach((witness, position) => {
-      insertWitness.run(crypto.randomUUID(), family.id, witness, position);
     });
   }
 }

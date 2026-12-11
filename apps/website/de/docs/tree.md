@@ -1,5 +1,5 @@
 ---
-source-hash: 8afa93a74f70
+source-hash: 70ae9c97ef0d
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -69,5 +69,4 @@ Ein Mediendatensatz kann mit mehreren Zielen oder keinem verknüpft werden. **Vo
 
 ## Reihenfolge
 
-Listen, deren Reihenfolge wichtig ist — Namen, Familienpartner und -kinder
-und Teilnehmer von Fakten — haben Auf-/Ab-Steuerelemente. Die Reihenfolge wird als Zeilenposition gespeichert.
+Listen, deren Reihenfolge wichtig ist — Namen, Familienpartner und -kinder — haben Auf-/Ab-Steuerelemente. Die Reihenfolge wird als Zeilenposition gespeichert.

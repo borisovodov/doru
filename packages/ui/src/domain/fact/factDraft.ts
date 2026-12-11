@@ -1,4 +1,4 @@
-import { type DateValue, type FactAge, type FactParticipant, type FactRecord, type PlaceRecord } from '@doru/domain';
+import { type DateValue, type FactRecord, type PlaceRecord } from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, rebaseDate, toDateDraft, type DateDraft } from '../person/draft';
 
 /** The event/attribute tags the form suggests; the field stays free text. */
@@ -43,13 +43,9 @@ export function factFromPreset(
   };
 }
 
-/** The age roles the form offers: '' is the fact's subject, HUSB/WIFE the partners. */
-export const FACT_AGE_ROLES = ['', 'HUSB', 'WIFE'] as const;
-
 /**
  * The editable form of a fact. The text fields mirror the fact columns;
- * `placeId` is the optional stored-place link. `ages` and `participants` are
- * edited as plain lists.
+ * `placeId` is the optional stored-place link.
  */
 export interface FactDraft {
   id: string;
@@ -68,8 +64,6 @@ export interface FactDraft {
   agency: string;
   religiousAffiliation: string;
   cause: string;
-  ages: FactAge[];
-  participants: FactParticipant[];
   /** The family an event belongs to (event-level FAMC). */
   relatedFamilyId: string;
   adoptedBy: string;
@@ -112,8 +106,6 @@ export function emptyFactDraft(owner: { personId?: string; familyId?: string }):
     agency: '',
     religiousAffiliation: '',
     cause: '',
-    ages: [],
-    participants: [],
     relatedFamilyId: '',
     adoptedBy: '',
     adoptionPhrase: '',
@@ -136,8 +128,6 @@ export function factToDraft(fact: FactRecord): FactDraft {
     agency: fact.agency ?? '',
     religiousAffiliation: fact.religiousAffiliation ?? '',
     cause: fact.cause ?? '',
-    ages: (fact.ages ?? []).map((age) => ({ ...age })),
-    participants: (fact.participants ?? []).map((participant) => ({ ...participant })),
     relatedFamilyId: fact.eventFamilyId ?? '',
     adoptedBy: fact.adoptedBy ?? '',
     adoptionPhrase: fact.adoptionPhrase ?? '',
@@ -170,8 +160,6 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
     agency: draft.agency.trim() || undefined,
     religiousAffiliation: draft.religiousAffiliation.trim() || undefined,
     cause: draft.cause.trim() || undefined,
-    ages: draft.ages.length > 0 ? draft.ages : undefined,
-    participants: draft.participants.length > 0 ? draft.participants : undefined,
   };
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parse } from '@doru/gedcom';
-import { importGedcomDataset } from '../src';
+import { parse, serializeGedcom551, serializeGedcom70 } from '@doru/gedcom';
+import { buildGedcomDataset, importGedcomDataset } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const HEAD = ['0 HEAD', '1 GEDC', '2 VERS 7.0', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8'];
@@ -41,6 +41,45 @@ describe('GEDCOM import edge slots', () => {
     }
   });
 
+  it('drops ages, event associations and family witnesses on import and export', () => {
+    const fixture = importText([
+      ...HEAD,
+      '0 @I1@ INDI',
+      '1 NAME A /B/',
+      '1 BIRT',
+      '2 DATE 1900',
+      '2 AGE 30',
+      '2 ASSO @I2@',
+      '3 ROLE WITN',
+      '0 @I2@ INDI',
+      '1 NAME C /D/',
+      '0 @F1@ FAM',
+      '1 HUSB @I1@',
+      '1 _WITN Peter',
+    ]);
+    try {
+      const birth = fixture.repo
+        .listAllPersons()
+        .flatMap((person) => person.facts)
+        .find((fact) => fact.tag === 'BIRT');
+      expect(birth).toBeDefined();
+      expect(birth).not.toHaveProperty('ages');
+      expect(birth).not.toHaveProperty('participants');
+      expect(fixture.repo.listFamilies()[0]).not.toHaveProperty('witnesses');
+
+      for (const serialize of [serializeGedcom70, serializeGedcom551]) {
+        const serialized = serialize(buildGedcomDataset(fixture.repo));
+        expect(serialized.ok).toBe(true);
+        if (!serialized.ok) {
+          continue;
+        }
+        expect(serialized.value).not.toMatch(/^\s*\d+\s+(AGE|ASSO|_WITN)(?:\s|$)/m);
+      }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps notes from every repeated CHIL entry', () => {
     const fixture = importText([
       ...HEAD,
@@ -64,25 +103,6 @@ describe('GEDCOM import edge slots', () => {
           .map((note) => note.text)
           .sort(),
       ).toEqual(['first', 'second']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('maps a wife-only partner age to the normalized HUSB slot', () => {
-    const fixture = importText([
-      ...HEAD,
-      '0 @I1@ INDI',
-      '1 NAME W /One/',
-      '0 @F1@ FAM',
-      '1 WIFE @I1@',
-      '1 MARR',
-      '2 WIFE',
-      '3 AGE 20y',
-    ]);
-    try {
-      const fact = fixture.repo.listFactsForFamily(fixture.repo.listFamilies()[0]!.id)[0]!;
-      expect(fact.ages?.[0]).toMatchObject({ role: 'HUSB', years: 20 });
     } finally {
       cleanupRepo(fixture);
     }

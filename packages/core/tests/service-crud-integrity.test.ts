@@ -325,7 +325,7 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('restores a participant in another fact and a name attachment on undo', () => {
+  it('restores a name attachment on undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -338,26 +338,6 @@ describe('TreeService CRUD integrity', () => {
               surname: 'Petrov',
             },
           ],
-          facts: [
-            {
-              id: 'FACT1',
-              personId: 'P1',
-              tag: 'BIRT',
-              participants: [{ id: 'PTOWN', personId: 'P1', role: 'subject', position: 0 }],
-            },
-          ],
-        }),
-      );
-      service.addPerson(
-        person('P2', {
-          facts: [
-            {
-              id: 'FACT2',
-              personId: 'P2',
-              tag: 'MARR',
-              participants: [{ id: 'PT1', personId: 'P1', role: 'witness', position: 0 }],
-            },
-          ],
         }),
       );
       service.addNote(note('N1', 'name', 'N1'));
@@ -365,61 +345,12 @@ describe('TreeService CRUD integrity', () => {
       service.deletePerson(repo.getPerson('P1')!);
 
       expect(repo.getPerson('P1')).toBeUndefined();
-      expect(repo.listFactsForPerson('P2')[0]?.participants).toBeUndefined();
       expect(repo.listNotesFor('name', 'N1')).toEqual([]);
 
       service.undo();
 
       expect(repo.getPerson('P1')?.names[0]).toMatchObject({ givenName: 'Ivan', surname: 'Petrov' });
-      expect(repo.listFactsForPerson('P1')[0]?.participants?.[0]?.id).toBe('PTOWN');
-      expect(repo.listFactsForPerson('P2')[0]?.participants?.[0]).toMatchObject({
-        id: 'PT1',
-        personId: 'P1',
-        role: 'witness',
-      });
       expect(repo.listNotesFor('name', 'N1').map((entry) => entry.id)).toEqual(['N1']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('restores participants without reusing an occupied position', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addPerson(person('P3'));
-      const owner = repo.getPerson('P2')!;
-      service.updatePerson(owner, {
-        ...owner,
-        facts: [
-          {
-            id: 'F2',
-            personId: 'P2',
-            tag: 'EVEN',
-            participants: [
-              { id: 'PTA', personId: 'P1', position: 0 },
-              { id: 'PTB', personId: 'P3', position: 1 },
-            ],
-          },
-        ],
-      });
-
-      service.deletePerson(repo.getPerson('P1')!);
-      const afterDelete = repo.getFact('F2')!;
-      const survivor = afterDelete.participants![0]!;
-      repo.updateFact({ ...afterDelete, participants: [{ ...survivor, position: 0 }] });
-
-      service.undo();
-      expect(repo.getFact('F2')?.participants?.map((participant) => participant.id)).toEqual(['PTA', 'PTB']);
-      expect(repo.getFact('F2')?.participants?.map((participant) => participant.position)).toEqual([0, 1]);
-
-      service.redo();
-      expect(repo.getFact('F2')?.participants?.map((participant) => participant.id)).toEqual(['PTB']);
-      service.undo();
-      expect(repo.getFact('F2')?.participants?.map((participant) => participant.id)).toEqual(['PTA', 'PTB']);
-      expect(repo.getFact('F2')?.participants?.map((participant) => participant.position)).toEqual([0, 1]);
     } finally {
       cleanupRepo(fixture);
     }
@@ -563,36 +494,6 @@ describe('TreeService CRUD integrity', () => {
       service.undo();
       expect(repo.getFamily('F1')?.marriageStatuses?.map((status) => status.id)).toEqual(['MS2']);
       expect(repo.listNotesFor('family_marriage_status', 'MS2').map((entry) => entry.id)).toEqual(['N2']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('skips a participant whose fact disappeared before undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      const p2 = repo.getPerson('P2')!;
-      service.updatePerson(p2, {
-        ...p2,
-        facts: [
-          {
-            id: 'F2',
-            personId: 'P2',
-            tag: 'EVEN',
-            participants: [{ id: 'PT1', personId: 'P1', position: 0 }],
-          },
-        ],
-      });
-
-      service.deletePerson(repo.getPerson('P1')!);
-      repo.deleteFact('F2');
-      service.undo();
-
-      expect(repo.getPerson('P1')).toBeDefined();
-      expect(repo.getFact('F2')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -849,31 +750,6 @@ describe('TreeService CRUD integrity', () => {
       expect(refused.redoBlocked).toBe(true);
       expect(refused.canRedo).toBe(false);
       expect(repo.getPerson('P1')).toBeDefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('restores a fact without a participant whose person vanished', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addFact({
-        id: 'F1',
-        personId: 'P1',
-        tag: 'BIRT',
-        participants: [{ id: 'PT1', personId: 'P2', position: 0 }],
-      });
-      service.deleteFact(repo.getFact('F1')!);
-      repo.deletePerson('P2');
-
-      service.undo();
-      const restored = repo.getFact('F1')!;
-      expect(restored.id).toBe('F1');
-      expect(restored.participants?.[0]?.id).toBe('PT1');
-      expect(restored.participants?.[0]?.personId).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

@@ -109,29 +109,6 @@ describe('redo guards for nested attachment targets', () => {
     }
   });
 
-  it('allows person redo when a dependency vanished before undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addFact({
-        id: 'F1',
-        personId: 'P2',
-        tag: 'EVEN',
-        participants: [{ id: 'FP1', personId: 'P1', position: 0 }],
-      });
-      service.deletePerson(repo.getPerson('P1')!);
-      repo.deletePerson('P2');
-      service.undo();
-      expect(repo.getPerson('P1')).toBeDefined();
-      expect(service.redo().redoBlocked).toBeUndefined();
-      expect(repo.getPerson('P1')).toBeUndefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('allows family redo when a cited source vanished before undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

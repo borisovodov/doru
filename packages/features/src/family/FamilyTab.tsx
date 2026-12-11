@@ -194,7 +194,6 @@ export function mergeFamilyDraft(
     unionStatus: field('unionStatus'),
     marriageBeginStatus: field('marriageBeginStatus'),
     marriageEndStatus: field('marriageEndStatus'),
-    witnesses: field('witnesses'),
     marriageStatuses,
     partnerLinks,
     childLinks,

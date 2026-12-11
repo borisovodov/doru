@@ -74,7 +74,7 @@ describe('Phase 2: attachments cascade and undo', () => {
 });
 
 describe('Phase 2: fact details', () => {
-  it('round-trips ages, participants and detail fields', () => {
+  it('round-trips detail fields', () => {
     const fixture = makeRepo();
     try {
       const repo = fixture.repo;
@@ -88,16 +88,12 @@ describe('Phase 2: fact details', () => {
             personId: 'P1',
             tag: 'BIRT',
             date: { kind: 'exact', component: { year: 1900 } },
-            ages: [{ id: 'A1', years: 0, bound: '<' }],
-            participants: [{ id: 'W1', value: 'Dr. Smith', role: 'WITN', position: 0 }],
             agency: 'hospital',
           },
         ],
       });
 
       const fact = repo.listFactsForPerson('P1')[0]!;
-      expect(fact.ages).toEqual([{ id: 'A1', years: 0, bound: '<' }]);
-      expect(fact.participants).toEqual([{ id: 'W1', value: 'Dr. Smith', role: 'WITN', position: 0 }]);
       expect(fact.agency).toBe('hospital');
 
       // Facts without details hydrate without the fields.

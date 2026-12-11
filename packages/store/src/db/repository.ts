@@ -4,7 +4,6 @@ import type {
   AttachmentsSnapshot,
   CitationRecord,
   ContactRecord,
-  FactParticipant,
   FactRecord,
   FamilyRecord,
   MediaLinkRecord,
@@ -86,9 +85,6 @@ export interface TreeRepository {
   listAllFacts(): FactRecord[];
   /** Facts that happened at the given place. */
   listFactsForPlace(placeId: string): FactRecord[];
-  /** Participants that point at a person, with their fact id, for delete/undo snapshots. */
-  listParticipantsForPerson(personId: string): Array<{ factId: string; participant: FactParticipant }>;
-  insertParticipant(factId: string, participant: FactParticipant): void;
   insertPlace(place: PlaceRecord): void;
   updatePlace(place: PlaceRecord): void;
   getPlace(id: string): PlaceRecord | undefined;
@@ -495,14 +491,6 @@ export class SqliteTreeRepository implements TreeRepository {
 
   listFactsForPlace(placeId: string): FactRecord[] {
     return this.facts.listFactsForPlace(placeId);
-  }
-
-  listParticipantsForPerson(personId: string): Array<{ factId: string; participant: FactParticipant }> {
-    return this.facts.listParticipantsForPerson(personId);
-  }
-
-  insertParticipant(factId: string, participant: FactParticipant): void {
-    this.facts.insertParticipant(factId, participant);
   }
 
   insertPlace(place: PlaceRecord): void {

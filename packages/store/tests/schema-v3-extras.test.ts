@@ -29,7 +29,6 @@ describe('schema v3 extra structures', () => {
         unionStatus: 'married',
         marriageBeginStatus: 'engaged',
         marriageEndStatus: 'widowed',
-        witnesses: ['Ivan', 'Maria'],
         marriageStatuses: [
           { id: 'MS1', status: 'married', date: { kind: 'exact', component: { year: 1900 } }, placeId: undefined },
         ],
@@ -60,7 +59,6 @@ describe('schema v3 extra structures', () => {
         unionStatus: 'married',
         marriageBeginStatus: 'engaged',
         marriageEndStatus: 'widowed',
-        witnesses: ['Ivan', 'Maria'],
       });
       expect(repo.getFamily('F1')?.partnerLinks?.[0]).toMatchObject({
         phrase: 'the elder',

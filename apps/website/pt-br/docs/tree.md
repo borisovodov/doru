@@ -1,5 +1,5 @@
 ---
-source-hash: 8afa93a74f70
+source-hash: 70ae9c97ef0d
 ---
 
 # Trabalhando com a árvore
@@ -68,5 +68,5 @@ Um registro de mídia pode ser vinculado a vários destinos ou a nenhum. **Desvi
 
 ## Ordenação
 
-As listas em que a ordem importa — nomes, parceiros e filhos de uma família e participantes de eventos — têm controles para cima/para baixo. A ordem é armazenada como a
+As listas em que a ordem importa — nomes, parceiros e filhos de uma família — têm controles para cima/para baixo. A ordem é armazenada como a
 posição da linha.

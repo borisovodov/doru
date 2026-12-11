@@ -35,6 +35,21 @@ describe('TreeStore', () => {
     }
   });
 
+  it('creates a fresh file without the removed fact-detail tables', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'doru-store-'));
+    try {
+      const path = join(dir, 'no-details.doru');
+      const store = TreeStore.open(path);
+      const names = store.db
+        .prepare("SELECT name FROM sqlite_master WHERE name IN ('fact_age', 'fact_participant', 'family_witness')")
+        .all() as unknown as { name: string }[];
+      expect(names).toEqual([]);
+      store.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('creates a fresh file at the current version and reopens it', () => {
     const dir = mkdtempSync(join(tmpdir(), 'doru-store-'));
     try {

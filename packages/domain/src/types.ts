@@ -442,8 +442,9 @@ export type FactAdoptedBy = 'HUSB' | 'WIFE' | 'BOTH';
  * `type`), `value` holds the payload — an attribute value, a free-text
  * description, or the assertion marker on events.
  *
- * The record stores the GEDCOM 7 event/attribute core. Event-level vendor
- * fields are parsed by `@doru/gedcom` but deliberately dropped here.
+ * The record stores the GEDCOM 7 event/attribute core that Dóru models.
+ * Event-level vendor fields, ages and event participants are parsed by
+ * `@doru/gedcom` but deliberately dropped here.
  */
 export interface FactRecord {
   id: string;
@@ -473,31 +474,6 @@ export interface FactRecord {
   agency?: string | undefined;
   religiousAffiliation?: string | undefined;
   cause?: string | undefined;
-  /** Ages at the fact (the subject's, or per partner role on family facts). */
-  ages?: FactAge[] | undefined;
-  /** Witnesses and other participants. */
-  participants?: FactParticipant[] | undefined;
-}
-
-/** An age at a fact: the subject's (no person/role) or a partner's (HUSB/WIFE). */
-export interface FactAge {
-  id: string;
-  role?: string | undefined;
-  bound?: string | undefined;
-  years?: number | undefined;
-  months?: number | undefined;
-  weeks?: number | undefined;
-  days?: number | undefined;
-  phrase?: string | undefined;
-}
-
-/** A witness or participant of a fact: a linked person or a free-text name. */
-export interface FactParticipant {
-  id: string;
-  personId?: string | undefined;
-  value?: string | undefined;
-  role?: string | undefined;
-  position: number;
 }
 
 /** A user-defined fact type (custom event/attribute definitions). */
@@ -606,12 +582,6 @@ export interface FamilyRecord extends RecordTimestamps {
   marriageBeginStatus?: string | undefined;
   marriageEndStatus?: string | undefined;
   marriageStatuses?: FamilyMarriageStatus[] | undefined;
-  /**
-   * Free-text family witnesses (vendor `_WITN`/`_GODT`). These are names,
-   * not person pointers, and deliberately have no stable row identity in
-   * the model: they are not attachment targets.
-   */
-  witnesses?: string[] | undefined;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import type { AttachmentsSnapshot, FactParticipant, FamilyRecord, PersonRecord } from '@doru/domain';
+import type { AttachmentsSnapshot, FamilyRecord, PersonRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import type { FamilyLinkAttachments } from './family';
 import type { AttachmentTransfer, NestedAttachments, Op } from './op';
@@ -90,11 +90,9 @@ export function deletePersonOp(
   attachments: AttachmentsSnapshot = emptyAttachments(),
   nestedAttachments: NestedAttachments[] = [],
   linkAttachments: FamilyLinkAttachments[] = [],
-  participants: Array<{ factId: string; participant: FactParticipant }> = [],
 ): Op {
   let baselinePerson = person;
   let attachmentBaseline = attachments;
-  let baselineParticipants = participants;
   let baselineNestedAttachments = nestedAttachments;
   return {
     id: crypto.randomUUID(),
@@ -156,43 +154,10 @@ export function deletePersonOp(
           return false;
         }
       }
-      const capturedParticipants = new Map(
-        baselineParticipants.map((entry) => [`${entry.factId}\u0000${entry.participant.id}`, entry.participant]),
-      );
-      for (const fact of current.facts) {
-        for (const participant of fact.participants ?? []) {
-          if (participant.personId === person.id) {
-            capturedParticipants.set(`${fact.id}\u0000${participant.id}`, participant);
-          }
-        }
-      }
-      for (const entry of ctx.repo.listParticipantsForPerson(person.id)) {
-        const captured = capturedParticipants.get(`${entry.factId}\u0000${entry.participant.id}`);
-        if (captured === undefined || !sameRecord(captured, entry.participant)) {
-          return false;
-        }
-        capturedParticipants.delete(`${entry.factId}\u0000${entry.participant.id}`);
-      }
-      if (capturedParticipants.size > 0) {
-        return false;
-      }
       return true;
     },
     inverse(ctx) {
       restorePerson(ctx, person);
-      for (const entry of [...participants].sort(
-        (left, right) => left.participant.position - right.participant.position,
-      )) {
-        // The fact may have been deleted by another writer since the person
-        // was removed; its FK would abort the rest of the inverse.
-        if (ctx.repo.getFact(entry.factId) === undefined) {
-          continue;
-        }
-        if (entry.participant.personId !== undefined && ctx.repo.getPerson(entry.participant.personId) === undefined) {
-          continue;
-        }
-        ctx.repo.insertParticipant(entry.factId, entry.participant);
-      }
       for (const link of familyLinks) {
         ctx.repo.updateFamily(link.before);
       }
@@ -205,7 +170,6 @@ export function deletePersonOp(
       }
       baselinePerson = ctx.repo.getPerson(person.id) ?? person;
       attachmentBaseline = ctx.repo.listAttachmentsFor('person', person.id);
-      baselineParticipants = ctx.repo.listParticipantsForPerson(person.id);
       baselineNestedAttachments = nestedAttachments
         .filter((nested) => attachmentTargetExists(ctx, nested.targetType, nested.targetId))
         .map((nested) => ({

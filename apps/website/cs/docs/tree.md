@@ -1,5 +1,5 @@
 ---
-source-hash: 8afa93a74f70
+source-hash: 70ae9c97ef0d
 ---
 
 # Práce se stromem
@@ -71,5 +71,5 @@ Mediální záznam lze propojit s několika cíli nebo s žádným. **Odpojit od
 
 ## Řazení
 
-Seznamy, u nichž záleží na pořadí — jména, partneři a děti rodiny a účastníci událostí — mají ovládání nahoru/dolů.
+Seznamy, u nichž záleží na pořadí — jména, partneři a děti rodiny — mají ovládání nahoru/dolů.
 Pořadí se ukládá jako pozice řádku.

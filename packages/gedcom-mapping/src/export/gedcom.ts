@@ -510,7 +510,6 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...(family.unionStatus !== undefined ? { unionStatus: family.unionStatus } : {}),
     ...(family.marriageBeginStatus !== undefined ? { marriageBeginningStatus: family.marriageBeginStatus } : {}),
     ...(family.marriageEndStatus !== undefined ? { marriageEndingStatus: family.marriageEndStatus } : {}),
-    ...(family.witnesses !== undefined && family.witnesses.length > 0 ? { witnesses: family.witnesses } : {}),
     ...(family.marriageStatuses !== undefined && family.marriageStatuses.length > 0
       ? {
           marriageStatuses: family.marriageStatuses.map((status) => {
@@ -541,18 +540,9 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
 
 function buildFamilyFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): MappedFamilyFact {
   const detail = buildDetail(fact, repo, xrefs);
-  const husbandAge = fact.ages?.find((age) => age.role === 'HUSB');
-  const wifeAge = fact.ages?.find((age) => age.role === 'WIFE');
-  // FamilyEventDetail nests the shared EventDetail and the per-partner ages;
-  // the emitter reads witnesses and godparents from detail.detail.
+  // FamilyEventDetail nests the shared EventDetail.
   const familyDetail: import('@doru/gedcom').FamilyEventDetail | undefined =
-    detail !== undefined || husbandAge !== undefined || wifeAge !== undefined
-      ? {
-          ...(detail !== undefined ? { detail } : {}),
-          ...(husbandAge !== undefined ? { husband: { age: buildAge(husbandAge) } } : {}),
-          ...(wifeAge !== undefined ? { wife: { age: buildAge(wifeAge) } } : {}),
-        }
-      : undefined;
+    detail !== undefined ? { detail } : undefined;
   if (fact.tag === 'EVEN' || (!FAMILY_EVENT_TAGS.has(fact.tag) && !FAMILY_ATTRIBUTE_TAGS.has(fact.tag))) {
     return {
       kind: 'event',
@@ -1005,30 +995,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
     fact.placeId !== undefined ? buildPlace(repo, fact.placeId, xrefs) : undefined;
   const addressRecord = fact.addressId !== undefined ? repo.getAddress(fact.addressId) : undefined;
   const address = addressRecord !== undefined ? buildAddress(addressRecord, repo) : undefined;
-  const ages = fact.ages?.filter((age) => age.role === undefined);
-  const witnessAssociations = (fact.participants ?? []).flatMap((participant) => {
-    if (participant.personId === undefined) {
-      return [];
-    }
-    return [
-      {
-        tag: 'ASSO' as const,
-        individual: xrefs.of(participant.personId),
-        ...(participant.role !== undefined
-          ? { role: { payload: participant.role.toUpperCase() as import('@doru/gedcom').RoleEnum } }
-          : {}),
-      },
-    ];
-  });
-  const freeTextParticipants = (fact.participants ?? []).filter(
-    (participant) => participant.personId === undefined && participant.value !== undefined,
-  );
-  const witnesses = freeTextParticipants
-    .filter((participant) => participant.role?.toUpperCase() !== 'GODP')
-    .map((participant) => participant.value as string);
-  const godparents = freeTextParticipants
-    .filter((participant) => participant.role?.toUpperCase() === 'GODP')
-    .map((participant) => participant.value as string);
   const citations = withCitationList(repo, 'fact', fact.id, xrefs).citations;
   const notes = withNoteList(repo, 'fact', fact.id).notes;
   const media = withMediaLinks(repo, 'fact', fact.id, xrefs).media;
@@ -1037,10 +1003,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
     date === undefined &&
     place === undefined &&
     address === undefined &&
-    (ages ?? []).length === 0 &&
-    witnesses.length === 0 &&
-    godparents.length === 0 &&
-    witnessAssociations.length === 0 &&
     citations.length === 0 &&
     notes.length === 0 &&
     media === undefined &&
@@ -1055,51 +1017,18 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
   ) {
     return undefined;
   }
-  const firstAge = ages?.[0];
   return {
     ...(date !== undefined ? { date } : {}),
     ...(fact.sortDate !== undefined ? { sortDate: buildSortDate(fact.sortDate) } : {}),
     ...(place !== undefined ? { place } : {}),
     ...(address !== undefined ? { address } : {}),
-    ...(firstAge !== undefined ? { age: buildAge(firstAge) } : {}),
     ...(fact.agency !== undefined ? { agency: fact.agency } : {}),
     ...(fact.religiousAffiliation !== undefined ? { religiousAffiliation: fact.religiousAffiliation } : {}),
     ...(fact.cause !== undefined ? { cause: fact.cause } : {}),
-    ...(witnesses.length > 0 ? { witnesses } : {}),
-    ...(godparents.length > 0 ? { godparents } : {}),
-    ...(witnessAssociations.length > 0 ? { associations: witnessAssociations } : {}),
     ...(citations.length > 0 ? { citations } : {}),
     ...(notes.length > 0 ? { notes } : {}),
     ...(media !== undefined ? { media } : {}),
     ...contacts,
-  };
-}
-
-function buildAge(age: {
-  bound?: string | undefined;
-  years?: number | undefined;
-  months?: number | undefined;
-  weeks?: number | undefined;
-  days?: number | undefined;
-  phrase?: string | undefined;
-}): import('@doru/gedcom').AgeStructure {
-  return {
-    ...(age.years !== undefined ||
-    age.months !== undefined ||
-    age.weeks !== undefined ||
-    age.days !== undefined ||
-    age.bound !== undefined
-      ? {
-          payload: {
-            ...(age.bound !== undefined ? { bound: age.bound as '<' | '>' } : {}),
-            ...(age.years !== undefined ? { years: age.years } : {}),
-            ...(age.months !== undefined ? { months: age.months } : {}),
-            ...(age.weeks !== undefined ? { weeks: age.weeks } : {}),
-            ...(age.days !== undefined ? { days: age.days } : {}),
-          },
-        }
-      : {}),
-    ...(age.phrase !== undefined ? { phrase: age.phrase } : {}),
   };
 }
 
