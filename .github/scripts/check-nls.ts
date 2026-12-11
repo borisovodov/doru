@@ -155,7 +155,7 @@ const usageFiles = walk(root).filter(
 );
 const usageSources = usageFiles.map((file) => ({
   file,
-  content: stripComments(readFileSync(file, 'utf8')),
+  content: stripComments(file, readFileSync(file, 'utf8')),
 }));
 
 // Template-built keys cannot be checked statically: reject them outright and
