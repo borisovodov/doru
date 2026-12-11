@@ -580,14 +580,14 @@ GEDCOM 7 `EVENT_DETAIL.SDATE` (and the 5.5.1 vendor spelling `_SDATE`) is a
 sorting hint, not evidence. A run over the local 2,920-file corpus found sort
 dates in 40 of the 2,052 files with facts and in 4,445 of 867,367 fact rows;
 4,394 of them (98.9%) came from 5.5.1 files, where `_SDATE` is the only source.
-The 51 files that failed to import (cycles, stack depth and SQLite parameter
-limits) make these counts a lower bound. The fact list already has a full
-`DATE` ordering, and the hint was never edited in the UI. Dóru therefore
-imports neither `SDATE` nor `_SDATE` and does not write them; `@doru/gedcom`
-still parses and serializes both. Fact lists sort by `DATE` only, and facts
-without a date go last. Removing the column is a schema change: files written
-by older builds are refused and must be re-imported, per the no-migrations
-policy.
+The 51 files that failed to import (cycles, duplicate links, stack depth and
+SQLite parameter limits) make these counts a lower bound. The fact list already
+has a full `DATE` ordering, and the hint was never edited in the UI. Dóru
+therefore imports neither sorting hint and does not write them;
+`@doru/gedcom` still parses and serializes both. A fact whose only date was the
+hint remains as an undated fact and sorts last; fact lists sort by `DATE`
+only. Removing the column is a schema change: files written by older builds are
+refused and must be re-imported, per the no-migrations policy.
 
 ## Time of day is not stored
 
