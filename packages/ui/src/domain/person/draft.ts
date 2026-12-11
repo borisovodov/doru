@@ -249,11 +249,13 @@ export function nameDraftEmpty(name: NameDraft): boolean {
 }
 
 /**
- * Reconciles draft names with a refreshed or saved list. Empty rows are
- * editor-only state: keep the current ones, including a just-added type, and
- * adopt persisted content for stored names. A persisted empty untyped row is
- * used only when the current list has no untyped name, so the default slot is
- * neither lost nor duplicated.
+ * Reconciles draft names with a refreshed or saved list. Empty current rows
+ * are editor-only state: keep them, including a just-added type, and adopt
+ * persisted content for stored names. A non-empty row that persisted data no
+ * longer has was deleted elsewhere and is dropped; persisted names not in the
+ * draft are appended. A persisted empty untyped row is used only when the
+ * merged list has no untyped name, so the default slot is neither lost nor
+ * duplicated.
  */
 export function mergeNameDrafts(current: readonly NameDraft[], persisted: readonly NameDraft[]): NameDraft[] {
   const persistedById = new Map(persisted.map((name) => [name.id, name]));
@@ -267,9 +269,9 @@ export function mergeNameDrafts(current: readonly NameDraft[], persisted: readon
       used.add(name.id);
       continue;
     }
-    // Empty current rows are editor-only, and a non-empty draft row must not
-    // be replaced by an empty persisted one.
-    merged.push(name);
+    if (nameDraftEmpty(name)) {
+      merged.push(name);
+    }
   }
 
   for (const name of persisted) {

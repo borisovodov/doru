@@ -962,7 +962,7 @@ function nameFields(
       ...(pieces?.namePrefixes ?? []).map((value) => ({ kind: 'NPFX' as const, value })),
       ...(pieces?.givenNames ?? []).map((value) => ({ kind: 'GIVN' as const, value })),
     ],
-    payload.given,
+    stripTrailingToken(payload.given, structure.patronymic),
   );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
   // kinds: they become part of the middle name after the existing ones. A
@@ -984,9 +984,8 @@ function nameFields(
     (pieces?.nameSuffixes ?? []).map((value) => ({ kind: 'NSFX' as const, value })),
     payload.suffix,
   );
-  const patronymic = structure.patronymic?.trim();
-  const givenName = stripTrailingToken(joinNameParts(given.slice(0, 1)), patronymic);
-  const middleName = stripTrailingToken(joinNameParts(given.slice(1)), patronymic);
+  const givenName = joinNameParts(given.slice(0, 1));
+  const middleName = joinNameParts(given.slice(1));
   const namePrefix = joinNameParts(pieces?.namePrefixes ?? []);
   const nickname = joinNameParts(pieces?.nicknames ?? []);
   const surnamePrefix = joinNameParts(pieces?.surnamePrefixes ?? []);
@@ -1016,8 +1015,10 @@ function joinNameParts(values: readonly string[]): string | undefined {
 /**
  * The NAME payload often repeats the GEDKEEPER patronymic in the given-name
  * part, while `_PATN`/`_PATR` carries it separately. Strip that trailing copy
- * so display and export do not turn "Ivan Ivanovich" into "Ivan Ivanovich
- * Ivanovich"; the patronymic field still stores the value once.
+ * from the payload fallback so display does not turn "Ivan Ivanovich" into
+ * "Ivan Ivanovich Ivanovich"; explicit GIVN pieces stay authoritative. A sole
+ * given token equal to the patronymic is kept because it may be a real given
+ * name with no payload copy to remove.
  */
 function stripTrailingToken(value: string | undefined, token: string | undefined): string | undefined {
   if (value === undefined || token === undefined) {
@@ -1034,7 +1035,7 @@ function stripTrailingToken(value: string | undefined, token: string | undefined
     .trim()
     .split(/\s+/)
     .filter((part) => part !== '');
-  if (parts.length < needle.length) {
+  if (parts.length <= needle.length) {
     return value;
   }
   const tail = parts.slice(-needle.length);

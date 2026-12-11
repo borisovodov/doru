@@ -966,4 +966,46 @@ describe('GEDCOM name pieces export', () => {
       cleanupRepo(fixture);
     }
   });
+
+  it('round-trips a given name that equals the patronymic', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        facts: [],
+        names: [
+          {
+            id: 'N1',
+            givenName: 'Ali',
+            middleName: 'Hassan',
+            patronymic: 'Ali',
+            surname: 'Khan',
+          },
+        ],
+      });
+
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      const target = makeRepo();
+      try {
+        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        const name = target.repo.listAllPersons()[0]!.names[0]!;
+        expect(name).toMatchObject({
+          givenName: 'Ali',
+          middleName: 'Hassan',
+          patronymic: 'Ali',
+          surname: 'Khan',
+        });
+        expect(namePayload(name)).toBe('Ali Hassan Ali Khan');
+      } finally {
+        cleanupRepo(target);
+      }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
 });

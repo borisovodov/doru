@@ -198,11 +198,12 @@ describe('mergeNameDrafts', () => {
     expect(mergeNameDrafts([currentDefault], [persistedDefault]).map((name) => name.id)).toEqual(['D2']);
   });
 
-  it('does not replace a filled draft row with an empty persisted row', () => {
-    const current = nameDraft({ id: 'N1', givenName: 'Ivan' });
-    const persisted = nameDraft({ id: 'N1', givenName: '', surname: '' });
+  it('drops filled rows missing from persisted data but keeps empty editor rows', () => {
+    const deleted = nameDraft({ id: 'N1', givenName: 'Ivan' });
+    const added = nameDraft({ id: 'N2', type: 'birth', givenName: '', surname: '' });
+    const concurrent = nameDraft({ id: 'N3', givenName: 'Maria' });
 
-    expect(mergeNameDrafts([current], [persisted])).toEqual([current]);
+    expect(mergeNameDrafts([deleted, added], [concurrent])).toEqual([added, concurrent]);
   });
 });
 
