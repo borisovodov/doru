@@ -1190,4 +1190,29 @@ describe('TreeService CRUD integrity', () => {
       cleanupRepo(fixture);
     }
   });
+  it('restores an adoption fact against the live order after an external partner edit', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'M' }));
+      service.addPerson(person('P2', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: ['C'] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'C',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+      });
+      service.deleteFact(repo.getFact('ADOP1')!);
+      repo.updatePerson({ ...repo.getPerson('P1')!, sex: 'U' });
+
+      service.undo();
+      expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
 });

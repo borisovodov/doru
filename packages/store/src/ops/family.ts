@@ -1,5 +1,10 @@
 import type { AttachmentsSnapshot, FactRecord, FamilyRecord } from '@doru/domain';
-import { remapAdoptionFacts, remapAdoptionMarker } from './adoption';
+import {
+  adoptionIdentitiesForFamilies,
+  remapAdoptionFacts,
+  restoreAdoptionIdentities,
+  type AdoptionIdentity,
+} from './adoption';
 import { emptyAttachments } from '@doru/domain';
 import type { NestedAttachments, Op } from './op';
 import {
@@ -33,6 +38,7 @@ export function updateFamilyOp(
   removedLinkAttachments: FamilyLinkAttachments[] = [],
 ): Op {
   let baselineLinks = removedLinkAttachments;
+  let adoptionIdentities: AdoptionIdentity[] = [];
   return {
     id: crypto.randomUUID(),
     kind: 'family.update',
@@ -41,6 +47,7 @@ export function updateFamilyOp(
     snapshots: removedLinkAttachments.map((link) => link.attachments),
     apply(ctx) {
       const fromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
+      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
       ctx.repo.updateFamily(after);
       remapAdoptionFacts(ctx, before.id, fromPartners, partnerIds(ctx.repo.getFamily(after.id) ?? after));
     },
@@ -61,9 +68,8 @@ export function updateFamilyOp(
       return !familyHasCycle(after, graph);
     },
     inverse(ctx) {
-      const fromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? after);
       ctx.repo.updateFamily(before);
-      remapAdoptionFacts(ctx, before.id, fromPartners, partnerIds(ctx.repo.getFamily(before.id) ?? before));
+      restoreAdoptionIdentities(ctx, adoptionIdentities);
       for (const link of removedLinkAttachments) {
         ctx.repo.restoreAttachments(link.attachments);
       }
@@ -100,6 +106,7 @@ export function deleteFamilyOp(
   let baselineLinkedFacts = linkedFacts;
   let baselineLinkAttachments = linkAttachments;
   let baselineNestedAttachments = nestedAttachments;
+  let adoptionIdentities: AdoptionIdentity[] = [];
   return {
     id: crypto.randomUUID(),
     kind: 'family.delete',
@@ -111,6 +118,7 @@ export function deleteFamilyOp(
       ...nestedAttachments.map((nested) => nested.attachments),
     ],
     apply(ctx) {
+      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [family.id]);
       ctx.repo.deleteFamily(family.id);
     },
     redoSafe(ctx) {
@@ -162,16 +170,9 @@ export function deleteFamilyOp(
       return capturedLinked.size === 0;
     },
     inverse(ctx) {
-      const snapshotPartners = partnerIds(family);
       restoreFamily(ctx, family);
-      const restoredPartners = partnerIds(ctx.repo.getFamily(family.id) ?? family);
       for (const fact of facts) {
-        const eventFamilyId = fact.eventFamilyId === family.id ? family.id : fact.eventFamilyId;
-        const adoptedBy =
-          fact.adoptedBy === undefined || eventFamilyId !== family.id
-            ? fact.adoptedBy
-            : remapAdoptionMarker(fact.adoptedBy, snapshotPartners, restoredPartners);
-        restoreFact(ctx, { ...fact, adoptedBy });
+        restoreFact(ctx, fact);
       }
       // Facts owned by the family were re-inserted with their event family
       // above. Surviving facts may have been edited since the delete, so
@@ -187,13 +188,11 @@ export function deleteFamilyOp(
         }
         ctx.repo.setFactEventFamily(fact.id, {
           eventFamilyId: family.id,
-          adoptedBy:
-            fact.adoptedBy === undefined
-              ? undefined
-              : remapAdoptionMarker(fact.adoptedBy, snapshotPartners, restoredPartners),
+          adoptedBy: fact.adoptedBy,
           adoptionPhrase: fact.adoptionPhrase,
         });
       }
+      restoreAdoptionIdentities(ctx, adoptionIdentities);
       ctx.repo.restoreAttachments(attachments);
       const restoredFamily = ctx.repo.getFamily(family.id);
       const restoredLinkIds = new Set([

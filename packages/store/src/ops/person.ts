@@ -1,6 +1,13 @@
 import type { AttachmentsSnapshot, FamilyRecord, PersonRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
-import { capturePartnerOrders, partnerFamilyIdsForPerson, remapAdoptionsForFamilies } from './adoption';
+import {
+  adoptionIdentitiesForFamilies,
+  capturePartnerOrders,
+  partnerFamilyIdsForPerson,
+  remapAdoptionsForFamilies,
+  restoreAdoptionIdentities,
+  type AdoptionIdentity,
+} from './adoption';
 import type { FamilyLinkAttachments } from './family';
 import type { AttachmentTransfer, NestedAttachments, Op } from './op';
 import { attachmentTargetExists, attachmentsMatch, restorePerson, sameFamilyRecord, sameRecord } from './restore';
@@ -34,7 +41,7 @@ export function updatePersonOp(
     },
     inverse(ctx) {
       const familyIds = partnerFamilyIdsForPerson(ctx, before.id);
-      const afterOrders = capturePartnerOrders(ctx, familyIds);
+      const currentIdentities = adoptionIdentitiesForFamilies(ctx, familyIds);
       for (const transfer of transfers) {
         ctx.repo.moveAttachments(
           transfer.toType,
@@ -45,7 +52,7 @@ export function updatePersonOp(
         );
       }
       ctx.repo.updatePerson(before);
-      remapAdoptionsForFamilies(ctx, familyIds, afterOrders);
+      restoreAdoptionIdentities(ctx, currentIdentities);
       for (const transfer of transfers) {
         if (transfer.skippedTaskLinks !== undefined && transfer.skippedTaskLinks.length > 0) {
           ctx.repo.restoreAttachments({
@@ -101,6 +108,7 @@ export function deletePersonOp(
   let baselinePerson = person;
   let attachmentBaseline = attachments;
   let baselineNestedAttachments = nestedAttachments;
+  let adoptionIdentities: AdoptionIdentity[] = [];
   return {
     id: crypto.randomUUID(),
     kind: 'person.delete',
@@ -113,6 +121,7 @@ export function deletePersonOp(
     ],
     apply(ctx) {
       const familyIds = familyLinks.map((link) => link.before.id);
+      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, familyIds);
       const beforeOrders = capturePartnerOrders(ctx, familyIds);
       for (const link of familyLinks) {
         ctx.repo.updateFamily(link.after);
@@ -167,13 +176,11 @@ export function deletePersonOp(
       return true;
     },
     inverse(ctx) {
-      const familyIds = familyLinks.map((link) => link.before.id);
-      const afterOrders = capturePartnerOrders(ctx, familyIds);
       restorePerson(ctx, person);
       for (const link of familyLinks) {
         ctx.repo.updateFamily(link.before);
       }
-      remapAdoptionsForFamilies(ctx, familyIds, afterOrders);
+      restoreAdoptionIdentities(ctx, adoptionIdentities);
       ctx.repo.restoreAttachments(attachments);
       for (const nested of nestedAttachments) {
         ctx.repo.restoreAttachments(nested.attachments);
@@ -203,6 +210,7 @@ export function addRelativeOp(
   familyLinks: Array<{ before: FamilyRecord; after: FamilyRecord }>,
   created: FamilyRecord | undefined,
 ): Op {
+  let adoptionIdentities: AdoptionIdentity[] = [];
   return {
     id: crypto.randomUUID(),
     kind: 'person.addRelative',
@@ -210,6 +218,7 @@ export function addRelativeOp(
     change: { targetType: 'person', targetId: person.id, kind: 'created' },
     apply(ctx) {
       const familyIds = familyLinks.map((link) => link.before.id);
+      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, familyIds);
       const beforeOrders = capturePartnerOrders(ctx, familyIds);
       ctx.repo.insertPerson(person);
       for (const link of familyLinks) {
@@ -237,8 +246,6 @@ export function addRelativeOp(
       return created === undefined || ctx.repo.getFamily(created.id) === undefined;
     },
     inverse(ctx) {
-      const familyIds = familyLinks.map((link) => link.before.id);
-      const afterOrders = capturePartnerOrders(ctx, familyIds);
       if (created) {
         ctx.repo.deleteFamily(created.id);
       }
@@ -246,7 +253,7 @@ export function addRelativeOp(
         ctx.repo.updateFamily(link.before);
       }
       ctx.repo.deletePerson(person.id);
-      remapAdoptionsForFamilies(ctx, familyIds, afterOrders);
+      restoreAdoptionIdentities(ctx, adoptionIdentities);
     },
   };
 }

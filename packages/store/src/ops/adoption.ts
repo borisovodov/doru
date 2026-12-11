@@ -83,23 +83,88 @@ export function remapAdoptionMarker(
   ) {
     return 'BOTH';
   }
-  let adopterIds: string[];
-  if (fromPartners.length === 1 && adoptedBy !== 'BOTH') {
-    adopterIds = [fromPartners[0] as string];
-  } else if (adoptedBy === 'BOTH') {
-    adopterIds = fromPartners.slice(0, 2);
-  } else {
-    const index = adoptedBy === 'HUSB' ? 0 : 1;
-    const personId = fromPartners[index];
-    adopterIds = personId === undefined ? [] : [personId];
-  }
+  return markerForAdopterIds(adopterIdsForMarker(adoptedBy, fromPartners), toPartners, adoptedBy === 'BOTH');
+}
 
-  if (toPartners.length === 1 && adopterIds.includes(toPartners[0] as string)) {
-    return 'HUSB';
+export interface AdoptionIdentity {
+  factId: string;
+  eventFamilyId: string;
+  adopterIds: string[];
+  /** The marker was BOTH, which is distinct even with one partner. */
+  both: boolean;
+  adoptionPhrase?: string | undefined;
+}
+
+/** Adoption identities captured before a mutation, for undo. */
+export function adoptionIdentitiesForFamilies(ctx: MutationContext, familyIds: readonly string[]): AdoptionIdentity[] {
+  const identities: AdoptionIdentity[] = [];
+  for (const familyId of new Set(familyIds)) {
+    const order = livePartnerIds(ctx, familyId);
+    if (order === undefined) {
+      continue;
+    }
+    for (const fact of ctx.repo.listFactsLinkedToFamily(familyId)) {
+      if (fact.adoptedBy === undefined) {
+        continue;
+      }
+      identities.push({
+        factId: fact.id,
+        eventFamilyId: familyId,
+        adopterIds: adopterIdsForMarker(fact.adoptedBy, order),
+        both: fact.adoptedBy === 'BOTH',
+        adoptionPhrase: fact.adoptionPhrase,
+      });
+    }
+  }
+  return identities;
+}
+
+/** Restores captured adoption identities against the current family order. */
+export function restoreAdoptionIdentities(ctx: MutationContext, identities: readonly AdoptionIdentity[]): void {
+  for (const identity of identities) {
+    const fact = ctx.repo.getFact(identity.factId);
+    if (fact === undefined || fact.eventFamilyId !== identity.eventFamilyId) {
+      continue;
+    }
+    const order = livePartnerIds(ctx, identity.eventFamilyId);
+    if (order === undefined) {
+      continue;
+    }
+    const adoptedBy = markerForAdopterIds(identity.adopterIds, order, identity.both);
+    if (adoptedBy === fact.adoptedBy) {
+      continue;
+    }
+    ctx.repo.setFactEventFamily(fact.id, {
+      eventFamilyId: identity.eventFamilyId,
+      adoptedBy,
+      adoptionPhrase: fact.adoptionPhrase,
+    });
+  }
+}
+
+function adopterIdsForMarker(adoptedBy: NonNullable<FactRecord['adoptedBy']>, partners: readonly string[]): string[] {
+  if (partners.length === 1) {
+    return [partners[0] as string];
+  }
+  if (adoptedBy === 'BOTH') {
+    return partners.slice(0, 2);
+  }
+  const index = adoptedBy === 'HUSB' ? 0 : 1;
+  const personId = partners[index];
+  return personId === undefined ? [] : [personId];
+}
+
+function markerForAdopterIds(
+  adopterIds: readonly string[],
+  partners: readonly string[],
+  both = false,
+): NonNullable<FactRecord['adoptedBy']> | undefined {
+  if (partners.length === 1 && adopterIds.includes(partners[0] as string)) {
+    return both ? 'BOTH' : 'HUSB';
   }
   const slots = new Set<'HUSB' | 'WIFE'>();
   for (const personId of adopterIds) {
-    const index = toPartners.indexOf(personId);
+    const index = partners.indexOf(personId);
     if (index === 0) {
       slots.add('HUSB');
     } else if (index === 1) {
