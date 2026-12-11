@@ -4,6 +4,7 @@ import {
   defaultNameDraft,
   draftToRecord,
   emptyNameDraft,
+  mergeNameDrafts,
   nameDraftEmpty,
   nameDraftToName,
   nameToDraft,
@@ -170,6 +171,38 @@ describe('personToDraft', () => {
     const draft = personToDraft(source);
     expect(draft.sex).toBe('X');
     expect(draftToRecord(draft).sex).toBe('X');
+  });
+});
+
+describe('mergeNameDrafts', () => {
+  it('keeps editor-only rows while adopting persisted names', () => {
+    const persistedDefault = nameDraft({ id: 'D1', givenName: '', surname: '' });
+    const persistedIvan = nameDraft({ id: 'N1', givenName: 'Ivan Updated' });
+    const currentDefault = nameDraft({ id: 'D2', givenName: '', surname: '' });
+    const currentIvan = nameDraft({ id: 'N1', givenName: 'Ivan' });
+    const added = nameDraft({ id: 'N2', type: 'birth', givenName: '', surname: '' });
+
+    const merged = mergeNameDrafts([currentDefault, currentIvan, added], [persistedDefault, persistedIvan]);
+
+    expect(merged.map((name) => name.id)).toEqual(['D2', 'N1', 'N2']);
+    expect(merged[1]?.givenName).toBe('Ivan Updated');
+    expect(merged[2]).toMatchObject({ id: 'N2', type: 'birth' });
+  });
+
+  it('restores the persisted untyped default only when the current list has none', () => {
+    const persistedDefault = nameDraft({ id: 'D1', givenName: '', surname: '' });
+    const typed = nameDraft({ id: 'N1', type: 'birth' });
+    expect(mergeNameDrafts([typed], [persistedDefault, typed]).map((name) => name.id)).toEqual(['D1', 'N1']);
+
+    const currentDefault = nameDraft({ id: 'D2', givenName: '', surname: '' });
+    expect(mergeNameDrafts([currentDefault], [persistedDefault]).map((name) => name.id)).toEqual(['D2']);
+  });
+
+  it('does not replace a filled draft row with an empty persisted row', () => {
+    const current = nameDraft({ id: 'N1', givenName: 'Ivan' });
+    const persisted = nameDraft({ id: 'N1', givenName: '', surname: '' });
+
+    expect(mergeNameDrafts([current], [persisted])).toEqual([current]);
   });
 });
 

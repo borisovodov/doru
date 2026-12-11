@@ -38,6 +38,7 @@ import type {
 } from '@doru/gedcom';
 import type { TreeRepository } from '@doru/store';
 import {
+  foldCase,
   isImagePath,
   mediaTitleFromPath,
   mergeDateBounds,
@@ -983,8 +984,9 @@ function nameFields(
     (pieces?.nameSuffixes ?? []).map((value) => ({ kind: 'NSFX' as const, value })),
     payload.suffix,
   );
-  const givenName = joinNameParts(given.slice(0, 1));
-  const middleName = joinNameParts(given.slice(1));
+  const patronymic = structure.patronymic?.trim();
+  const givenName = stripTrailingToken(joinNameParts(given.slice(0, 1)), patronymic);
+  const middleName = stripTrailingToken(joinNameParts(given.slice(1)), patronymic);
   const namePrefix = joinNameParts(pieces?.namePrefixes ?? []);
   const nickname = joinNameParts(pieces?.nicknames ?? []);
   const surnamePrefix = joinNameParts(pieces?.surnamePrefixes ?? []);
@@ -1009,6 +1011,42 @@ function joinNameParts(values: readonly string[]): string | undefined {
     .filter((value) => value !== '')
     .join(' ');
   return text === '' ? undefined : text;
+}
+
+/**
+ * The NAME payload often repeats the GEDKEEPER patronymic in the given-name
+ * part, while `_PATN`/`_PATR` carries it separately. Strip that trailing copy
+ * so display and export do not turn "Ivan Ivanovich" into "Ivan Ivanovich
+ * Ivanovich"; the patronymic field still stores the value once.
+ */
+function stripTrailingToken(value: string | undefined, token: string | undefined): string | undefined {
+  if (value === undefined || token === undefined) {
+    return value;
+  }
+  const needle = token
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part !== '');
+  if (needle.length === 0) {
+    return value;
+  }
+  const parts = value
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part !== '');
+  if (parts.length < needle.length) {
+    return value;
+  }
+  const tail = parts.slice(-needle.length);
+  const matches = tail.every((part, index) => {
+    const expected = needle[index];
+    return expected !== undefined && foldCase(part) === foldCase(expected);
+  });
+  if (!matches) {
+    return value;
+  }
+  const rest = parts.slice(0, -needle.length).join(' ');
+  return rest === '' ? undefined : rest;
 }
 
 /**

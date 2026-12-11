@@ -8,6 +8,7 @@ import { useEntityDelete } from '../entityDelete';
 import { Button, DangerZone, InlineError, useAutoSaveOnBlur } from '@doru/ui';
 import {
   draftToRecord,
+  mergeNameDrafts,
   nameDraftEmpty,
   newPersonDraft,
   personDraftMatches,
@@ -66,7 +67,10 @@ function mergePersonDraft(
     protectedDraft !== undefined && !sameDraftValue(protectedDraft[key], (protectedBase ?? base)[key]);
   const namesProtected =
     protectedDraft !== undefined && !sameNameDraftSet(protectedDraft.names, (protectedBase ?? base).names);
-  const names = namesProtected || !sameNameDraftSet(current.names, base.names) ? current.names : refreshed.names;
+  const names =
+    namesProtected || !sameNameDraftSet(current.names, base.names)
+      ? current.names
+      : mergeNameDrafts(current.names, refreshed.names);
   return {
     ...current,
     names,
@@ -196,7 +200,7 @@ function PersonTabBody({
       }
       const refreshed = personToDraft(person);
       if (submitted === undefined && submittedRef.current === undefined && personDraftMatches(current, previous)) {
-        return refreshed;
+        return { ...refreshed, names: mergeNameDrafts(current.names, refreshed.names) };
       }
       return mergePersonDraft(current, submitted ?? personToDraft(previous), refreshed, protectedDraft, protectedBase);
     });
@@ -265,7 +269,7 @@ function PersonTabBody({
           patch.sexTouched = storedSex !== current.sex;
         }
         if (sameNameDraftSet(current.names, draft.names)) {
-          patch.names = persisted.names;
+          patch.names = mergeNameDrafts(current.names, persisted.names);
           patch.namesTouched = false;
         }
         return Object.keys(patch).length > 0 ? { ...current, ...patch } : current;

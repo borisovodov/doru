@@ -161,8 +161,8 @@ describe('initials', () => {
 
   it('prefers given and surname over middle names and the patronymic', () => {
     const withPatronymic = {
-      ...name('N1', ['GIVN', 'Ivan'], ['GIVN', 'Petrovich'], ['SURN', 'Petrov']),
-      patronymic: 'Sergeevich',
+      ...name('N1', ['GIVN', 'Ivan'], ['GIVN', 'Sergeevich'], ['SURN', 'Petrov']),
+      patronymic: 'Mikhailovich',
     };
     expect(initials(person({ names: [withPatronymic] }))).toBe('IP');
   });

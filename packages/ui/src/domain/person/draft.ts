@@ -248,6 +248,45 @@ export function nameDraftEmpty(name: NameDraft): boolean {
   ].every((value) => value.trim() === '');
 }
 
+/**
+ * Reconciles draft names with a refreshed or saved list. Empty rows are
+ * editor-only state: keep the current ones, including a just-added type, and
+ * adopt persisted content for stored names. A persisted empty untyped row is
+ * used only when the current list has no untyped name, so the default slot is
+ * neither lost nor duplicated.
+ */
+export function mergeNameDrafts(current: readonly NameDraft[], persisted: readonly NameDraft[]): NameDraft[] {
+  const persistedById = new Map(persisted.map((name) => [name.id, name]));
+  const used = new Set<string>();
+  const merged: NameDraft[] = [];
+
+  for (const name of current) {
+    const stored = persistedById.get(name.id);
+    if (stored !== undefined && !nameDraftEmpty(stored)) {
+      merged.push(stored);
+      used.add(name.id);
+      continue;
+    }
+    // Empty current rows are editor-only, and a non-empty draft row must not
+    // be replaced by an empty persisted one.
+    merged.push(name);
+  }
+
+  for (const name of persisted) {
+    if (!used.has(name.id) && !nameDraftEmpty(name)) {
+      merged.push(name);
+    }
+  }
+
+  if (!merged.some((name) => name.type.trim() === '')) {
+    const emptyDefault = persisted.find((name) => nameDraftEmpty(name) && name.type.trim() === '');
+    if (emptyDefault !== undefined) {
+      merged.unshift(emptyDefault);
+    }
+  }
+  return merged;
+}
+
 export function nameDraftToName(draft: NameDraft): PersonName | undefined {
   if (nameDraftEmpty(draft)) {
     return undefined;

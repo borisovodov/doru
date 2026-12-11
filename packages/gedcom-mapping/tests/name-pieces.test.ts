@@ -226,6 +226,28 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it('does not duplicate a patronymic already present in the payload', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME Ivan Ivanovich /Petrov/',
+        '2 _PATN Ivanovich',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const name = fixture.repo.listAllPersons()[0]!.names[0]!;
+
+      expect(name).toMatchObject({ givenName: 'Ivan', patronymic: 'Ivanovich' });
+      expect(name.middleName).toBeUndefined();
+      expect(namePayload(name)).toBe('Ivan Ivanovich Petrov');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops removed vendor name fields but keeps middle and patronymic', () => {
     const fixture = makeRepo();
     try {

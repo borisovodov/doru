@@ -273,7 +273,7 @@
   "features.tree.names.namePrefix": "Titre (préfixe)",
   "features.tree.names.nameSuffix": "Suffixe",
   "features.tree.names.nickname": "Surnom",
-  "features.tree.names.patronymic": "Patronyme paternel",
+  "features.tree.names.patronymic": "Nom dérivé du père",
   "features.tree.names.remove": "Supprimer le nom",
   "features.tree.names.surnamePrefix": "Préfixe du nom de famille",
   "features.tree.names.type.aka": "Alias",
