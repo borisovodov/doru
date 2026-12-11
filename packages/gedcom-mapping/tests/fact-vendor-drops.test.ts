@@ -59,7 +59,53 @@ const VENDOR_TAGS = [
   'QUAY',
 ];
 
+const SDATE_70 = [
+  '0 HEAD',
+  '1 GEDC',
+  '2 VERS 7.0',
+  '0 @I1@ INDI',
+  '1 NAME Ivan /Petrov/',
+  '1 BIRT',
+  '2 DATE 1 JAN 1900',
+  '2 SDATE 1899',
+  '0 TRLR',
+].join('\n');
+
+const SDATE_551 = [
+  '0 HEAD',
+  '1 GEDC',
+  '2 VERS 5.5.1',
+  '0 @I1@ INDI',
+  '1 NAME Ivan /Petrov/',
+  '1 BIRT',
+  '2 DATE 1 JAN 1900',
+  '2 _SDATE 1899',
+  '0 TRLR',
+].join('\n');
+
 describe('event-level vendor fields', () => {
+  it('drops the SDATE sorting hint in both directions', () => {
+    for (const text of [SDATE_70, SDATE_551]) {
+      const fixture = makeRepo();
+      try {
+        importGedcomDataset(parseDataset(text), fixture.repo);
+        const birth = fixture.repo.listAllPersons()[0]!.facts.find((fact) => fact.tag === 'BIRT')!;
+        expect(birth).not.toHaveProperty('sortDate');
+        const dataset = buildGedcomDataset(fixture.repo);
+        for (const serialize of [serializeGedcom70, serializeGedcom551]) {
+          const serialized = serialize(dataset);
+          expect(serialized.ok).toBe(true);
+          if (!serialized.ok) {
+            continue;
+          }
+          expect(serialized.value).not.toMatch(/^\d+ (?:SDATE|_SDATE)(?: |$)/m);
+        }
+      } finally {
+        cleanupRepo(fixture);
+      }
+    }
+  });
+
   it('keeps the standard event detail and drops every vendor-only field', () => {
     const fixture = makeRepo();
     try {

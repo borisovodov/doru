@@ -128,7 +128,8 @@ the 2,915-file corpus found zero fact-level `_FLGS`, `_PRI`, `_PPFX`, `_EVN`,
 event-level `QUAY`.
 
 `@doru/gedcom` still parses and serializes all of them. `@doru/gedcom-mapping`
-deliberately drops them, and `fact` stores only the standard core.
+deliberately drops them, and `fact` stores the standard core except the
+`SDATE` sorting hint (see "Sort dates are not stored").
 `citation.quality` keeps the standard `SOURCE_CITATION` `QUAY`, and
 `place.latitude`/`longitude` keep the standard `PLAC.MAP`.
 
@@ -573,8 +574,20 @@ organic family trees and the simple fields cover the standard `PLAC`/`FORM`
 shape. The former `place_name`, `place_hierarchy`, and `place_postal_code`
 tables are gone; no migration reads them.
 
-`sortDate` stays in the data model and in GEDCOM import/export, but it is not
-edited in the UI: the fact draft preserves the stored value on save.
+## Sort dates are not stored
+
+GEDCOM 7 `EVENT_DETAIL.SDATE` (and the 5.5.1 vendor spelling `_SDATE`) is a
+sorting hint, not evidence. A run over the local 2,920-file corpus found sort
+dates in 40 of the 2,052 files with facts and in 4,445 of 867,367 fact rows;
+4,394 of them (98.9%) came from 5.5.1 files, where `_SDATE` is the only source.
+The 51 files that failed to import (cycles, stack depth and SQLite parameter
+limits) make these counts a lower bound. The fact list already has a full
+`DATE` ordering, and the hint was never edited in the UI. Dóru therefore
+imports neither `SDATE` nor `_SDATE` and does not write them; `@doru/gedcom`
+still parses and serializes both. Fact lists sort by `DATE` only, and facts
+without a date go last. Removing the column is a schema change: files written
+by older builds are refused and must be re-imported, per the no-migrations
+policy.
 
 ## Time of day is not stored
 
