@@ -16,7 +16,7 @@ import { fail } from '../errors';
 import type { DecodedDocument, DecodedLine } from './decode';
 
 /** The payload of one raw line after continuation merging. */
-export type RawValue = { kind: 'absent' } | { kind: 'text'; text: string } | { kind: 'pointer'; pointer: string };
+type RawValue = { kind: 'absent' } | { kind: 'text'; text: string } | { kind: 'pointer'; pointer: string };
 
 /** One raw structure node (a record or a substructure). */
 export interface RawNode {

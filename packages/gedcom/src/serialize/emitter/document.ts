@@ -77,7 +77,7 @@ export function emitDataset(w: Writer, version: Version, dataset: GedcomDataset)
 
 // -- Header ---------------------------------------------------------------
 
-export function emitHeader(w: Writer, version: Version, header: Header): void {
+function emitHeader(w: Writer, version: Version, header: Header): void {
   const h = header;
   w.line(0, 'HEAD');
   if (version === '7.0') {
@@ -300,7 +300,7 @@ export function emitHeader(w: Writer, version: Version, header: Header): void {
   emitExtensions(w, version, 1, h);
 }
 
-export function emitHeaderSource(
+function emitHeaderSource(
   w: Writer,
   version: Version,
   source: {
@@ -384,7 +384,7 @@ export function emitHeaderSource(
   emitExtensions(w, version, 2, source);
 }
 
-export function emitCorporation(
+function emitCorporation(
   w: Writer,
   version: Version,
   corp: {
@@ -425,7 +425,7 @@ export function emitCorporation(
 
 // -- Records ----------------------------------------------------------------
 
-export function emitRecord(w: Writer, version: Version, record: GedcomDataset['records'][number]): void {
+function emitRecord(w: Writer, version: Version, record: GedcomDataset['records'][number]): void {
   switch (record.tag) {
     case 'FAM':
       emitFamily(w, version, record);
@@ -616,7 +616,7 @@ export function commonRecordFields(
   emitExtensions(w, version, level, rec);
 }
 
-export function emitSubmitter(
+function emitSubmitter(
   w: Writer,
   version: Version,
   rec: {
@@ -709,7 +709,7 @@ export function emitSubmitter(
   commonRecordFields(w, version, version === '7.0' ? rec : { ...rec, media: [] }, 1);
 }
 
-export function emitSubmission(
+function emitSubmission(
   w: Writer,
   version: Version,
   rec: {

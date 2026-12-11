@@ -318,7 +318,7 @@ export function parseChangeDate(node: RawNode, ctx: Ctx): ChangeDate {
   return { ...base, date };
 }
 
-export function parseCreationDate(node: RawNode, ctx: Ctx): CreationDate {
+function parseCreationDate(node: RawNode, ctx: Ctx): CreationDate {
   noPayload(node);
   const out: Omit<CreationDate, 'date'> = { tag: 'CREA' };
   let date: DateExactStructure | undefined;

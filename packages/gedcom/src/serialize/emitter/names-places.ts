@@ -120,7 +120,7 @@ export function emitMediaFile(w: Writer, version: Version, level: number, file: 
   emitExtensions(w, version, level + 1, file);
 }
 
-export function emitMediaFormat(w: Writer, version: Version, level: number, format: MediaFormatStructure): void {
+function emitMediaFormat(w: Writer, version: Version, level: number, format: MediaFormatStructure): void {
   const value = mediaType(w, version, format.payload);
   if (value === undefined) {
     return;
@@ -394,7 +394,7 @@ export function emitPersonalName(
   emitExtensions(w, version, level + 1, name);
 }
 
-export function emitNameType(w: Writer, version: Version, level: number, type: NameTypeStructure): void {
+function emitNameType(w: Writer, version: Version, level: number, type: NameTypeStructure): void {
   if (version === '7.0') {
     w.line(level, 'TYPE', { value: type.payload });
     if (type.phrase !== undefined) {
@@ -422,12 +422,7 @@ export function emitNameType(w: Writer, version: Version, level: number, type: N
   emitExtensions(w, version, level + 1, type);
 }
 
-export function emitNamePieces(
-  w: Writer,
-  version: Version,
-  level: number,
-  pieces: PersonalNamePieces | undefined,
-): void {
+function emitNamePieces(w: Writer, version: Version, level: number, pieces: PersonalNamePieces | undefined): void {
   if (pieces === undefined) {
     return;
   }

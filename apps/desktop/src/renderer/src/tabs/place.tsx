@@ -1,14 +1,14 @@
 import { placeName } from '@doru/domain';
 import { nls } from '@doru/workbench';
 import { PlaceTab } from '@doru/features/place';
-import { ENTITY_TAB_PREFIX, entityTabId, type TabDescriptor } from './types';
+import { ENTITY_TAB_PREFIX, entityTabId, newEntityId, type TabDescriptor } from './types';
 
 const prefix = ENTITY_TAB_PREFIX.place;
 
 export const placeTab: TabDescriptor = {
   kind: 'place',
   prefix,
-  newId: () => `new:${crypto.randomUUID()}`,
+  newId: newEntityId,
   label: (id, context) => {
     const placeId = id.slice(prefix.length);
     if (placeId.startsWith('new:')) {

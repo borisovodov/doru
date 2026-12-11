@@ -43,7 +43,7 @@ const REMOTE_MEDIA_TOTAL_TIME_MS = 10 * 60_000;
 const REMOTE_MEDIA_FILE_TIMEOUT_MS = 30_000;
 
 /** The log surface used while copying media; injectable for tests. */
-export interface GedcomMediaLogger {
+interface GedcomMediaLogger {
   info(...args: unknown[]): void;
   warn(...args: unknown[]): void;
 }

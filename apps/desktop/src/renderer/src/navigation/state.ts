@@ -22,7 +22,7 @@ export function locationKey(location: NavigationLocation): string {
   return `${location.tabId}\u0000${location.treeFocusPersonId ?? ''}`;
 }
 
-export function sameLocation(left: NavigationLocation, right: NavigationLocation): boolean {
+function sameLocation(left: NavigationLocation, right: NavigationLocation): boolean {
   return left.tabId === right.tabId && left.treeFocusPersonId === right.treeFocusPersonId;
 }
 

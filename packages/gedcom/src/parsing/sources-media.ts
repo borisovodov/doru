@@ -40,7 +40,7 @@ import { parseEnum } from './types';
  * SOURCE_CITATION). Other `_` tags under PAGE stay generic extensions
  * of the page structure, so their position is preserved too.
  */
-export function parsePageStructure(node: RawNode, ctx: Ctx): PageStructure {
+function parsePageStructure(node: RawNode, ctx: Ctx): PageStructure {
   const out: PageStructure = { tag: 'PAGE', payload: reqText(node) };
   dispatch(
     node,
@@ -393,7 +393,7 @@ export function parseSourceCitation(node: RawNode, ctx: Ctx): SourceCitation {
   return out;
 }
 
-export function parseSourceCitationData(node: RawNode, ctx: Ctx): SourceCitationData {
+function parseSourceCitationData(node: RawNode, ctx: Ctx): SourceCitationData {
   noPayload(node);
   const out: SourceCitationData = {};
   dispatch(
@@ -417,7 +417,7 @@ export function parseSourceCitationData(node: RawNode, ctx: Ctx): SourceCitation
   return out;
 }
 
-export function parseSourceCitationEvent(node: RawNode, ctx: Ctx): SourceCitationEvent {
+function parseSourceCitationEvent(node: RawNode, ctx: Ctx): SourceCitationEvent {
   const raw = reqText(node);
   const out: SourceCitationEvent = {};
   // Both value forms parse: a known tag, a 7.0 extension value (`_…`), or a
@@ -469,7 +469,7 @@ export function parseSourceRepositoryCitation(node: RawNode, ctx: Ctx): SourceRe
   return out;
 }
 
-export function parseCallNumber(node: RawNode, ctx: Ctx): CallNumberStructure {
+function parseCallNumber(node: RawNode, ctx: Ctx): CallNumberStructure {
   const out: CallNumberStructure = { payload: reqText(node) };
   dispatch(
     node,
@@ -510,7 +510,7 @@ function fhMediaLinkHandlers(out: MultimediaLink): Record<string, (child: RawNod
  *  bare tag or an explicit marker (`_EXCL ALL`, `_CAPT Y`; see the
  *  FHUG "GEDCOM Extension List"): an absent value, `Y`, `YES` or the
  *  `ALL` spelling marks the flag set; `N`/`NO` clears it. */
-export function parseFhPresenceFlag(node: RawNode, tag: string): boolean {
+function parseFhPresenceFlag(node: RawNode, tag: string): boolean {
   if (node.value.kind === 'absent') {
     return true;
   }
@@ -969,7 +969,7 @@ export function parseUsmCode<T extends string>(node: RawNode, tag: string, allow
   return text as T;
 }
 
-export function parseCrop(node: RawNode, ctx: Ctx): CropStructure {
+function parseCrop(node: RawNode, ctx: Ctx): CropStructure {
   noPayload(node);
   const out: CropStructure = {};
   dispatch(

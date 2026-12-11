@@ -5,7 +5,7 @@ export const SETTINGS_SCHEMA_URL = 'https://doru.family/settings.json';
 /** The published editor schema for theme palette files. */
 export const THEME_SCHEMA_URL = 'https://doru.family/theme.json';
 
-export const ProviderSettingsSchema = z
+const ProviderSettingsSchema = z
   .strictObject({
     baseUrl: z
       .string()
@@ -26,7 +26,7 @@ export const ProviderSettingsSchema = z
   })
   .describe('Settings of one AI provider. Keys are provider ids.');
 
-export const AiSectionSchema = z
+const AiSectionSchema = z
   .strictObject({
     provider: z
       .string()
@@ -64,7 +64,7 @@ export const SettingsFileSchema = z
   );
 
 /** Every key becomes a `--doru-<key>` CSS custom property. */
-export const ThemePaletteSchema = z
+const ThemePaletteSchema = z
   .record(z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9-]*$/), z.string())
   .describe(
     'CSS custom-property values: every key becomes --doru-<key> in the app stylesheet. Values may be any CSS value (hex, rgb(), gradients, …). See the theme guide for the standard variables.',

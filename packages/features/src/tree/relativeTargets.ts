@@ -3,7 +3,7 @@ import { disambiguateLabels, displayName, familyLabel } from '@doru/ui/domain';
 import { nls } from '../nls';
 
 /** One row of a relation submenu: an existing family or a new one. */
-export interface RelativeTargetOption {
+interface RelativeTargetOption {
   /** Stable id inside the submenu; also the React key. */
   id: string;
   target: FamilyTarget;

@@ -34,10 +34,7 @@ import { acpClients, acpSessionOwner, projectWindows } from './state';
  * for models and ACP agents — the difference is one adapter block.
  */
 
-export type ChatEvent = { sessionId: string } & (
-  | { type: 'textDelta'; text: string }
-  | { type: 'step'; step: AgentStep }
-);
+type ChatEvent = { sessionId: string } & ({ type: 'textDelta'; text: string } | { type: 'step'; step: AgentStep });
 
 function doruMcpServerEntry(projectPath: string): AcpMcpServerEntry {
   const args = app.isPackaged

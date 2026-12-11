@@ -138,25 +138,6 @@ export function parseTwinRecord(node: RawNode, ctx: Ctx): TwinRecord {
   return out;
 }
 
-/** The GenoPro entity record parsers, by record tag. */
-export const GENOPRO_RECORD_PARSERS: Record<string, (node: RawNode, ctx: Ctx) => unknown> = {
-  Occupation: parseOccupationRecord,
-  Education: parseEducationRecord,
-  Contact: parseContactRecord,
-  Marriage: parseMarriageRecord,
-  Twin: parseTwinRecord,
-};
-
-/** The INDI container tags of the GenoPro entities, mapped to their
- *  record kinds. */
-export const GENOPRO_CONTAINERS: Record<string, string> = {
-  OCCUPATIONS: 'Occupation',
-  EDUCATIONS: 'Education',
-  CONTACTS: 'Contact',
-  UNIONS: 'Marriage',
-  TWINS: 'Twin',
-};
-
 /** A GenoPro container line under INDI: `1 OCCUPATIONS @occu…@` —
  *  the pointer to the entity record, resolved. Real GenoPro files
  *  join several pointers on one line with a comma (`1 OCCUPATIONS

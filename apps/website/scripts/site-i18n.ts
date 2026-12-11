@@ -39,8 +39,6 @@ export function listMarkdownFiles(dir: string, prefix = ''): string[] {
 /** Pages that have a translated counterpart, relative to the website root. */
 export const SOURCE_PAGES = ['index.md', ...docPages] as const;
 
-export type SourcePage = (typeof SOURCE_PAGES)[number];
-
 const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---(?:\n|$)/;
 
 function normalizeNewlines(text: string): string {

@@ -20,7 +20,7 @@ export type AiTestState =
   | { status: 'ok' }
   | { status: 'fail'; message: string };
 
-export interface AiSettingsSectionProps {
+interface AiSettingsSectionProps {
   settings: AiSettingsState;
   providers: AiProviderInfo[];
   test: AiTestState;

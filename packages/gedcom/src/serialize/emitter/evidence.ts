@@ -55,7 +55,7 @@ export function emitVendorAttribute(w: Writer, version: Version, level: number, 
 }
 
 /** Emits one `_FIND` finding. */
-export function emitEvidenceFinding(w: Writer, version: Version, level: number, finding: EvidenceFinding): void {
+function emitEvidenceFinding(w: Writer, version: Version, level: number, finding: EvidenceFinding): void {
   w.line(level, '_FIND', { value: finding.payload });
   if (finding.type !== undefined) {
     w.line(level + 1, 'TYPE', { value: finding.type });

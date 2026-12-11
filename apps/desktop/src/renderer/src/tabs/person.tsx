@@ -1,14 +1,14 @@
 import { displayName } from '@doru/ui/domain';
 import { nls } from '@doru/workbench';
 import { PersonTab } from '@doru/features/person';
-import { ENTITY_TAB_PREFIX, entityTabId, type TabDescriptor } from './types';
+import { ENTITY_TAB_PREFIX, entityTabId, newEntityId, type TabDescriptor } from './types';
 
 const prefix = ENTITY_TAB_PREFIX.person;
 
 export const personTab: TabDescriptor = {
   kind: 'person',
   prefix,
-  newId: () => `new:${crypto.randomUUID()}`,
+  newId: newEntityId,
   label: (id, context) => {
     const personId = id.slice(prefix.length);
     if (personId.startsWith('new:')) {

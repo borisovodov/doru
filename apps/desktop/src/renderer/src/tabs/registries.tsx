@@ -1,13 +1,13 @@
 import { nls } from '@doru/workbench';
 import { RepositoryTab } from '@doru/features/registries';
-import { ENTITY_TAB_PREFIX, entityTabId, type TabDescriptor } from './types';
+import { ENTITY_TAB_PREFIX, entityTabId, newEntityId, type TabDescriptor } from './types';
 
 const repositoryPrefix = ENTITY_TAB_PREFIX.repository;
 
 export const repositoryTab: TabDescriptor = {
   kind: 'repository',
   prefix: repositoryPrefix,
-  newId: () => `new:${crypto.randomUUID()}`,
+  newId: newEntityId,
   label: (id, context) => {
     const repositoryId = id.slice(repositoryPrefix.length);
     if (repositoryId.startsWith('new:')) {

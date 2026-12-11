@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "treatConfigHintsAsErrors": true,
+  "ignoreBinaries": ["sips", "truncate"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.ts"]
+    },
+    "apps/website": {
+      "entry": ["scripts/og-main.mjs"]
+    },
+    "packages/ai": {
+      "entry": ["tests/fixtures/dummy-acp-agent.mjs"]
+    }
+  }
+}

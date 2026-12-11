@@ -217,7 +217,7 @@ export function parseDocument(raw: { nodes: RawNode[] }, errors?: GedcomError[])
   };
 }
 
-export function parseRecord(node: RawNode, ctx: Ctx): GedcomRecord {
+function parseRecord(node: RawNode, ctx: Ctx): GedcomRecord {
   try {
     return parseRecordStrict(node, ctx);
   } catch (error) {

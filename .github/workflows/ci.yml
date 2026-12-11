@@ -74,6 +74,7 @@ jobs:
       - name: Lint workflows
         run: '"$(go env GOPATH)/bin/actionlint" -color'
       - run: npm run lint
+      - run: npm run check:unused
       - run: npm run format:check
       - run: npm run lint:css
 

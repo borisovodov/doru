@@ -27,7 +27,7 @@ interface RestoringOwner {
 }
 
 /** Drops fact references (place, address, event family) whose rows are gone. */
-export function sanitizeFactForRestore(
+function sanitizeFactForRestore(
   ctx: MutationContext,
   fact: FactRecord,
   owner: RestoringOwner = {},

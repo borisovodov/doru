@@ -40,10 +40,10 @@ import { collectPlaces } from '../places';
 import type { PedigreeEnum } from '../enumerations';
 
 /** The SOUR identifier written when exporting to 5.5.1 without one. */
-export const DEFAULT_SYSTEM_ID_551 = 'DORU';
+const DEFAULT_SYSTEM_ID_551 = 'DORU';
 
 /** The name of the synthesized 5.5.1 submitter record. */
-export const DEFAULT_SUBMITTER_NAME_551 = 'Unknown';
+const DEFAULT_SUBMITTER_NAME_551 = 'Unknown';
 
 /** Returns a deep clone of the dataset (the model is plain data). */
 function clone(dataset: GedcomDataset): GedcomDataset {

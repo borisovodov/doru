@@ -1069,7 +1069,3 @@ function factDateReservations(facts: FactRecord[]): DateReservations {
   }
   return reserved;
 }
-
-export function emptyAttachmentsSnapshot(): AttachmentsSnapshot {
-  return emptyAttachments();
-}

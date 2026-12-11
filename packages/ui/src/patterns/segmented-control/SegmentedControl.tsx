@@ -7,7 +7,7 @@ export interface SegmentedOption<T extends string> {
   label: ReactNode;
 }
 
-export type SegmentedControlMode = 'group' | 'tabs';
+type SegmentedControlMode = 'group' | 'tabs';
 
 export interface SegmentedControlProps<T extends string> {
   value: T;

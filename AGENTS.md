@@ -39,10 +39,13 @@ non-goals: [docs/decisions.md](docs/decisions.md).
   docs/architecture.md, Localization section).
 - **`npm run check:nls` enforces this in CI** (also on every PR): every
   English key must exist, be non-empty and use the same `{n}` placeholders in
-  all 17 locales, and UI code must not hardcode JSX text or literal
-  `title`/`placeholder`/`alt`/`aria-label` strings. Escape hatch for
-  genuinely universal strings: a `nls-ignore` comment on the same or previous
-  line. The checker is part of the CI setup and lives in
+  all 17 locales; every key must be referenced from code; template-built keys
+  are rejected; and UI code must not hardcode JSX text or literal
+  `title`/`placeholder`/`alt`/`aria-label` strings. Keys are referenced as
+  literals or through typed `Record<Union, MessageKey>` maps. Prune unused
+  keys from every bundle with `npm run fix:nls`. Escape hatch for genuinely
+  universal strings: a `nls-ignore` comment on the same or previous line. The
+  checker is part of the CI setup and lives in
   `.github/scripts/check-nls.ts` — not in the `scripts/` dev helpers.
 - The base language is English: the English source text doubles as the
   fallback value. Add the English bundle entry first, then translations.
@@ -195,7 +198,8 @@ non-goals: [docs/decisions.md](docs/decisions.md).
 - Unit tests: vitest (`npm test`). E2E: Playwright against Electron
   (`npm run build` first, then `npm run e2e`).
 - Localization guard: `npm run check:nls` (runs in CI). Fails on incomplete
-  locale bundles or hardcoded user-facing UI strings.
+  locale bundles, unused or template-built keys, and hardcoded user-facing UI
+  strings. `npm run fix:nls` prunes unused keys from every bundle.
 - Documentation translations: `npm run check:site-i18n` (runs in CI). English
   user docs live in `apps/website/docs/`; translations mirror them under
   `apps/website/<locale>/docs/`. After updating a translation, run
@@ -219,6 +223,10 @@ non-goals: [docs/decisions.md](docs/decisions.md).
   configured by `.oxfmtrc.json`) and `npm run lint:css` (Stylelint). The fix
   counterparts are `npm run lint:fix`, `npm run format` and `npm run
   lint:css:fix`. CI runs all three in the `lint` job.
+- **Unused code guard:** `npm run check:unused` (Knip, runs in the `lint`
+  job). It reports unused files, exports, exported types and dependencies.
+  `knip.json` lists the manual dev scripts and dynamically spawned tools as
+  entry points; add new ones there.
 - **TypeScript 7 is the only compiler.** `typescript` is pinned to 7.x and
   `node_modules/.bin/tsc` is the native binary; `oxlint-tsgolint` provides
   type-aware linting on the same TypeScript 7 toolchain. Do not add a classic

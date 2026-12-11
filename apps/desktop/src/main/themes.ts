@@ -6,9 +6,9 @@ import { readSettings } from './settings';
 import { log } from './log';
 import { ThemeFileSchema } from './schemas';
 
-export const TITLE_BAR_HEIGHT = 38;
+const TITLE_BAR_HEIGHT = 38;
 
-export const DEFAULT_THEME = 'doru';
+const DEFAULT_THEME = 'doru';
 
 interface ThemeDefinition {
   name?: string;
@@ -25,7 +25,7 @@ export interface ThemeInfo {
 
 /** Bundled themes shipped in the app resources (or the repo `themes/` in
  *  development). Read-only for users of a packaged build. */
-export function builtinThemesDir(): string {
+function builtinThemesDir(): string {
   return app.isPackaged ? join(process.resourcesPath, 'themes') : resolve(app.getAppPath(), '..', '..', 'themes');
 }
 
@@ -58,7 +58,7 @@ function readTheme(dir: string, name: string): ThemeDefinition | null {
 
 /** The theme definition: a user theme with the same id overrides the
  *  bundled one; an unknown id falls back to an empty palette. */
-export function themeDefinition(name: string): ThemeDefinition {
+function themeDefinition(name: string): ThemeDefinition {
   return readTheme(userThemesDir(), name) ?? readTheme(builtinThemesDir(), name) ?? {};
 }
 
@@ -81,7 +81,7 @@ function themesIn(dir: string): ThemeInfo[] {
 
 /** All available themes: bundled ones plus user themes from
  *  `userData/themes`; a user theme with a bundled id wins. */
-export function listThemes(): ThemeInfo[] {
+function listThemes(): ThemeInfo[] {
   const themes = new Map<string, ThemeInfo>();
   for (const theme of themesIn(builtinThemesDir())) {
     themes.set(theme.id, theme);
@@ -139,7 +139,7 @@ export function watchUserThemes(onChange: () => void): void {
 
 /** The palette that applies right now. The operating system appearance is
  *  the only authority for dark vs light; there is no override. */
-export function activeMode(): 'dark' | 'light' {
+function activeMode(): 'dark' | 'light' {
   return nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
 }
 

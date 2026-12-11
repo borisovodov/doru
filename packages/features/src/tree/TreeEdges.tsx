@@ -1,7 +1,7 @@
 import type { PlacedUnion, TreeLayoutPoint } from '@doru/tree-layout';
 import styles from './TreeEdges.module.css';
 
-export interface TreeBounds {
+interface TreeBounds {
   minX: number;
   minY: number;
   width: number;
