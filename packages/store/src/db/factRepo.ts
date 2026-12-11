@@ -236,6 +236,25 @@ export class FactRepo {
     return this.hydrate(rows);
   }
 
+  /** Facts owned by the given families, ordered by date. */
+  listFactsForFamilies(familyIds: readonly string[]): FactRecord[] {
+    const unique = [...new Set(familyIds)];
+    if (unique.length === 0) {
+      return [];
+    }
+    const rows: FactRow[] = [];
+    for (let index = 0; index < unique.length; index += 500) {
+      const chunk = unique.slice(index, index + 500);
+      const placeholders = chunk.map(() => '?').join(', ');
+      rows.push(
+        ...(this.db
+          .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE family_id IN (${placeholders})`)
+          .all(...chunk) as unknown as FactRow[]),
+      );
+    }
+    return this.hydrate(rows);
+  }
+
   private queryFacts(column: 'person_id' | 'family_id', id: string): FactRecord[] {
     const rows = this.db
       .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE ${column} = ?`)

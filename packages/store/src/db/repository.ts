@@ -53,6 +53,12 @@ export interface TreeRepository {
   getFamily(id: string): FamilyRecord | undefined;
   deleteFamily(id: string): boolean;
   listFamilies(): FamilyRecord[];
+  /**
+   * Families with their link rows but without person hydration or derived
+   * order. Use this for graph checks (cycles, target existence) and other
+   * identity-only work; presentation code should use `listFamilies`.
+   */
+  listFamiliesForGraph(): FamilyRecord[];
   /** Every family the person belongs to, as a partner or a child. */
   listFamiliesForPerson(personId: string): FamilyRecord[];
   insertFact(fact: FactRecord): void;
@@ -377,23 +383,16 @@ export class SqliteTreeRepository implements TreeRepository {
   }
 
   private orderFamily(family: FamilyRecord): FamilyRecord {
-    const personById = new Map<string, PersonRecord>();
-    for (const personId of linkedPersonIds(family)) {
-      const person = this.getPerson(personId);
-      if (person !== undefined) {
-        personById.set(personId, person);
-      }
-    }
-    return sortFamilyLinks(family, personById);
+    return sortFamilyLinks(family, this.personIndex(linkedPersonIds(family)));
   }
 
   private orderFamilies(families: FamilyRecord[]): FamilyRecord[] {
     if (families.length === 0) {
       return families;
     }
-    const personById = new Map(this.listAllPersons().map((person) => [person.id, person]));
+    const personById = this.personIndex(families.flatMap(linkedPersonIds));
     const factsByFamily = new Map<string, FactRecord[]>();
-    for (const fact of this.listAllFacts()) {
+    for (const fact of this.facts.listFactsForFamilies(families.map((family) => family.id))) {
       if (fact.familyId === undefined) {
         continue;
       }
@@ -404,6 +403,10 @@ export class SqliteTreeRepository implements TreeRepository {
     return families
       .map((family) => sortFamilyLinks(family, personById))
       .sort((left, right) => compareFamilyUnions(left, right, factsByFamily));
+  }
+
+  private personIndex(ids: readonly string[]): Map<string, PersonRecord> {
+    return new Map(this.withAggregates(this.persons.listByIds(ids)).map((person) => [person.id, person]));
   }
 
   deleteFamily(id: string): boolean {
@@ -434,6 +437,10 @@ export class SqliteTreeRepository implements TreeRepository {
 
   listFamiliesForPerson(personId: string): FamilyRecord[] {
     return this.orderFamilies(this.families.listFamiliesForPerson(personId));
+  }
+
+  listFamiliesForGraph(): FamilyRecord[] {
+    return this.families.listFamilies();
   }
 
   insertFact(fact: FactRecord): void {
@@ -1009,7 +1016,7 @@ export class SqliteTreeRepository implements TreeRepository {
   toTreeDocument(): TreeDocument {
     return {
       persons: new Map(this.listAllPersons().map((person) => [person.id, person])),
-      families: new Map(this.listFamilies().map((family) => [family.id, family])),
+      families: new Map(this.listFamiliesForGraph().map((family) => [family.id, family])),
     };
   }
 

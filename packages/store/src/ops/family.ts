@@ -51,7 +51,7 @@ export function updateFamilyOp(
           return false;
         }
       }
-      const graph = [...ctx.repo.listFamilies().filter((entry) => entry.id !== after.id), after];
+      const graph = [...ctx.repo.listFamiliesForGraph().filter((entry) => entry.id !== after.id), after];
       return !familyHasCycle(after, graph);
     },
     inverse(ctx) {

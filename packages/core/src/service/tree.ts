@@ -601,7 +601,7 @@ export class TreeService {
             return false;
           }
         }
-        const graph = [...ctx.repo.listFamilies().filter((entry) => entry.id !== stamped.id), stamped];
+        const graph = [...ctx.repo.listFamiliesForGraph().filter((entry) => entry.id !== stamped.id), stamped];
         return !this.familyHasCycle(stamped, graph);
       });
     });
@@ -1528,7 +1528,7 @@ export class TreeService {
    * an existing parent/child pair is caught too.
    */
   private assertFamilyAcyclic(family: FamilyRecord): void {
-    const graph = [...this.repo.listFamilies().filter((entry) => entry.id !== family.id), family];
+    const graph = [...this.repo.listFamiliesForGraph().filter((entry) => entry.id !== family.id), family];
     for (const childId of this.activeChildIds(family)) {
       for (const parentId of this.partnerIds(family)) {
         if (this.isAncestor(childId, parentId, graph)) {

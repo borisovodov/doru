@@ -261,6 +261,33 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
+  it('orders families by the earliest dated family event', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertFamily({ id: 'F1', partners: [], children: [], createdAt: 30 });
+      repo.insertFamily({ id: 'F2', partners: [], children: [], createdAt: 20 });
+      repo.insertFamily({ id: 'F3', partners: [], children: [], createdAt: 10 });
+      repo.insertFact({
+        id: 'D1',
+        familyId: 'F1',
+        tag: 'DIV',
+        date: { kind: 'exact', component: { year: 1950 } },
+      });
+      repo.insertFact({
+        id: 'D2',
+        familyId: 'F2',
+        tag: 'MARR',
+        date: { kind: 'exact', component: { year: 1940 } },
+      });
+
+      expect(repo.listFamilies().map((family) => family.id)).toEqual(['F2', 'F1', 'F3']);
+      expect(repo.listFamiliesForGraph().map((family) => family.id)).toEqual(['F3', 'F2', 'F1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('searches names case-insensitively and by substring in any script', () => {
     const fixture = makeRepo();
     try {

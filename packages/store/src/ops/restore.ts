@@ -197,7 +197,7 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
     case 'family_partner':
     case 'family_child':
       return ctx.repo
-        .listFamilies()
+        .listFamiliesForGraph()
         .some((family) =>
           [
             ...(family.partnerLinks ?? []).map((link) => link.id),
