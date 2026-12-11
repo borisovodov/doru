@@ -39,7 +39,8 @@ non-goals: [docs/decisions.md](docs/decisions.md).
   docs/architecture.md, Localization section).
 - **`npm run check:nls` enforces this in CI** (also on every PR): every
   English key must exist, be non-empty and use the same `{n}` placeholders in
-  all 17 locales; every key must be referenced from code; template-built keys
+  all 17 locales; every key must be referenced from TypeScript or TSX (test
+  and demo references count); template literals passed directly to `nls.t`
   are rejected; and UI code must not hardcode JSX text or literal
   `title`/`placeholder`/`alt`/`aria-label` strings. Keys are referenced as
   literals or through typed `Record<Union, MessageKey>` maps. Prune unused
@@ -198,8 +199,9 @@ non-goals: [docs/decisions.md](docs/decisions.md).
 - Unit tests: vitest (`npm test`). E2E: Playwright against Electron
   (`npm run build` first, then `npm run e2e`).
 - Localization guard: `npm run check:nls` (runs in CI). Fails on incomplete
-  locale bundles, unused or template-built keys, and hardcoded user-facing UI
-  strings. `npm run fix:nls` prunes unused keys from every bundle.
+  locale bundles, unused keys, template literals passed directly to `nls.t`,
+  and hardcoded user-facing UI strings. `npm run fix:nls` prunes unused keys
+  from every bundle.
 - Documentation translations: `npm run check:site-i18n` (runs in CI). English
   user docs live in `apps/website/docs/`; translations mirror them under
   `apps/website/<locale>/docs/`. After updating a translation, run

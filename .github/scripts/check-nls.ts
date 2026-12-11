@@ -5,9 +5,9 @@
 //      and uses the same {n} placeholders in every other locale; no keys may
 //      exist only in a non-English locale; no duplicate keys per file.
 //   2. Key usage — every English key must be referenced from TypeScript or
-//      TSX as a string literal. Dynamic keys built with template literals are
-//      rejected because they bypass the check. `--fix` prunes unused keys
-//      from every bundle (`npm run fix:nls`).
+//      TSX as a string literal; comments are ignored. Template literals passed
+//      directly to nls.t are rejected because they bypass the check. `--fix`
+//      prunes unused keys from every bundle (`npm run fix:nls`).
 //   3. Hardcoded user-facing strings in UI code — literal JSX text and
 //      literal `title` / `placeholder` / `alt` / `aria-label` attributes must
 //      go through the nls layer. Escape hatch: a `nls-ignore` comment on the
@@ -18,6 +18,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripComments } from './nls-source.ts';
 
 // The script lives in .github/scripts, two directories below the repo root.
 const currentFile = fileURLToPath(import.meta.url);
@@ -152,7 +153,10 @@ for (const locale of locales.filter((name) => name !== 'en')) {
 const usageFiles = walk(root).filter(
   (file) => !file.endsWith('.d.ts') && file !== currentFile && !file.endsWith(join('src', 'notices', 'generated.ts')),
 );
-const usageSources = usageFiles.map((file) => ({ file, content: readFileSync(file, 'utf8') }));
+const usageSources = usageFiles.map((file) => ({
+  file,
+  content: stripComments(readFileSync(file, 'utf8')),
+}));
 
 // Template-built keys cannot be checked statically: reject them outright and
 // point the author at a typed MessageKey map instead.
