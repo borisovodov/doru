@@ -144,6 +144,27 @@ describe('personToDraft', () => {
     expect(result.names[1]).toMatchObject({ id: 'N2', givenName: 'Vanya', type: 'aka' });
   });
 
+  it('adds an empty untyped default name when the person has none', () => {
+    const source = person({
+      id: 'P1',
+      sex: 'F',
+      names: [{ id: 'N1', type: 'birth', givenName: 'Anna', surname: 'Ivanova' }],
+      facts: [],
+    });
+    const draft = personToDraft(source);
+    expect(draft.names).toHaveLength(2);
+    expect(draft.names[0]).toMatchObject({ type: '' });
+    expect(nameDraftEmpty(draft.names[0]!)).toBe(true);
+    expect(draft.names[1]).toMatchObject({ id: 'N1', type: 'birth', givenName: 'Anna' });
+  });
+
+  it('gives a person with no names an empty untyped default name', () => {
+    const draft = personToDraft(person({ id: 'P1', sex: 'X', names: [], facts: [] }));
+    expect(draft.names).toHaveLength(1);
+    expect(draft.names[0]?.type).toBe('');
+    expect(nameDraftEmpty(draft.names[0]!)).toBe(true);
+  });
+
   it('keeps the X sex through the draft and back', () => {
     const source = person({ id: 'P1', sex: 'X', names: [], facts: [] });
     const draft = personToDraft(source);
@@ -163,6 +184,20 @@ describe('personDraftMatches', () => {
 
   it('matches a draft built from the person', () => {
     expect(personDraftMatches(personToDraft(source), source)).toBe(true);
+  });
+
+  it('matches a typed-only person after adding the untyped default row', () => {
+    const typedOnly = person({
+      names: [{ id: 'N1', type: 'birth', givenName: 'Anna', surname: 'Ivanova' }],
+    });
+    expect(personDraftMatches(personToDraft(typedOnly), typedOnly)).toBe(true);
+  });
+
+  it('ignores empty name rows', () => {
+    const base = personToDraft(source);
+    expect(personDraftMatches({ ...base, namesTouched: true, names: [...base.names, emptyNameDraft()] }, source)).toBe(
+      true,
+    );
   });
 
   it('detects a changed name or sex', () => {

@@ -708,7 +708,7 @@ test('rename on the canvas and delete with undo from the person editor', async (
   await page.getByRole('button', { name: 'Edit' }).click();
   const editor = page.getByRole('region', { name: 'Person editor' });
   await expect(editor).toBeVisible();
-  await editor.getByRole('textbox', { name: 'First name' }).first().fill('Petya');
+  await editor.getByRole('textbox', { name: 'Given name' }).first().fill('Petya');
   // Leaving the editor autosaves the rename.
   await page.getByRole('tab', { name: 'Family Tree' }).click();
   await expect(page.getByRole('group', { name: 'Petya Ivanov', exact: true })).toBeVisible();

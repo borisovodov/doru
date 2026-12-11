@@ -276,7 +276,7 @@ export function PersonEditor({
                 api={api}
                 sources={sources}
                 onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-                sections={['notes', 'sources', 'media', 'contacts', 'tasks']}
+                sections={['notes', 'sources']}
                 renderCitationAttachments={(citation) => (
                   <CitationAttachments
                     citation={citation}

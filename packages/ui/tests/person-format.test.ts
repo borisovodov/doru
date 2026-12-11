@@ -159,6 +159,14 @@ describe('initials', () => {
     expect(initials(person({ names: [name('N1', ['GIVN', 'Ivan'], ['SURN', 'Petrov'])] }))).toBe('IP');
   });
 
+  it('prefers given and surname over middle names and the patronymic', () => {
+    const withPatronymic = {
+      ...name('N1', ['GIVN', 'Ivan'], ['GIVN', 'Petrovich'], ['SURN', 'Petrov']),
+      patronymic: 'Sergeevich',
+    };
+    expect(initials(person({ names: [withPatronymic] }))).toBe('IP');
+  });
+
   it('returns "?" when the name has no words', () => {
     expect(initials(person({ names: [name('N1')] }))).toBe('?');
   });

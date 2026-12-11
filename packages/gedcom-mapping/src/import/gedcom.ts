@@ -644,7 +644,7 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
     ctx.childLinkDetails.set(record.xref, famcDetails);
   }
 
-  const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure, ctx) }));
+  const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure) }));
   const names = [
     ...structures.map((entry) => entry.name),
     ...structures.flatMap((entry) => mapAlternativeNames(entry.structure)),
@@ -870,7 +870,7 @@ function mapFact(
   };
 }
 
-function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonName {
+function mapName(structure: PersonalNameStructure): PersonName {
   const mappedType = mapNameType(structure);
   const name: PersonName = {
     id: crypto.randomUUID(),
@@ -878,7 +878,7 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
     ...nameFields(structure.payload, structure.pieces, structure),
     ...(structure.patronymic !== undefined ? { patronymic: structure.patronymic } : {}),
   };
-  importMediaLinks(structure.media, 'name', name.id, ctx);
+  // GEDCOM has no standard OBJE slot under NAME; vendor name media is dropped.
   return name;
 }
 

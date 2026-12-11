@@ -1,5 +1,6 @@
 import type { DateComponent, DateKind, DateValue, PersonName, PersonRecord, Sex } from '@doru/domain';
 import { defaultName, namePayload } from '@doru/domain';
+import { nameInitials } from '../format/format';
 
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -34,12 +35,12 @@ export interface NameDraft {
   namePrefix: string;
   givenName: string;
   middleName: string;
+  /** The vendor patronymic kept verbatim on the name row. */
+  patronymic: string;
   surnamePrefix: string;
   surname: string;
   nameSuffix: string;
   nickname: string;
-  /** The vendor patronymic kept verbatim on the name row. */
-  patronymic: string;
 }
 
 /**
@@ -90,11 +91,11 @@ export function emptyNameDraft(type = ''): NameDraft {
     namePrefix: '',
     givenName: '',
     middleName: '',
+    patronymic: '',
     surnamePrefix: '',
     surname: '',
     nameSuffix: '',
     nickname: '',
-    patronymic: '',
   };
 }
 
@@ -118,14 +119,7 @@ export function defaultNameDraft(draft: PersonDraft): NameDraft | undefined {
 /** The initials shown on the person view card, live from the draft. */
 export function draftInitials(draft: PersonDraft): string {
   const name = defaultNameDraft(draft);
-  if (!name) {
-    return '?';
-  }
-  const words = nameDraftDisplay(name).split(/\s+/).filter(Boolean);
-  return words
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('');
+  return name ? nameInitials(name) : '?';
 }
 
 export function newPersonDraft(defaultName = ''): PersonDraft {
@@ -181,19 +175,28 @@ export function nameToDraft(name: PersonName): NameDraft {
     namePrefix: name.namePrefix ?? '',
     givenName: name.givenName ?? '',
     middleName: name.middleName ?? '',
+    patronymic: name.patronymic ?? '',
     surnamePrefix: name.surnamePrefix ?? '',
     surname: name.surname ?? '',
     nameSuffix: name.nameSuffix ?? '',
     nickname: name.nickname ?? '',
-    patronymic: name.patronymic ?? '',
   };
 }
 
-/** Builds the editable identity draft; facts and dates are not part of it. */
+/**
+ * Builds the editable identity draft; facts and dates are not part of it.
+ * The editor always shows an untyped default name: a person without one —
+ * for example a GEDCOM import with only typed names — gets an empty row.
+ * Empty names are never stored, so the row is only an editor invariant.
+ */
 export function personToDraft(person: PersonRecord): PersonDraft {
+  const names = person.names.map(nameToDraft);
+  if (!names.some((name) => name.type.trim() === '')) {
+    names.unshift(emptyNameDraft());
+  }
   return {
     id: person.id,
-    names: person.names.map(nameToDraft),
+    names,
     namesTouched: false,
     sex: person.sex,
     sexTouched: false,
@@ -203,12 +206,14 @@ export function personToDraft(person: PersonRecord): PersonDraft {
 
 export function personDraftMatches(draft: PersonDraft, person: PersonRecord): boolean {
   const other = personToDraft(person);
+  const names = draft.names.filter((name) => !nameDraftEmpty(name));
+  const otherNames = other.names.filter((name) => !nameDraftEmpty(name));
   return (
     (draft.sexTouched !== true || draft.sex === other.sex) &&
     (draft.namesTouched !== true ||
-      (draft.names.length === other.names.length &&
-        draft.names.every((name) => {
-          const otherName = other.names.find((entry) => entry.id === name.id);
+      (names.length === otherNames.length &&
+        names.every((name) => {
+          const otherName = otherNames.find((entry) => entry.id === name.id);
           return otherName !== undefined && nameDraftMatches(name, otherName);
         })))
   );
@@ -218,10 +223,10 @@ function nameDraftMatches(a: NameDraft, b: NameDraft): boolean {
   return (
     a.id === b.id &&
     a.type === b.type &&
-    a.patronymic === b.patronymic &&
     a.namePrefix === b.namePrefix &&
     a.givenName === b.givenName &&
     a.middleName === b.middleName &&
+    a.patronymic === b.patronymic &&
     a.surnamePrefix === b.surnamePrefix &&
     a.surname === b.surname &&
     a.nameSuffix === b.nameSuffix &&
@@ -235,11 +240,11 @@ export function nameDraftEmpty(name: NameDraft): boolean {
     name.namePrefix,
     name.givenName,
     name.middleName,
+    name.patronymic,
     name.surnamePrefix,
     name.surname,
     name.nameSuffix,
     name.nickname,
-    name.patronymic,
   ].every((value) => value.trim() === '');
 }
 
@@ -254,11 +259,11 @@ export function nameDraftToName(draft: NameDraft): PersonName | undefined {
     namePrefix: optional(draft.namePrefix),
     givenName: optional(draft.givenName),
     middleName: optional(draft.middleName),
+    patronymic: optional(draft.patronymic),
     surnamePrefix: optional(draft.surnamePrefix),
     surname: optional(draft.surname),
     nameSuffix: optional(draft.nameSuffix),
     nickname: optional(draft.nickname),
-    patronymic: optional(draft.patronymic),
   };
 }
 

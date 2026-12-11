@@ -350,7 +350,8 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
 function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): PersonalNameStructure {
   const pieces = piecesFromName(name);
   // The payload is rebuilt from the fields (NPFX + GIVN + middle GIVN + SPFX
-  // + SURN + NSFX); NICK and the separate title field stay out of it. A slash
+  // + SURN + NSFX); NICK and the separate title field stay out of it, and the
+  // patronymic is written as a separate _PATN child. A slash
   // inside a field cannot be represented in the slash-delimited payload, so
   // the display copy uses a visually equivalent division slash while the
   // GEDCOM child keeps the original value.
@@ -374,9 +375,10 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
     ...(name.type !== undefined ? { type: mapNameType(name.type) } : {}),
     ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
     pieces,
+    // A name carries notes and citations only; media and tasks are not name
+    // targets, and GEDCOM has no standard OBJE slot under NAME.
     ...withCitationList(repo, 'name', name.id, xrefs),
     ...withNoteTargets(repo, nameNoteTargets(name)),
-    ...withMediaLinks(repo, 'name', name.id, xrefs),
   };
 }
 
