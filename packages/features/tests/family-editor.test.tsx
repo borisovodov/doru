@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { emptyChildLinkDraft, emptyFamilyDraft } from '@doru/ui/domain';
+import { emptyChildLinkDraft, emptyFamilyDraft, emptyPartnerLinkDraft } from '@doru/ui/domain';
 import type { PersonRecord } from '@doru/domain';
 import { FamilyEditor } from '@doru/features';
 import type { FamilyEditorApi } from '@doru/features';
@@ -15,6 +15,19 @@ const ada: PersonRecord = {
       id: 'name-ada',
       givenName: 'Ada',
       surname: 'Lovelace',
+    },
+  ],
+  facts: [],
+};
+
+const katherine: PersonRecord = {
+  id: 'person-katherine',
+  sex: 'F',
+  names: [
+    {
+      id: 'name-katherine',
+      givenName: 'Katherine',
+      surname: 'Johnson',
     },
   ],
   facts: [],
@@ -45,7 +58,7 @@ async function renderEditor(draft = emptyFamilyDraft()) {
     <FamilyEditor
       draft={draft}
       onChange={onChange}
-      persons={[ada, grace]}
+      persons={[ada, grace, katherine]}
       families={[]}
       sources={[]}
       api={api}
@@ -96,5 +109,56 @@ describe('FamilyEditor', () => {
         childLinks: [expect.objectContaining({ childId: 'person-grace', phrase: 'first child' })],
       }),
     );
+  });
+  it('keeps existing child details when adding a partner', async () => {
+    const draft = {
+      ...emptyFamilyDraft(),
+      partnerLinks: [{ ...emptyPartnerLinkDraft(ada.id), phrase: 'existing partner' }],
+      childLinks: [
+        {
+          ...emptyChildLinkDraft(grace.id),
+          pedigree: 'adopted',
+          pedigreePhrase: 'by decree',
+          status: 'proven',
+          statusPhrase: 'documented',
+          fatherRelation: 'adoptive',
+          motherRelation: 'birth',
+          phrase: 'existing child',
+        },
+      ],
+    };
+    const { onChange } = await renderEditor(draft);
+    const selects = screen.getAllByRole('combobox');
+
+    fireEvent.change(selects[0]!, { target: { value: katherine.id } });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.families.addPartner') }));
+
+    const next = onChange.mock.calls.at(-1)?.[0];
+    expect(next.childLinks[0]).toMatchObject({
+      childId: grace.id,
+      pedigree: 'adopted',
+      pedigreePhrase: 'by decree',
+      status: 'proven',
+      statusPhrase: 'documented',
+      fatherRelation: 'adoptive',
+      motherRelation: 'birth',
+      phrase: 'existing child',
+    });
+  });
+
+  it('keeps existing partner details when adding a child', async () => {
+    const draft = {
+      ...emptyFamilyDraft(),
+      partnerLinks: [{ ...emptyPartnerLinkDraft(ada.id), phrase: 'existing partner' }],
+      childLinks: [],
+    };
+    const { onChange } = await renderEditor(draft);
+    const selects = screen.getAllByRole('combobox');
+
+    fireEvent.change(selects[1]!, { target: { value: grace.id } });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.families.addChild') }));
+
+    const next = onChange.mock.calls.at(-1)?.[0];
+    expect(next.partnerLinks[0]).toMatchObject({ personId: ada.id, phrase: 'existing partner' });
   });
 });

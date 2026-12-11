@@ -436,7 +436,15 @@ export class SqliteTreeRepository implements TreeRepository {
   }
 
   listFamiliesForPerson(personId: string): FamilyRecord[] {
-    return this.orderFamilies(this.families.listFamiliesForPerson(personId));
+    const families = this.orderFamilies(this.families.listFamiliesForPerson(personId));
+    const parentFamilies = families.filter(
+      (family) => isFamilyChild(family, personId) && !isFamilyPartner(family, personId),
+    );
+    // `orderFamilies` already broke union-date ties; a stable pedigree sort
+    // keeps that order for equal ranks while putting the birth family first.
+    parentFamilies.sort((left, right) => parentFamilyRank(left, personId) - parentFamilyRank(right, personId));
+    const partnerFamilies = families.filter((family) => isFamilyPartner(family, personId));
+    return [...parentFamilies, ...partnerFamilies];
   }
 
   listFamiliesForGraph(): FamilyRecord[] {
@@ -1066,6 +1074,34 @@ export class SqliteTreeRepository implements TreeRepository {
 
   private removedTargets(snapshot: AttachmentsSnapshot): Set<string> {
     return this.snapshotMarkers.get(snapshot) ?? new Set();
+  }
+}
+
+function isFamilyPartner(family: FamilyRecord, personId: string): boolean {
+  return family.partnerLinks !== undefined
+    ? family.partnerLinks.some((link) => link.personId === personId)
+    : family.partners.includes(personId);
+}
+
+function isFamilyChild(family: FamilyRecord, personId: string): boolean {
+  return family.childLinks !== undefined
+    ? family.childLinks.some((link) => link.childId === personId)
+    : family.children.includes(personId);
+}
+
+function parentFamilyRank(family: FamilyRecord, childId: string): number {
+  const pedigree = family.childLinks?.find((link) => link.childId === childId)?.pedigree;
+  switch (pedigree) {
+    case 'adopted':
+      return 1;
+    case 'foster':
+      return 2;
+    case 'sealing':
+      return 3;
+    case 'other':
+      return 4;
+    default:
+      return 0;
   }
 }
 

@@ -1,7 +1,14 @@
 import type { AttachmentsSnapshot, FactRecord, FamilyRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import type { MutationContext, NestedAttachments, Op } from './op';
-import { attachmentTargetExists, attachmentsMatch, restoreFact, restoreFamily, sameRecord } from './restore';
+import {
+  attachmentTargetExists,
+  attachmentsMatch,
+  restoreFact,
+  restoreFamily,
+  sameFamilyRecord,
+  sameRecord,
+} from './restore';
 
 export function addFamilyOp(family: FamilyRecord, redoSafe?: NonNullable<Op['redoSafe']>): Op {
   return {
@@ -23,7 +30,6 @@ export function updateFamilyOp(
   before: FamilyRecord,
   after: FamilyRecord,
   removedLinkAttachments: FamilyLinkAttachments[] = [],
-  partnerRemap?: { from: string[]; to: string[] },
 ): Op {
   let baselineLinks = removedLinkAttachments;
   return {
@@ -33,14 +39,13 @@ export function updateFamilyOp(
     change: { targetType: 'family', targetId: before.id, kind: 'changed' },
     snapshots: removedLinkAttachments.map((link) => link.attachments),
     apply(ctx) {
+      const fromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
       ctx.repo.updateFamily(after);
-      if (partnerRemap !== undefined) {
-        remapAdoptionFacts(ctx, before.id, partnerRemap.from, partnerRemap.to);
-      }
+      remapAdoptionFacts(ctx, before.id, fromPartners, partnerIds(ctx.repo.getFamily(after.id) ?? after));
     },
     redoSafe(ctx) {
       const current = ctx.repo.getFamily(before.id);
-      if (current === undefined || !sameRecord(current, before)) {
+      if (current === undefined || !sameFamilyRecord(current, before)) {
         return false;
       }
       for (const link of baselineLinks) {
@@ -55,10 +60,9 @@ export function updateFamilyOp(
       return !familyHasCycle(after, graph);
     },
     inverse(ctx) {
+      const fromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? after);
       ctx.repo.updateFamily(before);
-      if (partnerRemap !== undefined) {
-        remapAdoptionFacts(ctx, before.id, partnerRemap.to, partnerRemap.from);
-      }
+      remapAdoptionFacts(ctx, before.id, fromPartners, partnerIds(ctx.repo.getFamily(before.id) ?? before));
       for (const link of removedLinkAttachments) {
         ctx.repo.restoreAttachments(link.attachments);
       }
@@ -110,7 +114,7 @@ export function deleteFamilyOp(
     },
     redoSafe(ctx) {
       const current = ctx.repo.getFamily(family.id);
-      if (current === undefined || !sameRecord(current, baselineFamily)) {
+      if (current === undefined || !sameFamilyRecord(current, baselineFamily)) {
         return false;
       }
       // New facts pointing at the family since the undo would disappear with
@@ -216,7 +220,7 @@ export function deleteFamilyOp(
   };
 }
 
-function remapAdoptionFacts(
+export function remapAdoptionFacts(
   ctx: MutationContext,
   familyId: string,
   fromPartners: string[],

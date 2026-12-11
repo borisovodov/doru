@@ -121,10 +121,10 @@ pointing at the anchor when the surface is nudged away from an edge.
 ## Action icons
 
 - `Trash2` deletes the record and its owned attachments. A draft row that
-  will become a record (a family link, a name) uses the same icon.
-  Undo restores the record where the operation has an inverse.
+  will become a record (a name) uses the same icon. Undo restores the record
+  where the operation has an inverse.
 - `Unlink` detaches a link from the current record while the linked record
-  survives.
+  survives. Family partner and child draft rows use this icon.
 - `X` removes a transient form or list row that never becomes a record.
   Close and cancel controls also use `X`.
 - The tooltip names the outcome: `Delete …`, `Detach …`,

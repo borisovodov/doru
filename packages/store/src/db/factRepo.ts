@@ -212,13 +212,18 @@ export class FactRepo {
   /** Facts of many persons in one query, grouped by person id. */
   listFactsForPersons(personIds: string[]): Map<string, FactRecord[]> {
     const byPerson = new Map<string, FactRecord[]>();
-    if (personIds.length === 0) {
-      return byPerson;
+    const unique = [...new Set(personIds)];
+    const rows: FactRow[] = [];
+    for (let index = 0; index < unique.length; index += 500) {
+      const chunk = unique.slice(index, index + 500);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const chunkRows = this.db
+        .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE person_id IN (${placeholders})`)
+        .all(...chunk) as unknown as FactRow[];
+      for (const row of chunkRows) {
+        rows.push(row);
+      }
     }
-    const placeholders = personIds.map(() => '?').join(', ');
-    const rows = this.db
-      .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE person_id IN (${placeholders})`)
-      .all(...personIds) as unknown as FactRow[];
     const facts = this.hydrate(rows);
     for (const fact of facts) {
       if (fact.personId !== undefined) {
@@ -246,11 +251,12 @@ export class FactRepo {
     for (let index = 0; index < unique.length; index += 500) {
       const chunk = unique.slice(index, index + 500);
       const placeholders = chunk.map(() => '?').join(', ');
-      rows.push(
-        ...(this.db
-          .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE family_id IN (${placeholders})`)
-          .all(...chunk) as unknown as FactRow[]),
-      );
+      const chunkRows = this.db
+        .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE family_id IN (${placeholders})`)
+        .all(...chunk) as unknown as FactRow[];
+      for (const row of chunkRows) {
+        rows.push(row);
+      }
     }
     return this.hydrate(rows);
   }

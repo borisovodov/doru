@@ -48,6 +48,38 @@ describe('family link order', () => {
     expect(links.map((link) => link.personId)).toEqual(['M-old', 'M-young', 'F', 'U']);
   });
 
+  it('falls back to the birth date when the sort hint is opaque', () => {
+    const hinted: PersonRecord = {
+      id: 'hinted',
+      sex: 'U',
+      names: [],
+      facts: [
+        {
+          id: 'hinted-b',
+          personId: 'hinted',
+          tag: 'BIRT',
+          date: { kind: 'exact', component: { year: 1900 } },
+          sortDate: { kind: 'exact', calendar: '_CUSTOM', component: { year: 2000 } },
+        },
+      ],
+    };
+    const later = person('later', { birth: 1950 });
+    const links = [
+      { id: 'hinted', personId: 'hinted' },
+      { id: 'later', personId: 'later' },
+    ];
+    links.sort((a, b) =>
+      compareFamilyPartners(
+        a,
+        b,
+        new Map([
+          ['hinted', hinted],
+          ['later', later],
+        ]),
+      ),
+    );
+    expect(links.map((link) => link.personId)).toEqual(['hinted', 'later']);
+  });
   it('orders children by birth with the unknown last', () => {
     const people = new Map([
       ['B', person('B', { birth: 1900, name: 'B' })],
@@ -97,6 +129,18 @@ describe('family union order', () => {
     expect(sorted.map((entry) => entry.id)).toEqual(['D', 'M', 'N']);
   });
 
+  it('ignores family attributes when choosing the fallback event date', () => {
+    const attributes = family({ id: 'A' });
+    const events = family({ id: 'E' });
+    const facts = new Map<string, FactRecord[]>([
+      ['A', [fact('a1', 'A', 'NCHI', 1800), fact('a2', 'A', 'DIV', 1950)]],
+      ['E', [fact('e1', 'E', 'DIV', 1900)]],
+    ]);
+    expect([attributes, events].sort((a, b) => compareFamilyUnions(a, b, facts)).map((entry) => entry.id)).toEqual([
+      'E',
+      'A',
+    ]);
+  });
   it('falls back to creation time and id when no dated event exists', () => {
     const later = family({ id: 'B', createdAt: 2 });
     const earlier = family({ id: 'A', createdAt: 1 });

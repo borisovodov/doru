@@ -359,8 +359,12 @@ export class TreeService {
           removedAddresses.push(fact.addressId);
         }
       }
+      const adoptionFamilyIds = this.repo
+        .listFamiliesForPerson(current.id)
+        .filter((family) => family.partners.includes(current.id))
+        .map((family) => family.id);
       return composeOps([
-        updatePersonOp(current, stampRecordEdit(current, merged, now), removed),
+        updatePersonOp(current, stampRecordEdit(current, merged, now), removed, [], adoptionFamilyIds),
         ...this.addressDeletionOps(removedAddresses),
       ]);
     });
@@ -609,7 +613,8 @@ export class TreeService {
 
   updateFamily(before: FamilyRecord, after: FamilyRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
-      const current = this.orderFamily(this.repo.getFamily(before.id) ?? before);
+      const stored = this.repo.getFamily(before.id);
+      const current = stored ?? this.orderFamily(before);
       // A caller that edits the flat partner/child lists while carrying the
       // old link rows unchanged means the flat list wins; rebuild the explicit
       // links so their metadata survives and disproven child links are kept.
@@ -713,13 +718,7 @@ export class TreeService {
         return undefined;
       }
       const removed = this.removedLinkAttachments(current, candidate);
-      const oldPartners = this.partnerIds(current);
-      const nextPartners = this.partnerIds(candidate);
-      const partnerRemap =
-        JSON.stringify(oldPartners) === JSON.stringify(nextPartners)
-          ? undefined
-          : { from: oldPartners, to: nextPartners };
-      return updateFamilyOp(current, stampRecordEdit(current, candidate, Date.now()), removed, partnerRemap);
+      return updateFamilyOp(current, stampRecordEdit(current, candidate, Date.now()), removed);
     });
   }
 

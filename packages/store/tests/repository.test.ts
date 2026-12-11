@@ -288,6 +288,38 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
+  it('puts a birth parent family before a dated adoptive one', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      for (const id of ['A', 'B', 'C']) {
+        repo.insertPerson({ id, names: [], sex: 'U', facts: [] });
+      }
+      repo.insertFamily({
+        id: 'BIRTH',
+        partners: ['A'],
+        children: ['C'],
+        childLinks: [{ id: 'CB', childId: 'C', pedigree: 'birth' }],
+      });
+      repo.insertFamily({
+        id: 'ADOPTED',
+        partners: ['B'],
+        children: ['C'],
+        childLinks: [{ id: 'CA', childId: 'C', pedigree: 'adopted' }],
+      });
+      repo.insertFact({
+        id: 'M1',
+        familyId: 'ADOPTED',
+        tag: 'MARR',
+        date: { kind: 'exact', component: { year: 1900 } },
+      });
+
+      expect(repo.listFamiliesForPerson('C').map((family) => family.id)).toEqual(['BIRTH', 'ADOPTED']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('searches names case-insensitively and by substring in any script', () => {
     const fixture = makeRepo();
     try {

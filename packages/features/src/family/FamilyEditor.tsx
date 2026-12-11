@@ -138,6 +138,7 @@ export function FamilyEditor({
         partners: partnerLinks.map((link) => link.personId),
         children: draft.childLinks.map((link) => link.childId),
         partnerLinks,
+        childLinks: draft.childLinks,
       },
       personById,
     );
@@ -163,6 +164,7 @@ export function FamilyEditor({
         id: draft.id,
         partners: draft.partnerLinks.map((link) => link.personId),
         children: childLinks.map((link) => link.childId),
+        partnerLinks: draft.partnerLinks,
         childLinks,
       },
       personById,

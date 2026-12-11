@@ -156,4 +156,17 @@ describe('FamilyTab reconciliation', () => {
     const after = updateFamily.mock.calls[0]?.[1];
     expect(after?.childLinks).toEqual([]);
   });
+  it('keeps a local edit made after an unrelated submission', () => {
+    const baseDraft = emptyFamilyDraft();
+    baseDraft.childLinks = [{ ...emptyChildLinkDraft('P1'), id: 'C1' }];
+    const current = {
+      ...baseDraft,
+      childLinks: [{ ...baseDraft.childLinks[0]!, phrase: 'edited after submit' }],
+    };
+    const refreshed = { ...baseDraft, childLinks: [] };
+
+    const merged = mergeFamilyDraft(current, baseDraft, refreshed, baseDraft, baseDraft);
+
+    expect(merged.childLinks[0]?.phrase).toBe('edited after submit');
+  });
 });

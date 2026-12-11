@@ -5,6 +5,21 @@ import { defaultName, factOf, foldCase, namePayload } from './types';
 
 const SEX_RANK: Record<Sex, number> = { M: 0, F: 1, X: 2, U: 3 };
 
+/** GEDCOM family events that can position a union; NCHI/RESI are attributes. */
+const FAMILY_ORDER_EVENT_TAGS = new Set([
+  'ANUL',
+  'CENS',
+  'DIV',
+  'DIVF',
+  'ENGA',
+  'MARB',
+  'MARC',
+  'MARL',
+  'MARR',
+  'MARS',
+  'EVEN',
+]);
+
 function sexRank(person: PersonRecord | undefined): number {
   return SEX_RANK[person?.sex ?? 'U'];
 }
@@ -14,12 +29,20 @@ function canonicalName(person: PersonRecord | undefined): string {
   return foldCase(name === undefined ? '' : namePayload(name));
 }
 
+function effectiveFactDate(fact: FactRecord | undefined): { date: FactRecord['date']; hint: boolean } {
+  const sortDate = fact?.sortDate;
+  if (sortDate !== undefined && dateSortKey(sortDate, true) !== undefined && hasRecognisedCalendar(sortDate)) {
+    return { date: sortDate, hint: true };
+  }
+  return { date: fact?.date, hint: false };
+}
+
 function birthSortKey(person: PersonRecord | undefined): DateSortKey | undefined {
   if (person === undefined) {
     return undefined;
   }
-  const birth = factOf(person, 'BIRT');
-  return dateSortKey(birth?.sortDate ?? birth?.date);
+  const effective = effectiveFactDate(factOf(person, 'BIRT'));
+  return dateSortKey(effective.date, effective.hint);
 }
 
 function childBirthSortKey(person: PersonRecord | undefined): DateSortKey | undefined {
@@ -27,8 +50,8 @@ function childBirthSortKey(person: PersonRecord | undefined): DateSortKey | unde
     return undefined;
   }
   for (const tag of ['BIRT', 'CHR', 'BAPM']) {
-    const fact = factOf(person, tag);
-    const key = dateSortKey(fact?.sortDate ?? fact?.date);
+    const effective = effectiveFactDate(factOf(person, tag));
+    const key = dateSortKey(effective.date, effective.hint);
     if (key !== undefined) {
       return key;
     }
@@ -124,26 +147,21 @@ export function sortFamilyLinks(family: FamilyRecord, personById: ReadonlyMap<st
   };
 }
 
-function effectiveFamilyDate(fact: FactRecord) {
-  const sortDate = fact.sortDate;
-  if (sortDate !== undefined && dateSortKey(sortDate, true) !== undefined && hasRecognisedCalendar(sortDate)) {
-    return { date: sortDate, hint: true };
-  }
-  return { date: fact.date, hint: false };
-}
-
 /** The earliest dated positive fact of a union; MARR is preferred when dated. */
 export function familyUnionSortKey(family: FamilyRecord, facts: readonly FactRecord[]): DateSortKey | undefined {
   const dated = facts.filter(
     (fact) =>
-      fact.familyId === family.id && fact.negation !== true && (fact.date !== undefined || fact.sortDate !== undefined),
+      fact.familyId === family.id &&
+      fact.negation !== true &&
+      FAMILY_ORDER_EVENT_TAGS.has(fact.tag) &&
+      (fact.date !== undefined || fact.sortDate !== undefined),
   );
   let earliestMarriage: DateSortKey | undefined;
   for (const fact of dated) {
     if (fact.tag !== 'MARR') {
       continue;
     }
-    const effective = effectiveFamilyDate(fact);
+    const effective = effectiveFactDate(fact);
     const key = dateSortKey(effective.date, effective.hint);
     if (key !== undefined && (earliestMarriage === undefined || compareDateSortKeys(key, earliestMarriage) < 0)) {
       earliestMarriage = key;
@@ -154,7 +172,7 @@ export function familyUnionSortKey(family: FamilyRecord, facts: readonly FactRec
   }
   let earliest: DateSortKey | undefined;
   for (const fact of dated) {
-    const effective = effectiveFamilyDate(fact);
+    const effective = effectiveFactDate(fact);
     const key = dateSortKey(effective.date, effective.hint);
     if (key !== undefined && (earliest === undefined || compareDateSortKeys(key, earliest) < 0)) {
       earliest = key;

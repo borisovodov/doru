@@ -963,4 +963,113 @@ describe('TreeService CRUD integrity', () => {
       cleanupRepo(fixture);
     }
   });
+  it('remaps an adoption slot when a person edit changes partner order', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'F' }));
+      service.addPerson(person('P2', { sex: 'M' }));
+      service.addPerson(person('C'));
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: ['C'] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'C',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+      });
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('HUSB');
+
+      const before = repo.getPerson('P2')!;
+      service.updatePerson(before, { ...before, sex: 'F' });
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
+      service.undo();
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('HUSB');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('remaps an adoption slot when a relative op adds a partner', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: ['C'] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'C',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+      });
+
+      service.addRelative('parent', 'C', person('P2', { sex: 'M' }));
+      expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
+      service.undo();
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('HUSB');
+      expect(repo.getPerson('P2')).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('does not block family redo when only the derived partner order changed', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'F' }));
+      service.addPerson(person('P2', { sex: 'M' }));
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: [] });
+      const before = repo.getFamily('F1')!;
+      const target = before.partnerLinks![0]!;
+      service.updateFamily(before, {
+        ...before,
+        partnerLinks: before.partnerLinks!.map((link) =>
+          link.id === target.id ? { ...link, phrase: 'changed' } : link,
+        ),
+      });
+      service.undo();
+      repo.updatePerson({ ...repo.getPerson('P1')!, sex: 'M' });
+
+      const state = service.redo();
+      expect(state.redoBlocked).toBeUndefined();
+      expect(repo.getFamily('F1')?.partnerLinks?.find((link) => link.id === target.id)?.phrase).toBe('changed');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('replays an adoption marker against the live partner order', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'F' }));
+      service.addPerson(person('P2', { sex: 'M' }));
+      service.addPerson(person('C'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: ['C'] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'C',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, { ...before, partners: ['P1', 'P2'] });
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
+      service.undo();
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('HUSB');
+
+      repo.updatePerson({ ...repo.getPerson('P2')!, sex: 'U' });
+      const state = service.redo();
+      expect(state.redoBlocked).toBeUndefined();
+      expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('HUSB');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
 });

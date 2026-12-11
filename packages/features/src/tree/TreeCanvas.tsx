@@ -6,7 +6,14 @@ import {
   type TreeLayoutPoint,
   type TreeLayoutResult,
 } from '@doru/tree-layout';
-import type { FamilyTarget, PersonCounts, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/domain';
+import type {
+  FactRecord,
+  FamilyTarget,
+  PersonCounts,
+  PersonRecord,
+  RelativeIntent,
+  RelativeRelation,
+} from '@doru/domain';
 import { familyLabel, PersonCardEditor, PersonCardView } from '@doru/ui/domain';
 import { Minus, Plus, Scan } from 'lucide-react';
 import {
@@ -41,6 +48,7 @@ export type { PersonCounts, TreeCanvasApi, TreeCanvasProps } from './types';
 /** The never-saved placeholder card shown on an empty (new) tree. */
 const DRAFT_CARD_ID = 'draft:new';
 
+const EMPTY_FACTS: readonly FactRecord[] = [];
 const EMPTY_COUNTS: Record<string, PersonCounts> = {};
 const EMPTY_PERSON_COUNTS: PersonCounts = { notes: 0, sources: 0, media: 0 };
 const FIT_OPTIONS = { padding: 0.12, maxZoom: 1 } as const;
@@ -121,7 +129,7 @@ export function TreeCanvas(props: TreeCanvasProps) {
 function TreeCanvasInner({
   persons,
   families,
-  facts = [],
+  facts = EMPTY_FACTS,
   photos = new Map(),
   api,
   focusPersonId,

@@ -114,7 +114,10 @@ function mergeFamilyRows<T extends { id: string }>(
     const protectedRow = protectedById.get(key);
     const protectedBaseRow = protectedBaseById.get(key);
     if (protectedRow !== undefined && protectedBaseRow !== undefined) {
-      if (JSON.stringify(protectedRow) !== JSON.stringify(protectedBaseRow)) {
+      if (
+        JSON.stringify(protectedRow) !== JSON.stringify(protectedBaseRow) ||
+        JSON.stringify(draft) !== JSON.stringify(base)
+      ) {
         merged.push(draft);
       }
       continue;
