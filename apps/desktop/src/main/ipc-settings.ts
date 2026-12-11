@@ -1,7 +1,6 @@
 import { app, BrowserWindow, clipboard, ipcMain, shell } from 'electron';
 import { generateText } from 'ai';
-import Anthropic from '@anthropic-ai/sdk';
-import { AI_PROVIDERS, buildLanguageModel, wireDialect } from '@doru/ai';
+import { AI_PROVIDERS, buildLanguageModel, listProviderModels } from '@doru/ai';
 import { aiSettingsPayload, settingsWithOverrides, loadAiSettings } from './ai-settings';
 import { userErrorMessage } from './ai-errors';
 import { ensureLogFile, log, logFilePath } from './log';
@@ -213,23 +212,11 @@ export function registerSettingsIpc(): void {
         return { models: [] as string[], error: 'Provider is not configured' };
       }
       try {
-        if (wireDialect(settings.provider) === 'anthropic') {
-          // The Anthropic SDK appends /v1/<path> to its base URL.
-          const client = new Anthropic({
-            apiKey: settings.apiKey,
-            baseURL: settings.baseUrl.replace(/\/v1\/?$/, ''),
-          });
-          const page = await client.models.list({ limit: 200 });
-          return { models: page.data.map((model) => model.id) };
-        }
-        const response = await fetch(`${settings.baseUrl.replace(/\/+$/, '')}/models`, {
-          headers: settings.apiKey !== '' ? { authorization: `Bearer ${settings.apiKey}` } : {},
+        const models = await listProviderModels(settings.provider, {
+          baseUrl: settings.baseUrl,
+          apiKey: settings.apiKey,
         });
-        if (!response.ok) {
-          return { models: [] as string[], error: `HTTP ${response.status}` };
-        }
-        const data = (await response.json()) as { data?: Array<{ id: string }> };
-        return { models: (data.data ?? []).map((model) => model.id) };
+        return { models };
       } catch (error) {
         return { models: [] as string[], error: error instanceof Error ? error.message : String(error) };
       }

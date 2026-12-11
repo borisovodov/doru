@@ -1,5 +1,6 @@
 export type { ChatMessage, ChatRole, ChatSessionMeta, ToolCall } from './types';
 export { buildLanguageModel, DORU_CHAT_PROVIDER_OPTIONS, type ModelConfig } from './model';
+export { listProviderModels, type ProviderModelsConfig } from './models';
 export {
   AI_PROVIDERS,
   findProvider,
