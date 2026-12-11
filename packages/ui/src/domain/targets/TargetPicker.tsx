@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { foldCase, type TargetRef, type TargetType } from '@doru/domain';
+import type { MessageKey } from '@doru/platform';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { nls } from '../../nls';
 import {
@@ -196,6 +197,25 @@ function targetKey(target: TargetRef): string {
   return `${target.targetType}:${target.targetId}`;
 }
 
+/** Localized names for every target type the picker can show. */
+const TARGET_TYPE_LABELS: Record<TargetType, MessageKey> = {
+  person: 'features.tasks.target.person',
+  family: 'features.tasks.target.family',
+  family_partner: 'features.tasks.target.family_partner',
+  family_child: 'features.tasks.target.family_child',
+  family_marriage_status: 'features.tasks.target.family_marriage_status',
+  fact: 'features.tasks.target.fact',
+  name: 'features.tasks.target.name',
+  source: 'features.tasks.target.source',
+  citation: 'features.tasks.target.citation',
+  media: 'features.tasks.target.media',
+  place: 'features.tasks.target.place',
+  repository: 'features.tasks.target.repository',
+  address: 'features.tasks.target.address',
+  task: 'features.tasks.target.task',
+};
+
 function typeLabel(type: string): string {
-  return nls.t(`features.tasks.target.${type as TargetType}`);
+  const key = (TARGET_TYPE_LABELS as Partial<Record<string, MessageKey>>)[type];
+  return key === undefined ? type : nls.t(key);
 }

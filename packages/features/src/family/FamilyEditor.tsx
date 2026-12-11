@@ -5,6 +5,7 @@ import { Checkbox, Field, FieldGrid, InlineForm, Input, ReorderButtons, Select, 
 import { Paperclip, Plus, Trash2, Unlink, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
+import type { MessageKey } from '@doru/platform';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './FamilyEditor.css';
@@ -24,6 +25,22 @@ import {
   type FamilyDraft,
   type PartnerLinkDraft,
 } from '@doru/ui/domain';
+
+/** Localized labels for the GEDCOM pedigree vocabulary. */
+const PEDIGREE_LABELS: Record<(typeof PEDIGREE_TYPES)[number], MessageKey> = {
+  birth: 'features.tree.family.pedigree.birth',
+  adopted: 'features.tree.family.pedigree.adopted',
+  foster: 'features.tree.family.pedigree.foster',
+  sealing: 'features.tree.family.pedigree.sealing',
+  other: 'features.tree.family.pedigree.other',
+};
+
+/** Localized labels for the GEDCOM child-link status vocabulary. */
+const CHILD_STATUS_LABELS: Record<(typeof CHILD_STATUS_TYPES)[number], MessageKey> = {
+  challenged: 'features.tree.family.status.challenged',
+  disproven: 'features.tree.family.status.disproven',
+  proven: 'features.tree.family.status.proven',
+};
 
 /**
  * The full family form: partner and child slots with their link details
@@ -424,7 +441,7 @@ export function FamilyEditor({
                   <option value="">{nls.t('features.tree.family.pedigree.none')}</option>
                   {PEDIGREE_TYPES.map((type) => (
                     <option key={type} value={type}>
-                      {nls.t(`features.tree.family.pedigree.${type}`)}
+                      {nls.t(PEDIGREE_LABELS[type])}
                     </option>
                   ))}
                   {!(PEDIGREE_TYPES as readonly string[]).includes(link.pedigree) && link.pedigree !== '' && (
@@ -437,7 +454,7 @@ export function FamilyEditor({
                   <option value="">{nls.t('features.tree.family.status.none')}</option>
                   {CHILD_STATUS_TYPES.map((type) => (
                     <option key={type} value={type}>
-                      {nls.t(`features.tree.family.status.${type}`)}
+                      {nls.t(CHILD_STATUS_LABELS[type])}
                     </option>
                   ))}
                   {!(CHILD_STATUS_TYPES as readonly string[]).includes(link.status) && link.status !== '' && (

@@ -59,10 +59,16 @@ describe('NamesSection name fields', () => {
 
   it('offers the name types with their user-facing labels', () => {
     renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
-    for (const type of ['birth', 'maiden', 'married', 'immigrant', 'aka', 'professional', 'religious'] as const) {
-      expect(screen.getAllByRole('option', { name: nls.t(`features.tree.names.type.${type}`) }).length).toBeGreaterThan(
-        0,
-      );
+    for (const key of [
+      'features.tree.names.type.birth',
+      'features.tree.names.type.maiden',
+      'features.tree.names.type.married',
+      'features.tree.names.type.immigrant',
+      'features.tree.names.type.aka',
+      'features.tree.names.type.professional',
+      'features.tree.names.type.religious',
+    ] as const) {
+      expect(screen.getAllByRole('option', { name: nls.t(key) }).length).toBeGreaterThan(0);
     }
   });
 

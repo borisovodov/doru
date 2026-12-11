@@ -89,7 +89,7 @@ export function ContactsSection({
                   >
                     {CONTACT_KINDS.map((entry) => (
                       <option key={entry} value={entry}>
-                        {nls.t(`features.tree.contacts.kind.${entry}`)}
+                        {contactKindLabel(entry)}
                       </option>
                     ))}
                     {!(CONTACT_KINDS as readonly string[]).includes(contact.kind) && contact.kind !== 'url' && (
@@ -149,7 +149,7 @@ export function ContactsSection({
         >
           {CONTACT_KINDS.map((entry) => (
             <option key={entry} value={entry}>
-              {nls.t(`features.tree.contacts.kind.${entry}`)}
+              {contactKindLabel(entry)}
             </option>
           ))}
         </Select>

@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { NAME_TYPES } from '@doru/domain';
+import type { MessageKey } from '@doru/platform';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
 import { IconButton } from '../../atoms/icon-button/IconButton';
@@ -14,7 +15,20 @@ import { emptyNameDraft, nameDraftDisplay, type NameDraft } from './draft';
 import styles from './NamesSection.module.css';
 
 /** The vendor name fields kept verbatim on the name row. */
-const NAME_VENDOR_FIELDS = ['patronymic'] as const satisfies readonly (keyof NameDraft)[];
+const NAME_VENDOR_FIELDS = [
+  { field: 'patronymic', label: 'features.tree.names.patronymic' },
+] as const satisfies ReadonlyArray<{ field: keyof NameDraft; label: MessageKey }>;
+
+/** Localized labels for the GEDCOM name-type vocabulary. */
+const NAME_TYPE_LABELS: Record<(typeof NAME_TYPES)[number], MessageKey> = {
+  birth: 'features.tree.names.type.birth',
+  maiden: 'features.tree.names.type.maiden',
+  married: 'features.tree.names.type.married',
+  immigrant: 'features.tree.names.type.immigrant',
+  aka: 'features.tree.names.type.aka',
+  professional: 'features.tree.names.type.professional',
+  religious: 'features.tree.names.type.religious',
+};
 
 type NameTextField =
   | 'namePrefix'
@@ -100,7 +114,7 @@ export function NamesSection({
               <option value="">{nls.t('features.tree.names.type.none')}</option>
               {NAME_TYPES.map((type) => (
                 <option key={type} value={type}>
-                  {nls.t(`features.tree.names.type.${type}`)}
+                  {nls.t(NAME_TYPE_LABELS[type])}
                 </option>
               ))}
               {!(NAME_TYPES as readonly string[]).includes(name.type) && name.type !== '' && (
@@ -123,8 +137,8 @@ export function NamesSection({
           <details className={styles['vendorFields']}>
             <summary>{nls.t('features.tree.names.additional')}</summary>
             <FieldGrid columns={2}>
-              {NAME_VENDOR_FIELDS.map((field) => (
-                <Field key={field} label={nls.t(`features.tree.names.${field}`)}>
+              {NAME_VENDOR_FIELDS.map(({ field, label }) => (
+                <Field key={field} label={nls.t(label)}>
                   <Input value={name[field]} onChange={(event) => patch(index, { [field]: event.target.value })} />
                 </Field>
               ))}
