@@ -25,7 +25,7 @@ function apiStub(overrides: Partial<FamilyEditorApi> = {}): FamilyEditorApi {
   });
 }
 
-const base: FamilyRecord = { id: 'F1', partners: [], children: [], unionKind: 'A', unionStatus: 'S0' };
+const base: FamilyRecord = { id: 'F1', partners: [], children: [] };
 
 const child: PersonRecord = {
   id: 'P1',
@@ -44,7 +44,7 @@ describe('FamilyTab reconciliation', () => {
     const baseDraft = emptyFamilyDraft();
     baseDraft.childLinks = [
       { ...emptyChildLinkDraft('P1'), id: 'C1', pedigree: 'birth' },
-      { ...emptyChildLinkDraft('P2'), id: 'C2', status: 'A' },
+      { ...emptyChildLinkDraft('P2'), id: 'C2', status: 'challenged' },
     ];
     const current = {
       ...baseDraft,
@@ -52,16 +52,16 @@ describe('FamilyTab reconciliation', () => {
     };
     const refreshed = {
       ...baseDraft,
-      childLinks: baseDraft.childLinks.map((row) => (row.id === 'C2' ? { ...row, status: 'B' } : row)),
+      childLinks: baseDraft.childLinks.map((row) => (row.id === 'C2' ? { ...row, status: 'proven' } : row)),
     };
 
     const merged = mergeFamilyDraft(current, baseDraft, refreshed);
 
     expect(merged.childLinks.find((row) => row.id === 'C1')?.pedigree).toBe('adopted');
-    expect(merged.childLinks.find((row) => row.id === 'C2')?.status).toBe('B');
+    expect(merged.childLinks.find((row) => row.id === 'C2')?.status).toBe('proven');
   });
 
-  it('keeps refreshed order when links were not reordered locally', () => {
+  it('adopts the refreshed derived order', () => {
     const baseDraft = emptyFamilyDraft();
     baseDraft.childLinks = [
       { ...emptyChildLinkDraft('P1'), id: 'C1' },
@@ -85,43 +85,11 @@ describe('FamilyTab reconciliation', () => {
       childLinks: [...baseDraft.childLinks, { ...emptyChildLinkDraft('P2'), id: 'C2' }],
     };
     const current = { ...baseDraft };
-    const refreshed = { ...baseDraft, unionStatus: 'S1', childLinks: pending.childLinks };
+    const refreshed = { ...baseDraft, childLinks: pending.childLinks };
 
     const merged = mergeFamilyDraft(current, baseDraft, refreshed, pending, baseDraft);
 
     expect(merged.childLinks.map((row) => row.id)).toEqual(['C1']);
-  });
-
-  it('keeps a reverted reorder after the submission changed the order', () => {
-    const baseDraft = emptyFamilyDraft();
-    baseDraft.childLinks = [
-      { ...emptyChildLinkDraft('P1'), id: 'C1' },
-      { ...emptyChildLinkDraft('P2'), id: 'C2' },
-    ];
-    const pending = {
-      ...baseDraft,
-      childLinks: [baseDraft.childLinks[1]!, baseDraft.childLinks[0]!],
-    };
-    const current = { ...baseDraft };
-    const refreshed = { ...baseDraft, unionStatus: 'S1', childLinks: pending.childLinks };
-
-    const merged = mergeFamilyDraft(current, baseDraft, refreshed, pending, baseDraft);
-
-    expect(merged.childLinks.map((row) => row.id)).toEqual(['C1', 'C2']);
-  });
-
-  it('keeps a locally added row in its chosen position', () => {
-    const baseDraft = emptyFamilyDraft();
-    baseDraft.childLinks = [
-      { ...emptyChildLinkDraft('P1'), id: 'C1' },
-      { ...emptyChildLinkDraft('P2'), id: 'C2' },
-    ];
-    const added = { ...emptyChildLinkDraft('P3'), id: 'C3' };
-    const current = { ...baseDraft, childLinks: [added, ...baseDraft.childLinks] };
-
-    const merged = mergeFamilyDraft(current, baseDraft, baseDraft);
-
-    expect(merged.childLinks.map((row) => row.id)).toEqual(['C3', 'C1', 'C2']);
   });
 
   it('merges a synthesized child link with its explicit refreshed row', () => {
@@ -142,15 +110,21 @@ describe('FamilyTab reconciliation', () => {
     expect(merged.childLinks[0]).toMatchObject({ id: 'C1', childId: 'P1', status: 'adopted' });
   });
 
-  it('adopts refreshed scalar values after a whitespace-only edit', () => {
+  it('keeps a pending child phrase edit', () => {
     const baseDraft = emptyFamilyDraft();
-    baseDraft.unionKind = 'A';
-    const current = { ...baseDraft, unionKind: ' A ' };
-    const refreshed = { ...baseDraft, unionKind: 'B' };
+    baseDraft.childLinks = [{ ...emptyChildLinkDraft('P1'), id: 'C1' }];
+    const current = {
+      ...baseDraft,
+      childLinks: [{ ...baseDraft.childLinks[0]!, phrase: 'first child' }],
+    };
+    const refreshed = {
+      ...baseDraft,
+      childLinks: [{ ...baseDraft.childLinks[0]!, phrase: 'other' }],
+    };
 
     const merged = mergeFamilyDraft(current, baseDraft, refreshed);
 
-    expect(merged.unionKind).toBe('B');
+    expect(merged.childLinks[0]?.phrase).toBe('first child');
   });
 
   it('saves a child removal without waiting for a blur', async () => {
@@ -181,62 +155,5 @@ describe('FamilyTab reconciliation', () => {
     await waitFor(() => expect(updateFamily).toHaveBeenCalledTimes(1));
     const after = updateFamily.mock.calls[0]?.[1];
     expect(after?.childLinks).toEqual([]);
-  });
-
-  it('adopts refreshed statuses while a changed field is pending', async () => {
-    const updateFamily = vi.fn(() => new Promise<void>(() => undefined));
-    const api = apiStub({ updateFamily });
-    const mediaApi = stubApi<MediaTargetApi>({});
-    const view = renderUi(
-      <FamilyTab
-        entityId="F1"
-        families={[base]}
-        api={api}
-        persons={[]}
-        sources={[]}
-        media={[]}
-        mediaApi={mediaApi}
-        onOpenMedia={vi.fn()}
-        onOpenSource={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    );
-
-    const kind = screen.getByLabelText(nls.t('features.tree.family.unionKind'));
-    fireEvent.change(kind, { target: { value: 'B' } });
-    fireEvent.blur(kind, { relatedTarget: document.body });
-    await waitFor(() => expect(updateFamily).toHaveBeenCalledTimes(1));
-
-    view.rerender(
-      <FamilyTab
-        entityId="F1"
-        families={[{ ...base, unionStatus: 'S1' }]}
-        api={api}
-        persons={[]}
-        sources={[]}
-        media={[]}
-        mediaApi={mediaApi}
-        onOpenMedia={vi.fn()}
-        onOpenSource={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    );
-    view.rerender(
-      <FamilyTab
-        entityId="F1"
-        families={[{ ...base, unionStatus: 'S2' }]}
-        api={api}
-        persons={[]}
-        sources={[]}
-        media={[]}
-        mediaApi={mediaApi}
-        onOpenMedia={vi.fn()}
-        onOpenSource={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByLabelText(nls.t('features.tree.family.unionKind'))).toHaveValue('B');
-    expect(screen.getByLabelText(nls.t('features.tree.family.unionStatus'))).toHaveValue('S2');
   });
 });

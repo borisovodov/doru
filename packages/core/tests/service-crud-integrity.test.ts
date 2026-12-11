@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { AddressRecord, FamilyRecord, NoteRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
+import type { AddressRecord, NoteRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
 import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
-import type { RepoFixture } from './helpers';
 
 function makeService() {
   const fixture = makeRepo();
@@ -26,10 +25,6 @@ const note = (id: string, targetType: string, targetId: string): NoteRecord => (
   targetId,
 });
 
-function dateRow(fixture: RepoFixture, id: string | undefined): unknown {
-  return id === undefined ? undefined : fixture.store.db.prepare('SELECT id FROM date WHERE id = ?').get(id);
-}
-
 describe('TreeService CRUD integrity', () => {
   it('restores every place reference and attachment on undo', () => {
     const { fixture, service } = makeService();
@@ -42,13 +37,6 @@ describe('TreeService CRUD integrity', () => {
         id: 'S1',
         title: 'Register',
       };
-      const family: FamilyRecord = {
-        id: 'F1',
-        partners: ['P1'],
-        children: [],
-        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL1' }],
-      };
-
       service.addPlace(parent);
       service.addPlace(child);
       service.addPlace(other);
@@ -57,27 +45,21 @@ describe('TreeService CRUD integrity', () => {
           facts: [{ id: 'FACT1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' }],
         }),
       );
-      service.addFamily(family);
       service.addSource(source);
       service.addNote(note('N1', 'place', 'PL1'));
-      service.addNote(note('N2', 'family_marriage_status', 'MS1'));
 
       service.deletePlace(repo.getPlace('PL1')!);
 
       expect(repo.getPlace('PL1')).toBeUndefined();
       expect(repo.listFactsForPerson('P1').find((fact) => fact.id === 'FACT1')?.placeId).toBeUndefined();
-      expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBeUndefined();
       expect(repo.getSource('S1')).toBeDefined();
       expect(repo.listNotesFor('place', 'PL1')).toEqual([]);
-      expect(repo.listNotesFor('family_marriage_status', 'MS1')).toHaveLength(1);
 
       service.undo();
 
       expect(repo.getPlace('PL1')).toMatchObject(parent);
       expect(repo.listFactsForPerson('P1').find((fact) => fact.id === 'FACT1')?.placeId).toBe('PL1');
-      expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBe('PL1');
       expect(repo.listNotesFor('place', 'PL1').map((entry) => entry.id)).toEqual(['N1']);
-      expect(repo.listNotesFor('family_marriage_status', 'MS1').map((entry) => entry.id)).toEqual(['N2']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -138,63 +120,6 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('restores family marriage-status attachments and dates on undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addFamily({
-        id: 'F1',
-        partners: ['P1'],
-        children: [],
-        marriageStatuses: [
-          {
-            id: 'MS1',
-            status: 'married',
-            date: { kind: 'exact', component: { year: 1920 } },
-          },
-        ],
-      });
-      service.addNote(note('N2', 'family_marriage_status', 'MS1'));
-      const personBefore = repo.getPerson('P1')!;
-      service.updatePerson(personBefore, {
-        ...personBefore,
-        facts: [
-          {
-            id: 'ADOP1',
-            personId: 'P1',
-            tag: 'ADOP',
-            eventFamilyId: 'F1',
-            adoptedBy: 'BOTH',
-          },
-        ],
-      });
-
-      const statusDateId = repo.getFamily('F1')?.marriageStatuses?.[0]?.date?.id;
-      expect(statusDateId).toBeDefined();
-      expect(dateRow(fixture, statusDateId)).toBeDefined();
-      service.deleteFamily(repo.getFamily('F1')!);
-
-      expect(repo.listNotesFor('family_marriage_status', 'MS1')).toEqual([]);
-      expect(repo.getPerson('P1')?.facts[0]?.eventFamilyId).toBeUndefined();
-      expect(repo.getPerson('P1')?.facts[0]?.adoptedBy).toBeUndefined();
-      expect(dateRow(fixture, statusDateId)).toBeUndefined();
-
-      service.undo();
-
-      expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.id).toBe('MS1');
-      expect(repo.getPerson('P1')?.facts[0]).toMatchObject({
-        eventFamilyId: 'F1',
-        adoptedBy: 'BOTH',
-      });
-      expect(repo.listNotesFor('family_marriage_status', 'MS1').map((entry) => entry.id)).toEqual(['N2']);
-      expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.date?.component?.year).toBe(1920);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('leaves a concurrent event-family retarget alone when the family delete is undone', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -218,38 +143,6 @@ describe('TreeService CRUD integrity', () => {
       const restored = repo.getPerson('P1')!.facts[0]!;
       expect(restored.value).toBe('edited elsewhere');
       expect(restored.eventFamilyId).toBe('F2');
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('cleans and restores family marriage-status attachments on update', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addFamily({
-        id: 'F1',
-        partners: ['P1'],
-        children: [],
-        marriageStatuses: [
-          { id: 'MS1', status: 'married' },
-          { id: 'MS2', status: 'divorced' },
-        ],
-      });
-      service.addNote(note('N1', 'family_marriage_status', 'MS2'));
-
-      const before = repo.getFamily('F1')!;
-      service.updateFamily(before, { ...before, marriageStatuses: [before.marriageStatuses![0]!] });
-
-      expect(repo.getFamily('F1')?.marriageStatuses?.map((status) => status.id)).toEqual(['MS1']);
-      expect(repo.listNotesFor('family_marriage_status', 'MS2')).toEqual([]);
-
-      service.undo();
-
-      expect(repo.getFamily('F1')?.marriageStatuses?.map((status) => status.id)).toEqual(['MS1', 'MS2']);
-      expect(repo.listNotesFor('family_marriage_status', 'MS2').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -466,34 +359,6 @@ describe('TreeService CRUD integrity', () => {
       expect(birth?.date).toMatchObject({ component: { year: 1901 } });
       expect(birth?.value).toBe('new concurrent');
       expect(repo.getPerson('P1')?.facts.some((fact) => fact.id === 'RES1')).toBe(false);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('restores externally added family statuses and their notes on undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addFamily({ id: 'F1', partners: [], children: [] });
-      const stale = repo.getFamily('F1')!;
-      repo.updateFamily({
-        ...stale,
-        marriageStatuses: [{ id: 'MS2', status: 'married' }],
-      });
-      repo.insertNote({
-        id: 'N2',
-        text: 'late status note',
-        targetType: 'family_marriage_status',
-        targetId: 'MS2',
-      });
-
-      service.updateFamily(stale, { ...stale, marriageStatuses: [] });
-      expect(repo.listNotesFor('family_marriage_status', 'MS2')).toEqual([]);
-
-      service.undo();
-      expect(repo.getFamily('F1')?.marriageStatuses?.map((status) => status.id)).toEqual(['MS2']);
-      expect(repo.listNotesFor('family_marriage_status', 'MS2').map((entry) => entry.id)).toEqual(['N2']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -882,14 +747,14 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('remaps an adoption slot when family partners are reordered', () => {
+  it('remaps an adoption slot when a new partner shifts the derived order', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
+      service.addPerson(person('P1', { sex: 'F' }));
+      service.addPerson(person('P2', { sex: 'M' }));
       service.addPerson(person('C'));
-      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: ['C'] });
+      service.addFamily({ id: 'F1', partners: ['P1'], children: ['C'] });
       service.addFact({
         id: 'ADOP1',
         personId: 'C',
@@ -898,7 +763,8 @@ describe('TreeService CRUD integrity', () => {
         adoptedBy: 'HUSB',
       });
       const before = repo.getFamily('F1')!;
-      service.updateFamily(before, { ...before, partners: ['P2', 'P1'] });
+      service.updateFamily(before, { ...before, partners: ['P1', 'P2'] });
+      expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
       expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
       service.undo();
       expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('HUSB');
@@ -980,9 +846,11 @@ describe('TreeService CRUD integrity', () => {
         childLinks: [{ id: 'FC1', childId: 'P2', status: 'disproven', statusPhrase: 'no' }],
       });
       const before = repo.getFamily('F1')!;
-      service.updateFamily(before, { ...before, preferred: true });
-      expect(repo.getFamily('F1')?.preferred).toBe(true);
-      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({ id: 'FC1', status: 'disproven' });
+      service.updateFamily(before, {
+        ...before,
+        childLinks: [{ ...before.childLinks![0]!, phrase: 'kept' }],
+      });
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({ id: 'FC1', status: 'disproven', phrase: 'kept' });
     } finally {
       cleanupRepo(fixture);
     }

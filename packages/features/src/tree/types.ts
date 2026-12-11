@@ -1,4 +1,4 @@
-import type { FamilyRecord, PersonCounts, PersonRecord, RelativeIntent } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonCounts, PersonRecord, RelativeIntent } from '@doru/domain';
 
 export type { PersonCounts } from '@doru/domain';
 
@@ -34,6 +34,8 @@ export interface TreeCanvasApi {
 export interface TreeCanvasProps {
   persons: PersonRecord[];
   families: FamilyRecord[];
+  /** Family facts used to derive the union order; optional for embeds/tests. */
+  facts?: readonly FactRecord[] | undefined;
   /** Person id → primary media URL, used for the card avatar. */
   photos?: ReadonlyMap<string, string> | undefined;
   api: TreeCanvasApi;

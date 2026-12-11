@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord, PlaceRecord } from '@doru/domain';
 import { PlaceTab } from '@doru/features/place';
 import type { PlaceEditorApi } from '../src/person';
 import { TargetDirectoryProvider, type TaskTargetData } from '@doru/ui/domain';
@@ -23,17 +23,10 @@ const person: PersonRecord = {
 };
 
 const fact: FactRecord = { id: 'FACT1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' };
-const family: FamilyRecord = {
-  id: 'FAM1',
-  partners: ['P1'],
-  children: [],
-  marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL1' }],
-};
-
 function targetDirectory(overrides: Partial<TaskTargetData> = {}): TaskTargetData {
   return {
     persons: [person],
-    families: [family],
+    families: [],
     sources: [],
     places: [place],
     repositories: [],
@@ -62,12 +55,10 @@ function apiStub(overrides: Partial<PlaceEditorApi> = {}): PlaceEditorApi {
 
 function renderPlace({
   facts = [fact],
-  families = [family],
   api = apiStub(),
   directory = targetDirectory(),
 }: {
   facts?: FactRecord[];
-  families?: FamilyRecord[];
   api?: PlaceEditorApi;
   directory?: TaskTargetData;
 } = {}) {
@@ -77,7 +68,6 @@ function renderPlace({
         entityId="PL1"
         places={[place]}
         api={api}
-        families={families}
         facts={facts}
         sources={[]}
         media={[]}
@@ -136,53 +126,11 @@ describe('PlaceTab', () => {
 
   it('clears the place when a fact is removed from Related to', async () => {
     const setFactPlace = vi.fn(async (_factId: string, placeId?: string) => placeId);
-    renderPlace({ families: [], api: apiStub({ setFactPlace }) });
+    renderPlace({ api: apiStub({ setFactPlace }) });
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.remove') }));
 
     await waitFor(() => expect(setFactPlace).toHaveBeenCalledTimes(1));
     expect(setFactPlace).toHaveBeenCalledWith('FACT1', undefined, 'PL1');
-  });
-
-  it('clears the place when a marriage status is removed from Related to', async () => {
-    const setFamilyMarriageStatusPlace = vi.fn(async (_statusId: string, placeId?: string) => placeId);
-    renderPlace({ facts: [], api: apiStub({ setFamilyMarriageStatusPlace }) });
-
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.remove') }));
-
-    await waitFor(() => expect(setFamilyMarriageStatusPlace).toHaveBeenCalledTimes(1));
-    expect(setFamilyMarriageStatusPlace).toHaveBeenCalledWith('MS1', undefined, 'PL1');
-  });
-
-  it('passes the current place as the guard when unlinking', async () => {
-    const setFamilyMarriageStatusPlace = vi.fn(
-      async (_statusId: string, placeId?: string, _expectedPlaceId?: string) => placeId,
-    );
-    renderPlace({ facts: [], api: apiStub({ setFamilyMarriageStatusPlace }) });
-
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.remove') }));
-
-    await waitFor(() => expect(setFamilyMarriageStatusPlace).toHaveBeenCalledTimes(1));
-    expect(setFamilyMarriageStatusPlace.mock.calls[0]?.[2]).toBe('PL1');
-  });
-
-  it('moves a marriage status into the place from Related to', async () => {
-    const freeStatus = {
-      ...family,
-      marriageStatuses: [{ id: 'MS1', status: 'married' }],
-    };
-    const setFamilyMarriageStatusPlace = vi.fn(async (_statusId: string, placeId?: string) => placeId);
-    renderPlace({
-      facts: [],
-      families: [freeStatus],
-      api: apiStub({ setFamilyMarriageStatusPlace }),
-      directory: targetDirectory({ families: [freeStatus] }),
-    });
-
-    fireEvent.focus(relatedPicker());
-    fireEvent.click(screen.getByRole('option', { name: /married/ }));
-
-    await waitFor(() => expect(setFamilyMarriageStatusPlace).toHaveBeenCalledTimes(1));
-    expect(setFamilyMarriageStatusPlace).toHaveBeenCalledWith('MS1', 'PL1', undefined);
   });
 });

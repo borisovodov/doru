@@ -261,8 +261,15 @@ describe('TreeService', () => {
       repo.insertFamily({ id: 'F1', partners: ['P1', 'P2', 'P3'], children: [] });
 
       const before = repo.getFamily('F1')!;
-      service.updateFamily(before, { ...before, preferred: true });
-      expect(repo.getFamily('F1')?.preferred).toBe(true);
+      service.updateFamily(before, {
+        ...before,
+        partnerLinks: before.partners.map((personId, index) => ({
+          id: `L${index}`,
+          personId,
+          ...(index === 0 ? { phrase: 'first' } : {}),
+        })),
+      });
+      expect(repo.getFamily('F1')?.partnerLinks?.[0]?.phrase).toBe('first');
       expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2', 'P3']);
 
       const overLimit = repo.getFamily('F1')!;

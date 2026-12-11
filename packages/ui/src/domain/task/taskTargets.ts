@@ -88,15 +88,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
           label: `${familyLabel(family, personById)} · ${displayName(personById.get(link.childId))}`,
         })),
       );
-    case 'family_marriage_status':
-      return data.families.flatMap((family) =>
-        (family.marriageStatuses ?? []).map((status) => ({
-          id: status.id,
-          label: [familyLabel(family, personById), status.status, status.date ? formatDate(status.date) : '']
-            .filter((part) => part !== '')
-            .join(' · '),
-        })),
-      );
     case 'fact':
       return data.facts.map((fact) => ({
         id: fact.id,
@@ -185,12 +176,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
     case 'family_child': {
       const family = data.families.find((entry) =>
         (entry.childLinks ?? []).some((link) => link.id === target.targetId),
-      );
-      return family === undefined ? undefined : ref('family', family.id);
-    }
-    case 'family_marriage_status': {
-      const family = data.families.find((entry) =>
-        (entry.marriageStatuses ?? []).some((status) => status.id === target.targetId),
       );
       return family === undefined ? undefined : ref('family', family.id);
     }

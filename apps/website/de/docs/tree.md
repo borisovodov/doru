@@ -1,5 +1,5 @@
 ---
-source-hash: 70ae9c97ef0d
+source-hash: 52ed794450e5
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -69,4 +69,4 @@ Ein Mediendatensatz kann mit mehreren Zielen oder keinem verknüpft werden. **Vo
 
 ## Reihenfolge
 
-Listen, deren Reihenfolge wichtig ist — Namen, Familienpartner und -kinder — haben Auf-/Ab-Steuerelemente. Die Reihenfolge wird als Zeilenposition gespeichert.
+Partner und Kinder einer Familie werden in einer abgeleiteten Reihenfolge angezeigt: Partner nach Geschlecht, Geburtsdatum, Name und Id; Kinder nach Geburtsdatum (ersatzweise Taufe), Name und Id. Namen folgen ihrer kanonischen Reihenfolge. Die Reihenfolge wird nicht gespeichert und lässt sich nicht ziehen; sie kann sich ändern, wenn Namen, Daten oder Geschlechter geändert werden.

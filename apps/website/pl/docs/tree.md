@@ -1,5 +1,5 @@
 ---
-source-hash: 70ae9c97ef0d
+source-hash: 52ed794450e5
 ---
 
 # Praca z drzewem
@@ -68,4 +68,4 @@ Rekord multimediów można powiązać z kilkoma celami albo z żadnym. **Odłąc
 
 ## Kolejność
 
-Listy, w których kolejność ma znaczenie — imiona, partnerzy i dzieci rodziny — mają kontrolki w górę/w dół. Kolejność jest zapisywana jako pozycja wiersza.
+Partnerzy i dzieci w rodzinie są wyświetlani w porządku pochodnym: partnerzy według płci, daty urodzenia, nazwy i identyfikatora; dzieci według daty urodzenia (w zastępstwie chrztu), nazwy i identyfikatora. Nazwy zachowują swój kanoniczny porządek. Kolejność nie jest zapisywana i nie można jej przeciągać; może się zmienić po edycji nazw, dat lub płci.

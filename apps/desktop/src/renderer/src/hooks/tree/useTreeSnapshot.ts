@@ -142,29 +142,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     [invalidateReload],
   );
 
-  const patchFamilyMarriageStatusPlace = useCallback(
-    (projectPath: string, statusId: string, placeId: string | undefined): void => {
-      if (projectPath !== activeProjectPathRef.current) {
-        return;
-      }
-      invalidateReload();
-      setFamilies((current) =>
-        current.map((family) => {
-          if (!(family.marriageStatuses ?? []).some((status) => status.id === statusId)) {
-            return family;
-          }
-          return {
-            ...family,
-            marriageStatuses: (family.marriageStatuses ?? []).map((status) =>
-              status.id === statusId ? { ...status, placeId } : status,
-            ),
-          };
-        }),
-      );
-    },
-    [invalidateReload],
-  );
-
   return {
     persons,
     families,
@@ -179,6 +156,5 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     tasks,
     refreshTree,
     patchFactPlace,
-    patchFamilyMarriageStatusPlace,
   };
 }

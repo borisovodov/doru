@@ -113,12 +113,6 @@ export interface PlaceEditorApi extends AttachmentsApi {
   deletePlace(place: PlaceRecord): Promise<void>;
   /** Changes only the fact's place link; resolves to the stored place id. */
   setFactPlace(factId: string, placeId?: string, expectedPlaceId?: string): Promise<string | undefined>;
-  /** Changes only one marriage status's place link. */
-  setFamilyMarriageStatusPlace(
-    statusId: string,
-    placeId?: string,
-    expectedPlaceId?: string,
-  ): Promise<string | undefined>;
 }
 
 /** The service surface the registries view needs from its host application. */

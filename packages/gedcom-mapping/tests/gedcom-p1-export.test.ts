@@ -292,7 +292,7 @@ describe('P1 GEDCOM export gaps', () => {
     }
   });
 
-  it('round-trips metadata on a disproven child link', () => {
+  it('round-trips a child phrase on a disproven child link', () => {
     const fixture = makeRepo();
     const target = makeRepo();
     try {
@@ -309,8 +309,7 @@ describe('P1 GEDCOM export gaps', () => {
             childId: 'C1',
             status: 'disproven',
             statusPhrase: 'not the father',
-            multiplicity: 'TWIN',
-            preferred: true,
+            phrase: 'first child',
           },
         ],
       });
@@ -319,12 +318,12 @@ describe('P1 GEDCOM export gaps', () => {
       if (!serialized.ok) {
         return;
       }
-      expect(serialized.value).toMatch(/1 CHIL @I\d+@\r?\n(?:2 .*\r?\n)*?2 _STAT TWIN/);
+      expect(serialized.value).toMatch(/1 CHIL @I\d+@\r?\n(?:2 .*\r?\n)*?2 PHRASE first child/);
 
       importGedcomDataset(parseDataset(serialized.value), target.repo);
       const family = target.repo.listFamilies()[0]!;
       const link = family.childLinks?.[0];
-      expect(link).toMatchObject({ status: 'disproven', multiplicity: 'TWIN', preferred: true });
+      expect(link).toMatchObject({ status: 'disproven', statusPhrase: 'not the father', phrase: 'first child' });
     } finally {
       cleanupRepo(fixture);
       cleanupRepo(target);

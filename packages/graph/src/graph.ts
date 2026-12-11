@@ -1,5 +1,5 @@
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
-import { factYear } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
+import { compareFamilyChildren, compareFamilyPartners, compareFamilyUnions } from '@doru/domain';
 
 /** Fixed depth of the tree view, matching the previous canvas. */
 export const FAMILY_TREE_GENERATIONS = 4;
@@ -56,11 +56,13 @@ export function buildTreeGraph(
   persons: PersonRecord[],
   families: FamilyRecord[],
   generations: number = FAMILY_TREE_GENERATIONS,
+  facts: readonly FactRecord[] = [],
 ): TreeGraph | null {
   const personById = new Map(persons.map((person) => [person.id, person]));
   if (!personById.has(focusId)) {
     return null;
   }
+  const factsByFamily = indexFamilyFacts(facts);
   const index = indexFamilies(families);
   const nodes = new Map<string, PersonOccurrence>();
   const unions = new Map<string, UnionOccurrence>();
@@ -145,7 +147,7 @@ export function buildTreeGraph(
   };
 
   const buildAncestors = (node: PersonOccurrence, path: Set<string>): void => {
-    const parentFamilies = orderParentFamilies(index.byChild.get(node.personId) ?? [], node.personId);
+    const parentFamilies = orderParentFamilies(index.byChild.get(node.personId) ?? [], node.personId, factsByFamily);
     if (node.generation <= -generations) {
       // The boundary card still shows the direct person's siblings, but the
       // next parent row is outside the chart.
@@ -194,7 +196,7 @@ export function buildTreeGraph(
   };
 
   const addAncestorSideSpouses = (node: PersonOccurrence, currentFamilyId: string, path: Set<string>): void => {
-    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], node.personId);
+    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
     for (const family of partnerFamilies) {
       if (family.id === currentFamilyId) {
         continue;
@@ -241,7 +243,7 @@ export function buildTreeGraph(
   };
 
   const addDescendantBoundarySpouses = (node: PersonOccurrence): void => {
-    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], node.personId);
+    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
     for (const family of partnerFamilies) {
       const partners = orderPartners(
         family.partners.filter((id) => id !== node.personId && personById.has(id)),
@@ -292,7 +294,7 @@ export function buildTreeGraph(
       // the parent's child loop, once every shown parent union is known.
       return;
     }
-    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], node.personId);
+    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
     // One card per child even when the child belongs to several unions of this
     // person; every one of those unions connects to the same card.
     const childOccurrences = new Map<string, PersonOccurrence>();
@@ -356,7 +358,7 @@ export function buildTreeGraph(
       // from a parent family that is not one of the shown unions. They stay
       // non-recursive side cards.
       const childPath = new Set(path).add(childId);
-      for (const family of orderParentFamilies(index.byChild.get(childId) ?? [], childId)) {
+      for (const family of orderParentFamilies(index.byChild.get(childId) ?? [], childId, factsByFamily)) {
         if (shown.has(family.id)) {
           continue;
         }
@@ -395,7 +397,24 @@ function indexFamilies(families: FamilyRecord[]): Index {
   return { byChild, byPartner };
 }
 
-function orderParentFamilies(families: FamilyRecord[], childId: string): FamilyRecord[] {
+function indexFamilyFacts(facts: readonly FactRecord[]): Map<string, FactRecord[]> {
+  const byFamily = new Map<string, FactRecord[]>();
+  for (const fact of facts) {
+    if (fact.familyId === undefined) {
+      continue;
+    }
+    const list = byFamily.get(fact.familyId) ?? [];
+    list.push(fact);
+    byFamily.set(fact.familyId, list);
+  }
+  return byFamily;
+}
+
+function orderParentFamilies(
+  families: FamilyRecord[],
+  childId: string,
+  factsByFamily: ReadonlyMap<string, readonly FactRecord[]>,
+): FamilyRecord[] {
   const rank = (family: FamilyRecord): number => {
     const link = family.childLinks?.find((entry) => entry.childId === childId);
     switch (link?.pedigree) {
@@ -413,53 +432,22 @@ function orderParentFamilies(families: FamilyRecord[], childId: string): FamilyR
         return 0;
     }
   };
-  return [...families].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id));
+  return [...families].sort((a, b) => rank(a) - rank(b) || compareFamilyUnions(a, b, factsByFamily));
 }
 
-function orderPartnerFamilies(families: FamilyRecord[], personId: string): FamilyRecord[] {
-  return [...families].sort((a, b) => {
-    const preferred = Number(b.preferred === true) - Number(a.preferred === true);
-    if (preferred !== 0) {
-      return preferred;
-    }
-    const date = partnerLinkOrder(a, personId) - partnerLinkOrder(b, personId);
-    if (date !== 0) {
-      return date;
-    }
-    return a.id.localeCompare(b.id);
-  });
+function orderPartnerFamilies(
+  families: FamilyRecord[],
+  factsByFamily: ReadonlyMap<string, readonly FactRecord[]>,
+): FamilyRecord[] {
+  return [...families].sort((a, b) => compareFamilyUnions(a, b, factsByFamily));
 }
-
-function partnerLinkOrder(family: FamilyRecord, personId: string): number {
-  const index = family.partnerLinks?.findIndex((link) => link.personId === personId) ?? 0;
-  return index < 0 ? 0 : index;
-}
-
-const SEX_ORDER: Record<string, number> = { M: 0, F: 1, U: 2, X: 2 };
 
 function orderPartners(ids: string[], personById: Map<string, PersonRecord>): string[] {
-  return [...ids].sort((a, b) => {
-    const rankA = SEX_ORDER[personById.get(a)?.sex ?? 'U'] ?? 2;
-    const rankB = SEX_ORDER[personById.get(b)?.sex ?? 'U'] ?? 2;
-    return rankA - rankB || a.localeCompare(b);
-  });
+  return [...ids].sort((a, b) => compareFamilyPartners({ id: a, personId: a }, { id: b, personId: b }, personById));
 }
 
 function orderChildren(ids: string[], personById: Map<string, PersonRecord>): string[] {
-  return [...ids].sort((a, b) => {
-    const birthA = factYear(personById.get(a), 'BIRT');
-    const birthB = factYear(personById.get(b), 'BIRT');
-    if (birthA === undefined && birthB === undefined) {
-      return a.localeCompare(b);
-    }
-    if (birthA === undefined) {
-      return 1;
-    }
-    if (birthB === undefined) {
-      return -1;
-    }
-    return birthA - birthB || a.localeCompare(b);
-  });
+  return [...ids].sort((a, b) => compareFamilyChildren({ id: a, childId: a }, { id: b, childId: b }, personById));
 }
 
 function lineFor(personId: string, inherited: FamilyTreeLine, personById: Map<string, PersonRecord>): FamilyTreeLine {

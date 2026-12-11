@@ -10,15 +10,15 @@ coordinates and not rendering.
 
 ## Input
 
-- `PersonRecord[]` and `FamilyRecord[]` from `@doru/domain`, plus a focus
-  person id;
+- `PersonRecord[]`, `FamilyRecord[]` and `FactRecord[]` from `@doru/domain`,
+  plus a focus person id;
 - a `PedigreeSource` for `computePedigree`: `getPerson(id)` and
   `listFamilies()`. `TreeRepository` from `@doru/store` satisfies it
   structurally, so callers pass the repository without an adapter.
 
 ## Output
 
-- `buildTreeGraph(focusId, persons, families, generations?)` — a `TreeGraph`
+- `buildTreeGraph(focusId, persons, families, generations?, facts?)` — a `TreeGraph`
   with `PersonOccurrence` cards and `UnionOccurrence` connectors, or `null`
   when the focus person is missing;
 - `suggestFocusPerson(persons, families)` — the default focus: a childless

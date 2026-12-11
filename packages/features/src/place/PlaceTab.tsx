@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FactRecord, FamilyRecord, PlaceRecord, SourceRecord, TargetRef } from '@doru/domain';
+import type { FactRecord, PlaceRecord, SourceRecord, TargetRef } from '@doru/domain';
 import { CitationAttachments, useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
 import { AutoSaveError } from '../autoSaveFeedback';
@@ -21,8 +21,8 @@ import type { MediaWithPath } from '@doru/ui/domain';
 import { NotesSection, SourcesSection, TargetPicker, TasksSection } from '@doru/ui/domain';
 import { nls } from '../nls';
 
-/** The records that can name this place: events and marriage statuses. */
-const PLACE_RELATED_TARGET_TYPES = ['fact', 'family_marriage_status'] as const;
+/** The records that can name this place: events. */
+const PLACE_RELATED_TARGET_TYPES = ['fact'] as const;
 
 /** A new place starts with the placeholder text in the full place field. */
 function newPlaceDraft(): PlaceDraft {
@@ -33,7 +33,6 @@ export function PlaceTab({
   entityId,
   places,
   api,
-  families,
   facts,
   sources,
   media,
@@ -46,7 +45,6 @@ export function PlaceTab({
   entityId: string;
   places: PlaceRecord[];
   api: PlaceEditorApi;
-  families: FamilyRecord[];
   facts: FactRecord[];
   sources: SourceRecord[];
   media: MediaWithPath[];
@@ -67,7 +65,6 @@ export function PlaceTab({
       record={record}
       isNew={isNew}
       api={api}
-      families={families}
       facts={facts}
       sources={sources}
       media={media}
@@ -84,7 +81,6 @@ function PlaceTabBody({
   record,
   isNew,
   api,
-  families,
   facts,
   sources,
   media,
@@ -97,7 +93,6 @@ function PlaceTabBody({
   record: PlaceRecord | undefined;
   isNew: boolean;
   api: PlaceEditorApi;
-  families: FamilyRecord[];
   facts: FactRecord[];
   sources: SourceRecord[];
   media: MediaWithPath[];
@@ -264,17 +259,7 @@ function PlaceTabBody({
   const deletion = useEntityDelete(autoSave, remove, onClose);
 
   const relatedFacts = targetId !== undefined ? facts.filter((fact) => fact.placeId === targetId) : [];
-  const relatedStatuses =
-    targetId !== undefined
-      ? families.flatMap((family) =>
-          (family.marriageStatuses ?? []).filter((status) => status.placeId === targetId).map((status) => status.id),
-        )
-      : [];
-  const relatedTargets: TargetRef[] = [
-    ...relatedFacts.map((fact) => ({ targetType: 'fact', targetId: fact.id })),
-    ...relatedStatuses.map((statusId) => ({ targetType: 'family_marriage_status', targetId: statusId })),
-  ];
-
+  const relatedTargets: TargetRef[] = relatedFacts.map((fact) => ({ targetType: 'fact', targetId: fact.id }));
   const updateRelatedTargets = (next: TargetRef[]) => {
     if (targetId === undefined || linkPending) {
       return;
@@ -405,8 +390,6 @@ async function applyRelatedChanges(
     const expectedPlaceId = change.linked ? undefined : placeId;
     if (change.targetType === 'fact') {
       await api.setFactPlace(change.targetId, nextPlaceId, expectedPlaceId);
-    } else if (change.targetType === 'family_marriage_status') {
-      await api.setFamilyMarriageStatusPlace(change.targetId, nextPlaceId, expectedPlaceId);
     }
   }
 }

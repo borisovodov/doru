@@ -85,17 +85,7 @@ export function restorePlace(ctx: MutationContext, place: PlaceRecord): void {
 }
 
 export function restoreFamily(ctx: MutationContext, family: FamilyRecord): void {
-  const clean: FamilyRecord = { ...family };
-  if (clean.marriageStatuses !== undefined) {
-    clean.marriageStatuses = clean.marriageStatuses.map((status) => {
-      if (status.placeId === undefined || ctx.repo.getPlace(status.placeId) !== undefined) {
-        return status;
-      }
-      const { placeId: _placeId, ...rest } = status;
-      return rest;
-    });
-  }
-  ctx.repo.insertFamily(clean);
+  ctx.repo.insertFamily({ ...family });
 }
 
 export function restoreMedia(ctx: MutationContext, media: MediaRecord): void {
@@ -206,14 +196,12 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
       return names().includes(targetId);
     case 'family_partner':
     case 'family_child':
-    case 'family_marriage_status':
       return ctx.repo
         .listFamilies()
         .some((family) =>
           [
             ...(family.partnerLinks ?? []).map((link) => link.id),
             ...(family.childLinks ?? []).map((link) => link.id),
-            ...(family.marriageStatuses ?? []).map((status) => status.id),
           ].includes(targetId),
         );
     default:

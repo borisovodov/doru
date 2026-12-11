@@ -77,7 +77,7 @@ export function updateFamilyOp(
  * captured before the family (and its links) is deleted.
  */
 export interface FamilyLinkAttachments {
-  targetType: 'family_partner' | 'family_child' | 'family_marriage_status';
+  targetType: 'family_partner' | 'family_child';
   targetId: string;
   attachments: AttachmentsSnapshot;
 }
@@ -184,7 +184,6 @@ export function deleteFamilyOp(
       const restoredLinkIds = new Set([
         ...(restoredFamily?.partnerLinks ?? []).map((link) => link.id),
         ...(restoredFamily?.childLinks ?? []).map((link) => link.id),
-        ...(restoredFamily?.marriageStatuses ?? []).map((status) => status.id),
       ]);
       for (const link of linkAttachments) {
         if (restoredLinkIds.has(link.targetId)) {
@@ -200,7 +199,6 @@ export function deleteFamilyOp(
       const restoredLinks = new Set([
         ...(baselineFamily.partnerLinks ?? []).map((link) => link.id),
         ...(baselineFamily.childLinks ?? []).map((link) => link.id),
-        ...(baselineFamily.marriageStatuses ?? []).map((status) => status.id),
       ]);
       baselineLinkAttachments = linkAttachments
         .filter((link) => restoredLinks.has(link.targetId))

@@ -5,7 +5,6 @@ import {
   attachmentsMatch,
   restoreCitation,
   restoreFact,
-  restoreFamily,
   attachmentTargetExists,
   restoreMedia,
   restorePerson,
@@ -102,21 +101,11 @@ describe('undo restore sanitizers', () => {
     }
   });
 
-  it('drops missing places from family statuses, media and source events', () => {
+  it('restores media and source records with missing optional targets', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
       const ctx = context(fixture);
-      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      restoreFamily(ctx, {
-        id: 'F1',
-        partners: ['P1'],
-        children: [],
-        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'missing' }],
-      });
-      expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.id).toBe('MS1');
-      expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBeUndefined();
-
       restoreMedia(ctx, { id: 'M1', path: 'media/m1.jpg', title: 'Photo' });
       expect(repo.getMedia('M1')?.title).toBe('Photo');
 
@@ -148,15 +137,6 @@ describe('undo restore sanitizers', () => {
 
       restoreMedia(ctx, { id: 'M1', path: 'media/m1.jpg', title: 'Photo' });
       expect(repo.getMedia('M1')?.title).toBe('Photo');
-
-      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      restoreFamily(ctx, {
-        id: 'F1',
-        partners: ['P1'],
-        children: [],
-        marriageStatuses: [{ id: 'MS1', status: 'married', placeId: 'PL1' }],
-      });
-      expect(repo.getFamily('F1')?.marriageStatuses?.[0]?.placeId).toBe('PL1');
     } finally {
       cleanupRepo(fixture);
     }
@@ -267,7 +247,6 @@ describe('undo restore sanitizers', () => {
         children: ['P1'],
         partnerLinks: [{ id: 'FP1', personId: 'P1' }],
         childLinks: [{ id: 'FC1', childId: 'P1' }],
-        marriageStatuses: [{ id: 'MS1', status: 'married' }],
       });
       repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertAddress({ id: 'A1', address: 'Line' });
@@ -275,7 +254,6 @@ describe('undo restore sanitizers', () => {
       for (const [type, id] of [
         ['family_partner', 'FP1'],
         ['family_child', 'FC1'],
-        ['family_marriage_status', 'MS1'],
         ['address', 'A1'],
         ['name', 'N1'],
       ] as const) {

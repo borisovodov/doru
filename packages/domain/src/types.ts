@@ -17,7 +17,7 @@ export type Sex = 'M' | 'F' | 'X' | 'U';
  * Dóru-local epoch-millisecond instants, not genealogical dates and not a
  * change log: `createdAt` records the first write (the GEDCOM creation date
  * when import can parse one, otherwise the import instant), and `updatedAt`
- * the last content edit of the aggregate, including a nested fact or marriage
+ * the last content edit of the aggregate, including a nested fact.
  * status. Attachment changes do not update it.
  */
 export interface RecordTimestamps {
@@ -495,16 +495,8 @@ export function factYear(person: PersonRecord | undefined, tag: string): number 
 export interface FamilyPartnerLink {
   id: string;
   personId: string;
-  preferred?: boolean | undefined;
-  date?: DateValue | undefined;
   /** The role phrase on the partner slot (GEDCOM HUSB/WIFE PHRASE). */
   phrase?: string | undefined;
-  /** The partner's name as written on the link (vendor `_NAM`). */
-  name?: string | undefined;
-  /** Civil status of the union (vendor `_ZVST`). */
-  civilStatus?: string | undefined;
-  /** Marriage number (vendor `_NR`). */
-  marriageNumber?: string | undefined;
 }
 
 /** One child slot of a family, with its addressable id and link details. */
@@ -517,37 +509,23 @@ export interface FamilyChildLink {
   statusPhrase?: string | undefined;
   fatherRelation?: string | undefined;
   motherRelation?: string | undefined;
-  preferred?: boolean | undefined;
-  /** Birth multiplicity as written on the link (vendor `_STAT`). */
-  multiplicity?: string | undefined;
-}
-
-/** A dated marriage-status entry of a family (GEDCOM-L `_STAT`). */
-export interface FamilyMarriageStatus {
-  id: string;
-  status: string;
-  date?: DateValue | undefined;
-  placeId?: string | undefined;
+  /** The phrase on the child slot (GEDCOM 7 CHIL.PHRASE). */
+  phrase?: string | undefined;
 }
 
 export interface FamilyRecord extends RecordTimestamps {
   id: string;
-  /** The partners, ordered (the first is the "leftmost" in the UI) — projection of `partnerLinks`. */
+  /**
+   * The partners in the derived display/export order — projection of
+   * `partnerLinks`, never a stored position.
+   */
   partners: string[];
+  /** The children in the derived display/export order — projection of `childLinks`. */
   children: string[];
-  /** The ordered partner slots; the repository always fills them. */
+  /** The partner slots in the derived display/export order. */
   partnerLinks?: FamilyPartnerLink[] | undefined;
+  /** The child slots in the derived display/export order. */
   childLinks?: FamilyChildLink[] | undefined;
-  preferred?: boolean | undefined;
-  sameSex?: boolean | undefined;
-  /** Union kind (vendor UTYP). */
-  unionKind?: string | undefined;
-  /** Union status (vendor `_UST`). */
-  unionStatus?: string | undefined;
-  /** Marriage beginning/ending status (vendor `_MSTAT`/`_MEND`). */
-  marriageBeginStatus?: string | undefined;
-  marriageEndStatus?: string | undefined;
-  marriageStatuses?: FamilyMarriageStatus[] | undefined;
 }
 
 // ---------------------------------------------------------------------------

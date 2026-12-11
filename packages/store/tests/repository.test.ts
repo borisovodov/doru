@@ -211,7 +211,7 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
-  it('keeps partner order across reads', () => {
+  it('derives partner order across reads', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -219,13 +219,13 @@ describe('SqliteTreeRepository', () => {
         repo.insertPerson({ id, names: [], sex: 'U', facts: [] });
       }
       repo.insertFamily({ id: 'F1', partners: ['C', 'A', 'B'], children: [] });
-      expect(repo.getFamily('F1')?.partners).toEqual(['C', 'A', 'B']);
+      expect(repo.getFamily('F1')?.partners).toEqual(['A', 'B', 'C']);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('keeps child order across reads and updates', () => {
+  it('derives child order across reads and updates', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -233,7 +233,7 @@ describe('SqliteTreeRepository', () => {
         repo.insertPerson({ id, names: [], sex: 'U', facts: [] });
       }
       repo.insertFamily({ id: 'F1', partners: ['A'], children: ['D', 'B', 'C'] });
-      expect(repo.getFamily('F1')?.children).toEqual(['D', 'B', 'C']);
+      expect(repo.getFamily('F1')?.children).toEqual(['B', 'C', 'D']);
 
       repo.updateFamily({ id: 'F1', partners: ['A'], children: ['C', 'D'] });
       expect(repo.getFamily('F1')?.children).toEqual(['C', 'D']);
@@ -607,7 +607,7 @@ describe('SqliteTreeRepository', () => {
       // A UI-style update carrying only the flat arrays must not churn ids.
       repo.updateFamily({ id: 'F1', partners: ['B', 'A'], children: ['C'] });
       const after = repo.getFamily('F1')!;
-      expect(after.partners).toEqual(['B', 'A']);
+      expect(after.partners).toEqual(['A', 'B']);
       for (const link of after.partnerLinks ?? []) {
         expect(partnerIds.has(link.id)).toBe(true);
       }

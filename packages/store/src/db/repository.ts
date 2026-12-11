@@ -17,7 +17,7 @@ import type {
   TaskTargetLink,
   TreeDocument,
 } from '@doru/domain';
-import { collectNameIds, emptyAttachments } from '@doru/domain';
+import { collectNameIds, compareFamilyUnions, emptyAttachments, sortFamilyLinks } from '@doru/domain';
 import { AddressRepo } from './addressRepo';
 import { AttachmentRepo } from './attachmentRepo';
 import { dateOwnerKey, DateRepo, type DateReservations } from './dateRepo';
@@ -48,10 +48,6 @@ export interface TreeRepository {
   setPersonUpdatedAt(personId: string, updatedAt: number | undefined): void;
   insertFamily(family: FamilyRecord): void;
   updateFamily(family: FamilyRecord): void;
-  /** Reconnects a surviving marriage-status row to its place. */
-  setFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void;
-  /** Changes only the status's place link, including a move between places. */
-  updateFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void;
   /** Bumps a family's aggregate edit instant without rewriting links or facts. */
   setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void;
   getFamily(id: string): FamilyRecord | undefined;
@@ -199,7 +195,7 @@ export class SqliteTreeRepository implements TreeRepository {
     const dates = new DateRepo(db);
     this.persons = new PersonRepo(db, this.transactions);
     this.names = new NameRepo(db, this.transactions);
-    this.families = new FamilyRepo(db, this.transactions, dates);
+    this.families = new FamilyRepo(db, this.transactions);
     this.facts = new FactRepo(db, dates, this.transactions);
     this.places = new PlaceRepo(db, this.transactions);
     this.sources = new SourceRepo(db, dates, this.transactions);
@@ -348,14 +344,6 @@ export class SqliteTreeRepository implements TreeRepository {
     this.families.insertFamily(family);
   }
 
-  setFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void {
-    this.families.setMarriageStatusPlaceId(statusId, placeId);
-  }
-
-  updateFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void {
-    this.families.updateMarriageStatusPlaceId(statusId, placeId);
-  }
-
   setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void {
     this.families.setUpdatedAt(familyId, updatedAt);
   }
@@ -380,17 +368,42 @@ export class SqliteTreeRepository implements TreeRepository {
           this.deleteAttachmentsFor('family_child', link.id);
         }
       }
-      const afterStatuses = new Set((after.marriageStatuses ?? []).map((status) => status.id));
-      for (const status of before.marriageStatuses ?? []) {
-        if (!afterStatuses.has(status.id)) {
-          this.deleteAttachmentsFor('family_marriage_status', status.id);
-        }
-      }
     });
   }
 
   getFamily(id: string): FamilyRecord | undefined {
-    return this.families.getFamily(id);
+    const family = this.families.getFamily(id);
+    return family === undefined ? undefined : this.orderFamily(family);
+  }
+
+  private orderFamily(family: FamilyRecord): FamilyRecord {
+    const personById = new Map<string, PersonRecord>();
+    for (const personId of linkedPersonIds(family)) {
+      const person = this.getPerson(personId);
+      if (person !== undefined) {
+        personById.set(personId, person);
+      }
+    }
+    return sortFamilyLinks(family, personById);
+  }
+
+  private orderFamilies(families: FamilyRecord[]): FamilyRecord[] {
+    if (families.length === 0) {
+      return families;
+    }
+    const personById = new Map(this.listAllPersons().map((person) => [person.id, person]));
+    const factsByFamily = new Map<string, FactRecord[]>();
+    for (const fact of this.listAllFacts()) {
+      if (fact.familyId === undefined) {
+        continue;
+      }
+      const list = factsByFamily.get(fact.familyId) ?? [];
+      list.push(fact);
+      factsByFamily.set(fact.familyId, list);
+    }
+    return families
+      .map((family) => sortFamilyLinks(family, personById))
+      .sort((left, right) => compareFamilyUnions(left, right, factsByFamily));
   }
 
   deleteFamily(id: string): boolean {
@@ -402,9 +415,6 @@ export class SqliteTreeRepository implements TreeRepository {
       }
       for (const link of family?.childLinks ?? []) {
         this.deleteAttachmentsFor('family_child', link.id);
-      }
-      for (const status of family?.marriageStatuses ?? []) {
-        this.deleteAttachmentsFor('family_marriage_status', status.id);
       }
       for (const fact of this.facts.listFactsForFamily(id)) {
         this.deleteAttachmentsFor('fact', fact.id);
@@ -419,11 +429,11 @@ export class SqliteTreeRepository implements TreeRepository {
   }
 
   listFamilies(): FamilyRecord[] {
-    return this.families.listFamilies();
+    return this.orderFamilies(this.families.listFamilies());
   }
 
   listFamiliesForPerson(personId: string): FamilyRecord[] {
-    return this.families.listFamiliesForPerson(personId);
+    return this.orderFamilies(this.families.listFamiliesForPerson(personId));
   }
 
   insertFact(fact: FactRecord): void {
@@ -1050,6 +1060,17 @@ export class SqliteTreeRepository implements TreeRepository {
   private removedTargets(snapshot: AttachmentsSnapshot): Set<string> {
     return this.snapshotMarkers.get(snapshot) ?? new Set();
   }
+}
+
+function linkedPersonIds(family: FamilyRecord): string[] {
+  return [
+    ...new Set([
+      ...family.partners,
+      ...family.children,
+      ...(family.partnerLinks ?? []).map((link) => link.personId),
+      ...(family.childLinks ?? []).map((link) => link.childId),
+    ]),
+  ];
 }
 
 /**

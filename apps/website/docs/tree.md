@@ -94,5 +94,4 @@ A media record can be linked to several targets, or to none. **Detach from this 
 
 ## Ordering
 
-Lists whose order matters — names, family partners and children — have up/down controls.
-The order is stored as the row position.
+Family partners and children are listed in a derived order: partners by sex, birth date, name and id; children by birth date (baptism as the fallback), name and id. Names use their canonical order. The order is not stored and cannot be dragged; it can change when names, dates or sexes change.
