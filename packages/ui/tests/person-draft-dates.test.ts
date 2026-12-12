@@ -70,6 +70,12 @@ describe('nameDraftDisplay', () => {
     expect(nameDraftDisplay(nameDraft({ givenName: 'Ivan', surname: '' }))).toBe('Ivan');
     expect(nameDraftDisplay(nameDraft({ givenName: '', surname: '' }))).toBe('');
   });
+
+  it('places the patronymic between the middle name and the surname', () => {
+    expect(nameDraftDisplay(nameDraft({ middleName: 'Johann', patronymic: 'Petrovich' }))).toBe(
+      'Ivan Johann Petrovich Petrov',
+    );
+  });
 });
 
 describe('draftInitials', () => {
@@ -81,14 +87,14 @@ describe('draftInitials', () => {
     expect(draftInitials(draft())).toBe('IP');
   });
 
-  it('derives initials from the first two payload words', () => {
+  it('prefers given and surname over middle names and the patronymic', () => {
     expect(
       draftInitials(
         draft({
-          names: [nameDraft({ givenName: 'Anna', middleName: 'Maria', surname: 'Ivanova' })],
+          names: [nameDraft({ givenName: 'Anna', middleName: 'Maria', patronymic: 'Petrovna', surname: 'Ivanova' })],
         }),
       ),
-    ).toBe('AM');
+    ).toBe('AI');
   });
 
   it('works with a single piece', () => {

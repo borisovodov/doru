@@ -17,7 +17,7 @@ import { displayName, factOwnerName, familyLabel, formatAddress, formatDate } fr
 /**
  * The target types a task can be linked to. The core policy is the single
  * source of truth: tasks may point at sources but not at other tasks,
- * media links, or notes.
+ * media links, names, or notes.
  */
 export const TASK_TARGET_TYPES = TASK_LINK_TARGET_TYPES;
 
@@ -76,15 +76,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
         (family.childLinks ?? []).map((link) => ({
           id: link.id,
           label: `${familyLabel(family, personById)} · ${displayName(personById.get(link.childId))}`,
-        })),
-      );
-    case 'family_marriage_status':
-      return data.families.flatMap((family) =>
-        (family.marriageStatuses ?? []).map((status) => ({
-          id: status.id,
-          label: [familyLabel(family, personById), status.status, status.date ? formatDate(status.date) : '']
-            .filter((part) => part !== '')
-            .join(' · '),
         })),
       );
     case 'fact':
@@ -175,12 +166,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
     case 'family_child': {
       const family = data.families.find((entry) =>
         (entry.childLinks ?? []).some((link) => link.id === target.targetId),
-      );
-      return family === undefined ? undefined : ref('family', family.id);
-    }
-    case 'family_marriage_status': {
-      const family = data.families.find((entry) =>
-        (entry.marriageStatuses ?? []).some((status) => status.id === target.targetId),
       );
       return family === undefined ? undefined : ref('family', family.id);
     }

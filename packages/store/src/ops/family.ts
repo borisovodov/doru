@@ -1,7 +1,22 @@
 import type { AttachmentsSnapshot, FactRecord, FamilyRecord } from '@doru/domain';
+import {
+  adoptionIdentitiesForFamilies,
+  remapAdoptionFacts,
+  recordAdoptionExpectations,
+  remapChildRelationsForFamilies,
+  restoreAdoptionIdentities,
+  type AdoptionIdentity,
+} from './adoption';
 import { emptyAttachments } from '@doru/domain';
-import type { MutationContext, NestedAttachments, Op } from './op';
-import { attachmentTargetExists, attachmentsMatch, restoreFact, restoreFamily, sameRecord } from './restore';
+import type { NestedAttachments, Op } from './op';
+import {
+  attachmentTargetExists,
+  attachmentsMatch,
+  restoreFact,
+  restoreFamily,
+  sameFamilyRecord,
+  sameRecord,
+} from './restore';
 
 export function addFamilyOp(family: FamilyRecord, redoSafe?: NonNullable<Op['redoSafe']>): Op {
   return {
@@ -23,9 +38,9 @@ export function updateFamilyOp(
   before: FamilyRecord,
   after: FamilyRecord,
   removedLinkAttachments: FamilyLinkAttachments[] = [],
-  partnerRemap?: { from: string[]; to: string[] },
 ): Op {
   let baselineLinks = removedLinkAttachments;
+  let adoptionIdentities: AdoptionIdentity[] = [];
   return {
     id: crypto.randomUUID(),
     kind: 'family.update',
@@ -33,14 +48,17 @@ export function updateFamilyOp(
     change: { targetType: 'family', targetId: before.id, kind: 'changed' },
     snapshots: removedLinkAttachments.map((link) => link.attachments),
     apply(ctx) {
+      const fromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
+      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
       ctx.repo.updateFamily(after);
-      if (partnerRemap !== undefined) {
-        remapAdoptionFacts(ctx, before.id, partnerRemap.from, partnerRemap.to);
-      }
+      const toPartners = partnerIds(ctx.repo.getFamily(after.id) ?? after);
+      remapAdoptionFacts(ctx, before.id, fromPartners, toPartners);
+      ctx.repo.remapChildRelations(before.id, fromPartners, toPartners);
+      recordAdoptionExpectations(ctx, adoptionIdentities);
     },
     redoSafe(ctx) {
       const current = ctx.repo.getFamily(before.id);
-      if (current === undefined || !sameRecord(current, before)) {
+      if (current === undefined || !sameFamilyRecord(current, before)) {
         return false;
       }
       for (const link of baselineLinks) {
@@ -51,14 +69,16 @@ export function updateFamilyOp(
           return false;
         }
       }
-      const graph = [...ctx.repo.listFamilies().filter((entry) => entry.id !== after.id), after];
+      const graph = [...ctx.repo.listFamiliesForGraph().filter((entry) => entry.id !== after.id), after];
       return !familyHasCycle(after, graph);
     },
     inverse(ctx) {
+      const snapshotOrders = new Map([
+        [before.id, before.partnerLinks?.map((link) => link.personId) ?? before.partners],
+      ]);
       ctx.repo.updateFamily(before);
-      if (partnerRemap !== undefined) {
-        remapAdoptionFacts(ctx, before.id, partnerRemap.to, partnerRemap.from);
-      }
+      restoreAdoptionIdentities(ctx, adoptionIdentities);
+      remapChildRelationsForFamilies(ctx, [before.id], snapshotOrders);
       for (const link of removedLinkAttachments) {
         ctx.repo.restoreAttachments(link.attachments);
       }
@@ -77,7 +97,7 @@ export function updateFamilyOp(
  * captured before the family (and its links) is deleted.
  */
 export interface FamilyLinkAttachments {
-  targetType: 'family_partner' | 'family_child' | 'family_marriage_status';
+  targetType: 'family_partner' | 'family_child';
   targetId: string;
   attachments: AttachmentsSnapshot;
 }
@@ -95,6 +115,7 @@ export function deleteFamilyOp(
   let baselineLinkedFacts = linkedFacts;
   let baselineLinkAttachments = linkAttachments;
   let baselineNestedAttachments = nestedAttachments;
+  let adoptionIdentities: AdoptionIdentity[] = [];
   return {
     id: crypto.randomUUID(),
     kind: 'family.delete',
@@ -106,11 +127,13 @@ export function deleteFamilyOp(
       ...nestedAttachments.map((nested) => nested.attachments),
     ],
     apply(ctx) {
+      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [family.id]);
+      recordAdoptionExpectations(ctx, adoptionIdentities);
       ctx.repo.deleteFamily(family.id);
     },
     redoSafe(ctx) {
       const current = ctx.repo.getFamily(family.id);
-      if (current === undefined || !sameRecord(current, baselineFamily)) {
+      if (current === undefined || !sameFamilyRecord(current, baselineFamily)) {
         return false;
       }
       // New facts pointing at the family since the undo would disappear with
@@ -157,6 +180,9 @@ export function deleteFamilyOp(
       return capturedLinked.size === 0;
     },
     inverse(ctx) {
+      const snapshotOrders = new Map([
+        [family.id, family.partnerLinks?.map((link) => link.personId) ?? family.partners],
+      ]);
       restoreFamily(ctx, family);
       for (const fact of facts) {
         restoreFact(ctx, fact);
@@ -179,12 +205,13 @@ export function deleteFamilyOp(
           adoptionPhrase: fact.adoptionPhrase,
         });
       }
+      restoreAdoptionIdentities(ctx, adoptionIdentities);
+      remapChildRelationsForFamilies(ctx, [family.id], snapshotOrders);
       ctx.repo.restoreAttachments(attachments);
       const restoredFamily = ctx.repo.getFamily(family.id);
       const restoredLinkIds = new Set([
         ...(restoredFamily?.partnerLinks ?? []).map((link) => link.id),
         ...(restoredFamily?.childLinks ?? []).map((link) => link.id),
-        ...(restoredFamily?.marriageStatuses ?? []).map((status) => status.id),
       ]);
       for (const link of linkAttachments) {
         if (restoredLinkIds.has(link.targetId)) {
@@ -200,7 +227,6 @@ export function deleteFamilyOp(
       const restoredLinks = new Set([
         ...(baselineFamily.partnerLinks ?? []).map((link) => link.id),
         ...(baselineFamily.childLinks ?? []).map((link) => link.id),
-        ...(baselineFamily.marriageStatuses ?? []).map((status) => status.id),
       ]);
       baselineLinkAttachments = linkAttachments
         .filter((link) => restoredLinks.has(link.targetId))
@@ -216,51 +242,6 @@ export function deleteFamilyOp(
         }));
     },
   };
-}
-
-function remapAdoptionFacts(
-  ctx: MutationContext,
-  familyId: string,
-  fromPartners: string[],
-  toPartners: string[],
-): void {
-  const adoptersFor = (adoptedBy: NonNullable<FactRecord['adoptedBy']>): string[] => {
-    if (adoptedBy === 'BOTH') {
-      return fromPartners.slice(0, 2);
-    }
-    const index = adoptedBy === 'HUSB' ? 0 : 1;
-    const personId = fromPartners[index];
-    return personId === undefined ? [] : [personId];
-  };
-  const markerFor = (personIds: string[]): NonNullable<FactRecord['adoptedBy']> | undefined => {
-    const slots = new Set<'HUSB' | 'WIFE'>();
-    for (const personId of personIds) {
-      const index = toPartners.indexOf(personId);
-      if (index === 0) {
-        slots.add('HUSB');
-      } else if (index === 1) {
-        slots.add('WIFE');
-      }
-    }
-    if (slots.size >= 2) {
-      return 'BOTH';
-    }
-    return slots.values().next().value;
-  };
-  for (const fact of ctx.repo.listFactsLinkedToFamily(familyId)) {
-    if (fact.adoptedBy === undefined) {
-      continue;
-    }
-    const adoptedBy = markerFor(adoptersFor(fact.adoptedBy));
-    if (adoptedBy === fact.adoptedBy) {
-      continue;
-    }
-    ctx.repo.setFactEventFamily(fact.id, {
-      eventFamilyId: fact.eventFamilyId,
-      adoptedBy,
-      adoptionPhrase: fact.adoptionPhrase,
-    });
-  }
 }
 
 function activeChildIds(family: FamilyRecord): string[] {

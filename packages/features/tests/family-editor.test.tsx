@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { emptyFamilyDraft, emptyMarriageStatusDraft } from '@doru/ui/domain';
-import type { PersonRecord, PlaceRecord } from '@doru/domain';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { emptyChildLinkDraft, emptyFamilyDraft, emptyPartnerLinkDraft } from '@doru/ui/domain';
+import type { PersonRecord } from '@doru/domain';
 import { FamilyEditor } from '@doru/features';
 import type { FamilyEditorApi } from '@doru/features';
 import { nls } from '../src/nls';
@@ -20,6 +20,19 @@ const ada: PersonRecord = {
   facts: [],
 };
 
+const katherine: PersonRecord = {
+  id: 'person-katherine',
+  sex: 'F',
+  names: [
+    {
+      id: 'name-katherine',
+      givenName: 'Katherine',
+      surname: 'Johnson',
+    },
+  ],
+  facts: [],
+};
+
 const grace: PersonRecord = {
   id: 'person-grace',
   sex: 'F',
@@ -33,21 +46,6 @@ const grace: PersonRecord = {
   facts: [],
 };
 
-const placeB: PlaceRecord = {
-  id: 'place-b',
-  place: 'Place B',
-};
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise;
-    reject = rejectPromise;
-  });
-  return { promise, resolve, reject };
-}
-
 async function renderEditor(draft = emptyFamilyDraft()) {
   const onChange = vi.fn();
   const api = stubApi<FamilyEditorApi>({
@@ -60,7 +58,7 @@ async function renderEditor(draft = emptyFamilyDraft()) {
     <FamilyEditor
       draft={draft}
       onChange={onChange}
-      persons={[ada, grace]}
+      persons={[ada, grace, katherine]}
       families={[]}
       sources={[]}
       api={api}
@@ -96,94 +94,71 @@ describe('FamilyEditor', () => {
     );
   });
 
-  it('reports family details through onChange', async () => {
-    const { onChange } = await renderEditor();
-
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.family.unionKind')), {
-      target: { value: 'civil' },
-    });
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ unionKind: 'civil' }));
-  });
-
-  it('removes a marriage status with its own label', async () => {
-    const draft = { ...emptyFamilyDraft(), marriageStatuses: [emptyMarriageStatusDraft()] };
+  it('reports a child phrase through onChange', async () => {
+    const draft = {
+      ...emptyFamilyDraft(),
+      childLinks: [emptyChildLinkDraft('person-grace')],
+    };
     const { onChange } = await renderEditor(draft);
 
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.family.removeMarriageStatus') }));
-
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ marriageStatuses: [] }));
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.family.childPhrase')), {
+      target: { value: 'first child' },
+    });
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        childLinks: [expect.objectContaining({ childId: 'person-grace', phrase: 'first child' })],
+      }),
+    );
   });
-
-  it('ignores a superseded place-list response', async () => {
-    const first = deferred<PlaceRecord[]>();
-    const second = deferred<PlaceRecord[]>();
-    const getPlaces = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  it('keeps existing child details when adding a partner', async () => {
     const draft = {
       ...emptyFamilyDraft(),
-      marriageStatuses: [{ ...emptyMarriageStatusDraft(), status: 'married', placeId: placeB.id }],
+      partnerLinks: [{ ...emptyPartnerLinkDraft(ada.id), phrase: 'existing partner' }],
+      childLinks: [
+        {
+          ...emptyChildLinkDraft(grace.id),
+          pedigree: 'adopted',
+          pedigreePhrase: 'by decree',
+          status: 'proven',
+          statusPhrase: 'documented',
+          fatherRelation: 'adoptive',
+          motherRelation: 'birth',
+          phrase: 'existing child',
+        },
+      ],
     };
-    const api = stubApi<FamilyEditorApi>({
-      getFacts: async () => [],
-      getPlaces,
-      getAddresses: async () => [],
-    });
-    const element = (persons: PersonRecord[]) => (
-      <FamilyEditor
-        draft={draft}
-        onChange={vi.fn()}
-        persons={persons}
-        families={[]}
-        sources={[]}
-        api={api}
-        onOpenSource={vi.fn()}
-      />
-    );
-    const view = renderUi(element([ada]));
+    const { onChange } = await renderEditor(draft);
+    const selects = screen.getAllByRole('combobox');
 
-    await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(1));
-    view.rerender(element([ada, grace]));
-    await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(2));
+    fireEvent.change(selects[0]!, { target: { value: katherine.id } });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.families.addPartner') }));
 
-    await act(async () => {
-      second.resolve([placeB]);
-      await second.promise;
+    const next = onChange.mock.calls.at(-1)?.[0];
+    expect(next.childLinks[0]).toMatchObject({
+      childId: grace.id,
+      pedigree: 'adopted',
+      pedigreePhrase: 'by decree',
+      status: 'proven',
+      statusPhrase: 'documented',
+      fatherRelation: 'adoptive',
+      motherRelation: 'birth',
+      phrase: 'existing child',
     });
-    expect(await screen.findByText('Place B')).toBeInTheDocument();
-
-    await act(async () => {
-      first.resolve([]);
-      await first.promise;
-    });
-    expect(screen.getByText('Place B')).toBeInTheDocument();
-    expect(screen.queryByText(nls.t('features.tree.place.notFound'))).not.toBeInTheDocument();
   });
 
-  it('offers retry after a current place-list failure', async () => {
-    const getPlaces = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([placeB]);
-    const api = stubApi<FamilyEditorApi>({
-      getFacts: async () => [],
-      getPlaces,
-      getAddresses: async () => [],
-    });
+  it('keeps existing partner details when adding a child', async () => {
     const draft = {
       ...emptyFamilyDraft(),
-      marriageStatuses: [{ ...emptyMarriageStatusDraft(), status: 'married', placeId: placeB.id }],
+      partnerLinks: [{ ...emptyPartnerLinkDraft(ada.id), phrase: 'existing partner' }],
+      childLinks: [],
     };
-    renderUi(
-      <FamilyEditor
-        draft={draft}
-        onChange={vi.fn()}
-        persons={[ada]}
-        families={[]}
-        sources={[]}
-        api={api}
-        onOpenSource={vi.fn()}
-      />,
-    );
+    const { onChange } = await renderEditor(draft);
+    const selects = screen.getAllByRole('combobox');
 
-    expect(await screen.findByText(nls.t('features.tree.place.loadFailed'))).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.retry') }));
+    fireEvent.change(selects[1]!, { target: { value: grace.id } });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.families.addChild') }));
 
-    expect(await screen.findByText('Place B')).toBeInTheDocument();
+    const next = onChange.mock.calls.at(-1)?.[0];
+    expect(next.partnerLinks[0]).toMatchObject({ personId: ada.id, phrase: 'existing partner' });
   });
 });

@@ -665,8 +665,8 @@ test('shows one child card with two parent families', async () => {
   await expect(page.getByRole('group', { name: 'Bert One', exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Dina Two', exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Emil Two', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ada One & Bert One', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Dina Two & Emil Two', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bert One & Ada One', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Emil Two & Dina Two', exact: true })).toBeVisible();
   await app.close();
 });
 
@@ -708,7 +708,7 @@ test('rename on the canvas and delete with undo from the person editor', async (
   await page.getByRole('button', { name: 'Edit' }).click();
   const editor = page.getByRole('region', { name: 'Person editor' });
   await expect(editor).toBeVisible();
-  await editor.getByRole('textbox', { name: 'First name' }).first().fill('Petya');
+  await editor.getByRole('textbox', { name: 'Given name' }).first().fill('Petya');
   // Leaving the editor autosaves the rename.
   await page.getByRole('tab', { name: 'Family Tree' }).click();
   await expect(page.getByRole('group', { name: 'Petya Ivanov', exact: true })).toBeVisible();

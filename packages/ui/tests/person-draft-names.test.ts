@@ -4,6 +4,7 @@ import {
   defaultNameDraft,
   draftToRecord,
   emptyNameDraft,
+  mergeNameDrafts,
   nameDraftEmpty,
   nameDraftToName,
   nameToDraft,
@@ -144,11 +145,65 @@ describe('personToDraft', () => {
     expect(result.names[1]).toMatchObject({ id: 'N2', givenName: 'Vanya', type: 'aka' });
   });
 
+  it('adds an empty untyped default name when the person has none', () => {
+    const source = person({
+      id: 'P1',
+      sex: 'F',
+      names: [{ id: 'N1', type: 'birth', givenName: 'Anna', surname: 'Ivanova' }],
+      facts: [],
+    });
+    const draft = personToDraft(source);
+    expect(draft.names).toHaveLength(2);
+    expect(draft.names[0]).toMatchObject({ type: '' });
+    expect(nameDraftEmpty(draft.names[0]!)).toBe(true);
+    expect(draft.names[1]).toMatchObject({ id: 'N1', type: 'birth', givenName: 'Anna' });
+  });
+
+  it('gives a person with no names an empty untyped default name', () => {
+    const draft = personToDraft(person({ id: 'P1', sex: 'X', names: [], facts: [] }));
+    expect(draft.names).toHaveLength(1);
+    expect(draft.names[0]?.type).toBe('');
+    expect(nameDraftEmpty(draft.names[0]!)).toBe(true);
+  });
+
   it('keeps the X sex through the draft and back', () => {
     const source = person({ id: 'P1', sex: 'X', names: [], facts: [] });
     const draft = personToDraft(source);
     expect(draft.sex).toBe('X');
     expect(draftToRecord(draft).sex).toBe('X');
+  });
+});
+
+describe('mergeNameDrafts', () => {
+  it('keeps editor-only rows while adopting persisted names', () => {
+    const persistedDefault = nameDraft({ id: 'D1', givenName: '', surname: '' });
+    const persistedIvan = nameDraft({ id: 'N1', givenName: 'Ivan Updated' });
+    const currentDefault = nameDraft({ id: 'D2', givenName: '', surname: '' });
+    const currentIvan = nameDraft({ id: 'N1', givenName: 'Ivan' });
+    const added = nameDraft({ id: 'N2', type: 'birth', givenName: '', surname: '' });
+
+    const merged = mergeNameDrafts([currentDefault, currentIvan, added], [persistedDefault, persistedIvan]);
+
+    expect(merged.map((name) => name.id)).toEqual(['D2', 'N1', 'N2']);
+    expect(merged[1]?.givenName).toBe('Ivan Updated');
+    expect(merged[2]).toMatchObject({ id: 'N2', type: 'birth' });
+  });
+
+  it('restores the persisted untyped default only when the current list has none', () => {
+    const persistedDefault = nameDraft({ id: 'D1', givenName: '', surname: '' });
+    const typed = nameDraft({ id: 'N1', type: 'birth' });
+    expect(mergeNameDrafts([typed], [persistedDefault, typed]).map((name) => name.id)).toEqual(['D1', 'N1']);
+
+    const currentDefault = nameDraft({ id: 'D2', givenName: '', surname: '' });
+    expect(mergeNameDrafts([currentDefault], [persistedDefault]).map((name) => name.id)).toEqual(['D2']);
+  });
+
+  it('drops filled rows missing from persisted data but keeps empty editor rows', () => {
+    const deleted = nameDraft({ id: 'N1', givenName: 'Ivan' });
+    const added = nameDraft({ id: 'N2', type: 'birth', givenName: '', surname: '' });
+    const concurrent = nameDraft({ id: 'N3', givenName: 'Maria' });
+
+    expect(mergeNameDrafts([deleted, added], [concurrent])).toEqual([added, concurrent]);
   });
 });
 
@@ -163,6 +218,20 @@ describe('personDraftMatches', () => {
 
   it('matches a draft built from the person', () => {
     expect(personDraftMatches(personToDraft(source), source)).toBe(true);
+  });
+
+  it('matches a typed-only person after adding the untyped default row', () => {
+    const typedOnly = person({
+      names: [{ id: 'N1', type: 'birth', givenName: 'Anna', surname: 'Ivanova' }],
+    });
+    expect(personDraftMatches(personToDraft(typedOnly), typedOnly)).toBe(true);
+  });
+
+  it('ignores empty name rows', () => {
+    const base = personToDraft(source);
+    expect(personDraftMatches({ ...base, namesTouched: true, names: [...base.names, emptyNameDraft()] }, source)).toBe(
+      true,
+    );
   });
 
   it('detects a changed name or sex', () => {

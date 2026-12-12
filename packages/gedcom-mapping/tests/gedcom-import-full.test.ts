@@ -184,7 +184,6 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(family.childLinks?.[0]).toEqual(
         expect.objectContaining({ childId: child.id, pedigree: 'adopted', fatherRelation: 'adopted' }),
       );
-      expect(family.partnerLinks?.[0]?.date).toEqual(expect.objectContaining({ kind: 'exact' }));
       const marriage = repo.listFactsForFamily(family.id).find((fact) => fact.tag === 'MARR')!;
       expect(placeName(repo.getPlace(marriage.placeId ?? ''))).toBe('Tomsk');
       expect(repo.listNotesFor('family', family.id).map((note) => note.text)).toEqual(['family note']);

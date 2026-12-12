@@ -75,7 +75,7 @@ describe('TreeService families, persons and facts', () => {
     }
   });
 
-  it('clears partner dates and child details when an edited link omits them', () => {
+  it('clears partner phrases and child details when an edited link omits them', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson(person('P1'));
@@ -88,8 +88,7 @@ describe('TreeService families, persons and facts', () => {
             {
               id: 'PL1',
               personId: 'P1',
-              preferred: true,
-              date: { kind: 'exact', component: { year: 1900 } },
+              phrase: 'first',
             },
           ],
           childLinks: [
@@ -115,8 +114,7 @@ describe('TreeService families, persons and facts', () => {
 
       const after = fixture.repo.getFamily('F1')!;
       expect(after.partnerLinks?.[0]).toMatchObject({ id: 'PL1', personId: 'P1' });
-      expect(after.partnerLinks?.[0]?.date).toBeUndefined();
-      expect(after.partnerLinks?.[0]?.preferred).toBeUndefined();
+      expect(after.partnerLinks?.[0]?.phrase).toBeUndefined();
       expect(after.childLinks?.[0]).toMatchObject({ id: 'CL1', childId: 'K1' });
       expect(after.childLinks?.[0]?.pedigree).toBeUndefined();
       expect(after.childLinks?.[0]?.pedigreePhrase).toBeUndefined();

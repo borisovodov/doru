@@ -217,8 +217,12 @@ describe('TreeService attachments', () => {
       expect(() => service.addTaskLink({ id: 'TL3', taskId: 'T1', targetType: 'media_link', targetId: 'ML1' })).toThrow(
         'A taskLink cannot target a media_link.',
       );
+      expect(() => service.addTaskLink({ id: 'TL_NAME', taskId: 'T1', targetType: 'name', targetId: 'N1' })).toThrow(
+        'A taskLink cannot target a name.',
+      );
       expect(fixture.repo.listTaskLinksFor('task', 'T1')).toEqual([]);
       expect(fixture.repo.listTaskLinksFor('media_link', 'ML1')).toEqual([]);
+      expect(fixture.repo.listTaskLinksFor('name', 'N1')).toEqual([]);
 
       service.addTaskLink({ id: 'TL4', taskId: 'T1', targetType: 'person', targetId: 'P1' });
       service.addTaskLink({ id: 'TL5', taskId: 'T1', targetType: 'source', targetId: 'S1' });
@@ -297,6 +301,9 @@ describe('TreeService attachments', () => {
       expect(() =>
         service.attachMedia({ id: 'ML2', mediaId: 'M1', targetType: 'media_link', targetId: 'ML1' }),
       ).toThrow('A mediaLink cannot target a media_link.');
+      expect(() => service.attachMedia({ id: 'ML_NAME', mediaId: 'M1', targetType: 'name', targetId: 'N1' })).toThrow(
+        'A mediaLink cannot target a name.',
+      );
       expect(() => service.attachMediaToTargets('M1', [{ targetType: 'media_link', targetId: 'ML1' }])).toThrow(
         'A mediaLink cannot target a media_link.',
       );

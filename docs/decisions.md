@@ -113,6 +113,38 @@ counts showed them in only a handful of files (or not at all); the standard
 are stored. `WILL.TEXT` is normalized into a note on the `WILL` fact and is
 exported as `NOTE`, not as the vendor `TEXT` tag.
 
+## Family vendor attributes are not stored
+
+The `family` row keeps only its identity and aggregate timestamps. It stores
+none of the vendor union attributes: the Legacy preferred-family mark, the
+GEDCOM-L `_TYPE same-sex` flag, the USM6 union kind, the Heredis/GenoPro union
+status, and the FTW beginning/ending marriage statuses are dropped. The
+GEDCOM-L `_STAT` marriage-status history is dropped as a table, together with
+its dates, places, notes and citations. The GES2000 partner fields (`_NAM`,
+`_ZVST`, `_NR`), the non-standard `FAMS` link date, and the child `_PREF` and
+`_STAT` multiplicity are dropped too.
+
+The corpus supported the cut: family `_STAT` appeared in 30 files, `_MSTAT`
+in 16, `_MEND` in 5, `_UST` in 3, `_TYPE same-sex` in 1, and `_PREF` under
+`FAM` in none; GES2000 partner fields and `FAMS.DATE` did not appear at all.
+The format package still parses and serializes these structures; only the
+tree mapping ignores them.
+
+Partner and child order is derived, not stored. Partners sort by sex, birth
+date, canonical name and person id; children by birth date (baptism as the
+fallback), canonical name and id. A person's unions sort by the earliest
+dated positive family event (a dated `MARR` first), then `created_at`, then
+id; parent families use the pedigree rank first. This removes the manual
+reorder and the preferred slot, so the order can change when the underlying
+names, dates or sexes change. The first partner in the derived order is
+written as `HUSB`, the second as `WIFE`.
+
+`_FREL`/`_MREL` remain the one deliberate vendor exception: they appear in
+124 and 117 corpus files respectively. On 7.0 export an existing `PEDI` takes
+precedence and is never overwritten; only when it is absent does a matching
+`natural`, `adopted`, `foster` or `sealing` pair project onto the standard
+`INDI.FAMC.PEDI` link. Other relation values are dropped.
+
 ## Event-level vendor fields are not stored
 
 GEDCOM 7's `EVENT_DETAIL` carries `DATE`, `PLAC`, `ADDR`,
@@ -128,7 +160,8 @@ the 2,915-file corpus found zero fact-level `_FLGS`, `_PRI`, `_PPFX`, `_EVN`,
 event-level `QUAY`.
 
 `@doru/gedcom` still parses and serializes all of them. `@doru/gedcom-mapping`
-deliberately drops them, and `fact` stores only the standard core.
+deliberately drops them, and `fact` stores the standard core except the
+`SDATE` sorting hint (see "Sort dates are not stored").
 `citation.quality` keeps the standard `SOURCE_CITATION` `QUAY`, and
 `place.latitude`/`longitude` keep the standard `PLAC.MAP`.
 
@@ -187,11 +220,14 @@ name are unaffected: they remain ordinary names of the same person.
 A tree name is one top-level `person_name` row with flat fields for the GEDCOM
 name parts: `name_prefix` (`NPFX`), `given_name` (the first `GIVN`),
 `middle_name` (every further `GIVN`), `surname_prefix` (`SPFX`), `surname`
-(`SURN`), `name_suffix` (`NSFX`) and `nickname` (`NICK`). The payload is not
-stored: it is rebuilt from the fields for display and export (`NPFX` + `GIVN` +
-middle `GIVN` + `SPFX` + `SURN` + `NSFX`, with slashes around the surname) and
-used only as an import fallback when the explicit pieces are absent or
-incomplete. Explicit pieces win over a conflicting payload; there is no `full`
+(`SURN`), `name_suffix` (`NSFX`) and `nickname` (`NICK`), plus the vendor
+patronymic (`_PATN`/`_PATR`). The payload is not stored. The display payload
+(`NPFX` + `GIVN` + middle `GIVN` + patronymic + `SPFX` + `SURN` + `NSFX`) is
+rebuilt from the fields for the UI. The standard GEDCOM `NAME` payload keeps
+`NPFX` + `GIVN` + middle `GIVN` + `SPFX` + `SURN` + `NSFX`, with slashes around
+the surname; the patronymic is written as a separate `_PATN` child. The GEDCOM
+payload is used only as an import fallback when the explicit pieces are absent
+or incomplete. Explicit pieces win over a conflicting payload; there is no `full`
 field and export never writes `_FULL`.
 
 GEDCOM 7.0 allows a name piece to repeat, but describes the pieces as optional
@@ -203,9 +239,10 @@ becomes `given_name`, and every later `GIVN` becomes `middle_name`. 5.5.1
 comma-separated values split on import; commas in 7.0 stay literal.
 
 This deliberately drops the 7.0 "preference for splitting" and the piece-level
-attachment targets. Notes, citations, media and task links attach to the whole
-`name`; there is no `name_piece` table or target type. The official maximal70
-sample normalizes its repeated `GIVN`/`SURN` parts into the same fields.
+attachment targets. Notes and citations attach to the whole `name`; media and
+task links do not. There is no `name_piece` table or target type. The official
+maximal70 sample normalizes its repeated `GIVN`/`SURN` parts into the same
+fields.
 
 Import normalizes vendor carriers instead of storing them:
 
@@ -230,11 +267,15 @@ GEDCOM 7 enum values are written as their enum codes. `religious` has no enum
 value: 5.5.1 writes its phrase as the user-defined `TYPE` value and 7.0 writes
 `TYPE OTHER` + `PHRASE Religious`. There is no MFT-specific export profile.
 
-The UI edits the structural fields directly (First, Middle, Last, Title /
-prefix, Suffix, Surname prefix, Nickname) plus the vendor patronymic. The agent
-tool payloads (`tree_edit` `person.add` and `tree_add_relative`) take the same
-flat fields; this replaces the former GEDCOM `pieces` payload as a deliberate
-pre-1.0 API break, with no compatibility shim.
+The UI edits the structural fields directly (Name prefix, Given, Middle,
+Patronymic, Surname prefix, Surname, Name suffix, Nickname). A new name's type
+is chosen when it is added; existing name types are not edited in place. The
+editor always shows an untyped default name: the draft adds an empty untyped
+row when the person has none, and that row cannot be removed. Empty rows are
+never stored. The agent tool payloads (`tree_edit` `person.add` and
+`tree_add_relative`) take the same flat fields; this replaces the former
+GEDCOM `pieces` payload as a deliberate pre-1.0 API break, with no
+compatibility shim.
 
 Name import ignores the vendor `_PRIM Y` mark: it is parsed by
 `@doru/gedcom` but is neither stored nor written on export. Untyped names stay
@@ -255,7 +296,8 @@ name (`_HEB`), the vendor name scalars `_SHON`, `_KB_NAME` and
 `_USED`/`_PGVN`, and a `DATE`/`_DATE` under `NAME` are still parsed by
 `@doru/gedcom` but dropped by `@doru/gedcom-mapping` on import; export never
 writes them. Multiple top-level names (`NAME` rows), `NAME.TYPE` and
-name-level notes/sources/media are supported.
+name-level notes and sources are supported; vendor media under `NAME` is
+parsed but dropped.
 
 `SCHEMA_VERSION` is the only place that names the current schema version.
 There are no migrations before 1.0.0: a `.doru` file written with any other
@@ -308,17 +350,18 @@ those sets; there is no global runtime target list and no second UI list.
 |---|---|
 | Note | Every target type except `media_link`. A note record is never a target. |
 | Citation | Every target type except `source`, `repository`, `task`, `citation`, and `media_link`. |
-| Media link | Every target type except `repository`, `citation`, `media`, and `media_link`; a task is a valid media target. |
+| Media link | `person`, `family`, `family_partner`, `family_child`, `family_marriage_status`, `fact`, `source`, `place`, `address`, and `task`. |
 | Contact | `person`, `fact`, `repository`. |
-| Task link | Every target type except `repository`, `citation`, `task`, and `media_link`; `source` is valid. |
+| Task link | `person`, `family`, `family_partner`, `family_child`, `family_marriage_status`, `fact`, `source`, `media`, `place`, and `address`. |
 
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
-a task card keeps Notes and Media only, a citation card keeps Notes only
-(media and tasks attach to the source), a repository card keeps only Notes and
-Contacts as attachment sections (its address and related-sources picker
-remain; sources point at it through `SOUR.REPO`), and a media link carries no
-attachments at all. Vendor `_SUBM` links from GEDCOM records are
-dropped on import and are not offered by the UI.
+a name keeps Notes and Citations only (GEDCOM 7 allows `NOTE`/`SNOTE` and `SOUR`
+under `NAME` but no `OBJE`/`ASSO`), a task card keeps Notes and Media only, a
+citation card keeps Notes only (media and tasks attach to the source), a
+repository card keeps only Notes and Contacts as attachment sections (its
+address and related-sources picker remain; sources point at it through
+`SOUR.REPO`), and a media link carries no attachments at all. Vendor `_SUBM`
+links from GEDCOM records are dropped on import and are not offered by the UI.
 `TreeService` rejects every
 disallowed pair with one shared guard, so agents and IPC callers follow the
 same matrix as the UI.
@@ -538,11 +581,11 @@ edited is committed against the refreshed value, so the edit wins for the
 fields in the text while refreshed hidden fields survive.
 
 A place is a separate `PlaceSection` link, not part of the date value. A fact
-or marriage status has at most one place, and every place mention is a link
-to a `place` row. The section can create a place by name or attach an existing
-one. A fact draft stages a new place and creates it together with the fact in
-one undo step; deleting a place clears its fact and marriage-status links
-without a confirmation; undo restores them.
+has at most one place, and every place mention is a link to a `place` row.
+The section can create a place by name or attach an existing one. A fact draft
+stages a new place and creates it together with the fact in one undo step;
+deleting a place clears its fact links without a confirmation; undo restores
+them.
 
 ## Places are five flat text fields
 
@@ -573,8 +616,20 @@ organic family trees and the simple fields cover the standard `PLAC`/`FORM`
 shape. The former `place_name`, `place_hierarchy`, and `place_postal_code`
 tables are gone; no migration reads them.
 
-`sortDate` stays in the data model and in GEDCOM import/export, but it is not
-edited in the UI: the fact draft preserves the stored value on save.
+## Sort dates are not stored
+
+GEDCOM 7 `EVENT_DETAIL.SDATE` (and the 5.5.1 vendor spelling `_SDATE`) is a
+sorting hint, not evidence. A run over the local 2,920-file corpus found sort
+dates in 40 of the 2,052 files with facts and in 4,445 of 867,367 fact rows;
+4,394 of them (98.9%) came from 5.5.1 files, where `_SDATE` is the only source.
+The 51 files that failed to import (cycles, duplicate links, stack depth and
+SQLite parameter limits) make these counts a lower bound. The fact list already
+has a full `DATE` ordering, and the hint was never edited in the UI. Dóru
+therefore imports neither sorting hint and does not write them;
+`@doru/gedcom` still parses and serializes both. A fact whose only date was the
+hint remains as an undated fact and sorts last; fact lists sort by `DATE`
+only. Removing the column is a schema change: files written by older builds are
+refused and must be re-imported, per the no-migrations policy.
 
 ## Time of day is not stored
 

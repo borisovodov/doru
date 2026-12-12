@@ -1,5 +1,5 @@
 ---
-source-hash: 70ae9c97ef0d
+source-hash: 52ed794450e5
 ---
 
 # Ağaçla çalışma
@@ -57,4 +57,4 @@ Bir medya kaydı birkaç hedefe veya hiçbirine bağlanabilir. **Bu kayıttan ay
 
 ## Sıralama
 
-Sırası önemli olan listeler — adlar, aile partnerleri ve çocukları — yukarı/aşağı kontrollerine sahiptir. Sıra, satır konumu olarak saklanır.
+Bir ailenin partnerleri ve çocukları türetilmiş bir sırayla gösterilir: partnerler cinsiyet, doğum tarihi, ad ve kimliğe göre; çocuklar doğum tarihi (vekil olarak vaftiz), ad ve kimliğe göre. Adlar kendi kanonik sıralarını izler. Sıra saklanmaz ve sürüklenemez; adlar, tarihler veya cinsiyetler değiştiğinde değişebilir.

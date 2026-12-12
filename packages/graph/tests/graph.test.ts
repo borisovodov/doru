@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
 import { buildTreeGraph } from '../src';
 
 const person = (id: string, sex: PersonRecord['sex'] = 'U', birthYear?: number): PersonRecord => ({
@@ -367,5 +367,15 @@ describe('buildTreeGraph', () => {
     const view = buildTreeGraph('focus', persons, families);
     expect(new Set(view?.persons.map((node) => node.key)).size).toBe(view?.persons.length);
     expect(new Set(view?.unions.map((union) => union.key)).size).toBe(view?.unions.length);
+  });
+  it("orders a person's unions by the earliest family event date", () => {
+    const persons = [person('F'), person('S1'), person('S2'), person('S3')];
+    const families = [family('F1', ['F', 'S1'], []), family('F2', ['F', 'S2'], []), family('F3', ['F', 'S3'], [])];
+    const facts: FactRecord[] = [
+      { id: 'D2', familyId: 'F2', tag: 'MARR', date: { kind: 'exact', component: { year: 1950 } } },
+      { id: 'D3', familyId: 'F3', tag: 'DIV', date: { kind: 'exact', component: { year: 1940 } } },
+    ];
+    const view = buildTreeGraph('F', persons, families, 4, facts);
+    expect(view?.unions.map((union) => union.familyId)).toEqual(['F3', 'F2', 'F1']);
   });
 });

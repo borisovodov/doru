@@ -21,26 +21,6 @@ function importText(lines: string[]) {
 }
 
 describe('GEDCOM import edge slots', () => {
-  it('uses the first defined FAMS date on repeated spouse links', () => {
-    const fixture = importText([
-      ...HEAD,
-      '0 @I1@ INDI',
-      '1 NAME A /B/',
-      '1 FAMS @F1@',
-      '1 FAMS @F1@',
-      '2 DATE 1 JAN 1900',
-      '1 FAMS @F1@',
-      '2 DATE 1 JAN 1901',
-      '0 @F1@ FAM',
-      '1 HUSB @I1@',
-    ]);
-    try {
-      expect(fixture.repo.listFamilies()[0]?.partnerLinks?.[0]?.date?.component?.year).toBe(1900);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('drops ages, event associations and family witnesses on import and export', () => {
     const fixture = importText([
       ...HEAD,

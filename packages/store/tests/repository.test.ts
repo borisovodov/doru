@@ -211,7 +211,7 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
-  it('keeps partner order across reads', () => {
+  it('derives partner order across reads', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -219,13 +219,13 @@ describe('SqliteTreeRepository', () => {
         repo.insertPerson({ id, names: [], sex: 'U', facts: [] });
       }
       repo.insertFamily({ id: 'F1', partners: ['C', 'A', 'B'], children: [] });
-      expect(repo.getFamily('F1')?.partners).toEqual(['C', 'A', 'B']);
+      expect(repo.getFamily('F1')?.partners).toEqual(['A', 'B', 'C']);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('keeps child order across reads and updates', () => {
+  it('derives child order across reads and updates', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -233,7 +233,7 @@ describe('SqliteTreeRepository', () => {
         repo.insertPerson({ id, names: [], sex: 'U', facts: [] });
       }
       repo.insertFamily({ id: 'F1', partners: ['A'], children: ['D', 'B', 'C'] });
-      expect(repo.getFamily('F1')?.children).toEqual(['D', 'B', 'C']);
+      expect(repo.getFamily('F1')?.children).toEqual(['B', 'C', 'D']);
 
       repo.updateFamily({ id: 'F1', partners: ['A'], children: ['C', 'D'] });
       expect(repo.getFamily('F1')?.children).toEqual(['C', 'D']);
@@ -256,6 +256,65 @@ describe('SqliteTreeRepository', () => {
       expect(repo.listFamiliesForPerson('C').map((family) => family.id)).toEqual(['F1']);
       expect(repo.listFamiliesForPerson('D').map((family) => family.id)).toEqual(['F2']);
       expect(repo.listFamiliesForPerson('missing')).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('orders families by the earliest dated family event', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertFamily({ id: 'F1', partners: [], children: [], createdAt: 30 });
+      repo.insertFamily({ id: 'F2', partners: [], children: [], createdAt: 20 });
+      repo.insertFamily({ id: 'F3', partners: [], children: [], createdAt: 10 });
+      repo.insertFact({
+        id: 'D1',
+        familyId: 'F1',
+        tag: 'DIV',
+        date: { kind: 'exact', component: { year: 1950 } },
+      });
+      repo.insertFact({
+        id: 'D2',
+        familyId: 'F2',
+        tag: 'MARR',
+        date: { kind: 'exact', component: { year: 1940 } },
+      });
+
+      expect(repo.listFamilies().map((family) => family.id)).toEqual(['F2', 'F1', 'F3']);
+      expect(repo.listFamiliesForGraph().map((family) => family.id)).toEqual(['F3', 'F2', 'F1']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('puts a birth parent family before a dated adoptive one', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      for (const id of ['A', 'B', 'C']) {
+        repo.insertPerson({ id, names: [], sex: 'U', facts: [] });
+      }
+      repo.insertFamily({
+        id: 'BIRTH',
+        partners: ['A'],
+        children: ['C'],
+        childLinks: [{ id: 'CB', childId: 'C', pedigree: 'birth' }],
+      });
+      repo.insertFamily({
+        id: 'ADOPTED',
+        partners: ['B'],
+        children: ['C'],
+        childLinks: [{ id: 'CA', childId: 'C', pedigree: 'adopted' }],
+      });
+      repo.insertFact({
+        id: 'M1',
+        familyId: 'ADOPTED',
+        tag: 'MARR',
+        date: { kind: 'exact', component: { year: 1900 } },
+      });
+
+      expect(repo.listFamiliesForPerson('C').map((family) => family.id)).toEqual(['BIRTH', 'ADOPTED']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -464,6 +523,20 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
+  it('stores no sort date column or index on facts', () => {
+    const fixture = makeRepo();
+    try {
+      const columns = fixture.store.db.prepare("PRAGMA table_info('fact')").all() as Array<{ name: string }>;
+      expect(columns.map((column) => column.name)).not.toContain('sort_date_id');
+      const index = fixture.store.db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_fact_sort_date'")
+        .get();
+      expect(index).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('rejects a fact without exactly one owner', () => {
     const fixture = makeRepo();
     try {
@@ -607,7 +680,7 @@ describe('SqliteTreeRepository', () => {
       // A UI-style update carrying only the flat arrays must not churn ids.
       repo.updateFamily({ id: 'F1', partners: ['B', 'A'], children: ['C'] });
       const after = repo.getFamily('F1')!;
-      expect(after.partners).toEqual(['B', 'A']);
+      expect(after.partners).toEqual(['A', 'B']);
       for (const link of after.partnerLinks ?? []) {
         expect(partnerIds.has(link.id)).toBe(true);
       }

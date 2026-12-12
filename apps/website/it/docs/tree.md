@@ -1,5 +1,5 @@
 ---
-source-hash: 70ae9c97ef0d
+source-hash: 52ed794450e5
 ---
 
 # Lavorare con l'albero
@@ -69,4 +69,4 @@ Un record media può essere collegato a più destinatari o a nessuno. **Scollega
 
 ## Ordinamento
 
-Gli elenchi in cui l'ordine conta — nomi, partner e figli di una famiglia — hanno controlli su/giù. L'ordine è memorizzato come posizione della riga.
+I partner e i figli di una famiglia sono mostrati in un ordine derivato: i partner per sesso, data di nascita, nome e id; i figli per data di nascita (battesimo come fallback), nome e id. I nomi seguono il loro ordine canonico. L’ordine non viene memorizzato e non può essere trascinato; può cambiare quando cambiano nomi, date o sessi.

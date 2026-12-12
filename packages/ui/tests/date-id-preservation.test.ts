@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, SourceRecord } from '@doru/domain';
+import type { SourceRecord } from '@doru/domain';
 import { emptyDate, fromDateDraft } from '../src/domain/person/draft';
-import { familyDraftToRecord, familyToDraft } from '../src/domain/family/familyDraft';
 import { sourceDraftToRecord, sourceToDraft } from '../src/domain/source/sourceDraft';
 
 describe('DateValue ids outside facts', () => {
@@ -15,7 +14,7 @@ describe('DateValue ids outside facts', () => {
     });
   });
 
-  it('keeps source and family date ids', () => {
+  it('keeps source date ids', () => {
     const source: SourceRecord = {
       id: 'S1',
       title: 'Book',
@@ -23,18 +22,5 @@ describe('DateValue ids outside facts', () => {
     };
     const sourceAfter = sourceDraftToRecord(sourceToDraft(source), source);
     expect(sourceAfter.publicationDate?.id).toBe('SD1');
-
-    const family: FamilyRecord = {
-      id: 'F1',
-      partners: ['P1'],
-      children: [],
-      partnerLinks: [{ id: 'PL1', personId: 'P1', date: { id: 'FD1', kind: 'exact', component: { year: 1948 } } }],
-      marriageStatuses: [
-        { id: 'MS1', status: 'married', date: { id: 'FD2', kind: 'exact', component: { year: 1948 } } },
-      ],
-    };
-    const familyAfter = familyDraftToRecord(familyToDraft(family), family);
-    expect(familyAfter.partnerLinks?.[0]?.date?.id).toBe('FD1');
-    expect(familyAfter.marriageStatuses?.[0]?.date?.id).toBe('FD2');
   });
 });

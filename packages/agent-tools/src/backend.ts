@@ -187,11 +187,11 @@ function normalizeName(rawName: unknown, mode: PersonNormalizeMode): PersonName 
     namePrefix: text(name['namePrefix']),
     givenName: text(name['givenName']),
     middleName: text(name['middleName']),
+    patronymic: text(name['patronymic']),
     surnamePrefix: text(name['surnamePrefix']),
     surname: text(name['surname']),
     nameSuffix: text(name['nameSuffix']),
     nickname: text(name['nickname']),
-    patronymic: text(name['patronymic']),
   };
 }
 

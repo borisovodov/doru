@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { FamilyRecord } from '@doru/domain';
-import { emptyDate } from '../src/domain/person/draft';
 import {
   emptyFamilyDraft,
   emptyPartnerLinkDraft,
@@ -31,7 +30,7 @@ describe('familyToDraft / familyDraftToRecord', () => {
       partners: ['P1', 'P2'],
       children: ['P3', 'P4'],
       partnerLinks: [
-        { id: 'PL1', personId: 'P1', preferred: true, date: { kind: 'exact', component: { year: 1948 } } },
+        { id: 'PL1', personId: 'P1', phrase: 'first' },
         { id: 'PL2', personId: 'P2' },
       ],
       childLinks: [
@@ -43,6 +42,7 @@ describe('familyToDraft / familyDraftToRecord', () => {
           statusPhrase: 'documented',
           fatherRelation: 'guardian',
           motherRelation: 'birth',
+          phrase: 'first child',
         },
         { id: 'CL2', childId: 'P4', pedigreePhrase: 'adopted later' },
       ],
@@ -51,10 +51,9 @@ describe('familyToDraft / familyDraftToRecord', () => {
     expect(draft.partnerLinks[0]).toMatchObject({
       id: 'PL1',
       personId: 'P1',
-      preferred: true,
-      date: { ...emptyDate(), year: '1948' },
+      phrase: 'first',
     });
-    expect(draft.childLinks[0]).toMatchObject({ id: 'CL1', statusPhrase: 'documented' });
+    expect(draft.childLinks[0]).toMatchObject({ id: 'CL1', statusPhrase: 'documented', phrase: 'first child' });
     expect(draft.childLinks[1]).toMatchObject({ id: 'CL2', childId: 'P4', pedigreePhrase: 'adopted later' });
     expect(familyDraftToRecord(draft)).toEqual(stored);
   });
@@ -81,7 +80,7 @@ describe('familyToDraft / familyDraftToRecord', () => {
 describe('familyDraftMatches', () => {
   it('matches a draft built from the family', () => {
     const stored = family({
-      partnerLinks: [{ id: 'PL1', personId: 'P1', preferred: true }],
+      partnerLinks: [{ id: 'PL1', personId: 'P1', phrase: 'first' }],
     });
     expect(familyDraftMatches(familyToDraft(stored), stored)).toBe(true);
   });
@@ -94,10 +93,27 @@ describe('familyDraftMatches', () => {
       familyDraftMatches(
         {
           ...base,
-          partnerLinks: [{ ...emptyPartnerLinkDraft('P1'), id: 'PL1', preferred: true }],
+          partnerLinks: [{ ...emptyPartnerLinkDraft('P1'), id: 'PL1', phrase: 'first' }],
         },
         stored,
       ),
     ).toBe(false);
+  });
+  it('matches reordered links with unchanged content', () => {
+    const stored = family({
+      partnerLinks: [
+        { id: 'PL1', personId: 'P1', phrase: 'first' },
+        { id: 'PL2', personId: 'P2' },
+      ],
+      childLinks: [
+        { id: 'CL1', childId: 'P3', pedigree: 'birth' },
+        { id: 'CL2', childId: 'P4', status: 'proven' },
+      ],
+    });
+    const draft = familyToDraft(stored);
+    draft.partnerLinks = [...draft.partnerLinks].reverse();
+    draft.childLinks = [...draft.childLinks].reverse();
+
+    expect(familyDraftMatches(draft, stored)).toBe(true);
   });
 });

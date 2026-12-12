@@ -1,15 +1,16 @@
 import { IconButton } from '@doru/ui';
 import { EmptyText } from '@doru/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Checkbox, Field, FieldGrid, InlineForm, Input, ReorderButtons, Select, SectionCard, Subcard } from '@doru/ui';
-import { Paperclip, Plus, Trash2, Unlink, Users } from 'lucide-react';
+import { Field, FieldGrid, InlineForm, Input, Select, SectionCard, Subcard } from '@doru/ui';
+import { Paperclip, Plus, Unlink, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './FamilyEditor.css';
-import { DateEditor, FactsSection, PlaceSection, displayName } from '@doru/ui/domain';
+import { sortFamilyLinks } from '@doru/domain';
+import { FactsSection, displayName } from '@doru/ui/domain';
 import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { CitationAttachments } from '../attachments/TargetAttachments';
 import { Button, EntityViewCard } from '@doru/ui';
@@ -17,10 +18,9 @@ import type { FamilyEditorApi } from '../person/types';
 import {
   CHILD_STATUS_TYPES,
   PEDIGREE_TYPES,
-  moveItem,
   emptyChildLinkDraft,
-  emptyMarriageStatusDraft,
   emptyPartnerLinkDraft,
+  familyToDraft,
   type ChildLinkDraft,
   type FamilyDraft,
   type PartnerLinkDraft,
@@ -44,9 +44,9 @@ const CHILD_STATUS_LABELS: Record<(typeof CHILD_STATUS_TYPES)[number], MessageKe
 
 /**
  * The full family form: partner and child slots with their link details
- * (preferred partner, relationship date, pedigree, status, relations to
- * the parents), plus the family's facts. One save on the card writes the
- * whole family.
+ * (role phrase, pedigree, status, relations to the parents), plus the
+ * family's facts. One save on the card writes the whole family. The order of
+ * the slots is derived by the repository and is not editable here.
  */
 export function FamilyEditor({
   draft,
@@ -57,7 +57,6 @@ export function FamilyEditor({
   api,
   savedLinkIds,
   renderLinkAttachments,
-  renderStatusAttachments,
   notice,
   onOpenSource,
   onOpenPlace,
@@ -66,7 +65,6 @@ export function FamilyEditor({
   draft: FamilyDraft;
   savedLinkIds?: ReadonlySet<string> | undefined;
   renderLinkAttachments?: ((kind: 'partner' | 'child', linkId: string) => ReactNode) | undefined;
-  renderStatusAttachments?: ((statusId: string) => ReactNode) | undefined;
   onChange: (draft: FamilyDraft) => void;
   persons: PersonRecord[];
   families: FamilyRecord[];
@@ -88,28 +86,8 @@ export function FamilyEditor({
   const [newPartnerId, setNewPartnerId] = useState('');
   const [newChildId, setNewChildId] = useState('');
   const [expandedLinkId, setExpandedLinkId] = useState<string | null>(null);
-  const [expandedStatusId, setExpandedStatusId] = useState<string | null>(null);
 
   const set = (patch: Partial<FamilyDraft>) => onChange({ ...draft, ...patch });
-  const draftRef = useRef(draft);
-  useEffect(() => {
-    draftRef.current = draft;
-  }, [draft]);
-
-  /** Applies an async place selection to the current draft, not a stale one. */
-  const patchStatusPlace = (statusId: string, placeId: string | undefined): boolean => {
-    const current = draftRef.current;
-    if (!current.marriageStatuses.some((status) => status.id === statusId)) {
-      return false;
-    }
-    onChange({
-      ...current,
-      marriageStatuses: current.marriageStatuses.map((status) =>
-        status.id === statusId ? { ...status, placeId: placeId ?? '' } : status,
-      ),
-    });
-    return true;
-  };
 
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
   const memberIds = new Set([
@@ -170,7 +148,19 @@ export function FamilyEditor({
     if (newPartnerId === '' || draft.partnerLinks.length >= 2) {
       return;
     }
-    set({ partnerLinks: [...draft.partnerLinks, emptyPartnerLinkDraft(newPartnerId)] });
+    const partnerLinks = [...draft.partnerLinks, emptyPartnerLinkDraft(newPartnerId)];
+    const ordered = sortFamilyLinks(
+      {
+        id: draft.id,
+        partners: partnerLinks.map((link) => link.personId),
+        children: draft.childLinks.map((link) => link.childId),
+        partnerLinks,
+        childLinks: draft.childLinks,
+      },
+      personById,
+    );
+    const next = familyToDraft(ordered);
+    onChange({ ...draft, partnerLinks: next.partnerLinks, childLinks: next.childLinks });
     setNewPartnerId('');
     onRowsChanged?.();
   };
@@ -185,7 +175,19 @@ export function FamilyEditor({
     if (newChildId === '') {
       return;
     }
-    set({ childLinks: [...draft.childLinks, emptyChildLinkDraft(newChildId)] });
+    const childLinks = [...draft.childLinks, emptyChildLinkDraft(newChildId)];
+    const ordered = sortFamilyLinks(
+      {
+        id: draft.id,
+        partners: draft.partnerLinks.map((link) => link.personId),
+        children: childLinks.map((link) => link.childId),
+        partnerLinks: draft.partnerLinks,
+        childLinks,
+      },
+      personById,
+    );
+    const next = familyToDraft(ordered);
+    onChange({ ...draft, partnerLinks: next.partnerLinks, childLinks: next.childLinks });
     setNewChildId('');
     onRowsChanged?.();
   };
@@ -204,141 +206,12 @@ export function FamilyEditor({
       />
       {notice}
 
-      <SectionCard title={nls.t('features.tree.families.details')}>
-        <Checkbox
-          label={nls.t('features.tree.family.preferred')}
-          checked={draft.preferred}
-          onChange={(event) => set({ preferred: event.target.checked })}
-        />
-        <Checkbox
-          label={nls.t('features.tree.family.sameSex')}
-          checked={draft.sameSex}
-          onChange={(event) => set({ sameSex: event.target.checked })}
-        />
-        <FieldGrid columns={2}>
-          <Field label={nls.t('features.tree.family.unionKind')}>
-            <Input value={draft.unionKind} onChange={(event) => set({ unionKind: event.target.value })} />
-          </Field>
-          <Field label={nls.t('features.tree.family.unionStatus')}>
-            <Input value={draft.unionStatus} onChange={(event) => set({ unionStatus: event.target.value })} />
-          </Field>
-          <Field label={nls.t('features.tree.family.marriageBeginStatus')}>
-            <Input
-              value={draft.marriageBeginStatus}
-              onChange={(event) => set({ marriageBeginStatus: event.target.value })}
-            />
-          </Field>
-          <Field label={nls.t('features.tree.family.marriageEndStatus')}>
-            <Input
-              value={draft.marriageEndStatus}
-              onChange={(event) => set({ marriageEndStatus: event.target.value })}
-            />
-          </Field>
-        </FieldGrid>
-      </SectionCard>
-
-      <SectionCard title={nls.t('features.tree.family.marriageStatuses')}>
-        {draft.marriageStatuses.map((status, index) => (
-          <Subcard key={status.id}>
-            <div className="family-link-head">
-              <Input
-                aria-label={nls.t('features.tree.family.marriageStatus')}
-                placeholder={nls.t('features.tree.family.marriageStatus')}
-                value={status.status}
-                onChange={(event) =>
-                  set({
-                    marriageStatuses: draft.marriageStatuses.map((entry, i) =>
-                      i === index ? { ...entry, status: event.target.value } : entry,
-                    ),
-                  })
-                }
-              />
-              {renderStatusAttachments !== undefined && (
-                <IconButton
-                  size="sm"
-                  label={nls.t('features.tree.attachments.show')}
-                  icon={<Paperclip size={13} aria-hidden="true" />}
-                  onClick={() => setExpandedStatusId(expandedStatusId === status.id ? null : status.id)}
-                />
-              )}
-              <IconButton
-                size="sm"
-                label={nls.t('features.tree.family.removeMarriageStatus')}
-                icon={<Trash2 size={13} aria-hidden="true" />}
-                onClick={() => {
-                  set({ marriageStatuses: draft.marriageStatuses.filter((_, i) => i !== index) });
-                  onRowsChanged?.();
-                }}
-              />
-            </div>
-            {expandedStatusId === status.id && renderStatusAttachments?.(status.id)}
-            <DateEditor
-              label={nls.t('features.tree.family.marriageStatusDate')}
-              value={status.date}
-              onChange={(date) =>
-                set({
-                  marriageStatuses: draft.marriageStatuses.map((entry, i) =>
-                    i === index ? { ...entry, date } : entry,
-                  ),
-                })
-              }
-            />
-            {status.status.trim() !== '' && (
-              <PlaceSection
-                label={nls.t('features.tree.field.place')}
-                placeId={status.placeId === '' ? undefined : status.placeId}
-                places={places}
-                placesLoaded={placesLoaded}
-                placesError={placesError}
-                onRetryPlaces={() => void refreshPlaces()}
-                api={{ addPlace: api.addPlace }}
-                onSelect={(placeId) => {
-                  if (patchStatusPlace(status.id, placeId)) {
-                    onRowsChanged?.();
-                  }
-                }}
-                onCreated={(place) =>
-                  setPlaces((current) =>
-                    current.some((entry) => entry.id === place.id) ? current : [...current, place],
-                  )
-                }
-                onOpenPlace={onOpenPlace}
-              />
-            )}
-          </Subcard>
-        ))}
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            set({ marriageStatuses: [...draft.marriageStatuses, emptyMarriageStatusDraft()] });
-            onRowsChanged?.();
-          }}
-        >
-          <Plus size={13} aria-hidden="true" />
-          {nls.t('features.tree.family.addMarriageStatus')}
-        </Button>
-      </SectionCard>
-
       <SectionCard title={nls.t('features.tree.families.partners')}>
         {draft.partnerLinks.length === 0 && <EmptyText>{nls.t('features.tree.families.empty')}</EmptyText>}
         {draft.partnerLinks.map((link, index) => (
           <Subcard key={link.id}>
             <div className="family-link-head">
               <span className="family-link-name">{displayName(personById.get(link.personId))}</span>
-              <Checkbox
-                label={nls.t('features.tree.family.preferred')}
-                checked={link.preferred}
-                onChange={(event) => patchPartner(index, { preferred: event.target.checked })}
-              />
-              <ReorderButtons
-                upLabel={nls.t('features.tree.reorder.up')}
-                downLabel={nls.t('features.tree.reorder.down')}
-                canMoveUp={index > 0}
-                canMoveDown={index < draft.partnerLinks.length - 1}
-                onMoveUp={() => set({ partnerLinks: moveItem(draft.partnerLinks, index, index - 1) })}
-                onMoveDown={() => set({ partnerLinks: moveItem(draft.partnerLinks, index, index + 1) })}
-              />
               {renderLinkAttachments !== undefined && savedLinkIds?.has(link.id) === true && (
                 <IconButton
                   size="sm"
@@ -354,31 +227,9 @@ export function FamilyEditor({
                 onClick={() => removePartner(index)}
               />
             </div>
-            <DateEditor
-              label={nls.t('features.tree.family.partnerDate')}
-              value={link.date}
-              onChange={(date) => patchPartner(index, { date })}
-            />
-            <FieldGrid columns={2}>
-              <Field label={nls.t('features.tree.family.partnerPhrase')}>
-                <Input value={link.phrase} onChange={(event) => patchPartner(index, { phrase: event.target.value })} />
-              </Field>
-              <Field label={nls.t('features.tree.family.partnerName')}>
-                <Input value={link.name} onChange={(event) => patchPartner(index, { name: event.target.value })} />
-              </Field>
-              <Field label={nls.t('features.tree.family.civilStatus')}>
-                <Input
-                  value={link.civilStatus}
-                  onChange={(event) => patchPartner(index, { civilStatus: event.target.value })}
-                />
-              </Field>
-              <Field label={nls.t('features.tree.family.marriageNumber')}>
-                <Input
-                  value={link.marriageNumber}
-                  onChange={(event) => patchPartner(index, { marriageNumber: event.target.value })}
-                />
-              </Field>
-            </FieldGrid>
+            <Field label={nls.t('features.tree.family.partnerPhrase')}>
+              <Input value={link.phrase} onChange={(event) => patchPartner(index, { phrase: event.target.value })} />
+            </Field>
             {expandedLinkId === link.id && renderLinkAttachments?.('partner', link.id)}
           </Subcard>
         ))}
@@ -412,14 +263,6 @@ export function FamilyEditor({
           <Subcard key={link.id}>
             <div className="family-link-head">
               <span className="family-link-name">{displayName(personById.get(link.childId))}</span>
-              <ReorderButtons
-                upLabel={nls.t('features.tree.reorder.up')}
-                downLabel={nls.t('features.tree.reorder.down')}
-                canMoveUp={index > 0}
-                canMoveDown={index < draft.childLinks.length - 1}
-                onMoveUp={() => set({ childLinks: moveItem(draft.childLinks, index, index - 1) })}
-                onMoveDown={() => set({ childLinks: moveItem(draft.childLinks, index, index + 1) })}
-              />
               {renderLinkAttachments !== undefined && savedLinkIds?.has(link.id) === true && (
                 <IconButton
                   size="sm"
@@ -486,18 +329,10 @@ export function FamilyEditor({
                   onChange={(event) => patchChild(index, { pedigreePhrase: event.target.value })}
                 />
               </Field>
-              <Field label={nls.t('features.tree.family.multiplicity')}>
-                <Input
-                  value={link.multiplicity}
-                  onChange={(event) => patchChild(index, { multiplicity: event.target.value })}
-                />
+              <Field label={nls.t('features.tree.family.childPhrase')}>
+                <Input value={link.phrase} onChange={(event) => patchChild(index, { phrase: event.target.value })} />
               </Field>
             </FieldGrid>
-            <Checkbox
-              label={nls.t('features.tree.family.childPreferred')}
-              checked={link.preferred}
-              onChange={(event) => patchChild(index, { preferred: event.target.checked })}
-            />
             {expandedLinkId === link.id && renderLinkAttachments?.('child', link.id)}
           </Subcard>
         ))}

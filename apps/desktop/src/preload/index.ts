@@ -203,18 +203,6 @@ const api = {
     ipcRenderer.invoke('tree:updateFactWithPlace', { projectPath, before, after, place }),
   setFactPlace: (projectPath: string, factId: string, placeId?: string, expectedPlaceId?: string): Promise<unknown> =>
     ipcRenderer.invoke('tree:setFactPlace', { projectPath, factId, placeId, expectedPlaceId }),
-  setFamilyMarriageStatusPlace: (
-    projectPath: string,
-    statusId: string,
-    placeId?: string,
-    expectedPlaceId?: string,
-  ): Promise<unknown> =>
-    ipcRenderer.invoke('tree:setFamilyMarriageStatusPlace', {
-      projectPath,
-      statusId,
-      placeId,
-      expectedPlaceId,
-    }),
   deleteFact: (projectPath: string, fact: unknown): Promise<unknown> =>
     ipcRenderer.invoke('tree:deleteFact', { projectPath, fact }),
   getMedia: (projectPath: string, targetType: string, targetId: string): Promise<unknown> =>

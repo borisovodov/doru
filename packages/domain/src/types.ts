@@ -17,7 +17,7 @@ export type Sex = 'M' | 'F' | 'X' | 'U';
  * Dóru-local epoch-millisecond instants, not genealogical dates and not a
  * change log: `createdAt` records the first write (the GEDCOM creation date
  * when import can parse one, otherwise the import instant), and `updatedAt`
- * the last content edit of the aggregate, including a nested fact or marriage
+ * the last content edit of the aggregate, including a nested fact.
  * status. Attachment changes do not update it.
  */
 export interface RecordTimestamps {
@@ -244,7 +244,9 @@ export function splitDateBounds(date?: DateValue): { start?: DateValue; end?: Da
 /**
  * The structured parts of one name. The fields correspond to the GEDCOM name
  * piece kinds: NPFX, the first GIVN, the remaining GIVN (`middleName` is a
- * Dóru projection, not a GEDCOM tag), SPFX, SURN, NSFX and NICK.
+ * Dóru projection, not a GEDCOM tag), SPFX, SURN, NSFX and NICK. The vendor
+ * patronymic (GEDKeeper's `_PATN`/`_PATR`) is kept as a structured part too:
+ * it participates in the display payload but stays a separate GEDCOM child.
  */
 export interface NameParts {
   /** NPFX — a title or prefix before the given name. */
@@ -253,6 +255,8 @@ export interface NameParts {
   givenName?: string | undefined;
   /** Every GIVN after the first, joined into one display string. */
   middleName?: string | undefined;
+  /** The vendor patronymic kept verbatim (`_PATN`/`_PATR`). */
+  patronymic?: string | undefined;
   /** SPFX — a non-indexing surname prefix (von, de, …). */
   surnamePrefix?: string | undefined;
   /** SURN — the family name. */
@@ -270,11 +274,20 @@ export function collectNameIds(names: PersonName[]): string[] {
 
 /**
  * The display payload rebuilt from the fields: NPFX + GIVN + middle GIVN +
- * SPFX + SURN + NSFX. NICK is not part of the spoken name and stays out of
- * the payload.
+ * patronymic + SPFX + SURN + NSFX. NICK is not part of the spoken name and
+ * stays out of the payload. The GEDCOM NAME payload keeps the standard order
+ * and writes the patronymic as a separate `_PATN` child.
  */
 export function namePayload(name: NameParts): string {
-  return [name.namePrefix, name.givenName, name.middleName, name.surnamePrefix, name.surname, name.nameSuffix]
+  return [
+    name.namePrefix,
+    name.givenName,
+    name.middleName,
+    name.patronymic,
+    name.surnamePrefix,
+    name.surname,
+    name.nameSuffix,
+  ]
     .map((value) => (value ?? '').trim())
     .filter((value) => value !== '')
     .join(' ');
@@ -299,15 +312,11 @@ export const NAME_TYPES = ['birth', 'maiden', 'married', 'immigrant', 'aka', 'pr
  * `type` is the name-type vocabulary used by the tree (see `NAME_TYPES`).
  * Names are an unordered set: no stored order and no primary flag — the
  * display order and the default name are derived (see `compareNames`).
- * `patronymic` is the one vendor field kept on the row (GEDKeeper's
- * `_PATN`/`_PATR`).
  */
 export interface PersonName extends NameParts {
   id: string;
   /** The mapped NAME.TYPE; undefined = the default name. */
   type?: string | undefined;
-  /** The vendor patronymic kept verbatim (`_PATN`/`_PATR`). */
-  patronymic?: string | undefined;
 }
 
 /** The minimal shape the name ordering helpers need. */
@@ -409,8 +418,8 @@ export type FactAdoptedBy = 'HUSB' | 'WIFE' | 'BOTH';
  * description, or the assertion marker on events.
  *
  * The record stores the GEDCOM 7 event/attribute core that Dóru models.
- * Event-level vendor fields, ages and event participants are parsed by
- * `@doru/gedcom` but deliberately dropped here.
+ * Event-level vendor fields, the `SDATE` sorting hint, ages and event
+ * participants are parsed by `@doru/gedcom` but deliberately dropped here.
  */
 export interface FactRecord {
   id: string;
@@ -432,8 +441,6 @@ export interface FactRecord {
   negation?: boolean | undefined;
   /** The event date; a period is a `range` value with `component` and `end`. */
   date?: DateValue | undefined;
-  /** Sort date (GEDCOM SDATE): orders the fact when the display date cannot. */
-  sortDate?: DateValue | undefined;
   /** The place entity this fact happened at. */
   placeId?: string | undefined;
   addressId?: string | undefined;
@@ -495,16 +502,8 @@ export function factYear(person: PersonRecord | undefined, tag: string): number 
 export interface FamilyPartnerLink {
   id: string;
   personId: string;
-  preferred?: boolean | undefined;
-  date?: DateValue | undefined;
   /** The role phrase on the partner slot (GEDCOM HUSB/WIFE PHRASE). */
   phrase?: string | undefined;
-  /** The partner's name as written on the link (vendor `_NAM`). */
-  name?: string | undefined;
-  /** Civil status of the union (vendor `_ZVST`). */
-  civilStatus?: string | undefined;
-  /** Marriage number (vendor `_NR`). */
-  marriageNumber?: string | undefined;
 }
 
 /** One child slot of a family, with its addressable id and link details. */
@@ -517,37 +516,23 @@ export interface FamilyChildLink {
   statusPhrase?: string | undefined;
   fatherRelation?: string | undefined;
   motherRelation?: string | undefined;
-  preferred?: boolean | undefined;
-  /** Birth multiplicity as written on the link (vendor `_STAT`). */
-  multiplicity?: string | undefined;
-}
-
-/** A dated marriage-status entry of a family (GEDCOM-L `_STAT`). */
-export interface FamilyMarriageStatus {
-  id: string;
-  status: string;
-  date?: DateValue | undefined;
-  placeId?: string | undefined;
+  /** The phrase on the child slot (GEDCOM 7 CHIL.PHRASE). */
+  phrase?: string | undefined;
 }
 
 export interface FamilyRecord extends RecordTimestamps {
   id: string;
-  /** The partners, ordered (the first is the "leftmost" in the UI) — projection of `partnerLinks`. */
+  /**
+   * The partners in the derived display/export order — projection of
+   * `partnerLinks`, never a stored position.
+   */
   partners: string[];
+  /** The children in the derived display/export order — projection of `childLinks`. */
   children: string[];
-  /** The ordered partner slots; the repository always fills them. */
+  /** The partner slots in the derived display/export order. */
   partnerLinks?: FamilyPartnerLink[] | undefined;
+  /** The child slots in the derived display/export order. */
   childLinks?: FamilyChildLink[] | undefined;
-  preferred?: boolean | undefined;
-  sameSex?: boolean | undefined;
-  /** Union kind (vendor UTYP). */
-  unionKind?: string | undefined;
-  /** Union status (vendor `_UST`). */
-  unionStatus?: string | undefined;
-  /** Marriage beginning/ending status (vendor `_MSTAT`/`_MEND`). */
-  marriageBeginStatus?: string | undefined;
-  marriageEndStatus?: string | undefined;
-  marriageStatuses?: FamilyMarriageStatus[] | undefined;
 }
 
 // ---------------------------------------------------------------------------

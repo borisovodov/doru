@@ -64,6 +64,11 @@ function renderTab(
   };
 }
 
+function addName(label: string): void {
+  fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.names.add') }));
+  fireEvent.click(screen.getByRole('menuitem', { name: label }));
+}
+
 describe('PersonTab', () => {
   it('creates a new person only on Create, not on a field blur', async () => {
     const onCreated = vi.fn();
@@ -219,6 +224,52 @@ describe('PersonTab', () => {
     // adopt the stored value instead of keeping the submitted Zoe.
     rerender([{ ...saved, names: [maria, { ...anna, givenName: 'Zora' }] }]);
     await waitFor(() => expect(screen.getByDisplayValue('Zora')).toBeInTheDocument());
+  });
+
+  it('keeps a just-added empty name when the tree refreshes', async () => {
+    const person: PersonRecord = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts: [],
+    };
+    const { rerender } = renderTab({ entityId: 'P1', persons: [person] });
+
+    addName(nls.t('features.tree.names.type.birth'));
+    expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2);
+
+    rerender([{ ...person }]);
+    await waitFor(() => expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2));
+    expect(screen.getByText(nls.t('features.tree.names.type.birth'))).toBeInTheDocument();
+  });
+
+  it('keeps a name added while a save is in flight', async () => {
+    const person: PersonRecord = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts: [],
+    };
+    let resolveUpdate: () => void = () => undefined;
+    const updatePerson = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveUpdate = resolve;
+        }),
+    );
+    renderTab({ entityId: 'P1', persons: [person], updatePerson });
+
+    const given = screen.getByDisplayValue('Ivan');
+    fireEvent.change(given, { target: { value: 'Ivan Jr' } });
+    fireEvent.blur(given, { relatedTarget: document.body });
+    await waitFor(() => expect(updatePerson).toHaveBeenCalledTimes(1));
+
+    addName(nls.t('features.tree.names.type.birth'));
+    expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2);
+
+    resolveUpdate();
+    await waitFor(() => expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2));
+    expect(screen.getByText(nls.t('features.tree.names.type.birth'))).toBeInTheDocument();
   });
 
   it('closes a new draft without saving', () => {

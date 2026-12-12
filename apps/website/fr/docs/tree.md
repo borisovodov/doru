@@ -1,5 +1,5 @@
 ---
-source-hash: 70ae9c97ef0d
+source-hash: 52ed794450e5
 ---
 
 # Travailler avec l'arbre
@@ -70,4 +70,4 @@ Un enregistrement média peut être lié à plusieurs cibles, ou à aucune. **D�
 
 ## Ordre
 
-Les listes dont l'ordre importe — noms, partenaires et enfants d'une famille — ont des contrôles haut/bas. L'ordre est stocké comme position de ligne.
+Les partenaires et enfants d’une famille sont affichés dans un ordre dérivé : les partenaires par sexe, date de naissance, nom et id ; les enfants par date de naissance (baptême en secours), nom et id. Les noms suivent leur ordre canonique. L’ordre n’est pas stocké et ne peut pas être glissé ; il peut changer lorsque les noms, dates ou sexes changent.

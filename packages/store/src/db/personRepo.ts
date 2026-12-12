@@ -84,6 +84,25 @@ export class PersonRepo {
    * index yet, and SQLite's lower() folds ASCII only, so the comparison runs
    * in JavaScript to keep every script case-insensitive.
    */
+  /** Identity rows for the given ids, in the database's row order. */
+  listByIds(ids: readonly string[]): PersonRow[] {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) {
+      return [];
+    }
+    const rows: PersonDbRow[] = [];
+    for (let index = 0; index < unique.length; index += 500) {
+      const chunk = unique.slice(index, index + 500);
+      const placeholders = chunk.map(() => '?').join(', ');
+      rows.push(
+        ...(this.db
+          .prepare(`SELECT id, sex, created_at, updated_at FROM person WHERE id IN (${placeholders})`)
+          .all(...chunk) as unknown as PersonDbRow[]),
+      );
+    }
+    return rows.map(toPerson);
+  }
+
   listPersons(query: PersonQuery = {}): PersonRow[] {
     const limit = query.limit ?? 100;
     const offset = query.offset ?? 0;

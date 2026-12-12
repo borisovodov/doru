@@ -24,7 +24,6 @@ import type {
   PersonalNameStructure,
   PlaceStructure,
   SourceCitation,
-  SortDateStructure,
   SourceRecord as GedcomSourceRecord,
   TimeValue as GedcomTimeValue,
   TitleRecord as GedcomTitleRecord,
@@ -38,6 +37,7 @@ import type {
 } from '@doru/gedcom';
 import type { TreeRepository } from '@doru/store';
 import {
+  foldCase,
   isImagePath,
   mediaTitleFromPath,
   mergeDateBounds,
@@ -81,6 +81,8 @@ import type {
  *   vendor IDs (FamilySearch/MyHeritage/Ancestry), raw extension records,
  *   `_ALIA` duplicate-candidate records (they carry a single person pointer
  *   and have no second-person slot in our model).
+ * - the `SDATE`/`_SDATE` sorting hint: the parser keeps it, the tree orders
+ *   facts by their display date only.
  * - the 5.5.1-only `RFN`/`AFN` person identifiers, `RIN`, `UID`, `EXID`,
  *   `REFN` and every vendor identifier: the parser keeps them, the tree
  *   stores no GEDCOM identifiers at all.
@@ -169,10 +171,10 @@ interface ImportContext {
   mediaPaths: ReadonlyMap<string, string>;
   /** Skip media cards whose FILE payload the host did not prepare. */
   requirePreparedMedia: boolean;
-  /** Person xref → the dates carried by their FAMS links, keyed by family xref. */
-  spouseLinkDates: Map<string, Map<string, DateStructure | undefined>>;
   /** Person xref → the notes carried by their FAMS links, keyed by family xref. */
   spouseLinkNotes: Map<string, Map<string, NoteStructure[] | undefined>>;
+  /** Family id → the person ids originally written in the HUSB/WIFE slots. */
+  familyPartnerRoles: Map<string, { husband?: string | undefined; wife?: string | undefined }>;
   /** Event-family links held until the family xrefs have ids. */
   pendingFactFamilies: Array<{
     factId: string;
@@ -244,8 +246,8 @@ export function importGedcomDataset(
     mediaCreated: 0,
     mediaPaths,
     requirePreparedMedia: options.requirePreparedMedia === true,
-    spouseLinkDates: new Map(),
     spouseLinkNotes: new Map(),
+    familyPartnerRoles: new Map(),
     pendingFactFamilies: [],
     singleWifeFamilies: new Set(),
     linkedChildPairs: new Set(),
@@ -376,7 +378,11 @@ function collectIndividualNames(records: GedcomRecord[], ctx: ImportContext): vo
     }
     const name = record.names?.[0];
     if (name !== undefined) {
-      const display = namePayload(nameFields(name.payload, name.pieces, name));
+      const fields = nameFields(name.payload, name.pieces, name);
+      const display = namePayload({
+        ...fields,
+        ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
+      });
       if (display !== '') {
         ctx.individualNames.set(record.xref, display);
       }
@@ -597,21 +603,13 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   if (record.xref !== undefined) {
     ctx.personIds.set(record.xref, id);
   }
-  // FAMS dates are carried on the person side in GEDCOM; families look them
-  // up when building their partner links.
-  const famsDates = new Map<string, DateStructure | undefined>();
   const famsNotes = new Map<string, NoteStructure[] | undefined>();
   for (const link of record.spouseFamilies ?? []) {
-    const known = famsDates.get(link.family);
-    if (!famsDates.has(link.family) || (known === undefined && link.date !== undefined)) {
-      famsDates.set(link.family, link.date);
-    }
     if (link.notes !== undefined && link.notes.length > 0) {
       famsNotes.set(link.family, [...(famsNotes.get(link.family) ?? []), ...link.notes]);
     }
   }
   if (record.xref !== undefined) {
-    ctx.spouseLinkDates.set(record.xref, famsDates);
     ctx.spouseLinkNotes.set(record.xref, famsNotes);
   }
   const famcDetails = new Map<
@@ -644,7 +642,7 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
     ctx.childLinkDetails.set(record.xref, famcDetails);
   }
 
-  const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure, ctx) }));
+  const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure) }));
   const names = [
     ...structures.map((entry) => entry.name),
     ...structures.flatMap((entry) => mapAlternativeNames(entry.structure)),
@@ -807,11 +805,24 @@ function linkFactFamilies(ctx: ImportContext): void {
     if (familyId === undefined) {
       continue;
     }
+    // Partner order is derived, so resolve an ADOP marker back to the person
+    // named in the file and then to that person's canonical slot.
+    let adoptedBy = pending.adoptedBy;
+    if (adoptedBy === 'HUSB' || adoptedBy === 'WIFE') {
+      const roles = ctx.familyPartnerRoles.get(familyId);
+      const personId = adoptedBy === 'HUSB' ? roles?.husband : roles?.wife;
+      const canonical = ctx.repo.getFamily(familyId)?.partnerLinks?.findIndex((link) => link.personId === personId);
+      if (canonical === 0) {
+        adoptedBy = 'HUSB';
+      } else if (canonical === 1) {
+        adoptedBy = 'WIFE';
+      }
+    }
     const movedToHusband =
-      ctx.singleWifeFamilies.has(pending.familyXref) && (pending.adoptedBy === 'WIFE' || pending.adoptedBy === 'BOTH');
+      ctx.singleWifeFamilies.has(pending.familyXref) && (adoptedBy === 'WIFE' || adoptedBy === 'BOTH');
     ctx.repo.setFactEventFamily(pending.factId, {
       eventFamilyId: familyId,
-      adoptedBy: movedToHusband ? 'HUSB' : pending.adoptedBy,
+      adoptedBy: movedToHusband ? 'HUSB' : adoptedBy,
       adoptionPhrase: pending.phrase,
     });
   }
@@ -861,7 +872,6 @@ function mapFact(
             'range',
             calendarHintOfStructures(detail?.date, detail?.endDate),
           ),
-    sortDate: mapSortDate(detail?.sortDate),
     placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
     addressId: detail?.address ? importAddress(detail.address, ctx) : undefined,
     agency: detail?.agency,
@@ -870,7 +880,7 @@ function mapFact(
   };
 }
 
-function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonName {
+function mapName(structure: PersonalNameStructure): PersonName {
   const mappedType = mapNameType(structure);
   const name: PersonName = {
     id: crypto.randomUUID(),
@@ -878,7 +888,7 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
     ...nameFields(structure.payload, structure.pieces, structure),
     ...(structure.patronymic !== undefined ? { patronymic: structure.patronymic } : {}),
   };
-  importMediaLinks(structure.media, 'name', name.id, ctx);
+  // GEDCOM has no standard OBJE slot under NAME; vendor name media is dropped.
   return name;
 }
 
@@ -951,13 +961,14 @@ function nameFields(
   // The payload given includes NPFX, and the payload surname includes SPFX;
   // match those prefix pieces together with their target kind so a complete
   // piece set never duplicates the payload tokens.
+  const hasExplicitGiven = (pieces?.givenNames ?? []).some((value) => value.trim() !== '');
   const given = mergePayloadGroup(
     'GIVN',
     [
       ...(pieces?.namePrefixes ?? []).map((value) => ({ kind: 'NPFX' as const, value })),
       ...(pieces?.givenNames ?? []).map((value) => ({ kind: 'GIVN' as const, value })),
     ],
-    payload.given,
+    hasExplicitGiven ? payload.given : stripPayloadPatronymic(payload.given, pieces, structure.patronymic),
   );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
   // kinds: they become part of the middle name after the existing ones. A
@@ -1005,6 +1016,87 @@ function joinNameParts(values: readonly string[]): string | undefined {
     .filter((value) => value !== '')
     .join(' ');
   return text === '' ? undefined : text;
+}
+
+/**
+ * The payload fallback may repeat the patronymic, but the payload also carries
+ * NPFX before the given name. Count only the tokens left after the matched
+ * prefixes before stripping: `Dr. Ali` plus NPFX `Dr.` and `_PATN Ali` has one
+ * real given token, so it must keep `Ali`.
+ */
+function stripPayloadPatronymic(
+  value: string | undefined,
+  pieces: PersonalNamePieces | undefined,
+  patronymic: string | undefined,
+): string | undefined {
+  if (value === undefined || patronymic === undefined) {
+    return value;
+  }
+  const tokens = value
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part !== '');
+  let prefixCount = 0;
+  for (const prefix of pieces?.namePrefixes ?? []) {
+    const prefixTokens = prefix
+      .trim()
+      .split(/\s+/)
+      .filter((part) => part !== '');
+    if (prefixTokens.length === 0) {
+      continue;
+    }
+    const candidate = tokens.slice(prefixCount, prefixCount + prefixTokens.length);
+    const matches = candidate.every((part, index) => {
+      const expected = prefixTokens[index];
+      return expected !== undefined && foldCase(part) === foldCase(expected);
+    });
+    if (!matches) {
+      return value;
+    }
+    prefixCount += prefixTokens.length;
+  }
+  if (tokens.length - prefixCount <= 1) {
+    return value;
+  }
+  return stripTrailingToken(value, patronymic);
+}
+
+/**
+ * The NAME payload often repeats the GEDKEEPER patronymic in the given-name
+ * part, while `_PATN`/`_PATR` carries it separately. Strip that trailing copy
+ * from the payload fallback so display does not turn "Ivan Ivanovich" into
+ * "Ivan Ivanovich Ivanovich"; explicit GIVN pieces stay authoritative. A sole
+ * given token equal to the patronymic is kept because it may be a real given
+ * name with no payload copy to remove.
+ */
+function stripTrailingToken(value: string | undefined, token: string | undefined): string | undefined {
+  if (value === undefined || token === undefined) {
+    return value;
+  }
+  const needle = token
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part !== '');
+  if (needle.length === 0) {
+    return value;
+  }
+  const parts = value
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part !== '');
+  if (parts.length <= needle.length) {
+    return value;
+  }
+  const tail = parts.slice(-needle.length);
+  const matches = tail.every((part, index) => {
+    const expected = needle[index];
+    return expected !== undefined && foldCase(part) === foldCase(expected);
+  });
+  if (!matches) {
+    return value;
+  }
+  const rest = parts.slice(0, -needle.length).join(' ');
+  return rest === '' ? undefined : rest;
 }
 
 /**
@@ -1239,19 +1331,11 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     if (personId === undefined) {
       continue;
     }
-    const date = ctx.spouseLinkDates.get(link.partner)?.get(record.xref ?? '');
     const notes = ctx.spouseLinkNotes.get(link.partner)?.get(record.xref ?? '');
     const partnerLink: FamilyPartnerLink = {
       id: crypto.randomUUID(),
       personId,
-      preferred: link.preferred,
-      date: date ? mapDate(date) : undefined,
       phrase: link.phrase,
-      name: link.name
-        ? [link.name.payload.given, link.name.payload.surname].filter((part) => part !== undefined).join(' ')
-        : undefined,
-      civilStatus: link.civilStatus,
-      marriageNumber: link.marriageNumber !== undefined ? String(link.marriageNumber) : undefined,
     };
     partnerLinks.push(partnerLink);
     importNotes(notes, 'family_partner', partnerLink.id, ctx);
@@ -1287,43 +1371,25 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
       statusPhrase: details?.statusPhrase,
       fatherRelation: link.fatherRelation ?? details?.fatherRelation,
       motherRelation: link.motherRelation ?? details?.motherRelation,
-      preferred: link.preferred,
-      multiplicity: link.multiplicity,
+      phrase: link.phrase,
     };
     childLinks.push(childLink);
     childLinkByPerson.set(personId, childLink);
   }
-  const marriageStatuses = (record.marriageStatuses ?? []).map((status) => ({
-    mapped: {
-      id: crypto.randomUUID(),
-      status: status.payload,
-      date: mapDate(status.date),
-      placeId: status.place ? importPlace(status.place, ctx) : undefined,
-    },
-    source: status,
-  }));
   const factChanges = [...(record.events ?? []), ...(record.attributes ?? [])].map((structure) =>
     exactDateToTimestamp(structure.detail?.detail?.changeDate),
   );
+  const husbandPersonId = record.husband !== undefined ? ctx.personIds.get(record.husband.partner) : undefined;
+  const wifePersonId = record.wife !== undefined ? ctx.personIds.get(record.wife.partner) : undefined;
+  ctx.familyPartnerRoles.set(id, { husband: husbandPersonId, wife: wifePersonId });
   ctx.repo.insertFamily({
     id,
-    preferred: record.preferred,
-    sameSex: record.sameSexUnion,
-    unionKind: record.unionKind,
-    unionStatus: record.unionStatus,
-    marriageBeginStatus: record.marriageBeginningStatus,
-    marriageEndStatus: record.marriageEndingStatus,
     ...importedRecordTimes(record, ctx, factChanges),
-    marriageStatuses: marriageStatuses.map((entry) => entry.mapped),
     partners: partnerLinks.map((link) => link.personId),
     children: childLinks.map((link) => link.childId),
     partnerLinks,
     childLinks,
   });
-  for (const entry of marriageStatuses) {
-    importNotes(entry.source.notes, 'family_marriage_status', entry.mapped.id, ctx);
-    importCitations(entry.source.citations, 'family_marriage_status', entry.mapped.id, ctx);
-  }
   const childRowsByPerson = new Map<string, Array<{ xref: string; notes: NoteStructure[] | undefined }>>();
   for (const child of record.children ?? []) {
     const personId = ctx.personIds.get(child.child);
@@ -2177,10 +2243,6 @@ function importContacts(
 // ---------------------------------------------------------------------------
 
 function mapDate(structure: DateStructure | undefined): DateValue | undefined {
-  return structure === undefined ? undefined : mapDateStructure(structure.value);
-}
-
-function mapSortDate(structure: SortDateStructure | undefined): DateValue | undefined {
   return structure === undefined ? undefined : mapDateStructure(structure.value);
 }
 

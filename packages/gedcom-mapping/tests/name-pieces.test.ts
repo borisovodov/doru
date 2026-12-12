@@ -199,6 +199,76 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it('drops vendor media under NAME while keeping notes and citations', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @O1@ OBJE',
+        '1 FILE photos/scan.jpg',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '2 NOTE a name note',
+        '2 SOUR @S1@',
+        '2 OBJE @O1@',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const person = fixture.repo.listAllPersons()[0]!;
+      const name = person.names[0]!;
+
+      expect(fixture.repo.listMediaLinksFor('name', name.id)).toEqual([]);
+      expect(fixture.repo.listNotesFor('name', name.id).map((note) => note.text)).toEqual(['a name note']);
+      expect(fixture.repo.listCitationRecordsFor('name', name.id)).toHaveLength(1);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('does not duplicate a patronymic already present in the payload', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME Ivan Ivanovich /Petrov/',
+        '2 _PATN Ivanovich',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const name = fixture.repo.listAllPersons()[0]!.names[0]!;
+
+      expect(name).toMatchObject({ givenName: 'Ivan', patronymic: 'Ivanovich' });
+      expect(name.middleName).toBeUndefined();
+      expect(namePayload(name)).toBe('Ivan Ivanovich Petrov');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps a sole given name when the payload has a title prefix', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME Dr. Ali /Khan/',
+        '2 NPFX Dr.',
+        '2 _PATN Ali',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const name = fixture.repo.listAllPersons()[0]!.names[0]!;
+
+      expect(name).toMatchObject({ namePrefix: 'Dr.', givenName: 'Ali', patronymic: 'Ali', surname: 'Khan' });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops removed vendor name fields but keeps middle and patronymic', () => {
     const fixture = makeRepo();
     try {
@@ -910,6 +980,48 @@ describe('GEDCOM name pieces export', () => {
         expect(johnnyDoe.type).toBe('aka');
         expect(names.find((name) => name.type === 'professional')?.givenName).toBe('Ivan');
         expect(names.find((name) => name.type === 'religious')?.givenName).toBe('Anna');
+      } finally {
+        cleanupRepo(target);
+      }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('round-trips a given name that equals the patronymic', () => {
+    const fixture = makeRepo();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        facts: [],
+        names: [
+          {
+            id: 'N1',
+            givenName: 'Ali',
+            middleName: 'Hassan',
+            patronymic: 'Ali',
+            surname: 'Khan',
+          },
+        ],
+      });
+
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      const target = makeRepo();
+      try {
+        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        const name = target.repo.listAllPersons()[0]!.names[0]!;
+        expect(name).toMatchObject({
+          givenName: 'Ali',
+          middleName: 'Hassan',
+          patronymic: 'Ali',
+          surname: 'Khan',
+        });
+        expect(namePayload(name)).toBe('Ali Hassan Ali Khan');
       } finally {
         cleanupRepo(target);
       }

@@ -4,7 +4,7 @@ export { addFamilyOp, deleteFamilyOp, updateFamilyOp, type FamilyLinkAttachments
 export { addFactOp, deleteFactOp, updateFactOp, type FactOwnerStamp } from './fact';
 export { addMediaOp, deleteMediaOp, updateMediaOp } from './media';
 export { addPlaceOp, deletePlaceOp, updatePlaceOp } from './place';
-export { setFactPlaceOp, setFamilyMarriageStatusPlaceOp } from './placeLink';
+export { setFactPlaceOp } from './placeLink';
 export {
   addAddressOp,
   addContactOp,

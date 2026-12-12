@@ -1,4 +1,4 @@
-import type { AttachmentsSnapshot, FactRecord, FamilyRecord, PlaceRecord } from '@doru/domain';
+import type { AttachmentsSnapshot, FactRecord, PlaceRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import type { Op } from './op';
 import { attachmentsMatch, restorePlace, sameRecord } from './restore';
@@ -38,19 +38,17 @@ export function updatePlaceOp(before: PlaceRecord, after: PlaceRecord): Op {
 }
 
 /**
- * Deletes a place and detaches the facts and marriage statuses that reference
- * it. The place's attachments are snapshotted too; inverse restores everything
- * in one undo step.
+ * Deletes a place and detaches the facts that reference it. The place's
+ * attachments are snapshotted too; inverse restores everything in one undo
+ * step.
  */
 export function deletePlaceOp(
   place: PlaceRecord,
   facts: Array<{ before: FactRecord; after: FactRecord }>,
   attachments: AttachmentsSnapshot = emptyAttachments(),
-  families: FamilyRecord[] = [],
 ): Op {
   let baselinePlace = place;
   let baselineFacts = facts;
-  let baselineStatuses = new Set<string>();
   let appliedRemovals: string[] = [];
   return {
     id: crypto.randomUUID(),
@@ -96,27 +94,10 @@ export function deletePlaceOp(
           return false;
         }
       }
-      const capturedStatuses = baselineStatuses;
-      const currentStatuses = new Set(
-        ctx.repo
-          .listFamilies()
-          .flatMap((family) =>
-            (family.marriageStatuses ?? []).filter((status) => status.placeId === place.id).map((status) => status.id),
-          ),
-      );
-      return (
-        capturedStatuses.size === currentStatuses.size && [...capturedStatuses].every((id) => currentStatuses.has(id))
-      );
+      return true;
     },
     inverse(ctx) {
       restorePlace(ctx, place);
-      for (const family of families) {
-        for (const status of family.marriageStatuses ?? []) {
-          if (status.placeId === place.id) {
-            ctx.repo.setFamilyMarriageStatusPlaceId(status.id, place.id);
-          }
-        }
-      }
       for (const factId of [...appliedRemovals].reverse()) {
         // Restore only what the latest delete removed, and only when the
         // fact still has no place reference.
@@ -131,13 +112,6 @@ export function deletePlaceOp(
         const fact = ctx.repo.getFact(entry.before.id);
         return fact === undefined ? [] : [{ before: fact, after: entry.after }];
       });
-      baselineStatuses = new Set(
-        ctx.repo
-          .listFamilies()
-          .flatMap((family) =>
-            (family.marriageStatuses ?? []).filter((status) => status.placeId === place.id).map((status) => status.id),
-          ),
-      );
       baselinePlace = ctx.repo.getPlace(place.id) ?? place;
       ctx.repo.restoreAttachments(attachments);
     },

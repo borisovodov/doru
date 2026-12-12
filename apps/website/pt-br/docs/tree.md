@@ -1,5 +1,5 @@
 ---
-source-hash: 70ae9c97ef0d
+source-hash: 52ed794450e5
 ---
 
 # Trabalhando com a árvore
@@ -68,5 +68,4 @@ Um registro de mídia pode ser vinculado a vários destinos ou a nenhum. **Desvi
 
 ## Ordenação
 
-As listas em que a ordem importa — nomes, parceiros e filhos de uma família — têm controles para cima/para baixo. A ordem é armazenada como a
-posição da linha.
+Parceiros e filhos de uma família aparecem em uma ordem derivada: parceiros por sexo, data de nascimento, nome e id; filhos por data de nascimento (batismo como alternativa), nome e id. Os nomes seguem sua ordem canônica. A ordem não é armazenada e não pode ser arrastada; ela pode mudar quando nomes, datas ou sexos mudam.

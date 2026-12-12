@@ -43,7 +43,24 @@ export function FamilySection({
   onAddFact,
   onDeleteFact,
 }: FamilySectionProps) {
-  const asChild = families.filter((family) => family.children.includes(personId));
+  const pedigreeRank = (family: FamilyRecord): number => {
+    const pedigree = family.childLinks?.find((link) => link.childId === personId)?.pedigree;
+    switch (pedigree) {
+      case 'adopted':
+        return 1;
+      case 'foster':
+        return 2;
+      case 'sealing':
+        return 3;
+      case 'other':
+        return 4;
+      default:
+        return 0;
+    }
+  };
+  const asChild = families
+    .filter((family) => family.children.includes(personId))
+    .sort((left, right) => pedigreeRank(left) - pedigreeRank(right));
   const asParent = families.filter((family) => family.partners.includes(personId));
 
   const addFamily = async (kind: 'child' | 'parent') => {
@@ -59,7 +76,7 @@ export function FamilySection({
     const draft = familyToDraft(family);
     draft.partnerLinks = draft.partnerLinks.filter((link) => link.personId !== memberId);
     draft.childLinks = draft.childLinks.filter((link) => link.childId !== memberId);
-    await onUpdateFamily(family, familyDraftToRecord(draft, family));
+    await onUpdateFamily(family, familyDraftToRecord(draft));
     await refresh();
   };
 
@@ -73,7 +90,7 @@ export function FamilySection({
     } else {
       draft.childLinks.push(emptyChildLinkDraft(memberId));
     }
-    await onUpdateFamily(family, familyDraftToRecord(draft, family));
+    await onUpdateFamily(family, familyDraftToRecord(draft));
     await refresh();
   };
 

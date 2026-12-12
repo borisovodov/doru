@@ -8,7 +8,6 @@ export function usePlaceEditorApi(
   refreshTree: RefreshTree,
   attachmentMethods: ReturnType<typeof useAttachmentMethods>,
   patchFactPlace: (projectPath: string, factId: string, placeId: string | undefined) => void,
-  patchFamilyMarriageStatusPlace: (projectPath: string, statusId: string, placeId: string | undefined) => void,
 ): PlaceEditorApi {
   const placeApi = useMemo<PlaceEditorApi>(
     () => ({
@@ -44,17 +43,8 @@ export function usePlaceEditorApi(
         await refreshTree().catch(() => undefined);
         return actual;
       },
-      setFamilyMarriageStatusPlace: async (statusId, placeId, expectedPlaceId) => {
-        if (!projectPath) {
-          return undefined;
-        }
-        const actual = await window.doru.setFamilyMarriageStatusPlace(projectPath, statusId, placeId, expectedPlaceId);
-        patchFamilyMarriageStatusPlace(projectPath, statusId, actual);
-        await refreshTree().catch(() => undefined);
-        return actual;
-      },
     }),
-    [projectPath, refreshTree, attachmentMethods, patchFactPlace, patchFamilyMarriageStatusPlace],
+    [projectPath, refreshTree, attachmentMethods, patchFactPlace],
   );
   return placeApi;
 }

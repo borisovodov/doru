@@ -1,5 +1,5 @@
 ---
-source-hash: 70ae9c97ef0d
+source-hash: 52ed794450e5
 ---
 
 # Práce se stromem
@@ -71,5 +71,4 @@ Mediální záznam lze propojit s několika cíli nebo s žádným. **Odpojit od
 
 ## Řazení
 
-Seznamy, u nichž záleží na pořadí — jména, partneři a děti rodiny — mají ovládání nahoru/dolů.
-Pořadí se ukládá jako pozice řádku.
+Partneři a děti rodiny se řadí odvozeně: partneři podle pohlaví, data narození, jména a id; děti podle data narození (náhradně křtu), jména a id. Jména mají svůj kanonický pořadí. Pořadí se neukládá a nelze je přetahovat; může se změnit při změně jmen, dat nebo pohlaví.

@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { buildTreeGraph, suggestFocusPerson } from '@doru/graph';
+import { buildTreeGraph, FAMILY_TREE_GENERATIONS, suggestFocusPerson } from '@doru/graph';
 import {
   DEFAULT_TREE_LAYOUT_OPTIONS,
   layoutFamilyTree,
   type TreeLayoutPoint,
   type TreeLayoutResult,
 } from '@doru/tree-layout';
-import type { FamilyTarget, PersonCounts, PersonRecord, RelativeIntent, RelativeRelation } from '@doru/domain';
+import type {
+  FactRecord,
+  FamilyTarget,
+  PersonCounts,
+  PersonRecord,
+  RelativeIntent,
+  RelativeRelation,
+} from '@doru/domain';
 import { familyLabel, PersonCardEditor, PersonCardView } from '@doru/ui/domain';
 import { Minus, Plus, Scan } from 'lucide-react';
 import {
@@ -41,6 +48,7 @@ export type { TreeCanvasApi, TreeCanvasProps } from './types';
 /** The never-saved placeholder card shown on an empty (new) tree. */
 const DRAFT_CARD_ID = 'draft:new';
 
+const EMPTY_FACTS: readonly FactRecord[] = [];
 const EMPTY_COUNTS: Record<string, PersonCounts> = {};
 const EMPTY_PERSON_COUNTS: PersonCounts = { notes: 0, sources: 0, media: 0 };
 const FIT_OPTIONS = { padding: 0.12, maxZoom: 1 } as const;
@@ -121,6 +129,7 @@ export function TreeCanvas(props: TreeCanvasProps) {
 function TreeCanvasInner({
   persons,
   families,
+  facts = EMPTY_FACTS,
   photos = new Map(),
   api,
   focusPersonId,
@@ -163,7 +172,7 @@ function TreeCanvasInner({
     if (!effectiveFocus) {
       return null;
     }
-    const graph = buildTreeGraph(effectiveFocus, persons, families);
+    const graph = buildTreeGraph(effectiveFocus, persons, families, FAMILY_TREE_GENERATIONS, facts);
     if (!graph) {
       return null;
     }
@@ -172,7 +181,7 @@ function TreeCanvasInner({
       cardHeight: CARD_HEIGHT,
       rowGap: ROW_GAP,
     });
-  }, [effectiveFocus, persons, families]);
+  }, [effectiveFocus, persons, families, facts]);
 
   const activeCounts = layout !== null && countResult?.layout === layout ? countResult.counts : EMPTY_COUNTS;
 

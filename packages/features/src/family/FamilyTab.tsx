@@ -28,13 +28,6 @@ import { nls } from '../nls';
  * previous record, so an unchanged submitted value does not become a change
  * merely because another writer refreshed it.
  */
-function familyScalarEqual(left: unknown, right: unknown): boolean {
-  if (typeof left === 'string' && typeof right === 'string') {
-    return left.trim() === right.trim();
-  }
-  return JSON.stringify(left) === JSON.stringify(right);
-}
-
 function sameFamilyRecord(left: FamilyRecord, right: FamilyRecord): boolean {
   return JSON.stringify(familyToDraft(left)) === JSON.stringify(familyToDraft(right));
 }
@@ -66,18 +59,6 @@ function mergeFamilyRow<T extends { id: string }>(
   return merged;
 }
 
-function familyOrderWithAdditions<T extends { id: string }>(
-  rows: T[],
-  baseRows: T[],
-  keyOf: (row: T) => string,
-): string[] {
-  const rowKeys = rows.map(keyOf);
-  const baseKeys = new Set(baseRows.map(keyOf));
-  const expected = baseRows.map(keyOf).filter((key) => rowKeys.includes(key));
-  expected.push(...rowKeys.filter((key) => !baseKeys.has(key)));
-  return rowKeys.join('\u0000') === expected.join('\u0000') ? [] : rowKeys;
-}
-
 function mergeFamilyRows<T extends { id: string }>(
   draftRows: T[],
   baseRows: T[],
@@ -89,65 +70,63 @@ function mergeFamilyRows<T extends { id: string }>(
   const keyOf = matchKey ?? ((row: T) => row.id);
   const baseById = new Map(baseRows.map((row) => [keyOf(row), row]));
   const refreshedById = new Map(refreshedRows.map((row) => [keyOf(row), row]));
+  const draftById = new Map(draftRows.map((row) => [keyOf(row), row]));
   const protectedById = new Map((protectedRows ?? []).map((row) => [keyOf(row), row]));
   const protectedBaseById = new Map((protectedBaseRows ?? []).map((row) => [keyOf(row), row]));
-  const draftKeys = new Set(draftRows.map(keyOf));
-  const draftReordered = familyOrderWithAdditions(draftRows, baseRows, keyOf).length > 0;
-  const submissionReordered =
-    protectedRows !== undefined &&
-    protectedBaseRows !== undefined &&
-    familyOrderWithAdditions(protectedRows, protectedBaseRows, keyOf).length > 0;
-  const orderChanged = draftReordered || submissionReordered;
   const merged: T[] = [];
-  for (const row of draftRows) {
-    const base = baseById.get(keyOf(row));
-    const refreshed = refreshedById.get(keyOf(row));
-    const protectedRow = protectedById.get(keyOf(row));
-    const protectedBaseRow = protectedBaseById.get(keyOf(row));
-    if (base === undefined) {
-      merged.push(row);
-      continue;
-    }
-    if (!familyRowTouched(protectedRow, protectedBaseRow) && JSON.stringify(row) === JSON.stringify(base)) {
-      if (refreshed !== undefined) {
+  for (const refreshed of refreshedRows) {
+    const key = keyOf(refreshed);
+    const draft = draftById.get(key);
+    const base = baseById.get(key);
+    if (draft === undefined) {
+      // A row the draft removed intentionally stays removed; a row added by
+      // another writer since the last refresh is new and appears.
+      if (base === undefined && protectedById.get(key) === undefined) {
         merged.push(refreshed);
       }
       continue;
     }
-    if (refreshed === undefined) {
-      merged.push(row);
+    const protectedRow = protectedById.get(key);
+    const protectedBaseRow = protectedBaseById.get(key);
+    if (base === undefined) {
+      merged.push(draft);
       continue;
     }
-    merged.push(mergeFamilyRow(row, base, refreshed, protectedRow, protectedBaseRow));
+    if (!familyRowTouched(protectedRow, protectedBaseRow) && JSON.stringify(draft) === JSON.stringify(base)) {
+      merged.push(refreshed);
+      continue;
+    }
+    merged.push(mergeFamilyRow(draft, base, refreshed, protectedRow, protectedBaseRow));
   }
-  for (const row of refreshedRows) {
-    const key = keyOf(row);
-    if (!draftKeys.has(key) && !baseById.has(key) && !protectedById.has(key)) {
-      merged.push(row);
+  // A row the user added locally is not in the refreshed set yet; keep it
+  // until the save publishes. Rows that disappeared from the store are
+  // dropped unless the user edited them after the last refresh.
+  for (const draft of draftRows) {
+    const key = keyOf(draft);
+    if (refreshedById.has(key)) {
+      continue;
+    }
+    const base = baseById.get(key);
+    if (base === undefined) {
+      merged.push(draft);
+      continue;
+    }
+    const protectedRow = protectedById.get(key);
+    const protectedBaseRow = protectedBaseById.get(key);
+    if (protectedRow !== undefined && protectedBaseRow !== undefined) {
+      if (
+        JSON.stringify(protectedRow) !== JSON.stringify(protectedBaseRow) ||
+        JSON.stringify(draft) !== JSON.stringify(base)
+      ) {
+        merged.push(draft);
+      }
+      continue;
+    }
+    if (JSON.stringify(draft) !== JSON.stringify(base)) {
+      merged.push(draft);
     }
   }
-  if (orderChanged) {
-    return merged;
-  }
-  const mergedById = new Map(merged.map((row) => [keyOf(row), row]));
-  const ordered: T[] = [];
-  for (const row of refreshedRows) {
-    const key = keyOf(row);
-    const mergedRow = mergedById.get(key);
-    if (mergedRow !== undefined) {
-      ordered.push(mergedRow);
-      mergedById.delete(key);
-    }
-  }
-  for (const row of merged) {
-    const key = keyOf(row);
-    const remaining = mergedById.get(key);
-    if (remaining !== undefined) {
-      ordered.push(remaining);
-      mergedById.delete(key);
-    }
-  }
-  return ordered;
+  return merged;
 }
 
 export function mergeFamilyDraft(
@@ -157,46 +136,24 @@ export function mergeFamilyDraft(
   protectedDraft?: FamilyDraft,
   protectedBase?: FamilyDraft,
 ): FamilyDraft {
-  const field = <K extends keyof FamilyDraft>(key: K): FamilyDraft[K] => {
-    if (protectedDraft !== undefined && !familyScalarEqual(protectedDraft[key], (protectedBase ?? base)[key])) {
-      return current[key];
-    }
-    return familyScalarEqual(current[key], base[key]) ? refreshed[key] : current[key];
-  };
-  const marriageStatuses = mergeFamilyRows(
-    current.marriageStatuses,
-    base.marriageStatuses,
-    refreshed.marriageStatuses,
-    protectedDraft?.marriageStatuses,
-    protectedBase?.marriageStatuses,
-  );
-  const partnerLinks = mergeFamilyRows(
-    current.partnerLinks,
-    base.partnerLinks,
-    refreshed.partnerLinks,
-    protectedDraft?.partnerLinks,
-    protectedBase?.partnerLinks,
-    (row) => row.personId,
-  );
-  const childLinks = mergeFamilyRows(
-    current.childLinks,
-    base.childLinks,
-    refreshed.childLinks,
-    protectedDraft?.childLinks,
-    protectedBase?.childLinks,
-    (row) => row.childId,
-  );
   return {
     id: current.id,
-    preferred: field('preferred'),
-    sameSex: field('sameSex'),
-    unionKind: field('unionKind'),
-    unionStatus: field('unionStatus'),
-    marriageBeginStatus: field('marriageBeginStatus'),
-    marriageEndStatus: field('marriageEndStatus'),
-    marriageStatuses,
-    partnerLinks,
-    childLinks,
+    partnerLinks: mergeFamilyRows(
+      current.partnerLinks,
+      base.partnerLinks,
+      refreshed.partnerLinks,
+      protectedDraft?.partnerLinks,
+      protectedBase?.partnerLinks,
+      (row) => row.personId,
+    ),
+    childLinks: mergeFamilyRows(
+      current.childLinks,
+      base.childLinks,
+      refreshed.childLinks,
+      protectedDraft?.childLinks,
+      protectedBase?.childLinks,
+      (row) => row.childId,
+    ),
   };
 }
 
@@ -295,8 +252,7 @@ function FamilyTabBody({
     recordRef.current = record;
     savedRef.current = record;
     const submitted = submittedRef.current;
-    const normalizedSubmitted =
-      submitted !== undefined ? familyToDraft(familyDraftToRecord(submitted, previous)) : undefined;
+    const normalizedSubmitted = submitted !== undefined ? familyToDraft(familyDraftToRecord(submitted)) : undefined;
     const confirmed = normalizedSubmitted !== undefined && familyDraftMatches(normalizedSubmitted, record);
     if (confirmed) {
       submittedRef.current = undefined;
@@ -319,7 +275,7 @@ function FamilyTabBody({
   const save = async () => {
     const base = savedRef.current;
     const submission = draft;
-    const next = familyDraftToRecord(submission, base);
+    const next = familyDraftToRecord(submission);
     submittedRef.current = submission;
     submittedBaselineRef.current = familyToDraft(base);
     try {
@@ -341,7 +297,7 @@ function FamilyTabBody({
 
   const autoSave = useAutoSaveOnBlur({
     enabled: true,
-    isDirty: () => !familyDraftMatches(familyToDraft(familyDraftToRecord(draft, savedRef.current)), savedRef.current),
+    isDirty: () => !familyDraftMatches(familyToDraft(familyDraftToRecord(draft)), savedRef.current),
     save,
   });
 
@@ -374,15 +330,6 @@ function FamilyTabBody({
             ...(record.childLinks ?? []).map((link) => link.id),
           ])
         }
-        renderStatusAttachments={(statusId) => (
-          <AttachmentsPanel
-            targetType="family_marriage_status"
-            targetId={statusId}
-            api={api}
-            sources={sources}
-            onOpenSource={onOpenSource}
-          />
-        )}
         renderLinkAttachments={(kind, linkId) => (
           <AttachmentsPanel
             targetType={kind === 'partner' ? 'family_partner' : 'family_child'}

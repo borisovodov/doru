@@ -55,8 +55,9 @@ import type {
  * model cannot express is dropped or mapped to the closest equivalent,
  * documented inline. Every tree name is a top-level `NAME`; GEDCOM name
  * translations (`TRAN`), phonetic/romanized variants (`FONE`/`ROMN`), name
- * languages and `_HEB` are not written. The exported header always declares
- * GEDCOM 7.0; the serializers decide the wire form from there.
+ * languages and `_HEB` are not written. The tree has no sort date, so export
+ * never writes `SDATE`/`_SDATE`. The exported header always declares GEDCOM
+ * 7.0; the serializers decide the wire form from there.
  */
 
 const INDIVIDUAL_EVENT_TAGS = new Set([
@@ -350,7 +351,8 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
 function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): PersonalNameStructure {
   const pieces = piecesFromName(name);
   // The payload is rebuilt from the fields (NPFX + GIVN + middle GIVN + SPFX
-  // + SURN + NSFX); NICK and the separate title field stay out of it. A slash
+  // + SURN + NSFX); NICK and the separate title field stay out of it, and the
+  // patronymic is written as a separate _PATN child. A slash
   // inside a field cannot be represented in the slash-delimited payload, so
   // the display copy uses a visually equivalent division slash while the
   // GEDCOM child keeps the original value.
@@ -374,9 +376,10 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
     ...(name.type !== undefined ? { type: mapNameType(name.type) } : {}),
     ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
     pieces,
+    // A name carries notes and citations only; media and tasks are not name
+    // targets, and GEDCOM has no standard OBJE slot under NAME.
     ...withCitationList(repo, 'name', name.id, xrefs),
     ...withNoteTargets(repo, nameNoteTargets(name)),
-    ...withMediaLinks(repo, 'name', name.id, xrefs),
   };
 }
 
@@ -443,26 +446,14 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
     first !== undefined
       ? {
           partner: xrefs.of(first.personId),
-          ...(first.preferred === true ? { preferred: true } : {}),
           ...(first.phrase !== undefined ? { phrase: first.phrase } : {}),
-          ...(first.name !== undefined ? { name: { tag: 'NAME' as const, payload: { given: first.name } } } : {}),
-          ...(first.civilStatus !== undefined ? { civilStatus: first.civilStatus } : {}),
-          ...(first.marriageNumber !== undefined && /^\d+$/.test(first.marriageNumber)
-            ? { marriageNumber: Number(first.marriageNumber) }
-            : {}),
         }
       : undefined;
   const wife: FamilyPartnerLink | undefined =
     second !== undefined
       ? {
           partner: xrefs.of(second.personId),
-          ...(second.preferred === true ? { preferred: true } : {}),
           ...(second.phrase !== undefined ? { phrase: second.phrase } : {}),
-          ...(second.name !== undefined ? { name: { tag: 'NAME' as const, payload: { given: second.name } } } : {}),
-          ...(second.civilStatus !== undefined ? { civilStatus: second.civilStatus } : {}),
-          ...(second.marriageNumber !== undefined && /^\d+$/.test(second.marriageNumber)
-            ? { marriageNumber: Number(second.marriageNumber) }
-            : {}),
         }
       : undefined;
   const childLinks = family.childLinks ?? [];
@@ -470,8 +461,7 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
     child: xrefs.of(link.childId),
     ...(link.fatherRelation !== undefined ? { fatherRelation: link.fatherRelation } : {}),
     ...(link.motherRelation !== undefined ? { motherRelation: link.motherRelation } : {}),
-    ...(link.preferred === true ? { preferred: true } : {}),
-    ...(link.multiplicity !== undefined ? { multiplicity: link.multiplicity } : {}),
+    ...(link.phrase !== undefined ? { phrase: link.phrase } : {}),
   }));
   const events: FamilyEventStructure[] = [];
   const attributes: FamilyAttributeStructure[] = [];
@@ -498,27 +488,6 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
   return {
     tag: 'FAM',
     xref: xrefs.of(family.id),
-    ...(family.preferred === true ? { preferred: true } : {}),
-    ...(family.sameSex === true ? { sameSexUnion: true } : {}),
-    ...(family.unionKind !== undefined ? { unionKind: family.unionKind as import('@doru/gedcom').UsmUnionKind } : {}),
-    ...(family.unionStatus !== undefined ? { unionStatus: family.unionStatus } : {}),
-    ...(family.marriageBeginStatus !== undefined ? { marriageBeginningStatus: family.marriageBeginStatus } : {}),
-    ...(family.marriageEndStatus !== undefined ? { marriageEndingStatus: family.marriageEndStatus } : {}),
-    ...(family.marriageStatuses !== undefined && family.marriageStatuses.length > 0
-      ? {
-          marriageStatuses: family.marriageStatuses.map((status) => {
-            const place = status.placeId !== undefined ? buildPlace(repo, status.placeId, xrefs) : undefined;
-            return {
-              tag: '_STAT' as const,
-              payload: status.status,
-              ...(status.date !== undefined ? { date: buildDate(status.date) } : {}),
-              ...(place !== undefined ? { place } : {}),
-              ...withNoteList(repo, 'family_marriage_status', status.id),
-              ...withCitationList(repo, 'family_marriage_status', status.id, xrefs),
-            };
-          }) as import('@doru/gedcom').MarriageStatusStructure[],
-        }
-      : {}),
     ...(husband !== undefined ? { husband } : {}),
     ...(wife !== undefined ? { wife } : {}),
     ...(children.length > 0 ? { children } : {}),
@@ -712,9 +681,8 @@ function withSpouseFamilies(
     }
     links.push({
       family: xrefs.of(family.id),
-      ...(link.date !== undefined ? { date: buildDate(link.date) } : {}),
       ...withNoteList(repo, 'family_partner', link.id),
-    } as SpouseFamilyLink);
+    });
   }
   return links.length > 0 ? { spouseFamilies: links } : {};
 }
@@ -1004,7 +972,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
     contacts.phone === undefined &&
     contacts.fax === undefined &&
     contacts.www === undefined &&
-    fact.sortDate === undefined &&
     fact.agency === undefined &&
     fact.religiousAffiliation === undefined &&
     fact.cause === undefined
@@ -1013,7 +980,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
   }
   return {
     ...(date !== undefined ? { date } : {}),
-    ...(fact.sortDate !== undefined ? { sortDate: buildSortDate(fact.sortDate) } : {}),
     ...(place !== undefined ? { place } : {}),
     ...(address !== undefined ? { address } : {}),
     ...(fact.agency !== undefined ? { agency: fact.agency } : {}),
@@ -1103,11 +1069,6 @@ function buildDate(date: DateValue | undefined): DateStructure | undefined {
   }
   const value = buildDateValue(date);
   return value !== undefined ? { value } : undefined;
-}
-
-function buildSortDate(date: DateValue): import('@doru/gedcom').SortDateStructure {
-  const value = buildDateValue(date);
-  return value !== undefined ? { value } : {};
 }
 
 function buildDatePeriod(date: DateValue): import('@doru/gedcom').DatePeriodStructure {

@@ -203,7 +203,6 @@ const TARGET_TYPE_LABELS: Record<TargetType, MessageKey> = {
   family: 'features.tasks.target.family',
   family_partner: 'features.tasks.target.family_partner',
   family_child: 'features.tasks.target.family_child',
-  family_marriage_status: 'features.tasks.target.family_marriage_status',
   fact: 'features.tasks.target.fact',
   name: 'features.tasks.target.name',
   source: 'features.tasks.target.source',

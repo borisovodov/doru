@@ -23,7 +23,6 @@ export const placeTab: TabDescriptor = {
       places={context.tree.places}
       api={{ ...context.tree.placeApi, openTask: context.tabs.open.task }}
       onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('place', realId))}
-      families={context.tree.families}
       facts={context.tree.facts}
       sources={context.tree.sources}
       media={context.tree.media}

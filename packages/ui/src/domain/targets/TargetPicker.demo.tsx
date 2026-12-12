@@ -42,7 +42,6 @@ const data: TargetData = {
         { id: 'FP2', personId: 'P2' },
       ],
       childLinks: [],
-      marriageStatuses: [{ id: 'FMS1', status: 'married' }],
     },
   ],
   sources: [{ id: 'S1', title: 'Ivanovka parish register, 1890–1910' }],

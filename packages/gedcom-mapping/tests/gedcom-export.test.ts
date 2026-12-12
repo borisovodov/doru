@@ -125,6 +125,28 @@ describe('buildGedcomDataset', () => {
     }
   });
 
+  it('does not export media links attached to a name', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        facts: [],
+        names: [{ id: 'N1', givenName: 'Ivan' }],
+      });
+      repo.insertMedia({ id: 'M1', path: 'media/a.jpg' });
+      repo.addMediaLink('M1', { id: 'ML1', mediaId: 'M1', targetType: 'name', targetId: 'N1' });
+
+      const dataset = buildGedcomDataset(repo);
+      const person = dataset.records.find((record): record is IndividualRecord => record.tag === 'INDI');
+      expect(person?.names?.[0]?.media).toBeUndefined();
+      expect(dataset.records.some((record) => record.tag === 'OBJE')).toBe(true);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('exports every note inline and never emits SNOTE records', () => {
     const fixture = makeRepo();
     try {

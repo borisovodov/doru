@@ -64,7 +64,6 @@ describe('emptyFactDraft', () => {
       value: '',
       negation: false,
       date: emptyDate(),
-      sortDate: emptyDate(),
       agency: '',
       religiousAffiliation: '',
       cause: '',
@@ -83,7 +82,6 @@ describe('factToDraft / factDraftToRecord', () => {
       value: 'fell',
       negation: true,
       date: { kind: 'range', component: { year: 1990 }, end: { year: 1992 } },
-      sortDate: { kind: 'exact', component: { year: 1991 } },
       placeId: 'PL1',
       addressId: 'AD1',
       agency: 'Archive',
@@ -102,7 +100,6 @@ describe('factToDraft / factDraftToRecord', () => {
       value: 'fell',
       negation: true,
       date: { ...emptyDate(), year: '1990', endYear: '1992', kind: 'range' },
-      sortDate: { ...emptyDate(), year: '1991' },
       placeId: 'PL1',
       addressId: 'AD1',
       agency: 'Archive',
@@ -127,7 +124,6 @@ describe('factToDraft / factDraftToRecord', () => {
       value: undefined,
       negation: undefined,
       date: undefined,
-      sortDate: undefined,
       placeId: undefined,
       addressId: undefined,
       agency: undefined,
@@ -145,7 +141,6 @@ describe('factToDraft / factDraftToRecord', () => {
     const draft = factToDraft(fact({ date: { kind: 'exact', component: { year: 1900 } }, placeId: 'PL1' }));
     const record = factDraftToRecord(draft);
     expect(record.placeId).toBe('PL1');
-    expect(record.sortDate).toBeUndefined();
   });
 
   it('keeps the invisible date fields of an unchanged fact on an unrelated edit', () => {
@@ -157,13 +152,11 @@ describe('factToDraft / factDraftToRecord', () => {
         component: { year: 1900, month: 'OCT', day: 5 },
       },
       placeId: 'PL1',
-      sortDate: { kind: 'exact', component: { year: 1899 } },
     });
     const draft = factToDraft(source);
     draft.value = 'edited elsewhere';
     const record = factDraftToRecord(draft, source);
     expect(record.date).toEqual(source.date);
-    expect(record.sortDate).toEqual(source.sortDate);
     expect(record.placeId).toBe('PL1');
   });
 

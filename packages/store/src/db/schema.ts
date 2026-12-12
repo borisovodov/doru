@@ -52,14 +52,16 @@
  *   directly; there is no separate note-link row.
  * - There are no search index tables yet: person search scans the stored
  *   name fields until the dedicated search layer lands.
- * - Family children and partners carry a `position` so their order is stable
- *   in the UI and on export.
+ * - Family partner and child links are unordered rows. Their display and
+ *   export order is derived by `@doru/domain` (`sortFamilyLinks`): partners by
+ *   sex, birth date, canonical name and id; children by birth date (baptism as
+ *   fallback), canonical name and id. No row position is stored.
  * - The `fact` row stores the event/attribute core that Dóru models.
  *   Event-level vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`,
  *   `_WEIGHT`, `CEME`, `_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the
- *   event-level `QUAY`), ages and event participants are parsed by
- *   `@doru/gedcom` and intentionally not stored. Free-text family witnesses
- *   are treated the same way.
+ *   event-level `QUAY`), the `SDATE` sorting hint, ages and event
+ *   participants are parsed by `@doru/gedcom` and intentionally not stored.
+ *   Free-text family witnesses are treated the same way.
  * - An event-level `FAMC` is 0:1 in GEDCOM 7, so it lives on the fact row as
  *   `event_family_id` with its `adopted_by`/`adoption_phrase` markers. The
  *   reference is `ON DELETE SET NULL`: deleting a family keeps the fact.
@@ -74,7 +76,7 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * `user_version` with this constant. Do not repeat the current number in
  * comments or docs: this constant is the only source of truth.
  */
-export const SCHEMA_VERSION = 49;
+export const SCHEMA_VERSION = 50;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -101,12 +103,6 @@ CREATE TABLE IF NOT EXISTS person_name (
 
 CREATE TABLE IF NOT EXISTS family (
   id TEXT PRIMARY KEY,
-  preferred INTEGER NOT NULL DEFAULT 0,
-  same_sex INTEGER NOT NULL DEFAULT 0,
-  union_kind TEXT,
-  union_status TEXT,
-  marriage_begin_status TEXT,
-  marriage_end_status TEXT,
   created_at INTEGER,
   updated_at INTEGER
 );
@@ -115,13 +111,7 @@ CREATE TABLE IF NOT EXISTS family_partner (
   id TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
   person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  position INTEGER NOT NULL,
-  preferred INTEGER NOT NULL DEFAULT 0,
   phrase TEXT,
-  name TEXT,
-  civil_status TEXT,
-  marriage_number TEXT,
-  date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   UNIQUE (family_id, person_id)
 );
 
@@ -129,26 +119,14 @@ CREATE TABLE IF NOT EXISTS family_child (
   id TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
   child_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  position INTEGER NOT NULL,
   pedigree TEXT,          -- birth | adopted | foster | sealing | other
   pedigree_phrase TEXT,
   status TEXT,            -- challenged | disproven | proven
   status_phrase TEXT,
   father_relation TEXT,   -- birth | adopted | guardian | foster | step | ...
   mother_relation TEXT,
-  preferred INTEGER NOT NULL DEFAULT 0,
-  multiplicity TEXT,      -- twin | triplet | ... (vendor _STAT on CHIL)
+  phrase TEXT,            -- GEDCOM 7 CHIL.PHRASE
   UNIQUE (family_id, child_id)
-);
-
--- GEDCOM-L/Family Tree Maker marriage status history.
-CREATE TABLE IF NOT EXISTS family_marriage_status (
-  id TEXT PRIMARY KEY,
-  family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
-  status TEXT NOT NULL,
-  place_id TEXT REFERENCES place(id) ON DELETE SET NULL,
-  position INTEGER NOT NULL,
-  date_id TEXT REFERENCES date(id) ON DELETE RESTRICT
 );
 
 CREATE TABLE IF NOT EXISTS date (
@@ -180,7 +158,6 @@ CREATE TABLE IF NOT EXISTS fact (
   religious_affiliation TEXT,
   cause TEXT,
   date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
-  sort_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   CHECK ((person_id IS NULL) + (family_id IS NULL) = 1)
 );
 
@@ -340,16 +317,13 @@ CREATE TABLE IF NOT EXISTS task_link (
 -- Regular lookup indexes only; search indexes are not part of the schema yet.
 
 CREATE INDEX IF NOT EXISTS idx_person_name_person ON person_name(person_id);
-CREATE INDEX IF NOT EXISTS idx_family_partner_family ON family_partner(family_id, position);
 CREATE INDEX IF NOT EXISTS idx_family_partner_person ON family_partner(person_id);
-CREATE INDEX IF NOT EXISTS idx_family_child_family ON family_child(family_id, position);
 CREATE INDEX IF NOT EXISTS idx_family_child_child ON family_child(child_id);
 CREATE INDEX IF NOT EXISTS idx_fact_event_family ON fact(event_family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_person ON fact(person_id);
 CREATE INDEX IF NOT EXISTS idx_fact_family ON fact(family_id);
 CREATE INDEX IF NOT EXISTS idx_fact_place_ref ON fact(place_id);
 CREATE INDEX IF NOT EXISTS idx_fact_address ON fact(address_id);
-CREATE INDEX IF NOT EXISTS idx_family_marriage_status_family ON family_marriage_status(family_id);
 CREATE INDEX IF NOT EXISTS idx_note_target ON note(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_citation_source ON citation(source_id);
 CREATE INDEX IF NOT EXISTS idx_citation_target ON citation(target_type, target_id);
@@ -362,10 +336,7 @@ CREATE INDEX IF NOT EXISTS idx_task_link_target ON task_link(target_type, target
 -- these foreign keys; the indexes keep date deletion (and the RESTRICT
 -- check) from scanning the owner tables.
 
-CREATE INDEX IF NOT EXISTS idx_family_partner_date ON family_partner(date_id);
-CREATE INDEX IF NOT EXISTS idx_family_marriage_status_date ON family_marriage_status(date_id);
 CREATE INDEX IF NOT EXISTS idx_fact_date ON fact(date_id);
-CREATE INDEX IF NOT EXISTS idx_fact_sort_date ON fact(sort_date_id);
 CREATE INDEX IF NOT EXISTS idx_source_publication_date ON source(publication_date_id);
 CREATE INDEX IF NOT EXISTS idx_media_date ON media(date_id);
 CREATE INDEX IF NOT EXISTS idx_task_remind_at ON task(remind_at);
@@ -373,7 +344,6 @@ CREATE INDEX IF NOT EXISTS idx_task_remind_at ON task(remind_at);
 -- Foreign-key child columns. SQLite does not index these automatically, so
 -- deleting or updating a parent would otherwise scan the child table.
 CREATE INDEX IF NOT EXISTS idx_repository_address ON repository(address_id);
-CREATE INDEX IF NOT EXISTS idx_family_status_place ON family_marriage_status(place_id);
 CREATE INDEX IF NOT EXISTS idx_source_repository ON source(repository_id);
 
 -- Date rows have no delete triggers. Repositories delete the dates of a row

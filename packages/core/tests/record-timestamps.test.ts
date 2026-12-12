@@ -97,9 +97,10 @@ describe('record timestamps', () => {
 
       vi.setSystemTime(SECOND);
       service.updatePerson(service.getPerson('P1')!, { ...service.getPerson('P1')!, sex: 'M' });
-      service.updateFamily(fixture.repo.getFamily('F1')!, {
-        ...fixture.repo.getFamily('F1')!,
-        unionStatus: 'married',
+      const currentFamily = fixture.repo.getFamily('F1')!;
+      service.updateFamily(currentFamily, {
+        ...currentFamily,
+        partnerLinks: [{ id: 'L1', personId: 'P1', phrase: 'first' }],
       });
       service.updateSource(fixture.repo.getSource('S1')!, { ...fixture.repo.getSource('S1')!, title: 'Edited' });
       service.updateMedia(service.getMedia('M1')!, { ...service.getMedia('M1')!, title: 'Edited' });
