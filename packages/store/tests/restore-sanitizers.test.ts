@@ -255,7 +255,6 @@ describe('undo restore sanitizers', () => {
         ['family_partner', 'FP1'],
         ['family_child', 'FC1'],
         ['address', 'A1'],
-        ['name', 'N1'],
       ] as const) {
         expect(attachmentTargetExists(ctx, type, id)).toBe(true);
       }

@@ -239,10 +239,10 @@ becomes `given_name`, and every later `GIVN` becomes `middle_name`. 5.5.1
 comma-separated values split on import; commas in 7.0 stay literal.
 
 This deliberately drops the 7.0 "preference for splitting" and the piece-level
-attachment targets. Notes and citations attach to the whole `name`; media and
-task links do not. There is no `name_piece` table or target type. The official
-maximal70 sample normalizes its repeated `GIVN`/`SURN` parts into the same
-fields.
+attachment targets. A name is not an attachment target either: `NOTE`/`SNOTE`
+and `SOUR` under `NAME` are dropped on import and never written on export.
+There is no `name_piece` table or target type. The official maximal70 sample
+normalizes its repeated `GIVN`/`SURN` parts into the same fields.
 
 Import normalizes vendor carriers instead of storing them:
 
@@ -295,9 +295,8 @@ GEDCOM name translations (`TRAN`), phonetic and romanized variants
 name (`_HEB`), the vendor name scalars `_SHON`, `_KB_NAME` and
 `_USED`/`_PGVN`, and a `DATE`/`_DATE` under `NAME` are still parsed by
 `@doru/gedcom` but dropped by `@doru/gedcom-mapping` on import; export never
-writes them. Multiple top-level names (`NAME` rows), `NAME.TYPE` and
-name-level notes and sources are supported; vendor media under `NAME` is
-parsed but dropped.
+writes them. Multiple top-level names (`NAME` rows) and `NAME.TYPE` are
+supported; notes, sources and vendor media under `NAME` are parsed but dropped.
 
 `SCHEMA_VERSION` is the only place that names the current schema version.
 There are no migrations before 1.0.0: a `.doru` file written with any other
@@ -350,13 +349,16 @@ those sets; there is no global runtime target list and no second UI list.
 |---|---|
 | Note | Every target type except `media_link`. A note record is never a target. |
 | Citation | Every target type except `source`, `repository`, `task`, `citation`, and `media_link`. |
-| Media link | `person`, `family`, `family_partner`, `family_child`, `family_marriage_status`, `fact`, `source`, `place`, `address`, and `task`. |
+| Media link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `place`, `address`, and `task`. |
 | Contact | `person`, `fact`, `repository`. |
-| Task link | `person`, `family`, `family_partner`, `family_child`, `family_marriage_status`, `fact`, `source`, `media`, `place`, and `address`. |
+| Task link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `media`, `place`, and `address`. |
+
+`name` is not a target type: a `person_name` row belongs to its person, and
+GEDCOM `NOTE`/`SNOTE` and `SOUR` under `NAME` are dropped on import and never
+written on export.
 
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
-a name keeps Notes and Citations only (GEDCOM 7 allows `NOTE`/`SNOTE` and `SOUR`
-under `NAME` but no `OBJE`/`ASSO`), a task card keeps Notes and Media only, a
+a name carries no attachments, a task card keeps Notes and Media only, a
 citation card keeps Notes only (media and tasks attach to the source), a
 repository card keeps only Notes and Contacts as attachment sections (its
 address and related-sources picker remain; sources point at it through

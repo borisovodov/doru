@@ -147,6 +147,34 @@ describe('buildGedcomDataset', () => {
     }
   });
 
+  it('does not export notes or citations attached to a name', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertPerson({
+        id: 'P1',
+        sex: 'U',
+        facts: [],
+        names: [{ id: 'N1', givenName: 'Ivan' }],
+      });
+      repo.insertSource({ id: 'S1', title: 'Parish register' });
+      repo.insertNote({ id: 'NN1', text: 'name note', targetType: 'name', targetId: 'N1' });
+      repo.addSourceCitation('S1', 'name', 'N1');
+
+      const dataset = buildGedcomDataset(repo);
+      const person = dataset.records.find((record): record is IndividualRecord => record.tag === 'INDI');
+      expect(person?.names?.[0]).not.toHaveProperty('notes');
+      expect(person?.names?.[0]).not.toHaveProperty('citations');
+      const serialized = serializeGedcom70(dataset);
+      expect(serialized.ok).toBe(true);
+      if (serialized.ok) {
+        expect(serialized.value).not.toContain('name note');
+      }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('exports every note inline and never emits SNOTE records', () => {
     const fixture = makeRepo();
     try {

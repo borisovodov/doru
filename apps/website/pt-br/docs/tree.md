@@ -1,5 +1,5 @@
 ---
-source-hash: 52ed794450e5
+source-hash: 742608243515
 ---
 
 # Trabalhando com a árvore
@@ -56,7 +56,7 @@ Cada fato e repositório tem um endereço privado. O endereço de uma pessoa é 
 
 ## Tarefas
 
-As tarefas têm uma data de criação e uma data de lembrete. Concluir uma tarefa apenas altera seu status; nenhuma data de conclusão separada é armazenada. A maioria dos editores tem uma seção **Tarefas**: adicione uma tarefa ali e ela é vinculada automaticamente àquele registro. A exceção é o editor de tarefas: o cartão de uma tarefa mantém Notas e Mídia, e um vínculo de mídia não é alvo de tarefas. Eventos e nomes têm sua própria seção Tarefas no painel de anexos. Uma citação tem apenas Notas, então anexe tarefas relacionadas a evidências à sua fonte. **Relacionado a** vincula uma tarefa a um ou mais registros da árvore — uma pessoa, família, evento, nome, fonte, mídia, lugar, repositório, endereço ou obra, mas não outra tarefa, uma citação ou um vínculo de mídia; deixe vazio para uma tarefa independente. Uma tarefa é compartilhada: editá-la em qualquer lugar atualiza o mesmo registro, e excluir um registro relacionado mantém a tarefa. Use **Anexar uma tarefa existente** para reutilizar uma tarefa compartilhada em vez de criar uma nova.
+As tarefas têm uma data de criação e uma data de lembrete. Concluir uma tarefa apenas altera seu status; nenhuma data de conclusão separada é armazenada. A maioria dos editores tem uma seção **Tarefas**: adicione uma tarefa ali e ela é vinculada automaticamente àquele registro. A exceção é o editor de tarefas: o cartão de uma tarefa mantém Notas e Mídia, e um vínculo de mídia não é alvo de tarefas. Eventos têm sua própria seção Tarefas no painel de anexos. Uma citação tem apenas Notas, então anexe tarefas relacionadas a evidências à sua fonte. **Relacionado a** vincula uma tarefa a um ou mais registros da árvore — uma pessoa, família, evento, fonte, mídia, lugar, repositório, endereço ou obra, mas não outra tarefa, uma citação ou um vínculo de mídia; deixe vazio para uma tarefa independente. Uma tarefa é compartilhada: editá-la em qualquer lugar atualiza o mesmo registro, e excluir um registro relacionado mantém a tarefa. Use **Anexar uma tarefa existente** para reutilizar uma tarefa compartilhada em vez de criar uma nova.
 
 Obras, endereços e vínculos de parceiro/filho das famílias têm as mesmas seções Notas, Fontes e Tarefas das abas das entidades principais. Os contatos pertencem à pessoa, ao evento ou ao repositório que descrevem, não a um endereço. As tarefas mantêm Notas e Mídia, mas não têm Fontes, Contatos nem Tarefas. Um vínculo de mídia não é um destino de anexos.
 

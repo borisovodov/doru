@@ -69,10 +69,6 @@ describe('resolveTargetRecord', () => {
       targetType: 'person',
       targetId: 'P1',
     });
-    expect(resolveTargetRecord({ targetType: 'name', targetId: 'N1' }, data)).toEqual({
-      targetType: 'person',
-      targetId: 'P1',
-    });
     expect(resolveTargetRecord({ targetType: 'family_partner', targetId: 'FP1' }, data)).toEqual({
       targetType: 'family',
       targetId: 'F1',
@@ -87,7 +83,7 @@ describe('resolveTargetRecord', () => {
     });
   });
 
-  it('does not invent an owner for an unknown target', () => {
-    expect(resolveTargetRecord({ targetType: 'name', targetId: 'missing' }, data)).toBeUndefined();
+  it('does not resolve a name because names are not targets', () => {
+    expect(resolveTargetRecord({ targetType: 'name', targetId: 'N1' }, data)).toBeUndefined();
   });
 });

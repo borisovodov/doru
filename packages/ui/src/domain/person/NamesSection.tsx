@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState } from 'react';
 import { NAME_TYPES } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { nls } from '../../nls';
@@ -61,8 +61,8 @@ const NAME_TYPE_LABELS: Record<(typeof NAME_TYPES)[number], MessageKey> = {
 /**
  * The editable list of a person's names: each name block carries the
  * structured name fields (name prefix, given, middle, patronymic, surname
- * prefix, surname, name suffix, nickname) and the name-level attachments.
- * Every name is a top-level entry; there are no nested variants.
+ * prefix, surname, name suffix, nickname). Every name is a top-level entry;
+ * there are no nested variants.
  *
  * The untyped default name is the editor's primary row: the person draft
  * always supplies one and it cannot be removed. A typed-only list still
@@ -76,13 +76,11 @@ const NAME_TYPE_LABELS: Record<(typeof NAME_TYPES)[number], MessageKey> = {
 export function NamesSection({
   names,
   onChange,
-  renderAttachments,
   autoFocusName = false,
   onNameRemoved,
 }: {
   names: NameDraft[];
   onChange: (names: NameDraft[]) => void;
-  renderAttachments?: ((name: NameDraft) => ReactNode) | undefined;
   /** Focuses the first name field when a new person tab opens. */
   autoFocusName?: boolean | undefined;
   /** Requests a save after a focused row-remove button disappears. */
@@ -163,7 +161,6 @@ export function NamesSection({
                 />
               ))}
             </FieldGrid>
-            {renderAttachments?.(name)}
           </Subcard>
         );
       })}

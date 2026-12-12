@@ -23,9 +23,9 @@ const SECTION_TARGET_KIND: Readonly<Record<AttachmentSection, AttachmentTargetKi
 };
 
 /**
- * The universal attachment surface of one target. Fact, name and citation
- * editors use it with a restricted `sections` list to avoid recursive panels;
- * entity tabs reuse it with the full default set.
+ * The universal attachment surface of one target. Fact and citation editors
+ * use it with a restricted `sections` list to avoid recursive panels; entity
+ * tabs reuse it with the full default set.
  */
 export function AttachmentsPanel({
   targetType,
@@ -61,9 +61,8 @@ export function AttachmentsPanel({
   const include = new Set(availableSections);
   const canAddTask = isAttachmentTargetAllowed('taskLink', targetType);
   // A citation editor always carries its own notes. Panels nested inside a
-  // target editor (media, title, name…) inherit this default, so the
-  // Notes section never disappears just because the host forgot to pass its
-  // own renderer.
+  // target editor (media, title…) inherit this default, so the Notes section
+  // never disappears just because the host forgot to pass its own renderer.
   const renderCitation =
     renderCitationAttachments ??
     ((citation: CitationRecord) => (

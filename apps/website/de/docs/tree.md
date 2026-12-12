@@ -1,5 +1,5 @@
 ---
-source-hash: 52ed794450e5
+source-hash: 742608243515
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -57,7 +57,7 @@ Jedes Ereignis und Repository hat eine private Adresse. Die Adresse einer Person
 
 ## Aufgaben
 
-Aufgaben haben ein Erstellungsdatum und ein Erinnerungsdatum. Das Schließen einer Aufgabe ändert nur ihren Status; ein separates Abschlussdatum wird nicht gespeichert. Die meisten Editoren haben einen Abschnitt **Aufgaben**: Fügen Sie dort eine Aufgabe hinzu, wird sie automatisch mit diesem Datensatz verknüpft. Ausnahme ist der Aufgaben-Editor: Eine Aufgabenkarte behält Notizen und Medien, und eine Medienverknüpfung ist kein Ziel für Aufgaben. Fakten und Namen tragen ihren eigenen Abschnitt Aufgaben in ihrem Anhängebereich. Ein Zitat hat nur Notizen; evidenzbezogene Aufgaben gehören daher an seine Quelle. **Verknüpft mit** verbindet eine Aufgabe mit einem oder mehreren Datensätzen im Stammbaum — einer Person, Familie, einem Ereignis, Namen, einer Quelle, einem Medium, einem Ort, einem Archiv, einer Adresse oder einem Werk, aber nicht mit einer anderen Aufgabe, einem Zitat oder einer Medienverknüpfung; lassen Sie es leer für eine freistehende Aufgabe. Eine Aufgabe ist geteilt: Eine Bearbeitung an beliebiger Stelle aktualisiert denselben Datensatz, und das Löschen eines verknüpften Datensatzes lässt die Aufgabe bestehen. Verwenden Sie **Bestehende Aufgabe anhängen**, um eine geteilte Aufgabe wiederzuverwenden, statt eine neue zu erstellen.
+Aufgaben haben ein Erstellungsdatum und ein Erinnerungsdatum. Das Schließen einer Aufgabe ändert nur ihren Status; ein separates Abschlussdatum wird nicht gespeichert. Die meisten Editoren haben einen Abschnitt **Aufgaben**: Fügen Sie dort eine Aufgabe hinzu, wird sie automatisch mit diesem Datensatz verknüpft. Ausnahme ist der Aufgaben-Editor: Eine Aufgabenkarte behält Notizen und Medien, und eine Medienverknüpfung ist kein Ziel für Aufgaben. Fakten tragen ihren eigenen Abschnitt Aufgaben in ihrem Anhängebereich. Ein Zitat hat nur Notizen; evidenzbezogene Aufgaben gehören daher an seine Quelle. **Verknüpft mit** verbindet eine Aufgabe mit einem oder mehreren Datensätzen im Stammbaum — einer Person, Familie, einem Ereignis, einer Quelle, einem Medium, einem Ort, einem Archiv, einer Adresse oder einem Werk, aber nicht mit einer anderen Aufgabe, einem Zitat oder einer Medienverknüpfung; lassen Sie es leer für eine freistehende Aufgabe. Eine Aufgabe ist geteilt: Eine Bearbeitung an beliebiger Stelle aktualisiert denselben Datensatz, und das Löschen eines verknüpften Datensatzes lässt die Aufgabe bestehen. Verwenden Sie **Bestehende Aufgabe anhängen**, um eine geteilte Aufgabe wiederzuverwenden, statt eine neue zu erstellen.
 
 Werke, Adressen und Partner-/Kind-Verknüpfungen von Familien haben dieselben Abschnitte Notizen, Quellen und Aufgaben wie die Tabs der Hauptentität. Kontakte gehören zu der Person, dem Fakt oder dem Archiv, den sie beschreiben, nicht zu einer Adresse. Aufgaben behalten Notizen und Medien, haben aber keine Quellen, Kontakte oder Aufgaben. Eine Medienverknüpfung ist kein Anhängeziel.
 

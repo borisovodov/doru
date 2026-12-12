@@ -26,16 +26,6 @@ test('attachments, addresses and task fields round-trip through the desktop IPC'
       }
 
       await window.doru.addNote(project, {
-        id: 'AN2',
-        text: 'name note',
-        targetType: 'name',
-        targetId: 'N1',
-      });
-      if ((await window.doru.listNotes(project, 'name', 'N1')).length !== 1) {
-        throw new Error('name note missing');
-      }
-
-      await window.doru.addNote(project, {
         id: 'AN3',
         text: 'person note',
         targetType: 'person',
