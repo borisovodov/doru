@@ -1390,6 +1390,49 @@ describe('importGedcomDataset', () => {
     }
   });
 
+  it('rekeys imported parent relations to the derived partner order', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Female /Husband/',
+      '1 SEX F',
+      '0 @I2@ INDI',
+      '1 NAME Male /Wife/',
+      '1 SEX M',
+      '0 @I3@ INDI',
+      '1 NAME Child /One/',
+      '1 FAMC @F1@',
+      '2 _FREL Natural',
+      '2 _MREL Adopted',
+      '0 @F1@ FAM',
+      '1 HUSB @I1@',
+      '1 WIFE @I2@',
+      '1 CHIL @I3@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      const partnerNames = family.partnerLinks?.map((link) =>
+        nameField(fixture.repo.getPerson(link.personId)!.names[0]!, 'GIVN'),
+      );
+      expect(partnerNames).toEqual(['Male', 'Female']);
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adopted',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops task dates that are not complete exact instants', () => {
     const gedcom = [
       '0 HEAD',

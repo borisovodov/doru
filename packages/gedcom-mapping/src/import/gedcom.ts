@@ -1471,6 +1471,13 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     partnerLinks,
     childLinks,
   });
+  if (husbandPersonId !== undefined && wifePersonId !== undefined) {
+    // The source HUSB/WIFE slots are not the derived display/export order.
+    // Rekey the imported father/mother relations by person before any reader
+    // sees them in the canonical order.
+    const derivedPartnerIds = ctx.repo.getFamily(id)?.partnerLinks?.map((link) => link.personId) ?? [];
+    ctx.repo.remapChildRelations(id, [husbandPersonId, wifePersonId], derivedPartnerIds);
+  }
   const childRowsByPerson = new Map<string, Array<{ xref: string; notes: NoteStructure[] | undefined }>>();
   for (const child of record.children ?? []) {
     const personId = ctx.personIds.get(child.child);
