@@ -174,6 +174,7 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
 /**
  * A label lookup that builds each target type's options at most once. Use it
  * for lists with many references instead of calling taskTargetLabel per row.
+ * A legacy `name` reference is not resolved and falls back to `type:id`.
  */
 export function createTaskTargetLabeler(data: TaskTargetData): (type: string, id: string) => string {
   const byType = new Map<string, Map<string, string>>();

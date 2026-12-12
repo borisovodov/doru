@@ -357,6 +357,11 @@ those sets; there is no global runtime target list and no second UI list.
 GEDCOM `NOTE`/`SNOTE` and `SOUR` under `NAME` are dropped on import and never
 written on export.
 
+Rows written by older builds may still carry the removed `name` target type.
+There is no migration: the UI does not show those notes and citations, export
+does not write them, and legacy task links to names are no longer resolved —
+they remain in the task as raw `name:<id>` references and can be removed there.
+
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
 a name carries no attachments, a task card keeps Notes and Media only, a
 citation card keeps Notes only (media and tasks attach to the source), a
