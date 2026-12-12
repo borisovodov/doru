@@ -232,7 +232,7 @@
   "features.tree.family.relation.adopted": "Adopcja",
   "features.tree.family.relation.birth": "Urodzenie",
   "features.tree.family.relation.foster": "Rodzina zastępcza",
-  "features.tree.family.relation.step": "Pasierb",
+  "features.tree.family.relation.step": "Pasierb/pasierbica",
   "features.tree.family.removeMember": "Usuń członka rodziny",
   "features.tree.familyNotFound": "Nie znaleziono rodziny",
   "features.tree.field.country": "Kraj",

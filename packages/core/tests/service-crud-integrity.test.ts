@@ -823,6 +823,46 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('keeps a new child birth defaults when a partner is replaced in the same update', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('A', { sex: 'M' }));
+      service.addPerson(person('B', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addPerson(person('X', { sex: 'F' }));
+      service.addPerson(person('D'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['A', 'B'],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'birth', motherRelation: 'birth' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, {
+        ...before,
+        partners: ['A', 'X'],
+        partnerLinks: [
+          { id: 'L1', personId: 'A' },
+          { id: 'L3', personId: 'X' },
+        ],
+        children: ['C', 'D'],
+        childLinks: [
+          { id: 'C1', childId: 'C', fatherRelation: 'birth', motherRelation: 'birth' },
+          { id: 'D1', childId: 'D', fatherRelation: 'birth', motherRelation: 'birth' },
+        ],
+      });
+
+      const links = repo.getFamily('F1')?.childLinks ?? [];
+      expect(links.find((link) => link.childId === 'D')).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('creates a default birth link for a newly selected child', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -1055,8 +1095,8 @@ describe('TreeService CRUD integrity', () => {
       expect(state.redoBlocked).toBeUndefined();
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
         childId: 'P3',
-        fatherRelation: 'step',
-        motherRelation: 'birth',
+        fatherRelation: 'birth',
+        motherRelation: 'step',
       });
     } finally {
       cleanupRepo(fixture);

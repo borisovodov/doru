@@ -232,7 +232,7 @@
   "features.tree.family.relation.adopted": "Adoção",
   "features.tree.family.relation.birth": "Nascimento",
   "features.tree.family.relation.foster": "Acolhimento",
-  "features.tree.family.relation.step": "Enteado",
+  "features.tree.family.relation.step": "Enteado/enteada",
   "features.tree.family.removeMember": "Remover membro da família",
   "features.tree.familyNotFound": "Família não encontrada",
   "features.tree.field.country": "País",

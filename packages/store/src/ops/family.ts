@@ -41,6 +41,7 @@ export function updateFamilyOp(
 ): Op {
   let baselineLinks = removedLinkAttachments;
   let adoptionIdentities: AdoptionIdentity[] = [];
+  const fromPartners = partnerIds(before);
   return {
     id: crypto.randomUUID(),
     kind: 'family.update',
@@ -48,7 +49,6 @@ export function updateFamilyOp(
     change: { targetType: 'family', targetId: before.id, kind: 'changed' },
     snapshots: removedLinkAttachments.map((link) => link.attachments),
     apply(ctx) {
-      const fromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
       ctx.repo.updateFamily(after);
       const toPartners = partnerIds(ctx.repo.getFamily(after.id) ?? after);

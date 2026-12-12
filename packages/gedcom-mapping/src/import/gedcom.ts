@@ -1374,6 +1374,15 @@ function canonicalPedigree(payload: string | undefined, phrase: string | undefin
   }
 }
 
+function applyResolvedRelation(target: ResolvedRelation, source: ResolvedRelation): void {
+  if (source.value !== undefined) {
+    target.value = source.value;
+    target.present = true;
+  } else if (source.present) {
+    target.present = true;
+  }
+}
+
 /**
  * Resolves the two parent relations of a child link. The vendor per-parent
  * values win; PEDI fills the sides it can. A present-but-unsupported value
@@ -1383,22 +1392,23 @@ function canonicalPedigree(payload: string | undefined, phrase: string | undefin
 function resolveParentRelations(input: {
   fatherRelation?: string | undefined;
   motherRelation?: string | undefined;
-  pedigree?: string | undefined;
-  pedigreePhrase?: string | undefined;
+  fatherPedigree?: ResolvedRelation | undefined;
+  motherPedigree?: ResolvedRelation | undefined;
+  sharedPedigree?: ResolvedRelation | undefined;
 }): { fatherRelation: string; motherRelation: string } {
   const father = canonicalRelation(input.fatherRelation);
   const mother = canonicalRelation(input.motherRelation);
-  const pedigree = canonicalPedigree(input.pedigree, input.pedigreePhrase);
-  if (pedigree.value !== undefined) {
-    if (!father.present) {
-      father.value = pedigree.value;
+  if (!father.present) {
+    const pedigree = input.fatherPedigree?.present ? input.fatherPedigree : input.sharedPedigree;
+    if (pedigree?.present) {
+      applyResolvedRelation(father, pedigree);
     }
-    if (!mother.present) {
-      mother.value = pedigree.value;
+  }
+  if (!mother.present) {
+    const pedigree = input.motherPedigree?.present ? input.motherPedigree : input.sharedPedigree;
+    if (pedigree?.present) {
+      applyResolvedRelation(mother, pedigree);
     }
-  } else if (pedigree.present) {
-    father.present = true;
-    mother.present = true;
   }
   return {
     fatherRelation: father.value ?? (father.present ? '' : 'birth'),
@@ -1406,8 +1416,66 @@ function resolveParentRelations(input: {
   };
 }
 
+interface ResolvedPedigrees {
+  father?: ResolvedRelation | undefined;
+  mother?: ResolvedRelation | undefined;
+  shared?: ResolvedRelation | undefined;
+}
+
+/**
+ * Splits the FAM.CHIL PEDI entries by their `_PARENT` pointer. An unqualified
+ * entry remains a shared fallback for both sides.
+ */
+function resolveChildPedigrees(
+  entries:
+    | readonly { pedigree: { payload: string; phrase?: string | undefined }; parent?: string | undefined }[]
+    | undefined,
+  husbandXref: string | undefined,
+  wifeXref: string | undefined,
+): ResolvedPedigrees {
+  const result: ResolvedPedigrees = {};
+  for (const entry of entries ?? []) {
+    const resolved = canonicalPedigree(entry.pedigree.payload, entry.pedigree.phrase);
+    if (entry.parent !== undefined) {
+      if (entry.parent === husbandXref && result.father === undefined) {
+        result.father = resolved;
+      } else if (entry.parent === wifeXref && result.mother === undefined) {
+        result.mother = resolved;
+      }
+    } else if (result.shared === undefined) {
+      result.shared = resolved;
+    }
+  }
+  return result;
+}
+
 function isDisproven(details: ChildLinkDetails | undefined): boolean {
   return details?.status === 'disproven';
+}
+
+/** Rekeys a source HUSB/WIFE relation pair to the family's canonical partner slots. */
+function rekeyRelationPair(
+  fatherRelation: string | undefined,
+  motherRelation: string | undefined,
+  roles: { husband?: string | undefined; wife?: string | undefined } | undefined,
+  canonicalPartnerIds: readonly string[],
+): { fatherRelation: string | undefined; motherRelation: string | undefined } {
+  if (roles?.husband === undefined || roles.wife === undefined || canonicalPartnerIds.length < 2) {
+    return { fatherRelation, motherRelation };
+  }
+  const relationFor = (personId: string | undefined): string | undefined => {
+    if (personId === roles.husband) {
+      return fatherRelation;
+    }
+    if (personId === roles.wife) {
+      return motherRelation;
+    }
+    return undefined;
+  };
+  return {
+    fatherRelation: relationFor(canonicalPartnerIds[0]),
+    motherRelation: relationFor(canonicalPartnerIds[1]),
+  };
 }
 
 function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
@@ -1463,12 +1531,17 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
       }
       continue;
     }
-    const pedigree = link.pedigrees?.[0]?.pedigree;
+    const pedigrees = resolveChildPedigrees(link.pedigrees, record.husband?.partner, record.wife?.partner);
+    const hasChildPedigrees = (link.pedigrees?.length ?? 0) > 0;
+    const sharedPedigree = hasChildPedigrees
+      ? pedigrees.shared
+      : canonicalPedigree(details?.pedigree, details?.pedigreePhrase);
     const relations = resolveParentRelations({
       fatherRelation: link.fatherRelation ?? details?.fatherRelation,
       motherRelation: link.motherRelation ?? details?.motherRelation,
-      pedigree: pedigree?.payload ?? details?.pedigree,
-      pedigreePhrase: pedigree?.phrase ?? details?.pedigreePhrase,
+      fatherPedigree: pedigrees.father,
+      motherPedigree: pedigrees.mother,
+      sharedPedigree,
     });
     const childLink: FamilyChildLink = {
       id: crypto.randomUUID(),
@@ -1605,12 +1678,23 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
         ctx.dropped += 1;
         continue;
       }
-      const relations = resolveParentRelations(details);
+      const relations = resolveParentRelations({
+        fatherRelation: details.fatherRelation,
+        motherRelation: details.motherRelation,
+        sharedPedigree: canonicalPedigree(details.pedigree, details.pedigreePhrase),
+      });
+      const canonicalPartnerIds = family.partnerLinks?.map((link) => link.personId) ?? [];
+      const rekeyed = rekeyRelationPair(
+        relations.fatherRelation,
+        relations.motherRelation,
+        ctx.familyPartnerRoles.get(familyId),
+        canonicalPartnerIds,
+      );
       const link: FamilyChildLink = {
         id: crypto.randomUUID(),
         childId: personId,
-        fatherRelation: relations.fatherRelation === '' ? undefined : relations.fatherRelation,
-        motherRelation: relations.motherRelation === '' ? undefined : relations.motherRelation,
+        fatherRelation: rekeyed.fatherRelation === '' ? undefined : rekeyed.fatherRelation,
+        motherRelation: rekeyed.motherRelation === '' ? undefined : rekeyed.motherRelation,
       };
       ctx.repo.updateFamily({
         ...family,

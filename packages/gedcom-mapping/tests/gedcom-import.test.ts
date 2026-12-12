@@ -1434,6 +1434,84 @@ describe('importGedcomDataset', () => {
     }
   });
 
+  it('resolves parent-qualified FAM.CHIL PEDI entries separately', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Father /One/',
+      '1 SEX M',
+      '0 @I2@ INDI',
+      '1 NAME Mother /One/',
+      '1 SEX F',
+      '0 @I3@ INDI',
+      '1 NAME Child /One/',
+      '0 @F1@ FAM',
+      '1 HUSB @I1@',
+      '1 WIFE @I2@',
+      '1 CHIL @I3@',
+      '2 PEDI BIRTH',
+      '3 _PARENT @I1@',
+      '2 PEDI ADOPTED',
+      '3 _PARENT @I2@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: 'adopted',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('rekeys a FAMC-only child link by its source parents', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Female /Husband/',
+      '1 SEX F',
+      '0 @I2@ INDI',
+      '1 NAME Male /Wife/',
+      '1 SEX M',
+      '0 @I3@ INDI',
+      '1 NAME Child /One/',
+      '1 FAMC @F1@',
+      '2 PEDI ADOPTED',
+      '2 _FREL Natural',
+      '0 @F1@ FAM',
+      '1 HUSB @I1@',
+      '1 WIFE @I2@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adopted',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops task dates that are not complete exact instants', () => {
     const gedcom = [
       '0 HEAD',

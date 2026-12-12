@@ -586,11 +586,15 @@ function synthesizedPedigree(
   fatherRelation: string | undefined,
   motherRelation: string | undefined,
 ): PedigreeStructure | undefined {
-  if (fatherRelation === undefined || motherRelation === undefined) {
-    return undefined;
-  }
-  if (fatherRelation === '' || motherRelation === '') {
-    return undefined;
+  const fatherEmpty = fatherRelation === undefined || fatherRelation === '';
+  const motherEmpty = motherRelation === undefined || motherRelation === '';
+  if (fatherEmpty || motherEmpty) {
+    // PEDI OTHER is the explicit marker for a side we deliberately do not
+    // store (imported sealing/other/unknown or an already empty side). It
+    // suppresses the birth default when the file is read back.
+    const fatherLabel = fatherEmpty ? 'unspecified' : fatherRelation;
+    const motherLabel = motherEmpty ? 'unspecified' : motherRelation;
+    return { payload: 'OTHER', phrase: `father: ${fatherLabel}; mother: ${motherLabel}` };
   }
   if (fatherRelation !== motherRelation) {
     return { payload: 'OTHER', phrase: `father: ${fatherRelation}; mother: ${motherRelation}` };

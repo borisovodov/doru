@@ -374,6 +374,73 @@ describe('P1 GEDCOM export gaps', () => {
     }
   });
 
+  it('preserves an empty relation pair across export and re-import', () => {
+    const fixture = makeRepo();
+    const target = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      repo.insertPerson({ id: 'C1', names: [], sex: 'U', facts: [] });
+      repo.insertFamily({
+        id: 'F1',
+        partners: ['P1'],
+        children: ['C1'],
+        childLinks: [{ id: 'CL1', childId: 'C1' }],
+      });
+      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).toContain('2 PEDI OTHER');
+      expect(serialized.value).toContain('3 PHRASE father: unspecified; mother: unspecified');
+
+      importGedcomDataset(parseDataset(serialized.value), target.repo);
+      const family = target.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: undefined,
+        motherRelation: undefined,
+      });
+    } finally {
+      cleanupRepo(fixture);
+      cleanupRepo(target);
+    }
+  });
+
+  it('preserves a mixed empty/adopted relation pair across export and re-import', () => {
+    const fixture = makeRepo();
+    const target = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      repo.insertPerson({ id: 'C1', names: [], sex: 'U', facts: [] });
+      repo.insertFamily({
+        id: 'F1',
+        partners: ['P1'],
+        children: ['C1'],
+        childLinks: [{ id: 'CL1', childId: 'C1', motherRelation: 'adopted' }],
+      });
+      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).toContain('2 PEDI OTHER');
+      expect(serialized.value).toContain('2 _MREL Adopted');
+      expect(serialized.value).toContain('3 PHRASE father: unspecified; mother: adopted');
+
+      importGedcomDataset(parseDataset(serialized.value), target.repo);
+      const family = target.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: undefined,
+        motherRelation: 'adopted',
+      });
+    } finally {
+      cleanupRepo(fixture);
+      cleanupRepo(target);
+    }
+  });
+
   it('moves an imported wife-only adoption marker with the exported slot', () => {
     const fixture = makeRepo();
     try {
