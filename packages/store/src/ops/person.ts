@@ -2,12 +2,14 @@ import type { AttachmentsSnapshot, FamilyRecord, PersonRecord } from '@doru/doma
 import { emptyAttachments } from '@doru/domain';
 import {
   adoptionIdentitiesForFamilies,
+  adoptionIdentityForFact,
   capturePartnerOrders,
   partnerFamilyIdsForPerson,
   remapAdoptionsForFamilies,
   recordAdoptionExpectations,
   remapChildRelationsForFamilies,
   restoreAdoptionIdentities,
+  unguardAdoptionFact,
   type AdoptionIdentity,
 } from './adoption';
 import type { FamilyLinkAttachments } from './family';
@@ -20,6 +22,7 @@ export function updatePersonOp(
   removedAttachments: NestedAttachments[] = [],
   transfers: AttachmentTransfer[] = [],
 ): Op {
+  const addedIdentities = new Map<string, AdoptionIdentity>();
   return {
     id: crypto.randomUUID(),
     kind: 'person.update',
@@ -40,6 +43,16 @@ export function updatePersonOp(
       }
       ctx.repo.updatePerson(after);
       remapAdoptionsForFamilies(ctx, familyIds, beforeOrders);
+      for (const fact of after.facts) {
+        if (fact.adoptedBy === undefined || fact.eventFamilyId === undefined || addedIdentities.has(fact.id)) {
+          continue;
+        }
+        const identity = adoptionIdentityForFact(ctx, fact);
+        if (identity !== undefined) {
+          addedIdentities.set(fact.id, identity);
+        }
+      }
+      restoreAdoptionIdentities(ctx, [...addedIdentities.values()]);
     },
     inverse(ctx) {
       const familyIds = personIdentityFamilyIds(ctx, before, after);
@@ -133,6 +146,11 @@ export function deletePersonOp(
       ctx.repo.deletePerson(person.id);
       remapAdoptionsForFamilies(ctx, familyIds, beforeOrders);
       recordAdoptionExpectations(ctx, adoptionIdentities);
+      for (const fact of person.facts) {
+        if (fact.adoptedBy !== undefined && fact.eventFamilyId !== undefined) {
+          unguardAdoptionFact(adoptionIdentities, fact.id);
+        }
+      }
     },
     redoSafe(ctx) {
       const current = ctx.repo.getPerson(person.id);

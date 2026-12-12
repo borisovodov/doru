@@ -51,7 +51,9 @@ export function updateFamilyOp(
       const fromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
       ctx.repo.updateFamily(after);
-      remapAdoptionFacts(ctx, before.id, fromPartners, partnerIds(ctx.repo.getFamily(after.id) ?? after));
+      const toPartners = partnerIds(ctx.repo.getFamily(after.id) ?? after);
+      remapAdoptionFacts(ctx, before.id, fromPartners, toPartners);
+      ctx.repo.remapChildRelations(before.id, fromPartners, toPartners);
       recordAdoptionExpectations(ctx, adoptionIdentities);
     },
     redoSafe(ctx) {

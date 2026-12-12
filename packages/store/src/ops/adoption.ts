@@ -168,11 +168,20 @@ export function restoreAdoptionIdentities(ctx: MutationContext, identities: read
     if (fact === undefined || fact.eventFamilyId !== identity.eventFamilyId) {
       continue;
     }
-    if (identity.guard && fact.adoptedBy !== identity.expectedAdoptedBy) {
-      continue;
-    }
     const order = livePartnerIds(ctx, identity.eventFamilyId);
     if (order === undefined) {
+      continue;
+    }
+    if (identity.guard && fact.adoptedBy !== identity.expectedAdoptedBy) {
+      const currentAdopters = fact.adoptedBy === undefined ? [] : adopterIdsForMarker(fact.adoptedBy, order);
+      if (sameAdopterIds(currentAdopters, identity.adopterIds)) {
+        continue;
+      }
+      ctx.repo.setFactEventFamily(fact.id, {
+        eventFamilyId: identity.eventFamilyId,
+        adoptedBy: undefined,
+        adoptionPhrase: fact.adoptionPhrase,
+      });
       continue;
     }
     const adoptedBy = markerForAdopterIds(identity.adopterIds, order, identity.both);
@@ -185,6 +194,10 @@ export function restoreAdoptionIdentities(ctx: MutationContext, identities: read
       adoptionPhrase: fact.adoptionPhrase,
     });
   }
+}
+
+export function sameAdopterIds(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((personId) => right.includes(personId));
 }
 
 /** Updates the guard to the marker this operation actually wrote. */

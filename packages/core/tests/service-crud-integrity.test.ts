@@ -1288,4 +1288,29 @@ describe('TreeService CRUD integrity', () => {
       cleanupRepo(fixture);
     }
   });
+  it('rekeys child relations when adding a partner to the family', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'F' }));
+      service.addPerson(person('P2', { sex: 'M' }));
+      service.addPerson(person('C'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['P1'],
+        children: ['C'],
+        childLinks: [{ id: 'CL1', childId: 'C', fatherRelation: 'adoptive' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, { ...before, partners: ['P1', 'P2'] });
+
+      expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: undefined,
+        motherRelation: 'adoptive',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
 });

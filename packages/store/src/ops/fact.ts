@@ -9,6 +9,7 @@ import {
   recordAdoptionExpectations,
   remapChildRelationsForFamilies,
   restoreAdoptionIdentities,
+  sameAdopterIds,
   unguardAdoptionFact,
   type AdoptionIdentity,
 } from './adoption';
@@ -143,10 +144,27 @@ export function updateFactOp(before: FactRecord, after: FactRecord, ownerStamps:
       const remapIds = adoptionFamilyIdsForFacts(ctx, [before, after]);
       const afterOrders = capturePartnerOrders(ctx, remapIds);
       const currentIdentities = adoptionIdentitiesForFamilies(ctx, remapIds);
+      const currentFact = ctx.repo.getFact(before.id);
+      const externalIdentity =
+        currentFact !== undefined && currentFact.adoptedBy !== after.adoptedBy && currentFact.adoptedBy !== undefined
+          ? adoptionIdentityForFact(ctx, currentFact)
+          : undefined;
+      const capturedIdentity = adoptionIdentities.find((identity) => identity.factId === before.id);
+      const restoreExternal =
+        externalIdentity !== undefined &&
+        capturedIdentity !== undefined &&
+        sameAdopterIds(externalIdentity.adopterIds, capturedIdentity.adopterIds);
+      const identityToRestore = restoreExternal ? externalIdentity : undefined;
+      if (identityToRestore !== undefined) {
+        identityToRestore.guard = false;
+      }
       ctx.repo.updateFact(before);
       restoreOwnerStamps(ctx, ownerStamps);
       restoreAdoptionIdentities(ctx, adoptionIdentities);
       restoreAdoptionIdentities(ctx, currentIdentities);
+      if (identityToRestore !== undefined) {
+        restoreAdoptionIdentities(ctx, [identityToRestore]);
+      }
       remapChildRelationsForFamilies(ctx, remapIds, afterOrders);
     },
     redoSafe(ctx) {
