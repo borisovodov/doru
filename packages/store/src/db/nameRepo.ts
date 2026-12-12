@@ -62,28 +62,25 @@ export class NameRepo {
     return this.listNamesForMany([personId]).get(personId) ?? [];
   }
 
-  /** Names of many persons in one query, grouped by person id and canonically ordered. */
+  /** Names of many persons in batched queries, grouped by person id and canonically ordered. */
   listNamesForMany(personIds: string[]): Map<string, PersonName[]> {
     const byPerson = new Map<string, PersonName[]>();
-    if (personIds.length === 0) {
-      return byPerson;
-    }
-    const placeholders = personIds.map(() => '?').join(', ');
-    const rows = this.db
-      .prepare(
-        `SELECT id, person_id, type, name_prefix, given_name,
-           middle_name, surname_prefix, surname, name_suffix, nickname, patronymic
-         FROM person_name WHERE person_id IN (${placeholders})`,
-      )
-      .all(...personIds) as unknown as NameRow[];
-    if (rows.length === 0) {
-      return byPerson;
-    }
-
-    for (const row of rows) {
-      const names = byPerson.get(row.person_id) ?? [];
-      names.push(this.hydrate(row));
-      byPerson.set(row.person_id, names);
+    const unique = [...new Set(personIds)];
+    for (let index = 0; index < unique.length; index += 500) {
+      const chunk = unique.slice(index, index + 500);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const rows = this.db
+        .prepare(
+          `SELECT id, person_id, type, name_prefix, given_name,
+             middle_name, surname_prefix, surname, name_suffix, nickname, patronymic
+           FROM person_name WHERE person_id IN (${placeholders})`,
+        )
+        .all(...chunk) as unknown as NameRow[];
+      for (const row of rows) {
+        const names = byPerson.get(row.person_id) ?? [];
+        names.push(this.hydrate(row));
+        byPerson.set(row.person_id, names);
+      }
     }
     for (const [personId, names] of byPerson) {
       byPerson.set(personId, sortNames(names));

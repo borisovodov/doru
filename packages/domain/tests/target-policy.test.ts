@@ -19,7 +19,6 @@ const ALL_TARGET_TYPES = [
   'family',
   'family_partner',
   'family_child',
-  'family_marriage_status',
   'fact',
   'name',
   'source',

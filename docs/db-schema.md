@@ -53,9 +53,9 @@ in its README; that guarantee does not extend to the tree database.
   application.
 - GEDCOM xrefs are not stored. Import uses them transiently to resolve
   pointers, and export generates fresh `@…@` identifiers for every record.
-- `position` preserves user-visible order in family partners/children and
-  marriage statuses. Names carry no stored order: the canonical display order
-  is derived in `@doru/domain`.
+- No family link position is stored. Partner and child order is derived on
+  read in `@doru/domain` (see [Families](#families)); names use their own
+  canonical order.
 - Boolean-like columns are `INTEGER` with `0`/`1`.
 - Tag-like enum columns have no `CHECK` constraint. The only structural check
   is the "exactly one owner" check on `fact`. Citation quality is the one
@@ -178,8 +178,10 @@ Conflicting claims are stored side by side as evidence.
 ## Families
 
 A family is a union record. Partners and children are link rows with their
-own UUIDs, ordering, and link-level metadata, so an attachment can target the
-specific "partner in this family" or "child in this family" slot.
+own UUIDs and link-level metadata, so an attachment can target the specific
+"partner in this family" or "child in this family" slot. No row position or
+preferred flag is stored: the display and export order is derived on read by
+`@doru/domain` (`sortFamilyLinks`).
 
 ```mermaid
 erDiagram
@@ -187,17 +189,9 @@ erDiagram
     family ||--o{ family_partner : "partners"
     person ||--o{ family_child : "child slots"
     family ||--o{ family_child : "children"
-    family ||--o{ family_marriage_status : "status history"
-    place |o--o{ family_marriage_status : "place"
 
     family {
         TEXT id PK
-        INTEGER preferred "NOT NULL, default 0"
-        INTEGER same_sex "NOT NULL, default 0"
-        TEXT union_kind "vendor UTYP"
-        TEXT union_status "vendor _UST"
-        TEXT marriage_begin_status "vendor _MSTAT"
-        TEXT marriage_end_status "vendor _MEND"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
     }
@@ -206,47 +200,45 @@ erDiagram
         TEXT id PK
         TEXT family_id FK
         TEXT person_id FK "UNIQUE with family_id"
-        INTEGER position "NOT NULL"
-        INTEGER preferred "NOT NULL, default 0"
-        TEXT phrase
-        TEXT name "partner name as written on the link"
-        TEXT civil_status
-        TEXT marriage_number
-        TEXT date_id FK "nullable, RESTRICT"
+        TEXT phrase "GEDCOM 7 HUSB/WIFE.PHRASE"
     }
 
     family_child {
         TEXT id PK
         TEXT family_id FK
         TEXT child_id FK "UNIQUE with family_id"
-        INTEGER position "NOT NULL"
         TEXT pedigree "birth, adopted, foster, sealing, other"
         TEXT pedigree_phrase
         TEXT status "challenged, disproven, proven"
         TEXT status_phrase
         TEXT father_relation "birth, adopted, guardian, foster, step, ..."
         TEXT mother_relation
-        INTEGER preferred "NOT NULL, default 0"
-        TEXT multiplicity "twin, triplet, ..."
-    }
-
-    family_marriage_status {
-        TEXT id PK
-        TEXT family_id FK
-        TEXT status "NOT NULL"
-        TEXT place_id FK "nullable, SET NULL"
-        INTEGER position "NOT NULL"
-        TEXT date_id FK "nullable, RESTRICT"
+        TEXT phrase "GEDCOM 7 CHIL.PHRASE"
     }
 
     person {
         TEXT id PK
     }
-
-    place {
-        TEXT id PK
-    }
 ```
+
+The family row keeps only its identity and aggregate timestamps. Vendor union
+attributes (`_PREF`/`_TYPE same-sex`/`UTYP`/`_UST`/`_MSTAT`/`_MEND`), partner
+link fields (`_NAM`/`_ZVST`/`_NR` and a FAMS link date), child `_PREF` and
+`_STAT` multiplicity, and the GEDCOM-L `_STAT` marriage-status history are not
+stored; see [decisions.md](decisions.md#family-vendor-attributes-are-not-stored).
+The standard child details `PEDI`, `STAT` and their GEDCOM 7 `PHRASE` fields
+are stored. `CHIL.PHRASE` is stored too.
+
+Partner order is derived by sex (`M`, `F`, `X`, `U`), birth date, canonical
+name and person id. Child order is derived by birth date, then christening
+(`CHR`) or baptism (`BAPM`), canonical name and id; children without any of
+those dates come last.
+A person's unions are ordered by the earliest dated positive family event
+(a dated `MARR` first, otherwise the earliest other dated event), then by
+`created_at`, then by id. Parent families use the pedigree rank (`birth` and
+unspecified first, then `adopted`, `foster`, `sealing`, `other`) and then the
+same union rule. The first partner in this order is exported as `HUSB`, the
+second as `WIFE`.
 
 ## Facts and events
 
@@ -361,8 +353,6 @@ The role of a date is the name of the column that references it:
 
 | Owner table | Date columns |
 |---|---|
-| `family_partner` | `date_id` |
-| `family_marriage_status` | `date_id` |
 | `fact` | `date_id` |
 | `source` | `publication_date_id` |
 | `media` | `date_id` |
@@ -764,11 +754,11 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, source, citation, media, place, repository, address, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, name, media, place, address |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, source, place, address, task |
+| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, fact, name, source, citation, media, place, repository, address, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, fact, name, media, place, address |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, place, address, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, family_marriage_status, fact, source, media, place, address |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, media, place, address |
 
 `name` refers to the `person_name` table and is a target for notes and
 citations only. GEDCOM 7 allows `NOTE`/`SNOTE` and `SOUR` under `NAME`, but no
@@ -831,7 +821,7 @@ snapshot.
 Most child rows are removed with their parent:
 
 - `person` → names, family partner/child links, facts.
-- `family` → partner/child links, marriage statuses, facts.
+- `family` → partner/child links, facts.
 - `source` → citations (its text is a column).
 - `citation` → no owned child rows; its text is a column.
 - `media` → media links.
@@ -843,7 +833,6 @@ References that are cleared instead of deleting the child use `SET NULL`:
 
 - `repository.address_id`
 - `fact.place_id`, `fact.address_id`, `fact.event_family_id`
-- `family_marriage_status.place_id`
 - `source.repository_id`
 
 `date` rows are referenced by owner rows through forward foreign keys and
@@ -857,9 +846,9 @@ must add a `*_date_id` column and date cleanup to its repository.
 - Parent/child lookups are indexed on the child columns: `person_name`,
   `family_partner`, `family_child`, `fact_*`,
   `source_*`, `citation_*`, `media_*`, and the rest.
-- Ordered child lists use `(parent_id, position)` on the family and fact link
-  tables; names have no order, so `person_name` is indexed on `person_id`
-  alone.
+- Family partner/child links are looked up through their unique
+  `(family_id, person_id)` / `(family_id, child_id)` indexes; names have no
+  stored order, so `person_name` is indexed on `person_id` alone.
 - Polymorphic attachment tables use `(target_type, target_id)`.
 - Every date slot has its own index (`fact.date_id`, …) so the `RESTRICT`
   check does not scan owner tables.
@@ -876,7 +865,7 @@ edited inside a parent card or through an attachment section.
 | Tab prefix | Main tables |
 |---|---|
 | `person:` | `person`, `person_name`, `fact`, attachments |
-| `family:` | `family`, `family_partner`, `family_child`, `family_marriage_status`, `fact` |
+| `family:` | `family`, `family_partner`, `family_child`, `fact` |
 | `source:` | `source`, `citation` |
 | `place:` | `place` |
 | `repository:` | `repository`, `address` |
@@ -909,7 +898,8 @@ When adding a table or column, keep the following checklist:
    the only source of truth.
 2. Give the row a UUID primary key unless its identity is inherently a
    composite pair.
-3. Add `position` when the rows are user-ordered.
+3. Add `position` only when the rows are user-ordered and the order cannot
+   be derived from domain values; family partner/child lists derive it.
 4. Use `ON DELETE CASCADE` for owned child rows and `SET NULL` for optional
    shared references.
 5. If the new row can receive notes, sources, media, contacts, or tasks,

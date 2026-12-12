@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { TransactionScope } from './transaction';
-import { dateYear, type DateValue, type FactRecord } from '@doru/domain';
+import { compareDateSortKeys, dateSortKey, type DateValue, type FactRecord } from '@doru/domain';
 import { dateOwnerKey, type DateRepo, type DateReservations, type DateSlotReservation } from './dateRepo';
 
 interface FactRow {
@@ -198,13 +198,18 @@ export class FactRepo {
   /** Facts of many persons in one query, grouped by person id. */
   listFactsForPersons(personIds: string[]): Map<string, FactRecord[]> {
     const byPerson = new Map<string, FactRecord[]>();
-    if (personIds.length === 0) {
-      return byPerson;
+    const unique = [...new Set(personIds)];
+    const rows: FactRow[] = [];
+    for (let index = 0; index < unique.length; index += 500) {
+      const chunk = unique.slice(index, index + 500);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const chunkRows = this.db
+        .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE person_id IN (${placeholders})`)
+        .all(...chunk) as unknown as FactRow[];
+      for (const row of chunkRows) {
+        rows.push(row);
+      }
     }
-    const placeholders = personIds.map(() => '?').join(', ');
-    const rows = this.db
-      .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE person_id IN (${placeholders})`)
-      .all(...personIds) as unknown as FactRow[];
     const facts = this.hydrate(rows);
     for (const fact of facts) {
       if (fact.personId !== undefined) {
@@ -219,6 +224,26 @@ export class FactRepo {
   /** Every fact in the tree, ordered by date. */
   listAllFacts(): FactRecord[] {
     const rows = this.db.prepare(`SELECT ${FACT_COLUMNS} FROM fact`).all() as unknown as FactRow[];
+    return this.hydrate(rows);
+  }
+
+  /** Facts owned by the given families, ordered by date. */
+  listFactsForFamilies(familyIds: readonly string[]): FactRecord[] {
+    const unique = [...new Set(familyIds)];
+    if (unique.length === 0) {
+      return [];
+    }
+    const rows: FactRow[] = [];
+    for (let index = 0; index < unique.length; index += 500) {
+      const chunk = unique.slice(index, index + 500);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const chunkRows = this.db
+        .prepare(`SELECT ${FACT_COLUMNS} FROM fact WHERE family_id IN (${placeholders})`)
+        .all(...chunk) as unknown as FactRow[];
+      for (const row of chunkRows) {
+        rows.push(row);
+      }
+    }
     return this.hydrate(rows);
   }
 
@@ -265,6 +290,10 @@ export class FactRepo {
   // --- fact types -----------------------------------------------------------
 }
 
+function compareFactDates(left: FactRecord, right: FactRecord): number {
+  return compareDateSortKeys(dateSortKey(left.date), dateSortKey(right.date));
+}
+
 function factValueParams(fact: FactRecord): Array<string | number | null> {
   return [
     fact.personId ?? null,
@@ -282,128 +311,6 @@ function factValueParams(fact: FactRecord): Array<string | number | null> {
     fact.religiousAffiliation ?? null,
     fact.cause ?? null,
   ];
-}
-
-/** The comparable key for ordering facts by their display date. */
-interface DateSortKey {
-  year: number;
-  month: number;
-  day: number;
-  bound: number;
-}
-
-const GREGORIAN_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const FRENCH_MONTHS = [
-  'VEND',
-  'BRUM',
-  'FRIM',
-  'NIVO',
-  'PLUV',
-  'VENT',
-  'GERM',
-  'FLOR',
-  'PRAI',
-  'MESS',
-  'THER',
-  'FRUC',
-  'COMP',
-];
-const HEBREW_COMMON_MONTHS = ['TSH', 'CSH', 'KSL', 'TVT', 'SHV', 'ADS', 'NSN', 'IYR', 'SVN', 'TMZ', 'AAV', 'ELL'];
-const HEBREW_LEAP_MONTHS = ['TSH', 'CSH', 'KSL', 'TVT', 'SHV', 'ADR', 'ADS', 'NSN', 'IYR', 'SVN', 'TMZ', 'AAV', 'ELL'];
-
-function compareFactDates(left: FactRecord, right: FactRecord): number {
-  const leftKey = dateSortKey(left.date);
-  const rightKey = dateSortKey(right.date);
-  if (leftKey === undefined) {
-    return rightKey === undefined ? 0 : 1;
-  }
-  if (rightKey === undefined) {
-    return -1;
-  }
-  return (
-    leftKey.year - rightKey.year ||
-    leftKey.month - rightKey.month ||
-    leftKey.day - rightKey.day ||
-    leftKey.bound - rightKey.bound
-  );
-}
-
-/**
- * Missing month/day compare at the start of the known interval; BEF sorts
- * before its component and AFT after it. Ranges use their start, or their
- * end when the start is open.
- */
-function dateSortKey(date: DateValue | undefined): DateSortKey | undefined {
-  if (date === undefined) {
-    return undefined;
-  }
-  const component =
-    date.component?.year !== undefined
-      ? date.component
-      : date.end?.year !== undefined
-        ? date.end
-        : (date.component ?? date.end);
-  if (component === undefined || component.year === undefined) {
-    return undefined;
-  }
-  const year = dateYear(component);
-  if (year === undefined) {
-    return undefined;
-  }
-  let month = monthPosition(date.calendar, component.year, component.month);
-  let day = component.day ?? 1;
-  const bound = date.kind === 'before' ? 0 : date.kind === 'after' ? 2 : 1;
-  if (date.kind === 'after' && component.month === undefined) {
-    const boundary = yearEndBoundary(date.calendar, component.year);
-    month = boundary.month;
-    day = boundary.day;
-  } else if (date.kind === 'after' && component.day === undefined) {
-    const gregorian = date.calendar === undefined || date.calendar === 'julian';
-    day = gregorian ? daysInMonth(year, month, date.calendar) : 30;
-  }
-  return { year, month, day, bound };
-}
-
-/** Month codes are calendar-specific; unknown codes compare at the year start. */
-function monthPosition(calendar: string | undefined, year: number, month: string | undefined): number {
-  if (month === undefined) {
-    return 1;
-  }
-  const code = month.toUpperCase();
-  if (calendar === 'french_republican') {
-    const index = FRENCH_MONTHS.indexOf(code);
-    return index === -1 ? 1 : index + 1;
-  }
-  if (calendar === 'hebrew') {
-    const index = (hebrewIsLeap(year) ? HEBREW_LEAP_MONTHS : HEBREW_COMMON_MONTHS).indexOf(code);
-    return index === -1 ? 1 : index + 1;
-  }
-  if (calendar !== undefined && calendar !== 'julian') {
-    // Opaque calendars have no month ranking; compare at the year start.
-    return 1;
-  }
-  const index = GREGORIAN_MONTHS.indexOf(code);
-  return index === -1 ? 1 : index + 1;
-}
-
-function hebrewIsLeap(year: number): boolean {
-  return (7 * year + 1) % 19 < 7;
-}
-
-/** The final sortable month/day of a calendar year. */
-function yearEndBoundary(calendar: string | undefined, year: number): { month: number; day: number } {
-  if (calendar === 'french_republican') {
-    return { month: 13, day: 31 };
-  }
-  if (calendar === 'hebrew') {
-    return { month: hebrewIsLeap(year) ? 13 : 12, day: 30 };
-  }
-  return { month: 12, day: 31 };
-}
-
-function daysInMonth(year: number, month: number, calendar: string | undefined): number {
-  const leap = calendar === 'julian' ? year % 4 === 0 : year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  return [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 31;
 }
 
 function rowToFact(row: FactRow, dates: Map<string, DateValue>): FactRecord {

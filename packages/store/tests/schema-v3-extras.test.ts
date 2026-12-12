@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanupRepo, makeRepo } from './helpers';
 
 describe('schema v3 extra structures', () => {
-  it('round-trips person vendor fields and family metadata', () => {
+  it('round-trips person vendor fields and family link details', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
@@ -21,26 +21,13 @@ describe('schema v3 extra structures', () => {
       });
       repo.insertFamily({
         id: 'F1',
-        preferred: true,
-        sameSex: true,
-        unionKind: 'marriage',
-        unionStatus: 'married',
-        marriageBeginStatus: 'engaged',
-        marriageEndStatus: 'widowed',
-        marriageStatuses: [
-          { id: 'MS1', status: 'married', date: { kind: 'exact', component: { year: 1900 } }, placeId: undefined },
-        ],
         partners: ['P1'],
         children: [],
         partnerLinks: [
           {
             id: 'PL1',
             personId: 'P1',
-            preferred: true,
             phrase: 'the elder',
-            name: 'Anna Petrova',
-            civilStatus: 'widowed',
-            marriageNumber: '2',
           },
         ],
       });
@@ -48,25 +35,8 @@ describe('schema v3 extra structures', () => {
       expect(repo.getPerson('P1')?.names[0]).toMatchObject({
         patronymic: 'Ivanovna',
       });
-      expect(repo.getFamily('F1')).toMatchObject({
-        preferred: true,
-        sameSex: true,
-        unionKind: 'marriage',
-        unionStatus: 'married',
-        marriageBeginStatus: 'engaged',
-        marriageEndStatus: 'widowed',
-      });
       expect(repo.getFamily('F1')?.partnerLinks?.[0]).toMatchObject({
         phrase: 'the elder',
-        name: 'Anna Petrova',
-        civilStatus: 'widowed',
-        marriageNumber: '2',
-        preferred: true,
-      });
-      expect(repo.getFamily('F1')?.marriageStatuses?.[0]).toMatchObject({
-        id: 'MS1',
-        status: 'married',
-        date: expect.objectContaining({ component: { year: 1900 } }),
       });
     } finally {
       cleanupRepo(fixture);

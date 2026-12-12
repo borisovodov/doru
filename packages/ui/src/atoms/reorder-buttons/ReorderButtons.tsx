@@ -10,7 +10,7 @@ export interface ReorderButtonsProps {
   onMoveDown: () => void;
 }
 
-/** Small up/down controls for lists whose order is persisted by position. */
+/** Small up/down controls for lists whose order is controlled by the caller. */
 export function ReorderButtons({
   upLabel,
   downLabel,

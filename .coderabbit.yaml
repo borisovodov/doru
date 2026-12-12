@@ -55,6 +55,10 @@ reviews:
     - '!**/out/**'
     - '!apps/desktop/build/**'
     - '!apps/website/public/**'
+    # User documentation and its translations are prose, not code; excluding
+    # them also keeps large translation PRs under the review file limit.
+    - '!apps/website/docs/**'
+    - '!apps/website/*/docs/**'
     - '!package-lock.json'
     - '!packages/features/src/notices/generated.ts'
     - '!**/*.snap'

@@ -113,6 +113,38 @@ counts showed them in only a handful of files (or not at all); the standard
 are stored. `WILL.TEXT` is normalized into a note on the `WILL` fact and is
 exported as `NOTE`, not as the vendor `TEXT` tag.
 
+## Family vendor attributes are not stored
+
+The `family` row keeps only its identity and aggregate timestamps. It stores
+none of the vendor union attributes: the Legacy preferred-family mark, the
+GEDCOM-L `_TYPE same-sex` flag, the USM6 union kind, the Heredis/GenoPro union
+status, and the FTW beginning/ending marriage statuses are dropped. The
+GEDCOM-L `_STAT` marriage-status history is dropped as a table, together with
+its dates, places, notes and citations. The GES2000 partner fields (`_NAM`,
+`_ZVST`, `_NR`), the non-standard `FAMS` link date, and the child `_PREF` and
+`_STAT` multiplicity are dropped too.
+
+The corpus supported the cut: family `_STAT` appeared in 30 files, `_MSTAT`
+in 16, `_MEND` in 5, `_UST` in 3, `_TYPE same-sex` in 1, and `_PREF` under
+`FAM` in none; GES2000 partner fields and `FAMS.DATE` did not appear at all.
+The format package still parses and serializes these structures; only the
+tree mapping ignores them.
+
+Partner and child order is derived, not stored. Partners sort by sex, birth
+date, canonical name and person id; children by birth date (baptism as the
+fallback), canonical name and id. A person's unions sort by the earliest
+dated positive family event (a dated `MARR` first), then `created_at`, then
+id; parent families use the pedigree rank first. This removes the manual
+reorder and the preferred slot, so the order can change when the underlying
+names, dates or sexes change. The first partner in the derived order is
+written as `HUSB`, the second as `WIFE`.
+
+`_FREL`/`_MREL` remain the one deliberate vendor exception: they appear in
+124 and 117 corpus files respectively. On 7.0 export an existing `PEDI` takes
+precedence and is never overwritten; only when it is absent does a matching
+`natural`, `adopted`, `foster` or `sealing` pair project onto the standard
+`INDI.FAMC.PEDI` link. Other relation values are dropped.
+
 ## Event-level vendor fields are not stored
 
 GEDCOM 7's `EVENT_DETAIL` carries `DATE`, `PLAC`, `ADDR`,
@@ -549,11 +581,11 @@ edited is committed against the refreshed value, so the edit wins for the
 fields in the text while refreshed hidden fields survive.
 
 A place is a separate `PlaceSection` link, not part of the date value. A fact
-or marriage status has at most one place, and every place mention is a link
-to a `place` row. The section can create a place by name or attach an existing
-one. A fact draft stages a new place and creates it together with the fact in
-one undo step; deleting a place clears its fact and marriage-status links
-without a confirmation; undo restores them.
+has at most one place, and every place mention is a link to a `place` row.
+The section can create a place by name or attach an existing one. A fact draft
+stages a new place and creates it together with the fact in one undo step;
+deleting a place clears its fact links without a confirmation; undo restores
+them.
 
 ## Places are five flat text fields
 

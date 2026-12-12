@@ -665,8 +665,8 @@ test('shows one child card with two parent families', async () => {
   await expect(page.getByRole('group', { name: 'Bert One', exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Dina Two', exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Emil Two', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ada One & Bert One', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Dina Two & Emil Two', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bert One & Ada One', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Emil Two & Dina Two', exact: true })).toBeVisible();
   await app.close();
 });
 

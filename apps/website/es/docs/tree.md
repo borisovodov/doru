@@ -1,5 +1,5 @@
 ---
-source-hash: 70ae9c97ef0d
+source-hash: 52ed794450e5
 ---
 
 # Trabajar con el árbol
@@ -70,4 +70,4 @@ Un registro multimedia puede estar vinculado a varios destinos o a ninguno. **De
 
 ## Orden
 
-Las listas cuyo orden importa — nombres, parejas e hijos de una familia — tienen controles arriba/abajo. El orden se guarda como la posición de la fila.
+Los socios e hijos de una familia se muestran en un orden derivado: los socios por sexo, fecha de nacimiento, nombre e id; los hijos por fecha de nacimiento (bautismo como alternativa), nombre e id. Los nombres siguen su orden canónico. El orden no se guarda ni se puede arrastrar; puede cambiar al editar nombres, fechas o sexos.

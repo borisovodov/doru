@@ -1,5 +1,18 @@
 import type { AttachmentsSnapshot, FactRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
+import {
+  adoptionFamilyIdsForFacts,
+  adoptionIdentitiesForFamilies,
+  adoptionIdentityForFact,
+  capturePartnerOrders,
+  remapAdoptionsForFamilies,
+  recordAdoptionExpectations,
+  remapChildRelationsForFamilies,
+  restoreAdoptionIdentities,
+  sameAdopterIds,
+  unguardAdoptionFact,
+  type AdoptionIdentity,
+} from './adoption';
 import { withRedoSafe, type MutationContext, type Op } from './op';
 import { attachmentsMatch, restoreFact, sameRecord } from './restore';
 
@@ -52,7 +65,19 @@ export function restoreOwnerStamps(ctx: MutationContext, stamps: readonly FactOw
   }
 }
 
+function identityFamilyIds(ctx: MutationContext, facts: readonly FactRecord[]): string[] {
+  const ids = new Set(adoptionFamilyIdsForFacts(ctx, facts));
+  for (const fact of facts) {
+    if (fact.eventFamilyId !== undefined && fact.adoptedBy !== undefined) {
+      ids.add(fact.eventFamilyId);
+    }
+  }
+  return [...ids];
+}
+
 export function addFactOp(fact: FactRecord, ownerStamps: readonly FactOwnerStamp[] = []): Op {
+  let adoptionIdentities: AdoptionIdentity[] = [];
+  let addedIdentity: AdoptionIdentity | undefined;
   return {
     id: crypto.randomUUID(),
     kind: 'fact.add',
@@ -60,12 +85,30 @@ export function addFactOp(fact: FactRecord, ownerStamps: readonly FactOwnerStamp
     change: { targetType: 'fact', targetId: fact.id, kind: 'created' },
     dependsOn: [fact.personId, fact.familyId].filter((id): id is string => id !== undefined),
     apply(ctx) {
+      const familyIds = identityFamilyIds(ctx, [fact]);
+      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, familyIds);
+      const remapIds = adoptionFamilyIdsForFacts(ctx, [fact]);
+      const beforeOrders = capturePartnerOrders(ctx, remapIds);
       ctx.repo.insertFact(fact);
       applyOwnerStamps(ctx, ownerStamps, 'after');
+      remapAdoptionsForFamilies(ctx, remapIds, beforeOrders);
+      recordAdoptionExpectations(ctx, adoptionIdentities);
+      if (addedIdentity === undefined) {
+        addedIdentity = adoptionIdentityForFact(ctx, fact);
+      }
+      if (addedIdentity !== undefined) {
+        restoreAdoptionIdentities(ctx, [addedIdentity]);
+      }
     },
     inverse(ctx) {
+      const remapIds = adoptionFamilyIdsForFacts(ctx, [fact]);
+      const afterOrders = capturePartnerOrders(ctx, remapIds);
+      const currentIdentities = adoptionIdentitiesForFamilies(ctx, remapIds);
       ctx.repo.deleteFact(fact.id);
       restoreOwnerStamps(ctx, ownerStamps);
+      restoreAdoptionIdentities(ctx, adoptionIdentities);
+      restoreAdoptionIdentities(ctx, currentIdentities);
+      remapChildRelationsForFamilies(ctx, remapIds, afterOrders);
     },
     redoSafe(ctx) {
       return ctx.repo.getFact(fact.id) === undefined && ownerStampsMatch(ctx, ownerStamps);
@@ -74,18 +117,55 @@ export function addFactOp(fact: FactRecord, ownerStamps: readonly FactOwnerStamp
 }
 
 export function updateFactOp(before: FactRecord, after: FactRecord, ownerStamps: readonly FactOwnerStamp[] = []): Op {
+  let adoptionIdentities: AdoptionIdentity[] = [];
+  let afterIdentity: AdoptionIdentity | undefined;
   return {
     id: crypto.randomUUID(),
     kind: 'fact.update',
     timestamp: new Date().toISOString(),
     change: { targetType: 'fact', targetId: before.id, kind: 'changed' },
     apply(ctx) {
+      const familyIds = identityFamilyIds(ctx, [before, after]);
+      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, familyIds);
+      const remapIds = adoptionFamilyIdsForFacts(ctx, [before, after]);
+      const beforeOrders = capturePartnerOrders(ctx, remapIds);
       ctx.repo.updateFact(after);
       applyOwnerStamps(ctx, ownerStamps, 'after');
+      remapAdoptionsForFamilies(ctx, remapIds, beforeOrders);
+      recordAdoptionExpectations(ctx, adoptionIdentities);
+      if (afterIdentity === undefined) {
+        afterIdentity = adoptionIdentityForFact(ctx, after);
+      }
+      if (afterIdentity !== undefined) {
+        restoreAdoptionIdentities(ctx, [afterIdentity]);
+      }
     },
     inverse(ctx) {
+      const remapIds = adoptionFamilyIdsForFacts(ctx, [before, after]);
+      const afterOrders = capturePartnerOrders(ctx, remapIds);
+      const currentIdentities = adoptionIdentitiesForFamilies(ctx, remapIds);
+      const currentFact = ctx.repo.getFact(before.id);
+      const externalIdentity =
+        currentFact !== undefined && currentFact.adoptedBy !== after.adoptedBy && currentFact.adoptedBy !== undefined
+          ? adoptionIdentityForFact(ctx, currentFact)
+          : undefined;
+      const capturedIdentity = adoptionIdentities.find((identity) => identity.factId === before.id);
+      const restoreExternal =
+        externalIdentity !== undefined &&
+        capturedIdentity !== undefined &&
+        sameAdopterIds(externalIdentity.adopterIds, capturedIdentity.adopterIds);
+      const identityToRestore = restoreExternal ? externalIdentity : undefined;
+      if (identityToRestore !== undefined) {
+        identityToRestore.guard = false;
+      }
       ctx.repo.updateFact(before);
       restoreOwnerStamps(ctx, ownerStamps);
+      restoreAdoptionIdentities(ctx, adoptionIdentities);
+      restoreAdoptionIdentities(ctx, currentIdentities);
+      if (identityToRestore !== undefined) {
+        restoreAdoptionIdentities(ctx, [identityToRestore]);
+      }
+      remapChildRelationsForFamilies(ctx, remapIds, afterOrders);
     },
     redoSafe(ctx) {
       const current = ctx.repo.getFact(before.id);
@@ -102,6 +182,7 @@ export function deleteFactOp(
 ): Op {
   let baseline = fact;
   let attachmentBaseline = attachments;
+  let adoptionIdentities: AdoptionIdentity[] = [];
   return withRedoSafe(
     {
       id: crypto.randomUUID(),
@@ -113,11 +194,24 @@ export function deleteFactOp(
           ? { change: { targetType: 'family', targetId: fact.familyId, kind: 'changed' as const } }
           : {}),
       apply(ctx) {
+        const familyIds = identityFamilyIds(ctx, [fact]);
+        adoptionIdentities = adoptionIdentitiesForFamilies(ctx, familyIds);
+        const remapIds = adoptionFamilyIdsForFacts(ctx, [fact]);
+        const beforeOrders = capturePartnerOrders(ctx, remapIds);
         ctx.repo.deleteFact(fact.id);
         applyOwnerStamps(ctx, ownerStamps, 'after');
+        remapAdoptionsForFamilies(ctx, remapIds, beforeOrders);
+        recordAdoptionExpectations(ctx, adoptionIdentities);
+        unguardAdoptionFact(adoptionIdentities, fact.id);
       },
       inverse(ctx) {
+        const remapIds = adoptionFamilyIdsForFacts(ctx, [fact]);
+        const afterOrders = capturePartnerOrders(ctx, remapIds);
+        const currentIdentities = adoptionIdentitiesForFamilies(ctx, remapIds);
         if (restoreFact(ctx, fact)) {
+          restoreAdoptionIdentities(ctx, adoptionIdentities);
+          restoreAdoptionIdentities(ctx, currentIdentities);
+          remapChildRelationsForFamilies(ctx, remapIds, afterOrders);
           baseline = ctx.repo.getFact(fact.id) ?? fact;
           ctx.repo.restoreAttachments(attachments);
           attachmentBaseline = ctx.repo.listAttachmentsFor('fact', fact.id);

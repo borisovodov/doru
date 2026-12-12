@@ -106,7 +106,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     partners: ['P1', 'P2'],
     children: ['P3'],
     partnerLinks: [
-      { id: 'FP1', personId: 'P1', preferred: true, date: { kind: 'exact', component: { year: 1944 } } },
+      { id: 'FP1', personId: 'P1', phrase: 'first' },
       { id: 'FP2', personId: 'P2' },
     ],
     childLinks: [

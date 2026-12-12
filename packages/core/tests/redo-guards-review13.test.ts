@@ -181,33 +181,6 @@ describe('redo guards for nested attachment targets', () => {
     }
   });
 
-  it('blocks family redo when the adoption marker moved before undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('A'));
-      service.addPerson(person('B'));
-      service.addPerson(person('C'));
-      service.addFamily(family('F1', { partners: ['A', 'B'], children: ['C'] }));
-      service.addFact({
-        id: 'ADOP1',
-        personId: 'C',
-        tag: 'ADOP',
-        eventFamilyId: 'F1',
-        adoptedBy: 'HUSB',
-      });
-      const before = repo.getFamily('F1')!;
-      service.updateFamily(before, { ...before, partners: ['B', 'A'] });
-      // Another writer points the marker at B (now HUSB) before the undo.
-      repo.updateFact({ ...repo.getFact('ADOP1')!, adoptedBy: 'HUSB' });
-      service.undo();
-      expect(repo.getFamily('F1')?.partners).toEqual(['A', 'B']);
-      expect(repo.getFact('ADOP1')?.adoptedBy).toBe('WIFE');
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
   it('allows source redo when a cited target vanished before undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -321,32 +294,6 @@ describe('redo guards for nested attachment targets', () => {
       });
       expect(service.redo().redoBlocked).toBe(true);
       expect(repo.getFamily('F1')?.childLinks?.map((entry) => entry.id)).toEqual([link.id]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('remaps an adoption link added after the reorder was undone', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('A'));
-      service.addPerson(person('B'));
-      service.addPerson(person('C'));
-      service.addFamily(family('F1', { partners: ['A', 'B'], children: ['C'] }));
-      const before = repo.getFamily('F1')!;
-      service.updateFamily(before, { ...before, partners: ['B', 'A'] });
-      service.undo();
-      repo.insertFact({
-        id: 'ADOP1',
-        personId: 'C',
-        tag: 'ADOP',
-        eventFamilyId: 'F1',
-        adoptedBy: 'HUSB',
-      });
-      expect(service.redo().redoBlocked).toBeUndefined();
-      expect(repo.getFamily('F1')?.partners).toEqual(['B', 'A']);
-      expect(repo.getFact('ADOP1')?.adoptedBy).toBe('WIFE');
     } finally {
       cleanupRepo(fixture);
     }

@@ -17,7 +17,7 @@ import type {
   TaskTargetLink,
   TreeDocument,
 } from '@doru/domain';
-import { collectNameIds, emptyAttachments } from '@doru/domain';
+import { collectNameIds, compareFamilyUnions, emptyAttachments, sortFamilyLinks } from '@doru/domain';
 import { AddressRepo } from './addressRepo';
 import { AttachmentRepo } from './attachmentRepo';
 import { dateOwnerKey, DateRepo, type DateReservations } from './dateRepo';
@@ -48,17 +48,23 @@ export interface TreeRepository {
   setPersonUpdatedAt(personId: string, updatedAt: number | undefined): void;
   insertFamily(family: FamilyRecord): void;
   updateFamily(family: FamilyRecord): void;
-  /** Reconnects a surviving marriage-status row to its place. */
-  setFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void;
-  /** Changes only the status's place link, including a move between places. */
-  updateFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void;
   /** Bumps a family's aggregate edit instant without rewriting links or facts. */
   setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void;
+  /** Rekeys child father/mother relations after the derived partner order changes. */
+  remapChildRelations(familyId: string, fromPartners: readonly string[], toPartners: readonly string[]): void;
   getFamily(id: string): FamilyRecord | undefined;
   deleteFamily(id: string): boolean;
   listFamilies(): FamilyRecord[];
+  /**
+   * Families with their link rows but without person hydration or derived
+   * order. Use this for graph checks (cycles, target existence) and other
+   * identity-only work; presentation code should use `listFamilies`.
+   */
+  listFamiliesForGraph(): FamilyRecord[];
   /** Every family the person belongs to, as a partner or a child. */
   listFamiliesForPerson(personId: string): FamilyRecord[];
+  /** The person's raw family rows, without person hydration or derived order. */
+  listFamiliesForPersonForGraph(personId: string): FamilyRecord[];
   insertFact(fact: FactRecord): void;
   updateFact(fact: FactRecord): void;
   getFact(id: string): FactRecord | undefined;
@@ -199,7 +205,7 @@ export class SqliteTreeRepository implements TreeRepository {
     const dates = new DateRepo(db);
     this.persons = new PersonRepo(db, this.transactions);
     this.names = new NameRepo(db, this.transactions);
-    this.families = new FamilyRepo(db, this.transactions, dates);
+    this.families = new FamilyRepo(db, this.transactions);
     this.facts = new FactRepo(db, dates, this.transactions);
     this.places = new PlaceRepo(db, this.transactions);
     this.sources = new SourceRepo(db, dates, this.transactions);
@@ -348,16 +354,12 @@ export class SqliteTreeRepository implements TreeRepository {
     this.families.insertFamily(family);
   }
 
-  setFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void {
-    this.families.setMarriageStatusPlaceId(statusId, placeId);
-  }
-
-  updateFamilyMarriageStatusPlaceId(statusId: string, placeId: string | undefined): void {
-    this.families.updateMarriageStatusPlaceId(statusId, placeId);
-  }
-
   setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void {
     this.families.setUpdatedAt(familyId, updatedAt);
+  }
+
+  remapChildRelations(familyId: string, fromPartners: readonly string[], toPartners: readonly string[]): void {
+    this.families.remapChildRelations(familyId, fromPartners, toPartners);
   }
 
   updateFamily(family: FamilyRecord): void {
@@ -380,17 +382,39 @@ export class SqliteTreeRepository implements TreeRepository {
           this.deleteAttachmentsFor('family_child', link.id);
         }
       }
-      const afterStatuses = new Set((after.marriageStatuses ?? []).map((status) => status.id));
-      for (const status of before.marriageStatuses ?? []) {
-        if (!afterStatuses.has(status.id)) {
-          this.deleteAttachmentsFor('family_marriage_status', status.id);
-        }
-      }
     });
   }
 
   getFamily(id: string): FamilyRecord | undefined {
-    return this.families.getFamily(id);
+    const family = this.families.getFamily(id);
+    return family === undefined ? undefined : this.orderFamily(family);
+  }
+
+  private orderFamily(family: FamilyRecord): FamilyRecord {
+    return sortFamilyLinks(family, this.personIndex(linkedPersonIds(family)));
+  }
+
+  private orderFamilies(families: FamilyRecord[]): FamilyRecord[] {
+    if (families.length === 0) {
+      return families;
+    }
+    const personById = this.personIndex(families.flatMap(linkedPersonIds));
+    const factsByFamily = new Map<string, FactRecord[]>();
+    for (const fact of this.facts.listFactsForFamilies(families.map((family) => family.id))) {
+      if (fact.familyId === undefined) {
+        continue;
+      }
+      const list = factsByFamily.get(fact.familyId) ?? [];
+      list.push(fact);
+      factsByFamily.set(fact.familyId, list);
+    }
+    return families
+      .map((family) => sortFamilyLinks(family, personById))
+      .sort((left, right) => compareFamilyUnions(left, right, factsByFamily));
+  }
+
+  private personIndex(ids: readonly string[]): Map<string, PersonRecord> {
+    return new Map(this.withAggregates(this.persons.listByIds(ids)).map((person) => [person.id, person]));
   }
 
   deleteFamily(id: string): boolean {
@@ -402,9 +426,6 @@ export class SqliteTreeRepository implements TreeRepository {
       }
       for (const link of family?.childLinks ?? []) {
         this.deleteAttachmentsFor('family_child', link.id);
-      }
-      for (const status of family?.marriageStatuses ?? []) {
-        this.deleteAttachmentsFor('family_marriage_status', status.id);
       }
       for (const fact of this.facts.listFactsForFamily(id)) {
         this.deleteAttachmentsFor('fact', fact.id);
@@ -419,10 +440,26 @@ export class SqliteTreeRepository implements TreeRepository {
   }
 
   listFamilies(): FamilyRecord[] {
-    return this.families.listFamilies();
+    return this.orderFamilies(this.families.listFamilies());
   }
 
   listFamiliesForPerson(personId: string): FamilyRecord[] {
+    const families = this.orderFamilies(this.families.listFamiliesForPerson(personId));
+    const parentFamilies = families.filter(
+      (family) => isFamilyChild(family, personId) && !isFamilyPartner(family, personId),
+    );
+    // `orderFamilies` already broke union-date ties; a stable pedigree sort
+    // keeps that order for equal ranks while putting the birth family first.
+    parentFamilies.sort((left, right) => parentFamilyRank(left, personId) - parentFamilyRank(right, personId));
+    const partnerFamilies = families.filter((family) => isFamilyPartner(family, personId));
+    return [...parentFamilies, ...partnerFamilies];
+  }
+
+  listFamiliesForGraph(): FamilyRecord[] {
+    return this.families.listFamilies();
+  }
+
+  listFamiliesForPersonForGraph(personId: string): FamilyRecord[] {
     return this.families.listFamiliesForPerson(personId);
   }
 
@@ -999,7 +1036,7 @@ export class SqliteTreeRepository implements TreeRepository {
   toTreeDocument(): TreeDocument {
     return {
       persons: new Map(this.listAllPersons().map((person) => [person.id, person])),
-      families: new Map(this.listFamilies().map((family) => [family.id, family])),
+      families: new Map(this.listFamiliesForGraph().map((family) => [family.id, family])),
     };
   }
 
@@ -1050,6 +1087,45 @@ export class SqliteTreeRepository implements TreeRepository {
   private removedTargets(snapshot: AttachmentsSnapshot): Set<string> {
     return this.snapshotMarkers.get(snapshot) ?? new Set();
   }
+}
+
+function isFamilyPartner(family: FamilyRecord, personId: string): boolean {
+  return family.partnerLinks !== undefined
+    ? family.partnerLinks.some((link) => link.personId === personId)
+    : family.partners.includes(personId);
+}
+
+function isFamilyChild(family: FamilyRecord, personId: string): boolean {
+  return family.childLinks !== undefined
+    ? family.childLinks.some((link) => link.childId === personId)
+    : family.children.includes(personId);
+}
+
+function parentFamilyRank(family: FamilyRecord, childId: string): number {
+  const pedigree = family.childLinks?.find((link) => link.childId === childId)?.pedigree;
+  switch (pedigree) {
+    case 'adopted':
+      return 1;
+    case 'foster':
+      return 2;
+    case 'sealing':
+      return 3;
+    case 'other':
+      return 4;
+    default:
+      return 0;
+  }
+}
+
+function linkedPersonIds(family: FamilyRecord): string[] {
+  return [
+    ...new Set([
+      ...family.partners,
+      ...family.children,
+      ...(family.partnerLinks ?? []).map((link) => link.personId),
+      ...(family.childLinks ?? []).map((link) => link.childId),
+    ]),
+  ];
 }
 
 /**

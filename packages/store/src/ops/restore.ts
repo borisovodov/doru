@@ -85,17 +85,7 @@ export function restorePlace(ctx: MutationContext, place: PlaceRecord): void {
 }
 
 export function restoreFamily(ctx: MutationContext, family: FamilyRecord): void {
-  const clean: FamilyRecord = { ...family };
-  if (clean.marriageStatuses !== undefined) {
-    clean.marriageStatuses = clean.marriageStatuses.map((status) => {
-      if (status.placeId === undefined || ctx.repo.getPlace(status.placeId) !== undefined) {
-        return status;
-      }
-      const { placeId: _placeId, ...rest } = status;
-      return rest;
-    });
-  }
-  ctx.repo.insertFamily(clean);
+  ctx.repo.insertFamily({ ...family });
 }
 
 export function restoreMedia(ctx: MutationContext, media: MediaRecord): void {
@@ -178,6 +168,40 @@ export function sameRecord(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
+/**
+ * Compares family rows independently of the derived partner/child display
+ * order. Link identities and stored fields still have to match, so a person
+ * edit that only reorders the read model does not block an unrelated redo.
+ */
+export function sameFamilyRecord(left: FamilyRecord | undefined, right: FamilyRecord | undefined): boolean {
+  if (left === undefined || right === undefined) {
+    return left === right;
+  }
+  return JSON.stringify(canonicalFamilyRecord(left)) === JSON.stringify(canonicalFamilyRecord(right));
+}
+
+function canonicalFamilyRecord(family: FamilyRecord): FamilyRecord {
+  return {
+    ...family,
+    partners: [...family.partners].sort(),
+    children: [...family.children].sort(),
+    ...(family.partnerLinks !== undefined
+      ? {
+          partnerLinks: [...family.partnerLinks]
+            .sort((left, right) => left.personId.localeCompare(right.personId) || left.id.localeCompare(right.id))
+            .map((link) => ({ ...link })),
+        }
+      : {}),
+    ...(family.childLinks !== undefined
+      ? {
+          childLinks: [...family.childLinks]
+            .sort((left, right) => left.childId.localeCompare(right.childId) || left.id.localeCompare(right.id))
+            .map((link) => ({ ...link })),
+        }
+      : {}),
+  };
+}
+
 /** Whether a captured nested attachment target still exists to restore onto. */
 export function attachmentTargetExists(ctx: MutationContext, targetType: string, targetId: string): boolean {
   const names = (): string[] => ctx.repo.listAllPersons().flatMap((person) => person.names.map((name) => name.id));
@@ -206,14 +230,12 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
       return names().includes(targetId);
     case 'family_partner':
     case 'family_child':
-    case 'family_marriage_status':
       return ctx.repo
-        .listFamilies()
+        .listFamiliesForGraph()
         .some((family) =>
           [
             ...(family.partnerLinks ?? []).map((link) => link.id),
             ...(family.childLinks ?? []).map((link) => link.id),
-            ...(family.marriageStatuses ?? []).map((status) => status.id),
           ].includes(targetId),
         );
     default:

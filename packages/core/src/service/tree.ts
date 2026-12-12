@@ -31,6 +31,7 @@ import {
   isVisibleMedia,
   normalizeTaskPriority,
   normalizeTaskStatus,
+  sortFamilyLinks,
   stampNewRecord,
   stampRecordEdit,
 } from '@doru/domain';
@@ -68,7 +69,6 @@ import {
   deletePlaceOp,
   deleteRepositoryOp,
   setFactPlaceOp,
-  setFamilyMarriageStatusPlaceOp,
   deleteSourceOp,
   deleteTaskLinkOp,
   deleteTaskOp,
@@ -601,7 +601,7 @@ export class TreeService {
             return false;
           }
         }
-        const graph = [...ctx.repo.listFamilies().filter((entry) => entry.id !== stamped.id), stamped];
+        const graph = [...ctx.repo.listFamiliesForGraph().filter((entry) => entry.id !== stamped.id), stamped];
         return !this.familyHasCycle(stamped, graph);
       });
     });
@@ -609,12 +609,12 @@ export class TreeService {
 
   updateFamily(before: FamilyRecord, after: FamilyRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
-      const current = this.repo.getFamily(before.id) ?? before;
-      // A caller that edits the flat partner/child lists while carrying the
+      const stored = this.repo.getFamily(before.id);
+      const current = stored ?? this.orderFamily(before);
       // A caller that edits the flat partner/child lists while carrying the
       // old link rows unchanged means the flat list wins; rebuild the explicit
       // links so their metadata survives and disproven child links are kept.
-      const candidate: FamilyRecord = { ...after };
+      let candidate: FamilyRecord = { ...after };
       if (
         after.partnerLinks !== undefined &&
         JSON.stringify(after.partnerLinks) === JSON.stringify(before.partnerLinks) &&
@@ -705,6 +705,7 @@ export class TreeService {
           candidate.children = childLinks.map((link) => link.childId);
         }
       }
+      candidate = this.orderFamily(candidate);
       // Validate against the graph inside the write transaction: another
       // connection must not close a cycle between the check and the write.
       this.assertPartnerUpdateLimit(current, candidate);
@@ -713,13 +714,7 @@ export class TreeService {
         return undefined;
       }
       const removed = this.removedLinkAttachments(current, candidate);
-      const oldPartners = this.partnerIds(current);
-      const nextPartners = this.partnerIds(candidate);
-      const partnerRemap =
-        JSON.stringify(oldPartners) === JSON.stringify(nextPartners)
-          ? undefined
-          : { from: oldPartners, to: nextPartners };
-      return updateFamilyOp(current, stampRecordEdit(current, candidate, Date.now()), removed, partnerRemap);
+      return updateFamilyOp(current, stampRecordEdit(current, candidate, Date.now()), removed);
     });
   }
 
@@ -743,13 +738,6 @@ export class TreeService {
           targetType: 'family_child',
           targetId: link.id,
           attachments: this.repo.listAttachmentsFor('family_child', link.id),
-        });
-      }
-      for (const status of current.marriageStatuses ?? []) {
-        linkAttachments.push({
-          targetType: 'family_marriage_status',
-          targetId: status.id,
-          attachments: this.repo.listAttachmentsFor('family_marriage_status', status.id),
         });
       }
       const facts = this.repo.listFactsForFamily(current.id);
@@ -810,11 +798,8 @@ export class TreeService {
         delete after.placeId;
         return { before: fact, after };
       });
-      const families = this.repo
-        .listFamilies()
-        .filter((family) => (family.marriageStatuses ?? []).some((status) => status.placeId === current.id));
       const attachments = this.repo.listAttachmentsFor('place', current.id);
-      return deletePlaceOp(current, facts, attachments, families);
+      return deletePlaceOp(current, facts, attachments);
     });
   }
 
@@ -838,44 +823,6 @@ export class TreeService {
       return setFactPlaceOp(factId, placeId, this.factOwnerStamps([current], Date.now()));
     });
     return this.repo.getFact(factId)?.placeId;
-  }
-
-  /** Changes only one marriage status's place link. */
-  setFamilyMarriageStatusPlace(
-    statusId: string,
-    placeId: string | undefined,
-    expectedPlaceId?: string,
-  ): string | undefined {
-    this.applyAfterCommit(() => {
-      const family = this.repo
-        .listFamilies()
-        .find((entry) => (entry.marriageStatuses ?? []).some((status) => status.id === statusId));
-      const status = family?.marriageStatuses?.find((entry) => entry.id === statusId);
-      if (
-        family === undefined ||
-        status === undefined ||
-        (expectedPlaceId !== undefined && status.placeId !== expectedPlaceId) ||
-        status.placeId === placeId
-      ) {
-        return undefined;
-      }
-      if (placeId !== undefined && this.repo.getPlace(placeId) === undefined) {
-        throw new Error(`place ${placeId} no longer exists`);
-      }
-      return setFamilyMarriageStatusPlaceOp(statusId, placeId, [
-        {
-          targetType: 'family',
-          targetId: family.id,
-          before: family.updatedAt,
-          after: Date.now(),
-        },
-      ]);
-    });
-    const status = this.repo
-      .listFamilies()
-      .flatMap((family) => family.marriageStatuses ?? [])
-      .find((entry) => entry.id === statusId);
-    return status?.placeId;
   }
 
   // --- sources and citations ------------------------------------------------
@@ -1576,7 +1523,7 @@ export class TreeService {
    * an existing parent/child pair is caught too.
    */
   private assertFamilyAcyclic(family: FamilyRecord): void {
-    const graph = [...this.repo.listFamilies().filter((entry) => entry.id !== family.id), family];
+    const graph = [...this.repo.listFamiliesForGraph().filter((entry) => entry.id !== family.id), family];
     for (const childId of this.activeChildIds(family)) {
       for (const parentId of this.partnerIds(family)) {
         if (this.isAncestor(childId, parentId, graph)) {
@@ -1790,6 +1737,23 @@ export class TreeService {
     };
   }
 
+  /** Applies the derived partner/child order used by every family view. */
+  private orderFamily(family: FamilyRecord): FamilyRecord {
+    const personById = new Map<string, PersonRecord>();
+    for (const personId of new Set([
+      ...family.partners,
+      ...family.children,
+      ...(family.partnerLinks ?? []).map((link) => link.personId),
+      ...(family.childLinks ?? []).map((link) => link.childId),
+    ])) {
+      const person = this.repo.getPerson(personId);
+      if (person !== undefined) {
+        personById.set(personId, person);
+      }
+    }
+    return sortFamilyLinks(family, personById);
+  }
+
   /** Parent ids from explicit partner links when present, else the flat list. */
   private partnerIds(family: FamilyRecord): string[] {
     return family.partnerLinks !== undefined ? family.partnerLinks.map((link) => link.personId) : family.partners;
@@ -1821,16 +1785,6 @@ export class TreeService {
           targetType: 'family_child',
           targetId: link.id,
           attachments: this.repo.listAttachmentsFor('family_child', link.id),
-        });
-      }
-    }
-    const afterStatuses = new Set((after.marriageStatuses ?? []).map((status) => status.id));
-    for (const status of before.marriageStatuses ?? []) {
-      if (!afterStatuses.has(status.id)) {
-        removed.push({
-          targetType: 'family_marriage_status',
-          targetId: status.id,
-          attachments: this.repo.listAttachmentsFor('family_marriage_status', status.id),
         });
       }
     }

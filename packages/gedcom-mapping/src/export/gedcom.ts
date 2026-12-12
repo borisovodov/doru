@@ -446,26 +446,14 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
     first !== undefined
       ? {
           partner: xrefs.of(first.personId),
-          ...(first.preferred === true ? { preferred: true } : {}),
           ...(first.phrase !== undefined ? { phrase: first.phrase } : {}),
-          ...(first.name !== undefined ? { name: { tag: 'NAME' as const, payload: { given: first.name } } } : {}),
-          ...(first.civilStatus !== undefined ? { civilStatus: first.civilStatus } : {}),
-          ...(first.marriageNumber !== undefined && /^\d+$/.test(first.marriageNumber)
-            ? { marriageNumber: Number(first.marriageNumber) }
-            : {}),
         }
       : undefined;
   const wife: FamilyPartnerLink | undefined =
     second !== undefined
       ? {
           partner: xrefs.of(second.personId),
-          ...(second.preferred === true ? { preferred: true } : {}),
           ...(second.phrase !== undefined ? { phrase: second.phrase } : {}),
-          ...(second.name !== undefined ? { name: { tag: 'NAME' as const, payload: { given: second.name } } } : {}),
-          ...(second.civilStatus !== undefined ? { civilStatus: second.civilStatus } : {}),
-          ...(second.marriageNumber !== undefined && /^\d+$/.test(second.marriageNumber)
-            ? { marriageNumber: Number(second.marriageNumber) }
-            : {}),
         }
       : undefined;
   const childLinks = family.childLinks ?? [];
@@ -473,8 +461,7 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
     child: xrefs.of(link.childId),
     ...(link.fatherRelation !== undefined ? { fatherRelation: link.fatherRelation } : {}),
     ...(link.motherRelation !== undefined ? { motherRelation: link.motherRelation } : {}),
-    ...(link.preferred === true ? { preferred: true } : {}),
-    ...(link.multiplicity !== undefined ? { multiplicity: link.multiplicity } : {}),
+    ...(link.phrase !== undefined ? { phrase: link.phrase } : {}),
   }));
   const events: FamilyEventStructure[] = [];
   const attributes: FamilyAttributeStructure[] = [];
@@ -501,27 +488,6 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
   return {
     tag: 'FAM',
     xref: xrefs.of(family.id),
-    ...(family.preferred === true ? { preferred: true } : {}),
-    ...(family.sameSex === true ? { sameSexUnion: true } : {}),
-    ...(family.unionKind !== undefined ? { unionKind: family.unionKind as import('@doru/gedcom').UsmUnionKind } : {}),
-    ...(family.unionStatus !== undefined ? { unionStatus: family.unionStatus } : {}),
-    ...(family.marriageBeginStatus !== undefined ? { marriageBeginningStatus: family.marriageBeginStatus } : {}),
-    ...(family.marriageEndStatus !== undefined ? { marriageEndingStatus: family.marriageEndStatus } : {}),
-    ...(family.marriageStatuses !== undefined && family.marriageStatuses.length > 0
-      ? {
-          marriageStatuses: family.marriageStatuses.map((status) => {
-            const place = status.placeId !== undefined ? buildPlace(repo, status.placeId, xrefs) : undefined;
-            return {
-              tag: '_STAT' as const,
-              payload: status.status,
-              ...(status.date !== undefined ? { date: buildDate(status.date) } : {}),
-              ...(place !== undefined ? { place } : {}),
-              ...withNoteList(repo, 'family_marriage_status', status.id),
-              ...withCitationList(repo, 'family_marriage_status', status.id, xrefs),
-            };
-          }) as import('@doru/gedcom').MarriageStatusStructure[],
-        }
-      : {}),
     ...(husband !== undefined ? { husband } : {}),
     ...(wife !== undefined ? { wife } : {}),
     ...(children.length > 0 ? { children } : {}),
@@ -715,9 +681,8 @@ function withSpouseFamilies(
     }
     links.push({
       family: xrefs.of(family.id),
-      ...(link.date !== undefined ? { date: buildDate(link.date) } : {}),
       ...withNoteList(repo, 'family_partner', link.id),
-    } as SpouseFamilyLink);
+    });
   }
   return links.length > 0 ? { spouseFamilies: links } : {};
 }

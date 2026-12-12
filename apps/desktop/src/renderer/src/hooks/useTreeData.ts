@@ -19,13 +19,7 @@ export function useTreeData(projectPath: string | null | undefined) {
   const api = usePersonEditorApi(projectPath, refreshTree, mediaApi);
   const attachmentMethods = useAttachmentMethods(projectPath, refreshTree, mediaApi);
   const sourceApi = useSourceEditorApi(projectPath, refreshTree, attachmentMethods);
-  const placeApi = usePlaceEditorApi(
-    projectPath,
-    refreshTree,
-    attachmentMethods,
-    snapshot.patchFactPlace,
-    snapshot.patchFamilyMarriageStatusPlace,
-  );
+  const placeApi = usePlaceEditorApi(projectPath, refreshTree, attachmentMethods, snapshot.patchFactPlace);
   const familyApi = useFamilyEditorApi(projectPath, refreshTree, attachmentMethods);
   const registriesApi = useRegistriesEditorApi(projectPath, refreshTree, attachmentMethods);
   const tasksApi = useTaskEditorApi(projectPath, refreshTree, attachmentMethods);

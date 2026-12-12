@@ -164,23 +164,15 @@ describe('useTreeSnapshot', () => {
   it('ignores link patches from a different project', async () => {
     const fact: FactRecord = { id: 'f1', personId: 'p1', tag: 'BIRT', placeId: 'PL1' };
     const person: PersonRecord = { ...ada, facts: [fact] };
-    const family: FamilyRecord = {
-      id: 'fam1',
-      partners: ['p1'],
-      children: [],
-      marriageStatuses: [{ id: 'ms1', status: 'married', placeId: 'PL1' }],
-    };
-    installDoru(async () => ({ persons: [person], families: [family] }), [fact]);
+    installDoru(async () => ({ persons: [person], families: [] }), [fact]);
     const { result } = renderHook(() => useTreeSnapshot('tree.doru'));
 
     await waitFor(() => expect(result.current.facts[0]?.placeId).toBe('PL1'));
 
     await act(async () => {
       result.current.patchFactPlace('other.doru', 'f1', 'PL2');
-      result.current.patchFamilyMarriageStatusPlace('other.doru', 'ms1', 'PL2');
     });
     expect(result.current.facts[0]?.placeId).toBe('PL1');
-    expect(result.current.families[0]?.marriageStatuses?.[0]?.placeId).toBe('PL1');
   });
 
   it('unsubscribes from external changes on unmount', async () => {
