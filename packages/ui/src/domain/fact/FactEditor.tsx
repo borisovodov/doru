@@ -2,7 +2,7 @@ import { Button } from '../../atoms/button/Button';
 import { InlineError } from '../../atoms/feedback/InlineError';
 import { useState, type ReactNode } from 'react';
 import type { AddressRecord, FactRecord, FactType, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
-import { factTypesForOwner, isEventFactTypeForOwner } from '@doru/domain';
+import { defaultFactTypeForOwner, factTypesForOwner, isEventFactType, isFactTypeForOwner } from '@doru/domain';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
 import { PlaceSection, type PlaceSectionApi } from '../place/PlaceSection';
@@ -87,13 +87,18 @@ export function FactEditor({
       return {
         ...current,
         type,
-        negation: isEventFactTypeForOwner(type, ownerKind) ? current.negation : false,
+        negation: type === current.type && isEventFactType(type) ? current.negation : false,
         ...(eventFamilyType ? {} : { relatedFamilyId: '' }),
         ...(type === 'ADOP' ? {} : { adoptedBy: '', adoptionPhrase: '' }),
       };
     });
 
   const owner = factOwnerRef(draft);
+  const ownerTypes = factTypesForOwner(ownerKind);
+  const typeOptions =
+    draft.type !== '' && draft.negation && isEventFactType(draft.type) && !ownerTypes.includes(draft.type)
+      ? [draft.type, ...ownerTypes]
+      : ownerTypes;
   const personById = new Map(persons.map((person) => [person.id, person]));
   const ownerOptions: Array<{ value: string; label: string }> = [];
   const seenOwners = new Set<string>();
@@ -201,18 +206,28 @@ export function FactEditor({
           {nls.t('features.tree.events.typeField')}
           <Select value={draft.type} onChange={(event) => setType(event.target.value as FactType)}>
             {draft.type === '' && <option value="">{nls.t('features.tree.fact.typePlaceholder')}</option>}
-            {factTypesForOwner(ownerKind).map((type) => (
+            {typeOptions.map((type) => (
               <option key={type} value={type}>
                 {factTypeLabel(type)}
               </option>
             ))}
           </Select>
         </label>
-        {isEventFactTypeForOwner(draft.type, ownerKind) && (
+        {isEventFactType(draft.type) && (
           <Checkbox
             label={nls.t('features.tree.fact.negation')}
             checked={draft.negation}
-            onChange={(event) => set({ negation: event.target.checked })}
+            onChange={(event) => {
+              if (!event.target.checked && !isFactTypeForOwner(draft.type, ownerKind)) {
+                setDraft((current) => ({
+                  ...current,
+                  negation: false,
+                  type: defaultFactTypeForOwner(ownerKind),
+                }));
+                return;
+              }
+              set({ negation: event.target.checked });
+            }}
           />
         )}
       </div>

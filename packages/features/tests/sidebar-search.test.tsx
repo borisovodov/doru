@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
-import type { PersonRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord } from '@doru/domain';
 import { SidebarSearch } from '../src/sidebar/SidebarSearch';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
@@ -19,13 +19,13 @@ const person: PersonRecord = {
   facts: [],
 };
 
-function renderSearch() {
+function renderSearch(facts: FactRecord[] = []) {
   renderUi(
     <SidebarSearch
       persons={[person]}
       families={[]}
       sources={[]}
-      facts={[]}
+      facts={facts}
       places={[]}
       focusNonce={0}
       onOpenPerson={vi.fn()}
@@ -47,6 +47,14 @@ describe('SidebarSearch person names', () => {
   it('still matches an individual nickname field', () => {
     const field = renderSearch();
     fireEvent.change(field, { target: { value: 'Vanya' } });
+    expect(screen.getByText('Ivan Ivanov')).toBeInTheDocument();
+  });
+
+  it('shows the fact owner when the fact has no value', () => {
+    const fact: FactRecord = { id: 'f1', personId: 'p1', type: 'BIRT' };
+    const field = renderSearch([fact]);
+    fireEvent.change(field, { target: { value: nls.t('features.tree.fact.type.BIRT') } });
+    expect(screen.getByText(nls.t('features.tree.fact.type.BIRT'))).toBeInTheDocument();
     expect(screen.getByText('Ivan Ivanov')).toBeInTheDocument();
   });
 });

@@ -156,8 +156,8 @@ describe('importGedcomDataset (phase 4)', () => {
 
       // Death with a bound date; negation for the non-event.
       expect(repo.listFactsForPerson(ivan.id).find((fact) => fact.type === 'DEAT')?.date?.kind).toBe('after');
-      expect(repo.listFactsForPerson(ivan.id).find((fact) => fact.type === 'MARR')).toBeUndefined();
-      expect(result.droppedFacts).toBe(1);
+      expect(repo.listFactsForPerson(ivan.id).find((fact) => fact.type === 'MARR')?.negation).toBe(true);
+      expect(result.droppedFacts).toBe(0);
 
       // Citations with the full detail set.
       const citations = repo.listCitationsFor('fact', birth.id);

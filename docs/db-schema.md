@@ -925,8 +925,8 @@ When adding a table or column, keep the following checklist:
 
 - There is no `fact_type` dictionary table. The closed list of concrete
   GEDCOM 7 fact types lives in `@doru/domain` (`factTypes.ts`); the `fact.type`
-  column stays plain `TEXT` and the import/UI layers validate against that
-  list.
+  column stays plain `TEXT` and the import, editor and `TreeService` write path
+  validate against that list.
 - Event-level vendor fields are parsed by `@doru/gedcom` but not stored:
   `_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`, `CEME`, `_FNA`,
   `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`.

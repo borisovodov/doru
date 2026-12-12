@@ -188,8 +188,10 @@ text `TYPE` subtype of every standard tag (`MARR civil` becomes `MARR`,
 concrete standard attribute (`_DEG` → `EDUC`, `_DCAUSE` → `DEAT.CAUS`) still
 survive with the subtype dropped. The occurrence extension's synthetic `EVEN`
 facts, the MagiKey census facts and every other vendor-only fact disappear.
-Non-events follow the same owner-specific lists: a person-level `NO MARR` names
-a family event and is dropped rather than stored as a person fact.
+Non-events use the global event list (`EVENT_FACT_TYPES`), not the
+owner-specific positive list: a person-level `NO MARR` is kept as a person fact.
+The `TreeService` write path rejects positive types outside the owner's list
+and negations that are not global events.
 `IDNO` is dropped because GEDCOM 7 requires a `TYPE` for it and the subtype is
 no longer stored; `SSN` remains for social-security numbers.
 

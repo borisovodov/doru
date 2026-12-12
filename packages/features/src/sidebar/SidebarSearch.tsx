@@ -59,6 +59,7 @@ export function SidebarSearch({
   }, [focusNonce]);
 
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
+  const familyById = useMemo(() => new Map(families.map((family) => [family.id, family])), [families]);
   const placeById = useMemo(() => new Map(places.map((place) => [place.id, place])), [places]);
 
   const result = useMemo(() => {
@@ -193,7 +194,7 @@ export function SidebarSearch({
                     <li key={fact.id}>
                       <EntityRow
                         icon={<Chip variant="neutral">{factTypeLabel(fact.type)}</Chip>}
-                        title={fact.value ?? factTypeLabel(fact.type)}
+                        title={fact.value ?? factOwner(fact)}
                         subtitle={[
                           fact.date ? formatDate(fact.date) : undefined,
                           fact.placeId !== undefined ? placeName(placeById.get(fact.placeId)) : undefined,
@@ -229,4 +230,12 @@ export function SidebarSearch({
       )}
     </SideBarLayout>
   );
+
+  function factOwner(fact: FactRecord): string {
+    if (fact.personId !== undefined) {
+      return displayName(personById.get(fact.personId));
+    }
+    const family = fact.familyId !== undefined ? familyById.get(fact.familyId) : undefined;
+    return family ? familyLabel(family, personById) : '?';
+  }
 }

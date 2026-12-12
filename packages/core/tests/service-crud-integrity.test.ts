@@ -572,29 +572,49 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('drops ownership links whose family disappeared before the undo', () => {
+  it('clears event-family links when the family is deleted and restores them on undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
       service.addPerson(person('P1'));
-      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
       service.addFamily({ id: 'F2', partners: ['P1'], children: [] });
       service.addFact({
         id: 'ADOP1',
-        familyId: 'F1',
+        personId: 'P1',
         type: 'ADOP',
         eventFamilyId: 'F2',
       });
 
-      service.deleteFamily(repo.getFamily('F1')!);
-      // Another writer removes the linked family while F1 is deleted.
+      service.deleteFamily(repo.getFamily('F2')!);
+      expect(repo.getFact('ADOP1')?.eventFamilyId).toBeUndefined();
+
+      service.undo();
+      expect(repo.getFact('ADOP1')?.eventFamilyId).toBe('F2');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('drops an event-family link whose family disappeared before the undo', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1'));
+      service.addFamily({ id: 'F2', partners: [], children: [] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'P1',
+        type: 'ADOP',
+        eventFamilyId: 'F2',
+      });
+
+      service.deletePerson(repo.getPerson('P1')!);
+      // Another writer removes the linked family while P1 is deleted.
       repo.deleteFamily('F2');
 
       service.undo();
-      expect(repo.getFamily('F1')).toBeDefined();
-      const restored = repo.listFactsForFamily('F1')[0]!;
-      expect(restored.id).toBe('ADOP1');
-      expect(restored.eventFamilyId).toBeUndefined();
+      expect(repo.getPerson('P1')).toBeDefined();
+      expect(repo.getFact('ADOP1')?.eventFamilyId).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

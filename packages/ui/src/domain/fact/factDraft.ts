@@ -1,5 +1,5 @@
 import type { DateValue, FactRecord, FactType, PlaceRecord } from '@doru/domain';
-import { defaultFactTypeForOwner, isEventFactTypeForOwner, isFactTypeForOwner } from '@doru/domain';
+import { defaultFactTypeForOwner, isEventFactType, isFactTypeForOwner } from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, rebaseDate, toDateDraft, type DateDraft } from '../person/draft';
 
 /** A one-click fact: a type plus whether it is a negated (`NO`) claim. */
@@ -82,8 +82,8 @@ export function factOwnerRef(fact: Pick<FactDraft, 'personId' | 'familyId'>): Fa
 
 /**
  * Moves the fact to another owner, clearing the other owner column. A type
- * that is not valid for the new owner resets to that owner's default, and an
- * attribute loses its `NO` negation.
+ * that is not valid for the new owner resets to that owner's default. A type
+ * change drops the `NO` negation; attributes never carry one.
  */
 export function setFactOwner(draft: FactDraft, owner: FactOwnerRef): FactDraft {
   const type =
@@ -94,7 +94,7 @@ export function setFactOwner(draft: FactDraft, owner: FactOwnerRef): FactDraft {
     personId: owner.kind === 'person' ? owner.id : undefined,
     familyId: owner.kind === 'family' ? owner.id : undefined,
     type,
-    negation: draft.negation && isEventFactTypeForOwner(type, owner.kind),
+    negation: type === draft.type && draft.negation && isEventFactType(type),
     ...(owner.kind === 'family' || !eventFamilyType ? { relatedFamilyId: '', adoptedBy: '', adoptionPhrase: '' } : {}),
   };
 }
@@ -141,7 +141,9 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
   const date = factDateToRecord(draft, existing);
   const ownerKind = draft.personId !== undefined ? 'person' : 'family';
   const type =
-    draft.type !== '' && isFactTypeForOwner(draft.type, ownerKind) ? draft.type : defaultFactTypeForOwner(ownerKind);
+    draft.type !== '' && (isFactTypeForOwner(draft.type, ownerKind) || (draft.negation && isEventFactType(draft.type)))
+      ? draft.type
+      : defaultFactTypeForOwner(ownerKind);
   const eventFamilyType = type === 'ADOP' || type === 'BIRT' || type === 'CHR';
   const relatedFamilyId = eventFamilyType && draft.relatedFamilyId !== '' ? draft.relatedFamilyId : undefined;
   return {
@@ -161,7 +163,7 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
       : {}),
     type,
     value: draft.value.trim() || undefined,
-    negation: draft.negation && isEventFactTypeForOwner(type, ownerKind) ? true : undefined,
+    negation: draft.negation && isEventFactType(type) ? true : undefined,
     date,
     placeId: draft.placeId,
     addressId: draft.addressId,

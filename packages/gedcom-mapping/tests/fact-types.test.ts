@@ -20,6 +20,7 @@ const GEDCOM = [
   '1 IDNO 123',
   '2 TYPE Passport',
   '1 _MILT 2nd regiment',
+  '1 NO MARR',
   '0 TRLR',
 ].join('\n');
 
@@ -59,8 +60,9 @@ describe('generic and vendor facts are dropped', () => {
       expect(result.droppedFacts).toBe(4);
 
       const person = fixture.repo.listAllPersons()[0]!;
-      expect(person.facts).toHaveLength(1);
+      expect(person.facts).toHaveLength(2);
       expect(person.facts[0]).toMatchObject({ type: 'BIRT' });
+      expect(person.facts[1]).toMatchObject({ type: 'MARR', negation: true });
 
       const serialized = buildGedcomDataset(fixture.repo);
       const individual = serialized.records.find((record) => record.tag === 'INDI');

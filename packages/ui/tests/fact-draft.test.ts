@@ -234,8 +234,13 @@ describe('setFactOwner', () => {
     expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).type).toBe('MARR');
   });
 
-  it('keeps negation when the reset type is an event', () => {
+  it('drops negation when the owner reset changes the type', () => {
     const draft = factToDraft(fact({ type: 'DEAT', negation: true }));
+    expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).negation).toBe(false);
+  });
+
+  it('keeps negation when the shared type survives the owner change', () => {
+    const draft = factToDraft(fact({ type: 'CENS', negation: true }));
     expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).negation).toBe(true);
   });
 

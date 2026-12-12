@@ -35,7 +35,7 @@ import type { TreeRepository } from '@doru/store';
 import {
   detectParentCycles,
   foldCase,
-  isEventFactTypeForOwner,
+  isEventFactType,
   isFactTypeForOwner,
   isImagePath,
   mediaTitleFromPath,
@@ -691,7 +691,7 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   );
   const keptNonEvents: typeof record.nonEvents = [];
   for (const nonEvent of record.nonEvents ?? []) {
-    if (!isEventFactTypeForOwner(nonEvent.payload, 'person')) {
+    if (!isEventFactType(nonEvent.payload)) {
       ctx.droppedFacts += 1;
       continue;
     }
@@ -1402,9 +1402,15 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     childLinks.push(childLink);
     childLinkByPerson.set(personId, childLink);
   }
-  const factChanges = [...(record.events ?? []), ...(record.attributes ?? [])].map((structure) =>
-    exactDateToTimestamp(structure.detail?.detail?.changeDate),
-  );
+  const allFactStructures = [...(record.events ?? []), ...(record.attributes ?? [])];
+  const factStructures = allFactStructures.filter((structure) => {
+    if (!isFactTypeForOwner(structure.tag, 'family')) {
+      ctx.droppedFacts += 1;
+      return false;
+    }
+    return true;
+  });
+  const factChanges = factStructures.map((structure) => exactDateToTimestamp(structure.detail?.detail?.changeDate));
   const husbandPersonId = record.husband !== undefined ? ctx.personIds.get(record.husband.partner) : undefined;
   const wifePersonId = record.wife !== undefined ? ctx.personIds.get(record.wife.partner) : undefined;
   ctx.familyPartnerRoles.set(id, { husband: husbandPersonId, wife: wifePersonId });
@@ -1437,14 +1443,6 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     importNotes(mergedNotes.length > 0 ? mergedNotes : undefined, 'family_child', link.id, ctx);
   }
 
-  const allFactStructures = [...(record.events ?? []), ...(record.attributes ?? [])];
-  const factStructures = allFactStructures.filter((structure) => {
-    if (!isFactTypeForOwner(structure.tag, 'family')) {
-      ctx.droppedFacts += 1;
-      return false;
-    }
-    return true;
-  });
   for (const structure of factStructures) {
     const detail = structure.detail?.detail;
     const fact = mapFact(
@@ -1463,7 +1461,7 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     importNotes(detail?.notes, 'fact', fact.id, ctx);
   }
   for (const nonEvent of record.nonEvents ?? []) {
-    if (!isEventFactTypeForOwner(nonEvent.payload, 'family')) {
+    if (!isEventFactType(nonEvent.payload)) {
       ctx.droppedFacts += 1;
       continue;
     }

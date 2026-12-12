@@ -181,9 +181,9 @@ describe('importGedcomDataset edge coverage', () => {
         expect(repo.listContactsFor('address', birth.addressId)).toEqual([]);
       }
 
-      // A person-level NO MARR names a family event; the closed per-owner
-      // fact list drops it.
-      expect(ivan.facts.some((fact) => fact.type === 'MARR')).toBe(false);
+      // A person-level NO MARR names a family event; non-events use the
+      // global event list and survive the owner-specific positive filter.
+      expect(ivan.facts.find((fact) => fact.type === 'MARR')?.negation).toBe(true);
 
       // @doru/gedcom parses TRAN/FONE/ROMN, _LANG and _HEB, but the tree
       // stores one top-level name with no variants, language or Hebrew form.

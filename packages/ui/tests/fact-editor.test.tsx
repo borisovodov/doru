@@ -95,6 +95,58 @@ describe('FactEditor', () => {
     );
   });
 
+  it('shows and preserves a negated family event on a person fact', async () => {
+    const fact: FactRecord = { ...makeFact(), type: 'MARR', negation: true };
+    const onSave = vi.fn(async () => {});
+    renderUi(
+      <FactEditor
+        fact={fact}
+        persons={[]}
+        families={[]}
+        places={[]}
+        placeApi={placeApi}
+        addresses={[]}
+        onSave={onSave}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    const select = screen.getByLabelText(nls.t('features.tree.events.typeField'));
+    expect(within(select).queryByRole('option', { name: nls.t('features.tree.fact.type.MARR') })).not.toBeNull();
+    expect(screen.getByLabelText(nls.t('features.tree.fact.negation'))).toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ type: 'MARR', negation: true }));
+  });
+
+  it('clears negation when the type changes', async () => {
+    const fact: FactRecord = { ...makeFact(), type: 'DEAT', negation: true };
+    const onSave = vi.fn(async () => {});
+    renderUi(
+      <FactEditor
+        fact={fact}
+        persons={[]}
+        families={[]}
+        places={[]}
+        placeApi={placeApi}
+        addresses={[]}
+        onSave={onSave}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.events.typeField')), {
+      target: { value: 'BIRT' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ type: 'BIRT', negation: undefined }));
+  });
+
   it('passes the event family through to the save callback', async () => {
     const fact = { ...makeFact(), type: 'ADOP' as const, eventFamilyId: 'F1', adoptedBy: 'WIFE' as const };
     const onSave = vi.fn(async () => {});
