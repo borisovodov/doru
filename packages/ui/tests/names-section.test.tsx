@@ -90,19 +90,6 @@ describe('NamesSection name fields', () => {
     expect(document.querySelector('details')).toBeNull();
   });
 
-  it('keeps a name-level attachment panel next to the name', () => {
-    const initial = emptyNameDraft();
-    renderUi(
-      <NamesSection
-        names={[initial]}
-        onChange={() => undefined}
-        renderAttachments={(name) => <span>attachments:{name.id}</span>}
-      />,
-    );
-
-    expect(screen.getByText(`attachments:${initial.id}`)).toBeInTheDocument();
-  });
-
   it('keeps the untyped default name and removes other names', () => {
     const defaultName = emptyNameDraft();
     const alias = { ...emptyNameDraft('aka'), givenName: 'Vanya' };

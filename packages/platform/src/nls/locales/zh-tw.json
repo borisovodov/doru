@@ -76,7 +76,6 @@
   "features.tasks.target.family_child": "子女關聯",
   "features.tasks.target.family_partner": "伴侶關聯",
   "features.tasks.target.media": "媒體",
-  "features.tasks.target.name": "姓名",
   "features.tasks.target.person": "Person",
   "features.tasks.target.place": "Place",
   "features.tasks.target.repository": "Repository",

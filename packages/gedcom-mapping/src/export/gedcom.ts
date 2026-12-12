@@ -213,7 +213,7 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     tag: 'INDI',
     xref: xrefs.of(person.id),
     sex: person.sex,
-    names: orderedNames.map((name) => buildName(name, repo, xrefs)),
+    names: orderedNames.map((name) => buildName(name)),
     ...(events.length > 0 ? { events } : {}),
     ...(attributes.length > 0 ? { attributes } : {}),
     ...(nonEvents.length > 0 ? { nonEvents } : {}),
@@ -348,7 +348,7 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
   };
 }
 
-function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): PersonalNameStructure {
+function buildName(name: PersonName): PersonalNameStructure {
   const pieces = piecesFromName(name);
   // The payload is rebuilt from the fields (NPFX + GIVN + middle GIVN + SPFX
   // + SURN + NSFX); NICK and the separate title field stay out of it, and the
@@ -376,10 +376,6 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
     ...(name.type !== undefined ? { type: mapNameType(name.type) } : {}),
     ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
     pieces,
-    // A name carries notes and citations only; media and tasks are not name
-    // targets, and GEDCOM has no standard OBJE slot under NAME.
-    ...withCitationList(repo, 'name', name.id, xrefs),
-    ...withNoteTargets(repo, nameNoteTargets(name)),
   };
 }
 
@@ -869,10 +865,6 @@ interface NoteTarget {
  */
 function withNoteTargets(repo: TreeRepository, targets: readonly NoteTarget[]): { notes: NoteStructure[] } {
   return { notes: targets.flatMap((target) => withNoteList(repo, target.targetType, target.targetId).notes) };
-}
-
-function nameNoteTargets(name: PersonName): NoteTarget[] {
-  return [{ targetType: 'name', targetId: name.id }];
 }
 
 function placeNoteTargets(place: PlaceRecord): NoteTarget[] {

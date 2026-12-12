@@ -4,20 +4,19 @@ import type {
   FactRecord,
   FamilyRecord,
   MediaRecord,
-  PersonName,
   PersonRecord,
   PlaceRecord,
   RepositoryRecord,
   SourceRecord,
   TaskRecord,
 } from '@doru/domain';
-import { mediaDisplayName, namePayload, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
+import { mediaDisplayName, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
 import { displayName, factOwnerName, familyLabel, formatAddress, formatDate } from '../format/format';
 
 /**
  * The target types a task can be linked to. The core policy is the single
- * source of truth: tasks may point at sources but not at other tasks,
- * media links, names, or notes.
+ * source of truth: tasks may point at sources but not at other tasks, media
+ * links, or notes; a name is not a target type.
  */
 export const TASK_TARGET_TYPES = TASK_LINK_TARGET_TYPES;
 
@@ -89,8 +88,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
           .filter((part) => part !== '')
           .join(' · '),
       }));
-    case 'name':
-      return data.persons.flatMap((person) => nameOptions(person));
     case 'source':
       return data.sources.map((source) => ({ id: source.id, label: source.title ?? source.id }));
     case 'citation':
@@ -153,10 +150,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
       }
       return fact?.familyId !== undefined ? ref('family', fact.familyId) : undefined;
     }
-    case 'name': {
-      const person = data.persons.find((entry) => hasName(entry.names, target.targetId));
-      return person === undefined ? undefined : ref('person', person.id);
-    }
     case 'family_partner': {
       const family = data.families.find((entry) =>
         (entry.partnerLinks ?? []).some((link) => link.id === target.targetId),
@@ -178,13 +171,10 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
   }
 }
 
-function hasName(names: PersonName[], nameId: string): boolean {
-  return names.some((name) => name.id === nameId);
-}
-
 /**
  * A label lookup that builds each target type's options at most once. Use it
  * for lists with many references instead of calling taskTargetLabel per row.
+ * A legacy `name` reference is not resolved and falls back to `type:id`.
  */
 export function createTaskTargetLabeler(data: TaskTargetData): (type: string, id: string) => string {
   const byType = new Map<string, Map<string, string>>();
@@ -196,15 +186,6 @@ export function createTaskTargetLabeler(data: TaskTargetData): (type: string, id
     }
     return byId.get(id) ?? `${type}:${id}`;
   };
-}
-
-function nameOptions(person: PersonRecord): TaskTargetOption[] {
-  return person.names.map((name) => ({ id: name.id, label: `${displayName(person)} · ${nameLabel(name)}` }));
-}
-
-function nameLabel(name: PersonName): string {
-  const payload = namePayload(name);
-  return payload !== '' ? payload : name.id;
 }
 
 function truncate(text: string): string {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { TASK_LINK_TARGET_TYPES } from '@doru/domain';
-import { resolveTargetRecord, TASK_TARGET_TYPES, type TargetData } from '../src/domain/task/taskTargets';
+import {
+  resolveTargetRecord,
+  taskTargetLabel,
+  TASK_TARGET_TYPES,
+  type TargetData,
+} from '../src/domain/task/taskTargets';
 
 const data: TargetData = {
   persons: [
@@ -69,10 +74,6 @@ describe('resolveTargetRecord', () => {
       targetType: 'person',
       targetId: 'P1',
     });
-    expect(resolveTargetRecord({ targetType: 'name', targetId: 'N1' }, data)).toEqual({
-      targetType: 'person',
-      targetId: 'P1',
-    });
     expect(resolveTargetRecord({ targetType: 'family_partner', targetId: 'FP1' }, data)).toEqual({
       targetType: 'family',
       targetId: 'F1',
@@ -87,7 +88,11 @@ describe('resolveTargetRecord', () => {
     });
   });
 
-  it('does not invent an owner for an unknown target', () => {
-    expect(resolveTargetRecord({ targetType: 'name', targetId: 'missing' }, data)).toBeUndefined();
+  it('does not resolve a name because names are not targets', () => {
+    expect(resolveTargetRecord({ targetType: 'name', targetId: 'N1' }, data)).toBeUndefined();
+  });
+
+  it('labels a legacy name reference with the raw target pair', () => {
+    expect(taskTargetLabel('name', 'N1', data)).toBe('name:N1');
   });
 });

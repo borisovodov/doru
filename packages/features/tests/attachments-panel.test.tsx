@@ -48,6 +48,15 @@ describe('AttachmentsPanel target policy', () => {
     expect(sectionVisible(nls.t('features.tasks.title'))).toBe(false);
   });
 
+  it('shows no attachment sections on a name', () => {
+    renderUi(panel('name'));
+
+    expect(sectionVisible(nls.t('features.tree.sources.citationsTitle'))).toBe(false);
+    expect(sectionVisible(nls.t('features.tree.notes.title'))).toBe(false);
+    expect(sectionVisible(nls.t('features.tree.contacts.title'))).toBe(false);
+    expect(sectionVisible(nls.t('features.tasks.title'))).toBe(false);
+  });
+
   it('does not render a disallowed section even when the caller asks for it', () => {
     renderUi(
       <AttachmentsPanel
