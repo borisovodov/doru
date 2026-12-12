@@ -20,7 +20,6 @@ function expectNoOrphanDates(fixture: RepoFixture): void {
          SELECT date_id FROM family_partner WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM family_marriage_status WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM fact WHERE date_id IS NOT NULL
-         UNION ALL SELECT sort_date_id FROM fact WHERE sort_date_id IS NOT NULL
          UNION ALL SELECT publication_date_id FROM source WHERE publication_date_id IS NOT NULL
          UNION ALL SELECT date_id FROM media WHERE date_id IS NOT NULL
        )`,
@@ -34,7 +33,6 @@ function expectNoOrphanDates(fixture: RepoFixture): void {
          SELECT date_id FROM family_partner WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM family_marriage_status WHERE date_id IS NOT NULL
          UNION ALL SELECT date_id FROM fact WHERE date_id IS NOT NULL
-         UNION ALL SELECT sort_date_id FROM fact WHERE sort_date_id IS NOT NULL
          UNION ALL SELECT publication_date_id FROM source WHERE publication_date_id IS NOT NULL
          UNION ALL SELECT date_id FROM media WHERE date_id IS NOT NULL
        ) GROUP BY date_id HAVING n > 1`,
@@ -57,21 +55,18 @@ describe('date ownership', () => {
             personId: 'P1',
             tag: 'BIRT',
             date: { kind: 'range' as const, component: { year: 1901 }, end: { year: 1902 } },
-            sortDate: exact(1903),
           },
         ],
       };
       fixture.repo.insertPerson(person);
 
-      const fact = fixture.store.db.prepare('SELECT date_id, sort_date_id FROM fact WHERE id = ?').get('F1') as {
+      const fact = fixture.store.db.prepare('SELECT date_id FROM fact WHERE id = ?').get('F1') as {
         date_id: string;
-        sort_date_id: string;
       };
       const dates = fixture.store.db.prepare('SELECT year, end_year FROM date WHERE id = ?');
 
       expect(dates.get(fact.date_id)).toEqual({ year: 1901, end_year: 1902 });
-      expect((dates.get(fact.sort_date_id) as { year: number }).year).toBe(1903);
-      expect(dateCount(fixture)).toBe(2);
+      expect(dateCount(fixture)).toBe(1);
       expectNoOrphanDates(fixture);
     } finally {
       cleanupRepo(fixture);

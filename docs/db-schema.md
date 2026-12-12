@@ -279,7 +279,6 @@ erDiagram
         TEXT religious_affiliation
         TEXT cause
         TEXT date_id FK "nullable, RESTRICT"
-        TEXT sort_date_id FK "nullable, RESTRICT"
     }
 
     person {
@@ -301,21 +300,20 @@ erDiagram
 
 The `fact` row stores the event/attribute core that Dóru models. Event-level
 vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`, `CEME`,
-`_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`), ages and
-event participants are parsed by `@doru/gedcom` and dropped by the tree
-mapping. Standard `QUAY` lives on `citation.quality`; standard `MAP` lives on
-`place`. Deleting a family clears
+`_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`), the
+`SDATE` sorting hint, ages and event participants are parsed by
+`@doru/gedcom` and dropped by the tree mapping. Standard `QUAY` lives on
+`citation.quality`; standard `MAP` lives on `place`. Deleting a family clears
 `event_family_id`, `adopted_by` and `adoption_phrase` on surviving facts; the
 foreign key is `SET NULL` as a backstop.
 
-Fact dates live in the `date` table through the forward foreign keys
-`fact.date_id` and `fact.sort_date_id`. A bounded range is one `range`
-value and a period is one `period` value. The import layer folds the vendor
-`_DATE2` second date into a range and `_PERIOD` into a period; export writes
-a single standard `DATE`. Fact lists sort by `sort_date_id` when it contains
-a usable date, otherwise by `date_id`; the comparison uses year, month and
-day, with `BEF` before and `AFT` after the component and unknown dates last.
-See [Dates](#dates).
+Fact dates live in the `date` table through the forward foreign key
+`fact.date_id`. A bounded range is one `range` value and a period is one
+`period` value. The import layer folds the vendor `_DATE2` second date into a
+range and `_PERIOD` into a period; export writes a single standard `DATE`.
+Fact lists sort by `date_id`; the comparison uses year, month and day, with
+`BEF` before and `AFT` after the component, and unknown dates last. The
+GEDCOM `SDATE` sorting hint is not stored. See [Dates](#dates).
 
 ## Dates
 
@@ -363,7 +361,7 @@ The role of a date is the name of the column that references it:
 |---|---|
 | `family_partner` | `date_id` |
 | `family_marriage_status` | `date_id` |
-| `fact` | `date_id`, `sort_date_id` |
+| `fact` | `date_id` |
 | `source` | `publication_date_id` |
 | `media` | `date_id` |
 

@@ -24,7 +24,6 @@ import type {
   PersonalNameStructure,
   PlaceStructure,
   SourceCitation,
-  SortDateStructure,
   SourceRecord as GedcomSourceRecord,
   TimeValue as GedcomTimeValue,
   TitleRecord as GedcomTitleRecord,
@@ -81,6 +80,8 @@ import type {
  *   vendor IDs (FamilySearch/MyHeritage/Ancestry), raw extension records,
  *   `_ALIA` duplicate-candidate records (they carry a single person pointer
  *   and have no second-person slot in our model).
+ * - the `SDATE`/`_SDATE` sorting hint: the parser keeps it, the tree orders
+ *   facts by their display date only.
  * - the 5.5.1-only `RFN`/`AFN` person identifiers, `RIN`, `UID`, `EXID`,
  *   `REFN` and every vendor identifier: the parser keeps them, the tree
  *   stores no GEDCOM identifiers at all.
@@ -861,7 +862,6 @@ function mapFact(
             'range',
             calendarHintOfStructures(detail?.date, detail?.endDate),
           ),
-    sortDate: mapSortDate(detail?.sortDate),
     placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
     addressId: detail?.address ? importAddress(detail.address, ctx) : undefined,
     agency: detail?.agency,
@@ -2177,10 +2177,6 @@ function importContacts(
 // ---------------------------------------------------------------------------
 
 function mapDate(structure: DateStructure | undefined): DateValue | undefined {
-  return structure === undefined ? undefined : mapDateStructure(structure.value);
-}
-
-function mapSortDate(structure: SortDateStructure | undefined): DateValue | undefined {
   return structure === undefined ? undefined : mapDateStructure(structure.value);
 }
 

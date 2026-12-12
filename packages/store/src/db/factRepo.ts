@@ -20,31 +20,29 @@ interface FactRow {
   religious_affiliation: string | null;
   cause: string | null;
   date_id: string | null;
-  sort_date_id: string | null;
   rowid: number;
 }
 
 const FACT_COLUMNS = `id, person_id, family_id, event_family_id, adopted_by, adoption_phrase,
   tag, type, value, negation, place_id, address_id, agency,
-  religious_affiliation, cause, date_id, sort_date_id, rowid`;
+  religious_affiliation, cause, date_id, rowid`;
 
-type FactDateIds = Pick<FactRow, 'date_id' | 'sort_date_id'>;
+type FactDateIds = Pick<FactRow, 'date_id'>;
 
 function factDateIds(ids: FactDateIds | undefined): Array<string | null> {
   if (ids === undefined) {
     return [];
   }
-  return [ids.date_id, ids.sort_date_id];
+  return [ids.date_id];
 }
 
 function factSlotReservation(
   factId: string,
-  slot: 'date' | 'sortDate',
   reservedDates: DateReservations | undefined,
 ): DateSlotReservation | undefined {
   return reservedDates === undefined
     ? undefined
-    : { ownerKey: dateOwnerKey('fact', factId, slot), reserved: reservedDates };
+    : { ownerKey: dateOwnerKey('fact', factId, 'date'), reserved: reservedDates };
 }
 
 /**
@@ -65,21 +63,15 @@ export class FactRepo {
 
   private insertFactRows(fact: FactRecord, reservedDates?: DateReservations): void {
     const dateId =
-      fact.date !== undefined
-        ? this.dates.create(fact.date, factSlotReservation(fact.id, 'date', reservedDates))
-        : null;
-    const sortDateId =
-      fact.sortDate !== undefined
-        ? this.dates.create(fact.sortDate, factSlotReservation(fact.id, 'sortDate', reservedDates))
-        : null;
+      fact.date !== undefined ? this.dates.create(fact.date, factSlotReservation(fact.id, reservedDates)) : null;
     this.db
       .prepare(
         `INSERT INTO fact (id, person_id, family_id, event_family_id, adopted_by, adoption_phrase,
            tag, type, value, negation, place_id, address_id, agency,
-           religious_affiliation, cause, date_id, sort_date_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           religious_affiliation, cause, date_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(fact.id, ...factValueParams(fact), dateId, sortDateId);
+      .run(fact.id, ...factValueParams(fact), dateId);
   }
 
   updateFact(fact: FactRecord, reservedDates?: DateReservations): void {
@@ -87,23 +79,21 @@ export class FactRepo {
   }
 
   private updateFactRows(fact: FactRecord, reservedDates?: DateReservations): void {
-    const current = this.db.prepare('SELECT date_id, sort_date_id FROM fact WHERE id = ?').get(fact.id) as
-      | FactDateIds
-      | undefined;
+    const current = this.db.prepare('SELECT date_id FROM fact WHERE id = ?').get(fact.id) as FactDateIds | undefined;
     if (current === undefined) {
       throw new Error(`fact ${fact.id} no longer exists`);
     }
     const prepared = this.dates.prepareSlots(
-      [current.date_id, current.sort_date_id],
-      [fact.date, fact.sortDate],
-      [factSlotReservation(fact.id, 'date', reservedDates), factSlotReservation(fact.id, 'sortDate', reservedDates)],
+      [current.date_id],
+      [fact.date],
+      [factSlotReservation(fact.id, reservedDates)],
     );
     this.db
       .prepare(
         `UPDATE fact SET person_id = ?, family_id = ?, event_family_id = ?, adopted_by = ?,
            adoption_phrase = ?, tag = ?, type = ?, value = ?, negation = ?,
            place_id = ?, address_id = ?, agency = ?, religious_affiliation = ?, cause = ?,
-           date_id = ?, sort_date_id = ?
+           date_id = ?
          WHERE id = ?`,
       )
       .run(...factValueParams(fact), ...prepared.ids, fact.id);
@@ -123,9 +113,7 @@ export class FactRepo {
 
   deleteFact(id: string): boolean {
     return this.transactions.run(() => {
-      const current = this.db.prepare('SELECT date_id, sort_date_id FROM fact WHERE id = ?').get(id) as
-        | FactDateIds
-        | undefined;
+      const current = this.db.prepare('SELECT date_id FROM fact WHERE id = ?').get(id) as FactDateIds | undefined;
       const changed = this.db.prepare('DELETE FROM fact WHERE id = ?').run(id).changes > 0;
       if (changed) {
         this.dates.deleteMany(factDateIds(current));
@@ -199,9 +187,7 @@ export class FactRepo {
 
   private deleteFactsForOwner(column: 'person_id' | 'family_id', id: string): void {
     this.transactions.run(() => {
-      const rows = this.db
-        .prepare(`SELECT date_id, sort_date_id FROM fact WHERE ${column} = ?`)
-        .all(id) as unknown as FactDateIds[];
+      const rows = this.db.prepare(`SELECT date_id FROM fact WHERE ${column} = ?`).all(id) as unknown as FactDateIds[];
       const changed = this.db.prepare(`DELETE FROM fact WHERE ${column} = ?`).run(id).changes;
       if (changed > 0) {
         this.dates.deleteMany(rows.flatMap(factDateIds));
@@ -244,13 +230,12 @@ export class FactRepo {
   }
 
   /**
-   * Attaches each fact's dates and orders by the effective sorting date:
-   * `sortDate` when it has a usable date, otherwise `date`. Date-only
-   * components compare at their start; `BEF` sorts before the component and
-   * `AFT` after it; unknown dates go last. Row id breaks ties.
+   * Attaches each fact's date and orders by it. Date-only components compare
+   * at their start; `BEF` sorts before the component and `AFT` after it;
+   * unknown dates go last. Row id breaks ties.
    */
   private hydrate(rows: FactRow[]): FactRecord[] {
-    const dates = this.dates.getMany(rows.flatMap((row) => [row.date_id, row.sort_date_id]));
+    const dates = this.dates.getMany(rows.map((row) => row.date_id));
     return rows
       .map((row) => ({
         fact: rowToFact(row, dates),
@@ -299,7 +284,7 @@ function factValueParams(fact: FactRecord): Array<string | number | null> {
   ];
 }
 
-/** The comparable key for ordering facts by their effective sort date. */
+/** The comparable key for ordering facts by their display date. */
 interface DateSortKey {
   year: number;
   month: number;
@@ -326,42 +311,9 @@ const FRENCH_MONTHS = [
 const HEBREW_COMMON_MONTHS = ['TSH', 'CSH', 'KSL', 'TVT', 'SHV', 'ADS', 'NSN', 'IYR', 'SVN', 'TMZ', 'AAV', 'ELL'];
 const HEBREW_LEAP_MONTHS = ['TSH', 'CSH', 'KSL', 'TVT', 'SHV', 'ADR', 'ADS', 'NSN', 'IYR', 'SVN', 'TMZ', 'AAV', 'ELL'];
 
-/**
- * SDATE is the sorting hint when it has a usable date; otherwise DATE is
- * shown and sorted. An unusable hint cannot position an event, so it falls
- * back to the display date.
- */
-interface EffectiveSortDate {
-  date: DateValue | undefined;
-  /** True when `date` is the SDATE hint rather than the display date. */
-  hint: boolean;
-}
-
-function effectiveSortDate(fact: FactRecord): EffectiveSortDate {
-  const sortDate = fact.sortDate;
-  if (sortDate !== undefined && dateSortKey(sortDate, true) !== undefined && hasRecognisedCalendar(sortDate)) {
-    return { date: sortDate, hint: true };
-  }
-  return { date: fact.date, hint: false };
-}
-
-/** Extension calendars are opaque; their SDATE cannot position a fact. */
-function hasRecognisedCalendar(date: DateValue): boolean {
-  const calendar = date.calendar;
-  return (
-    calendar === undefined ||
-    calendar === '' ||
-    calendar === 'julian' ||
-    calendar === 'french_republican' ||
-    calendar === 'hebrew'
-  );
-}
-
 function compareFactDates(left: FactRecord, right: FactRecord): number {
-  const leftDate = effectiveSortDate(left);
-  const rightDate = effectiveSortDate(right);
-  const leftKey = dateSortKey(leftDate.date, leftDate.hint);
-  const rightKey = dateSortKey(rightDate.date, rightDate.hint);
+  const leftKey = dateSortKey(left.date);
+  const rightKey = dateSortKey(right.date);
   if (leftKey === undefined) {
     return rightKey === undefined ? 0 : 1;
   }
@@ -377,12 +329,11 @@ function compareFactDates(left: FactRecord, right: FactRecord): number {
 }
 
 /**
- * The recommended SDATE shape is `[[day] month] year`, but the wire type is
- * DateValue. Missing month/day compare at the start of the known interval;
- * BEF sorts before its component and AFT after it. Ranges use their start,
- * or their end when the start is open.
+ * Missing month/day compare at the start of the known interval; BEF sorts
+ * before its component and AFT after it. Ranges use their start, or their
+ * end when the start is open.
  */
-function dateSortKey(date: DateValue | undefined, hint = false): DateSortKey | undefined {
+function dateSortKey(date: DateValue | undefined): DateSortKey | undefined {
   if (date === undefined) {
     return undefined;
   }
@@ -399,10 +350,7 @@ function dateSortKey(date: DateValue | undefined, hint = false): DateSortKey | u
   if (year === undefined) {
     return undefined;
   }
-  let month = monthPosition(date.calendar, component.year, component.month, hint);
-  if (month === undefined) {
-    return undefined;
-  }
+  let month = monthPosition(date.calendar, component.year, component.month);
   let day = component.day ?? 1;
   const bound = date.kind === 'before' ? 0 : date.kind === 'after' ? 2 : 1;
   if (date.kind === 'after' && component.month === undefined) {
@@ -416,32 +364,26 @@ function dateSortKey(date: DateValue | undefined, hint = false): DateSortKey | u
   return { year, month, day, bound };
 }
 
-/** Month codes are calendar-specific; unknown extension calendars stay opaque. */
-function monthPosition(
-  calendar: string | undefined,
-  year: number,
-  month: string | undefined,
-  hint: boolean,
-): number | undefined {
+/** Month codes are calendar-specific; unknown codes compare at the year start. */
+function monthPosition(calendar: string | undefined, year: number, month: string | undefined): number {
   if (month === undefined) {
     return 1;
   }
   const code = month.toUpperCase();
   if (calendar === 'french_republican') {
     const index = FRENCH_MONTHS.indexOf(code);
-    return index === -1 ? (hint ? undefined : 1) : index + 1;
+    return index === -1 ? 1 : index + 1;
   }
   if (calendar === 'hebrew') {
     const index = (hebrewIsLeap(year) ? HEBREW_LEAP_MONTHS : HEBREW_COMMON_MONTHS).indexOf(code);
-    return index === -1 ? (hint ? undefined : 1) : index + 1;
+    return index === -1 ? 1 : index + 1;
   }
   if (calendar !== undefined && calendar !== 'julian') {
-    // Opaque calendars still order display dates by year; an SDATE hint
-    // with an unresolved month cannot position the fact.
-    return hint ? undefined : 1;
+    // Opaque calendars have no month ranking; compare at the year start.
+    return 1;
   }
   const index = GREGORIAN_MONTHS.indexOf(code);
-  return index === -1 ? (hint ? undefined : 1) : index + 1;
+  return index === -1 ? 1 : index + 1;
 }
 
 function hebrewIsLeap(year: number): boolean {
@@ -478,7 +420,6 @@ function rowToFact(row: FactRow, dates: Map<string, DateValue>): FactRecord {
     value: row.value ?? undefined,
     negation: row.negation === 1 ? true : undefined,
     date: row.date_id !== null ? dates.get(row.date_id) : undefined,
-    sortDate: row.sort_date_id !== null ? dates.get(row.sort_date_id) : undefined,
     placeId: row.place_id ?? undefined,
     addressId: row.address_id ?? undefined,
     agency: row.agency ?? undefined,

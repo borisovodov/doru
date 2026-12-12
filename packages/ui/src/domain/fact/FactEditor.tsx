@@ -23,9 +23,9 @@ import { EVENT_TYPES, factDraftToRecord, factOwnerRef, factToDraft, setFactOwner
 import './FactEditor.css';
 
 /**
- * The full fact form: kind and value, dates (with sort date) and the detail
- * fields (cause, agency, …). Used inline under an expanded event row in the
- * events section.
+ * The full fact form: kind and value, dates and the detail fields
+ * (cause, agency, …). Used inline under an expanded event row in the events
+ * section.
  */
 export function FactEditor({
   fact,
@@ -337,7 +337,6 @@ export function FactEditor({
           {addressError ? <InlineError>{nls.t('features.tree.deleteFailed')}</InlineError> : null}
         </div>
       )}
-      {/* Sort date is not edited in the UI; the draft preserves the stored value. */}
       <div className="fact-details-grid">
         <label className="fact-field">
           {nls.t('features.tree.fact.cause')}

@@ -55,8 +55,9 @@ import type {
  * model cannot express is dropped or mapped to the closest equivalent,
  * documented inline. Every tree name is a top-level `NAME`; GEDCOM name
  * translations (`TRAN`), phonetic/romanized variants (`FONE`/`ROMN`), name
- * languages and `_HEB` are not written. The exported header always declares
- * GEDCOM 7.0; the serializers decide the wire form from there.
+ * languages and `_HEB` are not written. The tree has no sort date, so export
+ * never writes `SDATE`/`_SDATE`. The exported header always declares GEDCOM
+ * 7.0; the serializers decide the wire form from there.
  */
 
 const INDIVIDUAL_EVENT_TAGS = new Set([
@@ -1004,7 +1005,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
     contacts.phone === undefined &&
     contacts.fax === undefined &&
     contacts.www === undefined &&
-    fact.sortDate === undefined &&
     fact.agency === undefined &&
     fact.religiousAffiliation === undefined &&
     fact.cause === undefined
@@ -1013,7 +1013,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
   }
   return {
     ...(date !== undefined ? { date } : {}),
-    ...(fact.sortDate !== undefined ? { sortDate: buildSortDate(fact.sortDate) } : {}),
     ...(place !== undefined ? { place } : {}),
     ...(address !== undefined ? { address } : {}),
     ...(fact.agency !== undefined ? { agency: fact.agency } : {}),
@@ -1103,11 +1102,6 @@ function buildDate(date: DateValue | undefined): DateStructure | undefined {
   }
   const value = buildDateValue(date);
   return value !== undefined ? { value } : undefined;
-}
-
-function buildSortDate(date: DateValue): import('@doru/gedcom').SortDateStructure {
-  const value = buildDateValue(date);
-  return value !== undefined ? { value } : {};
 }
 
 function buildDatePeriod(date: DateValue): import('@doru/gedcom').DatePeriodStructure {

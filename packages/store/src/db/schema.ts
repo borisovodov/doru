@@ -57,9 +57,9 @@
  * - The `fact` row stores the event/attribute core that Dóru models.
  *   Event-level vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`,
  *   `_WEIGHT`, `CEME`, `_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the
- *   event-level `QUAY`), ages and event participants are parsed by
- *   `@doru/gedcom` and intentionally not stored. Free-text family witnesses
- *   are treated the same way.
+ *   event-level `QUAY`), the `SDATE` sorting hint, ages and event
+ *   participants are parsed by `@doru/gedcom` and intentionally not stored.
+ *   Free-text family witnesses are treated the same way.
  * - An event-level `FAMC` is 0:1 in GEDCOM 7, so it lives on the fact row as
  *   `event_family_id` with its `adopted_by`/`adoption_phrase` markers. The
  *   reference is `ON DELETE SET NULL`: deleting a family keeps the fact.
@@ -74,7 +74,7 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * `user_version` with this constant. Do not repeat the current number in
  * comments or docs: this constant is the only source of truth.
  */
-export const SCHEMA_VERSION = 49;
+export const SCHEMA_VERSION = 50;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -180,7 +180,6 @@ CREATE TABLE IF NOT EXISTS fact (
   religious_affiliation TEXT,
   cause TEXT,
   date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
-  sort_date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   CHECK ((person_id IS NULL) + (family_id IS NULL) = 1)
 );
 
@@ -365,7 +364,6 @@ CREATE INDEX IF NOT EXISTS idx_task_link_target ON task_link(target_type, target
 CREATE INDEX IF NOT EXISTS idx_family_partner_date ON family_partner(date_id);
 CREATE INDEX IF NOT EXISTS idx_family_marriage_status_date ON family_marriage_status(date_id);
 CREATE INDEX IF NOT EXISTS idx_fact_date ON fact(date_id);
-CREATE INDEX IF NOT EXISTS idx_fact_sort_date ON fact(sort_date_id);
 CREATE INDEX IF NOT EXISTS idx_source_publication_date ON source(publication_date_id);
 CREATE INDEX IF NOT EXISTS idx_media_date ON media(date_id);
 CREATE INDEX IF NOT EXISTS idx_task_remind_at ON task(remind_at);

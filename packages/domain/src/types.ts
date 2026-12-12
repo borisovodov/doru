@@ -409,8 +409,8 @@ export type FactAdoptedBy = 'HUSB' | 'WIFE' | 'BOTH';
  * description, or the assertion marker on events.
  *
  * The record stores the GEDCOM 7 event/attribute core that Dóru models.
- * Event-level vendor fields, ages and event participants are parsed by
- * `@doru/gedcom` but deliberately dropped here.
+ * Event-level vendor fields, the `SDATE` sorting hint, ages and event
+ * participants are parsed by `@doru/gedcom` but deliberately dropped here.
  */
 export interface FactRecord {
   id: string;
@@ -432,8 +432,6 @@ export interface FactRecord {
   negation?: boolean | undefined;
   /** The event date; a period is a `range` value with `component` and `end`. */
   date?: DateValue | undefined;
-  /** Sort date (GEDCOM SDATE): orders the fact when the display date cannot. */
-  sortDate?: DateValue | undefined;
   /** The place entity this fact happened at. */
   placeId?: string | undefined;
   addressId?: string | undefined;
