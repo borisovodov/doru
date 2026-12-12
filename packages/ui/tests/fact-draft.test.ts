@@ -5,48 +5,50 @@ import {
   emptyFactDraft,
   factDraftToRecord,
   factFromPreset,
-  factKindLabel,
   factPresetExists,
   factToDraft,
+  setFactOwner,
 } from '../src/domain/fact/factDraft';
 
 const fact = (overrides: Partial<FactRecord> = {}): FactRecord => ({
   id: 'F1',
   personId: 'P1',
-  tag: 'BIRT',
+  type: 'BIRT',
   ...overrides,
 });
 
 describe('fact presets', () => {
-  it('matches an equivalent tag and negation only', () => {
+  it('matches an equivalent type and negation only', () => {
     const facts = [
-      { tag: 'DEAT', negation: undefined },
-      { tag: 'DEAT', negation: true },
+      { type: 'DEAT' as const, negation: undefined },
+      { type: 'DEAT' as const, negation: true },
     ];
-    expect(factPresetExists(facts, { tag: 'DEAT' })).toBe(true);
-    expect(factPresetExists(facts, { tag: 'DEAT', negation: true })).toBe(true);
-    expect(factPresetExists([{ tag: 'DEAT', negation: true }], { tag: 'DEAT' })).toBe(false);
-    expect(factPresetExists([{ tag: 'DEAT' }], { tag: 'DEAT', negation: true })).toBe(false);
-    expect(factPresetExists(facts, { tag: 'BIRT' })).toBe(false);
+    expect(factPresetExists(facts, { type: 'DEAT' })).toBe(true);
+    expect(factPresetExists(facts, { type: 'DEAT', negation: true })).toBe(true);
+    expect(factPresetExists([{ type: 'DEAT', negation: true }], { type: 'DEAT' })).toBe(false);
+    expect(factPresetExists([{ type: 'DEAT' }], { type: 'DEAT', negation: true })).toBe(false);
+    expect(factPresetExists(facts, { type: 'BIRT' })).toBe(false);
   });
 
   it('does not match a dated negation to a date-less preset', () => {
-    const dated = [{ tag: 'DEAT', negation: true, date: { kind: 'period' as const, component: { year: 1900 } } }];
-    expect(factPresetExists(dated, { tag: 'DEAT', negation: true, dateLess: true })).toBe(false);
-    expect(factPresetExists(dated, { tag: 'DEAT', negation: true })).toBe(true);
-    expect(factPresetExists([{ tag: 'DEAT', negation: true }], { tag: 'DEAT', negation: true, dateLess: true })).toBe(
+    const dated = [
+      { type: 'DEAT' as const, negation: true, date: { kind: 'period' as const, component: { year: 1900 } } },
+    ];
+    expect(factPresetExists(dated, { type: 'DEAT', negation: true, dateLess: true })).toBe(false);
+    expect(factPresetExists(dated, { type: 'DEAT', negation: true })).toBe(true);
+    expect(factPresetExists([{ type: 'DEAT', negation: true }], { type: 'DEAT', negation: true, dateLess: true })).toBe(
       true,
     );
   });
 
   it('builds a bare owned fact with the preset claim', () => {
-    const dead = factFromPreset({ personId: 'P1' }, { tag: 'DEAT' });
-    expect(dead).toMatchObject({ personId: 'P1', tag: 'DEAT' });
+    const dead = factFromPreset({ personId: 'P1' }, { type: 'DEAT' });
+    expect(dead).toMatchObject({ personId: 'P1', type: 'DEAT' });
     expect(dead.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(dead.negation).toBeUndefined();
-    expect(factFromPreset({ personId: 'P1' }, { tag: 'DEAT', negation: true })).toMatchObject({
+    expect(factFromPreset({ personId: 'P1' }, { type: 'DEAT', negation: true })).toMatchObject({
       personId: 'P1',
-      tag: 'DEAT',
+      type: 'DEAT',
       negation: true,
     });
   });
@@ -59,7 +61,6 @@ describe('emptyFactDraft', () => {
     expect(draft).toMatchObject({
       personId: 'P1',
       familyId: undefined,
-      tag: '',
       type: '',
       value: '',
       negation: false,
@@ -77,8 +78,7 @@ describe('emptyFactDraft', () => {
 describe('factToDraft / factDraftToRecord', () => {
   it('round-trips every field', () => {
     const source = fact({
-      tag: 'DEAT',
-      type: 'EVEN',
+      type: 'ADOP',
       value: 'fell',
       negation: true,
       date: { kind: 'range', component: { year: 1990 }, end: { year: 1992 } },
@@ -95,8 +95,7 @@ describe('factToDraft / factDraftToRecord', () => {
     expect(draft).toMatchObject({
       id: 'F1',
       personId: 'P1',
-      tag: 'DEAT',
-      type: 'EVEN',
+      type: 'ADOP',
       value: 'fell',
       negation: true,
       date: { ...emptyDate(), year: '1990', endYear: '1992', kind: 'range' },
@@ -114,13 +113,12 @@ describe('factToDraft / factDraftToRecord', () => {
 
   it('drops empty optional fields', () => {
     const draft = emptyFactDraft({ personId: 'P1' });
-    const record = factDraftToRecord({ ...draft, tag: 'BIRT' });
+    const record = factDraftToRecord({ ...draft, type: 'BIRT' });
     expect(record).toEqual({
       id: draft.id,
       personId: 'P1',
       familyId: undefined,
-      tag: 'BIRT',
-      type: undefined,
+      type: 'BIRT',
       value: undefined,
       negation: undefined,
       date: undefined,
@@ -132,9 +130,30 @@ describe('factToDraft / factDraftToRecord', () => {
     });
   });
 
-  it('defaults an empty tag to EVEN', () => {
-    const record = factDraftToRecord(emptyFactDraft({ personId: 'P1' }));
-    expect(record.tag).toBe('EVEN');
+  it('defaults an empty type to the owner default', () => {
+    expect(factDraftToRecord(emptyFactDraft({ personId: 'P1' })).type).toBe('BIRT');
+    expect(factDraftToRecord(emptyFactDraft({ familyId: 'F1' })).type).toBe('MARR');
+  });
+
+  it('drops the event family and adoption marker for a non-ADOP type', () => {
+    const source = fact({
+      type: 'ADOP',
+      eventFamilyId: 'F1',
+      adoptedBy: 'BOTH',
+      adoptionPhrase: 'both parents',
+    });
+    const draft = factToDraft(source);
+    const record = factDraftToRecord({ ...draft, type: 'DEAT' });
+    expect(record.eventFamilyId).toBeUndefined();
+    expect(record.adoptedBy).toBeUndefined();
+    expect(record.adoptionPhrase).toBeUndefined();
+  });
+
+  it('drops negation for an attribute type', () => {
+    const source = fact({ type: 'DEAT', negation: true });
+    const draft = factToDraft(source);
+    const record = factDraftToRecord({ ...draft, type: 'OCCU' }, source);
+    expect(record.negation).toBeUndefined();
   });
 
   it('keeps the place link separate from the date', () => {
@@ -195,30 +214,33 @@ describe('factToDraft / factDraftToRecord', () => {
   });
 });
 
-describe('factKindLabel', () => {
-  it('joins the tag and the subtype', () => {
-    expect(factKindLabel(factToDraft(fact({ tag: 'EVEN', type: 'graduation' })))).toBe('EVEN · graduation');
-    expect(factKindLabel(factToDraft(fact()))).toBe('BIRT');
-    expect(factKindLabel(emptyFactDraft({}))).toBe('—');
+describe('setFactOwner', () => {
+  it('clears the event family when moving to a family', () => {
+    const draft = factToDraft(fact({ type: 'BIRT', eventFamilyId: 'F1' }));
+    expect(setFactOwner(draft, { kind: 'family', id: 'F2' })).toMatchObject({
+      relatedFamilyId: '',
+      adoptedBy: '',
+      adoptionPhrase: '',
+    });
   });
 
-  it('round-trips the event family and its adoption marker', () => {
-    const source = fact({ eventFamilyId: 'F1', adoptedBy: 'BOTH', adoptionPhrase: 'both parents' });
-    const draft = factToDraft(source);
-    expect(draft).toMatchObject({
-      relatedFamilyId: 'F1',
-      adoptedBy: 'BOTH',
-      adoptionPhrase: 'both parents',
-    });
-    expect(factDraftToRecord(draft, source)).toEqual(source);
+  it('keeps a type shared by both owners', () => {
+    const draft = factToDraft(fact({ type: 'RESI' }));
+    expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).type).toBe('RESI');
+  });
 
-    const retargeted = factDraftToRecord({ ...draft, relatedFamilyId: 'F2' }, source);
-    expect(retargeted.eventFamilyId).toBe('F2');
+  it('resets a person-only type when moving to a family', () => {
+    const draft = factToDraft(fact({ type: 'BIRT' }));
+    expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).type).toBe('MARR');
+  });
 
-    // Clearing the family clears the marker with it.
-    const cleared = factDraftToRecord({ ...draft, relatedFamilyId: '' }, source);
-    expect(cleared.eventFamilyId).toBeUndefined();
-    expect(cleared.adoptedBy).toBeUndefined();
-    expect(cleared.adoptionPhrase).toBeUndefined();
+  it('keeps negation when the reset type is an event', () => {
+    const draft = factToDraft(fact({ type: 'DEAT', negation: true }));
+    expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).negation).toBe(true);
+  });
+
+  it('drops negation when the kept type is an attribute', () => {
+    const draft = factToDraft(fact({ type: 'RESI', negation: true }));
+    expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).negation).toBe(false);
   });
 });

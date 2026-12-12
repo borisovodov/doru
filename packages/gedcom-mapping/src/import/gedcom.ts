@@ -30,14 +30,13 @@ import type {
 } from '@doru/gedcom';
 import { isFamilyRecord, isIndividualRecord, isPlaceRecord } from '@doru/gedcom';
 import { isCalendarExplicit } from '@doru/gedcom';
-import type {
-  OccurrenceRecord as GedcomOccurrenceRecord,
-  TodoRecord as GedcomTodoRecord,
-  TodoStructure,
-} from '@doru/gedcom';
+import type { TodoRecord as GedcomTodoRecord, TodoStructure } from '@doru/gedcom';
 import type { TreeRepository } from '@doru/store';
 import {
+  detectParentCycles,
   foldCase,
+  isEventFactTypeForOwner,
+  isFactTypeForOwner,
   isImagePath,
   mediaTitleFromPath,
   mergeDateBounds,
@@ -45,7 +44,6 @@ import {
   normalizeTaskPriority,
   normalizeTaskStatus,
 } from '@doru/domain';
-import { detectParentCycles } from '@doru/domain';
 import type {
   CitationQuality,
   CitationRecord,
@@ -53,6 +51,7 @@ import type {
   DateComponent,
   DateValue,
   FactRecord,
+  FactType,
   FamilyChildLink,
   FamilyPartnerLink,
   PersonName,
@@ -76,6 +75,9 @@ import type {
  *   ordinance structures (BAPL/CONL/ENDL/INIL/SLGC/SLGS): the parser keeps
  *   them, but the tree has no such layers — they are counted as dropped.
  *   Census data from real files arrives as CENS facts on persons.
+ * - generic `EVEN`/`FACT` facts, vendor-only facts, `IDNO` and every
+ *   free-text `TYPE` subtype: the tree stores only concrete GEDCOM 7
+ *   event/attribute tags (see `@doru/domain` `factTypes.ts`).
  * - vendor-only structures (§3.2 of the schema plan): GenoPro entity
  *   records, MyHeritage tree tags, published sites, groups, USM types,
  *   vendor IDs (FamilySearch/MyHeritage/Ancestry), raw extension records,
@@ -98,8 +100,9 @@ import type {
  * exact date. Typed fields win; the same tags left in generic extensions are
  * read as a fallback. The values stay Dóru-local and are never written back.
  * Whole dropped vendor record types are counted into `droppedStructures`;
- * HEAD/SUBN/SUBM, SCHMA and raw extension/unknown structures are wire
- * metadata and are not counted.
+ * individual dropped facts are counted into `droppedFacts`. HEAD/SUBN/SUBM,
+ * SCHMA and raw extension/unknown structures are wire metadata and are not
+ * counted.
  */
 
 export interface GedcomImportResult {
@@ -115,6 +118,12 @@ export interface GedcomImportResult {
    * metadata and are not counted.
    */
   droppedStructures: number;
+  /**
+   * Individual facts that were deliberately not imported because their
+   * GEDCOM tag is not in the stored fact-type list (generic `EVEN`/`FACT`,
+   * vendor-only facts, `IDNO`).
+   */
+  droppedFacts: number;
 }
 
 /**
@@ -203,6 +212,8 @@ interface ImportContext {
     >
   >;
   dropped: number;
+  /** Facts skipped because their type is not stored (generic/vendor/IDNO). */
+  droppedFacts: number;
 }
 
 /**
@@ -253,6 +264,7 @@ export function importGedcomDataset(
     linkedChildPairs: new Set(),
     childLinkDetails: new Map(),
     dropped: 0,
+    droppedFacts: 0,
   };
 
   let importedPersons = 0;
@@ -296,6 +308,7 @@ export function importGedcomDataset(
     importedMedia: ctx.mediaCreated,
     totalPersons: repo.countPersons(),
     droppedStructures: ctx.dropped,
+    droppedFacts: ctx.droppedFacts,
   };
 }
 
@@ -567,11 +580,11 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
 // ---------------------------------------------------------------------------
 
 function isPositiveDeathFact(fact: FactRecord): boolean {
-  return fact.tag === 'DEAT' && fact.negation !== true;
+  return fact.type === 'DEAT' && fact.negation !== true;
 }
 
 function isDateLessNegatedDeathFact(fact: FactRecord): boolean {
-  return fact.tag === 'DEAT' && fact.negation === true && fact.date === undefined;
+  return fact.type === 'DEAT' && fact.negation === true && fact.date === undefined;
 }
 
 /**
@@ -652,14 +665,23 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   // bare/Y/YES form is a living assertion, not a fact to store: it becomes a
   // negated DEAT below. `_LIVING N` and descriptive values stay generic facts.
   const livingMarkerDeclared = allFactStructures.some(isLivingMarker);
-  const factStructures = allFactStructures.filter((structure) => !isLivingMarker(structure));
+  const factStructures = allFactStructures.filter((structure) => {
+    if (isLivingMarker(structure)) {
+      return false;
+    }
+    // Generic EVEN/FACT facts, vendor-only facts and IDNO are not stored.
+    if (!isFactTypeForOwner(structure.tag, 'person')) {
+      ctx.droppedFacts += 1;
+      return false;
+    }
+    return true;
+  });
   const facts = factStructures.map((structure) =>
     mapFact(
       {
         id: crypto.randomUUID(),
         personId: id,
-        tag: structure.tag,
-        type: structure.type,
+        type: structure.tag as FactType,
         payload: structure.payload,
       },
       structure.detail,
@@ -667,11 +689,17 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
       structure as EventFamilyRef,
     ),
   );
+  const keptNonEvents: typeof record.nonEvents = [];
   for (const nonEvent of record.nonEvents ?? []) {
+    if (!isEventFactTypeForOwner(nonEvent.payload, 'person')) {
+      ctx.droppedFacts += 1;
+      continue;
+    }
+    keptNonEvents.push(nonEvent);
     facts.push({
       id: crypto.randomUUID(),
       personId: id,
-      tag: nonEvent.payload,
+      type: nonEvent.payload,
       negation: true,
       date: mapDatePeriod(nonEvent.date),
     });
@@ -682,13 +710,13 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   // negative flag only a date-less claim supersedes it — a dated `NO DEAT`
   // is a scoped period claim, so the date-less flag still adds its own fact.
   if (record.deceased === true && !facts.some(isPositiveDeathFact)) {
-    facts.push({ id: crypto.randomUUID(), personId: id, tag: 'DEAT' });
+    facts.push({ id: crypto.randomUUID(), personId: id, type: 'DEAT' });
   }
   if (record.deceased === false && !facts.some(isDateLessNegatedDeathFact)) {
-    facts.push({ id: crypto.randomUUID(), personId: id, tag: 'DEAT', negation: true });
+    facts.push({ id: crypto.randomUUID(), personId: id, type: 'DEAT', negation: true });
   }
   if (livingMarkerDeclared && !facts.some(isDateLessNegatedDeathFact)) {
-    facts.push({ id: crypto.randomUUID(), personId: id, tag: 'DEAT', negation: true });
+    facts.push({ id: crypto.randomUUID(), personId: id, type: 'DEAT', negation: true });
   }
   // PAF and similar exporters put the person's postal address directly under
   // INDI. GEDCOM 7 has no such slot: the standard carrier is a RESI attribute
@@ -699,7 +727,7 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
       facts.push({
         id: crypto.randomUUID(),
         personId: id,
-        tag: 'RESI',
+        type: 'RESI',
         addressId,
       });
     }
@@ -735,7 +763,7 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
       );
     }
   });
-  record.nonEvents?.forEach((nonEvent, index) => {
+  keptNonEvents.forEach((nonEvent, index) => {
     const fact = facts[factStructures.length + index];
     if (fact !== undefined) {
       importCitations(nonEvent.citations, 'fact', fact.id, ctx);
@@ -833,8 +861,7 @@ function mapFact(
     id: string;
     personId?: string | undefined;
     familyId?: string | undefined;
-    tag: string;
-    type?: string | undefined;
+    type: FactType;
     payload?: string | number | boolean | undefined;
   },
   detail: EventDetail | undefined,
@@ -859,7 +886,6 @@ function mapFact(
     id: base.id,
     personId: base.personId,
     familyId: base.familyId,
-    tag: base.tag,
     type: base.type,
     value:
       base.payload === undefined || base.payload === true || base.payload === 'Y' ? undefined : String(base.payload),
@@ -1411,47 +1437,47 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     importNotes(mergedNotes.length > 0 ? mergedNotes : undefined, 'family_child', link.id, ctx);
   }
 
-  const factStructures = [...(record.events ?? []), ...(record.attributes ?? [])];
-  const facts: FactRecord[] = [];
+  const allFactStructures = [...(record.events ?? []), ...(record.attributes ?? [])];
+  const factStructures = allFactStructures.filter((structure) => {
+    if (!isFactTypeForOwner(structure.tag, 'family')) {
+      ctx.droppedFacts += 1;
+      return false;
+    }
+    return true;
+  });
   for (const structure of factStructures) {
     const detail = structure.detail?.detail;
     const fact = mapFact(
       {
         id: crypto.randomUUID(),
         familyId: id,
-        tag: structure.tag,
-        type: structure.type,
+        type: structure.tag as FactType,
         payload: structure.payload,
       },
       detail,
       ctx,
       structure,
     );
-    facts.push(fact);
-  }
-  for (const nonEvent of record.nonEvents ?? []) {
-    facts.push({
-      id: crypto.randomUUID(),
-      familyId: id,
-      tag: nonEvent.payload,
-      negation: true,
-      date: mapDatePeriod(nonEvent.date),
-    });
-  }
-  facts.forEach((fact, index) => {
     ctx.repo.insertFact(fact);
-    const structure = factStructures[index];
-    const detail = structure?.detail?.detail;
     importCitations(detail?.citations, 'fact', fact.id, ctx);
     importNotes(detail?.notes, 'fact', fact.id, ctx);
-  });
-  record.nonEvents?.forEach((nonEvent, index) => {
-    const fact = facts[factStructures.length + index];
-    if (fact !== undefined) {
-      importCitations(nonEvent.citations, 'fact', fact.id, ctx);
-      importNotes(nonEvent.notes, 'fact', fact.id, ctx);
+  }
+  for (const nonEvent of record.nonEvents ?? []) {
+    if (!isEventFactTypeForOwner(nonEvent.payload, 'family')) {
+      ctx.droppedFacts += 1;
+      continue;
     }
-  });
+    const fact: FactRecord = {
+      id: crypto.randomUUID(),
+      familyId: id,
+      type: nonEvent.payload,
+      negation: true,
+      date: mapDatePeriod(nonEvent.date),
+    };
+    ctx.repo.insertFact(fact);
+    importCitations(nonEvent.citations, 'fact', fact.id, ctx);
+    importNotes(nonEvent.notes, 'fact', fact.id, ctx);
+  }
 
   importCitations(record.citations, 'family', id, ctx);
   importNotes(record.notes, 'family', id, ctx);
@@ -1541,7 +1567,9 @@ function importResearchRecords(records: GedcomRecord[], ctx: ImportContext): voi
         ctx.dropped += 1;
         break;
       case '_OCUR':
-        importOccurrence(record as GedcomOccurrenceRecord, ctx);
+        // The gedcom-occurrences extension imports synthetic EVEN facts; the
+        // tree stores only concrete GEDCOM 7 event/attribute tags.
+        ctx.dropped += 1;
         break;
       case '_ALIA':
         // The duplicate-candidate record carries a single person pointer and
@@ -1986,31 +2014,6 @@ function importGedcomTodoStructure(
   };
   ctx.repo.insertTask(mapped);
   importNotes(structure.notes, 'task', mapped.id, ctx);
-}
-
-function importOccurrence(record: GedcomOccurrenceRecord, ctx: ImportContext): void {
-  const personIds = (record.participants ?? []).map((participant) => ctx.personIds.get(participant.individual));
-  if (personIds.length === 0) {
-    ctx.dropped += 1;
-    return;
-  }
-  for (const personId of personIds) {
-    if (personId === undefined) {
-      continue;
-    }
-    const fact: FactRecord = {
-      id: crypto.randomUUID(),
-      personId,
-      tag: 'EVEN',
-      type: record.type,
-      date: mapDate(record.date),
-      placeId: record.place ? importPlace(record.place, ctx) : undefined,
-      agency: record.agency,
-      religiousAffiliation: record.religion,
-      cause: record.cause,
-    };
-    ctx.repo.insertFact(fact);
-  }
 }
 
 // ---------------------------------------------------------------------------

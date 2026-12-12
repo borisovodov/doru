@@ -85,8 +85,8 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
       ],
       sex: 'M',
       facts: [
-        { id: 'B1', personId: 'I1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
-        { id: 'D1', personId: 'I1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1998 } } },
+        { id: 'B1', personId: 'I1', type: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
+        { id: 'D1', personId: 'I1', type: 'DEAT', date: { kind: 'exact', component: { year: 1998 } } },
       ],
     });
     await window.doru.addPerson(projectPath, {
@@ -99,7 +99,7 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
         },
       ],
       sex: 'F',
-      facts: [{ id: 'B2', personId: 'I2', tag: 'BIRT', date: { kind: 'exact', component: { year: 1926 } } }],
+      facts: [{ id: 'B2', personId: 'I2', type: 'BIRT', date: { kind: 'exact', component: { year: 1926 } } }],
     });
     await window.doru.addPerson(projectPath, {
       id: 'I3',
@@ -111,7 +111,7 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
         },
       ],
       sex: 'M',
-      facts: [{ id: 'B3', personId: 'I3', tag: 'BIRT', date: { kind: 'exact', component: { year: 1950 } } }],
+      facts: [{ id: 'B3', personId: 'I3', type: 'BIRT', date: { kind: 'exact', component: { year: 1950 } } }],
     });
     await window.doru.addPerson(projectPath, {
       id: 'I4',
@@ -123,7 +123,7 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
         },
       ],
       sex: 'F',
-      facts: [{ id: 'B4', personId: 'I4', tag: 'BIRT', date: { kind: 'exact', component: { year: 1953 } } }],
+      facts: [{ id: 'B4', personId: 'I4', type: 'BIRT', date: { kind: 'exact', component: { year: 1953 } } }],
     });
     await window.doru.addPerson(projectPath, {
       id: 'I5',
@@ -135,7 +135,7 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
         },
       ],
       sex: 'F',
-      facts: [{ id: 'B5', personId: 'I5', tag: 'BIRT', date: { kind: 'exact', component: { year: 1952 } } }],
+      facts: [{ id: 'B5', personId: 'I5', type: 'BIRT', date: { kind: 'exact', component: { year: 1952 } } }],
     });
     await window.doru.addPerson(projectPath, {
       id: 'I6',
@@ -147,7 +147,7 @@ async function captureTreeScreenshots(app: ElectronApplication, project: string)
         },
       ],
       sex: 'M',
-      facts: [{ id: 'B6', personId: 'I6', tag: 'BIRT', date: { kind: 'exact', component: { year: 1975 } } }],
+      facts: [{ id: 'B6', personId: 'I6', type: 'BIRT', date: { kind: 'exact', component: { year: 1975 } } }],
     });
     await window.doru.addFamily(projectPath, { id: 'F1', partners: ['I1', 'I2'], children: ['I3', 'I4'] });
     await window.doru.addFamily(projectPath, { id: 'F2', partners: ['I3', 'I5'], children: ['I6'] });

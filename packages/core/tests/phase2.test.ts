@@ -86,7 +86,7 @@ describe('Phase 2: fact details', () => {
           {
             id: 'F1',
             personId: 'P1',
-            tag: 'BIRT',
+            type: 'BIRT',
             date: { kind: 'exact', component: { year: 1900 } },
             agency: 'hospital',
           },
@@ -101,10 +101,10 @@ describe('Phase 2: fact details', () => {
         id: 'P1',
         sex: 'F',
         names: [],
-        facts: [{ id: 'F2', personId: 'P1', tag: 'OCCU', value: 'Nurse' }],
+        facts: [{ id: 'F2', personId: 'P1', type: 'OCCU', value: 'Nurse' }],
       });
       expect(repo.listFactsForPerson('P1')[0]).toEqual(
-        expect.objectContaining({ id: 'F2', tag: 'OCCU', value: 'Nurse' }),
+        expect.objectContaining({ id: 'F2', type: 'OCCU', value: 'Nurse' }),
       );
     } finally {
       cleanupRepo(fixture);

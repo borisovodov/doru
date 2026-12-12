@@ -117,7 +117,7 @@ describe('event-level vendor fields', () => {
       const fixture = makeRepo();
       try {
         importGedcomDataset(parseDataset(text), fixture.repo);
-        const birth = fixture.repo.listAllPersons()[0]!.facts.find((fact) => fact.tag === 'BIRT')!;
+        const birth = fixture.repo.listAllPersons()[0]!.facts.find((fact) => fact.type === 'BIRT')!;
         expect(birth.date !== undefined).toBe(hasDate);
         expect(birth).not.toHaveProperty('sortDate');
         const dataset = buildGedcomDataset(fixture.repo);
@@ -140,7 +140,7 @@ describe('event-level vendor fields', () => {
     try {
       importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
       const facts = fixture.repo.listAllPersons()[0]!.facts;
-      const birth = facts.find((fact) => fact.tag === 'BIRT')!;
+      const birth = facts.find((fact) => fact.type === 'BIRT')!;
       expect(birth.date).toMatchObject({ kind: 'exact', component: { year: 1900 } });
       expect(birth.placeId).toBeDefined();
       expect(birth.agency).toBe('registry');

@@ -17,7 +17,7 @@ export async function seedFamilyTree(page: Page, project: string): Promise<void>
         },
       ],
       sex: 'M',
-      facts: [{ id: 'B1', personId: 'I1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } }],
+      facts: [{ id: 'B1', personId: 'I1', type: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } }],
     });
     await window.doru.addPerson(projectPath, {
       id: 'I2',

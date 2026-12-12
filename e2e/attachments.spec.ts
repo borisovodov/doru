@@ -67,7 +67,7 @@ test('attachments, addresses and task fields round-trip through the desktop IPC'
       await window.doru.addFact(project, {
         id: 'AF1',
         personId: 'I1',
-        tag: 'RESI',
+        type: 'RESI',
         addressId: 'A1',
       });
       await window.doru.deleteAddress(project, {

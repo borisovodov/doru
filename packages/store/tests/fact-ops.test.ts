@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addFactOp, deleteFactOp, updateFactOp } from '../src/ops/fact';
 import { addMediaOp, deleteMediaOp } from '../src/ops/media';
+import type { FactRecord } from '@doru/domain';
 import { cleanupRepo, flatMedia, makeRepo } from './helpers';
 
 describe('fact ops', () => {
@@ -10,10 +11,10 @@ describe('fact ops', () => {
       const ctx = { repo: fixture.repo };
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       fixture.repo.insertPlace({ id: 'PL1', place: 'Moscow' });
-      const fact = {
+      const fact: FactRecord = {
         id: 'E1',
         personId: 'P1',
-        tag: 'BURI',
+        type: 'BURI',
         date: { kind: 'exact' as const, component: { year: 1901 } },
         placeId: 'PL1',
         value: 'Vagankovo cemetery',
@@ -43,10 +44,10 @@ describe('fact ops', () => {
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       fixture.repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
       fixture.repo.insertFamily({ id: 'F2', partners: ['P1'], children: [] });
-      const fact = {
+      const fact: FactRecord = {
         id: 'E1',
         personId: 'P1',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'BOTH' as const,
         adoptionPhrase: 'both parents',
@@ -84,7 +85,7 @@ describe('fact ops', () => {
       const ctx = { repo: fixture.repo };
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       fixture.repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
-      const fact = { id: 'E1', personId: 'P1', tag: 'MARR' };
+      const fact: FactRecord = { id: 'E1', personId: 'P1', type: 'MARR' };
       addFactOp(fact).apply(ctx);
 
       const moved = { ...fact, personId: undefined, familyId: 'F1' };

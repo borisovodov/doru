@@ -93,7 +93,7 @@ describe('place fields', () => {
         id: 'P1',
         sex: 'U',
         names: [],
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' }],
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' }],
       });
       const event = buildGedcomDataset(fixture.repo)
         .records.filter((entry) => entry.tag === 'INDI')
@@ -127,7 +127,7 @@ describe('place fields', () => {
         id: 'P1',
         sex: 'U',
         names: [],
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' }],
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' }],
       });
       const event = buildGedcomDataset(fixture.repo)
         .records.filter((entry) => entry.tag === 'INDI')

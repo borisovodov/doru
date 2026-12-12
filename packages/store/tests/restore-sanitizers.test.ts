@@ -25,8 +25,8 @@ describe('undo restore sanitizers', () => {
     try {
       const { repo } = fixture;
       const ctx = context(fixture);
-      expect(restoreFact(ctx, { id: 'F0', personId: 'missing', tag: 'BIRT' })).toBe(false);
-      expect(restoreFact(ctx, { id: 'F00', familyId: 'missing', tag: 'MARR' })).toBe(false);
+      expect(restoreFact(ctx, { id: 'F0', personId: 'missing', type: 'BIRT' })).toBe(false);
+      expect(restoreFact(ctx, { id: 'F00', familyId: 'missing', type: 'MARR' })).toBe(false);
 
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertPlace({ id: 'PL1', place: 'Moscow' });
@@ -36,7 +36,7 @@ describe('undo restore sanitizers', () => {
         restoreFact(ctx, {
           id: 'F1',
           personId: 'P1',
-          tag: 'BIRT',
+          type: 'BIRT',
           placeId: 'missing',
           addressId: 'missing',
           eventFamilyId: 'missing',
@@ -87,8 +87,8 @@ describe('undo restore sanitizers', () => {
           },
         ],
         facts: [
-          { id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'missing' },
-          { id: 'F2', personId: 'missing', tag: 'DEAT' },
+          { id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'missing' },
+          { id: 'F2', personId: 'missing', type: 'DEAT' },
         ],
       });
       const stored = repo.getPerson('P1')!;
@@ -276,7 +276,7 @@ describe('undo restore sanitizers', () => {
       repo.insertRepository({ id: 'R1', name: 'Archive' });
       repo.insertAddress({ id: 'A1' });
       repo.insertTask({ id: 'T1', text: 'Task', targets: [] });
-      repo.insertFact({ id: 'FACT1', personId: 'P1', tag: 'BIRT' });
+      repo.insertFact({ id: 'FACT1', personId: 'P1', type: 'BIRT' });
       repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', targetType: 'person', targetId: 'P1' });
       repo.insertPlace({ id: 'PL1', place: 'Moscow' });
 

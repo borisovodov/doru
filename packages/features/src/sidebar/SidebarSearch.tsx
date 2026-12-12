@@ -6,6 +6,7 @@ import { Avatar } from '@doru/ui';
 import { Chip, EntityRow, SearchField, SideBarEmpty, SideBarLayout, SideBarList } from '@doru/ui';
 import { nls } from '../nls';
 import { displayName, familyLabel, formatDate, initials, lifeSpan } from '@doru/ui/domain';
+import { factTypeLabel } from '@doru/ui/domain/fact';
 import './sidebar.css';
 
 const MAX_PER_GROUP = 6;
@@ -58,7 +59,6 @@ export function SidebarSearch({
   }, [focusNonce]);
 
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
-  const familyById = useMemo(() => new Map(families.map((family) => [family.id, family])), [families]);
   const placeById = useMemo(() => new Map(places.map((place) => [place.id, place])), [places]);
 
   const result = useMemo(() => {
@@ -82,8 +82,8 @@ export function SidebarSearch({
 
     const matchedFacts = facts.filter(
       (fact) =>
-        matches(fact.tag) ||
         matches(fact.type) ||
+        matches(factTypeLabel(fact.type)) ||
         matches(fact.value) ||
         (fact.placeId !== undefined && matches(placeName(placeById.get(fact.placeId)))),
     );
@@ -192,8 +192,8 @@ export function SidebarSearch({
                   return (
                     <li key={fact.id}>
                       <EntityRow
-                        icon={<Chip variant="neutral">{fact.tag}</Chip>}
-                        title={fact.value ?? fact.type ?? factOwner(fact)}
+                        icon={<Chip variant="neutral">{factTypeLabel(fact.type)}</Chip>}
+                        title={fact.value ?? factTypeLabel(fact.type)}
                         subtitle={[
                           fact.date ? formatDate(fact.date) : undefined,
                           fact.placeId !== undefined ? placeName(placeById.get(fact.placeId)) : undefined,
@@ -229,12 +229,4 @@ export function SidebarSearch({
       )}
     </SideBarLayout>
   );
-
-  function factOwner(fact: FactRecord): string {
-    if (fact.personId !== undefined) {
-      return displayName(personById.get(fact.personId));
-    }
-    const family = fact.familyId !== undefined ? familyById.get(fact.familyId) : undefined;
-    return family ? familyLabel(family, personById) : '?';
-  }
 }

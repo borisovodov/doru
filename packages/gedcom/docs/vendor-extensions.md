@@ -558,6 +558,12 @@ section.
 | `_PLAC` / `_LOC` / `_PLAC_DEFN` records | `PlaceRecord` (+ `PlaceStructure.location` links) | flattened: map/notes merged into referencing `PLAC` (citations/media dropped), records/links not written (the GEDCOM-L cards survive as `_LOC` records) | written back as `_LOC` extension records with the full contents, links kept (GEDCOM 7.0 §1.5) |
 | `_PLAC` under events | `EventDetail.additionalPlaces` | `_PLAC` | `_PLAC` |
 
+The format package keeps the full wire model for all of these. The tree
+mapping in `@doru/gedcom-mapping` is narrower: it stores only the concrete
+GEDCOM 7 fact types from `@doru/domain` (`factTypes.ts`), so generic
+`EVEN`/`FACT` facts, vendor-only facts and every `TYPE` subtype are dropped
+on import (see `docs/decisions.md`, "Facts use a closed GEDCOM 7 type list").
+
 Covered by `tests/vendor-extensions.test.ts` and
 `tests/place-records.test.ts` (import, export, and cross-version
 round trips).

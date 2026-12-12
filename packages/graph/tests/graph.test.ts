@@ -9,7 +9,7 @@ const person = (id: string, sex: PersonRecord['sex'] = 'U', birthYear?: number):
   facts:
     birthYear === undefined
       ? []
-      : [{ id: `b-${id}`, personId: id, tag: 'BIRT', date: { kind: 'exact', component: { year: birthYear } } }],
+      : [{ id: `b-${id}`, personId: id, type: 'BIRT', date: { kind: 'exact', component: { year: birthYear } } }],
 });
 
 const family = (
@@ -372,8 +372,8 @@ describe('buildTreeGraph', () => {
     const persons = [person('F'), person('S1'), person('S2'), person('S3')];
     const families = [family('F1', ['F', 'S1'], []), family('F2', ['F', 'S2'], []), family('F3', ['F', 'S3'], [])];
     const facts: FactRecord[] = [
-      { id: 'D2', familyId: 'F2', tag: 'MARR', date: { kind: 'exact', component: { year: 1950 } } },
-      { id: 'D3', familyId: 'F3', tag: 'DIV', date: { kind: 'exact', component: { year: 1940 } } },
+      { id: 'D2', familyId: 'F2', type: 'MARR', date: { kind: 'exact', component: { year: 1950 } } },
+      { id: 'D3', familyId: 'F3', type: 'DIV', date: { kind: 'exact', component: { year: 1940 } } },
     ];
     const view = buildTreeGraph('F', persons, families, 4, facts);
     expect(view?.unions.map((union) => union.familyId)).toEqual(['F3', 'F2', 'F1']);

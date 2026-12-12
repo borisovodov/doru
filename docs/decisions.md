@@ -165,6 +165,40 @@ deliberately drops them, and `fact` stores the standard core except the
 `citation.quality` keeps the standard `SOURCE_CITATION` `QUAY`, and
 `place.latitude`/`longitude` keep the standard `PLAC.MAP`.
 
+## Facts use a closed GEDCOM 7 type list
+
+A fact's `type` is one concrete GEDCOM 7 event or attribute tag, and nothing
+else. The list lives in `@doru/domain` (`factTypes.ts`): 22 individual events,
+10 family events (including the shared `CENS`), 12 individual attributes
+(`IDNO` excluded) and 2 family attributes. `CENS`, `NCHI` and `RESI` are valid
+on both owners, so the unique set is 43 tags. Person and family facts use
+different lists; the fact editor selects from the list for the current owner.
+
+The corpus supported the cut. It has all 46 GEDCOM 7 tags, with no
+non-standard old `fact.tag` values, but the old free-text `TYPE` column was a
+long tail: 1,552 distinct old `tag · TYPE` pairs, 687 of them used once,
+974 used at most three times, 21 with stray leading/trailing spaces, 27
+case/whitespace duplicate groups and 6 mojibake values. Generic `EVEN` held
+54,200 facts and `FACT` 5,857; `IDNO` held 66. Most of that is vendor custom
+data, not a vocabulary the application can present.
+
+Therefore import drops generic `EVEN`/`FACT`, vendor-only facts and the free
+text `TYPE` subtype of every standard tag (`MARR civil` becomes `MARR`,
+`OCCU Degree` becomes `OCCU`). Tags that the parser already normalizes to a
+concrete standard attribute (`_DEG` → `EDUC`, `_DCAUSE` → `DEAT.CAUS`) still
+survive with the subtype dropped. The occurrence extension's synthetic `EVEN`
+facts, the MagiKey census facts and every other vendor-only fact disappear.
+Non-events follow the same owner-specific lists: a person-level `NO MARR` names
+a family event and is dropped rather than stored as a person fact.
+`IDNO` is dropped because GEDCOM 7 requires a `TYPE` for it and the subtype is
+no longer stored; `SSN` remains for social-security numbers.
+
+The parser package is unchanged: `@doru/gedcom` still models `EVEN`, `FACT`,
+`IDNO` and `TYPE` for callers that need the wire format. Only the tree
+mapping, storage, export and UI are closed. This is a deliberate lossy
+projection, not a round-trip guarantee. There are no migrations before 1.0.0:
+a `.doru` file written by an older build is refused and must be re-imported.
+
 ## Ages, participants and family witnesses are not stored
 
 GEDCOM 7 `AGE` and event-level `ASSO` structures are parsed by `@doru/gedcom`

@@ -1,29 +1,27 @@
-import { type DateValue, type FactRecord, type PlaceRecord } from '@doru/domain';
+import type { DateValue, FactRecord, FactType, PlaceRecord } from '@doru/domain';
+import { defaultFactTypeForOwner, isEventFactTypeForOwner, isFactTypeForOwner } from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, rebaseDate, toDateDraft, type DateDraft } from '../person/draft';
 
-/** The event/attribute tags the form suggests; the field stays free text. */
-export const EVENT_TYPES = ['BIRT', 'DEAT', 'BURI', 'MARR', 'RESI', 'OCCU', 'EMIG', 'IMMI', 'CENS', 'CHR', 'BAPM'];
-
-/** A one-click fact: a tag plus whether it is a negated (`NO`) claim. */
+/** A one-click fact: a type plus whether it is a negated (`NO`) claim. */
 export interface FactPreset {
-  tag: string;
+  type: FactType;
   negation?: boolean | undefined;
   /** Match only a fact without a date (the date-less Alive claim). */
   dateLess?: boolean | undefined;
 }
 
 /**
- * True when the facts already carry an equivalent claim (same tag, same
+ * True when the facts already carry an equivalent claim (same type, same
  * negation and, for a `dateLess` preset, no date). Presets are idempotent:
  * adding an equivalent fact does nothing.
  */
 export function factPresetExists(
-  facts: readonly Pick<FactRecord, 'tag' | 'negation' | 'date'>[],
+  facts: readonly Pick<FactRecord, 'type' | 'negation' | 'date'>[],
   preset: FactPreset,
 ): boolean {
   return facts.some(
     (fact) =>
-      fact.tag === preset.tag &&
+      fact.type === preset.type &&
       (fact.negation === true) === (preset.negation === true) &&
       (preset.dateLess !== true || fact.date === undefined),
   );
@@ -38,21 +36,21 @@ export function factFromPreset(
     id: crypto.randomUUID(),
     personId: owner.personId,
     familyId: owner.familyId,
-    tag: preset.tag,
+    type: preset.type,
     ...(preset.negation === true ? { negation: true } : {}),
   };
 }
 
 /**
  * The editable form of a fact. The text fields mirror the fact columns;
- * `placeId` is the optional stored-place link.
+ * `placeId` is the optional stored-place link. An empty `type` is the
+ * placeholder state of the add form; an edited fact always has one.
  */
 export interface FactDraft {
   id: string;
   personId?: string | undefined;
   familyId?: string | undefined;
-  tag: string;
-  type: string;
+  type: FactType | '';
   value: string;
   negation: boolean;
   date: DateDraft;
@@ -82,12 +80,22 @@ export function factOwnerRef(fact: Pick<FactDraft, 'personId' | 'familyId'>): Fa
   return undefined;
 }
 
-/** Moves the fact to another owner, clearing the other owner column. */
+/**
+ * Moves the fact to another owner, clearing the other owner column. A type
+ * that is not valid for the new owner resets to that owner's default, and an
+ * attribute loses its `NO` negation.
+ */
 export function setFactOwner(draft: FactDraft, owner: FactOwnerRef): FactDraft {
+  const type =
+    draft.type !== '' && isFactTypeForOwner(draft.type, owner.kind) ? draft.type : defaultFactTypeForOwner(owner.kind);
+  const eventFamilyType = type === 'ADOP' || type === 'BIRT' || type === 'CHR';
   return {
     ...draft,
     personId: owner.kind === 'person' ? owner.id : undefined,
     familyId: owner.kind === 'family' ? owner.id : undefined,
+    type,
+    negation: draft.negation && isEventFactTypeForOwner(type, owner.kind),
+    ...(owner.kind === 'family' || !eventFamilyType ? { relatedFamilyId: '', adoptedBy: '', adoptionPhrase: '' } : {}),
   };
 }
 
@@ -96,7 +104,6 @@ export function emptyFactDraft(owner: { personId?: string; familyId?: string }):
     id: crypto.randomUUID(),
     personId: owner.personId,
     familyId: owner.familyId,
-    tag: '',
     type: '',
     value: '',
     negation: false,
@@ -115,8 +122,7 @@ export function factToDraft(fact: FactRecord): FactDraft {
     id: fact.id,
     personId: fact.personId,
     familyId: fact.familyId,
-    tag: fact.tag,
-    type: fact.type ?? '',
+    type: fact.type,
     value: fact.value ?? '',
     negation: fact.negation === true,
     date: toDateDraft(fact.date),
@@ -133,7 +139,11 @@ export function factToDraft(fact: FactRecord): FactDraft {
 
 export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): FactRecord {
   const date = factDateToRecord(draft, existing);
-  const relatedFamilyId = draft.relatedFamilyId !== '' ? draft.relatedFamilyId : undefined;
+  const ownerKind = draft.personId !== undefined ? 'person' : 'family';
+  const type =
+    draft.type !== '' && isFactTypeForOwner(draft.type, ownerKind) ? draft.type : defaultFactTypeForOwner(ownerKind);
+  const eventFamilyType = type === 'ADOP' || type === 'BIRT' || type === 'CHR';
+  const relatedFamilyId = eventFamilyType && draft.relatedFamilyId !== '' ? draft.relatedFamilyId : undefined;
   return {
     id: draft.id,
     personId: draft.personId,
@@ -141,14 +151,17 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
     ...(relatedFamilyId !== undefined
       ? {
           eventFamilyId: relatedFamilyId,
-          ...(draft.adoptedBy !== '' ? { adoptedBy: draft.adoptedBy as 'HUSB' | 'WIFE' | 'BOTH' } : {}),
-          ...(draft.adoptionPhrase.trim() !== '' ? { adoptionPhrase: draft.adoptionPhrase.trim() } : {}),
+          ...(type === 'ADOP' && draft.adoptedBy !== ''
+            ? { adoptedBy: draft.adoptedBy as 'HUSB' | 'WIFE' | 'BOTH' }
+            : {}),
+          ...(type === 'ADOP' && draft.adoptionPhrase.trim() !== ''
+            ? { adoptionPhrase: draft.adoptionPhrase.trim() }
+            : {}),
         }
       : {}),
-    tag: draft.tag.trim() || 'EVEN',
-    type: draft.type.trim() || undefined,
+    type,
     value: draft.value.trim() || undefined,
-    negation: draft.negation || undefined,
+    negation: draft.negation && isEventFactTypeForOwner(type, ownerKind) ? true : undefined,
     date,
     placeId: draft.placeId,
     addressId: draft.addressId,
@@ -168,14 +181,4 @@ function factDateToRecord(draft: FactDraft, existing: FactRecord | undefined): D
     return existing.date;
   }
   return rebaseDate(fromDateDraft(draft.date), existing?.date);
-}
-
-/** The display label of a fact's kind: the tag, refined by the subtype. */
-export function factKindLabel(draft: FactDraft): string {
-  const tag = draft.tag.trim().toUpperCase();
-  const subtype = draft.type.trim();
-  if (tag === '' && subtype === '') {
-    return '—';
-  }
-  return [tag, subtype].filter((part) => part !== '').join(' · ');
 }

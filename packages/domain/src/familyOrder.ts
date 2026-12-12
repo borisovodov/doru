@@ -1,24 +1,13 @@
 import type { DateSortKey } from './dateOrder';
 import { compareDateSortKeys, dateSortKey } from './dateOrder';
+import { FAMILY_EVENT_TYPES } from './factTypes';
 import type { FactRecord, FamilyChildLink, FamilyPartnerLink, FamilyRecord, PersonRecord, Sex } from './types';
 import { defaultName, factOf, foldCase, namePayload } from './types';
 
 const SEX_RANK: Record<Sex, number> = { M: 0, F: 1, X: 2, U: 3 };
 
 /** GEDCOM family events that can position a union; NCHI/RESI are attributes. */
-const FAMILY_ORDER_EVENT_TAGS = new Set([
-  'ANUL',
-  'CENS',
-  'DIV',
-  'DIVF',
-  'ENGA',
-  'MARB',
-  'MARC',
-  'MARL',
-  'MARR',
-  'MARS',
-  'EVEN',
-]);
+const FAMILY_ORDER_EVENT_TYPES: ReadonlySet<string> = new Set(FAMILY_EVENT_TYPES);
 
 function sexRank(person: PersonRecord | undefined): number {
   return SEX_RANK[person?.sex ?? 'U'];
@@ -45,8 +34,8 @@ function childBirthSortKey(person: PersonRecord | undefined): DateSortKey | unde
   if (person === undefined) {
     return undefined;
   }
-  for (const tag of ['BIRT', 'CHR', 'BAPM']) {
-    const effective = effectiveFactDate(factOf(person, tag));
+  for (const type of ['BIRT', 'CHR', 'BAPM'] as const) {
+    const effective = effectiveFactDate(factOf(person, type));
     const key = dateSortKey(effective.date, effective.hint);
     if (key !== undefined) {
       return key;
@@ -149,12 +138,12 @@ export function familyUnionSortKey(family: FamilyRecord, facts: readonly FactRec
     (fact) =>
       fact.familyId === family.id &&
       fact.negation !== true &&
-      FAMILY_ORDER_EVENT_TAGS.has(fact.tag) &&
+      FAMILY_ORDER_EVENT_TYPES.has(fact.type) &&
       fact.date !== undefined,
   );
   let earliestMarriage: DateSortKey | undefined;
   for (const fact of dated) {
-    if (fact.tag !== 'MARR') {
+    if (fact.type !== 'MARR') {
       continue;
     }
     const effective = effectiveFactDate(fact);

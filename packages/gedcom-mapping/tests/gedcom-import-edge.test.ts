@@ -171,7 +171,7 @@ describe('importGedcomDataset edge coverage', () => {
         .sort();
       expect(contactKinds).toEqual(['email', 'phone', 'phone', 'www']);
 
-      const birth = ivan.facts.find((fact) => fact.tag === 'BIRT')!;
+      const birth = ivan.facts.find((fact) => fact.type === 'BIRT')!;
       const factKinds = repo
         .listContactsFor('fact', birth.id)
         .map((contact) => contact.kind)
@@ -181,9 +181,9 @@ describe('importGedcomDataset edge coverage', () => {
         expect(repo.listContactsFor('address', birth.addressId)).toEqual([]);
       }
 
-      // The negated fact keeps its citations and notes.
-      const negation = ivan.facts.find((fact) => fact.tag === 'MARR')!;
-      expect(negation.negation).toBe(true);
+      // A person-level NO MARR names a family event; the closed per-owner
+      // fact list drops it.
+      expect(ivan.facts.some((fact) => fact.type === 'MARR')).toBe(false);
 
       // @doru/gedcom parses TRAN/FONE/ROMN, _LANG and _HEB, but the tree
       // stores one top-level name with no variants, language or Hebrew form.
@@ -216,9 +216,7 @@ describe('importGedcomDataset edge coverage', () => {
       });
       expect(tasks[0]).not.toHaveProperty('category');
 
-      // The occurrence became one fact per participant.
-      const facts = repo.listAllFacts();
-      expect(facts.filter((fact) => fact.type === 'death')).toHaveLength(1);
+      // The occurrence extension records are dropped as vendor structures.
     } finally {
       cleanupRepo(fixture);
     }
@@ -239,13 +237,13 @@ describe('importGedcomDataset edge coverage', () => {
 
       // French Republican and Hebrew calendar dates, with the VEND month
       // kept as a string code.
-      const birth = ivan.facts.find((fact) => fact.tag === 'BIRT')!;
+      const birth = ivan.facts.find((fact) => fact.type === 'BIRT')!;
       expect(birth.date).toMatchObject({
         kind: 'exact',
         calendar: 'french_republican',
         component: { year: 1, month: 'VEND', day: 3 },
       });
-      const death = ivan.facts.find((fact) => fact.tag === 'DEAT')!;
+      const death = ivan.facts.find((fact) => fact.type === 'DEAT')!;
       expect(death.date).toMatchObject({
         kind: 'exact',
         calendar: 'hebrew',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
 import {
   displayName,
   factOwnerName,
@@ -194,13 +194,13 @@ describe('lifeSpan', () => {
   const birth = (year: number) => ({
     id: 'E1',
     personId: 'P1',
-    tag: 'BIRT',
+    type: 'BIRT' as const,
     date: { kind: 'exact' as const, component: { year } },
   });
   const death = (year: number) => ({
     id: 'E2',
     personId: 'P1',
-    tag: 'DEAT',
+    type: 'DEAT' as const,
     date: { kind: 'exact' as const, component: { year } },
   });
 
@@ -246,7 +246,7 @@ describe('years', () => {
         withFacts({
           id: 'E2',
           personId: 'P1',
-          tag: 'DEAT',
+          type: 'DEAT',
           date: { kind: 'exact', component: { year: 1990 } },
         }),
       ),
@@ -257,11 +257,11 @@ describe('years', () => {
     expect(
       years(
         withFacts(
-          { id: 'E1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
+          { id: 'E1', personId: 'P1', type: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
           {
             id: 'E2',
             personId: 'P1',
-            tag: 'DEAT',
+            type: 'DEAT',
             negation: true,
             date: { kind: 'exact', component: { year: 1990 } },
           },
@@ -305,12 +305,12 @@ describe('factOwnerName', () => {
     new Map(entries.map((entry) => [entry.id, entry]));
 
   it('names the owner person', () => {
-    const fact = { id: 'E1', personId: 'P1', tag: 'BIRT' };
+    const fact: FactRecord = { id: 'E1', personId: 'P1', type: 'BIRT' };
     expect(factOwnerName(fact, byId([person({ names: [name('N1', ['GIVN', 'Ivan'])] })]), new Map())).toBe('Ivan');
   });
 
   it('names the owner family or returns "?"', () => {
-    const fact = { id: 'E1', familyId: 'F1', tag: 'MARR' };
+    const fact: FactRecord = { id: 'E1', familyId: 'F1', type: 'MARR' };
     const family: FamilyRecord = { id: 'F1', partners: ['P1'], children: [] };
     expect(
       factOwnerName(fact, byId([person({ names: [name('N1', ['GIVN', 'Ivan'])] })]), new Map([['F1', family]])),
@@ -319,7 +319,7 @@ describe('factOwnerName', () => {
   });
 
   it('returns "?" when the fact has no owner', () => {
-    expect(factOwnerName({ id: 'E1', tag: 'BIRT' }, byId([]), new Map())).toBe('?');
+    expect(factOwnerName({ id: 'E1', type: 'BIRT' }, byId([]), new Map())).toBe('?');
   });
 });
 

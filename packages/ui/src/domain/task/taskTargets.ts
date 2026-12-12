@@ -13,6 +13,7 @@ import type {
 } from '@doru/domain';
 import { mediaDisplayName, namePayload, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
 import { displayName, factOwnerName, familyLabel, formatAddress, formatDate } from '../format/format';
+import { factTypeLabel } from '../fact/factTypeLabels';
 
 /**
  * The target types a task can be linked to. The core policy is the single
@@ -82,7 +83,7 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       return data.facts.map((fact) => ({
         id: fact.id,
         label: [
-          fact.type !== undefined ? `${fact.tag} (${fact.type})` : fact.tag,
+          factTypeLabel(fact.type),
           fact.date !== undefined ? formatDate(fact.date) : '',
           factOwnerName(fact, personById, familyById),
         ]

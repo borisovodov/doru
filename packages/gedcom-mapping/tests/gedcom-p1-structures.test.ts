@@ -75,7 +75,7 @@ describe('P1 schema v5 GEDCOM structures', () => {
     try {
       importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
       const person = fixture.repo.listAllPersons().find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Child')!;
-      expect(person.facts.find((fact) => fact.tag === 'DEAT' && fact.negation !== true)).toBeDefined();
+      expect(person.facts.find((fact) => fact.type === 'DEAT' && fact.negation !== true)).toBeDefined();
 
       expect(fixture.repo.listCitationRecordsFor('person', person.id)).toHaveLength(1);
 
@@ -95,17 +95,17 @@ describe('P1 schema v5 GEDCOM structures', () => {
         'FAMS note',
       ]);
 
-      const birth = person.facts.find((fact) => fact.tag === 'BIRT')!;
+      const birth = person.facts.find((fact) => fact.type === 'BIRT')!;
       expect(birth.eventFamilyId).toBe(childFamily.id);
-      const adoption = person.facts.find((fact) => fact.tag === 'ADOP')!;
+      const adoption = person.facts.find((fact) => fact.type === 'ADOP')!;
       expect(adoption).toMatchObject({
         eventFamilyId: childFamily.id,
         adoptedBy: 'BOTH',
         adoptionPhrase: 'both parents',
       });
-      const christening = person.facts.find((fact) => fact.tag === 'CHR')!;
+      const christening = person.facts.find((fact) => fact.type === 'CHR')!;
       expect(christening.eventFamilyId).toBe(childFamily.id);
-      const will = person.facts.find((fact) => fact.tag === 'WILL')!;
+      const will = person.facts.find((fact) => fact.type === 'WILL')!;
       expect(fixture.repo.listNotesFor('fact', will.id).map((note) => note.text)).toEqual(['last will text']);
 
       for (const [serialize, is70] of [
@@ -143,15 +143,15 @@ describe('P1 schema v5 GEDCOM structures', () => {
           const imported = target.repo
             .listAllPersons()
             .find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Child')!;
-          expect(imported.facts.some((fact) => fact.tag === 'DEAT' && fact.negation !== true)).toBe(true);
+          expect(imported.facts.some((fact) => fact.type === 'DEAT' && fact.negation !== true)).toBe(true);
           expect(target.repo.listCitationRecordsFor('person', imported.id)).toHaveLength(1);
-          expect(imported.facts.find((fact) => fact.tag === 'ADOP')).toMatchObject({
+          expect(imported.facts.find((fact) => fact.type === 'ADOP')).toMatchObject({
             adoptedBy: 'BOTH',
             ...(is70 ? { adoptionPhrase: 'both parents' } : {}),
           });
-          expect(target.repo.listNotesFor('fact', imported.facts.find((fact) => fact.tag === 'WILL')!.id)).toHaveLength(
-            1,
-          );
+          expect(
+            target.repo.listNotesFor('fact', imported.facts.find((fact) => fact.type === 'WILL')!.id),
+          ).toHaveLength(1);
         } finally {
           cleanupRepo(target);
         }

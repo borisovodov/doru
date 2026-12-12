@@ -68,7 +68,7 @@ describe('PlaceRepo', () => {
           {
             id: 'F1',
             personId: 'P1',
-            tag: 'BIRT',
+            type: 'BIRT',
             date: { kind: 'exact', component: { year: 1923 } },
             placeId: 'PL1',
           },

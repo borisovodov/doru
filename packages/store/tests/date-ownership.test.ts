@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo, type RepoFixture } from './helpers';
 
 const exact = (year: number) => ({ kind: 'exact' as const, component: { year } });
@@ -49,7 +49,7 @@ describe('date ownership', () => {
           {
             id: 'F1',
             personId: 'P1',
-            tag: 'BIRT',
+            type: 'BIRT',
             date: { kind: 'range' as const, component: { year: 1901 }, end: { year: 1902 } },
           },
         ],
@@ -72,10 +72,10 @@ describe('date ownership', () => {
   it('replaces and clears date slots of an owner', () => {
     const fixture = makeRepo();
     try {
-      const fact = {
+      const fact: FactRecord = {
         id: 'F1',
         personId: 'P1',
-        tag: 'BIRT',
+        type: 'BIRT',
         date: { kind: 'range' as const, component: { year: 1901 }, end: { year: 1902 } },
       };
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'M', facts: [fact] });
@@ -96,7 +96,7 @@ describe('date ownership', () => {
       expect(dateCount(fixture)).toBe(1);
       expectNoOrphanDates(fixture);
 
-      fixture.repo.updateFact({ id: 'F1', personId: 'P1', tag: 'BIRT' });
+      fixture.repo.updateFact({ id: 'F1', personId: 'P1', type: 'BIRT' });
       expect(dateCount(fixture)).toBe(0);
       expectNoOrphanDates(fixture);
     } finally {
@@ -156,15 +156,15 @@ describe('date ownership', () => {
         id: 'P1',
         names: [],
         sex: 'M',
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', date: exact(1901) }],
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', date: exact(1901) }],
       });
       const originalDate = fixture.repo.getPerson('P1')!.facts[0]!.date!;
 
       fixture.repo.updatePerson({
         ...fixture.repo.getPerson('P1')!,
         facts: [
-          { id: 'F1', personId: 'P1', tag: 'BIRT' },
-          { id: 'F2', personId: 'P1', tag: 'DEAT', date: originalDate },
+          { id: 'F1', personId: 'P1', type: 'BIRT' },
+          { id: 'F2', personId: 'P1', type: 'DEAT', date: originalDate },
         ],
       });
 
@@ -184,7 +184,7 @@ describe('date ownership', () => {
         id: 'P1',
         names: [],
         sex: 'M',
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', date: exact(1901) }],
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', date: exact(1901) }],
       });
       const fact = fixture.store.db.prepare('SELECT date_id FROM fact WHERE id = ?').get('F1') as {
         date_id: string;
