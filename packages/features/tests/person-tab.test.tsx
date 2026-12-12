@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { PersonTab } from '@doru/features/person';
-import type { PersonRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord } from '@doru/domain';
 import type { MediaTargetApi, PersonEditorApi } from '@doru/features/person';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -156,17 +156,17 @@ describe('PersonTab', () => {
   });
 
   it('saves identity fields without touching the stored facts', async () => {
-    const facts = [
+    const facts: FactRecord[] = [
       {
         id: 'B1',
         personId: 'P1',
-        tag: 'BIRT',
+        type: 'BIRT',
         date: { kind: 'exact' as const, component: { year: 1923 } },
       },
       {
         id: 'D1',
         personId: 'P1',
-        tag: 'DEAT',
+        type: 'DEAT',
         date: { kind: 'exact' as const, component: { year: 1990 } },
       },
     ];

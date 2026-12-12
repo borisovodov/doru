@@ -968,7 +968,7 @@ test('pans a pushed-aside draft form into view', async () => {
         {
           id: `B-${id}`,
           personId: id,
-          tag: 'BIRT',
+          type: 'BIRT' as const,
           date: { kind: 'exact' as const, component: { year: birth } },
         },
       ],

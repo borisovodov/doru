@@ -22,7 +22,7 @@ const person: PersonRecord = {
   facts: [],
 };
 
-const fact: FactRecord = { id: 'FACT1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' };
+const fact: FactRecord = { id: 'FACT1', personId: 'P1', type: 'BIRT', placeId: 'PL1' };
 function targetDirectory(overrides: Partial<TaskTargetData> = {}): TaskTargetData {
   return {
     persons: [person],
@@ -109,7 +109,7 @@ describe('PlaceTab', () => {
   });
 
   it('moves a fact into the place from Related to', async () => {
-    const otherFact: FactRecord = { id: 'FACT2', personId: 'P1', tag: 'DEAT' };
+    const otherFact: FactRecord = { id: 'FACT2', personId: 'P1', type: 'DEAT' };
     const setFactPlace = vi.fn(async (_factId: string, placeId?: string) => placeId);
     renderPlace({
       facts: [fact, otherFact],
@@ -118,7 +118,7 @@ describe('PlaceTab', () => {
     });
 
     fireEvent.focus(relatedPicker());
-    fireEvent.click(screen.getByRole('option', { name: /DEAT/ }));
+    fireEvent.click(screen.getByRole('option', { name: new RegExp(nls.t('features.tree.fact.type.DEAT')) }));
 
     await waitFor(() => expect(setFactPlace).toHaveBeenCalledTimes(1));
     expect(setFactPlace).toHaveBeenCalledWith('FACT2', 'PL1', undefined);

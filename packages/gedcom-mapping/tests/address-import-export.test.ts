@@ -90,7 +90,7 @@ describe('GEDCOM 7 address mapping', () => {
       const person = fixture.repo.listAllPersons()[0]!;
       expect(person.facts).toHaveLength(1);
       const fact = person.facts[0]!;
-      expect(fact).toMatchObject({ tag: 'RESI', personId: person.id });
+      expect(fact).toMatchObject({ type: 'RESI', personId: person.id });
       expect(fixture.repo.getAddress(fact.addressId!)?.address).toBe('3 Person Lane\nApt 2');
 
       const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
@@ -120,7 +120,7 @@ describe('GEDCOM 7 address mapping', () => {
     ]);
     try {
       const person = fixture.repo.listAllPersons()[0]!;
-      const fact = person.facts.find((entry) => entry.tag === 'BIRT')!;
+      const fact = person.facts.find((entry) => entry.type === 'BIRT')!;
       const repository = fixture.repo.listRepositories()[0]!;
       expect(fixture.repo.listAddresses()).toEqual([]);
       expect(repository.addressId).toBeUndefined();

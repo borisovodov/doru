@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
 import { OpQueue } from '@doru/store';
 import { ParentCycleError, TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
@@ -193,7 +193,7 @@ describe('TreeService families, persons and facts', () => {
     try {
       service.addPerson(person('P1'));
       service.addFamily(family({ partners: ['P1'], children: [] }));
-      service.addFact({ id: 'FF1', familyId: 'F1', tag: 'MARR' });
+      service.addFact({ id: 'FF1', familyId: 'F1', type: 'MARR' });
 
       service.deleteFamily(fixture.repo.getFamily('F1')!);
       expect(fixture.repo.listFactsForFamily('F1')).toEqual([]);
@@ -212,13 +212,13 @@ describe('TreeService families, persons and facts', () => {
       service.updatePerson(person('P1'), renamed);
       expect(fixture.repo.getPerson('P1')?.sex).toBe('M');
 
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } });
       expect(fixture.repo.listFactsForPerson('P1')).toHaveLength(1);
 
-      const afterFact = {
+      const afterFact: FactRecord = {
         id: 'F1',
         personId: 'P1',
-        tag: 'BIRT',
+        type: 'BIRT',
         date: { kind: 'exact' as const, component: { year: 1924 } },
       };
       service.updateFact(fixture.repo.listFactsForPerson('P1')[0]!, afterFact);
@@ -239,8 +239,8 @@ describe('TreeService families, persons and facts', () => {
       service.addPerson(person('P1'));
       service.addPerson(person('P2'));
       service.addFamily(family({ partners: ['P1', 'P2'], children: [] }));
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } });
-      service.addFact({ id: 'F2', familyId: 'F1', tag: 'MARR', date: { kind: 'exact', component: { year: 1945 } } });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } });
+      service.addFact({ id: 'F2', familyId: 'F1', type: 'MARR', date: { kind: 'exact', component: { year: 1945 } } });
 
       expect(service.listFactsFor('P1').map((fact) => fact.id)).toEqual(['F1']);
       expect(service.listFactsFor(undefined, 'F1').map((fact) => fact.id)).toEqual(['F2']);

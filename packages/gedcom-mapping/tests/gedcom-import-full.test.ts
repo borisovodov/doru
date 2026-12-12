@@ -146,7 +146,7 @@ describe('importGedcomDataset (phase 4)', () => {
       ]);
 
       // Birth fact with the full detail set.
-      const birth = repo.listFactsForPerson(ivan.id).find((fact) => fact.tag === 'BIRT')!;
+      const birth = repo.listFactsForPerson(ivan.id).find((fact) => fact.type === 'BIRT')!;
       expect(birth.date?.component).toEqual(expect.objectContaining({ year: 1892, month: 'MAR', day: 2 }));
       expect(birth.placeId).toBeDefined();
       const place = repo.getPlace(birth.placeId!)!;
@@ -155,8 +155,9 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(place.longitude).toBeCloseTo(37.6173);
 
       // Death with a bound date; negation for the non-event.
-      expect(repo.listFactsForPerson(ivan.id).find((fact) => fact.tag === 'DEAT')?.date?.kind).toBe('after');
-      expect(repo.listFactsForPerson(ivan.id).find((fact) => fact.tag === 'MARR')?.negation).toBe(true);
+      expect(repo.listFactsForPerson(ivan.id).find((fact) => fact.type === 'DEAT')?.date?.kind).toBe('after');
+      expect(repo.listFactsForPerson(ivan.id).find((fact) => fact.type === 'MARR')?.negation).toBe(true);
+      expect(result.droppedFacts).toBe(0);
 
       // Citations with the full detail set.
       const citations = repo.listCitationsFor('fact', birth.id);
@@ -184,7 +185,7 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(family.childLinks?.[0]).toEqual(
         expect.objectContaining({ childId: child.id, pedigree: 'adopted', fatherRelation: 'adopted' }),
       );
-      const marriage = repo.listFactsForFamily(family.id).find((fact) => fact.tag === 'MARR')!;
+      const marriage = repo.listFactsForFamily(family.id).find((fact) => fact.type === 'MARR')!;
       expect(placeName(repo.getPlace(marriage.placeId ?? ''))).toBe('Tomsk');
       expect(repo.listNotesFor('family', family.id).map((note) => note.text)).toEqual(['family note']);
     } finally {
@@ -248,7 +249,7 @@ describe('importGedcomDataset (phase 4)', () => {
       const ivan = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Ivan')!;
       expect(nameField(ivan.names[0]!, 'GIVN')).toBe('Ivan');
       expect(nameField(ivan.names[0]!, 'SURN')).toBe('Petrov');
-      const birth = second.repo.listFactsForPerson(ivan.id).find((fact) => fact.tag === 'BIRT')!;
+      const birth = second.repo.listFactsForPerson(ivan.id).find((fact) => fact.type === 'BIRT')!;
       expect(birth.date?.component).toEqual(expect.objectContaining({ year: 1892, month: 'MAR', day: 2 }));
       expect(placeName(second.repo.getPlace(birth.placeId ?? ''))).toBe('Moscow, Russia');
 

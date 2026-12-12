@@ -32,7 +32,7 @@ describe('P1 GEDCOM export gaps', () => {
           {
             id: 'F1',
             personId: 'P1',
-            tag: 'BIRT',
+            type: 'BIRT',
           },
         ],
       });
@@ -40,13 +40,13 @@ describe('P1 GEDCOM export gaps', () => {
       repo.insertFact({
         id: 'FM1',
         familyId: 'FAM1',
-        tag: 'MARR',
+        type: 'MARR',
         date: { kind: 'exact', component: { year: 1890 } },
       });
       repo.insertFact({
         id: 'FN1',
         familyId: 'FAM1',
-        tag: 'MARR',
+        type: 'MARR',
         negation: true,
         date: { kind: 'exact', component: { year: 1900 } },
       });
@@ -220,14 +220,14 @@ describe('P1 GEDCOM export gaps', () => {
           {
             id: 'ADOP1',
             personId: 'P1',
-            tag: 'ADOP',
+            type: 'ADOP',
             eventFamilyId: 'F1',
             adoptedBy: 'WIFE',
           },
           {
             id: 'ADOP2',
             personId: 'P1',
-            tag: 'ADOP',
+            type: 'ADOP',
             eventFamilyId: 'F2',
             adoptedBy: 'WIFE',
           },
@@ -268,7 +268,7 @@ describe('P1 GEDCOM export gaps', () => {
           {
             id: 'ADOP1',
             personId: 'P1',
-            tag: 'ADOP',
+            type: 'ADOP',
             eventFamilyId: 'F1',
             adoptionPhrase: 'raised together',
           },
@@ -282,8 +282,8 @@ describe('P1 GEDCOM export gaps', () => {
       expect(serialized.value).toContain('_DORU_ADOP raised together');
 
       importGedcomDataset(parseDataset(serialized.value), target.repo);
-      const child = target.repo.listAllPersons().find((entry) => entry.facts.some((fact) => fact.tag === 'ADOP'))!;
-      const fact = child.facts.find((entry) => entry.tag === 'ADOP')!;
+      const child = target.repo.listAllPersons().find((entry) => entry.facts.some((fact) => fact.type === 'ADOP'))!;
+      const fact = child.facts.find((entry) => entry.type === 'ADOP')!;
       expect(fact.adoptionPhrase).toBe('raised together');
       expect(target.repo.listAttachmentsFor('fact', fact.id).notes).toEqual([]);
     } finally {

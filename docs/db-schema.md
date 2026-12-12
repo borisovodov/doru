@@ -263,8 +263,7 @@ erDiagram
         TEXT event_family_id FK "nullable, SET NULL: event-level FAMC"
         TEXT adopted_by "HUSB, WIFE, BOTH; ADOP only"
         TEXT adoption_phrase
-        TEXT tag "NOT NULL"
-        TEXT type "free-text subtype for EVEN or FACT"
+        TEXT type "NOT NULL: a concrete GEDCOM 7 event/attribute tag"
         TEXT value
         INTEGER negation "NOT NULL, default 0: GEDCOM NO"
         TEXT place_id FK "nullable, SET NULL"
@@ -292,10 +291,18 @@ erDiagram
     }
 ```
 
-The `fact` row stores the event/attribute core that Dóru models. Event-level
-vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`, `CEME`,
-`_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`), the
-`SDATE` sorting hint, ages and event participants are parsed by
+The `fact` row stores the event/attribute core that Dóru models. `type` is a
+concrete GEDCOM 7 event or attribute tag from the closed list in
+`@doru/domain` (`factTypes.ts`): 22 individual events, 9 additional family
+events (`CENS` is shared), and the individual attributes without `IDNO`.
+`EVEN`/`FACT` and their free-text `TYPE` subtypes are deliberately not
+stored; neither are vendor-only facts,
+`IDNO` (GEDCOM 7 requires a `TYPE` for it) or the LDS ordinances. Person and
+family facts use different lists; `CENS`, `NCHI` and `RESI` are shared.
+
+Event-level vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`,
+`_WEIGHT`, `CEME`, `_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level
+`QUAY`), the `SDATE` sorting hint, ages and event participants are parsed by
 `@doru/gedcom` and dropped by the tree mapping. Standard `QUAY` lives on
 `citation.quality`; standard `MAP` lives on `place`. Deleting a family clears
 `event_family_id`, `adopted_by` and `adoption_phrase` on surviving facts; the
@@ -916,8 +923,10 @@ When adding a table or column, keep the following checklist:
 
 ## Known gaps
 
-- There is no `fact_type` dictionary table. `fact.tag` and `fact.type` are
-  free text; user-defined fact types exist only as values in those columns.
+- There is no `fact_type` dictionary table. The closed list of concrete
+  GEDCOM 7 fact types lives in `@doru/domain` (`factTypes.ts`); the `fact.type`
+  column stays plain `TEXT` and the import, editor and `TreeService` write path
+  validate against that list.
 - Event-level vendor fields are parsed by `@doru/gedcom` but not stored:
   `_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`, `CEME`, `_FNA`,
   `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`.

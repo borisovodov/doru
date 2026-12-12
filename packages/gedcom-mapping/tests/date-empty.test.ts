@@ -39,12 +39,11 @@ describe('empty and text-only dates', () => {
     try {
       importGedcomDataset(parsed.value.dataset, fixture.repo);
       const person = fixture.repo.listAllPersons()[0];
-      expect(person?.facts.find((fact) => fact.tag === 'BIRT')?.date).toBeUndefined();
-      expect(person?.facts.find((fact) => fact.tag === 'DEAT')?.date).toBeUndefined();
-      expect(person?.facts.find((fact) => fact.tag === 'RESI')?.date).toBeUndefined();
-      expect(person?.facts.find((fact) => fact.tag === 'OCCU')?.date).toBeUndefined();
-      expect(person?.facts.find((fact) => fact.tag === 'BURI')?.date).toBeUndefined();
-      expect(person?.facts.find((fact) => fact.tag === 'EVEN')?.date).toBeUndefined();
+      expect(person?.facts.find((fact) => fact.type === 'BIRT')?.date).toBeUndefined();
+      expect(person?.facts.find((fact) => fact.type === 'DEAT')?.date).toBeUndefined();
+      expect(person?.facts.find((fact) => fact.type === 'RESI')?.date).toBeUndefined();
+      expect(person?.facts.find((fact) => fact.type === 'OCCU')?.date).toBeUndefined();
+      expect(person?.facts.find((fact) => fact.type === 'BURI')?.date).toBeUndefined();
       const rows = fixture.store.db.prepare('SELECT kind FROM date').all();
       expect(rows).toEqual([]);
     } finally {

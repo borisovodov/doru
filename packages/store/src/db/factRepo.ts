@@ -10,8 +10,7 @@ interface FactRow {
   event_family_id: string | null;
   adopted_by: string | null;
   adoption_phrase: string | null;
-  tag: string;
-  type: string | null;
+  type: string;
   value: string | null;
   negation: number;
   place_id: string | null;
@@ -24,7 +23,7 @@ interface FactRow {
 }
 
 const FACT_COLUMNS = `id, person_id, family_id, event_family_id, adopted_by, adoption_phrase,
-  tag, type, value, negation, place_id, address_id, agency,
+  type, value, negation, place_id, address_id, agency,
   religious_affiliation, cause, date_id, rowid`;
 
 type FactDateIds = Pick<FactRow, 'date_id'>;
@@ -67,9 +66,9 @@ export class FactRepo {
     this.db
       .prepare(
         `INSERT INTO fact (id, person_id, family_id, event_family_id, adopted_by, adoption_phrase,
-           tag, type, value, negation, place_id, address_id, agency,
+           type, value, negation, place_id, address_id, agency,
            religious_affiliation, cause, date_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(fact.id, ...factValueParams(fact), dateId);
   }
@@ -91,7 +90,7 @@ export class FactRepo {
     this.db
       .prepare(
         `UPDATE fact SET person_id = ?, family_id = ?, event_family_id = ?, adopted_by = ?,
-           adoption_phrase = ?, tag = ?, type = ?, value = ?, negation = ?,
+           adoption_phrase = ?, type = ?, value = ?, negation = ?,
            place_id = ?, address_id = ?, agency = ?, religious_affiliation = ?, cause = ?,
            date_id = ?
          WHERE id = ?`,
@@ -301,8 +300,7 @@ function factValueParams(fact: FactRecord): Array<string | number | null> {
     fact.eventFamilyId ?? null,
     fact.adoptedBy ?? null,
     fact.adoptionPhrase ?? null,
-    fact.tag,
-    fact.type ?? null,
+    fact.type,
     fact.value ?? null,
     fact.negation ? 1 : 0,
     fact.placeId ?? null,
@@ -322,8 +320,7 @@ function rowToFact(row: FactRow, dates: Map<string, DateValue>): FactRecord {
     adoptedBy:
       row.adopted_by === 'HUSB' || row.adopted_by === 'WIFE' || row.adopted_by === 'BOTH' ? row.adopted_by : undefined,
     adoptionPhrase: row.adoption_phrase ?? undefined,
-    tag: row.tag,
-    type: row.type ?? undefined,
+    type: row.type as FactRecord['type'],
     value: row.value ?? undefined,
     negation: row.negation === 1 ? true : undefined,
     date: row.date_id !== null ? dates.get(row.date_id) : undefined,

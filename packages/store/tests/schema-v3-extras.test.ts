@@ -59,7 +59,7 @@ describe('schema v3 extra structures', () => {
       repo.insertFact({
         id: 'E1',
         personId: 'P1',
-        tag: 'RESI',
+        type: 'RESI',
         date: { kind: 'range', component: { year: 1910 }, end: { year: 1920 } },
         placeId: 'PL2',
         agency: 'registry',

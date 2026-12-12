@@ -175,7 +175,7 @@ function FamilyCard({
 
   const addMarriage = async () => {
     const date = fromDateDraft(marriageDate);
-    await onAddFact({ id: crypto.randomUUID(), familyId: family.id, tag: 'MARR', date });
+    await onAddFact({ id: crypto.randomUUID(), familyId: family.id, type: 'MARR', date });
     setMarriageDate(emptyDate());
     setFamilyFacts(await getFacts(undefined, family.id));
   };

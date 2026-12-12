@@ -58,7 +58,7 @@ describe('buildGedcomDataset kitchen sink', () => {
         expect(persons).toHaveLength(3);
         const ivan = persons.find((entry) => entry.names.some((name) => nameField(name, 'GIVN') === 'Ivan'));
         expect(ivan?.sex).toBe('M');
-        const birth = ivan?.facts.find((fact) => fact.tag === 'BIRT');
+        const birth = ivan?.facts.find((fact) => fact.type === 'BIRT');
         expect(placeName(target.repo.getPlace(birth?.placeId ?? ''))).toBe('Moscow, Russia');
         expect(birth?.agency).toBe('registry');
         expect(birth?.religiousAffiliation).toBe('orthodox');
@@ -130,18 +130,18 @@ describe('buildGedcomDataset kitchen sink', () => {
           {
             id: 'F1',
             personId: 'P1',
-            tag: 'BIRT',
+            type: 'BIRT',
             date: { kind: 'exact', calendar: 'french_republican', component: { year: 3, month: 'VEND' } },
           },
           {
             id: 'F2',
             personId: 'P1',
-            tag: 'DEAT',
+            type: 'DEAT',
             date: { kind: 'exact', calendar: 'hebrew', component: { year: 5700 } },
           },
-          { id: 'F3', personId: 'P1', tag: 'BURI', date: { kind: 'range', end: { year: 1999 } } },
-          { id: 'F4', personId: 'P1', tag: 'CHR', date: { kind: 'range', component: { year: 1900 } } },
-          { id: 'F5', personId: 'P1', tag: 'OCCU', value: 'x', date: { kind: 'range' } },
+          { id: 'F3', personId: 'P1', type: 'BURI', date: { kind: 'range', end: { year: 1999 } } },
+          { id: 'F4', personId: 'P1', type: 'CHR', date: { kind: 'range', component: { year: 1900 } } },
+          { id: 'F5', personId: 'P1', type: 'OCCU', value: 'x', date: { kind: 'range' } },
         ],
       });
       const dataset = buildGedcomDataset(fixture.repo);

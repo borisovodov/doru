@@ -27,6 +27,8 @@ import type {
 } from '@doru/domain';
 import {
   isCitationQuality,
+  isEventFactType,
+  isFactTypeForOwner,
   isVisibleMedia,
   normalizeTaskPriority,
   normalizeTaskStatus,
@@ -956,6 +958,7 @@ export class TreeService {
   // --- facts, notes, media ---------------------------------------------------
 
   addFact(fact: FactRecord): UndoRedoState {
+    this.assertFactType(fact);
     return this.applyAfterCommit(() => {
       const now = Date.now();
       const next = this.withExistingEventFamily(fact);
@@ -967,6 +970,7 @@ export class TreeService {
     if (sameRecord(before, after)) {
       return this.historyState();
     }
+    this.assertFactType(after);
     return this.applyAfterCommit(() => {
       const stored = this.repo.getFact(before.id);
       const current = this.withExistingEventFamily(stored ?? before);
@@ -991,6 +995,7 @@ export class TreeService {
    * target, but neither row survives if the other write fails.
    */
   updateFactWithPlace(before: FactRecord, after: FactRecord, place: PlaceRecord): UndoRedoState {
+    this.assertFactType(after);
     return this.applyAfterCommit(() => {
       const stored = this.repo.getFact(before.id);
       const current = this.withExistingEventFamily(stored ?? before);
@@ -1019,6 +1024,28 @@ export class TreeService {
         ...this.addressDeletionOps([current.addressId]),
       ]);
     });
+  }
+
+  /**
+   * Rejects positive kinds outside the closed owner-specific list and
+   * negated kinds that are not global events. A negated family event on a
+   * person is a valid `NO MARR`-style claim.
+   */
+  private assertFactType(fact: FactRecord): void {
+    const hasPerson = fact.personId !== undefined;
+    const hasFamily = fact.familyId !== undefined;
+    if (hasPerson === hasFamily) {
+      throw new Error('fact must have exactly one owner');
+    }
+    const owner = hasPerson ? 'person' : 'family';
+    const type: string = fact.type;
+    const negatedEvent = fact.negation === true && isEventFactType(type);
+    if (!isFactTypeForOwner(type, owner) && !negatedEvent) {
+      throw new Error(`fact type ${type} is not valid for ${owner} facts`);
+    }
+    if (fact.negation === true && !isEventFactType(type)) {
+      throw new Error(`fact type ${type} cannot carry a negation`);
+    }
   }
 
   /**

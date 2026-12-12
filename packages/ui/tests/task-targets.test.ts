@@ -34,7 +34,7 @@ const data: TargetData = {
   sources: [],
   places: [{ id: 'PL1', place: 'Moscow' }],
   repositories: [],
-  facts: [{ id: 'FA1', personId: 'P1', tag: 'BIRT', addressId: 'A1' }],
+  facts: [{ id: 'FA1', personId: 'P1', type: 'BIRT', addressId: 'A1' }],
   citations: [],
   media: [],
   addresses: [{ id: 'A1', address: '3 Sadovaya Street' }],

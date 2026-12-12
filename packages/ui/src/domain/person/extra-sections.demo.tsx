@@ -61,7 +61,7 @@ const family: FamilyRecord = { id: 'F1', partners: ['P1', 'P2'], children: ['P3'
 const marriage: FactRecord = {
   id: 'M1',
   familyId: 'F1',
-  tag: 'MARR',
+  type: 'MARR',
   date: { kind: 'exact', component: { year: 1900, month: 'MAY', day: 12 } },
   placeId: 'PL1',
 };
@@ -104,7 +104,7 @@ export const Families: DemoCase = {
   ),
 };
 
-const fact = factDraftToRecord({ ...emptyFactDraft({ personId: 'P1' }), tag: 'BIRT' });
+const fact = factDraftToRecord({ ...emptyFactDraft({ personId: 'P1' }), type: 'BIRT' });
 
 export const FactForm: DemoCase = {
   render: () => (

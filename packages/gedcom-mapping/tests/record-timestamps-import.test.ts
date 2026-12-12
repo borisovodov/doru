@@ -46,6 +46,10 @@ const GEDCOM = [
   '1 MARR',
   '2 CHAN',
   '3 DATE 7 JUL 2022',
+  '1 EVEN Dropped custom event',
+  '2 TYPE Award',
+  '2 CHAN',
+  '3 DATE 1 JAN 2025',
   '1 CHAN',
   '2 DATE 1 JAN 2020',
   '0 @S1@ SOUR',
@@ -146,6 +150,8 @@ describe('GEDCOM import timestamps', () => {
       expect(address.updatedAt).toBe(IMPORT_TIME);
 
       const family = fixture.repo.listFamilies()[0]!;
+      // The dropped generic EVEN carries a later CHAN; it must not move the
+      // family timestamps.
       expect(family).toMatchObject({
         createdAt: local(2020, 1, 1),
         updatedAt: local(2022, 7, 7),

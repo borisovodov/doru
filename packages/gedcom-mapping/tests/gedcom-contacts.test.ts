@@ -55,7 +55,7 @@ describe('contact ownership', () => {
 
       const repository = fixture.repo.listRepositories()[0]!;
       const person = fixture.repo.listAllPersons()[0]!;
-      const birth = person.facts.find((fact) => fact.tag === 'BIRT')!;
+      const birth = person.facts.find((fact) => fact.type === 'BIRT')!;
 
       expect(contactPairs(fixture.repo.listContactsFor('repository', repository.id))).toEqual([
         ['email', 'repo@example.org'],

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
-import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import type { AddressRecord, FactRecord, FactType, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import { factTypesForOwner } from '@doru/domain';
 import { nls } from '../../nls';
 import { placeName } from '@doru/domain';
 import { DateEditor } from '../date/DateEditor';
@@ -12,12 +13,13 @@ export type FactsPlaceApi = PlaceSectionApi & {
 };
 import { Button } from '../../atoms/button/Button';
 import { IconButton } from '../../atoms/icon-button/IconButton';
-import { Input } from '../../atoms/form/Input';
+import { Select } from '../../atoms/form/Select';
 import { Textarea } from '../../atoms/form/Textarea';
 import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { emptyDate, fromDateDraft, type DateDraft } from '../person/draft';
-import { EVENT_TYPES, factFromPreset, factPresetExists, type FactPreset } from './factDraft';
+import { factFromPreset, factPresetExists, type FactPreset } from './factDraft';
+import { factTypeLabel } from './factTypeLabels';
 import { FactEditor } from './FactEditor';
 import { formatDate } from '../format/format';
 import './FactsSection.css';
@@ -26,8 +28,8 @@ import './FactsSection.css';
 export type FactOwner = { personId: string; familyId?: undefined } | { familyId: string; personId?: undefined };
 
 const DEATH_PRESETS = [
-  { label: 'features.tree.deathStatus.dead', tag: 'DEAT' },
-  { label: 'features.tree.deathStatus.alive', tag: 'DEAT', negation: true, dateLess: true },
+  { label: 'features.tree.deathStatus.dead', type: 'DEAT' },
+  { label: 'features.tree.deathStatus.alive', type: 'DEAT', negation: true, dateLess: true },
 ] as const;
 
 export function FactsSection({
@@ -75,7 +77,8 @@ export function FactsSection({
   onDeleteAddress?: ((address: AddressRecord) => Promise<void>) | undefined;
   renderAddressAttachments?: ((addressId: string) => ReactNode) | undefined;
 }) {
-  const [type, setType] = useState('');
+  const ownerKind = owner.personId !== undefined ? 'person' : 'family';
+  const [type, setType] = useState<FactType | ''>('');
   const [date, setDate] = useState<DateDraft>(() => emptyDate());
   const [description, setDescription] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -87,15 +90,14 @@ export function FactsSection({
   };
 
   const add = async () => {
-    const trimmed = type.trim().toUpperCase();
-    if (!trimmed) {
+    if (type === '') {
       return;
     }
     const fact: FactRecord = {
       id: crypto.randomUUID(),
       personId: owner.personId,
       familyId: owner.familyId,
-      tag: trimmed,
+      type,
       date: fromDateDraft(date),
       value: description.trim() || undefined,
     };
@@ -185,7 +187,7 @@ export function FactsSection({
                   <span className="event-chevron" aria-hidden="true">
                     {expandedId === fact.id ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   </span>
-                  <span className="event-type">{fact.type ? `${fact.tag} · ${fact.type}` : fact.tag}</span>
+                  <span className="event-type">{factTypeLabel(fact.type)}</span>
                   <span className="event-date">
                     {fact.date ? formatDate(fact.date) : ''}
                     {placeLabel(fact.placeId)}
@@ -193,7 +195,7 @@ export function FactsSection({
                   {fact.value ? <span className="event-description">{fact.value}</span> : null}
                   {fact.negation === true && (
                     <span className="event-negation">
-                      {fact.tag === 'DEAT' && fact.date === undefined
+                      {fact.type === 'DEAT' && fact.date === undefined
                         ? nls.t('features.tree.deathStatus.alive')
                         : nls.t('features.tree.fact.negation')}
                     </span>
@@ -252,18 +254,18 @@ export function FactsSection({
         </div>
       )}
       <div className="events-add">
-        <Input
-          className="event-type-input"
-          list="doru-event-types"
-          placeholder={nls.t('features.tree.events.typeField')}
+        <Select
+          aria-label={nls.t('features.tree.events.typeField')}
           value={type}
-          onChange={(event) => setType(event.target.value)}
-        />
-        <datalist id="doru-event-types">
-          {EVENT_TYPES.map((eventType) => (
-            <option key={eventType} value={eventType} />
+          onChange={(event) => setType(event.target.value as FactType | '')}
+        >
+          <option value="">{nls.t('features.tree.fact.typePlaceholder')}</option>
+          {factTypesForOwner(ownerKind).map((factType) => (
+            <option key={factType} value={factType}>
+              {factTypeLabel(factType)}
+            </option>
           ))}
-        </datalist>
+        </Select>
         <DateEditor label={nls.t('features.tree.events.dateField')} value={date} onChange={setDate} />
         <Textarea
           rows={2}
@@ -271,7 +273,7 @@ export function FactsSection({
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
-        <Button variant="secondary" disabled={type.trim() === ''} onClick={() => void add()}>
+        <Button variant="secondary" disabled={type === ''} onClick={() => void add()}>
           {nls.t('features.tree.events.add')}
         </Button>
       </div>

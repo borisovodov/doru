@@ -30,7 +30,7 @@ export function SidebarFamilies({
   return (
     <SideBarList>
       {families.map((family) => {
-        const marriage = facts.find((fact) => fact.familyId === family.id && fact.tag === 'MARR');
+        const marriage = facts.find((fact) => fact.familyId === family.id && fact.type === 'MARR');
         const details = [
           nls.t('features.sidebar.children', family.children.length),
           marriage?.date ? `⚭ ${formatDate(marriage.date)}` : undefined,

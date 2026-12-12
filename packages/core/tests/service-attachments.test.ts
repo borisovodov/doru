@@ -4,6 +4,7 @@ import type {
   ContactRecord,
   MediaLinkRecord,
   NoteRecord,
+  PersonRecord,
   RepositoryRecord,
   SourceRecord,
 } from '@doru/domain';
@@ -152,7 +153,7 @@ describe('TreeService attachments', () => {
   it('restores attachments on facts when a person is deleted', () => {
     const { fixture, service } = makeService();
     try {
-      const person = {
+      const person: PersonRecord = {
         id: 'P1',
         sex: 'U' as const,
         names: [
@@ -161,7 +162,7 @@ describe('TreeService attachments', () => {
             givenName: 'Ivan',
           },
         ],
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT' }],
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT' }],
       };
       service.addPerson(person);
       fixture.repo.insertSource({ id: 'S1', title: 'Parish register' });
@@ -811,7 +812,7 @@ describe('TreeService attachments', () => {
         id: 'P1',
         names: [],
         sex: 'U',
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', addressId: 'AF1' }],
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', addressId: 'AF1' }],
       });
 
       service.deleteFact(fixture.repo.getFact('F1')!);
@@ -855,7 +856,7 @@ describe('TreeService attachments', () => {
         id: 'P1',
         names: [],
         sex: 'U',
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', addressId: 'AF1' }],
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', addressId: 'AF1' }],
       });
       const before = fixture.repo.getPerson('P1')!;
       service.updatePerson(before, {

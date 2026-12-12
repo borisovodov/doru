@@ -122,14 +122,14 @@ await page.evaluate(
       person.facts.push({
         id: `B-${id}`,
         personId: id,
-        tag: 'BIRT',
+        type: 'BIRT',
         date: { kind: 'exact', component: { year: birthYear } },
       });
       if (deathYear !== undefined) {
         person.facts.push({
           id: `D-${id}`,
           personId: id,
-          tag: 'DEAT',
+          type: 'DEAT',
           date: { kind: 'exact', component: { year: deathYear } },
         });
       }

@@ -152,7 +152,7 @@ describe('record timestamps', () => {
     try {
       service.addPerson(person('P1'));
       vi.setSystemTime(SECOND);
-      const fact: FactRecord = { id: 'FACT1', personId: 'P1', tag: 'BIRT', value: 'first' };
+      const fact: FactRecord = { id: 'FACT1', personId: 'P1', type: 'BIRT', value: 'first' };
       service.addFact(fact);
       expect(service.getPerson('P1')).toMatchObject({ createdAt: FIRST, updatedAt: SECOND });
 
@@ -214,7 +214,7 @@ describe('record timestamps', () => {
     try {
       service.addPerson(person('P1'));
       vi.setSystemTime(SECOND);
-      service.addFact({ id: 'FACT1', personId: 'P1', tag: 'BIRT', value: 'first' });
+      service.addFact({ id: 'FACT1', personId: 'P1', type: 'BIRT', value: 'first' });
 
       vi.setSystemTime(THIRD);
       const stored = fixture.repo.getFact('FACT1')!;
@@ -244,7 +244,7 @@ describe('record timestamps', () => {
       service.addPerson(person('B'));
       service.addPerson(person('C'));
       vi.setSystemTime(SECOND);
-      service.addFact({ id: 'FACT1', personId: 'B', tag: 'BIRT', value: 'first' });
+      service.addFact({ id: 'FACT1', personId: 'B', type: 'BIRT', value: 'first' });
 
       vi.setSystemTime(THIRD);
       const stored = fixture.repo.getFact('FACT1')!;

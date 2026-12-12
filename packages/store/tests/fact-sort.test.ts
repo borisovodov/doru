@@ -10,7 +10,7 @@ const day = (year: number, month: string, dayOfMonth: number): DateValue => ({
 const fact = (id: string, overrides: Partial<FactRecord> = {}): FactRecord => ({
   id,
   personId: 'P1',
-  tag: 'EVEN',
+  type: 'BIRT',
   ...overrides,
 });
 

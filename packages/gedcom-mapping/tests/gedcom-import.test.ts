@@ -701,6 +701,7 @@ describe('importGedcomDataset', () => {
         importedMedia: 0,
         totalPersons: 3,
         droppedStructures: 0,
+        droppedFacts: 0,
       });
 
       const persons = repo.listAllPersons();
@@ -713,16 +714,16 @@ describe('importGedcomDataset', () => {
           surname: 'Petrov',
         }),
       ]);
-      const birth = ivan?.facts.find((fact) => fact.tag === 'BIRT');
+      const birth = ivan?.facts.find((fact) => fact.type === 'BIRT');
       expect(birth?.date).toEqual({
         id: expect.any(String),
         kind: 'exact',
         component: { year: 1923, month: 'MAR', day: 12 },
       });
       expect(placeName(repo.getPlace(birth?.placeId ?? ''))).toBe('Moscow, Russia');
-      const death = ivan?.facts.find((fact) => fact.tag === 'DEAT');
+      const death = ivan?.facts.find((fact) => fact.type === 'DEAT');
       expect(death?.date).toEqual({ id: expect.any(String), kind: 'after', component: { year: 1990 } });
-      const occupation = ivan?.facts.find((fact) => fact.tag === 'OCCU');
+      const occupation = ivan?.facts.find((fact) => fact.type === 'OCCU');
       expect(occupation?.value).toBe('Engineer');
 
       const maria = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Maria');
@@ -733,7 +734,7 @@ describe('importGedcomDataset', () => {
           surnamePrefix: 'de',
         }),
       );
-      expect(maria?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
+      expect(maria?.facts.find((fact) => fact.type === 'BIRT')?.date).toEqual({
         id: expect.any(String),
         kind: 'exact',
         calendar: 'julian',
@@ -746,7 +747,7 @@ describe('importGedcomDataset', () => {
       const child = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Petr');
       expect(family?.partners).toEqual([ivan?.id, maria?.id]);
       expect(family?.children).toEqual([child?.id]);
-      const marriage = repo.listFactsForFamily(family?.id ?? '').find((fact) => fact.tag === 'MARR');
+      const marriage = repo.listFactsForFamily(family?.id ?? '').find((fact) => fact.type === 'MARR');
       expect(marriage?.date).toEqual({
         id: expect.any(String),
         kind: 'range',
@@ -808,7 +809,7 @@ describe('importGedcomDataset', () => {
       importGedcomDataset(parseDataset(gedcom), repo);
 
       const person = repo.listAllPersons()[0]!;
-      const birth = repo.listFactsForPerson(person.id).find((fact) => fact.tag === 'BIRT')!;
+      const birth = repo.listFactsForPerson(person.id).find((fact) => fact.type === 'BIRT')!;
       const citation = repo.listCitationRecordsFor('fact', birth.id)[0]!;
       const source = repo.listSources()[0]!;
 
@@ -853,7 +854,7 @@ describe('importGedcomDataset', () => {
       importGedcomDataset(parseDataset(gedcom), repo);
 
       const person = repo.listAllPersons()[0]!;
-      const birth = repo.listFactsForPerson(person.id).find((fact) => fact.tag === 'BIRT')!;
+      const birth = repo.listFactsForPerson(person.id).find((fact) => fact.type === 'BIRT')!;
       const citations = repo.listCitationRecordsFor('fact', birth.id);
       expect(citations).toHaveLength(2);
       expect(citations.map((citation) => citation.quality)).toEqual([undefined, undefined]);
@@ -920,18 +921,18 @@ describe('importGedcomDataset', () => {
     try {
       importGedcomDataset(result.value.dataset, fixture.repo);
       const person = fixture.repo.listAllPersons()[0];
-      expect(person?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
+      expect(person?.facts.find((fact) => fact.type === 'BIRT')?.date).toEqual({
         id: expect.any(String),
         kind: 'about',
         component: { year: 1900 },
       });
-      expect(person?.facts.find((fact) => fact.tag === 'DEAT')?.date).toEqual({
+      expect(person?.facts.find((fact) => fact.type === 'DEAT')?.date).toEqual({
         id: expect.any(String),
         kind: 'period',
         component: { year: 1945 },
         end: { year: 1946 },
       });
-      expect(person?.facts.find((fact) => fact.tag === 'RESI')?.date).toBeUndefined();
+      expect(person?.facts.find((fact) => fact.type === 'RESI')?.date).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -963,28 +964,28 @@ describe('importGedcomDataset', () => {
     try {
       importGedcomDataset(result.value.dataset, fixture.repo);
       const person = fixture.repo.listAllPersons()[0];
-      expect(person?.facts.find((fact) => fact.tag === 'BIRT')?.date).toEqual({
+      expect(person?.facts.find((fact) => fact.type === 'BIRT')?.date).toEqual({
         id: expect.any(String),
         kind: 'range',
         calendar: 'julian',
         component: { year: 1900 },
         end: { year: 1910 },
       });
-      expect(person?.facts.find((fact) => fact.tag === 'DEAT')?.date).toEqual({
+      expect(person?.facts.find((fact) => fact.type === 'DEAT')?.date).toEqual({
         id: expect.any(String),
         kind: 'period',
         calendar: 'hebrew',
         component: { year: 1873 },
         end: { year: 1878 },
       });
-      expect(person?.facts.find((fact) => fact.tag === 'RESI')?.date).toEqual({
+      expect(person?.facts.find((fact) => fact.type === 'RESI')?.date).toEqual({
         id: expect.any(String),
         kind: 'range',
         calendar: 'julian',
         component: { year: 1700 },
         end: { year: 1750 },
       });
-      expect(person?.facts.find((fact) => fact.tag === 'CHR')?.date).toEqual({
+      expect(person?.facts.find((fact) => fact.type === 'CHR')?.date).toEqual({
         id: expect.any(String),
         kind: 'range',
         component: { year: 1800 },
@@ -1149,7 +1150,7 @@ describe('importGedcomDataset', () => {
 
       expect(repo.listPlaces()).toEqual([]);
       const person = repo.listAllPersons()[0]!;
-      expect(repo.listFactsForPerson(person.id).find((fact) => fact.tag === 'BIRT')?.placeId).toBeUndefined();
+      expect(repo.listFactsForPerson(person.id).find((fact) => fact.type === 'BIRT')?.placeId).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

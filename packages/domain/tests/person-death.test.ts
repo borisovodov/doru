@@ -4,7 +4,7 @@ import { deathStatusOf, factOf, factYear, negatedFactOf, type FactRecord, type P
 const fact = (overrides: Partial<FactRecord> = {}): FactRecord => ({
   id: 'F1',
   personId: 'P1',
-  tag: 'DEAT',
+  type: 'DEAT',
   ...overrides,
 });
 
@@ -50,7 +50,7 @@ describe('deathStatusOf', () => {
 
   it('is unknown without a DEAT fact', () => {
     expect(deathStatusOf(person([]))).toBeUndefined();
-    expect(deathStatusOf(person([fact({ tag: 'BIRT' })]))).toBeUndefined();
+    expect(deathStatusOf(person([fact({ type: 'BIRT' })]))).toBeUndefined();
   });
 
   it('lets a positive assertion win over a negated one', () => {
