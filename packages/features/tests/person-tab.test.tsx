@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { PersonTab } from '@doru/features/person';
-import type { PersonRecord } from '@doru/domain';
+import { NAME_TYPES, type PersonRecord } from '@doru/domain';
 import type { MediaTargetApi, PersonEditorApi } from '@doru/features/person';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -62,6 +62,11 @@ function renderTab(
     container: result.container,
     rerender: (persons: PersonRecord[]) => result.rerender(render(persons)),
   };
+}
+
+function addName(type: (typeof NAME_TYPES)[number]): void {
+  fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.names.add') }));
+  fireEvent.click(screen.getByRole('menuitem', { name: nls.t(`features.tree.names.type.${type}`) }));
 }
 
 describe('PersonTab', () => {
@@ -219,6 +224,52 @@ describe('PersonTab', () => {
     // adopt the stored value instead of keeping the submitted Zoe.
     rerender([{ ...saved, names: [maria, { ...anna, givenName: 'Zora' }] }]);
     await waitFor(() => expect(screen.getByDisplayValue('Zora')).toBeInTheDocument());
+  });
+
+  it('keeps a just-added empty name when the tree refreshes', async () => {
+    const person: PersonRecord = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts: [],
+    };
+    const { rerender } = renderTab({ entityId: 'P1', persons: [person] });
+
+    addName('birth');
+    expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2);
+
+    rerender([{ ...person }]);
+    await waitFor(() => expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2));
+    expect(screen.getByText(nls.t('features.tree.names.type.birth'))).toBeInTheDocument();
+  });
+
+  it('keeps a name added while a save is in flight', async () => {
+    const person: PersonRecord = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts: [],
+    };
+    let resolveUpdate: () => void = () => undefined;
+    const updatePerson = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveUpdate = resolve;
+        }),
+    );
+    renderTab({ entityId: 'P1', persons: [person], updatePerson });
+
+    const given = screen.getByDisplayValue('Ivan');
+    fireEvent.change(given, { target: { value: 'Ivan Jr' } });
+    fireEvent.blur(given, { relatedTarget: document.body });
+    await waitFor(() => expect(updatePerson).toHaveBeenCalledTimes(1));
+
+    addName('birth');
+    expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2);
+
+    resolveUpdate();
+    await waitFor(() => expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2));
+    expect(screen.getByText(nls.t('features.tree.names.type.birth'))).toBeInTheDocument();
   });
 
   it('closes a new draft without saving', () => {

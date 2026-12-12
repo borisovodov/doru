@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareNames, defaultName, nameTypeRank, sortNames, type NameOrderable } from '../src/types';
+import { compareNames, defaultName, namePayload, nameTypeRank, sortNames, type NameOrderable } from '../src/types';
 
 function name(
   id: string,
@@ -32,16 +32,36 @@ describe('nameTypeRank', () => {
   });
 });
 
+describe('namePayload', () => {
+  it('orders the patronymic before the surname and leaves the nickname out', () => {
+    expect(
+      namePayload({
+        namePrefix: 'Dr.',
+        givenName: 'Ivan',
+        middleName: 'Johann',
+        patronymic: 'Petrovich',
+        surnamePrefix: 'von',
+        surname: 'Petrov',
+        nameSuffix: 'Jr.',
+        nickname: 'Vanya',
+      }),
+    ).toBe('Dr. Ivan Johann Petrovich von Petrov Jr.');
+  });
+});
+
 describe('compareNames', () => {
   it('ranks the type before the payload', () => {
     expect(compareNames(name('N1', 'birth', 'Zoe'), name('N2', 'married', 'Anna'))).toBeLessThan(0);
   });
 
-  it('breaks a rank tie by the case-folded payload, including middleName', () => {
+  it('breaks a rank tie by the case-folded payload, including middleName and patronymic', () => {
     expect(compareNames(name('N1', 'birth', 'Anna'), name('N2', 'birth', 'Maria'))).toBeLessThan(0);
     expect(compareNames(name('N1', 'birth', 'anna'), name('N2', 'birth', 'Anna'))).toBeLessThan(0);
     expect(
       compareNames(name('N1', 'birth', 'Anna', { middleName: 'B' }), name('N2', 'birth', 'Anna', { middleName: 'A' })),
+    ).toBeGreaterThan(0);
+    expect(
+      compareNames(name('N1', 'birth', 'Anna', { patronymic: 'B' }), name('N2', 'birth', 'Anna', { patronymic: 'A' })),
     ).toBeGreaterThan(0);
   });
 

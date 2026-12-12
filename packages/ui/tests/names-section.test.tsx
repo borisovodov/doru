@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NamesSection, emptyNameDraft, type NameDraft } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
+
+const NAME_TYPES = ['birth', 'maiden', 'married', 'immigrant', 'aka', 'professional', 'religious'] as const;
 
 function StatefulNames({ initial }: { initial: NameDraft[] }) {
   const [names, setNames] = useState(initial);
@@ -17,7 +19,7 @@ function StatefulNamesWithSummary({ initial }: { initial: NameDraft[] }) {
     <>
       <NamesSection names={names} onChange={setNames} />
       <output>
-        {[name?.givenName, name?.middleName, name?.surname, name?.namePrefix, name?.nameSuffix]
+        {[name?.givenName, name?.middleName, name?.patronymic, name?.surname, name?.namePrefix, name?.nameSuffix]
           .filter(Boolean)
           .join('|')}
       </output>
@@ -26,22 +28,58 @@ function StatefulNamesWithSummary({ initial }: { initial: NameDraft[] }) {
 }
 
 describe('NamesSection name fields', () => {
-  it('edits the first/middle/last/title/suffix/prefix/nickname fields', () => {
+  it('edits the prefix/given/middle/patronymic/surname-prefix/surname/suffix/nickname fields', () => {
     renderUi(<StatefulNamesWithSummary initial={[emptyNameDraft()]} />);
 
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.first')), { target: { value: 'Anna' } });
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.field.given')), { target: { value: 'Anna' } });
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.middleName')), {
       target: { value: 'Maria' },
     });
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.last')), { target: { value: 'Petrova' } });
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.titlePiece')), { target: { value: 'Dr.' } });
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.suffix')), { target: { value: 'Jr.' } });
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.patronymic')), {
+      target: { value: 'Petrovich' },
+    });
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.field.surname')), { target: { value: 'Petrova' } });
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.namePrefix')), { target: { value: 'Dr.' } });
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.nameSuffix')), { target: { value: 'Jr.' } });
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.surnamePrefix')), {
       target: { value: 'von' },
     });
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.names.nickname')), { target: { value: 'Anya' } });
 
-    expect(screen.getByRole('status')).toHaveTextContent('Anna|Maria|Petrova|Dr.|Jr.');
+    expect(screen.getByRole('status')).toHaveTextContent('Anna|Maria|Petrovich|Petrova|Dr.|Jr.');
+  });
+
+  it('does not repeat the assembled name above the fields', () => {
+    renderUi(<StatefulNames initial={[{ ...emptyNameDraft(), givenName: 'Ivan', surname: 'Petrov' }]} />);
+
+    expect(screen.queryByText('Ivan Petrov')).not.toBeInTheDocument();
+  });
+
+  it('lists the name fields in reading order', () => {
+    renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
+
+    const fields = screen
+      .getAllByRole('textbox')
+      .map((input) => input.getAttribute('name'))
+      .filter((name): name is string => name !== null);
+
+    expect(fields).toEqual([
+      'namePrefix',
+      'givenName',
+      'middleName',
+      'patronymic',
+      'surnamePrefix',
+      'surname',
+      'nameSuffix',
+      'nickname',
+    ]);
+  });
+
+  it('shows the patronymic in the main grid instead of a details disclosure', () => {
+    renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
+
+    expect(screen.getByLabelText(nls.t('features.tree.names.patronymic'))).toHaveAttribute('name', 'patronymic');
+    expect(document.querySelector('details')).toBeNull();
   });
 
   it('keeps a name-level attachment panel next to the name', () => {
@@ -57,20 +95,39 @@ describe('NamesSection name fields', () => {
     expect(screen.getByText(`attachments:${initial.id}`)).toBeInTheDocument();
   });
 
-  it('offers the name types with their user-facing labels', () => {
-    renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
-    for (const type of ['birth', 'maiden', 'married', 'immigrant', 'aka', 'professional', 'religious'] as const) {
-      expect(screen.getAllByRole('option', { name: nls.t(`features.tree.names.type.${type}`) }).length).toBeGreaterThan(
-        0,
-      );
-    }
+  it('keeps the untyped default name and removes other names', () => {
+    const defaultName = emptyNameDraft();
+    const alias = { ...emptyNameDraft('aka'), givenName: 'Vanya' };
+    renderUi(<StatefulNames initial={[defaultName, alias]} />);
+
+    expect(screen.getAllByRole('button', { name: nls.t('features.tree.names.remove') })).toHaveLength(1);
+    expect(screen.getByText(nls.t('features.tree.names.type.aka'))).toBeInTheDocument();
   });
 
-  it('adds a new name as Aka', () => {
+  it('protects the first name when no untyped name is present', () => {
+    renderUi(<StatefulNames initial={[{ ...emptyNameDraft('birth'), givenName: 'Anna' }]} />);
+
+    expect(screen.queryByRole('button', { name: nls.t('features.tree.names.remove') })).not.toBeInTheDocument();
+    expect(screen.getByText(nls.t('features.tree.names.type.birth'))).toBeInTheDocument();
+  });
+
+  it('adds a new name with the type chosen in the menu', () => {
     renderUi(<StatefulNames initial={[emptyNameDraft()]} />);
+
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.names.add') }));
-    const selects = screen.getAllByRole('combobox');
-    expect(selects).toHaveLength(2);
-    expect(selects[1]).toHaveValue('aka');
+    const menu = screen.getByRole('menu');
+    for (const type of NAME_TYPES) {
+      expect(
+        within(menu).getByRole('menuitem', { name: nls.t(`features.tree.names.type.${type}`) }),
+      ).toBeInTheDocument();
+    }
+
+    fireEvent.click(within(menu).getByRole('menuitem', { name: nls.t('features.tree.names.type.birth') }));
+
+    expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2);
+    expect(screen.getByText(nls.t('features.tree.names.type.birth'))).toBeInTheDocument();
+    expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))[1]).toHaveFocus();
   });
 });

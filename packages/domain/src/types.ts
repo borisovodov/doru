@@ -244,7 +244,9 @@ export function splitDateBounds(date?: DateValue): { start?: DateValue; end?: Da
 /**
  * The structured parts of one name. The fields correspond to the GEDCOM name
  * piece kinds: NPFX, the first GIVN, the remaining GIVN (`middleName` is a
- * Dóru projection, not a GEDCOM tag), SPFX, SURN, NSFX and NICK.
+ * Dóru projection, not a GEDCOM tag), SPFX, SURN, NSFX and NICK. The vendor
+ * patronymic (GEDKeeper's `_PATN`/`_PATR`) is kept as a structured part too:
+ * it participates in the display payload but stays a separate GEDCOM child.
  */
 export interface NameParts {
   /** NPFX — a title or prefix before the given name. */
@@ -253,6 +255,8 @@ export interface NameParts {
   givenName?: string | undefined;
   /** Every GIVN after the first, joined into one display string. */
   middleName?: string | undefined;
+  /** The vendor patronymic kept verbatim (`_PATN`/`_PATR`). */
+  patronymic?: string | undefined;
   /** SPFX — a non-indexing surname prefix (von, de, …). */
   surnamePrefix?: string | undefined;
   /** SURN — the family name. */
@@ -270,11 +274,20 @@ export function collectNameIds(names: PersonName[]): string[] {
 
 /**
  * The display payload rebuilt from the fields: NPFX + GIVN + middle GIVN +
- * SPFX + SURN + NSFX. NICK is not part of the spoken name and stays out of
- * the payload.
+ * patronymic + SPFX + SURN + NSFX. NICK is not part of the spoken name and
+ * stays out of the payload. The GEDCOM NAME payload keeps the standard order
+ * and writes the patronymic as a separate `_PATN` child.
  */
 export function namePayload(name: NameParts): string {
-  return [name.namePrefix, name.givenName, name.middleName, name.surnamePrefix, name.surname, name.nameSuffix]
+  return [
+    name.namePrefix,
+    name.givenName,
+    name.middleName,
+    name.patronymic,
+    name.surnamePrefix,
+    name.surname,
+    name.nameSuffix,
+  ]
     .map((value) => (value ?? '').trim())
     .filter((value) => value !== '')
     .join(' ');
@@ -299,15 +312,11 @@ export const NAME_TYPES = ['birth', 'maiden', 'married', 'immigrant', 'aka', 'pr
  * `type` is the name-type vocabulary used by the tree (see `NAME_TYPES`).
  * Names are an unordered set: no stored order and no primary flag — the
  * display order and the default name are derived (see `compareNames`).
- * `patronymic` is the one vendor field kept on the row (GEDKeeper's
- * `_PATN`/`_PATR`).
  */
 export interface PersonName extends NameParts {
   id: string;
   /** The mapped NAME.TYPE; undefined = the default name. */
   type?: string | undefined;
-  /** The vendor patronymic kept verbatim (`_PATN`/`_PATR`). */
-  patronymic?: string | undefined;
 }
 
 /** The minimal shape the name ordering helpers need. */

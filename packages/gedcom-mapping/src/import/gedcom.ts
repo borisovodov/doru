@@ -37,6 +37,7 @@ import type {
 } from '@doru/gedcom';
 import type { TreeRepository } from '@doru/store';
 import {
+  foldCase,
   isImagePath,
   mediaTitleFromPath,
   mergeDateBounds,
@@ -377,7 +378,11 @@ function collectIndividualNames(records: GedcomRecord[], ctx: ImportContext): vo
     }
     const name = record.names?.[0];
     if (name !== undefined) {
-      const display = namePayload(nameFields(name.payload, name.pieces, name));
+      const fields = nameFields(name.payload, name.pieces, name);
+      const display = namePayload({
+        ...fields,
+        ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
+      });
       if (display !== '') {
         ctx.individualNames.set(record.xref, display);
       }
@@ -645,7 +650,7 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
     ctx.childLinkDetails.set(record.xref, famcDetails);
   }
 
-  const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure, ctx) }));
+  const structures = (record.names ?? []).map((structure) => ({ structure, name: mapName(structure) }));
   const names = [
     ...structures.map((entry) => entry.name),
     ...structures.flatMap((entry) => mapAlternativeNames(entry.structure)),
@@ -870,7 +875,7 @@ function mapFact(
   };
 }
 
-function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonName {
+function mapName(structure: PersonalNameStructure): PersonName {
   const mappedType = mapNameType(structure);
   const name: PersonName = {
     id: crypto.randomUUID(),
@@ -878,7 +883,7 @@ function mapName(structure: PersonalNameStructure, ctx: ImportContext): PersonNa
     ...nameFields(structure.payload, structure.pieces, structure),
     ...(structure.patronymic !== undefined ? { patronymic: structure.patronymic } : {}),
   };
-  importMediaLinks(structure.media, 'name', name.id, ctx);
+  // GEDCOM has no standard OBJE slot under NAME; vendor name media is dropped.
   return name;
 }
 
@@ -951,13 +956,14 @@ function nameFields(
   // The payload given includes NPFX, and the payload surname includes SPFX;
   // match those prefix pieces together with their target kind so a complete
   // piece set never duplicates the payload tokens.
+  const hasExplicitGiven = (pieces?.givenNames ?? []).some((value) => value.trim() !== '');
   const given = mergePayloadGroup(
     'GIVN',
     [
       ...(pieces?.namePrefixes ?? []).map((value) => ({ kind: 'NPFX' as const, value })),
       ...(pieces?.givenNames ?? []).map((value) => ({ kind: 'GIVN' as const, value })),
     ],
-    payload.given,
+    hasExplicitGiven ? payload.given : stripPayloadPatronymic(payload.given, pieces, structure.patronymic),
   );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
   // kinds: they become part of the middle name after the existing ones. A
@@ -1005,6 +1011,87 @@ function joinNameParts(values: readonly string[]): string | undefined {
     .filter((value) => value !== '')
     .join(' ');
   return text === '' ? undefined : text;
+}
+
+/**
+ * The payload fallback may repeat the patronymic, but the payload also carries
+ * NPFX before the given name. Count only the tokens left after the matched
+ * prefixes before stripping: `Dr. Ali` plus NPFX `Dr.` and `_PATN Ali` has one
+ * real given token, so it must keep `Ali`.
+ */
+function stripPayloadPatronymic(
+  value: string | undefined,
+  pieces: PersonalNamePieces | undefined,
+  patronymic: string | undefined,
+): string | undefined {
+  if (value === undefined || patronymic === undefined) {
+    return value;
+  }
+  const tokens = value
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part !== '');
+  let prefixCount = 0;
+  for (const prefix of pieces?.namePrefixes ?? []) {
+    const prefixTokens = prefix
+      .trim()
+      .split(/\s+/)
+      .filter((part) => part !== '');
+    if (prefixTokens.length === 0) {
+      continue;
+    }
+    const candidate = tokens.slice(prefixCount, prefixCount + prefixTokens.length);
+    const matches = candidate.every((part, index) => {
+      const expected = prefixTokens[index];
+      return expected !== undefined && foldCase(part) === foldCase(expected);
+    });
+    if (!matches) {
+      return value;
+    }
+    prefixCount += prefixTokens.length;
+  }
+  if (tokens.length - prefixCount <= 1) {
+    return value;
+  }
+  return stripTrailingToken(value, patronymic);
+}
+
+/**
+ * The NAME payload often repeats the GEDKEEPER patronymic in the given-name
+ * part, while `_PATN`/`_PATR` carries it separately. Strip that trailing copy
+ * from the payload fallback so display does not turn "Ivan Ivanovich" into
+ * "Ivan Ivanovich Ivanovich"; explicit GIVN pieces stay authoritative. A sole
+ * given token equal to the patronymic is kept because it may be a real given
+ * name with no payload copy to remove.
+ */
+function stripTrailingToken(value: string | undefined, token: string | undefined): string | undefined {
+  if (value === undefined || token === undefined) {
+    return value;
+  }
+  const needle = token
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part !== '');
+  if (needle.length === 0) {
+    return value;
+  }
+  const parts = value
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part !== '');
+  if (parts.length <= needle.length) {
+    return value;
+  }
+  const tail = parts.slice(-needle.length);
+  const matches = tail.every((part, index) => {
+    const expected = needle[index];
+    return expected !== undefined && foldCase(part) === foldCase(expected);
+  });
+  if (!matches) {
+    return value;
+  }
+  const rest = parts.slice(0, -needle.length).join(' ');
+  return rest === '' ? undefined : rest;
 }
 
 /**
