@@ -11,7 +11,7 @@ import { log } from './log';
 let server: LlamaServer | undefined;
 let starting: Promise<LlamaServer> | undefined;
 
-export function resolveLlamaBinary(): string {
+function resolveLlamaBinary(): string {
   const override = process.env['DORU_LLAMA_BINARY'];
   if (override !== undefined && override !== '') {
     return override;

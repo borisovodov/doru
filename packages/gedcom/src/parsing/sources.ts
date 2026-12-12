@@ -779,7 +779,7 @@ function parseEvidenceTemplateField(node: RawNode, ctx: Ctx): EvidenceTemplateFi
   return out;
 }
 
-export function parseSourceRecordData(node: RawNode, ctx: Ctx): SourceRecordData {
+function parseSourceRecordData(node: RawNode, ctx: Ctx): SourceRecordData {
   noPayload(node);
   const data: SourceRecordData = {};
   const handlers: Record<string, (child: RawNode) => void> = {
@@ -802,7 +802,7 @@ export function parseSourceRecordData(node: RawNode, ctx: Ctx): SourceRecordData
   return data;
 }
 
-export function parseSourceDataEvent(node: RawNode, ctx: Ctx): SourceDataEvent {
+function parseSourceDataEvent(node: RawNode, ctx: Ctx): SourceDataEvent {
   const raw = reqText(node);
   // Both value forms parse: the `EVENTS_RECORDED` list (5.5.1 p.50) —
   // event-type tags plus any user-supplied value, comma-separated. The

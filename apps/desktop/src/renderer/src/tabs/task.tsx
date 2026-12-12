@@ -1,13 +1,13 @@
 import { nls } from '@doru/workbench';
 import { TaskTab } from '@doru/features/task';
-import { ENTITY_TAB_PREFIX, entityTabId, type TabDescriptor } from './types';
+import { ENTITY_TAB_PREFIX, entityTabId, newEntityId, type TabDescriptor } from './types';
 
 const prefix = ENTITY_TAB_PREFIX.task;
 
 export const taskTab: TabDescriptor = {
   kind: 'task',
   prefix,
-  newId: () => `new:${crypto.randomUUID()}`,
+  newId: newEntityId,
   label: (id, context) => {
     const taskId = id.slice(prefix.length);
     if (taskId.startsWith('new:')) {

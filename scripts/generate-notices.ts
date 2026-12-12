@@ -62,7 +62,7 @@ const STATIC_ENTRIES: StaticEntry[] = [
   },
 ];
 
-export function readManifest(dir: string): Manifest {
+function readManifest(dir: string): Manifest {
   try {
     return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Manifest;
   } catch {

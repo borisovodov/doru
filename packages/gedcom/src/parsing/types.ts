@@ -414,7 +414,7 @@ function parseDateFields(
  * - full month names (`February`, `November`, …) become the standard
  *   three-letter spellings.
  */
-export function normalizeDateText(text: string): string {
+function normalizeDateText(text: string): string {
   const trimmed = text.trim();
   if (trimmed === '') {
     return trimmed;
@@ -603,7 +603,7 @@ function isValidGregorianDay(year: number, month: GregorianMonth, day: number): 
  *  hour `01` becomes `01:00`, the 12-hour spellings `2:00pm`/`2 pm`
  *  (with the `am`/`pm`/`a.m.`/`p.m.` suffix) convert to the 24-hour
  *  clock, and trailing white space is trimmed. */
-export function normalizeTimeText(text: string): string {
+function normalizeTimeText(text: string): string {
   const trimmed = text.trim();
   if (/^\d{1,2}$/.test(trimmed)) {
     return `${trimmed}:00`;
@@ -698,7 +698,7 @@ function plainFields(date: PlainDate): DateFields {
 }
 
 /** Parses the plain `date` production of GEDCOM 7.0. */
-export function parseDate70(tokens: string[], position: SourcePosition, resolve?: TagResolver): PlainDate {
+function parseDate70(tokens: string[], position: SourcePosition, resolve?: TagResolver): PlainDate {
   if (tokens.length === 0) {
     fail('date.invalid', 'A date must have a year', position);
   }

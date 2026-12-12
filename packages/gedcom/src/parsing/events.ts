@@ -92,7 +92,7 @@ import type { TimeValue } from '../primitives';
 
 /** The documented USM6 birth-type digits (`BTYP` under BIRT; see
  *  UsmBirthType). */
-export const USM_BIRTH_TYPES = ['1', '2', '3', '4'] as const;
+const USM_BIRTH_TYPES = ['1', '2', '3', '4'] as const;
 
 /**
  * The event/attribute TYPE payload: in 7.0 a missing line value is the
@@ -110,7 +110,7 @@ function parseEventType(node: RawNode): string {
 
 /** The documented USM6 parent–child relation digits (`MTYP` under
  *  INDI.FAMC; see UsmParentalRelationKind). */
-export const USM_PARENTAL_RELATION_KINDS = ['1', '2', '3', '4', '5', '6'] as const;
+const USM_PARENTAL_RELATION_KINDS = ['1', '2', '3', '4', '5', '6'] as const;
 
 /** The documented USM6 family relationship digits (`UTYP` under FAM; see
  *  UsmUnionKind). */
@@ -331,7 +331,7 @@ export const SEX_551: Record<'M' | 'F' | 'U' | 'X' | 'N', string> = {
   N: 'not recorded',
 };
 
-export function parsePedigree(node: RawNode, ctx: Ctx): PedigreeStructure {
+function parsePedigree(node: RawNode, ctx: Ctx): PedigreeStructure {
   const raw = reqText(node);
   const upper = raw.toUpperCase();
   const known = Object.keys(PEDIGREE_ENUM_VALUES).some((key) => key.toUpperCase() === upper);
@@ -356,7 +356,7 @@ export function parsePedigree(node: RawNode, ctx: Ctx): PedigreeStructure {
   return out;
 }
 
-export function parseFamilyChildStatus(node: RawNode, ctx: Ctx): FamilyChildStatusStructure {
+function parseFamilyChildStatus(node: RawNode, ctx: Ctx): FamilyChildStatusStructure {
   const out: FamilyChildStatusStructure = {
     payload: parseEnum(reqText(node), FAMILY_CHILD_STATUS_ENUM_VALUES, node.position),
   };
@@ -413,7 +413,7 @@ export function parseAliasLink(node: RawNode, ctx: Ctx): AliasLink {
   return out;
 }
 
-export function parseFamilyPartnerEventDetail(node: RawNode, ctx: Ctx): FamilyPartnerEventDetail {
+function parseFamilyPartnerEventDetail(node: RawNode, ctx: Ctx): FamilyPartnerEventDetail {
   noPayload(node);
   const out: Omit<FamilyPartnerEventDetail, 'age'> = {};
   let age: AgeStructure | undefined;
@@ -804,7 +804,7 @@ export function merge551DetailContacts(detail: EventDetail): void {
   }
 }
 
-export interface EventShape extends GedcomStructureBase {
+interface EventShape extends GedcomStructureBase {
   tag: string;
   payload?: true | string | number;
   type?: string;
@@ -840,7 +840,7 @@ export interface EventShape extends GedcomStructureBase {
 }
 
 /** Assigns the optional `Y` flag, leaving the field unset when absent. */
-export function setY(event: EventShape, node: RawNode): void {
+function setY(event: EventShape, node: RawNode): void {
   const y = yFlag(node);
   if (y !== undefined) {
     event.payload = y;
@@ -1131,7 +1131,7 @@ export function parseIndividualEvent(node: RawNode, ctx: Ctx, tag: string): Indi
   return event as unknown as IndividualEventStructure;
 }
 
-export function parseAdoptionFamilyLink(node: RawNode, ctx: Ctx): AdoptionFamilyLink {
+function parseAdoptionFamilyLink(node: RawNode, ctx: Ctx): AdoptionFamilyLink {
   const out: AdoptionFamilyLink = { family: reqPtr(node, ctx) };
   dispatch(
     node,
@@ -1146,7 +1146,7 @@ export function parseAdoptionFamilyLink(node: RawNode, ctx: Ctx): AdoptionFamily
   return out;
 }
 
-export function parseAdoptionStructure(node: RawNode, ctx: Ctx): AdoptionStructure {
+function parseAdoptionStructure(node: RawNode, ctx: Ctx): AdoptionStructure {
   const out: AdoptionStructure = { payload: parseEnum(reqText(node), ADOPTION_ENUM_VALUES, node.position) };
   dispatch(
     node,
@@ -1273,7 +1273,7 @@ export function parseIndividualOrdinance(node: RawNode, ctx: Ctx, tag: string): 
 }
 
 /** The 5.5.1 per-ordinance status value sets (canonical 7.0 spellings). */
-export const LDS_STATUS_551: Record<string, Record<string, string>> = {
+const LDS_STATUS_551: Record<string, Record<string, string>> = {
   BAPL: {
     CHILD: '',
     CLEARED: '',
@@ -1333,7 +1333,7 @@ export const LDS_STATUS_551: Record<string, Record<string, string>> = {
   },
 };
 
-export function parseOrdinanceStatus(node: RawNode, ctx: Ctx, ordinance: string): OrdinanceStatusStructure {
+function parseOrdinanceStatus(node: RawNode, ctx: Ctx, ordinance: string): OrdinanceStatusStructure {
   const raw = reqText(node);
   // The value grammar: the 7.0 enumset first (case-insensitive,
   // extension values accepted), then the 5.5.1 per-ordinance spellings

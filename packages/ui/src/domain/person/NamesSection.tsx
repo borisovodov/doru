@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { NAME_TYPES } from '@doru/domain';
+import type { MessageKey } from '@doru/platform';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
 import { Chip } from '../../atoms/display/Chip';
@@ -45,6 +46,17 @@ const NAME_FIELDS = [
   { field: 'nameSuffix', label: 'features.tree.names.nameSuffix' },
   { field: 'nickname', label: 'features.tree.names.nickname' },
 ] as const satisfies ReadonlyArray<{ field: NameTextField; label: NameFieldLabel }>;
+
+/** Localized labels for the GEDCOM name-type vocabulary. */
+const NAME_TYPE_LABELS: Record<(typeof NAME_TYPES)[number], MessageKey> = {
+  birth: 'features.tree.names.type.birth',
+  maiden: 'features.tree.names.type.maiden',
+  married: 'features.tree.names.type.married',
+  immigrant: 'features.tree.names.type.immigrant',
+  aka: 'features.tree.names.type.aka',
+  professional: 'features.tree.names.type.professional',
+  religious: 'features.tree.names.type.religious',
+};
 
 /**
  * The editable list of a person's names: each name block carries the
@@ -107,15 +119,14 @@ export function NamesSection({
     if (value === '') {
       return undefined;
     }
-    return (NAME_TYPES as readonly string[]).includes(value)
-      ? nls.t(`features.tree.names.type.${value as (typeof NAME_TYPES)[number]}`)
-      : value;
+    const label = (NAME_TYPE_LABELS as Partial<Record<string, MessageKey>>)[value];
+    return label === undefined ? value : nls.t(label);
   };
 
   const menuEntries = NAME_TYPES.map((type): MenuEntry => ({
     kind: 'item',
     id: type,
-    label: nls.t(`features.tree.names.type.${type}`),
+    label: nls.t(NAME_TYPE_LABELS[type]),
     onSelect: () => addName(type),
   }));
 

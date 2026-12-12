@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = dirname(fileURLToPath(import.meta.url));
 
 /** The desktop app directory, shared by every e2e spec. */
-export const appDir = resolve(root, '../apps/desktop');
+const appDir = resolve(root, '../apps/desktop');
 
 export interface LaunchOptions {
   /** A project file passed on the command line (opened at startup). */

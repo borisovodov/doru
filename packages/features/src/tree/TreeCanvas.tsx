@@ -43,7 +43,7 @@ import treeMenuStyles from './treeMenus.module.css';
 import type { TreeCanvasProps } from './types';
 import './TreeCanvas.css';
 
-export type { PersonCounts, TreeCanvasApi, TreeCanvasProps } from './types';
+export type { TreeCanvasApi, TreeCanvasProps } from './types';
 
 /** The never-saved placeholder card shown on an empty (new) tree. */
 const DRAFT_CARD_ID = 'draft:new';

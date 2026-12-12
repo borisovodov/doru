@@ -305,7 +305,7 @@ export function parseHeader(node: RawNode, ctx: Ctx): Header {
   return { ...header, gedcom };
 }
 
-export function parseGedc(node: RawNode, ctx: Ctx): Gedcom {
+function parseGedc(node: RawNode, ctx: Ctx): Gedcom {
   noPayload(node);
   // A missing or value-less VERS is tolerated (the full-leniency
   // container rule): the version defaults to 5.5.1, the value the
@@ -380,7 +380,7 @@ export function parseGedc(node: RawNode, ctx: Ctx): Gedcom {
  * Specification GEDCOM-L Addendum", §7.3, 2nd release, 2020-12-01,
  * eds. A. Emmerich & D. Hesmer).
  */
-export function parseGedcomAddendum(node: RawNode, ctx: Ctx): GedcomAddendum {
+function parseGedcomAddendum(node: RawNode, ctx: Ctx): GedcomAddendum {
   const out: GedcomAddendum = {
     tag: '_ADDENDUM',
     ...(node.value.kind === 'text' ? { payload: node.value.text } : {}),
@@ -402,7 +402,7 @@ export function parseGedcomAddendum(node: RawNode, ctx: Ctx): GedcomAddendum {
   return out;
 }
 
-export function parseSchema(node: RawNode, ctx: Ctx): Schema {
+function parseSchema(node: RawNode, ctx: Ctx): Schema {
   noPayload(node);
   const schema: Schema = { tagDefinitions: [] };
   dispatch(
@@ -465,7 +465,7 @@ export function parseSchema(node: RawNode, ctx: Ctx): Schema {
   return schema;
 }
 
-export function parseTagDefinitionStructure(node: RawNode): TagDefinitionStructure {
+function parseTagDefinitionStructure(node: RawNode): TagDefinitionStructure {
   if (node.children.length > 0) {
     fail(
       'structure.unexpected-payload',
@@ -476,7 +476,7 @@ export function parseTagDefinitionStructure(node: RawNode): TagDefinitionStructu
   return { payload: parseTagDefinition(reqText(node), node.position) };
 }
 
-export function parseHeaderSource(node: RawNode, ctx: Ctx): HeaderSource {
+function parseHeaderSource(node: RawNode, ctx: Ctx): HeaderSource {
   const source: HeaderSource = { payload: reqText(node) };
   dispatch(
     node,
@@ -541,7 +541,7 @@ export function parseHeaderSource(node: RawNode, ctx: Ctx): HeaderSource {
   return source;
 }
 
-export function parseCorporation(node: RawNode, ctx: Ctx): Corporation {
+function parseCorporation(node: RawNode, ctx: Ctx): Corporation {
   const corp: Corporation = { payload: reqText(node) };
   dispatch(
     node,
@@ -569,7 +569,7 @@ export function parseCorporation(node: RawNode, ctx: Ctx): Corporation {
   return corp;
 }
 
-export function parseHeaderSourceData(node: RawNode, ctx: Ctx): HeaderSourceData {
+function parseHeaderSourceData(node: RawNode, ctx: Ctx): HeaderSourceData {
   const data: HeaderSourceData = { payload: reqText(node) };
   dispatch(
     node,
@@ -587,7 +587,7 @@ export function parseHeaderSourceData(node: RawNode, ctx: Ctx): HeaderSourceData
   return data;
 }
 
-export function parseHeaderPlace(node: RawNode, ctx: Ctx): HeaderPlace {
+function parseHeaderPlace(node: RawNode, ctx: Ctx): HeaderPlace {
   noPayload(node);
   // A missing or value-less FORM is tolerated (the full-leniency
   // container rule).
@@ -601,7 +601,7 @@ export function parseHeaderPlace(node: RawNode, ctx: Ctx): HeaderPlace {
 /* Validates the 5.5.1 CHAR line; the declared value selects the
  * decoder (checked earlier by the charset detection) and is not stored
  * in the model. CHAR.VERS is accepted and discarded. */
-export function parseCharacterSetStructure(node: RawNode, ctx: Ctx): void {
+function parseCharacterSetStructure(node: RawNode, ctx: Ctx): void {
   const text = reqText(node);
   if (normalizeCharset551(text) === undefined) {
     fail(
@@ -620,7 +620,7 @@ export function parseCharacterSetStructure(node: RawNode, ctx: Ctx): void {
  * tags carry no payloads; the leaves are payload texts and have no
  * substructures of their own.
  */
-export function parseSchema53(node: RawNode, ctx: Ctx): FtmSchemaBlock {
+function parseSchema53(node: RawNode, ctx: Ctx): FtmSchemaBlock {
   noPayload(node);
   const out: FtmSchemaBlock = { tag: 'SCHEMA', entries: [] };
   for (const child of node.children) {

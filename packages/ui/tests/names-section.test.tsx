@@ -5,7 +5,15 @@ import { NamesSection, emptyNameDraft, type NameDraft } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
-const NAME_TYPES = ['birth', 'maiden', 'married', 'immigrant', 'aka', 'professional', 'religious'] as const;
+const NAME_TYPE_KEYS = [
+  'features.tree.names.type.birth',
+  'features.tree.names.type.maiden',
+  'features.tree.names.type.married',
+  'features.tree.names.type.immigrant',
+  'features.tree.names.type.aka',
+  'features.tree.names.type.professional',
+  'features.tree.names.type.religious',
+] as const;
 
 function StatefulNames({ initial }: { initial: NameDraft[] }) {
   const [names, setNames] = useState(initial);
@@ -118,10 +126,8 @@ describe('NamesSection name fields', () => {
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.names.add') }));
     const menu = screen.getByRole('menu');
-    for (const type of NAME_TYPES) {
-      expect(
-        within(menu).getByRole('menuitem', { name: nls.t(`features.tree.names.type.${type}`) }),
-      ).toBeInTheDocument();
+    for (const key of NAME_TYPE_KEYS) {
+      expect(within(menu).getByRole('menuitem', { name: nls.t(key) })).toBeInTheDocument();
     }
 
     fireEvent.click(within(menu).getByRole('menuitem', { name: nls.t('features.tree.names.type.birth') }));

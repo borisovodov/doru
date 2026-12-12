@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { PersonTab } from '@doru/features/person';
-import { NAME_TYPES, type PersonRecord } from '@doru/domain';
+import type { PersonRecord } from '@doru/domain';
 import type { MediaTargetApi, PersonEditorApi } from '@doru/features/person';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -64,9 +64,9 @@ function renderTab(
   };
 }
 
-function addName(type: (typeof NAME_TYPES)[number]): void {
+function addName(label: string): void {
   fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.names.add') }));
-  fireEvent.click(screen.getByRole('menuitem', { name: nls.t(`features.tree.names.type.${type}`) }));
+  fireEvent.click(screen.getByRole('menuitem', { name: label }));
 }
 
 describe('PersonTab', () => {
@@ -235,7 +235,7 @@ describe('PersonTab', () => {
     };
     const { rerender } = renderTab({ entityId: 'P1', persons: [person] });
 
-    addName('birth');
+    addName(nls.t('features.tree.names.type.birth'));
     expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2);
 
     rerender([{ ...person }]);
@@ -264,7 +264,7 @@ describe('PersonTab', () => {
     fireEvent.blur(given, { relatedTarget: document.body });
     await waitFor(() => expect(updatePerson).toHaveBeenCalledTimes(1));
 
-    addName('birth');
+    addName(nls.t('features.tree.names.type.birth'));
     expect(screen.getAllByLabelText(nls.t('features.tree.field.given'))).toHaveLength(2);
 
     resolveUpdate();

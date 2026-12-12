@@ -4,19 +4,25 @@
 //   1. Bundle parity — every key in the English bundle exists, is non-empty
 //      and uses the same {n} placeholders in every other locale; no keys may
 //      exist only in a non-English locale; no duplicate keys per file.
-//   2. Hardcoded user-facing strings in UI code — literal JSX text and
+//   2. Key usage — every English key must be referenced from TypeScript or
+//      TSX as a string literal; comments are ignored. Interpolated template
+//      literals passed directly to nls.t are rejected because they bypass the
+//      check. `--fix` prunes unused keys from every bundle (`npm run fix:nls`).
+//   3. Hardcoded user-facing strings in UI code — literal JSX text and
 //      literal `title` / `placeholder` / `alt` / `aria-label` attributes must
 //      go through the nls layer. Escape hatch: a `nls-ignore` comment on the
 //      same or previous line; `nls-ignore-file` in the first lines of a file
 //      disables the file entirely.
 //
-// Usage: node .github/scripts/check-nls.ts (wired as `npm run check:nls`)
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+// Usage: node .github/scripts/check-nls.ts [--fix] (wired as `npm run check:nls`)
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripComments } from './nls-source.ts';
 
 // The script lives in .github/scripts, two directories below the repo root.
-const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
+const currentFile = fileURLToPath(import.meta.url);
+const root = dirname(dirname(dirname(currentFile)));
 const localesDir = join(root, 'packages', 'platform', 'src', 'nls', 'locales');
 const uiDirs = [
   join(root, 'apps', 'desktop', 'src', 'renderer'),
@@ -36,6 +42,39 @@ const findings: Finding[] = [];
 const report = (file: string, line: number, message: string): void => {
   findings.push({ file, line, message });
 };
+
+const SKIP_DIRS = new Set([
+  '.git',
+  '.vite',
+  '.vitepress',
+  'corpus-run',
+  'coverage',
+  'dist',
+  'node_modules',
+  'out',
+  'playwright-report',
+  'release',
+  'test-results',
+]);
+
+function walk(dir: string): string[] {
+  if (!existsSync(dir)) {
+    return [];
+  }
+  const result: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory() && SKIP_DIRS.has(entry.name)) {
+      continue;
+    }
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      result.push(...walk(path));
+    } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
+      result.push(path);
+    }
+  }
+  return result;
+}
 
 // ---------------------------------------------------------------------------
 // 1. Bundle parity
@@ -108,27 +147,56 @@ for (const locale of locales.filter((name) => name !== 'en')) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Hardcoded user-facing strings in UI code
+// 2. Unused and dynamic keys
+// ---------------------------------------------------------------------------
+
+const usageFiles = walk(root).filter(
+  (file) => !file.endsWith('.d.ts') && file !== currentFile && !file.endsWith(join('src', 'notices', 'generated.ts')),
+);
+const usageSources = usageFiles.map((file) => ({
+  file,
+  content: stripComments(file, readFileSync(file, 'utf8')),
+}));
+
+// Template-built keys cannot be checked statically: reject them outright and
+// point the author at a typed MessageKey map instead.
+for (const { file, content } of usageSources) {
+  for (const match of content.matchAll(/\bnls\.t\(\s*`[^`]*\$\{/g)) {
+    const line = content.slice(0, match.index).split('\n').length;
+    report(relative(root, file), line, 'dynamic nls key — use a static MessageKey map');
+  }
+}
+
+const unusedKeys = [...enKeys].filter(
+  (key) =>
+    !usageSources.some(
+      ({ content }) => content.includes(`'${key}'`) || content.includes(`"${key}"`) || content.includes(`\`${key}\``),
+    ),
+);
+
+const enPath = join(localesDir, 'en.json');
+
+if (unusedKeys.length > 0 && process.argv.includes('--fix')) {
+  for (const locale of locales) {
+    const bundle = bundles.get(locale) ?? {};
+    for (const key of unusedKeys) {
+      Reflect.deleteProperty(bundle, key);
+    }
+    writeFileSync(join(localesDir, `${locale}.json`), `${JSON.stringify(bundle, null, 2)}\n`);
+  }
+  console.log(`check-nls: removed ${unusedKeys.length} unused key(s) from ${locales.length} bundles`);
+} else {
+  for (const key of unusedKeys) {
+    report(enPath, 0, `unused key "${key}" — run npm run fix:nls`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Hardcoded user-facing strings in UI code
 // ---------------------------------------------------------------------------
 
 const USER_FACING_ATTRS = ['title', 'placeholder', 'alt', 'aria-label'];
 const hasLetters = (text: string): boolean => /\p{L}/u.test(text);
-
-function walk(dir: string): string[] {
-  if (!existsSync(dir)) {
-    return [];
-  }
-  const result: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      result.push(...walk(path));
-    } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
-      result.push(path);
-    }
-  }
-  return result;
-}
 
 const files = [
   ...new Set(

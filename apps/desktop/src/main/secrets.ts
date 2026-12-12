@@ -13,14 +13,14 @@ import { log } from './log';
  * system permission dialogs when the app reads back what it wrote itself.
  */
 
-export const SECRETS_FILE = 'secrets.json';
+const SECRETS_FILE = 'secrets.json';
 
 interface SecretsJson {
   /** API keys keyed by provider id; empty values are treated as absent. */
   apiKeys?: Record<string, string>;
 }
 
-export function secretsFilePath(): string {
+function secretsFilePath(): string {
   return join(app.getPath('userData'), SECRETS_FILE);
 }
 

@@ -6,9 +6,9 @@ import { z } from 'zod';
 import { log } from './log';
 import { SettingsFileSchema } from './schemas';
 
-export const APP_SETTINGS_FILE = 'settings.json';
+const APP_SETTINGS_FILE = 'settings.json';
 
-export const DEFAULT_SETTINGS = `{
+const DEFAULT_SETTINGS = `{
   "$schema": "https://doru.family/settings.json"
 }
 `;
@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS = `{
 /** JSONC: trailing commas are allowed (the shipped default file uses one). */
 const PARSE_OPTIONS = { allowTrailingComma: true };
 
-export function settingsFilePath(): string {
+function settingsFilePath(): string {
   return join(app.getPath('userData'), APP_SETTINGS_FILE);
 }
 

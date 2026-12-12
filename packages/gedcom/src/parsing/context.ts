@@ -57,7 +57,7 @@ export interface Ctx {
 }
 
 /** The cap on recorded errors per document (see Ctx.errors). */
-export const MAX_TOLERANT_ERRORS = 10_000;
+const MAX_TOLERANT_ERRORS = 10_000;
 
 /** Records an error in tolerant mode; returns true when the caller
  *  should skip the offending construct, false when the error should
@@ -192,12 +192,6 @@ export function req(node: RawNode, tag: string): RawNode {
     fail('structure.missing-required', `The ${node.tag} structure requires a ${tag} substructure`, node.position);
   }
   return found;
-}
-
-/** GEDCOM 5.5.1 {0:3} limits. The later entries beyond the third are
- *  dropped (the full-leniency container rule: first occurrences win). */
-export function atMostThree(node: RawNode, tag: string): RawNode[] {
-  return kids(node, tag).slice(0, 3);
 }
 
 export function addExtension(out: GedcomStructureBase, node: RawNode, ctx: Ctx): void {

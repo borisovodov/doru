@@ -1,13 +1,13 @@
 import { nls } from '@doru/workbench';
 import { SourceTab } from '@doru/features/source';
-import { ENTITY_TAB_PREFIX, entityTabId, type TabDescriptor } from './types';
+import { ENTITY_TAB_PREFIX, entityTabId, newEntityId, type TabDescriptor } from './types';
 
 const prefix = ENTITY_TAB_PREFIX.source;
 
 export const sourceTab: TabDescriptor = {
   kind: 'source',
   prefix,
-  newId: () => `new:${crypto.randomUUID()}`,
+  newId: newEntityId,
   label: (id, context) => {
     const sourceId = id.slice(prefix.length);
     if (sourceId.startsWith('new:')) {

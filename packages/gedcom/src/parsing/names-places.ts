@@ -46,7 +46,7 @@ import { parseLatitude, parseListText, parseLongitude, parsePersonalName } from 
  * GIVN is a vendor extension that is recognized in both versions; other
  * unexpected children stay generic extensions.
  */
-export function pieces70(out: PersonalNamePieces, tag: string, child: RawNode, ctx: Ctx): string | undefined {
+function pieces70(out: PersonalNamePieces, tag: string, child: RawNode, ctx: Ctx): string | undefined {
   let ruf: string | undefined;
   for (const grandchild of child.children) {
     if (
@@ -94,7 +94,7 @@ export function pieces70(out: PersonalNamePieces, tag: string, child: RawNode, c
  * kept), and a RUF-marked GIVN returns its name as the call name (the
  * same slot the GEDCOM-L `_RUFNAME` agreement Ruf.B2 fills).
  */
-export function pieces551(out: PersonalNamePieces, tag: string, child: RawNode, ctx: Ctx): string | undefined {
+function pieces551(out: PersonalNamePieces, tag: string, child: RawNode, ctx: Ctx): string | undefined {
   let ruf: string | undefined;
   const type = tag === 'GIVN' ? one(child, 'TYPE') : undefined;
   if (type !== undefined) {
@@ -138,7 +138,7 @@ export function pieces551(out: PersonalNamePieces, tag: string, child: RawNode, 
   return ruf;
 }
 
-export const PIECE_TAGS = ['NPFX', 'GIVN', 'NICK', 'SPFX', 'SURN', 'NSFX'];
+const PIECE_TAGS = ['NPFX', 'GIVN', 'NICK', 'SPFX', 'SURN', 'NSFX'];
 
 export function parsePersonalNameStructure(node: RawNode, ctx: Ctx): PersonalNameStructure {
   const out: PersonalNameStructure = {
@@ -381,7 +381,7 @@ export function parsePersonalNameStructure(node: RawNode, ctx: Ctx): PersonalNam
   return out;
 }
 
-export function parseNameType(node: RawNode, ctx: Ctx): NameTypeStructure {
+function parseNameType(node: RawNode, ctx: Ctx): NameTypeStructure {
   const raw = reqText(node);
   // Both value forms parse: the 7.0 enum values (with the PHRASE child),
   // the lowercase 5.5.1 spellings of the five shared values, and the
@@ -413,7 +413,7 @@ export function parseNameType(node: RawNode, ctx: Ctx): NameTypeStructure {
   return out;
 }
 
-export function parseNameTranslation(node: RawNode, ctx: Ctx): NameTranslation {
+function parseNameTranslation(node: RawNode, ctx: Ctx): NameTranslation {
   // A missing or value-less LANG is tolerated (the full-leniency
   // container rule).
   const langNode = one(node, 'LANG');
@@ -432,7 +432,7 @@ export function parseNameTranslation(node: RawNode, ctx: Ctx): NameTranslation {
   return out;
 }
 
-export function parsePhoneticNameVariation(node: RawNode, ctx: Ctx): PhoneticNameVariation {
+function parsePhoneticNameVariation(node: RawNode, ctx: Ctx): PhoneticNameVariation {
   // A missing or value-less TYPE is tolerated (the full-leniency
   // container rule).
   const typeNode = one(node, 'TYPE');
@@ -463,7 +463,7 @@ export function parsePhoneticNameVariation(node: RawNode, ctx: Ctx): PhoneticNam
   return out;
 }
 
-export function parseRomanizedNameVariation(node: RawNode, ctx: Ctx): RomanizedNameVariation {
+function parseRomanizedNameVariation(node: RawNode, ctx: Ctx): RomanizedNameVariation {
   // A missing or value-less TYPE is tolerated (the full-leniency
   // container rule).
   const typeNode = one(node, 'TYPE');
@@ -640,7 +640,7 @@ export function parsePlaceStructure(node: RawNode, ctx: Ctx): PlaceStructure {
   return out;
 }
 
-export function parsePlaceTranslation(node: RawNode, ctx: Ctx): PlaceTranslation {
+function parsePlaceTranslation(node: RawNode, ctx: Ctx): PlaceTranslation {
   // A missing or value-less LANG is tolerated (the full-leniency
   // container rule).
   const langNode = one(node, 'LANG');
@@ -652,7 +652,7 @@ export function parsePlaceTranslation(node: RawNode, ctx: Ctx): PlaceTranslation
   return out;
 }
 
-export function parsePhoneticPlaceVariation(node: RawNode, ctx: Ctx): PhoneticPlaceVariation {
+function parsePhoneticPlaceVariation(node: RawNode, ctx: Ctx): PhoneticPlaceVariation {
   // A missing or value-less TYPE is tolerated (the full-leniency
   // container rule).
   const typeNode = one(node, 'TYPE');
@@ -669,7 +669,7 @@ export function parsePhoneticPlaceVariation(node: RawNode, ctx: Ctx): PhoneticPl
   return out;
 }
 
-export function parseRomanizedPlaceVariation(node: RawNode, ctx: Ctx): RomanizedPlaceVariation {
+function parseRomanizedPlaceVariation(node: RawNode, ctx: Ctx): RomanizedPlaceVariation {
   // A missing or value-less TYPE is tolerated (the full-leniency
   // container rule).
   const typeNode = one(node, 'TYPE');

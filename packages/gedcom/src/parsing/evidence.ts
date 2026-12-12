@@ -49,7 +49,7 @@ export function parseVendorAttribute(node: RawNode, ctx: Ctx): VendorAttribute {
 }
 
 /** Parses one `_FIND` finding (under `_EVID`, `_EVEN_EVID` and `_RACT`). */
-export function parseEvidenceFinding(node: RawNode, ctx: Ctx): EvidenceFinding {
+function parseEvidenceFinding(node: RawNode, ctx: Ctx): EvidenceFinding {
   const out: EvidenceFinding = { tag: '_FIND', payload: reqText(node) };
   dispatch(
     node,

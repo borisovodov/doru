@@ -2,7 +2,7 @@ import type { PlacedCard, PlacedUnion, TreeLayoutBand, TreeLayoutResult } from '
 import type { PersonRecord } from '@doru/domain';
 import type { PersonCounts } from './types';
 
-export interface TreeCardView {
+interface TreeCardView {
   card: PlacedCard;
   person: PersonRecord;
   photo?: string;

@@ -171,6 +171,12 @@ decisions about what we deliberately do **not** build, see
 - The message **key is the English source string**; bundles are typed against
   the English bundle, so a key missing from `en` is a compile error ("add
   English first"), and a missing translation silently falls back to English.
+- Keys are resolved statically: call sites pass a literal `MessageKey` or a
+  value from a typed `Record<Union, MessageKey>` map. `check:nls` rejects
+  interpolated template literals passed directly to `nls.t` and keys with no
+  TypeScript or TSX reference (prune them with `npm run fix:nls`). Test and demo references
+  count because they are typed against `MessageKey`; the check proves a
+  compile-time reference, not runtime UI usage.
 - `resolveLocale` maps OS locales onto the 17 shipped bundles: exact match →
   `zh-hans`/`zh-hant` scripts → language-base mapping (`pt` → `pt-br`,
   `zh` → `zh-cn`) → `en`.

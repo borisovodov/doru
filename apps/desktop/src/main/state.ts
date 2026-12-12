@@ -18,7 +18,7 @@ export interface ProjectRuntime {
 }
 
 /** Keys of projects created from a GEDCOM import that are not saved yet. */
-export const UNTITLED_PREFIX = 'untitled:';
+const UNTITLED_PREFIX = 'untitled:';
 
 export function isUntitledKey(key: string): boolean {
   return key.startsWith(UNTITLED_PREFIX);

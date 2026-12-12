@@ -856,7 +856,7 @@ function emitCitation(
   emitCitationCommon(w, version, level, citation);
 }
 
-export function emitCitationCommon(w: Writer, version: Version, level: number, citation: SourceCitation): void {
+function emitCitationCommon(w: Writer, version: Version, level: number, citation: SourceCitation): void {
   const page = citation.page;
   const pageValue = page !== undefined ? page.payload : version === '7.0' ? citation.description : undefined;
   if (pageValue !== undefined) {

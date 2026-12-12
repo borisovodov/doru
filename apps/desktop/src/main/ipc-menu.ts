@@ -6,7 +6,7 @@ import { createWindow } from './windows';
  * Performs a main-process menu action on `window`. These are the
  * Windows/Linux counterparts of the native roles the macOS menu renders.
  */
-export function performMenuAction(window: BrowserWindow | null, action: MenuAction): void {
+function performMenuAction(window: BrowserWindow | null, action: MenuAction): void {
   if (action === 'app.quit') {
     app.quit();
     return;

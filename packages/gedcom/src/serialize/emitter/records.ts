@@ -1130,7 +1130,7 @@ function emitTaskInstant(w: Writer, version: Version, level: number, tag: string
 }
 
 /** Emits the `_TODO` substructure under INDI/FAM (see TodoStructure). */
-export function emitTodoStructure(w: Writer, version: Version, level: number, rec: TodoStructure): void {
+function emitTodoStructure(w: Writer, version: Version, level: number, rec: TodoStructure): void {
   w.line(level, '_TODO', rec.payload === undefined ? {} : { value: rec.payload });
   if (rec.description !== undefined) {
     w.line(level + 1, 'DESC', { value: rec.description });
@@ -1916,7 +1916,7 @@ export function emitSource(
   commonRecordFields(w, version, rec, 1);
 }
 
-export function emitRepositoryCitation(
+function emitRepositoryCitation(
   w: Writer,
   version: Version,
   level: number,

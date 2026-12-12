@@ -82,7 +82,7 @@ export function normalizeCharset551(value: string): Charset551 | undefined {
  * GEDCOM 5.5.1 Appendix C — ANSEL spacing characters (single-byte
  * replacements): byte value to Unicode code point.
  */
-export const ANSEL_SPACING: ReadonlyMap<number, number> = new Map([
+const ANSEL_SPACING: ReadonlyMap<number, number> = new Map([
   [0xa1, 0x0141], // slash L, uppercase
   [0xa2, 0x00d8], // slash O, uppercase
   [0xa3, 0x0110], // slash D, uppercase
@@ -125,7 +125,7 @@ export const ANSEL_SPACING: ReadonlyMap<number, number> = new Map([
  * GEDCOM 5.5.1 Appendix C — ANSEL non-spacing (combining) characters:
  * byte value to Unicode combining code point.
  */
-export const ANSEL_NONSPACING: ReadonlyMap<number, number> = new Map([
+const ANSEL_NONSPACING: ReadonlyMap<number, number> = new Map([
   [0xe0, 0x0309], // hook above
   [0xe1, 0x0300], // grave accent
   [0xe2, 0x0301], // acute accent

@@ -23,14 +23,14 @@ export const ENTITY_TAB_PREFIX = {
 } as const;
 
 export type EntityTabKind = keyof typeof ENTITY_TAB_PREFIX;
-export type StaticTabKind = 'tree' | 'settings' | 'notices' | 'export';
-export type TabKind = EntityTabKind | StaticTabKind;
+type StaticTabKind = 'tree' | 'settings' | 'notices' | 'export';
+type TabKind = EntityTabKind | StaticTabKind;
 
 export type EntityOpeners = { [K in EntityTabKind]: (entityId: string) => void };
 export type NewTabOpeners = { [K in NewEntityTabKind]: () => void };
 export type StaticOpeners = { [K in StaticTabKind]: () => void };
 
-export type NewEntityTabKind = 'person' | 'source' | 'place' | 'repository' | 'task';
+type NewEntityTabKind = 'person' | 'source' | 'place' | 'repository' | 'task';
 
 export interface OpenTab {
   id: string;

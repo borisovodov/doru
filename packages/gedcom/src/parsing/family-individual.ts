@@ -82,20 +82,8 @@ import type { Text } from '../primitives';
 
 // ---------------------------------------------------------------------------
 
-export const FAMILY_EVENT_TAGS = [
-  'ANUL',
-  'CENS',
-  'DIV',
-  'DIVF',
-  'ENGA',
-  'MARB',
-  'MARC',
-  'MARL',
-  'MARR',
-  'MARS',
-  'EVEN',
-];
-export const INDIVIDUAL_EVENT_TAGS = [
+const FAMILY_EVENT_TAGS = ['ANUL', 'CENS', 'DIV', 'DIVF', 'ENGA', 'MARB', 'MARC', 'MARL', 'MARR', 'MARS', 'EVEN'];
+const INDIVIDUAL_EVENT_TAGS = [
   'ADOP',
   'BAPM',
   'BARM',
@@ -120,7 +108,7 @@ export const INDIVIDUAL_EVENT_TAGS = [
   'WILL',
   'EVEN',
 ];
-export const INDIVIDUAL_ATTRIBUTE_TAGS = [
+const INDIVIDUAL_ATTRIBUTE_TAGS = [
   'CAST',
   'DSCR',
   'EDUC',

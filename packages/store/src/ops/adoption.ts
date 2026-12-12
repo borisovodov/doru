@@ -2,12 +2,12 @@ import type { FactRecord, FamilyRecord } from '@doru/domain';
 import type { MutationContext } from './op';
 
 /** The partner ids in the family's stored link set, independent of display order. */
-export function familyPartnerIds(family: FamilyRecord): string[] {
+function familyPartnerIds(family: FamilyRecord): string[] {
   return family.partnerLinks !== undefined ? family.partnerLinks.map((link) => link.personId) : family.partners;
 }
 
 /** The current derived partner order of a family, or undefined when it is gone. */
-export function livePartnerIds(ctx: MutationContext, familyId: string): string[] | undefined {
+function livePartnerIds(ctx: MutationContext, familyId: string): string[] | undefined {
   const family = ctx.repo.getFamily(familyId);
   return family === undefined ? undefined : familyPartnerIds(family);
 }
@@ -86,7 +86,7 @@ export function adoptionFamilyIdsForFacts(ctx: MutationContext, facts: readonly 
  * partner is the adopter for either supported single-parent marker, so such
  * a marker normalizes to HUSB instead of being cleared.
  */
-export function remapAdoptionMarker(
+function remapAdoptionMarker(
   adoptedBy: NonNullable<FactRecord['adoptedBy']>,
   fromPartners: readonly string[],
   toPartners: readonly string[],

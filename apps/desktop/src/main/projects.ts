@@ -60,9 +60,9 @@ function waitForTransferAck(window: BrowserWindow): Promise<boolean> {
 }
 
 /** File extensions the app opens directly (imports or opens a project). */
-export const GEDCOM_EXTENSIONS = ['.ged', '.gdz'];
+const GEDCOM_EXTENSIONS = ['.ged', '.gdz'];
 
-export function isGedcomFile(path: string): boolean {
+function isGedcomFile(path: string): boolean {
   const lower = path.toLowerCase();
   return GEDCOM_EXTENSIONS.some((extension) => lower.endsWith(extension));
 }

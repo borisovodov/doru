@@ -7,7 +7,7 @@ import type { FamilyRecord, PersonRecord } from '@doru/domain';
 import { OpQueue, addFamilyOp, addPersonOp, type SqliteTreeRepository, type TreeRepository } from '@doru/store';
 
 /** A tool call that must appear, in order, as a subsequence of the run. */
-export interface ExpectedCall {
+interface ExpectedCall {
   name: string;
   /** Returns a failure message, or null when the arguments are as expected. */
   check?: (args: Record<string, unknown>) => string | null;
@@ -36,7 +36,7 @@ interface Seed {
   families: FamilyRecord[];
 }
 
-export const SEEDS: Record<'ru' | 'en', Seed> = {
+const SEEDS: Record<'ru' | 'en', Seed> = {
   ru: {
     persons: [
       {

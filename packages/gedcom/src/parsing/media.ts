@@ -471,7 +471,7 @@ export function parseMediaFile(node: RawNode, ctx: Ctx): MediaFile {
   return { ...file, form };
 }
 
-export function parseMediaFormatStructure(node: RawNode, ctx: Ctx): MediaFormatStructure {
+function parseMediaFormatStructure(node: RawNode, ctx: Ctx): MediaFormatStructure {
   const format: MediaFormatStructure = {
     payload: parseMediaFormat(reqText(node)),
   };
@@ -550,7 +550,7 @@ export function parseMediaStructure(node: RawNode, ctx: Ctx): MediaStructure {
   return out;
 }
 
-export function parseMediaFileTranslation(node: RawNode, ctx: Ctx): MediaFileTranslation {
+function parseMediaFileTranslation(node: RawNode, ctx: Ctx): MediaFileTranslation {
   const out: Omit<MediaFileTranslation, 'form'> = { payload: reqText(node) };
   let form: MediaFormatStructure | undefined;
   dispatch(
