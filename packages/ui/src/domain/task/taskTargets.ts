@@ -17,7 +17,7 @@ import { displayName, factOwnerName, familyLabel, formatAddress, formatDate } fr
 /**
  * The target types a task can be linked to. The core policy is the single
  * source of truth: tasks may point at sources but not at other tasks,
- * media links, or notes.
+ * media links, names, or notes.
  */
 export const TASK_TARGET_TYPES = TASK_LINK_TARGET_TYPES;
 

@@ -48,38 +48,6 @@ describe('family link order', () => {
     expect(links.map((link) => link.personId)).toEqual(['M-old', 'M-young', 'F', 'U']);
   });
 
-  it('falls back to the birth date when the sort hint is opaque', () => {
-    const hinted: PersonRecord = {
-      id: 'hinted',
-      sex: 'U',
-      names: [],
-      facts: [
-        {
-          id: 'hinted-b',
-          personId: 'hinted',
-          tag: 'BIRT',
-          date: { kind: 'exact', component: { year: 1900 } },
-          sortDate: { kind: 'exact', calendar: '_CUSTOM', component: { year: 2000 } },
-        },
-      ],
-    };
-    const later = person('later', { birth: 1950 });
-    const links = [
-      { id: 'hinted', personId: 'hinted' },
-      { id: 'later', personId: 'later' },
-    ];
-    links.sort((a, b) =>
-      compareFamilyPartners(
-        a,
-        b,
-        new Map([
-          ['hinted', hinted],
-          ['later', later],
-        ]),
-      ),
-    );
-    expect(links.map((link) => link.personId)).toEqual(['hinted', 'later']);
-  });
   it('orders children by birth with the unknown last', () => {
     const people = new Map([
       ['B', person('B', { birth: 1900, name: 'B' })],

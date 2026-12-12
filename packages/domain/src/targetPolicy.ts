@@ -46,7 +46,8 @@ export const CITATION_TARGET_TYPES = [
 /**
  * Targets a media link may point at. A media card is not attached to another
  * media card, media attaches to a source rather than to one citation, and a
- * repository holds sources, not media.
+ * repository holds sources, not media. A name is not a media target: GEDCOM
+ * has no standard OBJE slot under NAME.
  */
 export const MEDIA_LINK_TARGET_TYPES = [
   'person',
@@ -54,7 +55,6 @@ export const MEDIA_LINK_TARGET_TYPES = [
   'family_partner',
   'family_child',
   'fact',
-  'name',
   'source',
   'place',
   'address',
@@ -71,14 +71,16 @@ export const MEDIA_LINK_TARGET_TYPES = [
  */
 export const CONTACT_TARGET_TYPES = ['person', 'fact', 'repository'] as const;
 
-/** Targets a task link may point at. Tasks attach to a source, not to one citation or repository. */
+/**
+ * Targets a task link may point at. Tasks attach to a source, not to one
+ * citation or repository, and a name is not a task target.
+ */
 export const TASK_LINK_TARGET_TYPES = [
   'person',
   'family',
   'family_partner',
   'family_child',
   'fact',
-  'name',
   'source',
   'media',
   'place',

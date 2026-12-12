@@ -19,6 +19,7 @@ const nameInputSchema = z.object({
   namePrefix: z.string().optional().describe('Title or prefix before the given name (NPFX: Dr., Sir)'),
   givenName: z.string().optional().describe('First given name (GIVN)'),
   middleName: z.string().optional().describe('Further given names, joined into one string'),
+  patronymic: z.string().optional().describe('Patronymic (vendor _PATN/_PATR)'),
   surnamePrefix: z.string().optional().describe('Non-indexing surname prefix (SPFX: von, de)'),
   surname: z.string().optional().describe('Family name (SURN)'),
   nameSuffix: z.string().optional().describe('Suffix after the name (NSFX: Jr., III)'),

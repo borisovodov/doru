@@ -56,7 +56,6 @@ export interface FactDraft {
   value: string;
   negation: boolean;
   date: DateDraft;
-  sortDate: DateDraft;
   placeId?: string | undefined;
   /** A place staged for creation when the fact is saved. */
   newPlace?: PlaceRecord | undefined;
@@ -102,7 +101,6 @@ export function emptyFactDraft(owner: { personId?: string; familyId?: string }):
     value: '',
     negation: false,
     date: emptyDate(),
-    sortDate: emptyDate(),
     agency: '',
     religiousAffiliation: '',
     cause: '',
@@ -122,7 +120,6 @@ export function factToDraft(fact: FactRecord): FactDraft {
     value: fact.value ?? '',
     negation: fact.negation === true,
     date: toDateDraft(fact.date),
-    sortDate: toDateDraft(fact.sortDate),
     placeId: fact.placeId,
     addressId: fact.addressId,
     agency: fact.agency ?? '',
@@ -136,7 +133,6 @@ export function factToDraft(fact: FactRecord): FactDraft {
 
 export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): FactRecord {
   const date = factDateToRecord(draft, existing);
-  const sortDate = factSortDateToRecord(draft, existing);
   const relatedFamilyId = draft.relatedFamilyId !== '' ? draft.relatedFamilyId : undefined;
   return {
     id: draft.id,
@@ -154,7 +150,6 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
     value: draft.value.trim() || undefined,
     negation: draft.negation || undefined,
     date,
-    sortDate,
     placeId: draft.placeId,
     addressId: draft.addressId,
     agency: draft.agency.trim() || undefined,
@@ -173,13 +168,6 @@ function factDateToRecord(draft: FactDraft, existing: FactRecord | undefined): D
     return existing.date;
   }
   return rebaseDate(fromDateDraft(draft.date), existing?.date);
-}
-
-function factSortDateToRecord(draft: FactDraft, existing: FactRecord | undefined): DateValue | undefined {
-  if (existing?.sortDate !== undefined && dateDraftsEqual(draft.sortDate, toDateDraft(existing.sortDate))) {
-    return existing.sortDate;
-  }
-  return rebaseDate(fromDateDraft(draft.sortDate), existing?.sortDate);
 }
 
 /** The display label of a fact's kind: the tag, refined by the subtype. */

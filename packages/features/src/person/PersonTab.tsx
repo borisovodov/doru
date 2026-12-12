@@ -6,17 +6,31 @@ import { nls } from '../nls';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { Button, DangerZone, InlineError, useAutoSaveOnBlur } from '@doru/ui';
-import { draftToRecord, newPersonDraft, personDraftMatches, personToDraft, type PersonDraft } from '@doru/ui/domain';
+import {
+  draftToRecord,
+  mergeNameDrafts,
+  nameDraftEmpty,
+  newPersonDraft,
+  personDraftMatches,
+  personToDraft,
+  type PersonDraft,
+} from '@doru/ui/domain';
 
 const sameDraftValue = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 
-/** Name rows are an unordered set; compare them by id and content. */
+/**
+ * Name rows are an unordered set; compare them by id and content. Empty rows
+ * are editor-only (the untyped default slot) and are never stored, so they do
+ * not participate in the comparison.
+ */
 const sameNameDraftSet = (left: PersonDraft['names'], right: PersonDraft['names']): boolean => {
-  if (left.length !== right.length) {
+  const leftNames = left.filter((name) => !nameDraftEmpty(name));
+  const rightNames = right.filter((name) => !nameDraftEmpty(name));
+  if (leftNames.length !== rightNames.length) {
     return false;
   }
-  const rightById = new Map(right.map((name) => [name.id, name]));
-  return left.every((name) => {
+  const rightById = new Map(rightNames.map((name) => [name.id, name]));
+  return leftNames.every((name) => {
     const other = rightById.get(name.id);
     return other !== undefined && sameDraftValue(name, other);
   });
@@ -53,7 +67,10 @@ function mergePersonDraft(
     protectedDraft !== undefined && !sameDraftValue(protectedDraft[key], (protectedBase ?? base)[key]);
   const namesProtected =
     protectedDraft !== undefined && !sameNameDraftSet(protectedDraft.names, (protectedBase ?? base).names);
-  const names = namesProtected || !sameNameDraftSet(current.names, base.names) ? current.names : refreshed.names;
+  const names =
+    namesProtected || !sameNameDraftSet(current.names, base.names)
+      ? current.names
+      : mergeNameDrafts(current.names, refreshed.names);
   return {
     ...current,
     names,
@@ -183,7 +200,7 @@ function PersonTabBody({
       }
       const refreshed = personToDraft(person);
       if (submitted === undefined && submittedRef.current === undefined && personDraftMatches(current, previous)) {
-        return refreshed;
+        return { ...refreshed, names: mergeNameDrafts(current.names, refreshed.names) };
       }
       return mergePersonDraft(current, submitted ?? personToDraft(previous), refreshed, protectedDraft, protectedBase);
     });
@@ -252,7 +269,7 @@ function PersonTabBody({
           patch.sexTouched = storedSex !== current.sex;
         }
         if (sameNameDraftSet(current.names, draft.names)) {
-          patch.names = persisted.names;
+          patch.names = mergeNameDrafts(current.names, persisted.names);
           patch.namesTouched = false;
         }
         return Object.keys(patch).length > 0 ? { ...current, ...patch } : current;

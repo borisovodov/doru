@@ -134,13 +134,15 @@ erDiagram
     }
 ```
 
-The structured fields are the stored source of truth. The name payload
-(`NPFX + GIVN + middle GIVN + SPFX + SURN + NSFX`, with slashes around the
-surname) is not a column: it is rebuilt from the fields for display and export,
-and used only as an import fallback when a file carries no or incomplete
-pieces. Multiple GEDCOM pieces of one kind are joined into one field with a
-space; the first `GIVN` is `given_name` and every later `GIVN` becomes
-`middle_name`.
+The structured fields are the stored source of truth. The display payload
+(`NPFX + GIVN + middle GIVN + patronymic + SPFX + SURN + NSFX`) is not a
+column: it is rebuilt from the fields for the UI. The standard GEDCOM `NAME`
+payload stays `NPFX + GIVN + middle GIVN + SPFX + SURN + NSFX`, with slashes
+around the surname; the patronymic is written as a separate `_PATN` child. The
+GEDCOM payload is used only as an import fallback when a file carries no or
+incomplete pieces.
+Multiple GEDCOM pieces of one kind are joined into one field with a space; the
+first `GIVN` is `given_name` and every later `GIVN` becomes `middle_name`.
 
 Import normalizes the vendor second-given spellings (`SECG`, `_SECG`, `MIDDLE`,
 `_MIDN`) into `middle_name`. `_PATN` and its second vendor spelling `_PATR`
@@ -271,7 +273,6 @@ erDiagram
         TEXT religious_affiliation
         TEXT cause
         TEXT date_id FK "nullable, RESTRICT"
-        TEXT sort_date_id FK "nullable, RESTRICT"
     }
 
     person {
@@ -293,21 +294,20 @@ erDiagram
 
 The `fact` row stores the event/attribute core that Dóru models. Event-level
 vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`, `CEME`,
-`_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`), ages and
-event participants are parsed by `@doru/gedcom` and dropped by the tree
-mapping. Standard `QUAY` lives on `citation.quality`; standard `MAP` lives on
-`place`. Deleting a family clears
+`_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`), the
+`SDATE` sorting hint, ages and event participants are parsed by
+`@doru/gedcom` and dropped by the tree mapping. Standard `QUAY` lives on
+`citation.quality`; standard `MAP` lives on `place`. Deleting a family clears
 `event_family_id`, `adopted_by` and `adoption_phrase` on surviving facts; the
 foreign key is `SET NULL` as a backstop.
 
-Fact dates live in the `date` table through the forward foreign keys
-`fact.date_id` and `fact.sort_date_id`. A bounded range is one `range`
-value and a period is one `period` value. The import layer folds the vendor
-`_DATE2` second date into a range and `_PERIOD` into a period; export writes
-a single standard `DATE`. Fact lists sort by `sort_date_id` when it contains
-a usable date, otherwise by `date_id`; the comparison uses year, month and
-day, with `BEF` before and `AFT` after the component and unknown dates last.
-See [Dates](#dates).
+Fact dates live in the `date` table through the forward foreign key
+`fact.date_id`. A bounded range is one `range` value and a period is one
+`period` value. The import layer folds the vendor `_DATE2` second date into a
+range and `_PERIOD` into a period; export writes a single standard `DATE`.
+Fact lists sort by `date_id`; the comparison uses year, month and day, with
+`BEF` before and `AFT` after the component, and unknown dates last. The
+GEDCOM `SDATE` sorting hint is not stored. See [Dates](#dates).
 
 ## Dates
 
@@ -353,7 +353,7 @@ The role of a date is the name of the column that references it:
 
 | Owner table | Date columns |
 |---|---|
-| `fact` | `date_id`, `sort_date_id` |
+| `fact` | `date_id` |
 | `source` | `publication_date_id` |
 | `media` | `date_id` |
 
@@ -756,17 +756,20 @@ is no global runtime target list.
 |---|---|---|
 | `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, fact, name, source, citation, media, place, repository, address, task |
 | `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, fact, name, media, place, address |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, name, source, place, address, task |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, place, address, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, name, source, media, place, address |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, media, place, address |
 
-`name` refers to the `person_name` table. A note record is not itself a target
-type: it is a leaf annotation and no attachment may point at a note.
+`name` refers to the `person_name` table and is a target for notes and
+citations only. GEDCOM 7 allows `NOTE`/`SNOTE` and `SOUR` under `NAME`, but no
+`OBJE` or `ASSO`; media and task links cannot point at a name. A note record is
+not itself a target type: it is a leaf annotation and no attachment may point
+at a note.
 
 `task_link` stores one task's links to any number of targets. A task may point
 at a source (for example, "check this source"), the records the work concerns,
-and media, but not at another `task`, a `citation`, a `media_link`, or a
-`repository`. Tasks attach to the source, not to a specific citation.
+and media, but not at another `task`, a `citation`, a `media_link`, a `name`,
+a `note`, or a `repository`. Tasks attach to the source, not to a specific citation.
 Task-to-task chains duplicate the research log, and a task is not a citation of
 a link row. Notes and media may still target a task, but citations may not. A
 free-standing task exports as a top-level `_TODO` record; a task whose only

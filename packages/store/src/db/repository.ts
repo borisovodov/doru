@@ -1139,9 +1139,6 @@ function factDateReservations(facts: FactRecord[]): DateReservations {
     if (fact.date?.id !== undefined) {
       reserved.set(fact.date.id, dateOwnerKey('fact', fact.id, 'date'));
     }
-    if (fact.sortDate?.id !== undefined) {
-      reserved.set(fact.sortDate.id, dateOwnerKey('fact', fact.id, 'sortDate'));
-    }
   }
   return reserved;
 }

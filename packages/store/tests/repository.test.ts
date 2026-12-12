@@ -523,6 +523,20 @@ describe('SqliteTreeRepository', () => {
     }
   });
 
+  it('stores no sort date column or index on facts', () => {
+    const fixture = makeRepo();
+    try {
+      const columns = fixture.store.db.prepare("PRAGMA table_info('fact')").all() as Array<{ name: string }>;
+      expect(columns.map((column) => column.name)).not.toContain('sort_date_id');
+      const index = fixture.store.db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_fact_sort_date'")
+        .get();
+      expect(index).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('rejects a fact without exactly one owner', () => {
     const fixture = makeRepo();
     try {

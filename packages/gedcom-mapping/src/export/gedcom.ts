@@ -55,8 +55,9 @@ import type {
  * model cannot express is dropped or mapped to the closest equivalent,
  * documented inline. Every tree name is a top-level `NAME`; GEDCOM name
  * translations (`TRAN`), phonetic/romanized variants (`FONE`/`ROMN`), name
- * languages and `_HEB` are not written. The exported header always declares
- * GEDCOM 7.0; the serializers decide the wire form from there.
+ * languages and `_HEB` are not written. The tree has no sort date, so export
+ * never writes `SDATE`/`_SDATE`. The exported header always declares GEDCOM
+ * 7.0; the serializers decide the wire form from there.
  */
 
 const INDIVIDUAL_EVENT_TAGS = new Set([
@@ -350,7 +351,8 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
 function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): PersonalNameStructure {
   const pieces = piecesFromName(name);
   // The payload is rebuilt from the fields (NPFX + GIVN + middle GIVN + SPFX
-  // + SURN + NSFX); NICK and the separate title field stay out of it. A slash
+  // + SURN + NSFX); NICK and the separate title field stay out of it, and the
+  // patronymic is written as a separate _PATN child. A slash
   // inside a field cannot be represented in the slash-delimited payload, so
   // the display copy uses a visually equivalent division slash while the
   // GEDCOM child keeps the original value.
@@ -374,9 +376,10 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
     ...(name.type !== undefined ? { type: mapNameType(name.type) } : {}),
     ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
     pieces,
+    // A name carries notes and citations only; media and tasks are not name
+    // targets, and GEDCOM has no standard OBJE slot under NAME.
     ...withCitationList(repo, 'name', name.id, xrefs),
     ...withNoteTargets(repo, nameNoteTargets(name)),
-    ...withMediaLinks(repo, 'name', name.id, xrefs),
   };
 }
 
@@ -969,7 +972,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
     contacts.phone === undefined &&
     contacts.fax === undefined &&
     contacts.www === undefined &&
-    fact.sortDate === undefined &&
     fact.agency === undefined &&
     fact.religiousAffiliation === undefined &&
     fact.cause === undefined
@@ -978,7 +980,6 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
   }
   return {
     ...(date !== undefined ? { date } : {}),
-    ...(fact.sortDate !== undefined ? { sortDate: buildSortDate(fact.sortDate) } : {}),
     ...(place !== undefined ? { place } : {}),
     ...(address !== undefined ? { address } : {}),
     ...(fact.agency !== undefined ? { agency: fact.agency } : {}),
@@ -1068,11 +1069,6 @@ function buildDate(date: DateValue | undefined): DateStructure | undefined {
   }
   const value = buildDateValue(date);
   return value !== undefined ? { value } : undefined;
-}
-
-function buildSortDate(date: DateValue): import('@doru/gedcom').SortDateStructure {
-  const value = buildDateValue(date);
-  return value !== undefined ? { value } : {};
 }
 
 function buildDatePeriod(date: DateValue): import('@doru/gedcom').DatePeriodStructure {

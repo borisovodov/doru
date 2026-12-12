@@ -1,5 +1,5 @@
 import type { DateSortKey } from './dateOrder';
-import { compareDateSortKeys, dateSortKey, hasRecognisedCalendar } from './dateOrder';
+import { compareDateSortKeys, dateSortKey } from './dateOrder';
 import type { FactRecord, FamilyChildLink, FamilyPartnerLink, FamilyRecord, PersonRecord, Sex } from './types';
 import { defaultName, factOf, foldCase, namePayload } from './types';
 
@@ -30,10 +30,6 @@ function canonicalName(person: PersonRecord | undefined): string {
 }
 
 function effectiveFactDate(fact: FactRecord | undefined): { date: FactRecord['date']; hint: boolean } {
-  const sortDate = fact?.sortDate;
-  if (sortDate !== undefined && dateSortKey(sortDate, true) !== undefined && hasRecognisedCalendar(sortDate)) {
-    return { date: sortDate, hint: true };
-  }
   return { date: fact?.date, hint: false };
 }
 
@@ -154,7 +150,7 @@ export function familyUnionSortKey(family: FamilyRecord, facts: readonly FactRec
       fact.familyId === family.id &&
       fact.negation !== true &&
       FAMILY_ORDER_EVENT_TAGS.has(fact.tag) &&
-      (fact.date !== undefined || fact.sortDate !== undefined),
+      fact.date !== undefined,
   );
   let earliestMarriage: DateSortKey | undefined;
   for (const fact of dated) {

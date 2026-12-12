@@ -15,11 +15,18 @@ const meta = {
     names: [
       {
         ...emptyNameDraft(),
-        type: 'birth',
         givenName: 'Ivan',
-        middleName: 'Petrovich',
-        surname: 'Ivanov Sidorov',
+        middleName: 'Johann',
+        patronymic: 'Ivanovich',
+        surnamePrefix: 'von',
+        surname: 'Ivanov',
+        nameSuffix: 'Jr.',
         nickname: 'Vanya',
+      },
+      {
+        ...emptyNameDraft('aka'),
+        givenName: 'Vanya',
+        surname: 'Ivanov',
       },
     ],
     onChange: () => undefined,

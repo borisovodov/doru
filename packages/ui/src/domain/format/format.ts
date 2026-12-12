@@ -1,4 +1,12 @@
-import type { AddressRecord, DateKind, DateValue, FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
+import type {
+  AddressRecord,
+  DateKind,
+  DateValue,
+  FactRecord,
+  FamilyRecord,
+  NameParts,
+  PersonRecord,
+} from '@doru/domain';
 import { defaultName, factOf, factYear, namePayload } from '@doru/domain';
 
 export function displayName(person: PersonRecord | undefined): string {
@@ -13,12 +21,20 @@ export function displayName(person: PersonRecord | undefined): string {
   return payload !== '' ? payload : person.id;
 }
 
-export function initials(person: PersonRecord): string {
-  const name = defaultName(person.names);
-  if (!name) {
-    return '?';
-  }
-  const words = namePayload(name).split(/\s+/).filter(Boolean);
+/**
+ * The two-letter avatar initials. Given name and surname win so prefixes,
+ * middle names and the patronymic do not displace the family name; a name
+ * without both falls back to the first two payload words.
+ */
+export function nameInitials(name: NameParts): string {
+  const given = (name.givenName ?? '').trim();
+  const surname = (name.surname ?? '').trim();
+  const words =
+    given !== '' && surname !== ''
+      ? [given, surname]
+      : namePayload(name)
+          .split(/\s+/)
+          .filter((word) => word !== '');
   if (words.length === 0) {
     return '?';
   }
@@ -26,6 +42,11 @@ export function initials(person: PersonRecord): string {
     .slice(0, 2)
     .map((word) => word[0]?.toUpperCase() ?? '')
     .join('');
+}
+
+export function initials(person: PersonRecord): string {
+  const name = defaultName(person.names);
+  return name ? nameInitials(name) : '?';
 }
 
 /** "1923 – 1990 (67)" — the life span, with date-kind marks and the age when both years are known. */
