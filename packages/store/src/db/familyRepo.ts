@@ -73,6 +73,34 @@ export class FamilyRepo {
     return row ? this.hydrate(row) : undefined;
   }
 
+  /** Rekeys father/mother relations when the derived partner order changes. */
+  remapChildRelations(familyId: string, fromPartners: readonly string[], toPartners: readonly string[]): void {
+    if (fromPartners.length === 0 && toPartners.length === 0) {
+      return;
+    }
+    const rows = this.listChildRows(familyId);
+    const update = this.db.prepare('UPDATE family_child SET father_relation = ?, mother_relation = ? WHERE id = ?');
+    for (const row of rows) {
+      if (row.father_relation === null && row.mother_relation === null) {
+        continue;
+      }
+      const relationFor = (personId: string | undefined): string | null => {
+        if (personId !== undefined && personId === fromPartners[0]) {
+          return row.father_relation;
+        }
+        if (personId !== undefined && personId === fromPartners[1]) {
+          return row.mother_relation;
+        }
+        return null;
+      };
+      const father = relationFor(toPartners[0]);
+      const mother = relationFor(toPartners[1]);
+      if (father !== row.father_relation || mother !== row.mother_relation) {
+        update.run(father, mother, row.id);
+      }
+    }
+  }
+
   /** Bumps the aggregate edit instant without rewriting partner or child links. */
   setUpdatedAt(id: string, updatedAt: number | undefined): void {
     this.db.prepare('UPDATE family SET updated_at = ? WHERE id = ?').run(updatedAt ?? null, id);

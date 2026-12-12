@@ -2,6 +2,8 @@ import type { AttachmentsSnapshot, FactRecord, FamilyRecord } from '@doru/domain
 import {
   adoptionIdentitiesForFamilies,
   remapAdoptionFacts,
+  recordAdoptionExpectations,
+  remapChildRelationsForFamilies,
   restoreAdoptionIdentities,
   type AdoptionIdentity,
 } from './adoption';
@@ -50,6 +52,7 @@ export function updateFamilyOp(
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
       ctx.repo.updateFamily(after);
       remapAdoptionFacts(ctx, before.id, fromPartners, partnerIds(ctx.repo.getFamily(after.id) ?? after));
+      recordAdoptionExpectations(ctx, adoptionIdentities);
     },
     redoSafe(ctx) {
       const current = ctx.repo.getFamily(before.id);
@@ -68,8 +71,12 @@ export function updateFamilyOp(
       return !familyHasCycle(after, graph);
     },
     inverse(ctx) {
+      const snapshotOrders = new Map([
+        [before.id, before.partnerLinks?.map((link) => link.personId) ?? before.partners],
+      ]);
       ctx.repo.updateFamily(before);
       restoreAdoptionIdentities(ctx, adoptionIdentities);
+      remapChildRelationsForFamilies(ctx, [before.id], snapshotOrders);
       for (const link of removedLinkAttachments) {
         ctx.repo.restoreAttachments(link.attachments);
       }
@@ -119,6 +126,7 @@ export function deleteFamilyOp(
     ],
     apply(ctx) {
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [family.id]);
+      recordAdoptionExpectations(ctx, adoptionIdentities);
       ctx.repo.deleteFamily(family.id);
     },
     redoSafe(ctx) {
@@ -170,6 +178,9 @@ export function deleteFamilyOp(
       return capturedLinked.size === 0;
     },
     inverse(ctx) {
+      const snapshotOrders = new Map([
+        [family.id, family.partnerLinks?.map((link) => link.personId) ?? family.partners],
+      ]);
       restoreFamily(ctx, family);
       for (const fact of facts) {
         restoreFact(ctx, fact);
@@ -193,6 +204,7 @@ export function deleteFamilyOp(
         });
       }
       restoreAdoptionIdentities(ctx, adoptionIdentities);
+      remapChildRelationsForFamilies(ctx, [family.id], snapshotOrders);
       ctx.repo.restoreAttachments(attachments);
       const restoredFamily = ctx.repo.getFamily(family.id);
       const restoredLinkIds = new Set([

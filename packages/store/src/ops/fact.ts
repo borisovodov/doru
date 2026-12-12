@@ -3,9 +3,13 @@ import { emptyAttachments } from '@doru/domain';
 import {
   adoptionFamilyIdsForFacts,
   adoptionIdentitiesForFamilies,
+  adoptionIdentityForFact,
   capturePartnerOrders,
   remapAdoptionsForFamilies,
+  recordAdoptionExpectations,
+  remapChildRelationsForFamilies,
   restoreAdoptionIdentities,
+  unguardAdoptionFact,
   type AdoptionIdentity,
 } from './adoption';
 import { withRedoSafe, type MutationContext, type Op } from './op';
@@ -72,6 +76,7 @@ function identityFamilyIds(ctx: MutationContext, facts: readonly FactRecord[]): 
 
 export function addFactOp(fact: FactRecord, ownerStamps: readonly FactOwnerStamp[] = []): Op {
   let adoptionIdentities: AdoptionIdentity[] = [];
+  let addedIdentity: AdoptionIdentity | undefined;
   return {
     id: crypto.randomUUID(),
     kind: 'fact.add',
@@ -86,11 +91,23 @@ export function addFactOp(fact: FactRecord, ownerStamps: readonly FactOwnerStamp
       ctx.repo.insertFact(fact);
       applyOwnerStamps(ctx, ownerStamps, 'after');
       remapAdoptionsForFamilies(ctx, remapIds, beforeOrders);
+      recordAdoptionExpectations(ctx, adoptionIdentities);
+      if (addedIdentity === undefined) {
+        addedIdentity = adoptionIdentityForFact(ctx, fact);
+      }
+      if (addedIdentity !== undefined) {
+        restoreAdoptionIdentities(ctx, [addedIdentity]);
+      }
     },
     inverse(ctx) {
+      const remapIds = adoptionFamilyIdsForFacts(ctx, [fact]);
+      const afterOrders = capturePartnerOrders(ctx, remapIds);
+      const currentIdentities = adoptionIdentitiesForFamilies(ctx, remapIds);
       ctx.repo.deleteFact(fact.id);
       restoreOwnerStamps(ctx, ownerStamps);
       restoreAdoptionIdentities(ctx, adoptionIdentities);
+      restoreAdoptionIdentities(ctx, currentIdentities);
+      remapChildRelationsForFamilies(ctx, remapIds, afterOrders);
     },
     redoSafe(ctx) {
       return ctx.repo.getFact(fact.id) === undefined && ownerStampsMatch(ctx, ownerStamps);
@@ -100,6 +117,7 @@ export function addFactOp(fact: FactRecord, ownerStamps: readonly FactOwnerStamp
 
 export function updateFactOp(before: FactRecord, after: FactRecord, ownerStamps: readonly FactOwnerStamp[] = []): Op {
   let adoptionIdentities: AdoptionIdentity[] = [];
+  let afterIdentity: AdoptionIdentity | undefined;
   return {
     id: crypto.randomUUID(),
     kind: 'fact.update',
@@ -113,11 +131,23 @@ export function updateFactOp(before: FactRecord, after: FactRecord, ownerStamps:
       ctx.repo.updateFact(after);
       applyOwnerStamps(ctx, ownerStamps, 'after');
       remapAdoptionsForFamilies(ctx, remapIds, beforeOrders);
+      recordAdoptionExpectations(ctx, adoptionIdentities);
+      if (afterIdentity === undefined) {
+        afterIdentity = adoptionIdentityForFact(ctx, after);
+      }
+      if (afterIdentity !== undefined) {
+        restoreAdoptionIdentities(ctx, [afterIdentity]);
+      }
     },
     inverse(ctx) {
+      const remapIds = adoptionFamilyIdsForFacts(ctx, [before, after]);
+      const afterOrders = capturePartnerOrders(ctx, remapIds);
+      const currentIdentities = adoptionIdentitiesForFamilies(ctx, remapIds);
       ctx.repo.updateFact(before);
       restoreOwnerStamps(ctx, ownerStamps);
       restoreAdoptionIdentities(ctx, adoptionIdentities);
+      restoreAdoptionIdentities(ctx, currentIdentities);
+      remapChildRelationsForFamilies(ctx, remapIds, afterOrders);
     },
     redoSafe(ctx) {
       const current = ctx.repo.getFact(before.id);
@@ -153,10 +183,17 @@ export function deleteFactOp(
         ctx.repo.deleteFact(fact.id);
         applyOwnerStamps(ctx, ownerStamps, 'after');
         remapAdoptionsForFamilies(ctx, remapIds, beforeOrders);
+        recordAdoptionExpectations(ctx, adoptionIdentities);
+        unguardAdoptionFact(adoptionIdentities, fact.id);
       },
       inverse(ctx) {
+        const remapIds = adoptionFamilyIdsForFacts(ctx, [fact]);
+        const afterOrders = capturePartnerOrders(ctx, remapIds);
+        const currentIdentities = adoptionIdentitiesForFamilies(ctx, remapIds);
         if (restoreFact(ctx, fact)) {
           restoreAdoptionIdentities(ctx, adoptionIdentities);
+          restoreAdoptionIdentities(ctx, currentIdentities);
+          remapChildRelationsForFamilies(ctx, remapIds, afterOrders);
           baseline = ctx.repo.getFact(fact.id) ?? fact;
           ctx.repo.restoreAttachments(attachments);
           attachmentBaseline = ctx.repo.listAttachmentsFor('fact', fact.id);

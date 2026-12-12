@@ -130,33 +130,44 @@ export function familyDraftToRecord(draft: FamilyDraft): FamilyRecord {
   };
 }
 
+function samePartnerLinks(left: PartnerLinkDraft[], right: PartnerLinkDraft[]): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  const rightById = new Map(right.map((link) => [link.id, link]));
+  return left.every((link) => {
+    const entry = rightById.get(link.id);
+    return entry !== undefined && link.personId === entry.personId && link.phrase === entry.phrase;
+  });
+}
+
+function sameChildLinks(left: ChildLinkDraft[], right: ChildLinkDraft[]): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  const rightById = new Map(right.map((link) => [link.id, link]));
+  return left.every((link) => {
+    const entry = rightById.get(link.id);
+    return (
+      entry !== undefined &&
+      link.childId === entry.childId &&
+      link.pedigree === entry.pedigree &&
+      link.pedigreePhrase === entry.pedigreePhrase &&
+      link.status === entry.status &&
+      link.statusPhrase === entry.statusPhrase &&
+      link.fatherRelation === entry.fatherRelation &&
+      link.motherRelation === entry.motherRelation &&
+      link.phrase === entry.phrase
+    );
+  });
+}
+
 /** True when the draft still equals the stored family (no external rewrite). */
 export function familyDraftMatches(draft: FamilyDraft, family: FamilyRecord): boolean {
   const other = familyToDraft(family);
   return (
     draft.id === other.id &&
-    draft.partnerLinks.length === other.partnerLinks.length &&
-    draft.partnerLinks.every((link, index) => {
-      const entry = other.partnerLinks[index];
-      return (
-        entry !== undefined && link.id === entry.id && link.personId === entry.personId && link.phrase === entry.phrase
-      );
-    }) &&
-    draft.childLinks.length === other.childLinks.length &&
-    draft.childLinks.every((link, index) => {
-      const entry = other.childLinks[index];
-      return (
-        entry !== undefined &&
-        link.id === entry.id &&
-        link.childId === entry.childId &&
-        link.pedigree === entry.pedigree &&
-        link.pedigreePhrase === entry.pedigreePhrase &&
-        link.status === entry.status &&
-        link.statusPhrase === entry.statusPhrase &&
-        link.fatherRelation === entry.fatherRelation &&
-        link.motherRelation === entry.motherRelation &&
-        link.phrase === entry.phrase
-      );
-    })
+    samePartnerLinks(draft.partnerLinks, other.partnerLinks) &&
+    sameChildLinks(draft.childLinks, other.childLinks)
   );
 }

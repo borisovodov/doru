@@ -1215,4 +1215,77 @@ describe('TreeService CRUD integrity', () => {
       cleanupRepo(fixture);
     }
   });
+  it('keeps father and mother relations attached to the same parents', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(
+        person('P1', {
+          sex: 'M',
+          facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
+        }),
+      );
+      service.addPerson(
+        person('P2', {
+          sex: 'F',
+          facts: [{ id: 'B2', personId: 'P2', tag: 'BIRT', date: { kind: 'exact', component: { year: 1800 } } }],
+        }),
+      );
+      service.addPerson(person('C'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['P1', 'P2'],
+        children: ['C'],
+        childLinks: [
+          {
+            id: 'CL1',
+            childId: 'C',
+            fatherRelation: 'adoptive',
+            motherRelation: 'birth',
+          },
+        ],
+      });
+      expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
+
+      const before = repo.getPerson('P1')!;
+      service.updatePerson(before, { ...before, sex: 'F' });
+      expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: 'adoptive',
+      });
+      service.undo();
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adoptive',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+  it('replays an added adoption fact against the live partner order', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'M' }));
+      service.addPerson(person('P2', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: ['C'] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'C',
+        tag: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+      });
+      service.undo();
+      repo.updatePerson({ ...repo.getPerson('P1')!, sex: 'U' });
+
+      service.redo();
+      expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
 });

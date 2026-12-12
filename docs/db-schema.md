@@ -228,8 +228,9 @@ The standard child details `PEDI`, `STAT` and their GEDCOM 7 `PHRASE` fields
 are stored. `CHIL.PHRASE` is stored too.
 
 Partner order is derived by sex (`M`, `F`, `X`, `U`), birth date, canonical
-name and person id. Child order is derived by birth date (baptism as the
-fallback), canonical name and id; children without either date come last.
+name and person id. Child order is derived by birth date, then christening
+(`CHR`) or baptism (`BAPM`), canonical name and id; children without any of
+those dates come last.
 A person's unions are ordered by the earliest dated positive family event
 (a dated `MARR` first, otherwise the earliest other dated event), then by
 `created_at`, then by id. Parent families use the pedigree rank (`birth` and

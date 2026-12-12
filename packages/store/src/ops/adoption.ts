@@ -47,6 +47,22 @@ export function remapAdoptionsForFamilies(
     const to = livePartnerIds(ctx, familyId);
     if (from !== undefined && to !== undefined) {
       remapAdoptionFacts(ctx, familyId, from, to);
+      ctx.repo.remapChildRelations(familyId, from, to);
+    }
+  }
+}
+
+/** Rekeys child relations after an inverse, using the pre-mutation live order. */
+export function remapChildRelationsForFamilies(
+  ctx: MutationContext,
+  familyIds: readonly string[],
+  fromOrders: ReadonlyMap<string, string[]>,
+): void {
+  for (const familyId of familyIds) {
+    const from = fromOrders.get(familyId);
+    const to = livePartnerIds(ctx, familyId);
+    if (from !== undefined && to !== undefined) {
+      ctx.repo.remapChildRelations(familyId, from, to);
     }
   }
 }
@@ -92,6 +108,10 @@ export interface AdoptionIdentity {
   adopterIds: string[];
   /** The marker was BOTH, which is distinct even with one partner. */
   both: boolean;
+  /** The marker this operation wrote, or undefined when it cleared it. */
+  expectedAdoptedBy: FactRecord['adoptedBy'];
+  /** Deleted facts are restored by their owning op and are not guarded. */
+  guard: boolean;
   adoptionPhrase?: string | undefined;
 }
 
@@ -112,6 +132,8 @@ export function adoptionIdentitiesForFamilies(ctx: MutationContext, familyIds: r
         eventFamilyId: familyId,
         adopterIds: adopterIdsForMarker(fact.adoptedBy, order),
         both: fact.adoptedBy === 'BOTH',
+        expectedAdoptedBy: fact.adoptedBy,
+        guard: true,
         adoptionPhrase: fact.adoptionPhrase,
       });
     }
@@ -119,11 +141,34 @@ export function adoptionIdentitiesForFamilies(ctx: MutationContext, familyIds: r
   return identities;
 }
 
+/** Identity of one adoption fact at the current partner order. */
+export function adoptionIdentityForFact(ctx: MutationContext, fact: FactRecord): AdoptionIdentity | undefined {
+  if (fact.adoptedBy === undefined || fact.eventFamilyId === undefined) {
+    return undefined;
+  }
+  const order = livePartnerIds(ctx, fact.eventFamilyId);
+  if (order === undefined) {
+    return undefined;
+  }
+  return {
+    factId: fact.id,
+    eventFamilyId: fact.eventFamilyId,
+    adopterIds: adopterIdsForMarker(fact.adoptedBy, order),
+    both: fact.adoptedBy === 'BOTH',
+    expectedAdoptedBy: fact.adoptedBy,
+    guard: true,
+    adoptionPhrase: fact.adoptionPhrase,
+  };
+}
+
 /** Restores captured adoption identities against the current family order. */
 export function restoreAdoptionIdentities(ctx: MutationContext, identities: readonly AdoptionIdentity[]): void {
   for (const identity of identities) {
     const fact = ctx.repo.getFact(identity.factId);
     if (fact === undefined || fact.eventFamilyId !== identity.eventFamilyId) {
+      continue;
+    }
+    if (identity.guard && fact.adoptedBy !== identity.expectedAdoptedBy) {
       continue;
     }
     const order = livePartnerIds(ctx, identity.eventFamilyId);
@@ -139,6 +184,25 @@ export function restoreAdoptionIdentities(ctx: MutationContext, identities: read
       adoptedBy,
       adoptionPhrase: fact.adoptionPhrase,
     });
+  }
+}
+
+/** Updates the guard to the marker this operation actually wrote. */
+export function recordAdoptionExpectations(ctx: MutationContext, identities: readonly AdoptionIdentity[]): void {
+  for (const identity of identities) {
+    const fact = ctx.repo.getFact(identity.factId);
+    if (fact !== undefined && fact.eventFamilyId === identity.eventFamilyId) {
+      identity.expectedAdoptedBy = fact.adoptedBy;
+    }
+  }
+}
+
+/** A fact deleted by the op is restored from its captured snapshot, not guarded. */
+export function unguardAdoptionFact(identities: readonly AdoptionIdentity[], factId: string): void {
+  for (const identity of identities) {
+    if (identity.factId === factId) {
+      identity.guard = false;
+    }
   }
 }
 

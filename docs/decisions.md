@@ -140,9 +140,10 @@ names, dates or sexes change. The first partner in the derived order is
 written as `HUSB`, the second as `WIFE`.
 
 `_FREL`/`_MREL` remain the one deliberate vendor exception: they appear in
-124 and 117 corpus files respectively. On 7.0 export only a matching
-`natural`, `adopted`, `foster` or `sealing` pair projects onto the standard
-`INDI.FAMC.PEDI` link; other relation values are dropped.
+124 and 117 corpus files respectively. On 7.0 export an existing `PEDI` takes
+precedence and is never overwritten; only when it is absent does a matching
+`natural`, `adopted`, `foster` or `sealing` pair project onto the standard
+`INDI.FAMC.PEDI` link. Other relation values are dropped.
 
 ## Event-level vendor fields are not stored
 

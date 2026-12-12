@@ -74,21 +74,54 @@ export function dateSortKey(date: DateValue | undefined, hint = false): DateSort
   if (year === undefined) {
     return undefined;
   }
+  let normalizedYear = year;
   let month = monthPosition(date.calendar, component.year, component.month, hint);
   if (month === undefined) {
     return undefined;
   }
   let day = component.day ?? 1;
   const bound = date.kind === 'before' ? 0 : date.kind === 'after' ? 2 : 1;
+  let hasExactDay = component.day !== undefined;
   if (date.kind === 'after' && component.month === undefined) {
     const boundary = yearEndBoundary(date.calendar, component.year);
     month = boundary.month;
     day = boundary.day;
+    hasExactDay = true;
   } else if (date.kind === 'after' && component.day === undefined) {
     const gregorian = date.calendar === undefined || date.calendar === 'julian';
     day = gregorian ? daysInMonth(year, month, date.calendar) : 30;
+    hasExactDay = true;
   }
-  return { year, month, day, bound };
+  // Full Julian dates (including computed AFT boundaries) compare on the
+  // Gregorian chronology. Partial Julian month/year dates cannot map to one
+  // Gregorian day, so they keep their native calendar fields.
+  if (date.calendar === 'julian' && hasExactDay) {
+    const gregorian = julianToGregorian(normalizedYear, month, day);
+    normalizedYear = gregorian.year;
+    month = gregorian.month;
+    day = gregorian.day;
+  }
+  return { year: normalizedYear, month, day, bound };
+}
+
+/** Converts a full Julian calendar date to its Gregorian year/month/day. */
+function julianToGregorian(year: number, month: number, day: number): { year: number; month: number; day: number } {
+  const a = Math.floor((14 - month) / 12);
+  const y = year + 4800 - a;
+  const m = month + 12 * a - 3;
+  const julianDay = day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
+
+  const g = julianDay + 32044;
+  const b = Math.floor((4 * g + 3) / 146097);
+  const c = g - Math.floor((146097 * b) / 4);
+  const d = Math.floor((4 * c + 3) / 1461);
+  const e = c - Math.floor((1461 * d) / 4);
+  const m2 = Math.floor((5 * e + 2) / 153);
+  return {
+    year: 100 * b + d - 4800 + Math.floor(m2 / 10),
+    month: m2 + 3 - 12 * Math.floor(m2 / 10),
+    day: e - Math.floor((153 * m2 + 2) / 5) + 1,
+  };
 }
 
 /** Month codes are calendar-specific; unknown extension calendars stay opaque. */

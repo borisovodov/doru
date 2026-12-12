@@ -99,4 +99,21 @@ describe('familyDraftMatches', () => {
       ),
     ).toBe(false);
   });
+  it('matches reordered links with unchanged content', () => {
+    const stored = family({
+      partnerLinks: [
+        { id: 'PL1', personId: 'P1', phrase: 'first' },
+        { id: 'PL2', personId: 'P2' },
+      ],
+      childLinks: [
+        { id: 'CL1', childId: 'P3', pedigree: 'birth' },
+        { id: 'CL2', childId: 'P4', status: 'proven' },
+      ],
+    });
+    const draft = familyToDraft(stored);
+    draft.partnerLinks = [...draft.partnerLinks].reverse();
+    draft.childLinks = [...draft.childLinks].reverse();
+
+    expect(familyDraftMatches(draft, stored)).toBe(true);
+  });
 });
