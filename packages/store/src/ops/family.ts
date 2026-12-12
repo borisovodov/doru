@@ -245,9 +245,7 @@ export function deleteFamilyOp(
 }
 
 function activeChildIds(family: FamilyRecord): string[] {
-  return family.childLinks !== undefined
-    ? family.childLinks.filter((link) => link.status !== 'disproven').map((link) => link.childId)
-    : family.children;
+  return family.childLinks !== undefined ? family.childLinks.map((link) => link.childId) : family.children;
 }
 
 function partnerIds(family: FamilyRecord): string[] {

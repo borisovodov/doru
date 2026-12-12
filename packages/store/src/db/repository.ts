@@ -17,7 +17,7 @@ import type {
   TaskTargetLink,
   TreeDocument,
 } from '@doru/domain';
-import { collectNameIds, compareFamilyUnions, emptyAttachments, sortFamilyLinks } from '@doru/domain';
+import { collectNameIds, compareFamilyUnions, emptyAttachments, parentFamilyRank, sortFamilyLinks } from '@doru/domain';
 import { AddressRepo } from './addressRepo';
 import { AttachmentRepo } from './attachmentRepo';
 import { dateOwnerKey, DateRepo, type DateReservations } from './dateRepo';
@@ -448,7 +448,7 @@ export class SqliteTreeRepository implements TreeRepository {
     const parentFamilies = families.filter(
       (family) => isFamilyChild(family, personId) && !isFamilyPartner(family, personId),
     );
-    // `orderFamilies` already broke union-date ties; a stable pedigree sort
+    // `orderFamilies` already broke union-date ties; a stable relation sort
     // keeps that order for equal ranks while putting the birth family first.
     parentFamilies.sort((left, right) => parentFamilyRank(left, personId) - parentFamilyRank(right, personId));
     const partnerFamilies = families.filter((family) => isFamilyPartner(family, personId));
@@ -1099,22 +1099,6 @@ function isFamilyChild(family: FamilyRecord, personId: string): boolean {
   return family.childLinks !== undefined
     ? family.childLinks.some((link) => link.childId === personId)
     : family.children.includes(personId);
-}
-
-function parentFamilyRank(family: FamilyRecord, childId: string): number {
-  const pedigree = family.childLinks?.find((link) => link.childId === childId)?.pedigree;
-  switch (pedigree) {
-    case 'adopted':
-      return 1;
-    case 'foster':
-      return 2;
-    case 'sealing':
-      return 3;
-    case 'other':
-      return 4;
-    default:
-      return 0;
-  }
 }
 
 function linkedPersonIds(family: FamilyRecord): string[] {

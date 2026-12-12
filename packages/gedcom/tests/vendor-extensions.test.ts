@@ -193,14 +193,15 @@ describe('vendor extensions on 7.0 output', () => {
     // No standard 7.0 equivalent: the vendor tags are written in both versions.
     expect(text).toContain('2 _PRIM Y');
     expect(text).toContain('3 _APID 1,7602::2771226');
-    // The disagreeing relation pair has no PEDI projection: dropped.
-    expect(text).not.toContain('_FREL');
-    expect(text).not.toContain('_MREL');
+    // The disagreeing relation pair has no PEDI projection; the vendor tags
+    // themselves stay in 7.0 as well.
+    expect(text).toContain('2 _FREL Natural');
+    expect(text).toContain('2 _MREL Adopted');
     // The _FOO extension is preserved verbatim.
     expect(text).toContain('1 _FOO bar');
   });
 
-  test('translates matching _FREL/_MREL into INDI.FAMC.PEDI', () => {
+  test('translates matching _FREL/_MREL into INDI.FAMC.PEDI and keeps the pair', () => {
     const sample = parseOk551(
       [
         '0 HEAD',
@@ -229,10 +230,11 @@ describe('vendor extensions on 7.0 output', () => {
       ].join('\n'),
     );
     const text = ser70(sample);
-    // The PEDI was filled on the FAMC link by prepareFor70.
+    // The PEDI was filled on the FAMC link by prepareFor70; the vendor pair
+    // remains available for per-parent fidelity.
     expect(text).toContain('2 PEDI BIRTH');
-    expect(text).not.toContain('_FREL');
-    expect(text).not.toContain('_MREL');
+    expect(text).toContain('2 _FREL Natural');
+    expect(text).toContain('2 _MREL Natural');
     const via70 = parseOk70(text);
     const famc = indi(via70, '@I3@').childFamilies?.[0];
     expect(famc?.pedigree?.payload).toBe('BIRTH');
@@ -264,8 +266,8 @@ describe('vendor extensions on 7.0 output', () => {
       ].join('\n'),
     );
     const text = ser70(sample);
-    expect(text).not.toContain('_FREL');
-    expect(text).not.toContain('_MREL');
+    expect(text).toContain('2 _FREL Natural');
+    expect(text).toContain('2 _MREL Adopted');
     expect(text).not.toContain('PEDI');
   });
 });
@@ -418,10 +420,11 @@ describe('the additionally typed vendor tags', () => {
     expect(text551).toContain('2 _MREL adopted');
     expect(parseOk551(text551)).toEqual(dataset);
 
-    // 7.0: the agreeing pair projects onto the link's own PEDI.
+    // 7.0: the agreeing pair projects onto the link's own PEDI and the
+    // vendor tags stay for per-parent fidelity.
     const text70 = ser70(dataset);
-    expect(text70).not.toContain('_FREL');
-    expect(text70).not.toContain('_MREL');
+    expect(text70).toContain('2 _FREL adopted');
+    expect(text70).toContain('2 _MREL adopted');
     expect(text70).toContain('2 PEDI ADOPTED');
     const via70 = parseOk70(text70);
     expect(indi(via70).childFamilies?.[0]?.pedigree?.payload).toBe('ADOPTED');

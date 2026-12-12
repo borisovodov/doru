@@ -19,24 +19,35 @@ describe('schema v3 extra structures', () => {
         ],
         facts: [],
       });
+      repo.insertPerson({
+        id: 'P2',
+        sex: 'U',
+        names: [],
+        facts: [],
+      });
       repo.insertFamily({
         id: 'F1',
         partners: ['P1'],
-        children: [],
+        children: ['P2'],
         partnerLinks: [
           {
             id: 'PL1',
             personId: 'P1',
-            phrase: 'the elder',
           },
         ],
+        childLinks: [{ id: 'CL1', childId: 'P2', fatherRelation: 'step', motherRelation: 'birth' }],
       });
 
       expect(repo.getPerson('P1')?.names[0]).toMatchObject({
         patronymic: 'Ivanovna',
       });
       expect(repo.getFamily('F1')?.partnerLinks?.[0]).toMatchObject({
-        phrase: 'the elder',
+        personId: 'P1',
+      });
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        childId: 'P2',
+        fatherRelation: 'step',
+        motherRelation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);

@@ -708,13 +708,13 @@ The agreed policy:
   The full per-tag inventory with sources is
   docs/vendor-extensions.md chapter 8 and `parsing/vendor-tags.ts`.
 - **The one standard-first exception.** `_FREL`/`_MREL` are per-parent
-  while the standard `PEDI` is per-link. On 7.0 export an agreeing pair
-  is projected onto `INDI.FAMC.PEDI` (natural → BIRTH, adopted →
-  ADOPTED, foster → FOSTER, sealing → SEALING) and otherwise dropped;
-  5.5.1 always writes the tags back. The vendor `PEDI` under `FAM.CHIL`
-  (see `FamilyChildLink.pedigrees`) is likewise projected onto the
-  child's `INDI.FAMC.PEDI` in both versions and never written in the
-  non-standard CHIL position.
+  while the standard `PEDI` is per-link. Both versions write the vendor
+  tags back; on 7.0 export an agreeing pair is additionally projected onto
+  `INDI.FAMC.PEDI` (natural → BIRTH, adopted → ADOPTED, foster → FOSTER,
+  sealing → SEALING). A disagreeing pair stays only in the vendor tags.
+  The vendor `PEDI` under `FAM.CHIL` (see `FamilyChildLink.pedigrees`) is
+  likewise projected onto the child's `INDI.FAMC.PEDI` in both versions
+  and never written in the non-standard CHIL position.
 - **Place records are read-side entities.** `_PLAC`/`_LOC`/
   `_PLAC_DEFN` cards are parsed into `PlaceRecord` entities and linked
   to events (`PlaceStructure.location`) from explicit `_LOC` pointers

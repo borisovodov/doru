@@ -108,10 +108,27 @@ deleted like any other. Direct `FAM.ADDR` is not standard and is ignored.
 
 The vendor FAMC/FAMS link fields `_HUSB`, `_WIFE`, `MTYP`,
 `_PRIMARY`, `_PREF` and `_PLINK` are also intentionally not stored. Corpus
-counts showed them in only a handful of files (or not at all); the standard
-`PEDI`, `STAT` (including its 7.0 `PHRASE`), relation fields and link notes
-are stored. `WILL.TEXT` is normalized into a note on the `WILL` fact and is
-exported as `NOTE`, not as the vendor `TEXT` tag.
+counts showed them in only a handful of files (or not at all). The standard
+`PEDI` is normalized into `father_relation`/`mother_relation`; `STAT`,
+`PEDI.PHRASE`, `STAT.PHRASE` and the link `PHRASE` fields are not stored.
+`STAT=DISPROVEN` child links are not imported at all; the other status values
+are ignored. Link notes are stored. `WILL.TEXT` is normalized into a note on
+the `WILL` fact and is exported as `NOTE`, not as the vendor `TEXT` tag.
+
+## Family link phrases and proof status are not stored
+
+`FAM.HUSB/WIFE.PHRASE` and `FAM.CHIL.PHRASE` are GEDCOM 7.0-only link
+annotations. They are dropped by the tree mapping (the format package still
+parses and serializes them): the corpus had 54 `CHIL.PHRASE` lines in 28
+files, all test fixtures, and 28/26 partner-phrase files, of which 26/24 were
+copies of the `maximal70` fixture. Free-text nuance belongs in a link note.
+
+`INDI.FAMC.STAT` and `STAT.PHRASE` are dropped too. `STAT=DISPROVEN` links
+are not imported at all, because showing a disproven claim as a normal child
+would be wrong; `CHALLENGED` and `PROVEN` are ignored. The corpus had 105
+`STAT` lines in 30 files, 24 of them `DISPROVEN`. Dóru does not expose a
+proof-status workflow: the child relation model is intentionally the
+MFT-like per-parent pair described below.
 
 ## Family vendor attributes are not stored
 
@@ -134,16 +151,19 @@ Partner and child order is derived, not stored. Partners sort by sex, birth
 date, canonical name and person id; children by birth date (baptism as the
 fallback), canonical name and id. A person's unions sort by the earliest
 dated positive family event (a dated `MARR` first), then `created_at`, then
-id; parent families use the pedigree rank first. This removes the manual
-reorder and the preferred slot, so the order can change when the underlying
-names, dates or sexes change. The first partner in the derived order is
-written as `HUSB`, the second as `WIFE`.
+id; parent families use the relation rank (`birth`, `adopted`, `foster`,
+`step`) first. This removes the manual reorder and the preferred slot, so the
+order can change when the underlying names, dates or sexes change. The first
+partner in the derived order is written as `HUSB`, the second as `WIFE`.
 
 `_FREL`/`_MREL` remain the one deliberate vendor exception: they appear in
-124 and 117 corpus files respectively. On 7.0 export an existing `PEDI` takes
-precedence and is never overwritten; only when it is absent does a matching
-`natural`, `adopted`, `foster` or `sealing` pair project onto the standard
-`INDI.FAMC.PEDI` link. Other relation values are dropped.
+124 and 117 corpus files respectively and are the only stored relation
+fields. Import normalizes their values together with `PEDI` into
+`father_relation`/`mother_relation`; a side with no data at all defaults to
+`birth`, while `sealing`, `other` and unknown values are dropped. Export
+writes the vendor tags in both GEDCOM versions. When the two relations agree,
+the matching standard `PEDI` is also written; when they differ, the export
+writes `PEDI OTHER` with a summary `PHRASE`.
 
 ## Event-level vendor fields are not stored
 

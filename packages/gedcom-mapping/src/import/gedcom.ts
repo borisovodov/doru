@@ -134,6 +134,16 @@ interface ImportedMediaCard {
   image: boolean;
 }
 
+/** The FAMC details of a child link, kept until the family xrefs have ids. */
+interface ChildLinkDetails {
+  pedigree?: string | undefined;
+  pedigreePhrase?: string | undefined;
+  status?: string | undefined;
+  fatherRelation?: string | undefined;
+  motherRelation?: string | undefined;
+  notes?: NoteStructure[] | undefined;
+}
+
 interface ImportContext {
   repo: TreeRepository;
   /** The declared GEDCOM version, which selects the name-piece grammar. */
@@ -187,21 +197,7 @@ interface ImportContext {
   /** `personXref\0familyXref` pairs already linked through a CHIL row. */
   linkedChildPairs: Set<string>;
   /** Person xref → family xref → the FAMC link details (pedigree, status, relations). */
-  childLinkDetails: Map<
-    string,
-    Map<
-      string,
-      {
-        pedigree?: string | undefined;
-        pedigreePhrase?: string | undefined;
-        status?: string | undefined;
-        statusPhrase?: string | undefined;
-        fatherRelation?: string | undefined;
-        motherRelation?: string | undefined;
-        notes?: NoteStructure[] | undefined;
-      }
-    >
-  >;
+  childLinkDetails: Map<string, Map<string, ChildLinkDetails>>;
   dropped: number;
 }
 
@@ -612,18 +608,7 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   if (record.xref !== undefined) {
     ctx.spouseLinkNotes.set(record.xref, famsNotes);
   }
-  const famcDetails = new Map<
-    string,
-    {
-      pedigree?: string | undefined;
-      pedigreePhrase?: string | undefined;
-      status?: string | undefined;
-      statusPhrase?: string | undefined;
-      fatherRelation?: string | undefined;
-      motherRelation?: string | undefined;
-      notes?: NoteStructure[] | undefined;
-    }
-  >();
+  const famcDetails = new Map<string, ChildLinkDetails>();
   for (const link of record.childFamilies ?? []) {
     const previous = famcDetails.get(link.family);
     const pedigree = link.pedigree?.payload.toLowerCase();
@@ -632,7 +617,6 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
       pedigree: pedigree ?? previous?.pedigree,
       pedigreePhrase: pedigree !== undefined ? link.pedigree?.phrase : previous?.pedigreePhrase,
       status: status ?? previous?.status,
-      statusPhrase: status !== undefined ? link.status?.phrase : previous?.statusPhrase,
       fatherRelation: link.fatherRelation ?? previous?.fatherRelation,
       motherRelation: link.motherRelation ?? previous?.motherRelation,
       notes: [...(previous?.notes ?? []), ...(link.notes ?? [])],
@@ -1317,6 +1301,93 @@ function mapSex(sex: GedcomIndividualRecord['sex']): Sex {
 // Families
 // ---------------------------------------------------------------------------
 
+interface ResolvedRelation {
+  value?: string | undefined;
+  present: boolean;
+}
+
+const RELATION_ALIASES: ReadonlyMap<string, string> = new Map([
+  ['natural', 'birth'],
+  ['biological', 'birth'],
+  ['birth', 'birth'],
+  ['adopted', 'adopted'],
+  ['adoptive', 'adopted'],
+  ['foster', 'foster'],
+  ['step', 'step'],
+  ['stepchild', 'step'],
+]);
+
+function canonicalRelation(raw: string | undefined): ResolvedRelation {
+  const text = raw?.trim().toLowerCase();
+  if (text === undefined || text === '') {
+    return { present: false };
+  }
+  const value = RELATION_ALIASES.get(text);
+  return { present: true, ...(value !== undefined ? { value } : {}) };
+}
+
+function canonicalPedigree(payload: string | undefined, phrase: string | undefined): ResolvedRelation {
+  const pedigree = payload?.trim().toUpperCase();
+  if (pedigree === undefined || pedigree === '') {
+    return { present: false };
+  }
+  switch (pedigree) {
+    case 'BIRTH':
+      return { present: true, value: 'birth' };
+    case 'ADOPTED':
+      return { present: true, value: 'adopted' };
+    case 'FOSTER':
+      return { present: true, value: 'foster' };
+    case 'SEALING':
+      return { present: true };
+    case 'OTHER': {
+      const text = phrase?.trim().toLowerCase();
+      if (text === 'step' || text === 'stepchild') {
+        return { present: true, value: 'step' };
+      }
+      return { present: true };
+    }
+    default:
+      return { present: true };
+  }
+}
+
+/**
+ * Resolves the two parent relations of a child link. The vendor per-parent
+ * values win; PEDI fills the sides it can. A present-but-unsupported value
+ * suppresses the birth default, so sealing/other/unknown are not turned into
+ * birth. A side with no data at all defaults to birth.
+ */
+function resolveParentRelations(input: {
+  fatherRelation?: string | undefined;
+  motherRelation?: string | undefined;
+  pedigree?: string | undefined;
+  pedigreePhrase?: string | undefined;
+}): { fatherRelation: string; motherRelation: string } {
+  const father = canonicalRelation(input.fatherRelation);
+  const mother = canonicalRelation(input.motherRelation);
+  const pedigree = canonicalPedigree(input.pedigree, input.pedigreePhrase);
+  if (pedigree.value !== undefined) {
+    if (!father.present) {
+      father.value = pedigree.value;
+    }
+    if (!mother.present) {
+      mother.value = pedigree.value;
+    }
+  } else if (pedigree.present) {
+    father.present = true;
+    mother.present = true;
+  }
+  return {
+    fatherRelation: father.value ?? (father.present ? '' : 'birth'),
+    motherRelation: mother.value ?? (mother.present ? '' : 'birth'),
+  };
+}
+
+function isDisproven(details: ChildLinkDetails | undefined): boolean {
+  return details?.status === 'disproven';
+}
+
 function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
   const id = crypto.randomUUID();
   if (record.xref !== undefined) {
@@ -1335,7 +1406,6 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     const partnerLink: FamilyPartnerLink = {
       id: crypto.randomUUID(),
       personId,
-      phrase: link.phrase,
     };
     partnerLinks.push(partnerLink);
     importNotes(notes, 'family_partner', partnerLink.id, ctx);
@@ -1347,6 +1417,7 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
   }
   const childLinks: FamilyChildLink[] = [];
   const childLinkByPerson = new Map<string, FamilyChildLink>();
+  const skippedChildPersons = new Set<string>();
   for (const link of record.children ?? []) {
     const personId = ctx.personIds.get(link.child);
     if (personId === undefined) {
@@ -1360,18 +1431,28 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
       // notes to that link (handled below) rather than a second link.
       continue;
     }
-    const pedigree = link.pedigrees?.[0]?.pedigree;
     const details = ctx.childLinkDetails.get(link.child)?.get(record.xref ?? '');
+    if (isDisproven(details)) {
+      // A disproven child link is not imported at all; its notes and
+      // attachments have no row to attach to.
+      if (!skippedChildPersons.has(personId)) {
+        skippedChildPersons.add(personId);
+        ctx.dropped += 1;
+      }
+      continue;
+    }
+    const pedigree = link.pedigrees?.[0]?.pedigree;
+    const relations = resolveParentRelations({
+      fatherRelation: link.fatherRelation ?? details?.fatherRelation,
+      motherRelation: link.motherRelation ?? details?.motherRelation,
+      pedigree: pedigree?.payload ?? details?.pedigree,
+      pedigreePhrase: pedigree?.phrase ?? details?.pedigreePhrase,
+    });
     const childLink: FamilyChildLink = {
       id: crypto.randomUUID(),
       childId: personId,
-      pedigree: pedigree?.payload.toLowerCase() ?? details?.pedigree,
-      pedigreePhrase: pedigree?.phrase ?? details?.pedigreePhrase,
-      status: details?.status,
-      statusPhrase: details?.statusPhrase,
-      fatherRelation: link.fatherRelation ?? details?.fatherRelation,
-      motherRelation: link.motherRelation ?? details?.motherRelation,
-      phrase: link.phrase,
+      fatherRelation: relations.fatherRelation === '' ? undefined : relations.fatherRelation,
+      motherRelation: relations.motherRelation === '' ? undefined : relations.motherRelation,
     };
     childLinks.push(childLink);
     childLinkByPerson.set(personId, childLink);
@@ -1475,7 +1556,7 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
       continue;
     }
     // A person-side FAMC without a reciprocal CHIL still describes a child
-    // link. Keep its pedigree/status/relations/notes instead of dropping it.
+    // link. Keep its relations/notes instead of dropping it.
     for (const [familyXref, details] of ctx.childLinkDetails.get(record.xref ?? '') ?? []) {
       if (ctx.linkedChildPairs.has(`${record.xref ?? ''}\u0000${familyXref}`)) {
         continue;
@@ -1493,15 +1574,16 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
       ) {
         continue;
       }
+      if (isDisproven(details)) {
+        ctx.dropped += 1;
+        continue;
+      }
+      const relations = resolveParentRelations(details);
       const link: FamilyChildLink = {
         id: crypto.randomUUID(),
         childId: personId,
-        pedigree: details.pedigree,
-        pedigreePhrase: details.pedigreePhrase,
-        status: details.status,
-        statusPhrase: details.statusPhrase,
-        fatherRelation: details.fatherRelation,
-        motherRelation: details.motherRelation,
+        fatherRelation: relations.fatherRelation === '' ? undefined : relations.fatherRelation,
+        motherRelation: relations.motherRelation === '' ? undefined : relations.motherRelation,
       };
       ctx.repo.updateFamily({
         ...family,

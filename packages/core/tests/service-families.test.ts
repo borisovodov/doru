@@ -88,17 +88,13 @@ describe('TreeService families, persons and facts', () => {
             {
               id: 'PL1',
               personId: 'P1',
-              phrase: 'first',
             },
           ],
           childLinks: [
             {
               id: 'CL1',
               childId: 'K1',
-              pedigree: 'adopted',
-              pedigreePhrase: 'adopted abroad',
-              status: 'proven',
-              fatherRelation: 'adoptive',
+              fatherRelation: 'adopted',
               motherRelation: 'birth',
             },
           ],
@@ -114,11 +110,7 @@ describe('TreeService families, persons and facts', () => {
 
       const after = fixture.repo.getFamily('F1')!;
       expect(after.partnerLinks?.[0]).toMatchObject({ id: 'PL1', personId: 'P1' });
-      expect(after.partnerLinks?.[0]?.phrase).toBeUndefined();
       expect(after.childLinks?.[0]).toMatchObject({ id: 'CL1', childId: 'K1' });
-      expect(after.childLinks?.[0]?.pedigree).toBeUndefined();
-      expect(after.childLinks?.[0]?.pedigreePhrase).toBeUndefined();
-      expect(after.childLinks?.[0]?.status).toBeUndefined();
       expect(after.childLinks?.[0]?.fatherRelation).toBeUndefined();
       expect(after.childLinks?.[0]?.motherRelation).toBeUndefined();
     } finally {

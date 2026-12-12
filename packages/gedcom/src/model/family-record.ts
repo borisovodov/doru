@@ -403,11 +403,11 @@ export interface FamilyChildLink extends GedcomStructureBase {
    * https://www.legacyfamilytree.se/WEB_US/user_defined_gedcom_tags.htm).
    * Recognized on input in both versions. Both versions of the standard
    * keep one PEDI value per INDI.FAMC link instead of a per-parent pair.
-   * Serialized to 5.5.1 as `_FREL`/`_MREL`; when serializing to 7.0 the
-   * pair is projected onto the matching FAMC link's PEDI when both
-   * relations name the same known relationship (natural → BIRTH,
-   * adopted → ADOPTED, foster → FOSTER, sealing → SEALING); otherwise
-   * it is dropped.
+   * The vendor tags are written back in both versions; when serializing
+   * to 7.0 an agreeing pair is additionally projected onto the matching
+   * FAMC link's PEDI (natural → BIRTH, adopted → ADOPTED, foster →
+   * FOSTER, sealing → SEALING), while a differing pair stays only in the
+   * vendor tags.
    */
   fatherRelation?: Text;
   /**

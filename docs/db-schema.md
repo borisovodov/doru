@@ -200,20 +200,14 @@ erDiagram
         TEXT id PK
         TEXT family_id FK
         TEXT person_id FK "UNIQUE with family_id"
-        TEXT phrase "GEDCOM 7 HUSB/WIFE.PHRASE"
     }
 
     family_child {
         TEXT id PK
         TEXT family_id FK
         TEXT child_id FK "UNIQUE with family_id"
-        TEXT pedigree "birth, adopted, foster, sealing, other"
-        TEXT pedigree_phrase
-        TEXT status "challenged, disproven, proven"
-        TEXT status_phrase
-        TEXT father_relation "birth, adopted, guardian, foster, step, ..."
-        TEXT mother_relation
-        TEXT phrase "GEDCOM 7 CHIL.PHRASE"
+        TEXT father_relation "birth, adopted, foster, step"
+        TEXT mother_relation "birth, adopted, foster, step"
     }
 
     person {
@@ -226,8 +220,15 @@ attributes (`_PREF`/`_TYPE same-sex`/`UTYP`/`_UST`/`_MSTAT`/`_MEND`), partner
 link fields (`_NAM`/`_ZVST`/`_NR` and a FAMS link date), child `_PREF` and
 `_STAT` multiplicity, and the GEDCOM-L `_STAT` marriage-status history are not
 stored; see [decisions.md](decisions.md#family-vendor-attributes-are-not-stored).
-The standard child details `PEDI`, `STAT` and their GEDCOM 7 `PHRASE` fields
-are stored. `CHIL.PHRASE` is stored too.
+A child link stores the two parent relations (`father_relation` and
+`mother_relation`): `birth`, `adopted`, `foster` or `step` (NULL is kept only
+for an imported value that was dropped). Import maps `_FREL`/`_MREL` and the
+standard `PEDI` into them, defaulting a side with no data to `birth`;
+`PEDI SEALING`/`OTHER` and unknown values are dropped. On export an agreeing
+pair is written as the standard `PEDI`, a differing pair as `PEDI OTHER` with
+a summary `PHRASE` in 7.0 (5.5.1 drops the phrase), and `_FREL`/`_MREL` are
+kept in both GEDCOM versions. `STAT` and all family-link `PHRASE` fields are
+not stored; `STAT=DISPROVEN` child links are not imported at all.
 
 Partner order is derived by sex (`M`, `F`, `X`, `U`), birth date, canonical
 name and person id. Child order is derived by birth date, then christening
@@ -235,10 +236,10 @@ name and person id. Child order is derived by birth date, then christening
 those dates come last.
 A person's unions are ordered by the earliest dated positive family event
 (a dated `MARR` first, otherwise the earliest other dated event), then by
-`created_at`, then by id. Parent families use the pedigree rank (`birth` and
-unspecified first, then `adopted`, `foster`, `sealing`, `other`) and then the
-same union rule. The first partner in this order is exported as `HUSB`, the
-second as `WIFE`.
+`created_at`, then by id. Parent families use the relation rank (`birth` first,
+then `adopted`, `foster`, `step`; unspecified first) and then the same union
+rule. The first partner in this order is exported as `HUSB`, the second as
+`WIFE`.
 
 ## Facts and events
 

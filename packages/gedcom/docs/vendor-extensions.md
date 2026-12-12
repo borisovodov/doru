@@ -553,7 +553,7 @@ section.
 | `_SDATE` | `EventDetail.sortDate` | `_SDATE` | standard `SDATE` |
 | `_SHAR` + `_ROLE`/`ROLE` | `EventDetail.associations` (ROLE OTHER + PHRASE) | `_SHAR`/`_ROLE` | standard `ASSO`/`ROLE` |
 | `_PRIM` | `MultimediaLink.primary` | `_PRIM Y` | `_PRIM Y` (no standard equivalent) |
-| `_FREL`/`_MREL` | `FamilyChildLink.fatherRelation`/`motherRelation`, `ChildFamilyLink.fatherRelation`/`motherRelation` | `_FREL`/`_MREL` | standard-first: agreeing pair → the matching `INDI.FAMC.PEDI`; otherwise dropped |
+| `_FREL`/`_MREL` | `FamilyChildLink.fatherRelation`/`motherRelation`, `ChildFamilyLink.fatherRelation`/`motherRelation` | `_FREL`/`_MREL` | standard-first: an agreeing pair is also projected onto the matching `INDI.FAMC.PEDI`; the vendor tags are written in both versions |
 | `_APID` | `SourceCitation.ancestryPointers`, `EventDetail.ancestryPointers`, `PersonalNameStructure.ancestryPointers` | `_APID` | `_APID` (no standard equivalent) |
 | `_PLAC` / `_LOC` / `_PLAC_DEFN` records | `PlaceRecord` (+ `PlaceStructure.location` links) | flattened: map/notes merged into referencing `PLAC` (citations/media dropped), records/links not written (the GEDCOM-L cards survive as `_LOC` records) | written back as `_LOC` extension records with the full contents, links kept (GEDCOM 7.0 §1.5) |
 | `_PLAC` under events | `EventDetail.additionalPlaces` | `_PLAC` | `_PLAC` |

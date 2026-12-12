@@ -106,17 +106,14 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
     partners: ['P1', 'P2'],
     children: ['P3'],
     partnerLinks: [
-      { id: 'FP1', personId: 'P1', phrase: 'first' },
+      { id: 'FP1', personId: 'P1' },
       { id: 'FP2', personId: 'P2' },
     ],
     childLinks: [
       {
         id: 'FC1',
         childId: 'P3',
-        pedigree: 'adopted',
-        pedigreePhrase: 'by decree',
-        status: 'proven',
-        fatherRelation: 'adoptive',
+        fatherRelation: 'adopted',
         motherRelation: 'birth',
       },
     ],

@@ -182,7 +182,11 @@ describe('importGedcomDataset (phase 4)', () => {
       const child = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Child')!;
       expect(family.children).toEqual([child.id]);
       expect(family.childLinks?.[0]).toEqual(
-        expect.objectContaining({ childId: child.id, pedigree: 'adopted', fatherRelation: 'adopted' }),
+        expect.objectContaining({
+          childId: child.id,
+          fatherRelation: 'adopted',
+          motherRelation: 'adopted',
+        }),
       );
       const marriage = repo.listFactsForFamily(family.id).find((fact) => fact.tag === 'MARR')!;
       expect(placeName(repo.getPlace(marriage.placeId ?? ''))).toBe('Tomsk');
@@ -260,7 +264,10 @@ describe('importGedcomDataset (phase 4)', () => {
       const family = second.repo.listFamilies()[0]!;
       expect(family.partners).toHaveLength(2);
       expect(family.children).toHaveLength(1);
-      expect(family.childLinks?.[0]?.pedigree).toBe('adopted');
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adopted',
+        motherRelation: 'adopted',
+      });
     } finally {
       cleanupRepo(first);
       cleanupRepo(second);

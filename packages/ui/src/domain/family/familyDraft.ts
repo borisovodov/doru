@@ -1,29 +1,17 @@
 import type { FamilyChildLink, FamilyPartnerLink, FamilyRecord } from '@doru/domain';
 
-/** The pedigree kinds of a child link (GEDCOM PEDI). */
-export const PEDIGREE_TYPES = ['birth', 'adopted', 'foster', 'sealing', 'other'] as const;
-
-/** The status values of a child link (GEDCOM STAT). */
-export const CHILD_STATUS_TYPES = ['challenged', 'disproven', 'proven'] as const;
-
 /** An editable partner slot of a family. */
 export interface PartnerLinkDraft {
   id: string;
   personId: string;
-  phrase: string;
 }
 
 /** An editable child slot of a family. */
 export interface ChildLinkDraft {
   id: string;
   childId: string;
-  pedigree: string; // '' = unspecified
-  pedigreePhrase: string;
-  status: string; // '' = unspecified
-  statusPhrase: string;
   fatherRelation: string;
   motherRelation: string;
-  phrase: string;
 }
 
 /**
@@ -40,7 +28,6 @@ export function emptyPartnerLinkDraft(personId = ''): PartnerLinkDraft {
   return {
     id: crypto.randomUUID(),
     personId,
-    phrase: '',
   };
 }
 
@@ -48,13 +35,8 @@ export function emptyChildLinkDraft(childId = ''): ChildLinkDraft {
   return {
     id: crypto.randomUUID(),
     childId,
-    pedigree: '',
-    pedigreePhrase: '',
-    status: '',
-    statusPhrase: '',
-    fatherRelation: '',
-    motherRelation: '',
-    phrase: '',
+    fatherRelation: 'birth',
+    motherRelation: 'birth',
   };
 }
 
@@ -83,18 +65,12 @@ export function familyToDraft(family: FamilyRecord): FamilyDraft {
     partnerLinks: partnerLinks.map((link) => ({
       id: link.id,
       personId: link.personId,
-      phrase: link.phrase ?? '',
     })),
     childLinks: childLinks.map((link) => ({
       id: link.id,
       childId: link.childId,
-      pedigree: link.pedigree ?? '',
-      pedigreePhrase: link.pedigreePhrase ?? '',
-      status: link.status ?? '',
-      statusPhrase: link.statusPhrase ?? '',
       fatherRelation: link.fatherRelation ?? '',
       motherRelation: link.motherRelation ?? '',
-      phrase: link.phrase ?? '',
     })),
   };
 }
@@ -106,20 +82,14 @@ export function familyDraftToRecord(draft: FamilyDraft): FamilyRecord {
     .map((link) => ({
       id: link.id,
       personId: link.personId,
-      ...(link.phrase.trim() !== '' ? { phrase: link.phrase.trim() } : {}),
     }));
   const childLinks: FamilyChildLink[] = draft.childLinks
     .filter((link) => link.childId !== '')
     .map((link) => ({
       id: link.id,
       childId: link.childId,
-      pedigree: link.pedigree.trim() || undefined,
-      pedigreePhrase: link.pedigreePhrase.trim() || undefined,
-      status: link.status.trim() || undefined,
-      statusPhrase: link.statusPhrase.trim() || undefined,
       fatherRelation: link.fatherRelation.trim() || undefined,
       motherRelation: link.motherRelation.trim() || undefined,
-      phrase: link.phrase.trim() || undefined,
     }));
   return {
     id: draft.id,
@@ -137,7 +107,7 @@ function samePartnerLinks(left: PartnerLinkDraft[], right: PartnerLinkDraft[]): 
   const rightById = new Map(right.map((link) => [link.id, link]));
   return left.every((link) => {
     const entry = rightById.get(link.id);
-    return entry !== undefined && link.personId === entry.personId && link.phrase === entry.phrase;
+    return entry !== undefined && link.personId === entry.personId;
   });
 }
 
@@ -151,13 +121,8 @@ function sameChildLinks(left: ChildLinkDraft[], right: ChildLinkDraft[]): boolea
     return (
       entry !== undefined &&
       link.childId === entry.childId &&
-      link.pedigree === entry.pedigree &&
-      link.pedigreePhrase === entry.pedigreePhrase &&
-      link.status === entry.status &&
-      link.statusPhrase === entry.statusPhrase &&
       link.fatherRelation === entry.fatherRelation &&
-      link.motherRelation === entry.motherRelation &&
-      link.phrase === entry.phrase
+      link.motherRelation === entry.motherRelation
     );
   });
 }

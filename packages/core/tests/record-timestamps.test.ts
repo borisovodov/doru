@@ -100,7 +100,7 @@ describe('record timestamps', () => {
       const currentFamily = fixture.repo.getFamily('F1')!;
       service.updateFamily(currentFamily, {
         ...currentFamily,
-        partnerLinks: [{ id: 'L1', personId: 'P1', phrase: 'first' }],
+        partnerLinks: [{ id: 'L1', personId: 'P1' }],
       });
       service.updateSource(fixture.repo.getSource('S1')!, { ...fixture.repo.getSource('S1')!, title: 'Edited' });
       service.updateMedia(service.getMedia('M1')!, { ...service.getMedia('M1')!, title: 'Edited' });

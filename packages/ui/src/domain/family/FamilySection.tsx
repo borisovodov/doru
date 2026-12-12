@@ -4,7 +4,7 @@ import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { useEffect, useState } from 'react';
 import { Trash2, Unlink } from 'lucide-react';
 import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
-import { foldCase, placeName } from '@doru/domain';
+import { foldCase, parentFamilyRank, placeName } from '@doru/domain';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
 import { IconButton } from '../../atoms/icon-button/IconButton';
@@ -43,24 +43,9 @@ export function FamilySection({
   onAddFact,
   onDeleteFact,
 }: FamilySectionProps) {
-  const pedigreeRank = (family: FamilyRecord): number => {
-    const pedigree = family.childLinks?.find((link) => link.childId === personId)?.pedigree;
-    switch (pedigree) {
-      case 'adopted':
-        return 1;
-      case 'foster':
-        return 2;
-      case 'sealing':
-        return 3;
-      case 'other':
-        return 4;
-      default:
-        return 0;
-    }
-  };
   const asChild = families
     .filter((family) => family.children.includes(personId))
-    .sort((left, right) => pedigreeRank(left) - pedigreeRank(right));
+    .sort((left, right) => parentFamilyRank(left, personId) - parentFamilyRank(right, personId));
   const asParent = families.filter((family) => family.partners.includes(personId));
 
   const addFamily = async (kind: 'child' | 'parent') => {

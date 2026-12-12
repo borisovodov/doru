@@ -11,19 +11,13 @@ interface FamilyRow {
 interface PartnerRow {
   id: string;
   person_id: string;
-  phrase: string | null;
 }
 
 interface ChildRow {
   id: string;
   child_id: string;
-  pedigree: string | null;
-  pedigree_phrase: string | null;
-  status: string | null;
-  status_phrase: string | null;
   father_relation: string | null;
   mother_relation: string | null;
-  phrase: string | null;
 }
 
 /**
@@ -33,8 +27,8 @@ interface ChildRow {
  * unordered link set and `TreeRepository` applies the derived display order.
  * Updates sync links by person id: a surviving link keeps its id, and the
  * link object is authoritative for its fields — an absent optional field
- * clears the stored value. The editors always send the full link, so clearing
- * a phrase, pedigree or status persists.
+ * clears the stored value. The editors always send the full link, so changing
+ * a relation persists.
  */
 export class FamilyRepo {
   constructor(
@@ -75,7 +69,10 @@ export class FamilyRepo {
 
   /** Rekeys father/mother relations when the derived partner order changes. */
   remapChildRelations(familyId: string, fromPartners: readonly string[], toPartners: readonly string[]): void {
-    if (fromPartners.length === 0 && toPartners.length === 0) {
+    const sameOrder =
+      fromPartners.length === toPartners.length &&
+      fromPartners.every((personId, index) => personId === toPartners[index]);
+    if (sameOrder) {
       return;
     }
     const rows = this.listChildRows(familyId);
@@ -84,17 +81,25 @@ export class FamilyRepo {
       if (row.father_relation === null && row.mother_relation === null) {
         continue;
       }
-      const relationFor = (personId: string | undefined): string | null => {
+      const relationFor = (personId: string | undefined, slot: 0 | 1): string | null => {
         if (personId !== undefined && personId === fromPartners[0]) {
           return row.father_relation;
         }
         if (personId !== undefined && personId === fromPartners[1]) {
           return row.mother_relation;
         }
+        // A partner that was absent from the slot keeps its relation; this
+        // preserves the default/imported value for a not-yet-added parent.
+        if (slot === 0 && fromPartners.length === 0) {
+          return row.father_relation;
+        }
+        if (slot === 1 && fromPartners.length < 2) {
+          return row.mother_relation;
+        }
         return null;
       };
-      const father = relationFor(toPartners[0]);
-      const mother = relationFor(toPartners[1]);
+      const father = relationFor(toPartners[0], 0);
+      const mother = relationFor(toPartners[1], 1);
       if (father !== row.father_relation || mother !== row.mother_relation) {
         update.run(father, mother, row.id);
       }
@@ -145,8 +150,8 @@ export class FamilyRepo {
     const childLinks = family.childLinks ?? derivedChildLinks(family);
     this.db.prepare('DELETE FROM family_partner WHERE family_id = ?').run(family.id);
     const insertPartner = this.db.prepare(
-      `INSERT INTO family_partner (id, family_id, person_id, phrase)
-       VALUES (?, ?, ?, ?)`,
+      `INSERT INTO family_partner (id, family_id, person_id)
+       VALUES (?, ?, ?)`,
     );
     const personExists = this.db.prepare('SELECT 1 FROM person WHERE id = ?');
     for (const link of partnerLinks) {
@@ -154,14 +159,13 @@ export class FamilyRepo {
         continue;
       }
       const previous = existingPartners.get(link.personId);
-      insertPartner.run(previous?.id ?? link.id, family.id, link.personId, link.phrase ?? null);
+      insertPartner.run(previous?.id ?? link.id, family.id, link.personId);
     }
 
     this.db.prepare('DELETE FROM family_child WHERE family_id = ?').run(family.id);
     const insertChild = this.db.prepare(
-      `INSERT INTO family_child (id, family_id, child_id, pedigree, pedigree_phrase, status,
-        status_phrase, father_relation, mother_relation, phrase)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO family_child (id, family_id, child_id, father_relation, mother_relation)
+       VALUES (?, ?, ?, ?, ?)`,
     );
     for (const link of childLinks) {
       if (personExists.get(link.childId) === undefined) {
@@ -172,13 +176,8 @@ export class FamilyRepo {
         previous?.id ?? link.id,
         family.id,
         link.childId,
-        link.pedigree ?? null,
-        link.pedigreePhrase ?? null,
-        link.status ?? null,
-        link.statusPhrase ?? null,
         link.fatherRelation ?? null,
         link.motherRelation ?? null,
-        link.phrase ?? null,
       );
     }
   }
@@ -191,37 +190,30 @@ export class FamilyRepo {
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
       partners: partners.map((link) => link.person_id),
-      children: children.filter((link) => link.status !== 'disproven').map((link) => link.child_id),
+      children: children.map((link) => link.child_id),
       partnerLinks: partners.map((link) => ({
         id: link.id,
         personId: link.person_id,
-        phrase: link.phrase ?? undefined,
       })),
       childLinks: children.map((link) => ({
         id: link.id,
         childId: link.child_id,
-        pedigree: link.pedigree ?? undefined,
-        pedigreePhrase: link.pedigree_phrase ?? undefined,
-        status: link.status ?? undefined,
-        statusPhrase: link.status_phrase ?? undefined,
         fatherRelation: link.father_relation ?? undefined,
         motherRelation: link.mother_relation ?? undefined,
-        phrase: link.phrase ?? undefined,
       })),
     };
   }
 
   private listPartnerRows(familyId: string): PartnerRow[] {
     return this.db
-      .prepare('SELECT id, person_id, phrase FROM family_partner WHERE family_id = ? ORDER BY person_id')
+      .prepare('SELECT id, person_id FROM family_partner WHERE family_id = ? ORDER BY person_id')
       .all(familyId) as unknown as PartnerRow[];
   }
 
   private listChildRows(familyId: string): ChildRow[] {
     return this.db
       .prepare(
-        `SELECT id, child_id, pedigree, pedigree_phrase, status, status_phrase,
-           father_relation, mother_relation, phrase
+        `SELECT id, child_id, father_relation, mother_relation
          FROM family_child WHERE family_id = ? ORDER BY child_id`,
       )
       .all(familyId) as unknown as ChildRow[];
@@ -236,5 +228,10 @@ function derivedPartnerLinks(family: FamilyRecord): FamilyPartnerLink[] {
 }
 
 function derivedChildLinks(family: FamilyRecord): FamilyChildLink[] {
-  return family.children.map((childId) => ({ id: crypto.randomUUID(), childId }));
+  return family.children.map((childId) => ({
+    id: crypto.randomUUID(),
+    childId,
+    fatherRelation: 'birth',
+    motherRelation: 'birth',
+  }));
 }

@@ -90,40 +90,58 @@ describe('FamilyEditor', () => {
     expect(addChild).toBeEnabled();
     fireEvent.click(addChild);
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ childLinks: [expect.objectContaining({ childId: grace.id })] }),
+      expect.objectContaining({
+        childLinks: [
+          expect.objectContaining({
+            childId: grace.id,
+            fatherRelation: 'birth',
+            motherRelation: 'birth',
+          }),
+        ],
+      }),
     );
   });
 
-  it('reports a child phrase through onChange', async () => {
+  it('reports a child relation change and offers no empty option', async () => {
     const draft = {
       ...emptyFamilyDraft(),
       childLinks: [emptyChildLinkDraft('person-grace')],
     };
     const { onChange } = await renderEditor(draft);
 
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.family.childPhrase')), {
-      target: { value: 'first child' },
-    });
+    const father = screen.getByLabelText(nls.t('features.tree.family.fatherRelation'));
+    expect(Array.from(father.querySelectorAll('option')).some((option) => option.value === '')).toBe(false);
+
+    fireEvent.change(father, { target: { value: 'step' } });
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        childLinks: [expect.objectContaining({ childId: 'person-grace', phrase: 'first child' })],
+        childLinks: [expect.objectContaining({ childId: 'person-grace', fatherRelation: 'step' })],
       }),
     );
   });
+
+  it('shows an imported empty relation as a disabled blank option', async () => {
+    const draft = {
+      ...emptyFamilyDraft(),
+      childLinks: [{ ...emptyChildLinkDraft('person-grace'), fatherRelation: '', motherRelation: '' }],
+    };
+    await renderEditor(draft);
+
+    const father = screen.getByLabelText(nls.t('features.tree.family.fatherRelation'));
+    const empty = Array.from(father.querySelectorAll('option')).find((option) => option.value === '');
+    expect(empty).toBeDefined();
+    expect(empty).toBeDisabled();
+  });
+
   it('keeps existing child details when adding a partner', async () => {
     const draft = {
       ...emptyFamilyDraft(),
-      partnerLinks: [{ ...emptyPartnerLinkDraft(ada.id), phrase: 'existing partner' }],
+      partnerLinks: [emptyPartnerLinkDraft(ada.id)],
       childLinks: [
         {
           ...emptyChildLinkDraft(grace.id),
-          pedigree: 'adopted',
-          pedigreePhrase: 'by decree',
-          status: 'proven',
-          statusPhrase: 'documented',
-          fatherRelation: 'adoptive',
+          fatherRelation: 'step',
           motherRelation: 'birth',
-          phrase: 'existing child',
         },
       ],
     };
@@ -136,20 +154,15 @@ describe('FamilyEditor', () => {
     const next = onChange.mock.calls.at(-1)?.[0];
     expect(next.childLinks[0]).toMatchObject({
       childId: grace.id,
-      pedigree: 'adopted',
-      pedigreePhrase: 'by decree',
-      status: 'proven',
-      statusPhrase: 'documented',
-      fatherRelation: 'adoptive',
+      fatherRelation: 'step',
       motherRelation: 'birth',
-      phrase: 'existing child',
     });
   });
 
   it('keeps existing partner details when adding a child', async () => {
     const draft = {
       ...emptyFamilyDraft(),
-      partnerLinks: [{ ...emptyPartnerLinkDraft(ada.id), phrase: 'existing partner' }],
+      partnerLinks: [emptyPartnerLinkDraft(ada.id)],
       childLinks: [],
     };
     const { onChange } = await renderEditor(draft);
@@ -159,6 +172,6 @@ describe('FamilyEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.families.addChild') }));
 
     const next = onChange.mock.calls.at(-1)?.[0];
-    expect(next.partnerLinks[0]).toMatchObject({ personId: ada.id, phrase: 'existing partner' });
+    expect(next.partnerLinks[0]).toMatchObject({ personId: ada.id });
   });
 });

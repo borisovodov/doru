@@ -43,22 +43,22 @@ describe('FamilyTab reconciliation', () => {
   it('merges child links row by row', () => {
     const baseDraft = emptyFamilyDraft();
     baseDraft.childLinks = [
-      { ...emptyChildLinkDraft('P1'), id: 'C1', pedigree: 'birth' },
-      { ...emptyChildLinkDraft('P2'), id: 'C2', status: 'challenged' },
+      { ...emptyChildLinkDraft('P1'), id: 'C1' },
+      { ...emptyChildLinkDraft('P2'), id: 'C2' },
     ];
     const current = {
       ...baseDraft,
-      childLinks: baseDraft.childLinks.map((row) => (row.id === 'C1' ? { ...row, pedigree: 'adopted' } : row)),
+      childLinks: baseDraft.childLinks.map((row) => (row.id === 'C1' ? { ...row, fatherRelation: 'adopted' } : row)),
     };
     const refreshed = {
       ...baseDraft,
-      childLinks: baseDraft.childLinks.map((row) => (row.id === 'C2' ? { ...row, status: 'proven' } : row)),
+      childLinks: baseDraft.childLinks.map((row) => (row.id === 'C2' ? { ...row, motherRelation: 'step' } : row)),
     };
 
     const merged = mergeFamilyDraft(current, baseDraft, refreshed);
 
-    expect(merged.childLinks.find((row) => row.id === 'C1')?.pedigree).toBe('adopted');
-    expect(merged.childLinks.find((row) => row.id === 'C2')?.status).toBe('proven');
+    expect(merged.childLinks.find((row) => row.id === 'C1')?.fatherRelation).toBe('adopted');
+    expect(merged.childLinks.find((row) => row.id === 'C2')?.motherRelation).toBe('step');
   });
 
   it('adopts the refreshed derived order', () => {
@@ -97,34 +97,34 @@ describe('FamilyTab reconciliation', () => {
     baseDraft.childLinks = [{ ...emptyChildLinkDraft('P1'), id: 'F1#child#P1' }];
     const current = {
       ...baseDraft,
-      childLinks: [{ ...baseDraft.childLinks[0]!, status: 'adopted' }],
+      childLinks: [{ ...baseDraft.childLinks[0]!, fatherRelation: 'adopted' }],
     };
     const refreshed = {
       ...baseDraft,
-      childLinks: [{ ...baseDraft.childLinks[0]!, id: 'C1', status: 'birth' }],
+      childLinks: [{ ...baseDraft.childLinks[0]!, id: 'C1', fatherRelation: 'birth' }],
     };
 
     const merged = mergeFamilyDraft(current, baseDraft, refreshed);
 
     expect(merged.childLinks).toHaveLength(1);
-    expect(merged.childLinks[0]).toMatchObject({ id: 'C1', childId: 'P1', status: 'adopted' });
+    expect(merged.childLinks[0]).toMatchObject({ id: 'C1', childId: 'P1', fatherRelation: 'adopted' });
   });
 
-  it('keeps a pending child phrase edit', () => {
+  it('keeps a pending child relation edit', () => {
     const baseDraft = emptyFamilyDraft();
     baseDraft.childLinks = [{ ...emptyChildLinkDraft('P1'), id: 'C1' }];
     const current = {
       ...baseDraft,
-      childLinks: [{ ...baseDraft.childLinks[0]!, phrase: 'first child' }],
+      childLinks: [{ ...baseDraft.childLinks[0]!, fatherRelation: 'step' }],
     };
     const refreshed = {
       ...baseDraft,
-      childLinks: [{ ...baseDraft.childLinks[0]!, phrase: 'other' }],
+      childLinks: [{ ...baseDraft.childLinks[0]!, fatherRelation: 'birth' }],
     };
 
     const merged = mergeFamilyDraft(current, baseDraft, refreshed);
 
-    expect(merged.childLinks[0]?.phrase).toBe('first child');
+    expect(merged.childLinks[0]?.fatherRelation).toBe('step');
   });
 
   it('saves a child removal without waiting for a blur', async () => {
@@ -161,12 +161,12 @@ describe('FamilyTab reconciliation', () => {
     baseDraft.childLinks = [{ ...emptyChildLinkDraft('P1'), id: 'C1' }];
     const current = {
       ...baseDraft,
-      childLinks: [{ ...baseDraft.childLinks[0]!, phrase: 'edited after submit' }],
+      childLinks: [{ ...baseDraft.childLinks[0]!, fatherRelation: 'step' }],
     };
     const refreshed = { ...baseDraft, childLinks: [] };
 
     const merged = mergeFamilyDraft(current, baseDraft, refreshed, baseDraft, baseDraft);
 
-    expect(merged.childLinks[0]?.phrase).toBe('edited after submit');
+    expect(merged.childLinks[0]?.fatherRelation).toBe('step');
   });
 });
