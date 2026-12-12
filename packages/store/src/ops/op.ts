@@ -1,7 +1,7 @@
 import type { TreeRepository } from '../db/repository';
 import type { AttachmentsSnapshot } from '@doru/domain';
 
-/** Attachments of a nested entity (a name, a fact, …) captured for undo. */
+/** Attachments of a nested entity (a fact, a citation, …) captured for undo. */
 export interface NestedAttachments {
   targetType: string;
   targetId: string;

@@ -4,6 +4,8 @@
  * no database or UI code lives here.
  */
 
+import type { FactType } from './factTypes';
+
 export * from './targetPolicy';
 
 export type Sex = 'M' | 'F' | 'X' | 'U';
@@ -267,11 +269,6 @@ export interface NameParts {
   nickname?: string | undefined;
 }
 
-/** Every addressable name id of a person: the top-level `person_name` rows. */
-export function collectNameIds(names: PersonName[]): string[] {
-  return names.map((name) => name.id);
-}
-
 /**
  * The display payload rebuilt from the fields: NPFX + GIVN + middle GIVN +
  * patronymic + SPFX + SURN + NSFX. NICK is not part of the spoken name and
@@ -307,7 +304,7 @@ export const NAME_TYPES = ['birth', 'maiden', 'married', 'immigrant', 'aka', 'pr
  * One name of a person. A person can carry several names (birth name,
  * married name, alias, …); every name is a top-level `person_name` row with
  * flat structured parts and no nested variants. `id` keeps the name
- * addressable across edits (citations and notes may target it).
+ * addressable across edits; names are not attachment targets.
  *
  * `type` is the name-type vocabulary used by the tree (see `NAME_TYPES`).
  * Names are an unordered set: no stored order and no primary flag — the
@@ -412,10 +409,11 @@ export type FactAdoptedBy = 'HUSB' | 'WIFE' | 'BOTH';
 
 /**
  * A fact about a person or a family: a life event (birth, death, marriage)
- * or an attribute (occupation, residence). The `tag` names the kind
- * ('BIRT', 'DEAT', 'MARR', 'OCCU', …; 'EVEN'/'FACT' carry their subtype in
- * `type`), `value` holds the payload — an attribute value, a free-text
- * description, or the assertion marker on events.
+ * or an attribute (occupation, residence). `type` names the kind — one of the
+ * concrete GEDCOM 7 event/attribute tags ('BIRT', 'DEAT', 'MARR', 'OCCU', …);
+ * generic `EVEN`/`FACT` containers and their subtypes are not stored. `value`
+ * holds the payload — an attribute value, a free-text description, or the
+ * assertion marker on events.
  *
  * The record stores the GEDCOM 7 event/attribute core that Dóru models.
  * Event-level vendor fields, the `SDATE` sorting hint, ages and event
@@ -433,9 +431,8 @@ export interface FactRecord {
   adoptedBy?: FactAdoptedBy | undefined;
   /** The ADOP.FAMC phrase of the event family reference. */
   adoptionPhrase?: string | undefined;
-  tag: string;
-  /** Free-text subtype refining the tag (required for generic EVEN/FACT). */
-  type?: string | undefined;
+  /** The concrete GEDCOM 7 event or attribute tag. */
+  type: FactType;
   value?: string | undefined;
   /** The fact asserts the event did NOT happen (GEDCOM NO). */
   negation?: boolean | undefined;
@@ -470,32 +467,32 @@ export type DeathStatus = 'alive' | 'dead';
 
 /** The summary life status of a person (see `DeathStatus`). */
 export function deathStatusOf(person: PersonRecord): DeathStatus | undefined {
-  if (person.facts.some((fact) => fact.tag === 'DEAT' && fact.negation !== true)) {
+  if (person.facts.some((fact) => fact.type === 'DEAT' && fact.negation !== true)) {
     return 'dead';
   }
-  if (person.facts.some((fact) => fact.tag === 'DEAT' && fact.negation === true && fact.date === undefined)) {
+  if (person.facts.some((fact) => fact.type === 'DEAT' && fact.negation === true && fact.date === undefined)) {
     return 'alive';
   }
   return undefined;
 }
 
 /**
- * The person's asserting fact with the given tag, if any (e.g. 'BIRT').
+ * The person's asserting fact with the given type, if any (e.g. 'BIRT').
  * Negated facts (`NO DEAT` and other `NO` claims) are skipped; use
  * `negatedFactOf` to find those.
  */
-export function factOf(person: PersonRecord, tag: string): FactRecord | undefined {
-  return person.facts.find((fact) => fact.tag === tag && fact.negation !== true);
+export function factOf(person: PersonRecord, type: FactType): FactRecord | undefined {
+  return person.facts.find((fact) => fact.type === type && fact.negation !== true);
 }
 
-/** The person's negated fact with the given tag, if any. */
-export function negatedFactOf(person: PersonRecord, tag: string): FactRecord | undefined {
-  return person.facts.find((fact) => fact.tag === tag && fact.negation === true);
+/** The person's negated fact with the given type, if any. */
+export function negatedFactOf(person: PersonRecord, type: FactType): FactRecord | undefined {
+  return person.facts.find((fact) => fact.type === type && fact.negation === true);
 }
 
-/** The year of the person's asserting fact with the given tag, if known. */
-export function factYear(person: PersonRecord | undefined, tag: string): number | undefined {
-  return person ? dateYear(factOf(person, tag)?.date?.component) : undefined;
+/** The year of the person's asserting fact with the given type, if known. */
+export function factYear(person: PersonRecord | undefined, type: FactType): number | undefined {
+  return person ? dateYear(factOf(person, type)?.date?.component) : undefined;
 }
 
 /** One partner slot of a family, with its addressable id. */

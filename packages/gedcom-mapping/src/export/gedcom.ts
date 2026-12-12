@@ -33,7 +33,15 @@ import type {
   PedigreeStructure,
 } from '@doru/gedcom';
 import type { TreeRepository } from '@doru/store';
-import { defaultName, normalizeTaskPriority, normalizeTaskStatus, placeFieldLabels, placeLines } from '@doru/domain';
+import {
+  defaultName,
+  FAMILY_ATTRIBUTE_TYPES,
+  normalizeTaskPriority,
+  normalizeTaskStatus,
+  PERSON_ATTRIBUTE_TYPES,
+  placeFieldLabels,
+  placeLines,
+} from '@doru/domain';
 import type {
   DateComponent,
   DateValue,
@@ -60,50 +68,9 @@ import type {
  * 7.0; the serializers decide the wire form from there.
  */
 
-const INDIVIDUAL_EVENT_TAGS = new Set([
-  'ADOP',
-  'BAPM',
-  'BARM',
-  'BASM',
-  'BIRT',
-  'BLES',
-  'BURI',
-  'CENS',
-  'CHR',
-  'CHRA',
-  'CONF',
-  'CREM',
-  'DEAT',
-  'EMIG',
-  'FCOM',
-  'GRAD',
-  'IMMI',
-  'NATU',
-  'ORDN',
-  'PROB',
-  'RETI',
-  'WILL',
-]);
+const INDIVIDUAL_ATTRIBUTE_TAGS: ReadonlySet<string> = new Set(PERSON_ATTRIBUTE_TYPES);
 
-const FAMILY_EVENT_TAGS = new Set(['ANUL', 'CENS', 'DIV', 'DIVF', 'ENGA', 'MARB', 'MARC', 'MARL', 'MARR', 'MARS']);
-
-const INDIVIDUAL_ATTRIBUTE_TAGS = new Set([
-  'CAST',
-  'DSCR',
-  'EDUC',
-  'IDNO',
-  'NATI',
-  'NCHI',
-  'NMR',
-  'OCCU',
-  'PROP',
-  'RELI',
-  'RESI',
-  'SSN',
-  'TITL',
-]);
-
-const FAMILY_ATTRIBUTE_TAGS = new Set(['NCHI', 'RESI']);
+const FAMILY_ATTRIBUTE_TAGS: ReadonlySet<string> = new Set(FAMILY_ATTRIBUTE_TYPES);
 
 const NAME_TYPE_CODES: Record<string, string> = {
   aka: 'AKA',
@@ -186,7 +153,7 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
       const citations = withCitationList(repo, 'fact', fact.id, xrefs);
       nonEvents.push({
         tag: 'NO',
-        payload: fact.tag as NonEventStructure['payload'],
+        payload: fact.type as NonEventStructure['payload'],
         ...(fact.date !== undefined ? { date: buildDatePeriod(fact.date) } : {}),
         ...(citations.citations.length > 0 ? citations : {}),
         ...withNoteListIfPresent(repo, 'fact', fact.id),
@@ -213,7 +180,7 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     tag: 'INDI',
     xref: xrefs.of(person.id),
     sex: person.sex,
-    names: orderedNames.map((name) => buildName(name, repo, xrefs)),
+    names: orderedNames.map((name) => buildName(name)),
     ...(events.length > 0 ? { events } : {}),
     ...(attributes.length > 0 ? { attributes } : {}),
     ...(nonEvents.length > 0 ? { nonEvents } : {}),
@@ -238,9 +205,8 @@ type MappedFamilyFact =
   | { kind: 'attribute'; structure: FamilyAttributeStructure };
 
 /**
- * A fact becomes the typed event/attribute of its tag; unknown tags (vendor
- * extensions, custom kinds) become a generic EVEN whose TYPE carries the
- * original tag — a documented lossy projection.
+ * Writes the event-family fields for the kinds that carry a GEDCOM event-level
+ * `FAMC`: `ADOP` (with its adoption marker) and bare `BIRT`/`CHR` links.
  */
 function eventFamilyFields(
   fact: FactRecord,
@@ -257,7 +223,7 @@ function eventFamilyFields(
   if (fact.eventFamilyId === undefined) {
     return {};
   }
-  if (fact.tag === 'ADOP') {
+  if (fact.type === 'ADOP') {
     // A family with one partner exports that person in the HUSB slot even
     // when the stored marker names WIFE; the marker must name a real slot.
     const adoptedBy = fact.adoptedBy === undefined ? undefined : singlePartner ? 'HUSB' : fact.adoptedBy;
@@ -277,7 +243,7 @@ function eventFamilyFields(
       },
     };
   }
-  if (fact.tag === 'BIRT' || fact.tag === 'CHR') {
+  if (fact.type === 'BIRT' || fact.type === 'CHR') {
     return { familyChild: xrefs.of(fact.eventFamilyId) };
   }
   return {};
@@ -286,7 +252,7 @@ function eventFamilyFields(
 function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): MappedPersonFact {
   let detail = buildDetail(fact, repo, xrefs);
   if (
-    fact.tag === 'ADOP' &&
+    fact.type === 'ADOP' &&
     fact.eventFamilyId !== undefined &&
     fact.adoptedBy === undefined &&
     fact.adoptionPhrase !== undefined
@@ -306,28 +272,16 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
   // `Y` marker so the claim survives both target versions; a date, place or
   // value already carries the assertion.
   const bareDeathAssertion =
-    fact.tag === 'DEAT' &&
+    fact.type === 'DEAT' &&
     (fact.value === undefined || fact.value === '') &&
     fact.date === undefined &&
     fact.placeId === undefined;
-  if (fact.tag === 'EVEN' || (!INDIVIDUAL_EVENT_TAGS.has(fact.tag) && !INDIVIDUAL_ATTRIBUTE_TAGS.has(fact.tag))) {
-    return {
-      kind: 'event',
-      structure: {
-        tag: 'EVEN',
-        payload: fact.value ?? '',
-        type: fact.type ?? fact.tag,
-        ...(detail !== undefined ? { detail } : {}),
-      } as IndividualEventStructure,
-    };
-  }
-  if (fact.tag === 'FACT' || INDIVIDUAL_ATTRIBUTE_TAGS.has(fact.tag)) {
+  if (INDIVIDUAL_ATTRIBUTE_TAGS.has(fact.type)) {
     return {
       kind: 'attribute',
       structure: {
-        tag: fact.tag as IndividualAttributeStructure['tag'],
+        tag: fact.type as IndividualAttributeStructure['tag'],
         payload: fact.value ?? '',
-        ...(fact.type !== undefined ? { type: fact.type } : {}),
         ...(detail !== undefined ? { detail } : {}),
       } as IndividualAttributeStructure,
     };
@@ -335,20 +289,19 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
   return {
     kind: 'event',
     structure: {
-      tag: fact.tag as IndividualEventStructure['tag'],
+      tag: fact.type as IndividualEventStructure['tag'],
       ...(fact.value !== undefined && fact.value !== ''
         ? { payload: fact.value }
         : bareDeathAssertion
           ? { payload: 'Y' }
           : {}),
-      ...(fact.type !== undefined ? { type: fact.type } : {}),
       ...familyFields,
       ...(detail !== undefined ? { detail } : {}),
     } as IndividualEventStructure,
   };
 }
 
-function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): PersonalNameStructure {
+function buildName(name: PersonName): PersonalNameStructure {
   const pieces = piecesFromName(name);
   // The payload is rebuilt from the fields (NPFX + GIVN + middle GIVN + SPFX
   // + SURN + NSFX); NICK and the separate title field stay out of it, and the
@@ -376,10 +329,6 @@ function buildName(name: PersonName, repo: TreeRepository, xrefs: Xrefs): Person
     ...(name.type !== undefined ? { type: mapNameType(name.type) } : {}),
     ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
     pieces,
-    // A name carries notes and citations only; media and tasks are not name
-    // targets, and GEDCOM has no standard OBJE slot under NAME.
-    ...withCitationList(repo, 'name', name.id, xrefs),
-    ...withNoteTargets(repo, nameNoteTargets(name)),
   };
 }
 
@@ -486,7 +435,7 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
       const citations = withCitationList(repo, 'fact', fact.id, xrefs);
       nonEvents.push({
         tag: 'NO',
-        payload: fact.tag as NonEventStructure['payload'],
+        payload: fact.type as NonEventStructure['payload'],
         ...(fact.date !== undefined ? { date: buildDatePeriod(fact.date) } : {}),
         ...(citations.citations.length > 0 ? citations : {}),
         ...withNoteListIfPresent(repo, 'fact', fact.id),
@@ -521,24 +470,12 @@ function buildFamilyFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
   // FamilyEventDetail nests the shared EventDetail.
   const familyDetail: import('@doru/gedcom').FamilyEventDetail | undefined =
     detail !== undefined ? { detail } : undefined;
-  if (fact.tag === 'EVEN' || (!FAMILY_EVENT_TAGS.has(fact.tag) && !FAMILY_ATTRIBUTE_TAGS.has(fact.tag))) {
-    return {
-      kind: 'event',
-      structure: {
-        tag: 'EVEN',
-        payload: fact.value ?? '',
-        type: fact.type ?? fact.tag,
-        ...(familyDetail !== undefined ? { detail: familyDetail } : {}),
-      } as FamilyEventStructure,
-    };
-  }
-  if (fact.tag === 'FACT' || FAMILY_ATTRIBUTE_TAGS.has(fact.tag)) {
+  if (FAMILY_ATTRIBUTE_TAGS.has(fact.type)) {
     return {
       kind: 'attribute',
       structure: {
-        tag: fact.tag as FamilyAttributeStructure['tag'],
+        tag: fact.type as FamilyAttributeStructure['tag'],
         payload: fact.value ?? '',
-        ...(fact.type !== undefined ? { type: fact.type } : {}),
         ...(familyDetail !== undefined ? { detail: familyDetail } : {}),
       } as FamilyAttributeStructure,
     };
@@ -546,9 +483,8 @@ function buildFamilyFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
   return {
     kind: 'event',
     structure: {
-      tag: fact.tag as FamilyEventStructure['tag'],
+      tag: fact.type as FamilyEventStructure['tag'],
       ...(fact.value !== undefined ? { payload: fact.value } : {}),
-      ...(fact.type !== undefined ? { type: fact.type } : {}),
       ...(familyDetail !== undefined ? { detail: familyDetail } : {}),
     } as FamilyEventStructure,
   };
@@ -899,10 +835,6 @@ interface NoteTarget {
  */
 function withNoteTargets(repo: TreeRepository, targets: readonly NoteTarget[]): { notes: NoteStructure[] } {
   return { notes: targets.flatMap((target) => withNoteList(repo, target.targetType, target.targetId).notes) };
-}
-
-function nameNoteTargets(name: PersonName): NoteTarget[] {
-  return [{ targetType: 'name', targetId: name.id }];
 }
 
 function placeNoteTargets(place: PlaceRecord): NoteTarget[] {

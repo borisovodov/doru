@@ -4,6 +4,7 @@ import type {
   ContactRecord,
   MediaLinkRecord,
   NoteRecord,
+  PersonRecord,
   RepositoryRecord,
   SourceRecord,
 } from '@doru/domain';
@@ -132,10 +133,27 @@ describe('TreeService attachments', () => {
     );
   });
 
-  it('restores attachments on facts and names when a person is deleted', () => {
+  it('refuses to attach notes and citations to a name', () => {
     const { fixture, service } = makeService();
     try {
-      const person = {
+      service.addPerson({ id: 'P1', names: [{ id: 'N1', givenName: 'Ivan' }], sex: 'U', facts: [] });
+      fixture.repo.insertSource(source());
+
+      expect(() => service.addNote(note({ targetType: 'name', targetId: 'N1' }))).toThrow(
+        'A note cannot target a name.',
+      );
+      expect(() => service.addSource(source(), 'name', 'N1')).toThrow('A citation cannot target a name.');
+      expect(fixture.repo.listNotesFor('name', 'N1')).toEqual([]);
+      expect(fixture.repo.listCitationRecordsFor('name', 'N1')).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('restores attachments on facts when a person is deleted', () => {
+    const { fixture, service } = makeService();
+    try {
+      const person: PersonRecord = {
         id: 'P1',
         sex: 'U' as const,
         names: [
@@ -144,15 +162,15 @@ describe('TreeService attachments', () => {
             givenName: 'Ivan',
           },
         ],
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT' }],
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT' }],
       };
       service.addPerson(person);
       fixture.repo.insertSource({ id: 'S1', title: 'Parish register' });
       fixture.repo.insertNote({
         id: 'NN1',
-        text: 'name note',
-        targetType: 'name',
-        targetId: 'N1',
+        text: 'fact note',
+        targetType: 'fact',
+        targetId: 'F1',
       });
       fixture.repo.addSourceCitation('S1', 'fact', 'F1');
 
@@ -162,7 +180,7 @@ describe('TreeService attachments', () => {
       expect(fixture.repo.listCitationRecordsFor('fact', 'F1')).toEqual([]);
 
       service.undo();
-      expect(fixture.repo.getNote('NN1')?.text).toBe('name note');
+      expect(fixture.repo.getNote('NN1')?.text).toBe('fact note');
       expect(fixture.repo.listCitationRecordsFor('fact', 'F1')).toHaveLength(1);
     } finally {
       cleanupRepo(fixture);
@@ -794,7 +812,7 @@ describe('TreeService attachments', () => {
         id: 'P1',
         names: [],
         sex: 'U',
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', addressId: 'AF1' }],
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', addressId: 'AF1' }],
       });
 
       service.deleteFact(fixture.repo.getFact('F1')!);
@@ -838,7 +856,7 @@ describe('TreeService attachments', () => {
         id: 'P1',
         names: [],
         sex: 'U',
-        facts: [{ id: 'F1', personId: 'P1', tag: 'BIRT', addressId: 'AF1' }],
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', addressId: 'AF1' }],
       });
       const before = fixture.repo.getPerson('P1')!;
       service.updatePerson(before, {

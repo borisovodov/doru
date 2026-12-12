@@ -45,8 +45,6 @@ describe('GEDCOM name pieces import', () => {
         '2 _MARNM Mary /Smith/',
         '2 _AKA Johnny',
         '2 _AKAN Johnny /Doe/',
-        '2 NOTE a name note',
-        '2 SOUR @S1@',
         '1 NAME John /Doe/',
         '2 TYPE OTHER',
         '3 PHRASE Nickname',
@@ -76,8 +74,6 @@ describe('GEDCOM name pieces import', () => {
         nameSuffix: 'Jr.',
       });
       expect(namePayload(name)).toBe('Dr. Ivan Johann Elisabeth Maria Olga Anna von Petrov Jr.');
-      expect(fixture.repo.listNotesFor('name', name.id).map((note) => note.text)).toEqual(['a name note']);
-      expect(fixture.repo.listCitationRecordsFor('name', name.id)).toHaveLength(1);
 
       // Names are unordered; the store returns the canonical order: type rank,
       // then payload.
@@ -199,7 +195,7 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
-  it('drops vendor media under NAME while keeping notes and citations', () => {
+  it('drops media, notes and citations under NAME because a name is not a target', () => {
     const fixture = makeRepo();
     try {
       const GEDCOM = [
@@ -219,8 +215,10 @@ describe('GEDCOM name pieces import', () => {
       const name = person.names[0]!;
 
       expect(fixture.repo.listMediaLinksFor('name', name.id)).toEqual([]);
-      expect(fixture.repo.listNotesFor('name', name.id).map((note) => note.text)).toEqual(['a name note']);
-      expect(fixture.repo.listCitationRecordsFor('name', name.id)).toHaveLength(1);
+      expect(fixture.repo.listNotesFor('name', name.id)).toEqual([]);
+      expect(fixture.repo.listCitationRecordsFor('name', name.id)).toEqual([]);
+      expect(fixture.repo.listNotesFor('person', person.id)).toEqual([]);
+      expect(fixture.repo.listCitationRecordsFor('person', person.id)).toEqual([]);
     } finally {
       cleanupRepo(fixture);
     }

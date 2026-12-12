@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FocusEventHandler, type 
 import { BookOpenText, Image as ImageIcon, StickyNote } from 'lucide-react';
 import { Avatar } from '@doru/ui';
 import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select } from '@doru/ui';
-import { collectNameIds, deathStatusOf, isVisibleMedia } from '@doru/domain';
+import { deathStatusOf, isVisibleMedia } from '@doru/domain';
 import type {
   AddressRecord,
   CitationRecord,
@@ -205,7 +205,6 @@ export function PersonEditor({
       ? { ...savedPerson, facts: factsFor === draft.id ? facts : savedPerson.facts }
       : undefined;
   const span = headerPerson !== undefined ? lifeSpan(headerPerson) : '';
-  const savedNameIds = new Set(savedPerson ? collectNameIds(savedPerson.names) : []);
   const deceased = headerPerson !== undefined && deathStatusOf(headerPerson) === 'dead';
   const badges = draft.isNew
     ? []
@@ -268,26 +267,6 @@ export function PersonEditor({
           autoFocusName={draft.isNew}
           onNameRemoved={onNameRemoved}
           onChange={(names) => set({ names, namesTouched: true })}
-          renderAttachments={(name) =>
-            savedNameIds.has(name.id) ? (
-              <AttachmentsPanel
-                targetType="name"
-                targetId={name.id}
-                api={api}
-                sources={sources}
-                onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-                sections={['notes', 'sources']}
-                renderCitationAttachments={(citation) => (
-                  <CitationAttachments
-                    citation={citation}
-                    api={api}
-                    sources={sources}
-                    onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-                  />
-                )}
-              />
-            ) : null
-          }
         />
         <Field label={nls.t('features.tree.field.sex')}>
           <Select value={draft.sex} onChange={(event) => set({ sex: event.target.value as Sex, sexTouched: true })}>

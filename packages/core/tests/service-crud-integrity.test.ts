@@ -42,7 +42,7 @@ describe('TreeService CRUD integrity', () => {
       service.addPlace(other);
       service.addPerson(
         person('P1', {
-          facts: [{ id: 'FACT1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' }],
+          facts: [{ id: 'FACT1', personId: 'P1', type: 'BIRT', placeId: 'PL1' }],
         }),
       );
       service.addSource(source);
@@ -100,7 +100,7 @@ describe('TreeService CRUD integrity', () => {
         city: 'Moscow',
       };
       service.addAddress(address);
-      service.addPerson(person('P1', { facts: [{ id: 'F1', personId: 'P1', tag: 'RESI', addressId: 'AD1' }] }));
+      service.addPerson(person('P1', { facts: [{ id: 'F1', personId: 'P1', type: 'RESI', addressId: 'AD1' }] }));
       service.addNote(note('N1', 'address', 'AD1'));
 
       service.deleteAddress(repo.getAddress('AD1')!);
@@ -130,7 +130,7 @@ describe('TreeService CRUD integrity', () => {
       const personBefore = repo.getPerson('P1')!;
       service.updatePerson(personBefore, {
         ...personBefore,
-        facts: [{ id: 'ADOP1', personId: 'P1', tag: 'ADOP', eventFamilyId: 'F1' }],
+        facts: [{ id: 'ADOP1', personId: 'P1', type: 'ADOP', eventFamilyId: 'F1' }],
       });
 
       service.deleteFamily(repo.getFamily('F1')!);
@@ -148,7 +148,7 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('cleans and restores name attachments on update', () => {
+  it('removes and restores a name on update', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -163,24 +163,20 @@ describe('TreeService CRUD integrity', () => {
           ],
         }),
       );
-      service.addNote(note('N1', 'name', 'N1'));
-
       const before = repo.getPerson('P1')!;
       service.updatePerson(before, { ...before, names: [] });
 
       expect(repo.getPerson('P1')?.names).toEqual([]);
-      expect(repo.listNotesFor('name', 'N1')).toEqual([]);
 
       service.undo();
 
       expect(repo.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N1']);
-      expect(repo.listNotesFor('name', 'N1').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('keeps name attachments when the name text changes', () => {
+  it('keeps a name when its text changes', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -195,8 +191,6 @@ describe('TreeService CRUD integrity', () => {
           ],
         }),
       );
-      service.addNote(note('NT1', 'name', 'N1'));
-
       const before = repo.getPerson('P1')!;
       service.updatePerson(before, {
         ...before,
@@ -212,13 +206,12 @@ describe('TreeService CRUD integrity', () => {
 
       const name = repo.getPerson('P1')?.names[0];
       expect(name).toMatchObject({ id: 'N1', namePrefix: 'Dr', givenName: 'Alicia', middleName: 'Beth' });
-      expect(repo.listNotesFor('name', 'N1').map((entry) => entry.id)).toEqual(['NT1']);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('restores a name attachment on undo', () => {
+  it('restores a name on undo after deleting the person', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -233,17 +226,13 @@ describe('TreeService CRUD integrity', () => {
           ],
         }),
       );
-      service.addNote(note('N1', 'name', 'N1'));
-
       service.deletePerson(repo.getPerson('P1')!);
 
       expect(repo.getPerson('P1')).toBeUndefined();
-      expect(repo.listNotesFor('name', 'N1')).toEqual([]);
 
       service.undo();
 
       expect(repo.getPerson('P1')?.names[0]).toMatchObject({ givenName: 'Ivan', surname: 'Petrov' });
-      expect(repo.listNotesFor('name', 'N1').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }
@@ -256,7 +245,7 @@ describe('TreeService CRUD integrity', () => {
       service.addPlace({ id: 'PL1', place: 'Tula' });
       service.addPerson(person('P1'));
       const p1 = repo.getPerson('P1')!;
-      repo.updatePerson({ ...p1, facts: [{ id: 'F1', personId: 'P1', tag: 'EVEN', placeId: 'PL1' }] });
+      repo.updatePerson({ ...p1, facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' }] });
 
       service.deletePlace(repo.getPlace('PL1')!);
       repo.updateFact({ ...repo.getFact('F1')!, value: 'edited later' });
@@ -278,7 +267,7 @@ describe('TreeService CRUD integrity', () => {
       const stale = repo.getPerson('P1')!;
       repo.updatePerson({
         ...stale,
-        facts: [{ id: 'RES1', personId: 'P1', tag: 'RESI', value: 'Moscow' }],
+        facts: [{ id: 'RES1', personId: 'P1', type: 'RESI', value: 'Moscow' }],
       });
 
       service.updatePerson(stale, { ...stale, sex: 'F' });
@@ -322,11 +311,11 @@ describe('TreeService CRUD integrity', () => {
           {
             id: 'B1',
             personId: 'P1',
-            tag: 'BIRT',
+            type: 'BIRT',
             date: { kind: 'exact', component: { year: 1900 } },
             value: 'old draft',
           },
-          { id: 'RES1', personId: 'P1', tag: 'RESI', value: 'Moscow' },
+          { id: 'RES1', personId: 'P1', type: 'RESI', value: 'Moscow' },
         ],
       });
       const before = repo.getPerson('P1')!;
@@ -347,15 +336,15 @@ describe('TreeService CRUD integrity', () => {
           {
             id: 'B1',
             personId: 'P1',
-            tag: 'BIRT',
+            type: 'BIRT',
             date: { kind: 'exact', component: { year: 1901 } },
             value: 'old draft',
           },
-          { id: 'RES1', personId: 'P1', tag: 'RESI', value: 'Moscow' },
+          { id: 'RES1', personId: 'P1', type: 'RESI', value: 'Moscow' },
         ],
       });
 
-      const birth = repo.getPerson('P1')?.facts.find((fact) => fact.tag === 'BIRT');
+      const birth = repo.getPerson('P1')?.facts.find((fact) => fact.type === 'BIRT');
       expect(birth?.date).toMatchObject({ component: { year: 1901 } });
       expect(birth?.value).toBe('new concurrent');
       expect(repo.getPerson('P1')?.facts.some((fact) => fact.id === 'RES1')).toBe(false);
@@ -370,7 +359,7 @@ describe('TreeService CRUD integrity', () => {
     try {
       service.addPerson(person('P1'));
       service.addAddress({ id: 'AD1', city: 'Tula' });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'RESI', addressId: 'AD1' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'RESI', addressId: 'AD1' });
       service.deleteAddress(repo.getAddress('AD1')!);
       repo.insertAddress({ id: 'A2', city: 'Moscow' });
       repo.setFactAddressId('F1', 'A2');
@@ -414,7 +403,7 @@ describe('TreeService CRUD integrity', () => {
             givenName: 'Augusta',
           },
         ],
-        facts: [{ id: 'ADOP1', personId: 'P1', tag: 'ADOP', eventFamilyId: 'F1' }],
+        facts: [{ id: 'ADOP1', personId: 'P1', type: 'ADOP', eventFamilyId: 'F1' }],
       });
 
       service.deletePerson(stale);
@@ -433,7 +422,7 @@ describe('TreeService CRUD integrity', () => {
     try {
       service.addPerson(person('P1'));
       service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
-      service.addFact({ id: 'ADOP1', personId: 'P1', tag: 'ADOP' });
+      service.addFact({ id: 'ADOP1', personId: 'P1', type: 'ADOP' });
       const before = repo.getPerson('P1')!;
       repo.updateFact({ ...before.facts[0]!, eventFamilyId: 'F1' });
 
@@ -457,7 +446,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'P1',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'BOTH',
         adoptionPhrase: 'both parents',
@@ -492,7 +481,7 @@ describe('TreeService CRUD integrity', () => {
     try {
       service.addPerson(person('P1'));
       service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
-      service.addFact({ id: 'ADOP1', personId: 'P1', tag: 'ADOP', eventFamilyId: 'F1' });
+      service.addFact({ id: 'ADOP1', personId: 'P1', type: 'ADOP', eventFamilyId: 'F1' });
       const before = repo.getPerson('P1')!;
       // A concurrent writer adds an adoption marker after the draft snapshot.
       repo.updateFact({ ...before.facts[0]!, adoptedBy: 'BOTH', adoptionPhrase: 'both parents' });
@@ -528,7 +517,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'P1',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'BOTH',
         adoptionPhrase: 'both parents',
@@ -555,7 +544,7 @@ describe('TreeService CRUD integrity', () => {
     try {
       service.addPerson(person('P1'));
       service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
-      service.addFact({ id: 'ADOP1', personId: 'P1', tag: 'ADOP', eventFamilyId: 'F1', adoptedBy: 'BOTH' });
+      service.addFact({ id: 'ADOP1', personId: 'P1', type: 'ADOP', eventFamilyId: 'F1', adoptedBy: 'BOTH' });
       service.deleteFamily(repo.getFamily('F1')!);
       service.undo();
 
@@ -572,29 +561,49 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('drops ownership links whose family disappeared before the undo', () => {
+  it('clears event-family links when the family is deleted and restores them on undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
       service.addPerson(person('P1'));
-      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
       service.addFamily({ id: 'F2', partners: ['P1'], children: [] });
       service.addFact({
         id: 'ADOP1',
-        familyId: 'F1',
-        tag: 'ADOP',
+        personId: 'P1',
+        type: 'ADOP',
         eventFamilyId: 'F2',
       });
 
-      service.deleteFamily(repo.getFamily('F1')!);
-      // Another writer removes the linked family while F1 is deleted.
+      service.deleteFamily(repo.getFamily('F2')!);
+      expect(repo.getFact('ADOP1')?.eventFamilyId).toBeUndefined();
+
+      service.undo();
+      expect(repo.getFact('ADOP1')?.eventFamilyId).toBe('F2');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('drops an event-family link whose family disappeared before the undo', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1'));
+      service.addFamily({ id: 'F2', partners: [], children: [] });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'P1',
+        type: 'ADOP',
+        eventFamilyId: 'F2',
+      });
+
+      service.deletePerson(repo.getPerson('P1')!);
+      // Another writer removes the linked family while P1 is deleted.
       repo.deleteFamily('F2');
 
       service.undo();
-      expect(repo.getFamily('F1')).toBeDefined();
-      const restored = repo.listFactsForFamily('F1')[0]!;
-      expect(restored.id).toBe('ADOP1');
-      expect(restored.eventFamilyId).toBeUndefined();
+      expect(repo.getPerson('P1')).toBeDefined();
+      expect(repo.getFact('ADOP1')?.eventFamilyId).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -687,7 +696,7 @@ describe('TreeService CRUD integrity', () => {
       expect(service.redo().redoBlocked).toBe(true);
 
       service.addFamily({ id: 'F2', partners: ['P1'], children: [] });
-      service.addFact({ id: 'FM1', familyId: 'F2', tag: 'MARR' });
+      service.addFact({ id: 'FM1', familyId: 'F2', type: 'MARR' });
       service.deleteFamily(repo.getFamily('F2')!);
       service.undo();
       repo.insertNote({ id: 'NF', text: 'fact note', targetType: 'fact', targetId: 'FM1' });
@@ -708,7 +717,7 @@ describe('TreeService CRUD integrity', () => {
 
       repo.updatePerson({
         ...repo.getPerson('P1')!,
-        facts: [{ id: 'RES1', personId: 'P1', tag: 'RESI', value: 'Moscow' }],
+        facts: [{ id: 'RES1', personId: 'P1', type: 'RESI', value: 'Moscow' }],
       });
       const refused = service.redo();
       expect(refused.redoBlocked).toBe(true);
@@ -761,7 +770,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'C',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'HUSB',
       });
@@ -983,7 +992,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'C',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'HUSB',
       });
@@ -1009,7 +1018,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'C',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'HUSB',
       });
@@ -1065,7 +1074,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'C',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'HUSB',
       });
@@ -1095,7 +1104,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'C',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'WIFE',
       });
@@ -1117,13 +1126,13 @@ describe('TreeService CRUD integrity', () => {
       service.addPerson(
         person('P1', {
           sex: 'M',
-          facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
+          facts: [{ id: 'B1', personId: 'P1', type: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
         }),
       );
       service.addPerson(
         person('P2', {
           sex: 'M',
-          facts: [{ id: 'B2', personId: 'P2', tag: 'BIRT', date: { kind: 'exact', component: { year: 1950 } } }],
+          facts: [{ id: 'B2', personId: 'P2', type: 'BIRT', date: { kind: 'exact', component: { year: 1950 } } }],
         }),
       );
       service.addPerson(person('C'));
@@ -1131,7 +1140,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'C',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'HUSB',
       });
@@ -1161,7 +1170,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'C',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'HUSB',
       });
@@ -1190,7 +1199,7 @@ describe('TreeService CRUD integrity', () => {
       repo.insertFact({
         id: 'ADOP1',
         personId: 'C',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'HUSB',
       });
@@ -1213,7 +1222,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'C',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'HUSB',
       });
@@ -1234,13 +1243,13 @@ describe('TreeService CRUD integrity', () => {
       service.addPerson(
         person('P1', {
           sex: 'M',
-          facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
+          facts: [{ id: 'B1', personId: 'P1', type: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
         }),
       );
       service.addPerson(
         person('P2', {
           sex: 'F',
-          facts: [{ id: 'B2', personId: 'P2', tag: 'BIRT', date: { kind: 'exact', component: { year: 1800 } } }],
+          facts: [{ id: 'B2', personId: 'P2', type: 'BIRT', date: { kind: 'exact', component: { year: 1800 } } }],
         }),
       );
       service.addPerson(person('C'));
@@ -1286,7 +1295,7 @@ describe('TreeService CRUD integrity', () => {
       service.addFact({
         id: 'ADOP1',
         personId: 'C',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
         adoptedBy: 'HUSB',
       });

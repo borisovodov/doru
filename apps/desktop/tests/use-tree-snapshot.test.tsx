@@ -134,7 +134,7 @@ describe('useTreeSnapshot', () => {
   });
 
   it('keeps a patched place link when an older reload resolves', async () => {
-    const fact: FactRecord = { id: 'f1', personId: 'p1', tag: 'BIRT', placeId: 'PL1' };
+    const fact: FactRecord = { id: 'f1', personId: 'p1', type: 'BIRT', placeId: 'PL1' };
     const person: PersonRecord = { ...ada, facts: [fact] };
     const pending = deferred<TreeData>();
     let call = 0;
@@ -162,7 +162,7 @@ describe('useTreeSnapshot', () => {
   });
 
   it('ignores link patches from a different project', async () => {
-    const fact: FactRecord = { id: 'f1', personId: 'p1', tag: 'BIRT', placeId: 'PL1' };
+    const fact: FactRecord = { id: 'f1', personId: 'p1', type: 'BIRT', placeId: 'PL1' };
     const person: PersonRecord = { ...ada, facts: [fact] };
     installDoru(async () => ({ persons: [person], families: [] }), [fact]);
     const { result } = renderHook(() => useTreeSnapshot('tree.doru'));

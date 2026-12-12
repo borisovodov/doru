@@ -48,7 +48,7 @@ test('full workflow through the desktop APIs and UI sections', async () => {
       await window.doru.addFact(project, {
         id: 'E2EEV1',
         personId: 'E2E1',
-        tag: 'BURI',
+        type: 'BURI',
         date: { kind: 'exact', component: { year: 2000 } },
         placeId: 'E2EPL1',
       });

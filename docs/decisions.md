@@ -185,6 +185,42 @@ deliberately drops them, and `fact` stores the standard core except the
 `citation.quality` keeps the standard `SOURCE_CITATION` `QUAY`, and
 `place.latitude`/`longitude` keep the standard `PLAC.MAP`.
 
+## Facts use a closed GEDCOM 7 type list
+
+A fact's `type` is one concrete GEDCOM 7 event or attribute tag, and nothing
+else. The list lives in `@doru/domain` (`factTypes.ts`): 22 individual events,
+10 family events (including the shared `CENS`), 12 individual attributes
+(`IDNO` excluded) and 2 family attributes. `CENS`, `NCHI` and `RESI` are valid
+on both owners, so the unique set is 43 tags. Person and family facts use
+different lists; the fact editor selects from the list for the current owner.
+
+The corpus supported the cut. It has all 46 GEDCOM 7 tags, with no
+non-standard old `fact.tag` values, but the old free-text `TYPE` column was a
+long tail: 1,552 distinct old `tag · TYPE` pairs, 687 of them used once,
+974 used at most three times, 21 with stray leading/trailing spaces, 27
+case/whitespace duplicate groups and 6 mojibake values. Generic `EVEN` held
+54,200 facts and `FACT` 5,857; `IDNO` held 66. Most of that is vendor custom
+data, not a vocabulary the application can present.
+
+Therefore import drops generic `EVEN`/`FACT`, vendor-only facts and the free
+text `TYPE` subtype of every standard tag (`MARR civil` becomes `MARR`,
+`OCCU Degree` becomes `OCCU`). Tags that the parser already normalizes to a
+concrete standard attribute (`_DEG` → `EDUC`, `_DCAUSE` → `DEAT.CAUS`) still
+survive with the subtype dropped. The occurrence extension's synthetic `EVEN`
+facts, the MagiKey census facts and every other vendor-only fact disappear.
+Non-events use the global event list (`EVENT_FACT_TYPES`), not the
+owner-specific positive list: a person-level `NO MARR` is kept as a person fact.
+The `TreeService` write path rejects positive types outside the owner's list
+and negations that are not global events.
+`IDNO` is dropped because GEDCOM 7 requires a `TYPE` for it and the subtype is
+no longer stored; `SSN` remains for social-security numbers.
+
+The parser package is unchanged: `@doru/gedcom` still models `EVEN`, `FACT`,
+`IDNO` and `TYPE` for callers that need the wire format. Only the tree
+mapping, storage, export and UI are closed. This is a deliberate lossy
+projection, not a round-trip guarantee. There are no migrations before 1.0.0:
+a `.doru` file written by an older build is refused and must be re-imported.
+
 ## Ages, participants and family witnesses are not stored
 
 GEDCOM 7 `AGE` and event-level `ASSO` structures are parsed by `@doru/gedcom`
@@ -259,10 +295,10 @@ becomes `given_name`, and every later `GIVN` becomes `middle_name`. 5.5.1
 comma-separated values split on import; commas in 7.0 stay literal.
 
 This deliberately drops the 7.0 "preference for splitting" and the piece-level
-attachment targets. Notes and citations attach to the whole `name`; media and
-task links do not. There is no `name_piece` table or target type. The official
-maximal70 sample normalizes its repeated `GIVN`/`SURN` parts into the same
-fields.
+attachment targets. A name is not an attachment target either: `NOTE`/`SNOTE`
+and `SOUR` under `NAME` are dropped on import and never written on export.
+There is no `name_piece` table or target type. The official maximal70 sample
+normalizes its repeated `GIVN`/`SURN` parts into the same fields.
 
 Import normalizes vendor carriers instead of storing them:
 
@@ -315,9 +351,8 @@ GEDCOM name translations (`TRAN`), phonetic and romanized variants
 name (`_HEB`), the vendor name scalars `_SHON`, `_KB_NAME` and
 `_USED`/`_PGVN`, and a `DATE`/`_DATE` under `NAME` are still parsed by
 `@doru/gedcom` but dropped by `@doru/gedcom-mapping` on import; export never
-writes them. Multiple top-level names (`NAME` rows), `NAME.TYPE` and
-name-level notes and sources are supported; vendor media under `NAME` is
-parsed but dropped.
+writes them. Multiple top-level names (`NAME` rows) and `NAME.TYPE` are
+supported; notes, sources and vendor media under `NAME` are parsed but dropped.
 
 `SCHEMA_VERSION` is the only place that names the current schema version.
 There are no migrations before 1.0.0: a `.doru` file written with any other
@@ -370,13 +405,22 @@ those sets; there is no global runtime target list and no second UI list.
 |---|---|
 | Note | Every target type except `media_link`. A note record is never a target. |
 | Citation | Every target type except `source`, `repository`, `task`, `citation`, and `media_link`. |
-| Media link | `person`, `family`, `family_partner`, `family_child`, `family_marriage_status`, `fact`, `source`, `place`, `address`, and `task`. |
+| Media link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `place`, `address`, and `task`. |
 | Contact | `person`, `fact`, `repository`. |
-| Task link | `person`, `family`, `family_partner`, `family_child`, `family_marriage_status`, `fact`, `source`, `media`, `place`, and `address`. |
+| Task link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `media`, `place`, and `address`. |
+
+`name` is not a target type: a `person_name` row belongs to its person, and
+GEDCOM `NOTE`/`SNOTE` and `SOUR` under `NAME` are dropped on import and never
+written on export.
+
+Rows written by older builds may still carry the removed `name` target type.
+There is no migration: the name attachment panels are gone, and export does not
+write those notes and citations. Legacy task links and source citations that
+point at a name remain as raw `name:<id>` references and can be removed in the
+task or source editor.
 
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
-a name keeps Notes and Citations only (GEDCOM 7 allows `NOTE`/`SNOTE` and `SOUR`
-under `NAME` but no `OBJE`/`ASSO`), a task card keeps Notes and Media only, a
+a name carries no attachments, a task card keeps Notes and Media only, a
 citation card keeps Notes only (media and tasks attach to the source), a
 repository card keeps only Notes and Contacts as attachment sections (its
 address and related-sources picker remain; sources point at it through

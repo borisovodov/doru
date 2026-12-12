@@ -20,6 +20,8 @@ domain change is visible to every layer at once.
 ## Output
 
 - the record model and pure helpers used by every layer;
+- the closed GEDCOM 7 fact-type vocabulary (`FACT_TYPES`,
+  `PERSON_FACT_TYPES`, `FAMILY_FACT_TYPES`, `EVENT_FACT_TYPES`);
 - the attachment target vocabulary and its guard;
 - `detectParentCycles` and `ValidationIssue` for imported or restored trees;
 - media path/URL helpers and task status/priority normalization.

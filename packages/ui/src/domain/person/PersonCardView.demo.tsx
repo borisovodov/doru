@@ -16,13 +16,13 @@ const person: PersonRecord = {
     {
       id: 'F1',
       personId: 'P1',
-      tag: 'BIRT',
+      type: 'BIRT',
       date: { kind: 'exact', component: { year: 1923 } },
     },
     {
       id: 'F2',
       personId: 'P1',
-      tag: 'DEAT',
+      type: 'DEAT',
       date: { kind: 'exact', component: { year: 1990 } },
     },
   ],
@@ -38,7 +38,7 @@ const bareDeath: PersonRecord = {
     },
   ],
   sex: 'M',
-  facts: [{ id: 'F3', personId: 'P2', tag: 'DEAT' }],
+  facts: [{ id: 'F3', personId: 'P2', type: 'DEAT' }],
 };
 
 const meta = {

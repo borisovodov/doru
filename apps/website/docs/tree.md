@@ -70,11 +70,11 @@ Each fact and repository has one private address. A person's address is a reside
 Tasks have a creation date and a reminder date. Closing a task only changes its status; no separate completion date is stored. Most editors have a **Tasks** section: add a task there and it
 is linked to that record automatically. Task editors are the exception: a task
 card keeps Notes and Media, and a media link is not an attachment target for
-tasks. Facts and names carry their own Tasks section
-in their attachment panel; a citation has only Notes, so attach evidence-related
-tasks to its source. **Related to** links a task to one or more records in the
-tree — a person, family, event, name, source, media, place, repository, address
-or title, but not another task, a citation or a media link; leave
+tasks. Facts carry their own Tasks section in their attachment panel; a
+citation has only Notes, so attach evidence-related tasks to its source.
+**Related to** links a task to one or more records in the tree — a person,
+family, event, source, media, place, repository, address or title, but not
+another task, a citation or a media link; leave
 it empty for a free-standing task. A task is shared: editing it anywhere updates the same
 record, and deleting one related record leaves the task in place. Use
 **Attach an existing task** to reuse a shared task instead of creating a new

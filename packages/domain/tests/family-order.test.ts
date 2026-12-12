@@ -5,6 +5,7 @@ import {
   parentFamilyRank,
   sortFamilyLinks,
   type FactRecord,
+  type FactType,
   type FamilyRecord,
   type PersonRecord,
 } from '../src';
@@ -18,7 +19,7 @@ function person(id: string, overrides: Partial<PersonRecord> & { birth?: number;
     facts:
       birth === undefined
         ? []
-        : [{ id: `${id}-b`, personId: id, tag: 'BIRT', date: { kind: 'exact', component: { year: birth } } }],
+        : [{ id: `${id}-b`, personId: id, type: 'BIRT', date: { kind: 'exact', component: { year: birth } } }],
     ...rest,
   };
 }
@@ -27,11 +28,11 @@ function family(overrides: Partial<FamilyRecord> = {}): FamilyRecord {
   return { id: 'F1', partners: [], children: [], ...overrides };
 }
 
-function fact(id: string, familyId: string, tag: string, year: number | undefined): FactRecord {
+function fact(id: string, familyId: string, type: FactType, year: number | undefined): FactRecord {
   return {
     id,
     familyId,
-    tag,
+    type,
     ...(year !== undefined ? { date: { kind: 'exact' as const, component: { year } } } : {}),
   };
 }

@@ -264,8 +264,7 @@ erDiagram
         TEXT event_family_id FK "nullable, SET NULL: event-level FAMC"
         TEXT adopted_by "HUSB, WIFE, BOTH; ADOP only"
         TEXT adoption_phrase
-        TEXT tag "NOT NULL"
-        TEXT type "free-text subtype for EVEN or FACT"
+        TEXT type "NOT NULL: a concrete GEDCOM 7 event/attribute tag"
         TEXT value
         INTEGER negation "NOT NULL, default 0: GEDCOM NO"
         TEXT place_id FK "nullable, SET NULL"
@@ -293,10 +292,18 @@ erDiagram
     }
 ```
 
-The `fact` row stores the event/attribute core that Dóru models. Event-level
-vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`, `CEME`,
-`_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`), the
-`SDATE` sorting hint, ages and event participants are parsed by
+The `fact` row stores the event/attribute core that Dóru models. `type` is a
+concrete GEDCOM 7 event or attribute tag from the closed list in
+`@doru/domain` (`factTypes.ts`): 22 individual events, 9 additional family
+events (`CENS` is shared), and the individual attributes without `IDNO`.
+`EVEN`/`FACT` and their free-text `TYPE` subtypes are deliberately not
+stored; neither are vendor-only facts,
+`IDNO` (GEDCOM 7 requires a `TYPE` for it) or the LDS ordinances. Person and
+family facts use different lists; `CENS`, `NCHI` and `RESI` are shared.
+
+Event-level vendor fields (`_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`,
+`_WEIGHT`, `CEME`, `_FNA`, `_COR`, `_DESCRIPTION`, `_SENT` and the event-level
+`QUAY`), the `SDATE` sorting hint, ages and event participants are parsed by
 `@doru/gedcom` and dropped by the tree mapping. Standard `QUAY` lives on
 `citation.quality`; standard `MAP` lives on `place`. Deleting a family clears
 `event_family_id`, `adopted_by` and `adoption_phrase` on surviving facts; the
@@ -755,22 +762,22 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, fact, name, source, citation, media, place, repository, address, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, fact, name, media, place, address |
+| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, citation, media, place, repository, address, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, fact, media, place, address |
 | `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, place, address, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
 | `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, media, place, address |
 
-`name` refers to the `person_name` table and is a target for notes and
-citations only. GEDCOM 7 allows `NOTE`/`SNOTE` and `SOUR` under `NAME`, but no
-`OBJE` or `ASSO`; media and task links cannot point at a name. A note record is
-not itself a target type: it is a leaf annotation and no attachment may point
-at a note.
+A `person_name` row is not an attachment target: a name belongs to its person
+and carries no notes, citations, media, contacts or tasks of its own. GEDCOM 7
+allows `NOTE`/`SNOTE` and `SOUR` under `NAME`, but `@doru/gedcom-mapping` drops
+them on import and Dóru never writes them. A note record is not itself a target
+type either: it is a leaf annotation and no attachment may point at a note.
 
 `task_link` stores one task's links to any number of targets. A task may point
 at a source (for example, "check this source"), the records the work concerns,
-and media, but not at another `task`, a `citation`, a `media_link`, a `name`,
-a `note`, or a `repository`. Tasks attach to the source, not to a specific citation.
+and media, but not at another `task`, a `citation`, a `media_link`, a `note`,
+or a `repository`. Tasks attach to the source, not to a specific citation.
 Task-to-task chains duplicate the research log, and a task is not a citation of
 a link row. Notes and media may still target a task, but citations may not. A
 free-standing task exports as a top-level `_TODO` record; a task whose only
@@ -917,8 +924,10 @@ When adding a table or column, keep the following checklist:
 
 ## Known gaps
 
-- There is no `fact_type` dictionary table. `fact.tag` and `fact.type` are
-  free text; user-defined fact types exist only as values in those columns.
+- There is no `fact_type` dictionary table. The closed list of concrete
+  GEDCOM 7 fact types lives in `@doru/domain` (`factTypes.ts`); the `fact.type`
+  column stays plain `TEXT` and the import, editor and `TreeService` write path
+  validate against that list.
 - Event-level vendor fields are parsed by `@doru/gedcom` but not stored:
   `_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`, `CEME`, `_FNA`,
   `_COR`, `_DESCRIPTION`, `_SENT` and the event-level `QUAY`.

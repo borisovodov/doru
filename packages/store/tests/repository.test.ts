@@ -14,7 +14,7 @@ const ivan: PersonRecord = {
     },
   ],
   sex: 'M',
-  facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: birth }],
+  facts: [{ id: 'B1', personId: 'P1', type: 'BIRT', date: birth }],
 };
 
 const maria: PersonRecord = {
@@ -143,7 +143,7 @@ describe('SqliteTreeRepository', () => {
         ...ivan,
         facts: [
           { ...ivan.facts[0]!, date: { kind: 'exact', component: { year: 1924 } } },
-          { id: 'D1', personId: 'P1', tag: 'DEAT', date: death },
+          { id: 'D1', personId: 'P1', type: 'DEAT', date: death },
         ],
       };
       repo.updatePerson(updated);
@@ -166,7 +166,7 @@ describe('SqliteTreeRepository', () => {
       repo.insertFact({
         id: 'ADOP1',
         personId: 'P1',
-        tag: 'ADOP',
+        type: 'ADOP',
         eventFamilyId: 'F1',
       });
       repo.deleteFamily('F1');
@@ -271,13 +271,13 @@ describe('SqliteTreeRepository', () => {
       repo.insertFact({
         id: 'D1',
         familyId: 'F1',
-        tag: 'DIV',
+        type: 'DIV',
         date: { kind: 'exact', component: { year: 1950 } },
       });
       repo.insertFact({
         id: 'D2',
         familyId: 'F2',
-        tag: 'MARR',
+        type: 'MARR',
         date: { kind: 'exact', component: { year: 1940 } },
       });
 
@@ -310,7 +310,7 @@ describe('SqliteTreeRepository', () => {
       repo.insertFact({
         id: 'M1',
         familyId: 'ADOPTED',
-        tag: 'MARR',
+        type: 'MARR',
         date: { kind: 'exact', component: { year: 1900 } },
       });
 
@@ -489,13 +489,13 @@ describe('SqliteTreeRepository', () => {
           {
             id: 'F1',
             personId: 'P1',
-            tag: 'RESI',
+            type: 'RESI',
             date: { kind: 'range', component: { year: 1900 }, end: { year: 1905 } },
           },
-          { id: 'F2', personId: 'P1', tag: 'BIRT', date: { kind: 'before', component: { year: 1850 } } },
-          { id: 'F3', personId: 'P1', tag: 'OCCU', value: 'Merchant' },
-          { id: 'F4', personId: 'P1', tag: 'DEAT', date: { kind: 'after', component: { year: 2000 } } },
-          { id: 'F5', personId: 'P1', tag: 'BURI', date: { kind: 'exact', component: { year: 10 } } },
+          { id: 'F2', personId: 'P1', type: 'BIRT', date: { kind: 'before', component: { year: 1850 } } },
+          { id: 'F3', personId: 'P1', type: 'OCCU', value: 'Merchant' },
+          { id: 'F4', personId: 'P1', type: 'DEAT', date: { kind: 'after', component: { year: 2000 } } },
+          { id: 'F5', personId: 'P1', type: 'BURI', date: { kind: 'exact', component: { year: 10 } } },
         ],
       };
       repo.insertPerson(person);
@@ -542,8 +542,8 @@ describe('SqliteTreeRepository', () => {
     try {
       const { repo } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      expect(() => repo.insertFact({ id: 'F1', tag: 'BIRT' })).toThrow();
-      expect(() => repo.insertFact({ id: 'F2', tag: 'BIRT', personId: 'P1', familyId: 'missing' })).toThrow();
+      expect(() => repo.insertFact({ id: 'F1', type: 'BIRT' })).toThrow();
+      expect(() => repo.insertFact({ id: 'F2', type: 'BIRT', personId: 'P1', familyId: 'missing' })).toThrow();
     } finally {
       cleanupRepo(fixture);
     }

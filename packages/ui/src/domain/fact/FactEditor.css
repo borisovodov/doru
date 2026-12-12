@@ -35,10 +35,6 @@
   min-width: 0;
 }
 
-.fact-kind-row .fact-tag-input {
-  text-transform: uppercase;
-}
-
 .fact-details-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

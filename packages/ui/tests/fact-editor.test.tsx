@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { FactRecord } from '@doru/domain';
 import { emptyFactDraft, factDraftToRecord } from '@doru/ui/domain';
 import { FactEditor } from '@doru/ui/domain';
 import { nls } from '../src/nls';
@@ -7,9 +8,8 @@ import { renderUi } from '../../../test/ui/harness';
 
 const placeApi = { addPlace: async () => undefined };
 
-function makeFact() {
-  const record = factDraftToRecord(emptyFactDraft({ personId: 'person-1' }));
-  return { ...record, tag: 'BIRT' };
+function makeFact(): FactRecord {
+  return { ...factDraftToRecord(emptyFactDraft({ personId: 'person-1' })), type: 'BIRT' };
 }
 
 describe('FactEditor', () => {
@@ -67,7 +67,7 @@ describe('FactEditor', () => {
     expect(screen.getByLabelText(nls.t('features.tree.address.title')).tagName).toBe('TEXTAREA');
   });
 
-  it('uppercases the event tag and keeps the fact owner', async () => {
+  it('changes the fact type and keeps the fact owner', async () => {
     const fact = makeFact();
     const onSave = vi.fn(async () => {});
     renderUi(
@@ -85,18 +85,70 @@ describe('FactEditor', () => {
     );
 
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.events.typeField')), {
-      target: { value: 'deat' },
+      target: { value: 'DEAT' },
     });
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ tag: 'DEAT', personId: fact.personId, familyId: undefined }),
+      expect.objectContaining({ type: 'DEAT', personId: fact.personId, familyId: undefined }),
     );
   });
 
+  it('shows and preserves a negated family event on a person fact', async () => {
+    const fact: FactRecord = { ...makeFact(), type: 'MARR', negation: true };
+    const onSave = vi.fn(async () => {});
+    renderUi(
+      <FactEditor
+        fact={fact}
+        persons={[]}
+        families={[]}
+        places={[]}
+        placeApi={placeApi}
+        addresses={[]}
+        onSave={onSave}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    const select = screen.getByLabelText(nls.t('features.tree.events.typeField'));
+    expect(within(select).queryByRole('option', { name: nls.t('features.tree.fact.type.MARR') })).not.toBeNull();
+    expect(screen.getByLabelText(nls.t('features.tree.fact.negation'))).toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ type: 'MARR', negation: true }));
+  });
+
+  it('clears negation when the type changes', async () => {
+    const fact: FactRecord = { ...makeFact(), type: 'DEAT', negation: true };
+    const onSave = vi.fn(async () => {});
+    renderUi(
+      <FactEditor
+        fact={fact}
+        persons={[]}
+        families={[]}
+        places={[]}
+        placeApi={placeApi}
+        addresses={[]}
+        onSave={onSave}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.events.typeField')), {
+      target: { value: 'BIRT' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ type: 'BIRT', negation: undefined }));
+  });
+
   it('passes the event family through to the save callback', async () => {
-    const fact = { ...makeFact(), eventFamilyId: 'F1', adoptedBy: 'WIFE' as const };
+    const fact = { ...makeFact(), type: 'ADOP' as const, eventFamilyId: 'F1', adoptedBy: 'WIFE' as const };
     const onSave = vi.fn(async () => {});
     renderUi(
       <FactEditor
@@ -220,5 +272,45 @@ describe('FactEditor', () => {
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.fact.delete') }));
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith(fact));
+  });
+
+  it('offers only person fact types to a person fact', () => {
+    renderUi(
+      <FactEditor
+        fact={makeFact()}
+        persons={[]}
+        families={[]}
+        places={[]}
+        placeApi={placeApi}
+        addresses={[]}
+        onSave={vi.fn(async () => {})}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    const select = screen.getByLabelText(nls.t('features.tree.events.typeField'));
+    expect(within(select).queryByRole('option', { name: nls.t('features.tree.fact.type.BIRT') })).not.toBeNull();
+    expect(within(select).queryByRole('option', { name: nls.t('features.tree.fact.type.MARR') })).toBeNull();
+  });
+
+  it('offers only family fact types to a family fact', () => {
+    renderUi(
+      <FactEditor
+        fact={{ ...makeFact(), personId: undefined, familyId: 'F1', type: 'MARR' }}
+        persons={[]}
+        families={[]}
+        places={[]}
+        placeApi={placeApi}
+        addresses={[]}
+        onSave={vi.fn(async () => {})}
+        onCancel={vi.fn()}
+        onDelete={vi.fn(async () => {})}
+      />,
+    );
+
+    const select = screen.getByLabelText(nls.t('features.tree.events.typeField'));
+    expect(within(select).queryByRole('option', { name: nls.t('features.tree.fact.type.MARR') })).not.toBeNull();
+    expect(within(select).queryByRole('option', { name: nls.t('features.tree.fact.type.BIRT') })).toBeNull();
   });
 });

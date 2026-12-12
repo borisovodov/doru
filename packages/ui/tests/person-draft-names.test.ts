@@ -129,11 +129,11 @@ describe('personToDraft', () => {
         {
           id: 'E1',
           personId: 'P1',
-          tag: 'BIRT',
+          type: 'BIRT',
           date: { kind: 'exact', component: { year: 1923 } },
           placeId: 'PL1',
         },
-        { id: 'E2', personId: 'P1', tag: 'OCCU', value: 'smith' },
+        { id: 'E2', personId: 'P1', type: 'OCCU', value: 'smith' },
       ],
     });
     const result = personToDraft(source);
@@ -212,7 +212,7 @@ describe('personDraftMatches', () => {
     names: [{ id: 'N1', givenName: 'Ivan', surname: 'Petrov' }],
     sex: 'M',
     facts: [
-      { id: 'E1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } }, placeId: 'PL1' },
+      { id: 'E1', personId: 'P1', type: 'BIRT', date: { kind: 'exact', component: { year: 1923 } }, placeId: 'PL1' },
     ],
   });
 
@@ -251,7 +251,7 @@ describe('personDraftMatches', () => {
       ...source,
       facts: [
         ...source.facts,
-        { id: 'E2', personId: 'P1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
+        { id: 'E2', personId: 'P1', type: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
       ],
     });
     expect(personDraftMatches(base, changed)).toBe(true);
@@ -334,12 +334,12 @@ describe('draftToRecord', () => {
       {
         id: 'E1',
         personId: 'P1',
-        tag: 'BIRT',
+        type: 'BIRT',
         date: { id: 'D1', kind: 'exact', component: { year: 1900 } },
         placeId: 'PL1',
       },
-      { id: 'E2', personId: 'P1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1950 } } },
-      { id: 'E3', personId: 'P1', tag: 'OCCU', value: 'smith' },
+      { id: 'E2', personId: 'P1', type: 'DEAT', date: { kind: 'exact', component: { year: 1950 } } },
+      { id: 'E3', personId: 'P1', type: 'OCCU', value: 'smith' },
     ];
     const existing = person({
       names: [{ id: 'N1', givenName: 'Ivan', surname: 'Petrov' }],
@@ -369,11 +369,11 @@ describe('draftToRecord', () => {
   it('keeps refreshed names and facts when the draft did not edit them', () => {
     const source = person({
       names: [{ id: 'N1', givenName: 'Ivan' }],
-      facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
+      facts: [{ id: 'B1', personId: 'P1', type: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
     });
     const existing = person({
       names: [{ id: 'N1', givenName: 'John' }],
-      facts: [{ id: 'B1', personId: 'P1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1901 } } }],
+      facts: [{ id: 'B1', personId: 'P1', type: 'BIRT', date: { kind: 'exact', component: { year: 1901 } } }],
     });
     const record = draftToRecord(personToDraft(source), existing);
     expect(record.names[0]?.givenName).toBe('John');

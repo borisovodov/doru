@@ -41,7 +41,7 @@ describe('GEDCOM import edge slots', () => {
       const birth = fixture.repo
         .listAllPersons()
         .flatMap((person) => person.facts)
-        .find((fact) => fact.tag === 'BIRT');
+        .find((fact) => fact.type === 'BIRT');
       expect(birth).toBeDefined();
       expect(birth).not.toHaveProperty('ages');
       expect(birth).not.toHaveProperty('participants');

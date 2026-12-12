@@ -70,7 +70,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
       {
         id: 'B1',
         personId: 'P1',
-        tag: 'BIRT',
+        type: 'BIRT',
         date: { kind: 'exact', component: { year: 1923, month: 'MAR', day: 12 } },
         placeId: 'PL1',
         addressId: 'AD1',
@@ -78,25 +78,25 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
         religiousAffiliation: 'orthodox',
         cause: 'none',
       },
-      { id: 'O1', personId: 'P1', tag: 'OCCU', value: 'Engineer', type: 'main' },
-      { id: 'X1', personId: 'P1', tag: '_MILT', value: '2nd regiment' },
-      { id: 'E1', personId: 'P1', tag: 'EVEN', type: 'award', value: 'Order of Lenin' },
-      { id: 'A1', personId: 'P1', tag: 'FACT', type: 'height', value: '180 cm' },
-      { id: 'N1F', personId: 'P1', tag: 'MARR', negation: true, date: { kind: 'exact', component: { year: 1950 } } },
+      { id: 'O1', personId: 'P1', type: 'OCCU', value: 'Engineer' },
+      { id: 'X1', personId: 'P1', type: 'EDUC', value: 'University' },
+      { id: 'E1', personId: 'P1', type: 'GRAD', value: 'Order of Lenin' },
+      { id: 'A1', personId: 'P1', type: 'NATI', value: 'Russian' },
+      { id: 'N1F', personId: 'P1', type: 'MARR', negation: true, date: { kind: 'exact', component: { year: 1950 } } },
       {
         id: 'R1',
         personId: 'P1',
-        tag: 'RESI',
+        type: 'RESI',
         date: { kind: 'range', component: { year: 1900 }, end: { year: 1905 } },
       },
-      { id: 'T1', personId: 'P1', tag: 'BURI', date: { kind: 'after', component: { year: 1945 } } },
+      { id: 'T1', personId: 'P1', type: 'BURI', date: { kind: 'after', component: { year: 1945 } } },
       {
         id: 'J1',
         personId: 'P1',
-        tag: 'CHR',
+        type: 'CHR',
         date: { kind: 'calculated', calendar: 'julian', component: { year: 1826, month: 'JAN', day: 3 } },
       },
-      { id: 'B2', personId: 'P1', tag: 'DEAT', date: { kind: 'before', component: { year: 1990 } } },
+      { id: 'B2', personId: 'P1', type: 'DEAT', date: { kind: 'before', component: { year: 1990 } } },
     ],
   });
 
@@ -121,12 +121,12 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
   repo.insertFact({
     id: 'M1',
     familyId: 'F1',
-    tag: 'MARR',
+    type: 'MARR',
     date: { kind: 'exact', component: { year: 1945 } },
     placeId: 'PL1',
   });
-  repo.insertFact({ id: 'FAM1', familyId: 'F1', tag: 'FACT', type: 'story', value: 'Met at the factory' });
-  repo.insertFact({ id: 'FAM2', familyId: 'F1', tag: 'DIV', negation: true });
+  repo.insertFact({ id: 'FAM1', familyId: 'F1', type: 'RESI', value: 'Met at the factory' });
+  repo.insertFact({ id: 'FAM2', familyId: 'F1', type: 'DIV', negation: true });
 
   // Sources and repositories.
   repo.insertRepository({ id: 'RP1', name: 'State Archive', addressId: 'AD1' });

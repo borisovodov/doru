@@ -6,6 +6,7 @@ import { Avatar } from '@doru/ui';
 import { Chip, EntityRow, SearchField, SideBarEmpty, SideBarLayout, SideBarList } from '@doru/ui';
 import { nls } from '../nls';
 import { displayName, familyLabel, formatDate, initials, lifeSpan } from '@doru/ui/domain';
+import { factTypeLabel } from '@doru/ui/domain/fact';
 import './sidebar.css';
 
 const MAX_PER_GROUP = 6;
@@ -82,8 +83,8 @@ export function SidebarSearch({
 
     const matchedFacts = facts.filter(
       (fact) =>
-        matches(fact.tag) ||
         matches(fact.type) ||
+        matches(factTypeLabel(fact.type)) ||
         matches(fact.value) ||
         (fact.placeId !== undefined && matches(placeName(placeById.get(fact.placeId)))),
     );
@@ -192,8 +193,8 @@ export function SidebarSearch({
                   return (
                     <li key={fact.id}>
                       <EntityRow
-                        icon={<Chip variant="neutral">{fact.tag}</Chip>}
-                        title={fact.value ?? fact.type ?? factOwner(fact)}
+                        icon={<Chip variant="neutral">{factTypeLabel(fact.type)}</Chip>}
+                        title={fact.value ?? factOwner(fact)}
                         subtitle={[
                           fact.date ? formatDate(fact.date) : undefined,
                           fact.placeId !== undefined ? placeName(placeById.get(fact.placeId)) : undefined,

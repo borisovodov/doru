@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlaceRecord } from '@doru/domain';
+import type { FactRecord, PlaceRecord } from '@doru/domain';
 import { addPlaceOp, deletePlaceOp, OpQueue, updatePlaceOp } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
@@ -21,7 +21,7 @@ describe('place ops', () => {
     const { repo } = fixture;
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT' });
       const before = repo.getFact('F1')!;
       const place: PlaceRecord = {
         id: 'PL2',
@@ -76,10 +76,10 @@ describe('place ops', () => {
     const fixture = makeRepo();
     try {
       const ctx = { repo: fixture.repo };
-      const fact = {
+      const fact: FactRecord = {
         id: 'F1',
         personId: 'P1',
-        tag: 'BIRT',
+        type: 'BIRT',
         date: { kind: 'exact' as const, component: { year: 1923 } },
         placeId: 'PL1',
       };
@@ -111,7 +111,7 @@ describe('place ops', () => {
       service.addFact({
         id: 'F1',
         personId: 'P1',
-        tag: 'BIRT',
+        type: 'BIRT',
         date: { kind: 'exact', component: { year: 1923 } },
         placeId: 'PL1',
       });
@@ -169,7 +169,7 @@ describe('place ops', () => {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPlace(moscow);
       service.addPlace({ id: 'PL2', place: 'Tula' });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' });
       service.deletePlace(moscow);
       service.undo();
 
@@ -187,7 +187,7 @@ describe('place ops', () => {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPlace({ id: 'PL1', place: 'A' });
       service.addPlace({ id: 'PL2', place: 'B' });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', value: 'keep me', placeId: 'PL1' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT', value: 'keep me', placeId: 'PL1' });
       fixture.repo.setPersonUpdatedAt('P1', 1);
 
       expect(service.setFactPlace('F1', 'PL2')).toBe('PL2');
@@ -218,7 +218,7 @@ describe('place ops', () => {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPlace({ id: 'PL1', place: 'A' });
       service.addPlace({ id: 'PL2', place: 'B' });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' });
       service.setFactPlace('F1', 'PL2');
       fixture.repo.setPersonUpdatedAt('P1', 42);
 
@@ -235,7 +235,7 @@ describe('place ops', () => {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPlace({ id: 'PL1', place: 'A' });
       service.addPlace({ id: 'PL2', place: 'B' });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' });
       service.setFactPlace('F1', 'PL2');
       service.undo();
       fixture.repo.deletePlace('PL2');
@@ -254,7 +254,7 @@ describe('place ops', () => {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPlace({ id: 'PL1', place: 'A' });
       service.addPlace({ id: 'PL2', place: 'B' });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' });
       service.setFactPlace('F1', 'PL2');
       fixture.repo.deletePlace('PL1');
 
@@ -272,7 +272,7 @@ describe('place ops', () => {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addPlace({ id: 'PL1', place: 'A' });
       service.addPlace({ id: 'PL2', place: 'B' });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL2' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL2' });
 
       expect(service.setFactPlace('F1', undefined, 'PL1')).toBe('PL2');
       expect(fixture.repo.getFact('F1')?.placeId).toBe('PL2');

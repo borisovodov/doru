@@ -217,13 +217,13 @@ describe('GEDCOM date-slot folding', () => {
           {
             id: 'F1',
             personId: 'P1',
-            tag: 'RESI',
+            type: 'RESI',
             date: { kind: 'period', component: { year: 1900 }, end: { month: 'JAN', day: 2 } },
           },
           {
             id: 'F2',
             personId: 'P1',
-            tag: 'OCCU',
+            type: 'OCCU',
             date: { kind: 'period', component: { month: 'JAN', day: 2 }, end: { year: 1910 } },
           },
         ],

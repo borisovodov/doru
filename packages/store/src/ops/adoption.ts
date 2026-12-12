@@ -71,7 +71,7 @@ export function remapChildRelationsForFamilies(
 export function adoptionFamilyIdsForFacts(ctx: MutationContext, facts: readonly FactRecord[]): string[] {
   const ids = new Set<string>();
   for (const fact of facts) {
-    if (fact.personId === undefined || fact.tag !== 'BIRT') {
+    if (fact.personId === undefined || fact.type !== 'BIRT') {
       continue;
     }
     for (const familyId of partnerFamilyIdsForPerson(ctx, fact.personId)) {

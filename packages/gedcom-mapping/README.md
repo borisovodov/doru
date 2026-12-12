@@ -27,7 +27,15 @@ not parse or serialize files.
   parent).
 
 The mapping is intentionally lossy: fields the tree model does not represent
-are dropped and counted where the importer tracks a whole record family.
+are dropped. Whole dropped record families are counted in
+`GedcomImportResult.droppedStructures`; individual facts that are not a
+concrete GEDCOM 7 event/attribute tag are counted in `droppedFacts`.
+
+Facts are limited to the closed list in `@doru/domain` (`factTypes.ts`).
+Generic `EVEN`/`FACT` facts, vendor-only facts, `IDNO` and every free-text
+`TYPE` subtype are dropped on import and never written on export; the format
+package still parses and serializes them for callers that need the wire
+model.
 
 ## Boundaries
 

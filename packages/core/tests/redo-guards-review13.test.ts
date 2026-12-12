@@ -41,7 +41,7 @@ describe('redo guards for nested attachment targets', () => {
     try {
       service.addPerson(person('P1'));
       service.addFamily(family('F1', { partners: ['P1'] }));
-      service.addFact({ id: 'FM1', familyId: 'F1', tag: 'MARR', value: 'Draft' });
+      service.addFact({ id: 'FM1', familyId: 'F1', type: 'MARR', value: 'Draft' });
       service.deleteFamily(repo.getFamily('F1')!);
       service.undo();
       repo.updateFact({ ...repo.getFact('FM1')!, value: 'Reviewed' });
@@ -116,7 +116,7 @@ describe('redo guards for nested attachment targets', () => {
       service.addPerson(person('P1'));
       service.addFamily(family('F1', { partners: ['P1'] }));
       service.addSource({ id: 'S1', title: 'Book' });
-      service.addFact({ id: 'FACT1', familyId: 'F1', tag: 'MARR' });
+      service.addFact({ id: 'FACT1', familyId: 'F1', type: 'MARR' });
       service.attachSource('S1', 'fact', 'FACT1');
       service.deleteFamily(repo.getFamily('F1')!);
       repo.deleteSource('S1');
@@ -150,7 +150,7 @@ describe('redo guards for nested attachment targets', () => {
     const { repo } = fixture;
     try {
       service.addPerson(person('P1'));
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'EVEN' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT' });
       service.updateFact(repo.getFact('F1')!, { ...repo.getFact('F1')!, value: 'edited' });
       service.undo();
       repo.deleteFact('F1');
@@ -168,7 +168,7 @@ describe('redo guards for nested attachment targets', () => {
       service.addPerson(person('P1'));
       service.addPlace({ id: 'PL1', place: 'A' });
       service.addPlace({ id: 'PL2', place: 'B' });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'PL1' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' });
       service.deletePlace(repo.getPlace('PL1')!);
       repo.updateFact({ ...repo.getFact('F1')!, placeId: 'PL2' });
       service.undo();
@@ -224,7 +224,7 @@ describe('redo guards for nested attachment targets', () => {
     try {
       service.addPerson(person('P1'));
       service.addSource({ id: 'S1', title: 'Book' });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT' });
       service.attachSource('S1', 'fact', 'F1');
       service.deletePerson(repo.getPerson('P1')!);
       repo.deleteSource('S1');
@@ -245,7 +245,7 @@ describe('redo guards for nested attachment targets', () => {
       service.addPerson(person('P1'));
       service.addPlace({ id: 'P1P', place: 'A' });
       service.addPlace({ id: 'P2P', place: 'B' });
-      service.addFact({ id: 'F1', personId: 'P1', tag: 'BIRT', placeId: 'P1P' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'P1P' });
       service.deletePlace(repo.getPlace('P1P')!);
       repo.updateFact({ ...repo.getFact('F1')!, placeId: 'P2P' });
       service.undo();

@@ -59,7 +59,7 @@ function savedEditor(getPlaces: () => Promise<PlaceRecord[]>, options: { photo?:
         givenName: 'Ada',
       },
     ],
-    facts: [{ id: 'fact-1', personId: 'person-1', tag: 'BIRT', placeId: linkedPlace.id }],
+    facts: [{ id: 'fact-1', personId: 'person-1', type: 'BIRT', placeId: linkedPlace.id }],
   };
   const other: PersonRecord = { id: 'person-2', sex: 'U', names: [], facts: [] };
   const api = stubApi<PersonEditorApi>({
@@ -149,8 +149,8 @@ describe('PersonEditor', () => {
       sex: 'F',
       names: [{ id: 'name-1', givenName: 'Ada' }],
       facts: [
-        { id: 'birth', personId: 'person-1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
-        { id: 'death', personId: 'person-1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
+        { id: 'birth', personId: 'person-1', type: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
+        { id: 'death', personId: 'person-1', type: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
       ],
     };
     const { element } = savedEditor(async () => []);
@@ -164,8 +164,8 @@ describe('PersonEditor', () => {
 
   it('shows facts loaded by the editor when the tree snapshot has none', async () => {
     const facts: FactRecord[] = [
-      { id: 'birth', personId: 'person-1', tag: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
-      { id: 'death', personId: 'person-1', tag: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
+      { id: 'birth', personId: 'person-1', type: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
+      { id: 'death', personId: 'person-1', type: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
     ];
     const { person, element } = savedEditor(async () => [], { facts });
 
@@ -215,7 +215,7 @@ describe('PersonEditor', () => {
     await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(1));
     // The facts load asynchronously too; wait for the row before clicking it
     // instead of racing the fact-list render on slower CI runners.
-    fireEvent.click(await screen.findByText('BIRT', { selector: 'span.event-type' }));
+    fireEvent.click(await screen.findByText(nls.t('features.tree.fact.type.BIRT'), { selector: 'span.event-type' }));
 
     expect(await screen.findByText(nls.t('features.tree.place.loadFailed'))).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.retry') }));

@@ -1,7 +1,8 @@
 import { Button } from '../../atoms/button/Button';
 import { InlineError } from '../../atoms/feedback/InlineError';
 import { useState, type ReactNode } from 'react';
-import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import type { AddressRecord, FactRecord, FactType, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import { defaultFactTypeForOwner, factTypesForOwner, isEventFactType, isFactTypeForOwner } from '@doru/domain';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
 import { PlaceSection, type PlaceSectionApi } from '../place/PlaceSection';
@@ -19,7 +20,8 @@ import {
   emptyAddressDraft,
   type AddressDraft,
 } from '../registries/address';
-import { EVENT_TYPES, factDraftToRecord, factOwnerRef, factToDraft, setFactOwner, type FactDraft } from './factDraft';
+import { factDraftToRecord, factOwnerRef, factToDraft, setFactOwner, type FactDraft } from './factDraft';
+import { factTypeLabel } from './factTypeLabels';
 import './FactEditor.css';
 
 /**
@@ -77,8 +79,26 @@ export function FactEditor({
     draft.addressId === undefined ? undefined : addresses.find((address) => address.id === draft.addressId);
 
   const set = (patch: Partial<FactDraft>) => setDraft((current) => ({ ...current, ...patch }));
+  const ownerKind = draft.personId !== undefined ? 'person' : 'family';
+
+  const setType = (type: FactType) =>
+    setDraft((current) => {
+      const eventFamilyType = type === 'ADOP' || type === 'BIRT' || type === 'CHR';
+      return {
+        ...current,
+        type,
+        negation: type === current.type && isEventFactType(type) ? current.negation : false,
+        ...(eventFamilyType ? {} : { relatedFamilyId: '' }),
+        ...(type === 'ADOP' ? {} : { adoptedBy: '', adoptionPhrase: '' }),
+      };
+    });
 
   const owner = factOwnerRef(draft);
+  const ownerTypes = factTypesForOwner(ownerKind);
+  const typeOptions =
+    draft.type !== '' && draft.negation && isEventFactType(draft.type) && !ownerTypes.includes(draft.type)
+      ? [draft.type, ...ownerTypes]
+      : ownerTypes;
   const personById = new Map(persons.map((person) => [person.id, person]));
   const ownerOptions: Array<{ value: string; label: string }> = [];
   const seenOwners = new Set<string>();
@@ -184,27 +204,32 @@ export function FactEditor({
       <div className="fact-editor-row fact-kind-row">
         <label className="fact-field">
           {nls.t('features.tree.events.typeField')}
-          <Input
-            className="fact-tag-input"
-            list="doru-event-types"
-            value={draft.tag}
-            onChange={(event) => set({ tag: event.target.value.toUpperCase() })}
+          <Select value={draft.type} onChange={(event) => setType(event.target.value as FactType)}>
+            {draft.type === '' && <option value="">{nls.t('features.tree.fact.typePlaceholder')}</option>}
+            {typeOptions.map((type) => (
+              <option key={type} value={type}>
+                {factTypeLabel(type)}
+              </option>
+            ))}
+          </Select>
+        </label>
+        {isEventFactType(draft.type) && (
+          <Checkbox
+            label={nls.t('features.tree.fact.negation')}
+            checked={draft.negation}
+            onChange={(event) => {
+              if (!event.target.checked && !isFactTypeForOwner(draft.type, ownerKind)) {
+                setDraft((current) => ({
+                  ...current,
+                  negation: false,
+                  type: defaultFactTypeForOwner(ownerKind),
+                }));
+                return;
+              }
+              set({ negation: event.target.checked });
+            }}
           />
-        </label>
-        <datalist id="doru-event-types">
-          {EVENT_TYPES.map((eventType) => (
-            <option key={eventType} value={eventType} />
-          ))}
-        </datalist>
-        <label className="fact-field">
-          {nls.t('features.tree.fact.type')}
-          <Input value={draft.type} onChange={(event) => set({ type: event.target.value })} />
-        </label>
-        <Checkbox
-          label={nls.t('features.tree.fact.negation')}
-          checked={draft.negation}
-          onChange={(event) => set({ negation: event.target.checked })}
-        />
+        )}
       </div>
 
       <label className="fact-field">
@@ -212,7 +237,7 @@ export function FactEditor({
         <Textarea rows={2} value={draft.value} onChange={(event) => set({ value: event.target.value })} />
       </label>
 
-      {['ADOP', 'BIRT', 'CHR'].includes(draft.tag) && (
+      {['ADOP', 'BIRT', 'CHR'].includes(draft.type) && (
         <div className="fact-editor-row">
           <Field label={nls.t('features.tree.fact.relatedFamily')}>
             <Select value={draft.relatedFamilyId} onChange={(event) => set({ relatedFamilyId: event.target.value })}>
@@ -224,7 +249,7 @@ export function FactEditor({
               ))}
             </Select>
           </Field>
-          {draft.tag === 'ADOP' && (
+          {draft.type === 'ADOP' && (
             <>
               <Field label={nls.t('features.tree.fact.adoptedBy')}>
                 <Select
