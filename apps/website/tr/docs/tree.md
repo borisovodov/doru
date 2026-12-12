@@ -1,5 +1,5 @@
 ---
-source-hash: 52ed794450e5
+source-hash: 742608243515
 ---
 
 # Ağaçla çalışma
@@ -45,7 +45,7 @@ Her olgu ve arşivin tek bir özel adresi vardır. Kişinin adresi bir ikamet ol
 
 ## Görevler
 
-Görevlerin bir oluşturma tarihi ve bir hatırlatma tarihi vardır. Bir görevi kapatmak yalnızca durumunu değiştirir; ayrı bir tamamlanma tarihi saklanmaz. Çoğu düzenleyicide bir **Görevler** bölümü vardır: oraya bir görev ekleyin, otomatik olarak o kayda bağlanır. Görev düzenleyicisi istisnadır: görev kartı Notlar ve Medya'yı korur ve medya bağlantısı görevlerin hedefi değildir. Olgular ve adlar, ekleme panellerinde kendi Görevler bölümlerine sahiptir. Atıf kartında yalnızca Notlar bulunur; kanıtlarla ilgili görevleri kaynağına ekleyin. **İlgili** bir görevi ağaçtaki bir veya daha fazla kayda bağlar — bir kişi, aile, olay, ad, kaynak, medya, yer, depo, adres veya eser, ancak başka bir görev, atıf veya medya bağlantısı değil; bağımsız bir görev için boş bırakın. Görev paylaşılır: herhangi bir yerde düzenlemek aynı kaydı günceller ve ilişkili bir kaydı silmek görevi yerinde bırakır. Yeni bir görev oluşturmak yerine paylaşılan bir görevi yeniden kullanmak için **Mevcut bir görevi ekle**'yi kullanın.
+Görevlerin bir oluşturma tarihi ve bir hatırlatma tarihi vardır. Bir görevi kapatmak yalnızca durumunu değiştirir; ayrı bir tamamlanma tarihi saklanmaz. Çoğu düzenleyicide bir **Görevler** bölümü vardır: oraya bir görev ekleyin, otomatik olarak o kayda bağlanır. Görev düzenleyicisi istisnadır: görev kartı Notlar ve Medya'yı korur ve medya bağlantısı görevlerin hedefi değildir. Olgular, ekleme panellerinde kendi Görevler bölümlerine sahiptir. Atıf kartında yalnızca Notlar bulunur; kanıtlarla ilgili görevleri kaynağına ekleyin. **İlgili** bir görevi ağaçtaki bir veya daha fazla kayda bağlar — bir kişi, aile, olay, kaynak, medya, yer, depo, adres veya eser, ancak başka bir görev, atıf veya medya bağlantısı değil; bağımsız bir görev için boş bırakın. Görev paylaşılır: herhangi bir yerde düzenlemek aynı kaydı günceller ve ilişkili bir kaydı silmek görevi yerinde bırakır. Yeni bir görev oluşturmak yerine paylaşılan bir görevi yeniden kullanmak için **Mevcut bir görevi ekle**'yi kullanın.
 
 Eserler, adresler ve aile partner/çocuk bağlantıları, ana varlık sekmeleriyle aynı Notlar, Kaynaklar ve Görevler bölümlerine sahiptir. İletişim bilgileri, tanımladıkları kişiye, olaya veya depoya aittir; bir adrese ait değildir. Görevler Notlar ve Medya'yı korur, ancak Kaynaklar, İletişim veya Görevler bölümleri yoktur. Bir medya bağlantısı ek hedefi değildir.
 

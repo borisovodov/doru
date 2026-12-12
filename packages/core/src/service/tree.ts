@@ -26,7 +26,6 @@ import type {
   UndoRedoState,
 } from '@doru/domain';
 import {
-  collectNameIds,
   isCitationQuality,
   isVisibleMedia,
   normalizeTaskPriority,
@@ -334,16 +333,6 @@ export class TreeService {
         return undefined;
       }
       const removed: NestedAttachments[] = [];
-      const nextNames = new Set(collectNameIds(merged.names));
-      for (const name of current.names) {
-        if (!nextNames.has(name.id)) {
-          removed.push({
-            targetType: 'name',
-            targetId: name.id,
-            attachments: this.repo.listAttachmentsFor('name', name.id),
-          });
-        }
-      }
       const nextFacts = new Map(merged.facts.map((fact) => [fact.id, fact]));
       const removedAddresses: Array<string | undefined> = [];
       for (const fact of current.facts) {
@@ -389,13 +378,6 @@ export class TreeService {
       }));
       const attachments = this.repo.listAttachmentsFor('person', current.id);
       const nested: NestedAttachments[] = [];
-      for (const nameId of collectNameIds(current.names)) {
-        nested.push({
-          targetType: 'name',
-          targetId: nameId,
-          attachments: this.repo.listAttachmentsFor('name', nameId),
-        });
-      }
       for (const fact of current.facts) {
         nested.push({
           targetType: 'fact',

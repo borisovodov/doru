@@ -1,5 +1,5 @@
 ---
-source-hash: 52ed794450e5
+source-hash: 742608243515
 ---
 
 # Trabajar con el árbol
@@ -58,7 +58,7 @@ Cada hecho y repositorio tiene una dirección privada. La dirección de una pers
 
 ## Tareas
 
-Las tareas tienen una fecha de creación y una fecha de recordatorio. Cerrar una tarea solo cambia su estado; no se guarda una fecha de finalización aparte. La mayoría de los editores tiene una sección **Tareas**: añade allí una tarea y se vincula automáticamente a ese registro. La excepción es el editor de tareas: la tarjeta de una tarea conserva Notas y Multimedia, y un vínculo multimedia no es destino de tareas. Los hechos y nombres llevan su propia sección Tareas en su panel de elementos adjuntos. Una cita solo tiene Notas, así que adjunta las tareas sobre pruebas a su fuente. **Relacionado con** vincula una tarea con uno o varios registros del árbol — una persona, familia, evento, nombre, fuente, multimedia, lugar, repositorio, dirección u obra, pero no con otra tarea, una cita o un vínculo multimedia; déjalo vacío para una tarea independiente. Una tarea es compartida: editarla en cualquier lugar actualiza el mismo registro y eliminar un registro relacionado deja la tarea en su sitio. Usa **Adjuntar una tarea existente** para reutilizar una tarea compartida en lugar de crear una nueva.
+Las tareas tienen una fecha de creación y una fecha de recordatorio. Cerrar una tarea solo cambia su estado; no se guarda una fecha de finalización aparte. La mayoría de los editores tiene una sección **Tareas**: añade allí una tarea y se vincula automáticamente a ese registro. La excepción es el editor de tareas: la tarjeta de una tarea conserva Notas y Multimedia, y un vínculo multimedia no es destino de tareas. Los hechos llevan su propia sección Tareas en su panel de elementos adjuntos. Una cita solo tiene Notas, así que adjunta las tareas sobre pruebas a su fuente. **Relacionado con** vincula una tarea con uno o varios registros del árbol — una persona, familia, evento, fuente, multimedia, lugar, repositorio, dirección u obra, pero no con otra tarea, una cita o un vínculo multimedia; déjalo vacío para una tarea independiente. Una tarea es compartida: editarla en cualquier lugar actualiza el mismo registro y eliminar un registro relacionado deja la tarea en su sitio. Usa **Adjuntar una tarea existente** para reutilizar una tarea compartida en lugar de crear una nueva.
 
 Las obras, direcciones y enlaces de pareja/hijo de una familia tienen las mismas secciones Notas, Fuentes y Tareas que las pestañas de la entidad principal. Los contactos pertenecen a la persona, el hecho o el repositorio que describen, no a una dirección. Las tareas conservan Notas y Multimedia, pero no tienen Fuentes, Contactos ni Tareas. Un vínculo multimedia no es un destino de adjuntos.
 

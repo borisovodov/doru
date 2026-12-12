@@ -754,22 +754,22 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, fact, name, source, citation, media, place, repository, address, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, fact, name, media, place, address |
+| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, citation, media, place, repository, address, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, fact, media, place, address |
 | `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, place, address, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
 | `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, media, place, address |
 
-`name` refers to the `person_name` table and is a target for notes and
-citations only. GEDCOM 7 allows `NOTE`/`SNOTE` and `SOUR` under `NAME`, but no
-`OBJE` or `ASSO`; media and task links cannot point at a name. A note record is
-not itself a target type: it is a leaf annotation and no attachment may point
-at a note.
+A `person_name` row is not an attachment target: a name belongs to its person
+and carries no notes, citations, media, contacts or tasks of its own. GEDCOM 7
+allows `NOTE`/`SNOTE` and `SOUR` under `NAME`, but `@doru/gedcom-mapping` drops
+them on import and Dóru never writes them. A note record is not itself a target
+type either: it is a leaf annotation and no attachment may point at a note.
 
 `task_link` stores one task's links to any number of targets. A task may point
 at a source (for example, "check this source"), the records the work concerns,
-and media, but not at another `task`, a `citation`, a `media_link`, a `name`,
-a `note`, or a `repository`. Tasks attach to the source, not to a specific citation.
+and media, but not at another `task`, a `citation`, a `media_link`, a `note`,
+or a `repository`. Tasks attach to the source, not to a specific citation.
 Task-to-task chains duplicate the research log, and a task is not a citation of
 a link row. Notes and media may still target a task, but citations may not. A
 free-standing task exports as a top-level `_TODO` record; a task whose only

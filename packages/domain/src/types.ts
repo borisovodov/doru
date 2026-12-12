@@ -267,11 +267,6 @@ export interface NameParts {
   nickname?: string | undefined;
 }
 
-/** Every addressable name id of a person: the top-level `person_name` rows. */
-export function collectNameIds(names: PersonName[]): string[] {
-  return names.map((name) => name.id);
-}
-
 /**
  * The display payload rebuilt from the fields: NPFX + GIVN + middle GIVN +
  * patronymic + SPFX + SURN + NSFX. NICK is not part of the spoken name and
@@ -307,7 +302,7 @@ export const NAME_TYPES = ['birth', 'maiden', 'married', 'immigrant', 'aka', 'pr
  * One name of a person. A person can carry several names (birth name,
  * married name, alias, …); every name is a top-level `person_name` row with
  * flat structured parts and no nested variants. `id` keeps the name
- * addressable across edits (citations and notes may target it).
+ * addressable across edits; names are not attachment targets.
  *
  * `type` is the name-type vocabulary used by the tree (see `NAME_TYPES`).
  * Names are an unordered set: no stored order and no primary flag — the

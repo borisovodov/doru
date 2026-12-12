@@ -713,10 +713,6 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
     facts,
   });
 
-  for (const { structure, name } of structures) {
-    importCitations(structure.citations, 'name', name.id, ctx);
-    importNotes(structure.notes, 'name', name.id, ctx);
-  }
   factStructures.forEach((structure, index) => {
     const fact = facts[index];
     if (fact === undefined) {

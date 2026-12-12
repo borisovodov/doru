@@ -110,10 +110,11 @@ export function updatePersonOp(
 }
 
 /**
- * Deletes a person together with their family links and every attachment:
- * apply detaches the person from every family and deletes the record (its
- * names and facts cascade); inverse restores everything, attachments
- * included — one undo step, no losses.
+ * Deletes a person together with their family links and every attachment on
+ * the person and its facts: apply detaches the person from every family and
+ * deletes the record (its names and facts cascade); inverse restores the
+ * captured attachments. Names are not attachment targets, so no name-level
+ * rows are captured.
  */
 export function deletePersonOp(
   person: PersonRecord,

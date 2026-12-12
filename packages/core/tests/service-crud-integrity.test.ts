@@ -148,7 +148,7 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('cleans and restores name attachments on update', () => {
+  it('removes and restores a name on update', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -163,24 +163,20 @@ describe('TreeService CRUD integrity', () => {
           ],
         }),
       );
-      service.addNote(note('N1', 'name', 'N1'));
-
       const before = repo.getPerson('P1')!;
       service.updatePerson(before, { ...before, names: [] });
 
       expect(repo.getPerson('P1')?.names).toEqual([]);
-      expect(repo.listNotesFor('name', 'N1')).toEqual([]);
 
       service.undo();
 
       expect(repo.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N1']);
-      expect(repo.listNotesFor('name', 'N1').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('keeps name attachments when the name text changes', () => {
+  it('keeps a name when its text changes', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -195,8 +191,6 @@ describe('TreeService CRUD integrity', () => {
           ],
         }),
       );
-      service.addNote(note('NT1', 'name', 'N1'));
-
       const before = repo.getPerson('P1')!;
       service.updatePerson(before, {
         ...before,
@@ -212,13 +206,12 @@ describe('TreeService CRUD integrity', () => {
 
       const name = repo.getPerson('P1')?.names[0];
       expect(name).toMatchObject({ id: 'N1', namePrefix: 'Dr', givenName: 'Alicia', middleName: 'Beth' });
-      expect(repo.listNotesFor('name', 'N1').map((entry) => entry.id)).toEqual(['NT1']);
     } finally {
       cleanupRepo(fixture);
     }
   });
 
-  it('restores a name attachment on undo', () => {
+  it('restores a name on undo after deleting the person', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -233,17 +226,13 @@ describe('TreeService CRUD integrity', () => {
           ],
         }),
       );
-      service.addNote(note('N1', 'name', 'N1'));
-
       service.deletePerson(repo.getPerson('P1')!);
 
       expect(repo.getPerson('P1')).toBeUndefined();
-      expect(repo.listNotesFor('name', 'N1')).toEqual([]);
 
       service.undo();
 
       expect(repo.getPerson('P1')?.names[0]).toMatchObject({ givenName: 'Ivan', surname: 'Petrov' });
-      expect(repo.listNotesFor('name', 'N1').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }

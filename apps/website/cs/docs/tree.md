@@ -1,5 +1,5 @@
 ---
-source-hash: 52ed794450e5
+source-hash: 742608243515
 ---
 
 # Práce se stromem
@@ -59,7 +59,7 @@ Každý fakt a úložiště má jednu soukromou adresu. Adresa osoby je fakt o b
 
 ## Úkoly
 
-Úkoly mají datum vytvoření a datum připomenutí. Uzavření úkolu mění pouze jeho stav; samostatné datum dokončení se neukládá. Většina editorů má sekci **Úkoly**: přidejte tam úkol a automaticky se propojí s daným záznamem. Výjimkou je editor úkolu: karta úkolu si ponechává Poznámky a Média a mediální vazba není cílem úkolů. Události a jména mají vlastní sekci Úkoly ve svém panelu příloh. Citace má pouze Poznámky, proto úkoly týkající se důkazů připojujte k jejímu prameni. **Související s** propojí úkol s jedním nebo několika záznamy ve stromu — osobou, rodinou, událostí, jménem, zdrojem, médiem, místem, archivem, adresou nebo dílem, ale ne s dalším úkolem, citací nebo mediální vazbou; ponechte prázdné pro samostatný úkol. Úkol je sdílený: úprava kdekoli aktualizuje stejný záznam a smazání souvisejícího záznamu úkol ponechá na místě. Pomocí **Připojit existující úkol** můžete znovu použít sdílený úkol místo vytvoření nového.
+Úkoly mají datum vytvoření a datum připomenutí. Uzavření úkolu mění pouze jeho stav; samostatné datum dokončení se neukládá. Většina editorů má sekci **Úkoly**: přidejte tam úkol a automaticky se propojí s daným záznamem. Výjimkou je editor úkolu: karta úkolu si ponechává Poznámky a Média a mediální vazba není cílem úkolů. Události mají vlastní sekci Úkoly ve svém panelu příloh. Citace má pouze Poznámky, proto úkoly týkající se důkazů připojujte k jejímu prameni. **Související s** propojí úkol s jedním nebo několika záznamy ve stromu — osobou, rodinou, událostí, zdrojem, médiem, místem, archivem, adresou nebo dílem, ale ne s dalším úkolem, citací nebo mediální vazbou; ponechte prázdné pro samostatný úkol. Úkol je sdílený: úprava kdekoli aktualizuje stejný záznam a smazání souvisejícího záznamu úkol ponechá na místě. Pomocí **Připojit existující úkol** můžete znovu použít sdílený úkol místo vytvoření nového.
 
 Díla, adresy a vazby partnera/dítěte v rodinách mají stejné sekce Poznámky, Prameny a Úkoly jako karty hlavních entit. Kontakty patří osobě, události nebo archivu, které je popisují, ne adrese. Úkoly si zachovávají Poznámky a Média, ale nemají Prameny, Kontakty ani Úkoly. Mediální vazba není cílem příloh.
 

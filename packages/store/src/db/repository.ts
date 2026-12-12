@@ -17,7 +17,7 @@ import type {
   TaskTargetLink,
   TreeDocument,
 } from '@doru/domain';
-import { collectNameIds, compareFamilyUnions, emptyAttachments, sortFamilyLinks } from '@doru/domain';
+import { compareFamilyUnions, emptyAttachments, sortFamilyLinks } from '@doru/domain';
 import { AddressRepo } from './addressRepo';
 import { AttachmentRepo } from './attachmentRepo';
 import { dateOwnerKey, DateRepo, type DateReservations } from './dateRepo';
@@ -242,7 +242,6 @@ export class SqliteTreeRepository implements TreeRepository {
    */
   updatePerson(person: PersonRecord): void {
     this.transactions.run(() => {
-      const oldNames = this.names.listNamesForPerson(person.id);
       const oldFacts = this.facts.listFactsForPerson(person.id);
       const reservedDates = factDateReservations(oldFacts);
       this.persons.updatePerson({
@@ -252,12 +251,6 @@ export class SqliteTreeRepository implements TreeRepository {
         updatedAt: person.updatedAt,
       });
       this.names.replaceNamesForPerson(person.id, person.names);
-      const newNames = new Set(collectNameIds(person.names));
-      for (const nameId of collectNameIds(oldNames)) {
-        if (!newNames.has(nameId)) {
-          this.deleteAttachmentsFor('name', nameId);
-        }
-      }
       const incoming = new Map(person.facts.map((fact) => [fact.id, fact]));
       for (const fact of person.facts) {
         if (oldFacts.some((entry) => entry.id === fact.id)) {
@@ -294,10 +287,6 @@ export class SqliteTreeRepository implements TreeRepository {
    */
   deletePerson(id: string): boolean {
     return this.transactions.run(() => {
-      const names = this.names.listNamesForPerson(id);
-      for (const nameId of collectNameIds(names)) {
-        this.deleteAttachmentsFor('name', nameId);
-      }
       for (const fact of this.facts.listFactsForPerson(id)) {
         this.deleteAttachmentsFor('fact', fact.id);
       }
