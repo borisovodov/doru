@@ -97,14 +97,19 @@ export class FamilyRepo {
         const fatherKey = toPartners[0] ?? '';
         const motherKey = toPartners[1] ?? '';
         const absentSlotValue = (value: string | null, slot: 0 | 1): string | null => {
-          // A slot that had no partner in the source order carries no parent
-          // identity, so its stored value survives when the slot becomes
-          // occupied. A new partner replacing an occupied source slot starts
-          // empty instead of inheriting the old parent's value.
-          if (toPartners[slot] === undefined || fromPartners[slot] === undefined) {
-            return value;
+          // Only a genuinely unassigned slot keeps its value. Once a source
+          // partner occupied the slot, that value belongs to the parent and
+          // must move (or clear) with them. Avoid duplicating a relation that
+          // already followed an existing parent to another slot.
+          if (value === null || fromPartners[slot] !== undefined) {
+            return null;
           }
-          return null;
+          for (const assigned of mapped.values()) {
+            if (assigned === value) {
+              return null;
+            }
+          }
+          return value;
         };
         father = mapped.has(fatherKey) ? (mapped.get(fatherKey) ?? null) : absentSlotValue(row.father_relation, 0);
         mother = mapped.has(motherKey) ? (mapped.get(motherKey) ?? null) : absentSlotValue(row.mother_relation, 1);

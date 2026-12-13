@@ -960,6 +960,53 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('clears an empty slot after its parent moved to the other slot', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('A', { sex: 'M' }));
+      service.addPerson(person('B', { sex: 'F' }));
+      service.addPerson(person('X', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['A', 'B'],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'foster' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, {
+        ...before,
+        partners: ['B'],
+        partnerLinks: [{ id: 'L2', personId: 'B' }],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'foster' }],
+      });
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'foster',
+        motherRelation: undefined,
+      });
+
+      const afterRemoval = repo.getFamily('F1')!;
+      service.updateFamily(afterRemoval, {
+        ...afterRemoval,
+        partners: ['B', 'X'],
+        partnerLinks: [
+          { id: 'L2', personId: 'B' },
+          { id: 'L3', personId: 'X' },
+        ],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'foster' }],
+      });
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'foster',
+        motherRelation: undefined,
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('reads an unedited relation from the before snapshot during partner replacement', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
