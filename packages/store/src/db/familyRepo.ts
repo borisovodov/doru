@@ -72,7 +72,7 @@ export class FamilyRepo {
     familyId: string,
     fromPartners: readonly string[],
     toPartners: readonly string[],
-    keepEdited?: ReadonlyMap<string, { father: boolean; mother: boolean }>,
+    childRelations?: ReadonlyMap<string, ReadonlyMap<string, string | null>>,
   ): void {
     const sameOrder =
       fromPartners.length === toPartners.length &&
@@ -90,29 +90,33 @@ export class FamilyRepo {
       if (row.father_relation === 'birth' && row.mother_relation === 'birth') {
         continue;
       }
-      const keep = keepEdited?.get(row.child_id);
-      if (keep?.father && keep.mother) {
-        continue;
+      const mapped = childRelations?.get(row.child_id);
+      let father: string | null;
+      let mother: string | null;
+      if (mapped !== undefined) {
+        father = mapped.get(toPartners[0] ?? '') ?? null;
+        mother = mapped.get(toPartners[1] ?? '') ?? null;
+      } else {
+        const relationFor = (personId: string | undefined, slot: 0 | 1): string | null => {
+          if (personId !== undefined && personId === fromPartners[0]) {
+            return row.father_relation;
+          }
+          if (personId !== undefined && personId === fromPartners[1]) {
+            return row.mother_relation;
+          }
+          // A partner that was absent from the slot keeps its relation; this
+          // preserves the default/imported value for a not-yet-added parent.
+          if (slot === 0 && fromPartners.length === 0) {
+            return row.father_relation;
+          }
+          if (slot === 1 && fromPartners.length < 2) {
+            return row.mother_relation;
+          }
+          return null;
+        };
+        father = relationFor(toPartners[0], 0);
+        mother = relationFor(toPartners[1], 1);
       }
-      const relationFor = (personId: string | undefined, slot: 0 | 1): string | null => {
-        if (personId !== undefined && personId === fromPartners[0]) {
-          return row.father_relation;
-        }
-        if (personId !== undefined && personId === fromPartners[1]) {
-          return row.mother_relation;
-        }
-        // A partner that was absent from the slot keeps its relation; this
-        // preserves the default/imported value for a not-yet-added parent.
-        if (slot === 0 && fromPartners.length === 0) {
-          return row.father_relation;
-        }
-        if (slot === 1 && fromPartners.length < 2) {
-          return row.mother_relation;
-        }
-        return null;
-      };
-      const father = keep?.father ? row.father_relation : relationFor(toPartners[0], 0);
-      const mother = keep?.mother ? row.mother_relation : relationFor(toPartners[1], 1);
       if (father !== row.father_relation || mother !== row.mother_relation) {
         update.run(father, mother, row.id);
       }

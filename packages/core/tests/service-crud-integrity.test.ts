@@ -926,6 +926,73 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('reads an unedited relation from the before snapshot during partner replacement', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('A', { sex: 'M' }));
+      service.addPerson(person('B', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addPerson(person('X', { sex: 'F' }));
+      service.addFamily({
+        id: 'F1',
+        partners: ['A', 'B'],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'birth' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, {
+        ...before,
+        partners: ['B', 'X'],
+        partnerLinks: [
+          { id: 'L2', personId: 'B' },
+          { id: 'L3', personId: 'X' },
+        ],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'adopted' }],
+      });
+
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: 'adopted',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('rekeys an edited existing child relation on redo after a sex change', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('P1', { sex: 'F' }));
+      service.addPerson(person('P2', { sex: 'M' }));
+      service.addPerson(person('C'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['P1', 'P2'],
+        children: ['C'],
+        childLinks: [{ id: 'CL1', childId: 'C', fatherRelation: 'birth', motherRelation: 'birth' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, {
+        ...before,
+        childLinks: [{ ...before.childLinks![0]!, fatherRelation: 'adopted' }],
+      });
+      service.undo();
+      repo.updatePerson({ ...repo.getPerson('P1')!, sex: 'M' });
+
+      const state = service.redo();
+      expect(state.redoBlocked).toBeUndefined();
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: 'adopted',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('creates a default birth link for a newly selected child', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

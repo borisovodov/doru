@@ -42,19 +42,29 @@ export function updateFamilyOp(
   let baselineLinks = removedLinkAttachments;
   let adoptionIdentities: AdoptionIdentity[] = [];
   const fromPartners = partnerIds(before);
+  const toPartners = partnerIds(after);
   const beforeChildren = new Map((before.childLinks ?? []).map((link) => [link.childId, link]));
-  const editedChildRelations = new Map<string, { father: boolean; mother: boolean }>();
+  const childRelations = new Map<string, Map<string, string | null>>();
   for (const link of after.childLinks ?? []) {
     const previous = beforeChildren.get(link.childId);
-    editedChildRelations.set(
-      link.childId,
-      previous === undefined
-        ? { father: false, mother: false }
-        : {
-            father: previous.fatherRelation !== link.fatherRelation,
-            mother: previous.motherRelation !== link.motherRelation,
-          },
-    );
+    const values = new Map<string, string | null>();
+    if (previous !== undefined) {
+      if (fromPartners[0] !== undefined) {
+        values.set(fromPartners[0], previous.fatherRelation ?? null);
+      }
+      if (fromPartners[1] !== undefined) {
+        values.set(fromPartners[1], previous.motherRelation ?? null);
+      }
+    }
+    const fatherEdited = previous === undefined || previous.fatherRelation !== link.fatherRelation;
+    const motherEdited = previous === undefined || previous.motherRelation !== link.motherRelation;
+    if (fatherEdited && toPartners[0] !== undefined) {
+      values.set(toPartners[0], link.fatherRelation ?? null);
+    }
+    if (motherEdited && toPartners[1] !== undefined) {
+      values.set(toPartners[1], link.motherRelation ?? null);
+    }
+    childRelations.set(link.childId, values);
   }
   return {
     id: crypto.randomUUID(),
@@ -67,7 +77,7 @@ export function updateFamilyOp(
       ctx.repo.updateFamily(after);
       const toPartners = partnerIds(ctx.repo.getFamily(after.id) ?? after);
       remapAdoptionFacts(ctx, before.id, fromPartners, toPartners);
-      ctx.repo.remapChildRelations(before.id, fromPartners, toPartners, editedChildRelations);
+      ctx.repo.remapChildRelations(before.id, fromPartners, toPartners, childRelations);
       recordAdoptionExpectations(ctx, adoptionIdentities);
     },
     redoSafe(ctx) {
