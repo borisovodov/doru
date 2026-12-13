@@ -72,7 +72,10 @@ export class FamilyRepo {
     familyId: string,
     fromPartners: readonly string[],
     toPartners: readonly string[],
-    childRelations?: ReadonlyMap<string, ReadonlyMap<string, string | null>>,
+    childRelations?: ReadonlyMap<
+      string,
+      { byPerson: ReadonlyMap<string, string | null>; edited: readonly [boolean, boolean] }
+    >,
   ): void {
     const sameOrder =
       fromPartners.length === toPartners.length &&
@@ -90,29 +93,30 @@ export class FamilyRepo {
       if (row.father_relation === 'birth' && row.mother_relation === 'birth') {
         continue;
       }
-      const mapped = childRelations?.get(row.child_id);
+      const state = childRelations?.get(row.child_id);
       let father: string | null;
       let mother: string | null;
-      if (mapped !== undefined) {
-        const fatherKey = toPartners[0] ?? '';
-        const motherKey = toPartners[1] ?? '';
-        const absentSlotValue = (value: string | null, slot: 0 | 1): string | null => {
-          // Only a genuinely unassigned slot keeps its value. Once a source
-          // partner occupied the slot, that value belongs to the parent and
-          // must move (or clear) with them. Avoid duplicating a relation that
-          // already followed an existing parent to another slot.
+      if (state !== undefined) {
+        const resolveSlot = (slot: 0 | 1, value: string | null): string | null => {
+          const person = toPartners[slot];
+          if (person !== undefined && state.byPerson.has(person)) {
+            return state.byPerson.get(person) ?? null;
+          }
+          // A relation explicitly selected in this save belongs to the slot
+          // even if its parent was removed in the same update.
+          if (state.edited[slot]) {
+            return value;
+          }
+          // Only a genuinely unassigned slot keeps its inherited value. Once a
+          // source partner occupied the slot, that value belongs to the parent
+          // and must move (or clear) with them.
           if (value === null || fromPartners[slot] !== undefined) {
             return null;
           }
-          for (const assigned of mapped.values()) {
-            if (assigned === value) {
-              return null;
-            }
-          }
           return value;
         };
-        father = mapped.has(fatherKey) ? (mapped.get(fatherKey) ?? null) : absentSlotValue(row.father_relation, 0);
-        mother = mapped.has(motherKey) ? (mapped.get(motherKey) ?? null) : absentSlotValue(row.mother_relation, 1);
+        father = resolveSlot(0, row.father_relation);
+        mother = resolveSlot(1, row.mother_relation);
       } else {
         const relationFor = (personId: string | undefined, slot: 0 | 1): string | null => {
           if (personId !== undefined && personId === fromPartners[0]) {

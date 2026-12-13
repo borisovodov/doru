@@ -44,27 +44,27 @@ export function updateFamilyOp(
   const fromPartners = partnerIds(before);
   const toPartners = partnerIds(after);
   const beforeChildren = new Map((before.childLinks ?? []).map((link) => [link.childId, link]));
-  const childRelations = new Map<string, Map<string, string | null>>();
+  const childRelations = new Map<string, { byPerson: Map<string, string | null>; edited: [boolean, boolean] }>();
   for (const link of after.childLinks ?? []) {
     const previous = beforeChildren.get(link.childId);
-    const values = new Map<string, string | null>();
+    const byPerson = new Map<string, string | null>();
     if (previous !== undefined) {
       if (fromPartners[0] !== undefined) {
-        values.set(fromPartners[0], previous.fatherRelation ?? null);
+        byPerson.set(fromPartners[0], previous.fatherRelation ?? null);
       }
       if (fromPartners[1] !== undefined) {
-        values.set(fromPartners[1], previous.motherRelation ?? null);
+        byPerson.set(fromPartners[1], previous.motherRelation ?? null);
       }
     }
     const fatherEdited = previous === undefined || previous.fatherRelation !== link.fatherRelation;
     const motherEdited = previous === undefined || previous.motherRelation !== link.motherRelation;
     if (fatherEdited && toPartners[0] !== undefined) {
-      values.set(toPartners[0], link.fatherRelation ?? null);
+      byPerson.set(toPartners[0], link.fatherRelation ?? null);
     }
     if (motherEdited && toPartners[1] !== undefined) {
-      values.set(toPartners[1], link.motherRelation ?? null);
+      byPerson.set(toPartners[1], link.motherRelation ?? null);
     }
-    childRelations.set(link.childId, values);
+    childRelations.set(link.childId, { byPerson, edited: [fatherEdited, motherEdited] });
   }
   return {
     id: crypto.randomUUID(),

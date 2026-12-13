@@ -926,6 +926,71 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('preserves an explicit edit to a parent slot removed in the same save', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('A', { sex: 'M' }));
+      service.addPerson(person('B', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['A', 'B'],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'birth', motherRelation: 'adopted' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, {
+        ...before,
+        partners: ['A'],
+        partnerLinks: [{ id: 'L1', personId: 'A' }],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'birth', motherRelation: 'foster' }],
+      });
+
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: 'foster',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('preserves an equal relation from an absent slot when a partner is added', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('A', { sex: 'M' }));
+      service.addPerson(person('B', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['A'],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'adopted', motherRelation: 'adopted' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, {
+        ...before,
+        partners: ['A', 'B'],
+        partnerLinks: [
+          { id: 'L1', personId: 'A' },
+          { id: 'L2', personId: 'B' },
+        ],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'adopted', motherRelation: 'adopted' }],
+      });
+
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adopted',
+        motherRelation: 'adopted',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps a previously absent parent relation when a partner is added', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

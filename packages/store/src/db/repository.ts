@@ -55,7 +55,10 @@ export interface TreeRepository {
     familyId: string,
     fromPartners: readonly string[],
     toPartners: readonly string[],
-    childRelations?: ReadonlyMap<string, ReadonlyMap<string, string | null>>,
+    childRelations?: ReadonlyMap<
+      string,
+      { byPerson: ReadonlyMap<string, string | null>; edited: readonly [boolean, boolean] }
+    >,
   ): void;
   getFamily(id: string): FamilyRecord | undefined;
   deleteFamily(id: string): boolean;
@@ -356,7 +359,10 @@ export class SqliteTreeRepository implements TreeRepository {
     familyId: string,
     fromPartners: readonly string[],
     toPartners: readonly string[],
-    childRelations?: ReadonlyMap<string, ReadonlyMap<string, string | null>>,
+    childRelations?: ReadonlyMap<
+      string,
+      { byPerson: ReadonlyMap<string, string | null>; edited: readonly [boolean, boolean] }
+    >,
   ): void {
     this.families.remapChildRelations(familyId, fromPartners, toPartners, childRelations);
   }
