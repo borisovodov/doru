@@ -25,7 +25,7 @@ function CountBadge({ icon, label, count }: { icon: ReactNode; label: string; co
   const description = `${label}: ${count}`;
   return (
     <Tooltip label={description}>
-      <span className={styles['badgeAnchor']} aria-label={description}>
+      <span className={styles['badgeAnchor']} role="img" aria-label={description}>
         <Badge icon={icon}>{count}</Badge>
       </span>
     </Tooltip>

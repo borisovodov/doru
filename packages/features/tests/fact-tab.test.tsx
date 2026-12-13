@@ -142,6 +142,29 @@ describe('FactTab', () => {
     expect(updateFact.mock.calls[1]?.[1]).toMatchObject({ id: 'F1', value: undefined });
   });
 
+  it('acknowledges a saved date returned with a row id and another key order', async () => {
+    const updateFact = vi.fn(async (_before: FactRecord, _after: FactRecord) => undefined);
+    const { rerender } = renderTab({ updateFact });
+    const date = screen.getByLabelText(nls.t('features.tree.fact.dateField'));
+
+    fireEvent.change(date, { target: { value: '1816' } });
+    fireEvent.blur(date);
+    await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(1));
+
+    const stored: FactRecord = {
+      ...fact,
+      date: { id: 'D1', component: { year: 1816 }, kind: 'exact' },
+    };
+    rerender([stored]);
+    await waitFor(() => expect(screen.getByLabelText(nls.t('features.tree.fact.dateField'))).toHaveValue('1816'));
+
+    // Undo restores the previous date; a confirmed submission must not keep
+    // protecting the reverted draft.
+    rerender([fact]);
+    await waitFor(() => expect(screen.getByLabelText(nls.t('features.tree.fact.dateField'))).toHaveValue('1815'));
+    expect(updateFact).toHaveBeenCalledTimes(1);
+  });
+
   it('deletes the fact and closes the tab', async () => {
     const { deleteFact, onClose } = renderTab();
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.fact.delete') }));

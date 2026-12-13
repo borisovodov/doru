@@ -1,9 +1,7 @@
-import { useRef } from 'react';
 import type { FactRecord, FactType } from '@doru/domain';
 import { nls } from '../../nls';
-import { dateDraftsEqual } from '../person/draft';
 import { factDraftToRecord, factToDraft, setFactType } from './factDraft';
-import { FactQuickForm, type FactQuickValues } from './FactQuickForm';
+import { FactQuickForm, type FactQuickChanges, type FactQuickValues } from './FactQuickForm';
 import styles from './FactQuickEditor.module.css';
 
 /**
@@ -25,11 +23,6 @@ export function FactQuickEditor({
   onCancel: () => void;
 }) {
   const draft = factToDraft(fact);
-  // The form snapshots these at mount. A refresh can replace the stored fact
-  // while the form is still open; fields the user did not change must follow
-  // the refreshed record instead of restoring the old values.
-  const baselineRef = useRef<FactQuickValues>({ type: fact.type, date: draft.date, value: fact.value ?? '' });
-  const baseline = baselineRef.current;
   return (
     <div className={styles['editor']}>
       <FactQuickForm
@@ -38,16 +31,19 @@ export function FactQuickEditor({
         valueLabel={valueLabel}
         submitLabel={nls.t('features.tree.save')}
         onCancel={onCancel}
-        onSubmit={async (values: FactQuickValues) => {
+        onSubmit={async (values: FactQuickValues, changes: FactQuickChanges) => {
+          // A refresh can replace the stored fact while the form is open. Use
+          // the refreshed record for fields the user did not touch, but keep an
+          // explicit edit even when it equals the value shown at mount.
           const refreshed = factToDraft(fact);
-          const next = setFactType(refreshed, values.type === baseline.type ? fact.type : values.type);
+          const next = setFactType(refreshed, changes.type ? values.type : fact.type);
           await onSave(
             fact,
             factDraftToRecord(
               {
                 ...next,
-                date: dateDraftsEqual(values.date, baseline.date) ? refreshed.date : values.date,
-                value: values.value === baseline.value ? (fact.value ?? '') : values.value,
+                date: changes.date ? values.date : refreshed.date,
+                value: changes.value ? values.value : (fact.value ?? ''),
               },
               fact,
             ),

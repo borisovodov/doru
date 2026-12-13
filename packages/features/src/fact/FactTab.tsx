@@ -6,6 +6,7 @@ import {
   FactFields,
   factDraftMatches,
   factDraftToRecord,
+  factRecordsEqual,
   factToDraft,
   mergeFactDraft,
   type FactDraft,
@@ -117,7 +118,7 @@ function FactTabBody({
     previousFactRef.current = fact;
     savedRef.current = fact;
     const submission = submittedRef.current;
-    const confirmed = submission !== undefined && JSON.stringify(fact) === JSON.stringify(submission.after);
+    const confirmed = submission !== undefined && factRecordsEqual(fact, submission.after);
     // A confirmed write becomes the new baseline, so a value the user changed
     // back while the request was in flight stays dirty and saves on the next
     // blur. An unconfirmed write keeps protecting its touched fields.

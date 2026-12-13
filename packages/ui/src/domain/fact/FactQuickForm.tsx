@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FactType } from '@doru/domain';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
@@ -19,6 +19,13 @@ export interface FactQuickValues {
   value: string;
 }
 
+/** Which create-form fields the user touched since the form was shown. */
+export interface FactQuickChanges {
+  type: boolean;
+  date: boolean;
+  value: boolean;
+}
+
 /**
  * The compact fact form used both for creating a fact and for the card's
  * quick edit: type, date and value/description only. The full editor lives in
@@ -36,7 +43,7 @@ export function FactQuickForm({
   typeOptions: readonly FactType[];
   valueLabel: string;
   submitLabel: string;
-  onSubmit: (values: FactQuickValues) => Promise<void>;
+  onSubmit: (values: FactQuickValues, changes: FactQuickChanges) => Promise<void>;
   onCancel?: (() => void) | undefined;
 }) {
   const initialType = initial?.type ?? '';
@@ -45,6 +52,7 @@ export function FactQuickForm({
   const [value, setValue] = useState(initial?.value ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
+  const changesRef = useRef<FactQuickChanges>({ type: false, date: false, value: false });
   // A negated family event on a person stays selectable even though the type
   // is outside the owner's positive list.
   const options =
@@ -57,10 +65,11 @@ export function FactQuickForm({
     setSubmitting(true);
     setFailed(false);
     try {
-      await onSubmit({ type, date, value });
+      await onSubmit({ type, date, value }, { ...changesRef.current });
       setType('');
       setDate(emptyDate());
       setValue('');
+      changesRef.current = { type: false, date: false, value: false };
     } catch {
       setFailed(true);
     } finally {
@@ -76,6 +85,7 @@ export function FactQuickForm({
             value={type}
             onChange={(event) => {
               setFailed(false);
+              changesRef.current.type = true;
               setType(event.target.value as FactType | '');
             }}
           >
@@ -92,6 +102,7 @@ export function FactQuickForm({
           value={date}
           onChange={(next) => {
             setFailed(false);
+            changesRef.current.date = true;
             setDate(next);
           }}
         />
@@ -102,6 +113,7 @@ export function FactQuickForm({
           value={value}
           onChange={(event) => {
             setFailed(false);
+            changesRef.current.value = true;
             setValue(event.target.value);
           }}
         />

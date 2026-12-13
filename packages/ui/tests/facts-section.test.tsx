@@ -195,4 +195,31 @@ describe('FactsSection', () => {
       date: { kind: 'exact', component: { year: 1900 } },
     });
   });
+
+  it('saves an explicit edit back to the value shown at mount', async () => {
+    const initial: FactRecord = { id: 'F1', personId: 'P1', type: 'BIRT', value: 'A' };
+    const refreshed: FactRecord = { ...initial, value: 'B' };
+    const onUpdateFact = vi.fn(async (_before: FactRecord, _after: FactRecord) => undefined);
+    const { rerender } = renderFacts(noop, async () => [initial], [initial], onUpdateFact);
+
+    fireEvent.click(screen.getByText(nls.t('features.tree.fact.type.BIRT')));
+    rerender(
+      <FactsSection
+        owner={{ personId: 'P1' }}
+        facts={[refreshed]}
+        refresh={async () => [refreshed]}
+        onAddFact={noop}
+        onUpdateFact={onUpdateFact}
+        onDeleteFact={noop}
+        countsFor={() => undefined}
+      />,
+    );
+    const value = screen.getByLabelText(nls.t('features.tree.fact.value'));
+    fireEvent.change(value, { target: { value: 'C' } });
+    fireEvent.change(value, { target: { value: 'A' } });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+
+    await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
+    expect(onUpdateFact.mock.calls[0]?.[1]).toMatchObject({ id: 'F1', value: 'A' });
+  });
 });

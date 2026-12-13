@@ -166,6 +166,41 @@ export function factDraftMatches(draft: FactDraft, fact: FactRecord): boolean {
   return draft.newPlace === undefined && JSON.stringify(factDraftToRecord(draft, fact)) === JSON.stringify(fact);
 }
 
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(',')}]`;
+  }
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, entry]) => entry !== undefined)
+      .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+      .map(([key, entry]) => `${JSON.stringify(key)}:${canonicalJson(entry)}`);
+    return `{${entries.join(',')}}`;
+  }
+  if (value === undefined) {
+    return 'null';
+  }
+  return JSON.stringify(value);
+}
+
+/**
+ * Compares stored facts by value. Object key order and the persistence-only
+ * date row id do not matter: a write acknowledgment must recognize the same
+ * fact even when the database returns its columns in another order.
+ */
+export function factRecordsEqual(left: FactRecord, right: FactRecord): boolean {
+  const comparable = (fact: FactRecord): unknown => {
+    const { date, ...rest } = fact;
+    if (date === undefined) {
+      return rest;
+    }
+    const dateFields: Record<string, unknown> = { ...date };
+    delete dateFields['id'];
+    return { ...rest, date: dateFields };
+  };
+  return canonicalJson(comparable(left)) === canonicalJson(comparable(right));
+}
+
 /**
  * Merges a refreshed fact into a dirty draft. Fields the user changed relative
  * to the base fact keep the draft value; untouched fields take the refreshed

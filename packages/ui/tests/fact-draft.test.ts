@@ -7,6 +7,7 @@ import {
   factDraftToRecord,
   factFromPreset,
   factPresetExists,
+  factRecordsEqual,
   factToDraft,
   mergeFactDraft,
   setFactType,
@@ -245,6 +246,18 @@ describe('factDraftMatches', () => {
     const source = fact();
     const draft = factToDraft(source);
     expect(factDraftMatches({ ...draft, newPlace: { id: 'PL2', place: 'New place' } }, source)).toBe(false);
+  });
+});
+
+describe('factRecordsEqual', () => {
+  it('acknowledges a saved date regardless of key order or its row id', () => {
+    const submitted = fact({ date: { kind: 'exact', component: { year: 1816 } } });
+    const stored = fact({ date: { id: 'D1', component: { year: 1816 }, kind: 'exact' } });
+    expect(factRecordsEqual(submitted, stored)).toBe(true);
+    expect(factRecordsEqual(submitted, fact({ date: { id: 'D1', kind: 'exact', component: { year: 1815 } } }))).toBe(
+      false,
+    );
+    expect(factRecordsEqual(submitted, fact({ value: 'Different' }))).toBe(false);
   });
 });
 
