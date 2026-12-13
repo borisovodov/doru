@@ -1434,13 +1434,20 @@ function resolveChildPedigrees(
   wifeXref: string | undefined,
 ): ResolvedPedigrees {
   const result: ResolvedPedigrees = {};
+  const wifeIsFirst = husbandXref === undefined && wifeXref !== undefined;
   for (const entry of entries ?? []) {
     const resolved = canonicalPedigree(entry.pedigree.payload, entry.pedigree.phrase);
     if (entry.parent !== undefined) {
       if (entry.parent === husbandXref && result.father === undefined) {
         result.father = resolved;
-      } else if (entry.parent === wifeXref && result.mother === undefined) {
-        result.mother = resolved;
+      } else if (entry.parent === wifeXref) {
+        if (wifeIsFirst) {
+          if (result.father === undefined) {
+            result.father = resolved;
+          }
+        } else if (result.mother === undefined) {
+          result.mother = resolved;
+        }
       }
     } else if (result.shared === undefined) {
       result.shared = resolved;
@@ -1460,7 +1467,17 @@ function rekeyRelationPair(
   roles: { husband?: string | undefined; wife?: string | undefined } | undefined,
   canonicalPartnerIds: readonly string[],
 ): { fatherRelation: string | undefined; motherRelation: string | undefined } {
-  if (roles?.husband === undefined || roles.wife === undefined || canonicalPartnerIds.length < 2) {
+  if (roles === undefined || canonicalPartnerIds.length === 0) {
+    return { fatherRelation, motherRelation };
+  }
+  if (canonicalPartnerIds.length === 1) {
+    const only = canonicalPartnerIds[0];
+    if (roles.wife === only) {
+      return { fatherRelation: motherRelation, motherRelation: fatherRelation };
+    }
+    return { fatherRelation, motherRelation };
+  }
+  if (roles.husband === undefined || roles.wife === undefined) {
     return { fatherRelation, motherRelation };
   }
   const relationFor = (personId: string | undefined): string | undefined => {

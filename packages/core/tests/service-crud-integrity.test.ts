@@ -863,6 +863,34 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('remaps a mixed empty/birth pair when the partner order changes', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('B', { sex: 'F' }));
+      service.addPerson(person('X', { sex: 'M' }));
+      service.addPerson(person('C'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['X', 'B'],
+        children: ['C'],
+        childLinks: [{ id: 'CL1', childId: 'C', motherRelation: 'birth' }],
+      });
+      expect(repo.getFamily('F1')?.partners).toEqual(['X', 'B']);
+
+      const b = repo.getPerson('B')!;
+      service.updatePerson(b, { ...b, sex: 'M' });
+
+      expect(repo.getFamily('F1')?.partners).toEqual(['B', 'X']);
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: undefined,
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('creates a default birth link for a newly selected child', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

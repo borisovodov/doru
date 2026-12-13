@@ -75,14 +75,14 @@ export class FamilyRepo {
     if (sameOrder) {
       return;
     }
-    const isDefault = (relation: string | null): boolean => relation === null || relation === 'birth';
     const rows = this.listChildRows(familyId);
     const update = this.db.prepare('UPDATE family_child SET father_relation = ?, mother_relation = ? WHERE id = ?');
     for (const row of rows) {
-      // Birth/birth and empty/empty carry no positional information; leaving
-      // them alone keeps the default relations of a newly added child intact
-      // when a partner is replaced in the same update.
-      if (isDefault(row.father_relation) && isDefault(row.mother_relation)) {
+      // Birth/birth carries no positional information; leaving it alone keeps
+      // the default relations of a newly added child intact when a partner is
+      // replaced in the same update. Mixed NULL/birth pairs still follow their
+      // parent identities.
+      if (row.father_relation === 'birth' && row.mother_relation === 'birth') {
         continue;
       }
       const relationFor = (personId: string | undefined, slot: 0 | 1): string | null => {
