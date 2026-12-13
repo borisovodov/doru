@@ -74,7 +74,11 @@ export class FamilyRepo {
     toPartners: readonly string[],
     childRelations?: ReadonlyMap<
       string,
-      { byPerson: ReadonlyMap<string, string | null>; edited: readonly [boolean, boolean] }
+      {
+        byPerson: ReadonlyMap<string, string | null>;
+        edited: readonly [boolean, boolean];
+        unassignedEdits: readonly [boolean, boolean];
+      }
     >,
   ): void {
     const sameOrder =
@@ -103,9 +107,11 @@ export class FamilyRepo {
             return state.byPerson.get(person) ?? null;
           }
           // A relation explicitly selected in this save belongs to the slot
-          // even if its parent was removed in the same update.
+          // only when that slot had no destination parent at edit time. An
+          // edit made for an assigned parent follows that parent by identity;
+          // if it is no longer here, do not copy it into another slot.
           if (state.edited[slot]) {
-            return value;
+            return state.unassignedEdits[slot] ? value : null;
           }
           // Only a genuinely unassigned slot keeps its inherited value. Once a
           // source partner occupied the slot, that value belongs to the parent

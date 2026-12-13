@@ -44,7 +44,10 @@ export function updateFamilyOp(
   const fromPartners = partnerIds(before);
   const toPartners = partnerIds(after);
   const beforeChildren = new Map((before.childLinks ?? []).map((link) => [link.childId, link]));
-  const childRelations = new Map<string, { byPerson: Map<string, string | null>; edited: [boolean, boolean] }>();
+  const childRelations = new Map<
+    string,
+    { byPerson: Map<string, string | null>; edited: [boolean, boolean]; unassignedEdits: [boolean, boolean] }
+  >();
   for (const link of after.childLinks ?? []) {
     const previous = beforeChildren.get(link.childId);
     const byPerson = new Map<string, string | null>();
@@ -64,7 +67,15 @@ export function updateFamilyOp(
     if (motherEdited && toPartners[1] !== undefined) {
       byPerson.set(toPartners[1], link.motherRelation ?? null);
     }
-    childRelations.set(link.childId, { byPerson, edited: [fatherEdited, motherEdited] });
+    const unassignedEdits: [boolean, boolean] = [
+      fatherEdited && toPartners[0] === undefined,
+      motherEdited && toPartners[1] === undefined,
+    ];
+    childRelations.set(link.childId, {
+      byPerson,
+      edited: [fatherEdited, motherEdited],
+      unassignedEdits,
+    });
   }
   return {
     id: crypto.randomUUID(),

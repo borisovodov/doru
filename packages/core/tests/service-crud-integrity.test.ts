@@ -1149,6 +1149,45 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('does not copy an edited relation to another parent on redo', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('A', { sex: 'M' }));
+      service.addPerson(person('B', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({
+        id: 'F1',
+        partners: [],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, {
+        ...before,
+        partners: ['A', 'B'],
+        partnerLinks: [
+          { id: 'L1', personId: 'A' },
+          { id: 'L2', personId: 'B' },
+        ],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', motherRelation: 'adopted' }],
+      });
+      service.undo();
+      const second = new TreeService(repo, new OpQueue());
+      second.updatePerson(repo.getPerson('A')!, { ...repo.getPerson('A')!, sex: 'X' });
+
+      const state = service.redo();
+      expect(state.redoBlocked).toBeUndefined();
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adopted',
+        motherRelation: undefined,
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('creates a default birth link for a newly selected child', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
