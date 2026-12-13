@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
+import type { CitationRecord, FactRecord, FamilyRecord, NoteRecord, PersonRecord, TaskRecord } from '@doru/domain';
+import type { MediaWithPath } from '@doru/ui/domain';
 import { useTreeSnapshot } from '../src/renderer/src/hooks/tree/useTreeSnapshot';
 
 const ada: PersonRecord = {
@@ -45,7 +46,16 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function installDoru(all?: () => Promise<TreeData>, facts: FactRecord[] = []) {
+function installDoru(
+  all?: () => Promise<TreeData>,
+  facts: FactRecord[] = [],
+  extras: {
+    notes?: NoteRecord[];
+    citations?: CitationRecord[];
+    media?: MediaWithPath[];
+    tasks?: TaskRecord[];
+  } = {},
+) {
   const callbacks = new Set<() => void>();
   let loadCount = 0;
   const empty = async () => [];
@@ -56,13 +66,13 @@ function installDoru(all?: () => Promise<TreeData>, facts: FactRecord[] = []) {
     },
     getAllFacts: async () => facts,
     getSources: empty,
-    getAllMedia: empty,
-    getAllCitations: empty,
-    listNotes: empty,
+    getAllMedia: async () => extras.media ?? [],
+    getAllCitations: async () => extras.citations ?? [],
+    listNotes: async () => extras.notes ?? [],
     getPlaces: empty,
     getRepositories: empty,
     listAddresses: empty,
-    getTasks: empty,
+    getTasks: async () => extras.tasks ?? [],
     onTreeExternalChange: (callback: () => void) => {
       callbacks.add(callback);
       return () => callbacks.delete(callback);
@@ -173,6 +183,28 @@ describe('useTreeSnapshot', () => {
       result.current.patchFactPlace('other.doru', 'f1', 'PL2');
     });
     expect(result.current.facts[0]?.placeId).toBe('PL1');
+  });
+
+  it('counts the attachments of each fact', async () => {
+    const fact: FactRecord = { id: 'f1', personId: 'p1', type: 'BIRT' };
+    installDoru(undefined, [fact], {
+      notes: [{ id: 'n1', text: 'note', targetType: 'fact', targetId: 'f1' }],
+      citations: [{ id: 'c1', sourceId: 's1', targetType: 'fact', targetId: 'f1' }],
+      media: [
+        {
+          id: 'm1',
+          path: 'media/photo.jpg',
+          absolutePath: '/tmp/photo.jpg',
+          links: [{ id: 'l1', targetType: 'fact', targetId: 'f1' }],
+        } as MediaWithPath,
+      ],
+      tasks: [{ id: 't1', text: 'task', targets: [{ targetType: 'fact', targetId: 'f1' }] } as TaskRecord],
+    });
+    const { result } = renderHook(() => useTreeSnapshot('tree.doru'));
+
+    await waitFor(() =>
+      expect(result.current.factCounts.get('f1')).toEqual({ notes: 1, sources: 1, media: 1, tasks: 1 }),
+    );
   });
 
   it('unsubscribes from external changes on unmount', async () => {

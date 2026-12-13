@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { newPersonDraft, personToDraft } from '@doru/ui/domain';
-import type { FactRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord } from '@doru/domain';
 import { PersonEditor, type MediaTargetApi, type PersonEditorApi } from '@doru/features';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -23,6 +23,8 @@ function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } 
     <PersonEditor
       draft={draft}
       persons={[]}
+      places={[]}
+      factCounts={new Map()}
       onChange={onChange}
       onSave={overrides.onSave ?? vi.fn()}
       onCancel={overrides.onCancel}
@@ -34,22 +36,7 @@ function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } 
   return { draft, onChange };
 }
 
-const linkedPlace: PlaceRecord = {
-  id: 'place-b',
-  place: 'Place B',
-};
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise;
-    reject = rejectPromise;
-  });
-  return { promise, resolve, reject };
-}
-
-function savedEditor(getPlaces: () => Promise<PlaceRecord[]>, options: { photo?: string; facts?: FactRecord[] } = {}) {
+function savedEditor(options: { photo?: string; facts?: FactRecord[] } = {}) {
   const person: PersonRecord = {
     id: 'person-1',
     sex: 'F',
@@ -59,12 +46,10 @@ function savedEditor(getPlaces: () => Promise<PlaceRecord[]>, options: { photo?:
         givenName: 'Ada',
       },
     ],
-    facts: [{ id: 'fact-1', personId: 'person-1', type: 'BIRT', placeId: linkedPlace.id }],
+    facts: [{ id: 'fact-1', personId: 'person-1', type: 'BIRT' }],
   };
-  const other: PersonRecord = { id: 'person-2', sex: 'U', names: [], facts: [] };
   const api = stubApi<PersonEditorApi>({
     getFamilies: async () => [],
-    getPlaces,
     getFacts: async () => options.facts ?? person.facts,
     getAddresses: async () => [],
     getNotes: async () => [],
@@ -86,6 +71,8 @@ function savedEditor(getPlaces: () => Promise<PlaceRecord[]>, options: { photo?:
     <PersonEditor
       draft={draft}
       persons={persons}
+      places={[]}
+      factCounts={new Map()}
       photo={options.photo}
       onChange={vi.fn()}
       onSave={vi.fn()}
@@ -93,7 +80,7 @@ function savedEditor(getPlaces: () => Promise<PlaceRecord[]>, options: { photo?:
       mediaApi={mediaApi}
     />
   );
-  return { person, other, element };
+  return { person, element };
 }
 
 describe('PersonEditor', () => {
@@ -153,7 +140,7 @@ describe('PersonEditor', () => {
         { id: 'death', personId: 'person-1', type: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
       ],
     };
-    const { element } = savedEditor(async () => []);
+    const { element } = savedEditor();
 
     renderUi(element([dated]));
 
@@ -167,7 +154,7 @@ describe('PersonEditor', () => {
       { id: 'birth', personId: 'person-1', type: 'BIRT', date: { kind: 'exact', component: { year: 1923 } } },
       { id: 'death', personId: 'person-1', type: 'DEAT', date: { kind: 'exact', component: { year: 1990 } } },
     ];
-    const { person, element } = savedEditor(async () => [], { facts });
+    const { person, element } = savedEditor({ facts });
 
     renderUi(element([person]));
 
@@ -176,50 +163,37 @@ describe('PersonEditor', () => {
 
   it('renders the main photo in the header when one is linked', () => {
     const photo = 'doru-media://local/?path=%2Fmedia%2Fada.jpg';
-    const { person, element } = savedEditor(async () => [], { photo });
+    const { person, element } = savedEditor({ photo });
 
     const { container } = renderUi(element([person]));
 
     expect(container.querySelector('img')?.getAttribute('src')).toBe(photo);
   });
 
-  it('ignores a superseded place-list response', async () => {
-    const first = deferred<PlaceRecord[]>();
-    const second = deferred<PlaceRecord[]>();
-    const getPlaces = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    const { person, other, element } = savedEditor(getPlaces);
-
-    const view = renderUi(element([person]));
-    await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(1));
-    view.rerender(element([person, other]));
-    await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(2));
-
-    await act(async () => {
-      second.resolve([linkedPlace]);
-      await second.promise;
-    });
-    expect(await screen.findByText(/Place B/)).toBeInTheDocument();
-
-    await act(async () => {
-      first.resolve([]);
-      await first.promise;
-    });
-    expect(screen.getByText(/Place B/)).toBeInTheDocument();
-  });
-
-  it('offers retry after a current place-list failure', async () => {
-    const getPlaces = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([linkedPlace]);
-    const { person, element } = savedEditor(getPlaces);
-
+  it('splits events and attributes into separate sections', async () => {
+    const facts: FactRecord[] = [
+      { id: 'fact-birth', personId: 'person-1', type: 'BIRT' },
+      { id: 'fact-occupation', personId: 'person-1', type: 'OCCU', value: 'Teacher' },
+      // A person-level negation of a family event stays with the events.
+      { id: 'fact-no-marr', personId: 'person-1', type: 'MARR', negation: true },
+    ];
+    const { person, element } = savedEditor({ facts });
     renderUi(element([person]));
-    await waitFor(() => expect(getPlaces).toHaveBeenCalledTimes(1));
-    // The facts load asynchronously too; wait for the row before clicking it
-    // instead of racing the fact-list render on slower CI runners.
-    fireEvent.click(await screen.findByText(nls.t('features.tree.fact.type.BIRT'), { selector: 'span.event-type' }));
 
-    expect(await screen.findByText(nls.t('features.tree.place.loadFailed'))).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.retry') }));
+    const events = screen.getByRole('region', { name: nls.t('features.tree.events.title') });
+    const factsRegion = screen.getByRole('region', { name: nls.t('features.tree.facts.title') });
+    await waitFor(() => expect(within(events).getAllByRole('listitem')).toHaveLength(2));
 
-    expect(await screen.findByText('Place B')).toBeInTheDocument();
+    const eventText = within(events)
+      .getAllByRole('listitem')
+      .map((row) => row.textContent);
+    expect(eventText.some((text) => text.includes(nls.t('features.tree.fact.type.BIRT')))).toBe(true);
+    expect(eventText.some((text) => text.includes(nls.t('features.tree.fact.type.MARR')))).toBe(true);
+
+    const factText = within(factsRegion)
+      .getAllByRole('listitem')
+      .map((row) => row.textContent);
+    expect(factText).toHaveLength(1);
+    expect(factText[0]).toContain(nls.t('features.tree.fact.type.OCCU'));
   });
 });

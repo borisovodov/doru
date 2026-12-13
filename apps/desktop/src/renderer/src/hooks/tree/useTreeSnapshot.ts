@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AddressRecord,
   CitationRecord,
@@ -11,7 +11,8 @@ import type {
   SourceRecord,
   TaskRecord,
 } from '@doru/domain';
-import type { MediaWithPath } from '@doru/ui/domain';
+import { isVisibleMedia } from '@doru/domain';
+import type { FactAttachmentCounts, MediaWithPath } from '@doru/ui/domain';
 
 export function useTreeSnapshot(projectPath: string | null | undefined) {
   const [persons, setPersons] = useState<PersonRecord[]>([]);
@@ -142,10 +143,51 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     [invalidateReload],
   );
 
+  const factCounts = useMemo(() => {
+    const counts = new Map<string, FactAttachmentCounts>();
+    const ensure = (factId: string): FactAttachmentCounts => {
+      let entry = counts.get(factId);
+      if (entry === undefined) {
+        entry = { notes: 0, sources: 0, media: 0, tasks: 0 };
+        counts.set(factId, entry);
+      }
+      return entry;
+    };
+    for (const note of notes) {
+      if (note.targetType === 'fact') {
+        ensure(note.targetId).notes += 1;
+      }
+    }
+    for (const citation of citations) {
+      if (citation.targetType === 'fact') {
+        ensure(citation.targetId).sources += 1;
+      }
+    }
+    for (const item of media) {
+      if (!isVisibleMedia(item)) {
+        continue;
+      }
+      for (const link of item.links ?? []) {
+        if (link.targetType === 'fact') {
+          ensure(link.targetId).media += 1;
+        }
+      }
+    }
+    for (const task of tasks) {
+      for (const target of task.targets) {
+        if (target.targetType === 'fact') {
+          ensure(target.targetId).tasks += 1;
+        }
+      }
+    }
+    return counts;
+  }, [notes, citations, media, tasks]);
+
   return {
     persons,
     families,
     facts,
+    factCounts,
     sources,
     media,
     citations,

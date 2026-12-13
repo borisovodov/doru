@@ -221,6 +221,23 @@ mapping, storage, export and UI are closed. This is a deliberate lossy
 projection, not a round-trip guarantee. There are no migrations before 1.0.0:
 a `.doru` file written by an older build is refused and must be re-imported.
 
+## Events and facts are separate sections
+
+The person and family cards render events and attributes as two separate
+sections. The stored type list already draws the line (`factTypes.ts`): the
+Events section lists GEDCOM event tags and offers only those in its add form,
+while the Facts section lists the attribute tags (`OCCU`, `EDUC`, `RELI`,
+`RESI`, …). The split is derived from `isEventFactType`, not from the
+owner-specific positive list, so an imported person-level `NO MARR` stays
+under Events even though `MARR` is a family event. `RESI` remains a fact
+because GEDCOM 7 defines it as an individual attribute. The card row shows
+only the type and attachment badges; clicking it opens the quick editor for
+type, date and value/description, the same fields the add form offers. Place,
+address, related family, causes and attachments live in the fact's own tab,
+which autosaves like the other entity tabs. The full tab still lets a fact
+change type across the line, and a saved change moves the row to the other
+section. The Dead/Alive presets stay in the Events section.
+
 ## Ages, participants and family witnesses are not stored
 
 GEDCOM 7 `AGE` and event-level `ASSO` structures are parsed by `@doru/gedcom`
@@ -518,7 +535,7 @@ added beside it. The TNG `_LIVING` attribute (bare, `Y` or `YES`) becomes a
 date-less negated `DEAT`; `_LIVING N` and descriptive values stay ordinary
 facts. Details and dates on the marker are dropped by this normalization.
 The corpus contradictions are deliberately accepted: a person with both
-`DEAT` and `_LIVING Y` keeps both claims. The facts screen offers idempotent
+`DEAT` and `_LIVING Y` keeps both claims. The events section offers idempotent
 Dead and Alive presets (the Alive preset matches only a date-less negation);
 a date-less negated `DEAT` is shown as Alive, while a dated negation keeps
 the generic "Did not happen" label next to its date. The person editor has

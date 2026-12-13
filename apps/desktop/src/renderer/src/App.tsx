@@ -44,6 +44,7 @@ export function App() {
   const tabs = useTabs(
     tree.persons,
     tree.families,
+    tree.facts,
     tree.sources,
     tree.places,
     tree.repositories,

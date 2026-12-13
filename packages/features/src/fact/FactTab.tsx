@@ -1,0 +1,225 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FileText } from 'lucide-react';
+import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
+import { displayName, factTypeLabel, familyLabel, formatDate } from '@doru/ui/domain';
+import {
+  FactFields,
+  factDraftMatches,
+  factDraftToRecord,
+  factToDraft,
+  mergeFactDraft,
+  type FactDraft,
+} from '@doru/ui/domain';
+import { Button, DangerZone, EntityViewCard, InlineError, SectionCard, useAutoSaveOnBlur } from '@doru/ui';
+import { AttachmentsPanel, CitationAttachments } from '../attachments';
+import { AutoSaveError } from '../autoSaveFeedback';
+import { useEntityDelete } from '../entityDelete';
+import type { PersonEditorApi } from '../person/types';
+import { EntityTab } from '../sidebar';
+import { nls } from '../nls';
+
+/**
+ * The full fact tab: every fact field plus the universal attachment sections.
+ * Fields autosave on blur; attachments save themselves.
+ */
+export function FactTab({
+  entityId,
+  facts,
+  persons,
+  families,
+  places,
+  addresses,
+  sources,
+  api,
+  onOpenPlace,
+  onOpenSource,
+  onOpenMedia,
+  onClose,
+}: {
+  entityId: string;
+  facts: FactRecord[];
+  persons: PersonRecord[];
+  families: FamilyRecord[];
+  places: PlaceRecord[];
+  addresses: AddressRecord[];
+  sources: SourceRecord[];
+  api: PersonEditorApi;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
+  onOpenSource?: ((sourceId: string) => void) | undefined;
+  onOpenMedia?: ((mediaId: string) => void) | undefined;
+  onClose: () => void;
+}) {
+  const fact = facts.find((entry) => entry.id === entityId);
+  if (fact === undefined) {
+    return <p className="person-missing">{nls.t('features.tree.fact.notFound')}</p>;
+  }
+  return (
+    <FactTabBody
+      fact={fact}
+      persons={persons}
+      families={families}
+      places={places}
+      addresses={addresses}
+      sources={sources}
+      api={api}
+      onOpenPlace={onOpenPlace}
+      onOpenSource={onOpenSource}
+      onOpenMedia={onOpenMedia}
+      onClose={onClose}
+    />
+  );
+}
+
+function FactTabBody({
+  fact,
+  persons,
+  families,
+  places,
+  addresses,
+  sources,
+  api,
+  onOpenPlace,
+  onOpenSource,
+  onOpenMedia,
+  onClose,
+}: {
+  fact: FactRecord;
+  persons: PersonRecord[];
+  families: FamilyRecord[];
+  places: PlaceRecord[];
+  addresses: AddressRecord[];
+  sources: SourceRecord[];
+  api: PersonEditorApi;
+  onOpenPlace?: ((placeId: string) => void) | undefined;
+  onOpenSource?: ((sourceId: string) => void) | undefined;
+  onOpenMedia?: ((mediaId: string) => void) | undefined;
+  onClose: () => void;
+}) {
+  const [draft, setDraftState] = useState<FactDraft>(() => factToDraft(fact));
+  const draftRef = useRef(draft);
+  const savedRef = useRef(fact);
+  const previousFactRef = useRef(fact);
+
+  const setDraft = useCallback((next: FactDraft | ((current: FactDraft) => FactDraft)) => {
+    setDraftState((current) => {
+      const value = typeof next === 'function' ? next(current) : next;
+      draftRef.current = value;
+      return value;
+    });
+  }, []);
+
+  useEffect(() => {
+    const previous = previousFactRef.current;
+    if (fact === previous) {
+      return;
+    }
+    previousFactRef.current = fact;
+    savedRef.current = fact;
+    setDraft((current) => {
+      if (factDraftMatches(current, previous)) {
+        return factToDraft(fact);
+      }
+      return mergeFactDraft(current, factToDraft(previous), factToDraft(fact));
+    });
+  }, [fact, setDraft]);
+
+  const save = async () => {
+    const current = draftRef.current;
+    const before = savedRef.current;
+    const after = factDraftToRecord(current, before);
+    if (current.newPlace !== undefined) {
+      await api.updateFactWithPlace(before, after, current.newPlace);
+    } else {
+      await api.updateFact(before, after);
+    }
+    savedRef.current = after;
+    if (current.newPlace !== undefined) {
+      setDraft((latest) => (latest.newPlace === current.newPlace ? { ...latest, newPlace: undefined } : latest));
+    }
+  };
+
+  const autoSave = useAutoSaveOnBlur({
+    enabled: true,
+    isDirty: () => !factDraftMatches(draftRef.current, savedRef.current),
+    save,
+  });
+
+  const remove = async () => {
+    await api.deleteFact(savedRef.current);
+  };
+  const deletion = useEntityDelete(autoSave, remove, onClose);
+
+  const person = fact.personId !== undefined ? persons.find((entry) => entry.id === fact.personId) : undefined;
+  const family = fact.familyId !== undefined ? families.find((entry) => entry.id === fact.familyId) : undefined;
+  const personById = new Map(persons.map((entry) => [entry.id, entry]));
+  const ownerName =
+    person !== undefined ? displayName(person) : family !== undefined ? familyLabel(family, personById) : '';
+  const subtitle = [ownerName, fact.date !== undefined ? formatDate(fact.date) : '']
+    .filter((value) => value !== '')
+    .join(' · ');
+  const openSource = onOpenSource ?? (() => undefined);
+
+  return (
+    <EntityTab label={factTypeLabel(fact.type)} onBlur={autoSave.onBlur}>
+      <EntityViewCard
+        media={<FileText size={20} aria-hidden="true" />}
+        title={factTypeLabel(fact.type)}
+        subtitle={subtitle}
+      />
+      <AutoSaveError failed={autoSave.failed} retryDisabled={autoSave.pendingDelete} onRetry={autoSave.retry} />
+      {deletion.failed ? <InlineError>{nls.t('features.tree.deleteFailed')}</InlineError> : null}
+
+      <SectionCard title={nls.t('features.tree.details')}>
+        <FactFields
+          draft={draft}
+          onChange={setDraft}
+          persons={persons}
+          families={families}
+          places={places}
+          placeApi={{ addPlace: api.addPlace }}
+          placesLoaded
+          addresses={addresses}
+          onAddAddress={api.addAddress}
+          onUpdateAddress={api.updateAddress}
+          onDeleteAddress={api.deleteAddress}
+          renderAddressAttachments={(addressId) => (
+            <AttachmentsPanel
+              targetType="address"
+              targetId={addressId}
+              api={api}
+              sources={sources}
+              onOpenSource={onOpenSource}
+            />
+          )}
+          onOpenPlace={onOpenPlace}
+          onSaveSoon={autoSave.saveSoon}
+        />
+      </SectionCard>
+
+      <AttachmentsPanel
+        targetType="fact"
+        targetId={fact.id}
+        api={api}
+        sources={sources}
+        onOpenSource={onOpenSource}
+        onOpenMedia={onOpenMedia}
+        sections={['notes', 'sources', 'media', 'contacts', 'tasks']}
+        renderCitationAttachments={(citation) => (
+          <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={openSource} />
+        )}
+      />
+
+      <DangerZone>
+        <Button
+          variant="danger"
+          size="sm"
+          data-autosave-skip="true"
+          disabled={deletion.deleting}
+          onClick={deletion.deleteEntity}
+        >
+          {nls.t('features.tree.fact.delete')}
+        </Button>
+      </DangerZone>
+    </EntityTab>
+  );
+}

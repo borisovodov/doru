@@ -59,10 +59,8 @@ async function renderEditor(draft = emptyFamilyDraft()) {
       draft={draft}
       onChange={onChange}
       persons={[ada, grace, katherine]}
-      families={[]}
-      sources={[]}
+      factCounts={new Map()}
       api={api}
-      onOpenSource={vi.fn()}
     />,
   );
 

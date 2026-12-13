@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, PlaceRecord } from '@doru/domain';
 import { PersonEditor } from './PersonEditor';
 import type { MediaTargetApi, PersonEditorApi } from './types';
 import { nls } from '../nls';
@@ -13,6 +13,7 @@ import {
   newPersonDraft,
   personDraftMatches,
   personToDraft,
+  type FactAttachmentCounts,
   type PersonDraft,
 } from '@doru/ui/domain';
 
@@ -83,23 +84,27 @@ function mergePersonDraft(
 export function PersonTab({
   entityId,
   persons,
+  places,
+  factCounts,
   photo,
   api,
   mediaApi,
   onOpenMedia,
-  onOpenPlace,
+  onOpenFact,
   onClose,
   onCreated,
   onDeletePerson,
 }: {
   entityId: string;
   persons: PersonRecord[];
+  places: PlaceRecord[];
+  factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   /** The person's main media photo, when one is linked. */
   photo?: string | undefined;
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
-  onOpenPlace?: ((placeId: string) => void) | undefined;
+  onOpenFact?: ((factId: string) => void) | undefined;
   onClose: () => void;
   onCreated: (realId: string) => void;
   onDeletePerson: (person: PersonRecord) => Promise<void>;
@@ -115,11 +120,13 @@ export function PersonTab({
       personId={personId}
       isNew={isNew}
       persons={persons}
+      places={places}
+      factCounts={factCounts}
       photo={photo}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
-      onOpenPlace={onOpenPlace}
+      onOpenFact={onOpenFact}
       onClose={onClose}
       onCreated={onCreated}
       onDeletePerson={onDeletePerson}
@@ -131,11 +138,13 @@ function PersonTabBody({
   personId,
   isNew,
   persons,
+  places,
+  factCounts,
   photo,
   api,
   mediaApi,
   onOpenMedia,
-  onOpenPlace,
+  onOpenFact,
   onClose,
   onCreated,
   onDeletePerson,
@@ -143,11 +152,13 @@ function PersonTabBody({
   personId: string;
   isNew: boolean;
   persons: PersonRecord[];
+  places: PlaceRecord[];
+  factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   photo?: string | undefined;
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
-  onOpenPlace?: ((placeId: string) => void) | undefined;
+  onOpenFact?: ((factId: string) => void) | undefined;
   onClose: () => void;
   onCreated: (realId: string) => void;
   onDeletePerson: (person: PersonRecord) => Promise<void>;
@@ -305,6 +316,8 @@ function PersonTabBody({
       onBlur={autoSave.onBlur}
       draft={draft}
       persons={persons}
+      places={places}
+      factCounts={factCounts}
       photo={photo}
       onChange={(next) => {
         setSaveError(false);
@@ -316,7 +329,7 @@ function PersonTabBody({
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
-      onOpenPlace={onOpenPlace}
+      onOpenFact={onOpenFact}
       notice={
         <>
           <AutoSaveError failed={autoSave.failed} retryDisabled={autoSave.pendingDelete} onRetry={autoSave.retry} />

@@ -19,6 +19,7 @@ const context: TabLabelContext = {
     },
   ],
   families: [],
+  facts: [{ id: 'f1', personId: 'p1', type: 'BIRT', date: { kind: 'exact', component: { year: 1815 } } }],
   sources: [{ id: 's1', title: 'Parish register' }],
   places: [],
   repositories: [],
@@ -58,6 +59,9 @@ describe('tab registry', () => {
 
     expect(tabLabel('source:s1', context)).toBe('Parish register');
     expect(tabLabel('source:new:1', context)).toBe(nls.t('features.tree.source.newSource'));
+
+    expect(tabLabel('fact:f1', context)).toBe(`${nls.t('features.tree.fact.type.BIRT')} · 1815`);
+    expect(tabLabel('fact:missing', context)).toBe('missing');
 
     expect(tabLabel('task:t1', context)).toBe('Check the census');
     expect(tabLabel('task:new:1', context)).toBe(nls.t('features.tasks.newTask'));

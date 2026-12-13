@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import type { Demo, DemoMeta } from '../../../gallery/types';
 import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import { EventsSection } from '../fact/EventsSection';
 import { FactsSection } from '../fact/FactsSection';
 import { FamilySection } from '../family/FamilySection';
-import { FactEditor } from '../fact/FactEditor';
+import { FactFields } from '../fact/FactFields';
 import { CitationEditor } from '../citation/CitationEditor';
-import { emptyFactDraft, factDraftToRecord } from '../fact/factDraft';
+import { emptyFactDraft, factDraftToRecord, factToDraft, type FactDraft } from '../fact/factDraft';
+import { SectionCard } from '../../patterns/section-card/SectionCard';
 
 const meta = {
   title: 'Domain/Person sections',
@@ -68,20 +71,48 @@ const marriage: FactRecord = {
 
 const familyFacts = async (_personId?: string, familyId?: string) => (familyId === 'F1' ? [marriage] : []);
 
-export const Facts: DemoCase = {
+const birth: FactRecord = {
+  id: 'B1',
+  personId: 'P1',
+  type: 'BIRT',
+  date: { kind: 'exact', component: { year: 1890, month: 'MAR', day: 4 } },
+  placeId: 'PL1',
+};
+
+const occupation: FactRecord = {
+  id: 'O1',
+  personId: 'P1',
+  type: 'OCCU',
+  value: 'Teacher',
+  date: { kind: 'exact', component: { year: 1912 } },
+};
+
+const demoCounts = () => ({ notes: 1, sources: 2, media: 3, tasks: 1 });
+
+export const Events: DemoCase = {
   render: () => (
-    <FactsSection
+    <EventsSection
       owner={{ personId: 'P1' }}
-      events={[]}
-      persons={[]}
-      families={[]}
-      places={[]}
-      placeApi={{ addPlace: noop, updateFactWithPlace: noop }}
-      addresses={[]}
+      facts={[birth]}
       refresh={async () => []}
       onAddFact={noop}
       onUpdateFact={noop}
       onDeleteFact={noop}
+      countsFor={demoCounts}
+    />
+  ),
+};
+
+export const Facts: DemoCase = {
+  render: () => (
+    <FactsSection
+      owner={{ personId: 'P1' }}
+      facts={[occupation]}
+      refresh={async () => []}
+      onAddFact={noop}
+      onUpdateFact={noop}
+      onDeleteFact={noop}
+      countsFor={demoCounts}
     />
   ),
 };
@@ -106,20 +137,26 @@ export const Families: DemoCase = {
 
 const fact = factDraftToRecord({ ...emptyFactDraft({ personId: 'P1' }), type: 'BIRT' });
 
+function FactFormDemo() {
+  const [draft, setDraft] = useState<FactDraft>(() => factToDraft(fact));
+  return (
+    <SectionCard title="Details">
+      <FactFields
+        draft={draft}
+        onChange={setDraft}
+        persons={[]}
+        families={[]}
+        places={[]}
+        placeApi={{ addPlace: noop }}
+        addresses={[]}
+        onOpenPlace={() => undefined}
+      />
+    </SectionCard>
+  );
+}
+
 export const FactForm: DemoCase = {
-  render: () => (
-    <FactEditor
-      fact={fact}
-      persons={[]}
-      families={[]}
-      places={[]}
-      placeApi={{ addPlace: noop }}
-      addresses={[]}
-      onSave={noop}
-      onCancel={() => undefined}
-      onDelete={noop}
-    />
-  ),
+  render: () => <FactFormDemo />,
 };
 
 export const CitationForm: DemoCase = {

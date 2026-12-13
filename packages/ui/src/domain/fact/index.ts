@@ -1,4 +1,6 @@
 export * from './factDraft';
 export * from './factTypeLabels';
+export type { FactAttachmentCounts } from './factSection';
+export { EventsSection } from './EventsSection';
 export { FactsSection } from './FactsSection';
-export { FactEditor } from './FactEditor';
+export { FactFields } from './FactFields';

@@ -19,7 +19,7 @@ const ada: PersonRecord = {
 };
 
 function renderTabs() {
-  return renderHook(() => useTabs([ada], [], [], [], [], [], []));
+  return renderHook(() => useTabs([ada], [], [], [], [], [], [], []));
 }
 
 describe('useTabs', () => {

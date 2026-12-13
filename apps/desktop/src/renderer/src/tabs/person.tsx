@@ -23,11 +23,13 @@ export const personTab: TabDescriptor = {
       <PersonTab
         entityId={personId}
         persons={context.tree.persons}
+        places={context.tree.places}
+        factCounts={context.tree.factCounts}
         photo={context.personPhotos.get(personId)}
         api={{ ...context.tree.api, openSource: context.tabs.open.source, openTask: context.tabs.open.task }}
         mediaApi={context.tree.mediaApi}
         onOpenMedia={context.tabs.open.media}
-        onOpenPlace={context.tabs.open.place}
+        onOpenFact={context.tabs.open.fact}
         onClose={() => context.tabs.closeTab(id)}
         onCreated={(realId) => context.tabs.replaceTab(id, entityTabId('person', realId))}
         onDeletePerson={context.tree.deletePerson}

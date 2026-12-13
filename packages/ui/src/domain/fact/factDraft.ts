@@ -67,38 +67,6 @@ export interface FactDraft {
   adoptionPhrase: string;
 }
 
-/** The owner a fact belongs to: exactly one person or one family. */
-export type FactOwnerRef = { kind: 'person'; id: string } | { kind: 'family'; id: string };
-
-export function factOwnerRef(fact: Pick<FactDraft, 'personId' | 'familyId'>): FactOwnerRef | undefined {
-  if (fact.personId !== undefined) {
-    return { kind: 'person', id: fact.personId };
-  }
-  if (fact.familyId !== undefined) {
-    return { kind: 'family', id: fact.familyId };
-  }
-  return undefined;
-}
-
-/**
- * Moves the fact to another owner, clearing the other owner column. A type
- * that is not valid for the new owner resets to that owner's default. A type
- * change drops the `NO` negation; attributes never carry one.
- */
-export function setFactOwner(draft: FactDraft, owner: FactOwnerRef): FactDraft {
-  const type =
-    draft.type !== '' && isFactTypeForOwner(draft.type, owner.kind) ? draft.type : defaultFactTypeForOwner(owner.kind);
-  const eventFamilyType = type === 'ADOP' || type === 'BIRT' || type === 'CHR';
-  return {
-    ...draft,
-    personId: owner.kind === 'person' ? owner.id : undefined,
-    familyId: owner.kind === 'family' ? owner.id : undefined,
-    type,
-    negation: type === draft.type && draft.negation && isEventFactType(type),
-    ...(owner.kind === 'family' || !eventFamilyType ? { relatedFamilyId: '', adoptedBy: '', adoptionPhrase: '' } : {}),
-  };
-}
-
 export function emptyFactDraft(owner: { personId?: string; familyId?: string }): FactDraft {
   return {
     id: crypto.randomUUID(),
@@ -137,6 +105,23 @@ export function factToDraft(fact: FactRecord): FactDraft {
   };
 }
 
+/**
+ * Changes the fact type and drops the type-specific fields the new type
+ * cannot carry: a type change resets the `NO` negation, clears the event
+ * family for non-family events, and clears the adoption details outside
+ * `ADOP`. Keeping the same event type preserves the negation.
+ */
+export function setFactType(draft: FactDraft, type: FactType): FactDraft {
+  const eventFamilyType = type === 'ADOP' || type === 'BIRT' || type === 'CHR';
+  return {
+    ...draft,
+    type,
+    negation: type === draft.type && isEventFactType(type) ? draft.negation : false,
+    ...(eventFamilyType ? {} : { relatedFamilyId: '' }),
+    ...(type === 'ADOP' ? {} : { adoptedBy: '', adoptionPhrase: '' }),
+  };
+}
+
 export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): FactRecord {
   const date = factDateToRecord(draft, existing);
   const ownerKind = draft.personId !== undefined ? 'person' : 'family';
@@ -171,6 +156,41 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
     religiousAffiliation: draft.religiousAffiliation.trim() || undefined,
     cause: draft.cause.trim() || undefined,
   };
+}
+
+/**
+ * True when the draft matches the stored fact. A staged place always makes the
+ * draft dirty, because the stored fact does not carry it yet.
+ */
+export function factDraftMatches(draft: FactDraft, fact: FactRecord): boolean {
+  return draft.newPlace === undefined && JSON.stringify(factDraftToRecord(draft, fact)) === JSON.stringify(fact);
+}
+
+/**
+ * Merges a refreshed fact into a dirty draft. Fields the user changed relative
+ * to the base fact keep the draft value; untouched fields take the refreshed
+ * value. A field touched by an in-flight write keeps the current value until
+ * that write is acknowledged, even when the refreshed fact still shows the old
+ * value.
+ */
+export function mergeFactDraft(
+  current: FactDraft,
+  base: FactDraft,
+  refreshed: FactDraft,
+  protectedDraft?: FactDraft,
+  protectedBase?: FactDraft,
+): FactDraft {
+  const merged: FactDraft = { ...refreshed };
+  for (const key of Object.keys(current) as Array<keyof FactDraft>) {
+    const touchedBySubmission =
+      protectedDraft !== undefined &&
+      protectedBase !== undefined &&
+      JSON.stringify(protectedDraft[key]) !== JSON.stringify(protectedBase[key]);
+    if (touchedBySubmission || JSON.stringify(current[key]) !== JSON.stringify(base[key])) {
+      Object.assign(merged, { [key]: current[key] });
+    }
+  }
+  return merged;
 }
 
 /**

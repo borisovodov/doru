@@ -1,0 +1,96 @@
+import { useState } from 'react';
+import type { FactType } from '@doru/domain';
+import { nls } from '../../nls';
+import { Button } from '../../atoms/button/Button';
+import { Field } from '../../atoms/field/Field';
+import { FieldGrid } from '../../atoms/field-grid/FieldGrid';
+import { Select } from '../../atoms/form/Select';
+import { Textarea } from '../../atoms/form/Textarea';
+import { ActionBar } from '../../patterns/action-bar/ActionBar';
+import { Subcard } from '../../patterns/subcard/Subcard';
+import { DateEditor } from '../date/DateEditor';
+import { emptyDate, type DateDraft } from '../person/draft';
+import { factTypeLabel } from './factTypeLabels';
+
+export interface FactQuickValues {
+  type: FactType;
+  date: DateDraft;
+  value: string;
+}
+
+/**
+ * The compact fact form used both for creating a fact and for the card's
+ * quick edit: type, date and value/description only. The full editor lives in
+ * the fact tab.
+ */
+export function FactQuickForm({
+  initial,
+  typeOptions,
+  valueLabel,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial?: Partial<FactQuickValues> | undefined;
+  typeOptions: readonly FactType[];
+  valueLabel: string;
+  submitLabel: string;
+  onSubmit: (values: FactQuickValues) => Promise<void>;
+  onCancel?: (() => void) | undefined;
+}) {
+  const initialType = initial?.type ?? '';
+  const [type, setType] = useState<FactType | ''>(initialType);
+  const [date, setDate] = useState<DateDraft>(() => initial?.date ?? emptyDate());
+  const [value, setValue] = useState(initial?.value ?? '');
+  const [submitting, setSubmitting] = useState(false);
+  // A negated family event on a person stays selectable even though the type
+  // is outside the owner's positive list.
+  const options =
+    initialType !== '' && !typeOptions.includes(initialType) ? [initialType, ...typeOptions] : typeOptions;
+
+  const submit = async () => {
+    if (type === '' || submitting) {
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await onSubmit({ type, date, value });
+      setType('');
+      setDate(emptyDate());
+      setValue('');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Subcard>
+      <FieldGrid columns={2}>
+        <Field label={nls.t('features.tree.fact.typeField')}>
+          <Select value={type} onChange={(event) => setType(event.target.value as FactType | '')}>
+            <option value="">{nls.t('features.tree.fact.typePlaceholder')}</option>
+            {options.map((factType) => (
+              <option key={factType} value={factType}>
+                {factTypeLabel(factType)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <DateEditor label={nls.t('features.tree.fact.dateField')} value={date} onChange={setDate} />
+      </FieldGrid>
+      <Field label={valueLabel}>
+        <Textarea rows={2} value={value} onChange={(event) => setValue(event.target.value)} />
+      </Field>
+      <ActionBar>
+        <Button variant="primary" disabled={type === '' || submitting} onClick={() => void submit()}>
+          {submitLabel}
+        </Button>
+        {onCancel !== undefined && (
+          <Button variant="secondary" onClick={onCancel}>
+            {nls.t('features.tree.fact.cancel')}
+          </Button>
+        )}
+      </ActionBar>
+    </Subcard>
+  );
+}

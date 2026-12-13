@@ -1,5 +1,5 @@
 ---
-source-hash: 742608243515
+source-hash: 3fa31c638bec
 ---
 
 # Trabalhando com a árvore
@@ -29,7 +29,7 @@ gráficos de antepassados; a moldura de destaque marca a pessoa em foco.
 Selecione um cartão para revelar a barra de ferramentas de ações:
 
 - **Adicionar parente** — abre um menu com **Filho**, **Cônjuge**, **Genitor** e **Irmão**. Um novo cartão vazio aparece ao lado da pessoa; digite o nome diretamente no cartão e confirme com a marca de seleção (o X descarta o cartão). Quando várias uniões ou famílias de origem se encaixam, o menu mostra um submenu com a família concreta. **Cônjuge** sempre cria uma nova união.
-- **Editar** — abre o editor completo da pessoa como uma aba: nomes, sexo, famílias, eventos (nascimento, morte, residências etc.) com suas datas, locais e fontes, notas e mídia.
+- **Editar** — abre o editor completo da pessoa como uma aba: nomes, sexo, famílias, eventos e fatos (nascimento, morte, profissão, residência etc.) com suas datas, locais e fontes, notas e mídia.
 - **Vincular uma pessoa existente, remover um membro da família ou excluir a pessoa** é feito no editor de pessoa, não na barra do cartão.
 
 Clique em uma linha de união para abrir sua barra de ferramentas. Uma união sem parceiros mostra apenas **Editar família**. **Adicionar à família** abre um menu: **Filho** adiciona um filho quando a união tem um parceiro, e **Cônjuge** adiciona o cônjuge que falta quando a família monoparental já tem um filho. **Editar família** abre a aba do editor de família.

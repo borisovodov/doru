@@ -374,7 +374,7 @@ export function DateEditor({
       <Input
         controlSize="sm"
         className={styles['textInput']}
-        aria-label={label !== '' ? label : nls.t('features.tree.events.dateField')}
+        aria-label={label !== '' ? label : nls.t('features.tree.fact.dateField')}
         placeholder={placeholder}
         autoComplete="off"
         spellCheck={false}
