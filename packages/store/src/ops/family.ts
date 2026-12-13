@@ -73,10 +73,11 @@ export function updateFamilyOp(
     change: { targetType: 'family', targetId: before.id, kind: 'changed' },
     snapshots: removedLinkAttachments.map((link) => link.attachments),
     apply(ctx) {
+      const liveFromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
       ctx.repo.updateFamily(after);
       const toPartners = partnerIds(ctx.repo.getFamily(after.id) ?? after);
-      remapAdoptionFacts(ctx, before.id, fromPartners, toPartners);
+      remapAdoptionFacts(ctx, before.id, liveFromPartners, toPartners);
       ctx.repo.remapChildRelations(before.id, fromPartners, toPartners, childRelations);
       recordAdoptionExpectations(ctx, adoptionIdentities);
     },

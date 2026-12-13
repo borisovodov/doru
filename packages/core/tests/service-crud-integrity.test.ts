@@ -926,6 +926,40 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('keeps a previously absent parent relation when a partner is added', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('A', { sex: 'M' }));
+      service.addPerson(person('B', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['A'],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'foster' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, {
+        ...before,
+        partners: ['A', 'B'],
+        partnerLinks: [
+          { id: 'L1', personId: 'A' },
+          { id: 'L2', personId: 'B' },
+        ],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'foster' }],
+      });
+
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'step',
+        motherRelation: 'foster',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('reads an unedited relation from the before snapshot during partner replacement', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -974,13 +1008,22 @@ describe('TreeService CRUD integrity', () => {
         children: ['C'],
         childLinks: [{ id: 'CL1', childId: 'C', fatherRelation: 'birth', motherRelation: 'birth' }],
       });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'C',
+        type: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+      });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, {
         ...before,
         childLinks: [{ ...before.childLinks![0]!, fatherRelation: 'adopted' }],
       });
       service.undo();
-      repo.updatePerson({ ...repo.getPerson('P1')!, sex: 'M' });
+      const second = new TreeService(repo, new OpQueue());
+      second.updatePerson(repo.getPerson('P1')!, { ...repo.getPerson('P1')!, sex: 'M' });
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
 
       const state = service.redo();
       expect(state.redoBlocked).toBeUndefined();
@@ -988,6 +1031,7 @@ describe('TreeService CRUD integrity', () => {
         fatherRelation: 'birth',
         motherRelation: 'adopted',
       });
+      expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
     } finally {
       cleanupRepo(fixture);
     }

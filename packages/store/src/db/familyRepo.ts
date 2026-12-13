@@ -94,8 +94,20 @@ export class FamilyRepo {
       let father: string | null;
       let mother: string | null;
       if (mapped !== undefined) {
-        father = mapped.get(toPartners[0] ?? '') ?? null;
-        mother = mapped.get(toPartners[1] ?? '') ?? null;
+        const fatherKey = toPartners[0] ?? '';
+        const motherKey = toPartners[1] ?? '';
+        const absentSlotValue = (value: string | null, slot: 0 | 1): string | null => {
+          // A slot that had no partner in the source order carries no parent
+          // identity, so its stored value survives when the slot becomes
+          // occupied. A new partner replacing an occupied source slot starts
+          // empty instead of inheriting the old parent's value.
+          if (toPartners[slot] === undefined || fromPartners[slot] === undefined) {
+            return value;
+          }
+          return null;
+        };
+        father = mapped.has(fatherKey) ? (mapped.get(fatherKey) ?? null) : absentSlotValue(row.father_relation, 0);
+        mother = mapped.has(motherKey) ? (mapped.get(motherKey) ?? null) : absentSlotValue(row.mother_relation, 1);
       } else {
         const relationFor = (personId: string | undefined, slot: 0 | 1): string | null => {
           if (personId !== undefined && personId === fromPartners[0]) {
