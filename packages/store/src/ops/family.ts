@@ -42,6 +42,20 @@ export function updateFamilyOp(
   let baselineLinks = removedLinkAttachments;
   let adoptionIdentities: AdoptionIdentity[] = [];
   const fromPartners = partnerIds(before);
+  const beforeChildren = new Map((before.childLinks ?? []).map((link) => [link.childId, link]));
+  const editedChildRelations = new Map<string, { father: boolean; mother: boolean }>();
+  for (const link of after.childLinks ?? []) {
+    const previous = beforeChildren.get(link.childId);
+    editedChildRelations.set(
+      link.childId,
+      previous === undefined
+        ? { father: false, mother: false }
+        : {
+            father: previous.fatherRelation !== link.fatherRelation,
+            mother: previous.motherRelation !== link.motherRelation,
+          },
+    );
+  }
   return {
     id: crypto.randomUUID(),
     kind: 'family.update',
@@ -53,7 +67,7 @@ export function updateFamilyOp(
       ctx.repo.updateFamily(after);
       const toPartners = partnerIds(ctx.repo.getFamily(after.id) ?? after);
       remapAdoptionFacts(ctx, before.id, fromPartners, toPartners);
-      ctx.repo.remapChildRelations(before.id, fromPartners, toPartners);
+      ctx.repo.remapChildRelations(before.id, fromPartners, toPartners, editedChildRelations);
       recordAdoptionExpectations(ctx, adoptionIdentities);
     },
     redoSafe(ctx) {

@@ -1434,20 +1434,13 @@ function resolveChildPedigrees(
   wifeXref: string | undefined,
 ): ResolvedPedigrees {
   const result: ResolvedPedigrees = {};
-  const wifeIsFirst = husbandXref === undefined && wifeXref !== undefined;
   for (const entry of entries ?? []) {
     const resolved = canonicalPedigree(entry.pedigree.payload, entry.pedigree.phrase);
     if (entry.parent !== undefined) {
       if (entry.parent === husbandXref && result.father === undefined) {
         result.father = resolved;
-      } else if (entry.parent === wifeXref) {
-        if (wifeIsFirst) {
-          if (result.father === undefined) {
-            result.father = resolved;
-          }
-        } else if (result.mother === undefined) {
-          result.mother = resolved;
-        }
+      } else if (entry.parent === wifeXref && result.mother === undefined) {
+        result.mother = resolved;
       }
     } else if (result.shared === undefined) {
       result.shared = resolved;
@@ -1581,13 +1574,26 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
   const husbandPersonId = record.husband !== undefined ? ctx.personIds.get(record.husband.partner) : undefined;
   const wifePersonId = record.wife !== undefined ? ctx.personIds.get(record.wife.partner) : undefined;
   ctx.familyPartnerRoles.set(id, { husband: husbandPersonId, wife: wifePersonId });
+  const storedChildLinks =
+    husbandPersonId === undefined && wifePersonId !== undefined
+      ? childLinks.map((link) => {
+          const rekeyed = rekeyRelationPair(link.fatherRelation, link.motherRelation, { wife: wifePersonId }, [
+            wifePersonId,
+          ]);
+          return {
+            ...link,
+            fatherRelation: rekeyed.fatherRelation,
+            motherRelation: rekeyed.motherRelation,
+          };
+        })
+      : childLinks;
   ctx.repo.insertFamily({
     id,
     ...importedRecordTimes(record, ctx, factChanges),
     partners: partnerLinks.map((link) => link.personId),
-    children: childLinks.map((link) => link.childId),
+    children: storedChildLinks.map((link) => link.childId),
     partnerLinks,
-    childLinks,
+    childLinks: storedChildLinks,
   });
   if (husbandPersonId !== undefined && wifePersonId !== undefined) {
     // The source HUSB/WIFE slots are not the derived display/export order.

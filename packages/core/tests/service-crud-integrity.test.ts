@@ -891,6 +891,41 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('keeps a relation edited while a partner is replaced', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson(person('A', { sex: 'M' }));
+      service.addPerson(person('B', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addPerson(person('X', { sex: 'M' }));
+      service.addFamily({
+        id: 'F1',
+        partners: ['A', 'B'],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C' }],
+      });
+      const before = repo.getFamily('F1')!;
+      service.updateFamily(before, {
+        ...before,
+        partners: ['A', 'X'],
+        partnerLinks: [
+          { id: 'L1', personId: 'A' },
+          { id: 'L3', personId: 'X' },
+        ],
+        children: ['C'],
+        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'birth' }],
+      });
+
+      expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: undefined,
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('creates a default birth link for a newly selected child', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

@@ -1508,6 +1508,76 @@ describe('importGedcomDataset', () => {
     }
   });
 
+  it('lets explicit _MREL override a wife-qualified PEDI in a WIFE-only family', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Wife /One/',
+      '1 SEX F',
+      '0 @I2@ INDI',
+      '1 NAME Child /One/',
+      '1 FAMC @F1@',
+      '2 _MREL Natural',
+      '0 @F1@ FAM',
+      '1 WIFE @I1@',
+      '1 CHIL @I2@',
+      '2 PEDI ADOPTED',
+      '3 _PARENT @I1@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('maps an explicit _MREL to the only canonical slot in a WIFE-only family', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Wife /One/',
+      '1 SEX F',
+      '0 @I2@ INDI',
+      '1 NAME Child /One/',
+      '1 FAMC @F1@',
+      '2 _MREL Adopted',
+      '0 @F1@ FAM',
+      '1 WIFE @I1@',
+      '1 CHIL @I2@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adopted',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('rekeys a FAMC-only child link by its source parents', () => {
     const gedcom = [
       '0 HEAD',

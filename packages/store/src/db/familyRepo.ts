@@ -68,7 +68,12 @@ export class FamilyRepo {
   }
 
   /** Rekeys father/mother relations when the derived partner order changes. */
-  remapChildRelations(familyId: string, fromPartners: readonly string[], toPartners: readonly string[]): void {
+  remapChildRelations(
+    familyId: string,
+    fromPartners: readonly string[],
+    toPartners: readonly string[],
+    keepEdited?: ReadonlyMap<string, { father: boolean; mother: boolean }>,
+  ): void {
     const sameOrder =
       fromPartners.length === toPartners.length &&
       fromPartners.every((personId, index) => personId === toPartners[index]);
@@ -83,6 +88,10 @@ export class FamilyRepo {
       // replaced in the same update. Mixed NULL/birth pairs still follow their
       // parent identities.
       if (row.father_relation === 'birth' && row.mother_relation === 'birth') {
+        continue;
+      }
+      const keep = keepEdited?.get(row.child_id);
+      if (keep?.father && keep.mother) {
         continue;
       }
       const relationFor = (personId: string | undefined, slot: 0 | 1): string | null => {
@@ -102,8 +111,8 @@ export class FamilyRepo {
         }
         return null;
       };
-      const father = relationFor(toPartners[0], 0);
-      const mother = relationFor(toPartners[1], 1);
+      const father = keep?.father ? row.father_relation : relationFor(toPartners[0], 0);
+      const mother = keep?.mother ? row.mother_relation : relationFor(toPartners[1], 1);
       if (father !== row.father_relation || mother !== row.mother_relation) {
         update.run(father, mother, row.id);
       }

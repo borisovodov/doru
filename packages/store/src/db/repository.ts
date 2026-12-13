@@ -51,7 +51,12 @@ export interface TreeRepository {
   /** Bumps a family's aggregate edit instant without rewriting links or facts. */
   setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void;
   /** Rekeys child father/mother relations after the derived partner order changes. */
-  remapChildRelations(familyId: string, fromPartners: readonly string[], toPartners: readonly string[]): void;
+  remapChildRelations(
+    familyId: string,
+    fromPartners: readonly string[],
+    toPartners: readonly string[],
+    keepEdited?: ReadonlyMap<string, { father: boolean; mother: boolean }>,
+  ): void;
   getFamily(id: string): FamilyRecord | undefined;
   deleteFamily(id: string): boolean;
   listFamilies(): FamilyRecord[];
@@ -347,8 +352,13 @@ export class SqliteTreeRepository implements TreeRepository {
     this.families.setUpdatedAt(familyId, updatedAt);
   }
 
-  remapChildRelations(familyId: string, fromPartners: readonly string[], toPartners: readonly string[]): void {
-    this.families.remapChildRelations(familyId, fromPartners, toPartners);
+  remapChildRelations(
+    familyId: string,
+    fromPartners: readonly string[],
+    toPartners: readonly string[],
+    keepEdited?: ReadonlyMap<string, { father: boolean; mother: boolean }>,
+  ): void {
+    this.families.remapChildRelations(familyId, fromPartners, toPartners, keepEdited);
   }
 
   updateFamily(family: FamilyRecord): void {
