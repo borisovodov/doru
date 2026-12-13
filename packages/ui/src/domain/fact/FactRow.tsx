@@ -59,7 +59,12 @@ export function FactRow({
   return (
     <AttachmentRow
       value={
-        <div className={cx(styles['row'], expanded && styles['expanded'])} onClick={onToggle}>
+        <button
+          type="button"
+          className={cx(styles['row'], expanded && styles['expanded'])}
+          aria-expanded={expanded}
+          onClick={onToggle}
+        >
           <span className={styles['chevron']} aria-hidden="true">
             {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           </span>
@@ -103,7 +108,7 @@ export function FactRow({
               )}
             </span>
           )}
-        </div>
+        </button>
       }
       actions={
         <>

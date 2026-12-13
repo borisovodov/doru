@@ -12,6 +12,7 @@ import { Subcard } from '../../patterns/subcard/Subcard';
 import { DateEditor } from '../date/DateEditor';
 import { emptyDate, type DateDraft } from '../person/draft';
 import { factTypeLabel } from './factTypeLabels';
+import styles from './FactQuickForm.module.css';
 
 export interface FactQuickValues {
   type: FactType;
@@ -79,45 +80,47 @@ export function FactQuickForm({
 
   return (
     <Subcard>
-      <FieldGrid columns={2}>
-        <Field label={nls.t('features.tree.fact.typeField')}>
-          <Select
-            value={type}
+      <fieldset className={styles['fields']} disabled={submitting}>
+        <FieldGrid columns={2}>
+          <Field label={nls.t('features.tree.fact.typeField')}>
+            <Select
+              value={type}
+              onChange={(event) => {
+                setFailed(false);
+                changesRef.current.type = true;
+                setType(event.target.value as FactType | '');
+              }}
+            >
+              <option value="">{nls.t('features.tree.fact.typePlaceholder')}</option>
+              {options.map((factType) => (
+                <option key={factType} value={factType}>
+                  {factTypeLabel(factType)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <DateEditor
+            label={nls.t('features.tree.fact.dateField')}
+            value={date}
+            onChange={(next) => {
+              setFailed(false);
+              changesRef.current.date = true;
+              setDate(next);
+            }}
+          />
+        </FieldGrid>
+        <Field label={valueLabel}>
+          <Textarea
+            rows={2}
+            value={value}
             onChange={(event) => {
               setFailed(false);
-              changesRef.current.type = true;
-              setType(event.target.value as FactType | '');
+              changesRef.current.value = true;
+              setValue(event.target.value);
             }}
-          >
-            <option value="">{nls.t('features.tree.fact.typePlaceholder')}</option>
-            {options.map((factType) => (
-              <option key={factType} value={factType}>
-                {factTypeLabel(factType)}
-              </option>
-            ))}
-          </Select>
+          />
         </Field>
-        <DateEditor
-          label={nls.t('features.tree.fact.dateField')}
-          value={date}
-          onChange={(next) => {
-            setFailed(false);
-            changesRef.current.date = true;
-            setDate(next);
-          }}
-        />
-      </FieldGrid>
-      <Field label={valueLabel}>
-        <Textarea
-          rows={2}
-          value={value}
-          onChange={(event) => {
-            setFailed(false);
-            changesRef.current.value = true;
-            setValue(event.target.value);
-          }}
-        />
-      </Field>
+      </fieldset>
       {failed ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
       <ActionBar>
         <Button variant="primary" disabled={type === '' || submitting} onClick={() => void submit()}>

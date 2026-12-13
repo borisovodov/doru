@@ -91,6 +91,11 @@ describe('FactsSection', () => {
     expect(value.getByLabelText(`${nls.t('features.tree.contacts.title')}: 1`)).toBeTruthy();
     expect(value.queryByTitle(`${nls.t('features.tree.notes.title')}: 2`)).toBeNull();
     expect(value.getByRole('button', { name: nls.t('features.tree.facts.remove') })).toBeTruthy();
+    const toggle = value.getByRole('button', { name: new RegExp(nls.t('features.tree.fact.type.OCCU')) });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(value.getByLabelText(nls.t('features.tree.fact.value'))).toBeInTheDocument();
   });
 
   it('keeps the add form open and reports a failed submit', async () => {
@@ -120,12 +125,36 @@ describe('FactsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
 
     expect(screen.getByRole('button', { name: nls.t('features.tree.fact.cancel') })).toBeDisabled();
+    expect(screen.getByLabelText(nls.t('features.tree.fact.typeField'))).toBeDisabled();
+    expect(screen.getByLabelText(nls.t('features.tree.fact.value'))).toBeDisabled();
 
     await act(async () => {
       finish();
       await pending;
     });
     await waitFor(() => expect(screen.queryByLabelText(nls.t('features.tree.fact.typeField'))).toBeNull());
+  });
+
+  it('disables the quick editor while its save is pending', async () => {
+    const occupation: FactRecord = { id: 'F1', personId: 'P1', type: 'OCCU', value: 'Teacher' };
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const onUpdateFact = vi.fn(() => pending);
+    renderFacts(noop, async () => [occupation], [occupation], onUpdateFact);
+
+    fireEvent.click(screen.getByText(nls.t('features.tree.fact.type.OCCU')));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+
+    expect(screen.getByLabelText(nls.t('features.tree.fact.value'))).toBeDisabled();
+    expect(screen.getByRole('button', { name: nls.t('features.tree.fact.cancel') })).toBeDisabled();
+
+    await act(async () => {
+      finish();
+      await pending;
+    });
+    await waitFor(() => expect(screen.queryByLabelText(nls.t('features.tree.fact.value'))).toBeNull());
   });
 
   it('quick-edits only the creation fields and preserves the rest', async () => {
