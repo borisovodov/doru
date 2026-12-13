@@ -69,7 +69,7 @@ export function FactFields({
   onSaveSoon?: (() => void) | undefined;
 }) {
   const [addressDraft, setAddressDraft] = useState<AddressDraft | undefined>(undefined);
-  const [addressError, setAddressError] = useState(false);
+  const [addressError, setAddressError] = useState<'save' | 'delete' | undefined>(undefined);
   const [deletingAddress, setDeletingAddress] = useState(false);
   const [savingAddress, setSavingAddress] = useState(false);
   const linkedAddress =
@@ -87,7 +87,7 @@ export function FactFields({
   const changeType = (type: FactType) => onChange((current) => setFactType(current, type));
 
   const saveAddressDraft = async () => {
-    setAddressError(false);
+    setAddressError(undefined);
     if (addressDraft === undefined) {
       return;
     }
@@ -110,7 +110,7 @@ export function FactFields({
       setAddressDraft(undefined);
       onSaveSoon?.();
     } catch {
-      setAddressError(true);
+      setAddressError('save');
     } finally {
       setSavingAddress(false);
     }
@@ -120,7 +120,7 @@ export function FactFields({
     if (linkedAddress === undefined || onDeleteAddress === undefined) {
       return;
     }
-    setAddressError(false);
+    setAddressError(undefined);
     setDeletingAddress(true);
     void onDeleteAddress(linkedAddress)
       .then(() => {
@@ -130,7 +130,7 @@ export function FactFields({
         );
         onSaveSoon?.();
       })
-      .catch(() => setAddressError(true))
+      .catch(() => setAddressError('delete'))
       .finally(() => setDeletingAddress(false));
   };
 
@@ -283,7 +283,11 @@ export function FactFields({
                 </Button>
               )}
           </ActionBar>
-          {addressError ? <InlineError>{nls.t('features.tree.deleteFailed')}</InlineError> : null}
+          {addressError === 'save' ? (
+            <InlineError>{nls.t('features.tree.address.saveError')}</InlineError>
+          ) : addressError === 'delete' ? (
+            <InlineError>{nls.t('features.tree.deleteFailed')}</InlineError>
+          ) : null}
         </div>
       )}
       <FieldGrid columns={2}>

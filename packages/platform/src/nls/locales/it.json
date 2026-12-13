@@ -91,6 +91,7 @@
   "features.tree.address.loadFailed": "Impossibile caricare l'indirizzo.",
   "features.tree.address.newAddress": "New address",
   "features.tree.address.postalCode": "Codice postale",
+  "features.tree.address.saveError": "Impossibile salvare l’indirizzo.",
   "features.tree.address.saveFailed": "Impossibile salvare l’indirizzo perché è stato rimosso da un’altra modifica. Salva di nuovo per ricrearlo.",
   "features.tree.address.state": "Regione",
   "features.tree.address.title": "Indirizzo",

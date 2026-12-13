@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { FactRecord, PersonRecord } from '@doru/domain';
 import { AutoSaveTabProvider } from '@doru/ui';
 import { FactTab } from '@doru/features/fact';
@@ -20,6 +20,14 @@ const fact: FactRecord = {
   type: 'BIRT',
   date: { kind: 'exact', component: { year: 1815 } },
 };
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
 
 function renderTab({
   facts = [fact],
@@ -51,11 +59,11 @@ function renderTab({
     getAllTasks: async () => [],
     getSources: async () => [],
   });
-  renderUi(
+  const renderTree = (nextFacts: FactRecord[]) => (
     <AutoSaveTabProvider tabId="fact:F1">
       <FactTab
         entityId="F1"
-        facts={facts}
+        facts={nextFacts}
         persons={[person]}
         families={[]}
         places={[]}
@@ -64,9 +72,15 @@ function renderTab({
         api={api}
         onClose={onClose}
       />
-    </AutoSaveTabProvider>,
+    </AutoSaveTabProvider>
   );
-  return { updateFact: updateFactMock, deleteFact: deleteFactMock, onClose };
+  const view = renderUi(renderTree(facts));
+  return {
+    updateFact: updateFactMock,
+    deleteFact: deleteFactMock,
+    onClose,
+    rerender: (next: FactRecord[]) => view.rerender(renderTree(next)),
+  };
 }
 
 describe('FactTab', () => {
@@ -100,6 +114,32 @@ describe('FactTab', () => {
 
     await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(1));
     expect(updateFact.mock.calls[0]?.[1]).toMatchObject({ id: 'F1', value: 'London', personId: 'P1' });
+  });
+
+  it('keeps an edit made while a save is in flight', async () => {
+    const pending = deferred<undefined>();
+    const updateFact = vi.fn((_before: FactRecord, _after: FactRecord) => pending.promise);
+    const { rerender } = renderTab({ updateFact });
+    const value = screen.getByLabelText(nls.t('features.tree.fact.value'));
+
+    fireEvent.change(value, { target: { value: 'London' } });
+    fireEvent.blur(value);
+    await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(value, { target: { value: '' } });
+    await act(async () => {
+      pending.resolve(undefined);
+      await pending.promise;
+    });
+
+    const submitted: FactRecord = { ...fact, value: 'London' };
+    rerender([submitted]);
+    expect(screen.getByLabelText(nls.t('features.tree.fact.value'))).toHaveValue('');
+
+    fireEvent.blur(screen.getByLabelText(nls.t('features.tree.fact.value')));
+    await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(2));
+    expect(updateFact.mock.calls[1]?.[0]).toEqual(submitted);
+    expect(updateFact.mock.calls[1]?.[1]).toMatchObject({ id: 'F1', value: undefined });
   });
 
   it('deletes the fact and closes the tab', async () => {

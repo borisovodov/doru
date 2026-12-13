@@ -91,6 +91,7 @@
   "features.tree.address.loadFailed": "Адресът не можа да бъде зареден.",
   "features.tree.address.newAddress": "New address",
   "features.tree.address.postalCode": "Пощенски код",
+  "features.tree.address.saveError": "Адресът не можа да бъде запазен.",
   "features.tree.address.saveFailed": "Адресът не можа да бъде запазен, защото беше премахнат от друга промяна. Запазете отново, за да го създадете.",
   "features.tree.address.state": "Област",
   "features.tree.address.title": "Адрес",

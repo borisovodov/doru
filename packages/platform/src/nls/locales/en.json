@@ -91,6 +91,7 @@
   "features.tree.address.loadFailed": "Could not load the address.",
   "features.tree.address.newAddress": "New address",
   "features.tree.address.postalCode": "Postal code",
+  "features.tree.address.saveError": "Could not save the address.",
   "features.tree.address.saveFailed": "The address could not be saved because it was removed by another change. Save again to recreate it.",
   "features.tree.address.state": "State / region",
   "features.tree.address.title": "Address",

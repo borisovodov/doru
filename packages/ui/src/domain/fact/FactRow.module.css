@@ -39,3 +39,7 @@
   gap: var(--doru-space-3);
   margin-inline-start: auto;
 }
+
+.badgeAnchor {
+  display: inline-flex;
+}

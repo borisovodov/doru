@@ -91,6 +91,7 @@
   "features.tree.address.loadFailed": "Adresu se nepodařilo načíst.",
   "features.tree.address.newAddress": "New address",
   "features.tree.address.postalCode": "PSČ",
+  "features.tree.address.saveError": "Adresu se nepodařilo uložit.",
   "features.tree.address.saveFailed": "Adresu se nepodařilo uložit, protože ji odstranila jiná změna. Uložte znovu a vytvořte ji.",
   "features.tree.address.state": "Kraj",
   "features.tree.address.title": "Adresa",

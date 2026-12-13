@@ -110,8 +110,8 @@ describe('EventsSection', () => {
     const value = within(row);
     expect(value.getByText(nls.t('features.tree.fact.type.BIRT'))).toBeTruthy();
     expect(value.queryByText('1890')).toBeNull();
-    expect(value.getByTitle(`${nls.t('features.tree.notes.title')}: 1`)).toBeTruthy();
-    expect(value.getByTitle(`${nls.t('features.tree.media.title')}: 4`)).toBeTruthy();
-    expect(value.getByTitle(`${nls.t('features.tasks.title')}: 2`)).toBeTruthy();
+    expect(value.getByLabelText(`${nls.t('features.tree.notes.title')}: 1`)).toBeTruthy();
+    expect(value.getByLabelText(`${nls.t('features.tree.media.title')}: 4`)).toBeTruthy();
+    expect(value.getByLabelText(`${nls.t('features.tasks.title')}: 2`)).toBeTruthy();
   });
 });

@@ -112,7 +112,7 @@ export function FactQuickForm({
           {submitLabel}
         </Button>
         {onCancel !== undefined && (
-          <Button variant="secondary" onClick={onCancel}>
+          <Button variant="secondary" disabled={submitting} onClick={onCancel}>
             {nls.t('features.tree.fact.cancel')}
           </Button>
         )}

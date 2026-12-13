@@ -91,6 +91,7 @@
   "features.tree.address.loadFailed": "Nie udało się wczytać adresu.",
   "features.tree.address.newAddress": "New address",
   "features.tree.address.postalCode": "Kod pocztowy",
+  "features.tree.address.saveError": "Nie udało się zapisać adresu.",
   "features.tree.address.saveFailed": "Nie udało się zapisać adresu, ponieważ został usunięty przez inną zmianę. Zapisz ponownie, aby go utworzyć.",
   "features.tree.address.state": "Region",
   "features.tree.address.title": "Adres",

@@ -13,12 +13,24 @@ import {
 import type { FactRecord } from '@doru/domain';
 import { Badge } from '../../atoms/display/Badge';
 import { IconButton } from '../../atoms/icon-button/IconButton';
+import { Tooltip } from '../../atoms/tooltip/Tooltip';
 import { cx } from '../../lib/cx';
 import { AttachmentRow } from '../../patterns/row-list/RowList';
 import { nls } from '../../nls';
 import { factTypeLabel } from './factTypeLabels';
 import type { FactAttachmentCounts } from './factSection';
 import styles from './FactRow.module.css';
+
+function CountBadge({ icon, label, count }: { icon: ReactNode; label: string; count: number }) {
+  const description = `${label}: ${count}`;
+  return (
+    <Tooltip label={description}>
+      <span className={styles['badgeAnchor']} aria-label={description}>
+        <Badge icon={icon}>{count}</Badge>
+      </span>
+    </Tooltip>
+  );
+}
 
 /**
  * One fact row shared by the events and facts sections. The row is a compact
@@ -55,44 +67,39 @@ export function FactRow({
           {counts !== undefined && (
             <span className={styles['badges']}>
               {counts.notes > 0 && (
-                <Badge
+                <CountBadge
                   icon={<StickyNote size={11} aria-hidden="true" />}
-                  title={`${nls.t('features.tree.notes.title')}: ${counts.notes}`}
-                >
-                  {counts.notes}
-                </Badge>
+                  label={nls.t('features.tree.notes.title')}
+                  count={counts.notes}
+                />
               )}
               {counts.sources > 0 && (
-                <Badge
+                <CountBadge
                   icon={<BookOpenText size={11} aria-hidden="true" />}
-                  title={`${nls.t('features.tree.sources.title')}: ${counts.sources}`}
-                >
-                  {counts.sources}
-                </Badge>
+                  label={nls.t('features.tree.sources.title')}
+                  count={counts.sources}
+                />
               )}
               {counts.media > 0 && (
-                <Badge
+                <CountBadge
                   icon={<ImageIcon size={11} aria-hidden="true" />}
-                  title={`${nls.t('features.tree.media.title')}: ${counts.media}`}
-                >
-                  {counts.media}
-                </Badge>
+                  label={nls.t('features.tree.media.title')}
+                  count={counts.media}
+                />
               )}
               {counts.contacts > 0 && (
-                <Badge
+                <CountBadge
                   icon={<Contact size={11} aria-hidden="true" />}
-                  title={`${nls.t('features.tree.contacts.title')}: ${counts.contacts}`}
-                >
-                  {counts.contacts}
-                </Badge>
+                  label={nls.t('features.tree.contacts.title')}
+                  count={counts.contacts}
+                />
               )}
               {counts.tasks > 0 && (
-                <Badge
+                <CountBadge
                   icon={<ListChecks size={11} aria-hidden="true" />}
-                  title={`${nls.t('features.tasks.title')}: ${counts.tasks}`}
-                >
-                  {counts.tasks}
-                </Badge>
+                  label={nls.t('features.tasks.title')}
+                  count={counts.tasks}
+                />
               )}
             </span>
           )}

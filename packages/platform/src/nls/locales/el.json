@@ -91,6 +91,7 @@
   "features.tree.address.loadFailed": "Δεν ήταν δυνατή η φόρτωση της διεύθυνσης.",
   "features.tree.address.newAddress": "New address",
   "features.tree.address.postalCode": "Ταχυδρομικός κώδικας",
+  "features.tree.address.saveError": "Η διεύθυνση δεν αποθηκεύτηκε.",
   "features.tree.address.saveFailed": "Η διεύθυνση δεν αποθηκεύτηκε επειδή αφαιρέθηκε από άλλη αλλαγή. Αποθηκεύστε ξανά για να τη δημιουργήσετε.",
   "features.tree.address.state": "Περιφέρεια",
   "features.tree.address.title": "Διεύθυνση",

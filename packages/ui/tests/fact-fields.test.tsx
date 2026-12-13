@@ -23,14 +23,20 @@ function makeFact(overrides: Partial<FactRecord> = {}): FactRecord {
 function Harness({
   fact,
   onChange,
+  addresses = [],
   onAddAddress,
+  onUpdateAddress,
+  onDeleteAddress,
   onSaveSoon,
   placesError,
   onRetryPlaces,
 }: {
   fact: FactRecord;
   onChange: (draft: FactDraft) => void;
+  addresses?: AddressRecord[] | undefined;
   onAddAddress?: ((address: AddressRecord) => Promise<AddressRecord>) | undefined;
+  onUpdateAddress?: ((before: AddressRecord, after: AddressRecord) => Promise<AddressRecord>) | undefined;
+  onDeleteAddress?: ((address: AddressRecord) => Promise<void>) | undefined;
   onSaveSoon?: (() => void) | undefined;
   placesError?: boolean | undefined;
   onRetryPlaces?: (() => void) | undefined;
@@ -52,8 +58,10 @@ function Harness({
       placeApi={placeApi}
       placesError={placesError}
       onRetryPlaces={onRetryPlaces}
-      addresses={[]}
+      addresses={addresses}
       onAddAddress={onAddAddress}
+      onUpdateAddress={onUpdateAddress}
+      onDeleteAddress={onDeleteAddress}
       onSaveSoon={onSaveSoon}
     />
   );
@@ -168,6 +176,41 @@ describe('FactFields', () => {
       await pending.promise;
     });
     expect(screen.getByLabelText(nls.t('features.tree.fact.value'))).toHaveValue('Edited during save');
+  });
+
+  it('reports an address save failure with the save message and clears it after a retry', async () => {
+    const onAddAddress = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ id: 'A1', address: '1 Main St' });
+    renderFields(makeFact(), { onAddAddress });
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.address.newAddress') }));
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.address.title')), {
+      target: { value: '1 Main St' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+
+    expect(await screen.findByText(nls.t('features.tree.address.saveError'))).toBeInTheDocument();
+    expect(screen.queryByText(nls.t('features.tree.deleteFailed'))).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    await waitFor(() => expect(screen.queryByText(nls.t('features.tree.address.saveError'))).toBeNull());
+  });
+
+  it('keeps the delete message for an address delete failure', async () => {
+    const address: AddressRecord = { id: 'A1', address: '1 Main St' };
+    const onUpdateAddress = vi.fn(async (_before: AddressRecord, after: AddressRecord) => after);
+    const onDeleteAddress = vi.fn(async (_address: AddressRecord) => {
+      throw new Error('offline');
+    });
+    renderFields(makeFact({ addressId: 'A1' }), { addresses: [address], onUpdateAddress, onDeleteAddress });
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.address.edit') }));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.address.delete') }));
+
+    expect(await screen.findByText(nls.t('features.tree.deleteFailed'))).toBeInTheDocument();
+    expect(screen.queryByText(nls.t('features.tree.address.saveError'))).toBeNull();
   });
 
   it('offers a retry when the place list failed', () => {

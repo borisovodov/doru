@@ -99,6 +99,7 @@ function FactTabBody({
   const draftRef = useRef(draft);
   const savedRef = useRef(fact);
   const previousFactRef = useRef(fact);
+  const submittedRef = useRef<{ draft: FactDraft; before: FactRecord; after: FactRecord } | undefined>(undefined);
 
   const setDraft = useCallback((next: FactDraft | ((current: FactDraft) => FactDraft)) => {
     setDraftState((current) => {
@@ -115,22 +116,45 @@ function FactTabBody({
     }
     previousFactRef.current = fact;
     savedRef.current = fact;
+    const submission = submittedRef.current;
+    const confirmed = submission !== undefined && JSON.stringify(fact) === JSON.stringify(submission.after);
+    // A confirmed write becomes the new baseline, so a value the user changed
+    // back while the request was in flight stays dirty and saves on the next
+    // blur. An unconfirmed write keeps protecting its touched fields.
     setDraft((current) => {
-      if (factDraftMatches(current, previous)) {
+      if (submission === undefined && factDraftMatches(current, previous)) {
         return factToDraft(fact);
       }
-      return mergeFactDraft(current, factToDraft(previous), factToDraft(fact));
+      return mergeFactDraft(
+        current,
+        confirmed ? submission.draft : factToDraft(previous),
+        factToDraft(fact),
+        confirmed ? undefined : submission?.draft,
+        confirmed ? undefined : submission !== undefined ? factToDraft(submission.before) : undefined,
+      );
     });
+    if (confirmed) {
+      submittedRef.current = undefined;
+    }
   }, [fact, setDraft]);
 
   const save = async () => {
     const current = draftRef.current;
     const before = savedRef.current;
     const after = factDraftToRecord(current, before);
-    if (current.newPlace !== undefined) {
-      await api.updateFactWithPlace(before, after, current.newPlace);
-    } else {
-      await api.updateFact(before, after);
+    const submission = { draft: current, before, after };
+    submittedRef.current = submission;
+    try {
+      if (current.newPlace !== undefined) {
+        await api.updateFactWithPlace(before, after, current.newPlace);
+      } else {
+        await api.updateFact(before, after);
+      }
+    } catch (error) {
+      if (submittedRef.current === submission) {
+        submittedRef.current = undefined;
+      }
+      throw error;
     }
     savedRef.current = after;
     if (current.newPlace !== undefined) {

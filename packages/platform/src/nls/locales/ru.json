@@ -91,6 +91,7 @@
   "features.tree.address.loadFailed": "Не удалось загрузить адрес.",
   "features.tree.address.newAddress": "Новый адрес",
   "features.tree.address.postalCode": "Индекс",
+  "features.tree.address.saveError": "Не удалось сохранить адрес.",
   "features.tree.address.saveFailed": "Адрес не удалось сохранить: он был удалён другим изменением. Сохраните ещё раз, чтобы создать его заново.",
   "features.tree.address.state": "Регион",
   "features.tree.address.title": "Адрес",

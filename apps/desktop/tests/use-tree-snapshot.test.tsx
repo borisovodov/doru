@@ -224,6 +224,21 @@ describe('useTreeSnapshot', () => {
     );
   });
 
+  it('counts only media that the fact tab can display', async () => {
+    const fact: FactRecord = { id: 'f1', personId: 'p1', type: 'BIRT' };
+    const link = { targetType: 'fact', targetId: 'f1' };
+    installDoru(undefined, [fact], {
+      media: [
+        { id: 'unresolved', path: 'media/outside.jpg', absolutePath: '', links: [{ id: 'l1', ...link }] },
+        { id: 'external', path: 'https://example.org/photo.jpg', absolutePath: '', links: [{ id: 'l2', ...link }] },
+        { id: 'local', path: 'media/photo.jpg', absolutePath: '/tmp/photo.jpg', links: [{ id: 'l3', ...link }] },
+      ] as MediaWithPath[],
+    });
+    const { result } = renderHook(() => useTreeSnapshot('tree.doru'));
+
+    await waitFor(() => expect(result.current.factCounts.get('f1')?.media).toBe(2));
+  });
+
   it('unsubscribes from external changes on unmount', async () => {
     const doru = installDoru();
     const { unmount } = renderHook(() => useTreeSnapshot('tree.doru'));

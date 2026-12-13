@@ -91,6 +91,7 @@
   "features.tree.address.loadFailed": "Die Adresse konnte nicht geladen werden.",
   "features.tree.address.newAddress": "New address",
   "features.tree.address.postalCode": "Postleitzahl",
+  "features.tree.address.saveError": "Die Adresse konnte nicht gespeichert werden.",
   "features.tree.address.saveFailed": "Die Adresse konnte nicht gespeichert werden, da sie durch eine andere Änderung entfernt wurde. Speichern Sie erneut, um sie neu anzulegen.",
   "features.tree.address.state": "Region",
   "features.tree.address.title": "Adresse",

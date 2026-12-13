@@ -91,6 +91,7 @@
   "features.tree.address.loadFailed": "无法加载此地址。",
   "features.tree.address.newAddress": "New address",
   "features.tree.address.postalCode": "邮政编码",
+  "features.tree.address.saveError": "无法保存地址。",
   "features.tree.address.saveFailed": "地址已被其他更改删除，无法保存。请再次保存以重新创建。",
   "features.tree.address.state": "州/地区",
   "features.tree.address.title": "地址",

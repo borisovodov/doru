@@ -12,7 +12,7 @@ import type {
   SourceRecord,
   TaskRecord,
 } from '@doru/domain';
-import { isVisibleMedia } from '@doru/domain';
+import { isExternalMediaPath } from '@doru/domain';
 import type { FactAttachmentCounts, MediaWithPath } from '@doru/ui/domain';
 
 export function useTreeSnapshot(projectPath: string | null | undefined) {
@@ -175,7 +175,10 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       }
     }
     for (const item of media) {
-      if (!isVisibleMedia(item)) {
+      // MediaSection hides a project file whose resolved path is empty (for
+      // example, a symlink that points outside the media directory) but keeps
+      // external URLs. Count only what the fact tab actually shows.
+      if (item.absolutePath === '' && !isExternalMediaPath(item.path)) {
         continue;
       }
       for (const link of item.links ?? []) {
