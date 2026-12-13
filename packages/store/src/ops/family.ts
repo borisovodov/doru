@@ -41,6 +41,50 @@ export function updateFamilyOp(
 ): Op {
   let baselineLinks = removedLinkAttachments;
   let adoptionIdentities: AdoptionIdentity[] = [];
+  const fromPartners = partnerIds(before);
+  const toPartners = partnerIds(after);
+  const beforeChildren = new Map((before.childLinks ?? []).map((link) => [link.childId, link]));
+  const childRelations = new Map<
+    string,
+    { byPerson: Map<string, string | null>; edited: [boolean, boolean]; unassignedEdits: [boolean, boolean] }
+  >();
+  for (const link of after.childLinks ?? []) {
+    const previous = beforeChildren.get(link.childId);
+    const byPerson = new Map<string, string | null>();
+    if (previous !== undefined) {
+      if (fromPartners[0] !== undefined) {
+        byPerson.set(fromPartners[0], previous.fatherRelation ?? null);
+      }
+      if (fromPartners[1] !== undefined) {
+        byPerson.set(fromPartners[1], previous.motherRelation ?? null);
+      }
+    }
+    const fatherEdited = previous === undefined || previous.fatherRelation !== link.fatherRelation;
+    const motherEdited = previous === undefined || previous.motherRelation !== link.motherRelation;
+    if (fatherEdited && toPartners[0] !== undefined) {
+      byPerson.set(toPartners[0], link.fatherRelation ?? null);
+    }
+    if (motherEdited && toPartners[1] !== undefined) {
+      byPerson.set(toPartners[1], link.motherRelation ?? null);
+    }
+    // Bind inherited values from a previously unassigned slot to the parent
+    // that now occupies it, so a later reorder keeps them with that person.
+    if (!fatherEdited && fromPartners[0] === undefined && toPartners[0] !== undefined && !byPerson.has(toPartners[0])) {
+      byPerson.set(toPartners[0], link.fatherRelation ?? null);
+    }
+    if (!motherEdited && fromPartners[1] === undefined && toPartners[1] !== undefined && !byPerson.has(toPartners[1])) {
+      byPerson.set(toPartners[1], link.motherRelation ?? null);
+    }
+    const unassignedEdits: [boolean, boolean] = [
+      fatherEdited && toPartners[0] === undefined,
+      motherEdited && toPartners[1] === undefined,
+    ];
+    childRelations.set(link.childId, {
+      byPerson,
+      edited: [fatherEdited, motherEdited],
+      unassignedEdits,
+    });
+  }
   return {
     id: crypto.randomUUID(),
     kind: 'family.update',
@@ -48,12 +92,12 @@ export function updateFamilyOp(
     change: { targetType: 'family', targetId: before.id, kind: 'changed' },
     snapshots: removedLinkAttachments.map((link) => link.attachments),
     apply(ctx) {
-      const fromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
+      const liveFromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
       ctx.repo.updateFamily(after);
       const toPartners = partnerIds(ctx.repo.getFamily(after.id) ?? after);
-      remapAdoptionFacts(ctx, before.id, fromPartners, toPartners);
-      ctx.repo.remapChildRelations(before.id, fromPartners, toPartners);
+      remapAdoptionFacts(ctx, before.id, liveFromPartners, toPartners);
+      ctx.repo.remapChildRelations(before.id, fromPartners, toPartners, childRelations);
       recordAdoptionExpectations(ctx, adoptionIdentities);
     },
     redoSafe(ctx) {
@@ -245,9 +289,7 @@ export function deleteFamilyOp(
 }
 
 function activeChildIds(family: FamilyRecord): string[] {
-  return family.childLinks !== undefined
-    ? family.childLinks.filter((link) => link.status !== 'disproven').map((link) => link.childId)
-    : family.children;
+  return family.childLinks !== undefined ? family.childLinks.map((link) => link.childId) : family.children;
 }
 
 function partnerIds(family: FamilyRecord): string[] {

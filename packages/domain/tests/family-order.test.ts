@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   compareFamilyPartners,
   compareFamilyUnions,
+  parentFamilyRank,
   sortFamilyLinks,
   type FactRecord,
   type FactType,
@@ -66,11 +67,11 @@ describe('family link order', () => {
     expect(sorted.children).toEqual(['C', 'A', 'B', 'U']);
   });
 
-  it('keeps disproven child links out of the flat projection but in the links', () => {
+  it('keeps every child link in the flat projection', () => {
     const sorted = sortFamilyLinks(
       family({
         childLinks: [
-          { id: 'C1', childId: 'C1', status: 'disproven' },
+          { id: 'C1', childId: 'C1' },
           { id: 'C2', childId: 'C2' },
         ],
       }),
@@ -80,7 +81,17 @@ describe('family link order', () => {
       ]),
     );
     expect(sorted.childLinks?.map((link) => link.id)).toEqual(['C1', 'C2']);
-    expect(sorted.children).toEqual(['C2']);
+    expect(sorted.children).toEqual(['C1', 'C2']);
+  });
+
+  it('ranks parent families by the best parent relation', () => {
+    const rank = (fatherRelation: string | undefined, motherRelation: string | undefined): number =>
+      parentFamilyRank(family({ childLinks: [{ id: 'C', childId: 'C', fatherRelation, motherRelation }] }), 'C');
+    expect(rank('birth', 'step')).toBe(0);
+    expect(rank('adopted', 'foster')).toBe(1);
+    expect(rank('foster', 'step')).toBe(2);
+    expect(rank('step', undefined)).toBe(3);
+    expect(rank(undefined, undefined)).toBe(0);
   });
 });
 

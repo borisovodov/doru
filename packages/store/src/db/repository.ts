@@ -17,7 +17,7 @@ import type {
   TaskTargetLink,
   TreeDocument,
 } from '@doru/domain';
-import { compareFamilyUnions, emptyAttachments, sortFamilyLinks } from '@doru/domain';
+import { compareFamilyUnions, emptyAttachments, parentFamilyRank, sortFamilyLinks } from '@doru/domain';
 import { AddressRepo } from './addressRepo';
 import { AttachmentRepo } from './attachmentRepo';
 import { dateOwnerKey, DateRepo, type DateReservations } from './dateRepo';
@@ -51,7 +51,19 @@ export interface TreeRepository {
   /** Bumps a family's aggregate edit instant without rewriting links or facts. */
   setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void;
   /** Rekeys child father/mother relations after the derived partner order changes. */
-  remapChildRelations(familyId: string, fromPartners: readonly string[], toPartners: readonly string[]): void;
+  remapChildRelations(
+    familyId: string,
+    fromPartners: readonly string[],
+    toPartners: readonly string[],
+    childRelations?: ReadonlyMap<
+      string,
+      {
+        byPerson: ReadonlyMap<string, string | null>;
+        edited: readonly [boolean, boolean];
+        unassignedEdits: readonly [boolean, boolean];
+      }
+    >,
+  ): void;
   getFamily(id: string): FamilyRecord | undefined;
   deleteFamily(id: string): boolean;
   listFamilies(): FamilyRecord[];
@@ -347,8 +359,20 @@ export class SqliteTreeRepository implements TreeRepository {
     this.families.setUpdatedAt(familyId, updatedAt);
   }
 
-  remapChildRelations(familyId: string, fromPartners: readonly string[], toPartners: readonly string[]): void {
-    this.families.remapChildRelations(familyId, fromPartners, toPartners);
+  remapChildRelations(
+    familyId: string,
+    fromPartners: readonly string[],
+    toPartners: readonly string[],
+    childRelations?: ReadonlyMap<
+      string,
+      {
+        byPerson: ReadonlyMap<string, string | null>;
+        edited: readonly [boolean, boolean];
+        unassignedEdits: readonly [boolean, boolean];
+      }
+    >,
+  ): void {
+    this.families.remapChildRelations(familyId, fromPartners, toPartners, childRelations);
   }
 
   updateFamily(family: FamilyRecord): void {
@@ -437,7 +461,7 @@ export class SqliteTreeRepository implements TreeRepository {
     const parentFamilies = families.filter(
       (family) => isFamilyChild(family, personId) && !isFamilyPartner(family, personId),
     );
-    // `orderFamilies` already broke union-date ties; a stable pedigree sort
+    // `orderFamilies` already broke union-date ties; a stable relation sort
     // keeps that order for equal ranks while putting the birth family first.
     parentFamilies.sort((left, right) => parentFamilyRank(left, personId) - parentFamilyRank(right, personId));
     const partnerFamilies = families.filter((family) => isFamilyPartner(family, personId));
@@ -1088,22 +1112,6 @@ function isFamilyChild(family: FamilyRecord, personId: string): boolean {
   return family.childLinks !== undefined
     ? family.childLinks.some((link) => link.childId === personId)
     : family.children.includes(personId);
-}
-
-function parentFamilyRank(family: FamilyRecord, childId: string): number {
-  const pedigree = family.childLinks?.find((link) => link.childId === childId)?.pedigree;
-  switch (pedigree) {
-    case 'adopted':
-      return 1;
-    case 'foster':
-      return 2;
-    case 'sealing':
-      return 3;
-    case 'other':
-      return 4;
-    default:
-      return 0;
-  }
 }
 
 function linkedPersonIds(family: FamilyRecord): string[] {

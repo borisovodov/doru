@@ -495,26 +495,20 @@ export function factYear(person: PersonRecord | undefined, type: FactType): numb
   return person ? dateYear(factOf(person, type)?.date?.component) : undefined;
 }
 
-/** One partner slot of a family, with its addressable id and details. */
+/** One partner slot of a family, with its addressable id. */
 export interface FamilyPartnerLink {
   id: string;
   personId: string;
-  /** The role phrase on the partner slot (GEDCOM HUSB/WIFE PHRASE). */
-  phrase?: string | undefined;
 }
 
 /** One child slot of a family, with its addressable id and link details. */
 export interface FamilyChildLink {
   id: string;
   childId: string;
-  pedigree?: string | undefined;
-  pedigreePhrase?: string | undefined;
-  status?: string | undefined;
-  statusPhrase?: string | undefined;
+  /** The relation of the child to the father: birth | adopted | foster | step. */
   fatherRelation?: string | undefined;
+  /** The relation of the child to the mother: birth | adopted | foster | step. */
   motherRelation?: string | undefined;
-  /** The phrase on the child slot (GEDCOM 7 CHIL.PHRASE). */
-  phrase?: string | undefined;
 }
 
 export interface FamilyRecord extends RecordTimestamps {

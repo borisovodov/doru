@@ -30,7 +30,7 @@ import type {
   SourceCitation,
   SourceRecord as GedcomSourceRecord,
   SpouseFamilyLink,
-  PedigreeEnum,
+  PedigreeStructure,
 } from '@doru/gedcom';
 import type { TreeRepository } from '@doru/store';
 import {
@@ -386,6 +386,20 @@ function mapNameType(type: string): NameTypeStructure {
 // Families
 // ---------------------------------------------------------------------------
 
+const RELATION_VENDOR_VALUES: Record<string, string> = {
+  birth: 'Natural',
+  adopted: 'Adopted',
+  foster: 'Foster',
+  step: 'Step',
+};
+
+function mapRelationToVendor(relation: string | undefined): string | undefined {
+  if (relation === undefined || relation === '') {
+    return undefined;
+  }
+  return RELATION_VENDOR_VALUES[relation] ?? relation;
+}
+
 function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): GedcomFamilyRecord {
   const partnerLinks = family.partnerLinks ?? [];
   const [first, second] = partnerLinks;
@@ -395,23 +409,24 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
     first !== undefined
       ? {
           partner: xrefs.of(first.personId),
-          ...(first.phrase !== undefined ? { phrase: first.phrase } : {}),
         }
       : undefined;
   const wife: FamilyPartnerLink | undefined =
     second !== undefined
       ? {
           partner: xrefs.of(second.personId),
-          ...(second.phrase !== undefined ? { phrase: second.phrase } : {}),
         }
       : undefined;
   const childLinks = family.childLinks ?? [];
-  const children = childLinks.map((link) => ({
-    child: xrefs.of(link.childId),
-    ...(link.fatherRelation !== undefined ? { fatherRelation: link.fatherRelation } : {}),
-    ...(link.motherRelation !== undefined ? { motherRelation: link.motherRelation } : {}),
-    ...(link.phrase !== undefined ? { phrase: link.phrase } : {}),
-  }));
+  const children = childLinks.map((link) => {
+    const fatherRelation = mapRelationToVendor(link.fatherRelation);
+    const motherRelation = mapRelationToVendor(link.motherRelation);
+    return {
+      child: xrefs.of(link.childId),
+      ...(fatherRelation !== undefined ? { fatherRelation } : {}),
+      ...(motherRelation !== undefined ? { motherRelation } : {}),
+    };
+  });
   const events: FamilyEventStructure[] = [];
   const attributes: FamilyAttributeStructure[] = [];
   const nonEvents: NonEventStructure[] = [];
@@ -567,6 +582,37 @@ function taskTimestampToDateStructure(value: number | undefined): DateStructure 
 // Relations exported as records
 // ---------------------------------------------------------------------------
 
+function synthesizedPedigree(
+  fatherRelation: string | undefined,
+  motherRelation: string | undefined,
+): PedigreeStructure | undefined {
+  const fatherEmpty = fatherRelation === undefined || fatherRelation === '';
+  const motherEmpty = motherRelation === undefined || motherRelation === '';
+  if (fatherEmpty || motherEmpty) {
+    // PEDI OTHER is the explicit marker for a side we deliberately do not
+    // store (imported sealing/other/unknown or an already empty side). It
+    // suppresses the birth default when the file is read back.
+    const fatherLabel = fatherEmpty ? 'unspecified' : fatherRelation;
+    const motherLabel = motherEmpty ? 'unspecified' : motherRelation;
+    return { payload: 'OTHER', phrase: `father: ${fatherLabel}; mother: ${motherLabel}` };
+  }
+  if (fatherRelation !== motherRelation) {
+    return { payload: 'OTHER', phrase: `father: ${fatherRelation}; mother: ${motherRelation}` };
+  }
+  switch (fatherRelation) {
+    case 'birth':
+      return { payload: 'BIRTH' };
+    case 'adopted':
+      return { payload: 'ADOPTED' };
+    case 'foster':
+      return { payload: 'FOSTER' };
+    case 'step':
+      return { payload: 'OTHER', phrase: 'step' };
+    default:
+      return { payload: 'OTHER', phrase: fatherRelation };
+  }
+}
+
 function withChildFamilies(
   repo: TreeRepository,
   personId: string,
@@ -578,26 +624,14 @@ function withChildFamilies(
     if (link === undefined) {
       continue;
     }
+    const pedigree = synthesizedPedigree(link.fatherRelation, link.motherRelation);
+    const fatherRelation = mapRelationToVendor(link.fatherRelation);
+    const motherRelation = mapRelationToVendor(link.motherRelation);
     links.push({
       family: xrefs.of(family.id),
-      ...(link.pedigree !== undefined
-        ? {
-            pedigree: {
-              payload: link.pedigree.toUpperCase() as PedigreeEnum,
-              ...(link.pedigreePhrase !== undefined ? { phrase: link.pedigreePhrase } : {}),
-            },
-          }
-        : {}),
-      ...(link.status !== undefined
-        ? {
-            status: {
-              payload: link.status.toUpperCase() as import('@doru/gedcom').FamilyChildStatusEnum,
-              ...(link.statusPhrase !== undefined ? { phrase: link.statusPhrase } : {}),
-            },
-          }
-        : {}),
-      ...(link.fatherRelation !== undefined ? { fatherRelation: link.fatherRelation } : {}),
-      ...(link.motherRelation !== undefined ? { motherRelation: link.motherRelation } : {}),
+      ...(pedigree !== undefined ? { pedigree } : {}),
+      ...(fatherRelation !== undefined ? { fatherRelation } : {}),
+      ...(motherRelation !== undefined ? { motherRelation } : {}),
       ...withNoteList(repo, 'family_child', link.id),
     });
   }

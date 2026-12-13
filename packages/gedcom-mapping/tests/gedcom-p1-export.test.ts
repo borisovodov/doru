@@ -292,7 +292,7 @@ describe('P1 GEDCOM export gaps', () => {
     }
   });
 
-  it('round-trips a child phrase on a disproven child link', () => {
+  it('round-trips differing parent relations through _FREL/_MREL and PEDI OTHER', () => {
     const fixture = makeRepo();
     const target = makeRepo();
     try {
@@ -307,9 +307,8 @@ describe('P1 GEDCOM export gaps', () => {
           {
             id: 'CL1',
             childId: 'C1',
-            status: 'disproven',
-            statusPhrase: 'not the father',
-            phrase: 'first child',
+            fatherRelation: 'step',
+            motherRelation: 'birth',
           },
         ],
       });
@@ -318,12 +317,124 @@ describe('P1 GEDCOM export gaps', () => {
       if (!serialized.ok) {
         return;
       }
-      expect(serialized.value).toMatch(/1 CHIL @I\d+@\r?\n(?:2 .*\r?\n)*?2 PHRASE first child/);
+      expect(serialized.value).toContain('2 _FREL Step');
+      expect(serialized.value).toContain('2 _MREL Natural');
+      expect(serialized.value).toContain('2 PEDI OTHER');
+      expect(serialized.value).toContain('3 PHRASE father: step; mother: birth');
 
       importGedcomDataset(parseDataset(serialized.value), target.repo);
       const family = target.repo.listFamilies()[0]!;
-      const link = family.childLinks?.[0];
-      expect(link).toMatchObject({ status: 'disproven', statusPhrase: 'not the father', phrase: 'first child' });
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'step',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+      cleanupRepo(target);
+    }
+  });
+
+  it('writes the standard PEDI when both parent relations agree', () => {
+    const fixture = makeRepo();
+    const target = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      repo.insertPerson({ id: 'C1', names: [], sex: 'U', facts: [] });
+      repo.insertFamily({
+        id: 'F1',
+        partners: ['P1'],
+        children: ['C1'],
+        childLinks: [
+          {
+            id: 'CL1',
+            childId: 'C1',
+            fatherRelation: 'birth',
+            motherRelation: 'birth',
+          },
+        ],
+      });
+      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).toContain('2 PEDI BIRTH');
+      expect(serialized.value).not.toContain('2 PEDI OTHER');
+
+      importGedcomDataset(parseDataset(serialized.value), target.repo);
+      const family = target.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+      cleanupRepo(target);
+    }
+  });
+
+  it('preserves an empty relation pair across export and re-import', () => {
+    const fixture = makeRepo();
+    const target = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      repo.insertPerson({ id: 'C1', names: [], sex: 'U', facts: [] });
+      repo.insertFamily({
+        id: 'F1',
+        partners: ['P1'],
+        children: ['C1'],
+        childLinks: [{ id: 'CL1', childId: 'C1' }],
+      });
+      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).toContain('2 PEDI OTHER');
+      expect(serialized.value).toContain('3 PHRASE father: unspecified; mother: unspecified');
+
+      importGedcomDataset(parseDataset(serialized.value), target.repo);
+      const family = target.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: undefined,
+        motherRelation: undefined,
+      });
+    } finally {
+      cleanupRepo(fixture);
+      cleanupRepo(target);
+    }
+  });
+
+  it('preserves a mixed empty/adopted relation pair across export and re-import', () => {
+    const fixture = makeRepo();
+    const target = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      repo.insertPerson({ id: 'C1', names: [], sex: 'U', facts: [] });
+      repo.insertFamily({
+        id: 'F1',
+        partners: ['P1'],
+        children: ['C1'],
+        childLinks: [{ id: 'CL1', childId: 'C1', motherRelation: 'adopted' }],
+      });
+      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      expect(serialized.ok).toBe(true);
+      if (!serialized.ok) {
+        return;
+      }
+      expect(serialized.value).toContain('2 PEDI OTHER');
+      expect(serialized.value).toContain('2 _MREL Adopted');
+      expect(serialized.value).toContain('3 PHRASE father: unspecified; mother: adopted');
+
+      importGedcomDataset(parseDataset(serialized.value), target.repo);
+      const family = target.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: undefined,
+        motherRelation: 'adopted',
+      });
     } finally {
       cleanupRepo(fixture);
       cleanupRepo(target);

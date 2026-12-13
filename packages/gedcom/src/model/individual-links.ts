@@ -54,10 +54,11 @@ export interface ChildFamilyLink extends GedcomStructureBase {
    * eines Kindes zum Vater" (catalogued by the GEDCOM-L working group
    * in the GenWiki "GEDCOM/_Nutzerdef-Tag" table:
    * https://wiki.genealogy.net/GEDCOM/_Nutzerdef-Tag). Recognized on
-   * input in both versions. Serialized to 5.5.1 as `_FREL`/`_MREL`;
-   * when serializing to 7.0 an agreeing pair is projected onto this
-   * link's PEDI (natural → BIRTH, adopted → ADOPTED, foster → FOSTER,
-   * sealing → SEALING) and otherwise dropped (see serialize/prepare.ts).
+   * input in both versions. The vendor tags are written in both versions;
+   * when serializing to 7.0 an agreeing pair is additionally projected
+   * onto this link's PEDI (natural → BIRTH, adopted → ADOPTED, foster →
+   * FOSTER, sealing → SEALING), while a differing pair stays only in the
+   * vendor tags (see serialize/prepare.ts).
    */
   fatherRelation?: Text;
   /**

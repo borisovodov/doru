@@ -14,9 +14,7 @@ export function detectParentCycles(doc: TreeDocument): ValidationIssue[] {
     const result: string[] = [];
     for (const family of doc.families.values()) {
       const children =
-        family.childLinks !== undefined
-          ? family.childLinks.filter((entry) => entry.status !== 'disproven').map((entry) => entry.childId)
-          : family.children;
+        family.childLinks !== undefined ? family.childLinks.map((entry) => entry.childId) : family.children;
       if (!children.includes(id)) {
         continue;
       }

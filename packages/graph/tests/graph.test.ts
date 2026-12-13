@@ -43,8 +43,12 @@ describe('buildTreeGraph', () => {
   it('keeps one focus card for several parent families', () => {
     const persons = [person('C'), person('A'), person('B'), person('D'), person('E')];
     const families = [
-      family('F1', ['A', 'B'], ['C'], { childLinks: [{ id: 'L1', childId: 'C', pedigree: 'birth' }] }),
-      family('F2', ['D', 'E'], ['C'], { childLinks: [{ id: 'L2', childId: 'C', pedigree: 'adopted' }] }),
+      family('F1', ['A', 'B'], ['C'], {
+        childLinks: [{ id: 'L1', childId: 'C', fatherRelation: 'birth', motherRelation: 'birth' }],
+      }),
+      family('F2', ['D', 'E'], ['C'], {
+        childLinks: [{ id: 'L2', childId: 'C', fatherRelation: 'adopted', motherRelation: 'adopted' }],
+      }),
     ];
     const view = buildTreeGraph('C', persons, families);
 

@@ -1,5 +1,5 @@
 import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
-import { compareFamilyChildren, compareFamilyPartners, compareFamilyUnions } from '@doru/domain';
+import { compareFamilyChildren, compareFamilyPartners, compareFamilyUnions, parentFamilyRank } from '@doru/domain';
 
 /** Fixed depth of the tree view, matching the previous canvas. */
 export const FAMILY_TREE_GENERATIONS = 4;
@@ -415,24 +415,9 @@ function orderParentFamilies(
   childId: string,
   factsByFamily: ReadonlyMap<string, readonly FactRecord[]>,
 ): FamilyRecord[] {
-  const rank = (family: FamilyRecord): number => {
-    const link = family.childLinks?.find((entry) => entry.childId === childId);
-    switch (link?.pedigree) {
-      case 'birth':
-        return 0;
-      case 'adopted':
-        return 1;
-      case 'foster':
-        return 2;
-      case 'sealing':
-        return 3;
-      case 'other':
-        return 4;
-      default:
-        return 0;
-    }
-  };
-  return [...families].sort((a, b) => rank(a) - rank(b) || compareFamilyUnions(a, b, factsByFamily));
+  return [...families].sort(
+    (a, b) => parentFamilyRank(a, childId) - parentFamilyRank(b, childId) || compareFamilyUnions(a, b, factsByFamily),
+  );
 }
 
 function orderPartnerFamilies(

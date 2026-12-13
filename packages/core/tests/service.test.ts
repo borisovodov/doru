@@ -266,10 +266,8 @@ describe('TreeService', () => {
         partnerLinks: before.partners.map((personId, index) => ({
           id: `L${index}`,
           personId,
-          ...(index === 0 ? { phrase: 'first' } : {}),
         })),
       });
-      expect(repo.getFamily('F1')?.partnerLinks?.[0]?.phrase).toBe('first');
       expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2', 'P3']);
 
       const overLimit = repo.getFamily('F1')!;

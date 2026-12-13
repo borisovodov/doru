@@ -319,14 +319,13 @@ export function emitFamily(w: Writer, version: Version, rec: FamilyRecord): void
     if (child.multiplicity !== undefined) {
       w.line(2, '_STAT', { value: child.multiplicity });
     }
-    if (version === '5.5.1') {
-      // The 7.0 side of the pair (INDI.FAMC.PEDI) is filled by prepareFor70.
-      if (child.fatherRelation !== undefined) {
-        w.line(2, '_FREL', { value: child.fatherRelation });
-      }
-      if (child.motherRelation !== undefined) {
-        w.line(2, '_MREL', { value: child.motherRelation });
-      }
+    // Vendor relation tags; both versions keep them. In 7.0 an agreeing
+    // pair is also projected onto FAMC.PEDI by prepareFor70.
+    if (child.fatherRelation !== undefined) {
+      w.line(2, '_FREL', { value: child.fatherRelation });
+    }
+    if (child.motherRelation !== undefined) {
+      w.line(2, '_MREL', { value: child.motherRelation });
     }
     for (const note of child.notes ?? []) {
       emitNoteStructure(w, version, 2, note);
@@ -758,15 +757,14 @@ export function emitIndividual(w: Writer, version: Version, rec: IndividualRecor
         w.line(3, 'PHRASE', { value: link.status.phrase });
       }
     }
-    if (version === '5.5.1') {
-      // The AGES! position of the relation tags (under INDI.FAMC);
-      // 7.0 drops them after the prepareFor70 PEDI projection.
-      if (link.fatherRelation !== undefined) {
-        w.line(2, '_FREL', { value: link.fatherRelation });
-      }
-      if (link.motherRelation !== undefined) {
-        w.line(2, '_MREL', { value: link.motherRelation });
-      }
+    // The AGES! position of the relation tags (under INDI.FAMC); both
+    // versions keep them. In 7.0 an agreeing pair is also projected onto
+    // this link's PEDI by prepareFor70.
+    if (link.fatherRelation !== undefined) {
+      w.line(2, '_FREL', { value: link.fatherRelation });
+    }
+    if (link.motherRelation !== undefined) {
+      w.line(2, '_MREL', { value: link.motherRelation });
     }
     for (const note of link.notes ?? []) {
       emitNoteStructure(w, version, 2, note);

@@ -1301,10 +1301,316 @@ describe('importGedcomDataset', () => {
       const child = fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === 'Child')!;
       const link = family.childLinks?.[0];
       expect(family.children).toEqual([child.id]);
-      expect(link).toMatchObject({ childId: child.id, pedigree: 'adopted', status: 'challenged' });
+      expect(link).toMatchObject({
+        childId: child.id,
+        fatherRelation: 'adopted',
+        motherRelation: 'adopted',
+      });
       expect(fixture.repo.listNotesFor('family_child', link!.id).map((note) => note.text)).toEqual([
         'One-sided link note',
       ]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('normalizes PEDI and vendor relations into the two parent slots', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Parent /One/',
+      '0 @I2@ INDI',
+      '1 NAME Birth /Child/',
+      '1 FAMC @F1@',
+      '2 PEDI BIRTH',
+      '0 @I3@ INDI',
+      '1 NAME Empty /Child/',
+      '1 FAMC @F1@',
+      '0 @I4@ INDI',
+      '1 NAME Sealed /Child/',
+      '1 FAMC @F1@',
+      '2 PEDI SEALING',
+      '0 @I5@ INDI',
+      '1 NAME Guardian /Child/',
+      '1 FAMC @F1@',
+      '2 PEDI OTHER',
+      '3 PHRASE guardian',
+      '0 @I6@ INDI',
+      '1 NAME Step /Child/',
+      '1 FAMC @F1@',
+      '2 PEDI OTHER',
+      '3 PHRASE step',
+      '0 @I7@ INDI',
+      '1 NAME Vendor /Child/',
+      '1 FAMC @F1@',
+      '2 _FREL Natural',
+      '2 _MREL Adopted',
+      '0 @I8@ INDI',
+      '1 NAME VendorGuardian /Child/',
+      '1 FAMC @F1@',
+      '2 _FREL Guardian',
+      '0 @I9@ INDI',
+      '1 NAME Mft /Child/',
+      '0 @F1@ FAM',
+      '1 HUSB @I1@',
+      '1 CHIL @I2@',
+      '1 CHIL @I3@',
+      '1 CHIL @I4@',
+      '1 CHIL @I5@',
+      '1 CHIL @I6@',
+      '1 CHIL @I7@',
+      '1 CHIL @I8@',
+      '1 CHIL @I9@',
+      '2 PEDI adopted',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      const personId = (given: string): string =>
+        fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === given)!.id;
+      const linkFor = (given: string) => family.childLinks?.find((link) => link.childId === personId(given));
+
+      expect(linkFor('Birth')).toMatchObject({ fatherRelation: 'birth', motherRelation: 'birth' });
+      expect(linkFor('Empty')).toMatchObject({ fatherRelation: 'birth', motherRelation: 'birth' });
+      expect(linkFor('Sealed')).toMatchObject({ fatherRelation: undefined, motherRelation: undefined });
+      expect(linkFor('Guardian')).toMatchObject({ fatherRelation: undefined, motherRelation: undefined });
+      expect(linkFor('Step')).toMatchObject({ fatherRelation: 'step', motherRelation: 'step' });
+      expect(linkFor('Vendor')).toMatchObject({ fatherRelation: 'birth', motherRelation: 'adopted' });
+      expect(linkFor('VendorGuardian')).toMatchObject({ fatherRelation: undefined, motherRelation: 'birth' });
+      expect(linkFor('Mft')).toMatchObject({ fatherRelation: 'adopted', motherRelation: 'adopted' });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('rekeys imported parent relations to the derived partner order', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Female /Husband/',
+      '1 SEX F',
+      '0 @I2@ INDI',
+      '1 NAME Male /Wife/',
+      '1 SEX M',
+      '0 @I3@ INDI',
+      '1 NAME Child /One/',
+      '1 FAMC @F1@',
+      '2 _FREL Natural',
+      '2 _MREL Adopted',
+      '0 @F1@ FAM',
+      '1 HUSB @I1@',
+      '1 WIFE @I2@',
+      '1 CHIL @I3@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      const partnerNames = family.partnerLinks?.map((link) =>
+        nameField(fixture.repo.getPerson(link.personId)!.names[0]!, 'GIVN'),
+      );
+      expect(partnerNames).toEqual(['Male', 'Female']);
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adopted',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('resolves parent-qualified FAM.CHIL PEDI entries separately', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Father /One/',
+      '1 SEX M',
+      '0 @I2@ INDI',
+      '1 NAME Mother /One/',
+      '1 SEX F',
+      '0 @I3@ INDI',
+      '1 NAME Child /One/',
+      '0 @F1@ FAM',
+      '1 HUSB @I1@',
+      '1 WIFE @I2@',
+      '1 CHIL @I3@',
+      '2 PEDI BIRTH',
+      '3 _PARENT @I1@',
+      '2 PEDI ADOPTED',
+      '3 _PARENT @I2@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: 'adopted',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('maps a WIFE-qualified PEDI to the only canonical parent slot', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Wife /One/',
+      '1 SEX F',
+      '0 @I2@ INDI',
+      '1 NAME Child /One/',
+      '0 @F1@ FAM',
+      '1 WIFE @I1@',
+      '1 CHIL @I2@',
+      '2 PEDI ADOPTED',
+      '3 _PARENT @I1@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adopted',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('lets explicit _MREL override a wife-qualified PEDI in a WIFE-only family', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Wife /One/',
+      '1 SEX F',
+      '0 @I2@ INDI',
+      '1 NAME Child /One/',
+      '1 FAMC @F1@',
+      '2 _MREL Natural',
+      '0 @F1@ FAM',
+      '1 WIFE @I1@',
+      '1 CHIL @I2@',
+      '2 PEDI ADOPTED',
+      '3 _PARENT @I1@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'birth',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('maps an explicit _MREL to the only canonical slot in a WIFE-only family', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Wife /One/',
+      '1 SEX F',
+      '0 @I2@ INDI',
+      '1 NAME Child /One/',
+      '1 FAMC @F1@',
+      '2 _MREL Adopted',
+      '0 @F1@ FAM',
+      '1 WIFE @I1@',
+      '1 CHIL @I2@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adopted',
+        motherRelation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('rekeys a FAMC-only child link by its source parents', () => {
+    const gedcom = [
+      '0 HEAD',
+      '1 GEDC',
+      '2 VERS 7.0',
+      '0 @I1@ INDI',
+      '1 NAME Female /Husband/',
+      '1 SEX F',
+      '0 @I2@ INDI',
+      '1 NAME Male /Wife/',
+      '1 SEX M',
+      '0 @I3@ INDI',
+      '1 NAME Child /One/',
+      '1 FAMC @F1@',
+      '2 PEDI ADOPTED',
+      '2 _FREL Natural',
+      '0 @F1@ FAM',
+      '1 HUSB @I1@',
+      '1 WIFE @I2@',
+      '0 TRLR',
+    ].join('\n');
+    const result = parse(new TextEncoder().encode(gedcom));
+    if (!result.ok || result.value.kind !== 'dataset') {
+      throw new Error('fixture failed to parse');
+    }
+    const fixture = makeRepo();
+    try {
+      importGedcomDataset(result.value.dataset, fixture.repo);
+      const family = fixture.repo.listFamilies()[0]!;
+      expect(family.childLinks?.[0]).toMatchObject({
+        fatherRelation: 'adopted',
+        motherRelation: 'birth',
+      });
     } finally {
       cleanupRepo(fixture);
     }
@@ -1400,7 +1706,7 @@ describe('importGedcomDataset', () => {
     }
   });
 
-  it('does not treat a disproven FAMC link as ancestry', () => {
+  it('does not import a disproven FAMC link', () => {
     const gedcom = [
       '0 HEAD',
       '1 GEDC',
@@ -1428,17 +1734,12 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      const imported = importGedcomDataset(result.value.dataset, fixture.repo);
       const p1 = fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === 'P1')!;
-      const family = fixture.repo.listFamilies().find((entry) => entry.partners.includes(p1.id))!;
-      expect(family.partners).toContain(p1.id);
-      const second = fixture.repo
-        .listFamilies()
-        .find((entry) => entry.childLinks?.some((link) => link.childId === p1.id))!;
-      const link = second.childLinks?.find((entry) => entry.childId === p1.id);
-      expect(link?.status).toBe('disproven');
-      expect(second.children).not.toContain(p1.id);
-      expect(fixture.repo.listNotesFor('family_child', link!.id).map((note) => note.text)).toEqual(['Disproven link']);
+      const families = fixture.repo.listFamilies();
+      expect(families.some((family) => family.childLinks?.some((link) => link.childId === p1.id))).toBe(false);
+      expect(families.some((family) => family.children.includes(p1.id))).toBe(false);
+      expect(imported.droppedStructures).toBe(1);
     } finally {
       cleanupRepo(fixture);
     }

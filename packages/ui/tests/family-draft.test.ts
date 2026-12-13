@@ -30,57 +30,60 @@ describe('familyToDraft / familyDraftToRecord', () => {
       partners: ['P1', 'P2'],
       children: ['P3', 'P4'],
       partnerLinks: [
-        { id: 'PL1', personId: 'P1', phrase: 'first' },
+        { id: 'PL1', personId: 'P1' },
         { id: 'PL2', personId: 'P2' },
       ],
       childLinks: [
         {
           id: 'CL1',
           childId: 'P3',
-          pedigree: 'birth',
-          status: 'proven',
-          statusPhrase: 'documented',
-          fatherRelation: 'guardian',
+          fatherRelation: 'step',
           motherRelation: 'birth',
-          phrase: 'first child',
         },
-        { id: 'CL2', childId: 'P4', pedigreePhrase: 'adopted later' },
+        { id: 'CL2', childId: 'P4', fatherRelation: 'adopted', motherRelation: 'adopted' },
       ],
     };
     const draft = familyToDraft(stored);
     expect(draft.partnerLinks[0]).toMatchObject({
       id: 'PL1',
       personId: 'P1',
-      phrase: 'first',
     });
-    expect(draft.childLinks[0]).toMatchObject({ id: 'CL1', statusPhrase: 'documented', phrase: 'first child' });
-    expect(draft.childLinks[1]).toMatchObject({ id: 'CL2', childId: 'P4', pedigreePhrase: 'adopted later' });
+    expect(draft.childLinks[0]).toMatchObject({
+      id: 'CL1',
+      fatherRelation: 'step',
+      motherRelation: 'birth',
+    });
     expect(familyDraftToRecord(draft)).toEqual(stored);
   });
 
-  it('derives link drafts from the bare partner/child lists', () => {
+  it('derives link drafts from the bare partner/child lists with birth defaults', () => {
     const draft = familyToDraft(family());
     expect(draft.partnerLinks.map((link) => link.personId)).toEqual(['P1', 'P2']);
     expect(draft.childLinks.map((link) => link.childId)).toEqual(['P3']);
+    expect(draft.childLinks[0]).toMatchObject({ fatherRelation: 'birth', motherRelation: 'birth' });
     const record = familyDraftToRecord(draft);
     expect(record.partners).toEqual(['P1', 'P2']);
     expect(record.children).toEqual(['P3']);
+    expect(record.childLinks?.[0]).toMatchObject({ fatherRelation: 'birth', motherRelation: 'birth' });
   });
 
   it('drops slots without a person and empty link fields', () => {
     const draft = familyToDraft(family());
     draft.partnerLinks.push({ ...emptyPartnerLinkDraft(''), id: 'PLX' });
-    draft.childLinks[0]!.pedigree = '   ';
+    draft.childLinks[0]!.fatherRelation = '   ';
+    draft.childLinks[0]!.motherRelation = '   ';
     const record = familyDraftToRecord(draft);
     expect(record.partnerLinks).toHaveLength(2);
-    expect(record.childLinks![0]!.pedigree).toBeUndefined();
+    expect(record.childLinks![0]!.fatherRelation).toBeUndefined();
+    expect(record.childLinks![0]!.motherRelation).toBeUndefined();
   });
 });
 
 describe('familyDraftMatches', () => {
   it('matches a draft built from the family', () => {
     const stored = family({
-      partnerLinks: [{ id: 'PL1', personId: 'P1', phrase: 'first' }],
+      partnerLinks: [{ id: 'PL1', personId: 'P1' }],
+      childLinks: [{ id: 'CL1', childId: 'P3', fatherRelation: 'birth', motherRelation: 'birth' }],
     });
     expect(familyDraftMatches(familyToDraft(stored), stored)).toBe(true);
   });
@@ -93,21 +96,22 @@ describe('familyDraftMatches', () => {
       familyDraftMatches(
         {
           ...base,
-          partnerLinks: [{ ...emptyPartnerLinkDraft('P1'), id: 'PL1', phrase: 'first' }],
+          childLinks: [{ ...base.childLinks[0]!, fatherRelation: 'step' }],
         },
         stored,
       ),
     ).toBe(false);
   });
+
   it('matches reordered links with unchanged content', () => {
     const stored = family({
       partnerLinks: [
-        { id: 'PL1', personId: 'P1', phrase: 'first' },
+        { id: 'PL1', personId: 'P1' },
         { id: 'PL2', personId: 'P2' },
       ],
       childLinks: [
-        { id: 'CL1', childId: 'P3', pedigree: 'birth' },
-        { id: 'CL2', childId: 'P4', status: 'proven' },
+        { id: 'CL1', childId: 'P3', fatherRelation: 'birth', motherRelation: 'birth' },
+        { id: 'CL2', childId: 'P4', fatherRelation: 'adopted', motherRelation: 'adopted' },
       ],
     });
     const draft = familyToDraft(stored);

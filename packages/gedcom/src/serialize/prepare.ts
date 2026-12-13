@@ -746,8 +746,8 @@ export function prepareFor70(dataset: GedcomDataset): GedcomDataset {
     }
   }
   // The AGES! position of the relation tags (under INDI.FAMC): an
-  // agreeing pair is projected onto the same link's PEDI; the 7.0
-  // emitter never writes the tags themselves (5.5.1 keeps them).
+  // agreeing pair is projected onto the same link's PEDI; the vendor tags
+  // themselves are written in both versions.
   for (const record of out.records) {
     if (!isIndividualRecord(record)) {
       continue;

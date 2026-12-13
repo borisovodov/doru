@@ -6,6 +6,38 @@ import { defaultName, factOf, foldCase, namePayload } from './types';
 
 const SEX_RANK: Record<Sex, number> = { M: 0, F: 1, X: 2, U: 3 };
 
+/** The canonical child-to-parent relation types offered by the UI. */
+export const FAMILY_RELATION_TYPES = ['birth', 'adopted', 'foster', 'step'] as const;
+
+export type FamilyRelationType = (typeof FAMILY_RELATION_TYPES)[number];
+
+const RELATION_RANK = new Map<string, number>([
+  ['birth', 0],
+  ['adopted', 1],
+  ['foster', 2],
+  ['step', 3],
+]);
+
+function relationRank(relation: string | undefined): number | undefined {
+  if (relation === undefined || relation === '') {
+    return undefined;
+  }
+  return RELATION_RANK.get(relation) ?? 4;
+}
+
+/**
+ * The rank of a child link for ordering parent families: the best (lowest)
+ * relation of the two parents. Links without any relation rank like an
+ * unspecified birth family, matching the old PEDI default.
+ */
+export function parentFamilyRank(family: FamilyRecord, childId: string): number {
+  const link = family.childLinks?.find((entry) => entry.childId === childId);
+  const ranks = [relationRank(link?.fatherRelation), relationRank(link?.motherRelation)].filter(
+    (rank): rank is number => rank !== undefined,
+  );
+  return ranks.length === 0 ? 0 : Math.min(...ranks);
+}
+
 /** GEDCOM family events that can position a union; NCHI/RESI are attributes. */
 const FAMILY_ORDER_EVENT_TYPES: ReadonlySet<string> = new Set(FAMILY_EVENT_TYPES);
 
@@ -119,7 +151,7 @@ export function sortFamilyLinks(family: FamilyRecord, personById: ReadonlyMap<st
         );
   const children =
     childLinks !== undefined
-      ? childLinks.filter((link) => link.status !== 'disproven').map((link) => link.childId)
+      ? childLinks.map((link) => link.childId)
       : [...family.children].sort((left, right) =>
           compareFamilyChildren({ id: left, childId: left }, { id: right, childId: right }, personById),
         );

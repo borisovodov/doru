@@ -535,7 +535,15 @@ export class TreeService {
       {
         ...family,
         children: [...family.children, childId],
-        childLinks: [...(family.childLinks ?? []), { id: crypto.randomUUID(), childId }],
+        childLinks: [
+          ...(family.childLinks ?? []),
+          {
+            id: crypto.randomUUID(),
+            childId,
+            fatherRelation: 'birth',
+            motherRelation: 'birth',
+          },
+        ],
       },
       now,
     );
@@ -562,7 +570,12 @@ export class TreeService {
       partners,
       children,
       partnerLinks: partners.map((personId) => ({ id: crypto.randomUUID(), personId })),
-      childLinks: children.map((childId) => ({ id: crypto.randomUUID(), childId })),
+      childLinks: children.map((childId) => ({
+        id: crypto.randomUUID(),
+        childId,
+        fatherRelation: 'birth',
+        motherRelation: 'birth',
+      })),
     };
   }
 
@@ -597,7 +610,7 @@ export class TreeService {
       const current = stored ?? this.orderFamily(before);
       // A caller that edits the flat partner/child lists while carrying the
       // old link rows unchanged means the flat list wins; rebuild the explicit
-      // links so their metadata survives and disproven child links are kept.
+      // links so their metadata survives and concurrent additions are kept.
       let candidate: FamilyRecord = { ...after };
       if (
         after.partnerLinks !== undefined &&
@@ -631,24 +644,30 @@ export class TreeService {
         JSON.stringify(after.children) !== JSON.stringify(before.children)
       ) {
         const links: FamilyChildLink[] =
-          current.childLinks ?? current.children.map((childId) => ({ id: crypto.randomUUID(), childId }));
+          current.childLinks ??
+          current.children.map((childId) => ({
+            id: crypto.randomUUID(),
+            childId,
+            fatherRelation: 'birth',
+            motherRelation: 'birth',
+          }));
         const kept: FamilyChildLink[] = [];
         for (const childId of after.children) {
           const existing = links.find((link) => link.childId === childId);
           if (existing !== undefined) {
-            const newlySelected = !before.children.includes(childId);
-            kept.push(
-              newlySelected && existing.status === 'disproven'
-                ? { ...existing, status: undefined, statusPhrase: undefined }
-                : existing,
-            );
+            kept.push(existing);
           } else if (!before.children.includes(childId)) {
-            kept.push({ id: crypto.randomUUID(), childId });
+            kept.push({
+              id: crypto.randomUUID(),
+              childId,
+              fatherRelation: 'birth',
+              motherRelation: 'birth',
+            });
           }
         }
         for (const link of links) {
           const concurrent = !before.children.includes(link.childId) && !after.children.includes(link.childId);
-          if ((link.status === 'disproven' || concurrent) && !kept.some((entry) => entry.childId === link.childId)) {
+          if (concurrent && !kept.some((entry) => entry.childId === link.childId)) {
             kept.push(link);
           }
         }
@@ -1769,12 +1788,10 @@ export class TreeService {
   }
 
   private activeChildIds(family: FamilyRecord): string[] {
-    return family.childLinks !== undefined
-      ? family.childLinks.filter((link) => link.status !== 'disproven').map((link) => link.childId)
-      : family.children;
+    return family.childLinks !== undefined ? family.childLinks.map((link) => link.childId) : family.children;
   }
 
-  /** Attachments of the partner/child/status rows that a family update removes. */
+  /** Attachments of the partner/child rows that a family update removes. */
   private removedLinkAttachments(before: FamilyRecord, after: FamilyRecord): FamilyLinkAttachments[] {
     const removed: FamilyLinkAttachments[] = [];
     const afterPartners = new Set((after.partnerLinks ?? []).map((link) => link.id));

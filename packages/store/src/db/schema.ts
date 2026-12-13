@@ -79,7 +79,7 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * `user_version` with this constant. Do not repeat the current number in
  * comments or docs: this constant is the only source of truth.
  */
-export const SCHEMA_VERSION = 51;
+export const SCHEMA_VERSION = 52;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -114,7 +114,6 @@ CREATE TABLE IF NOT EXISTS family_partner (
   id TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
   person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  phrase TEXT,
   UNIQUE (family_id, person_id)
 );
 
@@ -122,13 +121,8 @@ CREATE TABLE IF NOT EXISTS family_child (
   id TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
   child_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  pedigree TEXT,          -- birth | adopted | foster | sealing | other
-  pedigree_phrase TEXT,
-  status TEXT,            -- challenged | disproven | proven
-  status_phrase TEXT,
-  father_relation TEXT,   -- birth | adopted | guardian | foster | step | ...
-  mother_relation TEXT,
-  phrase TEXT,            -- GEDCOM 7 CHIL.PHRASE
+  father_relation TEXT,   -- birth | adopted | foster | step; NULL = imported empty
+  mother_relation TEXT,   -- birth | adopted | foster | step; NULL = imported empty
   UNIQUE (family_id, child_id)
 );
 

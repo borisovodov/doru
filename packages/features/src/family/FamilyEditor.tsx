@@ -1,52 +1,55 @@
 import { IconButton } from '@doru/ui';
 import { EmptyText } from '@doru/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Field, FieldGrid, InlineForm, Input, Select, SectionCard, Subcard } from '@doru/ui';
+import { Field, FieldGrid, InlineForm, Select, SectionCard, Subcard } from '@doru/ui';
 import { Paperclip, Plus, Unlink, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
+import { FAMILY_RELATION_TYPES, sortFamilyLinks, type FamilyRelationType } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './FamilyEditor.css';
-import { sortFamilyLinks } from '@doru/domain';
 import { FactsSection, displayName } from '@doru/ui/domain';
 import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { CitationAttachments } from '../attachments/TargetAttachments';
 import { Button, EntityViewCard } from '@doru/ui';
 import type { FamilyEditorApi } from '../person/types';
 import {
-  CHILD_STATUS_TYPES,
-  PEDIGREE_TYPES,
   emptyChildLinkDraft,
   emptyPartnerLinkDraft,
   familyToDraft,
   type ChildLinkDraft,
   type FamilyDraft,
-  type PartnerLinkDraft,
 } from '@doru/ui/domain';
 
-/** Localized labels for the GEDCOM pedigree vocabulary. */
-const PEDIGREE_LABELS: Record<(typeof PEDIGREE_TYPES)[number], MessageKey> = {
-  birth: 'features.tree.family.pedigree.birth',
-  adopted: 'features.tree.family.pedigree.adopted',
-  foster: 'features.tree.family.pedigree.foster',
-  sealing: 'features.tree.family.pedigree.sealing',
-  other: 'features.tree.family.pedigree.other',
+/** Localized labels for the child-to-parent relation vocabulary. */
+const RELATION_LABELS: Record<FamilyRelationType, MessageKey> = {
+  birth: 'features.tree.family.relation.birth',
+  adopted: 'features.tree.family.relation.adopted',
+  foster: 'features.tree.family.relation.foster',
+  step: 'features.tree.family.relation.step',
 };
 
-/** Localized labels for the GEDCOM child-link status vocabulary. */
-const CHILD_STATUS_LABELS: Record<(typeof CHILD_STATUS_TYPES)[number], MessageKey> = {
-  challenged: 'features.tree.family.status.challenged',
-  disproven: 'features.tree.family.status.disproven',
-  proven: 'features.tree.family.status.proven',
-};
+/** The options of a relation select; an imported empty value shows as a disabled blank. */
+function relationOptions(value: string): ReactNode {
+  return (
+    <>
+      {value === '' && <option value="" disabled />}
+      {FAMILY_RELATION_TYPES.map((type) => (
+        <option key={type} value={type}>
+          {nls.t(RELATION_LABELS[type])}
+        </option>
+      ))}
+    </>
+  );
+}
 
 /**
- * The full family form: partner and child slots with their link details
- * (role phrase, pedigree, status, relations to the parents), plus the
- * family's facts. One save on the card writes the whole family. The order of
- * the slots is derived by the repository and is not editable here.
+ * The full family form: partner and child slots with their relations to the
+ * parents, plus the family's facts. One save on the card writes the whole
+ * family. The order of the slots is derived by the repository and is not
+ * editable here.
  */
 export function FamilyEditor({
   draft,
@@ -138,8 +141,6 @@ export function FamilyEditor({
     return loaded;
   };
 
-  const patchPartner = (index: number, values: Partial<PartnerLinkDraft>) =>
-    set({ partnerLinks: draft.partnerLinks.map((link, i) => (i === index ? { ...link, ...values } : link)) });
   const removePartner = (index: number) => {
     set({ partnerLinks: draft.partnerLinks.filter((_, i) => i !== index) });
     onRowsChanged?.();
@@ -227,9 +228,6 @@ export function FamilyEditor({
                 onClick={() => removePartner(index)}
               />
             </div>
-            <Field label={nls.t('features.tree.family.partnerPhrase')}>
-              <Input value={link.phrase} onChange={(event) => patchPartner(index, { phrase: event.target.value })} />
-            </Field>
             {expandedLinkId === link.id && renderLinkAttachments?.('partner', link.id)}
           </Subcard>
         ))}
@@ -279,58 +277,21 @@ export function FamilyEditor({
               />
             </div>
             <FieldGrid columns={2}>
-              <Field label={nls.t('features.tree.family.pedigree')}>
-                <Select value={link.pedigree} onChange={(event) => patchChild(index, { pedigree: event.target.value })}>
-                  <option value="">{nls.t('features.tree.family.pedigree.none')}</option>
-                  {PEDIGREE_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {nls.t(PEDIGREE_LABELS[type])}
-                    </option>
-                  ))}
-                  {!(PEDIGREE_TYPES as readonly string[]).includes(link.pedigree) && link.pedigree !== '' && (
-                    <option value={link.pedigree}>{link.pedigree}</option>
-                  )}
-                </Select>
-              </Field>
-              <Field label={nls.t('features.tree.family.status')}>
-                <Select value={link.status} onChange={(event) => patchChild(index, { status: event.target.value })}>
-                  <option value="">{nls.t('features.tree.family.status.none')}</option>
-                  {CHILD_STATUS_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {nls.t(CHILD_STATUS_LABELS[type])}
-                    </option>
-                  ))}
-                  {!(CHILD_STATUS_TYPES as readonly string[]).includes(link.status) && link.status !== '' && (
-                    <option value={link.status}>{link.status}</option>
-                  )}
-                </Select>
-              </Field>
-              <Field label={nls.t('features.tree.family.statusPhrase')}>
-                <Input
-                  value={link.statusPhrase}
-                  onChange={(event) => patchChild(index, { statusPhrase: event.target.value })}
-                />
-              </Field>
               <Field label={nls.t('features.tree.family.fatherRelation')}>
-                <Input
+                <Select
                   value={link.fatherRelation}
                   onChange={(event) => patchChild(index, { fatherRelation: event.target.value })}
-                />
+                >
+                  {relationOptions(link.fatherRelation)}
+                </Select>
               </Field>
               <Field label={nls.t('features.tree.family.motherRelation')}>
-                <Input
+                <Select
                   value={link.motherRelation}
                   onChange={(event) => patchChild(index, { motherRelation: event.target.value })}
-                />
-              </Field>
-              <Field label={nls.t('features.tree.family.pedigreePhrase')}>
-                <Input
-                  value={link.pedigreePhrase}
-                  onChange={(event) => patchChild(index, { pedigreePhrase: event.target.value })}
-                />
-              </Field>
-              <Field label={nls.t('features.tree.family.childPhrase')}>
-                <Input value={link.phrase} onChange={(event) => patchChild(index, { phrase: event.target.value })} />
+                >
+                  {relationOptions(link.motherRelation)}
+                </Select>
               </Field>
             </FieldGrid>
             {expandedLinkId === link.id && renderLinkAttachments?.('child', link.id)}
