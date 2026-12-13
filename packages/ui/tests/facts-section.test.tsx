@@ -157,6 +157,32 @@ describe('FactsSection', () => {
     await waitFor(() => expect(screen.queryByLabelText(nls.t('features.tree.fact.value'))).toBeNull());
   });
 
+  it('does not let a pending save close a replacement editor', async () => {
+    const occupation: FactRecord = { id: 'F1', personId: 'P1', type: 'OCCU', value: 'Teacher' };
+    const residence: FactRecord = { id: 'F2', personId: 'P1', type: 'RESI', value: 'London' };
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const onUpdateFact = vi.fn(() => pending);
+    renderFacts(noop, async () => [occupation, residence], [occupation, residence], onUpdateFact);
+
+    fireEvent.click(screen.getByText(nls.t('features.tree.fact.type.OCCU')));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(nls.t('features.tree.fact.type.RESI')) }));
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.fact.value')), {
+      target: { value: 'Edited while F1 saves' },
+    });
+
+    await act(async () => {
+      finish();
+      await pending;
+    });
+    expect(screen.getByLabelText(nls.t('features.tree.fact.value'))).toHaveValue('Edited while F1 saves');
+  });
+
   it('quick-edits only the creation fields and preserves the rest', async () => {
     const occupation: FactRecord = {
       id: 'F1',

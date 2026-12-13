@@ -29,9 +29,23 @@ export function EventsSection({ owner, facts, ...props }: FactSectionProps) {
   const valueLabel = nls.t('features.tree.events.descriptionField');
   const [adding, setAdding] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  // A pending save may finish after another row editor replaced its own. The
+  // token identifies the editor session that started the save; only that
+  // session is closed on success.
+  const editorTokenRef = useRef<object | null>(null);
   const presetPendingId = useRef<string | undefined>(undefined);
   const presetInserting = useRef(false);
   const { refresh } = props;
+
+  const openEditor = (factId: string) => {
+    editorTokenRef.current = {};
+    setExpandedId(factId);
+  };
+
+  const closeEditor = () => {
+    editorTokenRef.current = null;
+    setExpandedId(null);
+  };
 
   const add = async (values: FactQuickValues) => {
     await props.onAddFact({
@@ -92,14 +106,17 @@ export function EventsSection({ owner, facts, ...props }: FactSectionProps) {
   const remove = async (fact: FactRecord) => {
     await props.onDeleteFact(fact);
     if (expandedId === fact.id) {
-      setExpandedId(null);
+      closeEditor();
     }
     await refresh();
   };
 
   const saveQuick = async (before: FactRecord, after: FactRecord) => {
+    const token = editorTokenRef.current;
     await props.onUpdateFact(before, after);
-    setExpandedId(null);
+    if (editorTokenRef.current === token) {
+      closeEditor();
+    }
     await refresh();
   };
 
@@ -121,10 +138,10 @@ export function EventsSection({ owner, facts, ...props }: FactSectionProps) {
                   ? undefined
                   : () => {
                       props.onOpenFact?.(fact.id);
-                      setExpandedId(null);
+                      closeEditor();
                     }
               }
-              onToggle={() => setExpandedId(expandedId === fact.id ? null : fact.id)}
+              onToggle={() => (expandedId === fact.id ? closeEditor() : openEditor(fact.id))}
               onRemove={() => void remove(fact)}
             >
               {expandedId === fact.id && (
@@ -133,7 +150,7 @@ export function EventsSection({ owner, facts, ...props }: FactSectionProps) {
                   typeOptions={typeOptions}
                   valueLabel={valueLabel}
                   onSave={saveQuick}
-                  onCancel={() => setExpandedId(null)}
+                  onCancel={closeEditor}
                 />
               )}
             </FactRow>

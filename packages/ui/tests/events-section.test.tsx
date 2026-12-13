@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { FactRecord } from '@doru/domain';
 import { EventsSection } from '@doru/ui/domain';
 import { nls } from '../src/nls';
@@ -91,6 +91,31 @@ describe('EventsSection', () => {
       placeId: 'PL1',
       cause: 'Old cause',
     });
+  });
+
+  it('does not let a pending save close a replacement editor', async () => {
+    const birth: FactRecord = { id: 'B1', personId: 'P1', type: 'BIRT', value: 'Born' };
+    const death: FactRecord = { id: 'D1', personId: 'P1', type: 'DEAT', value: 'Died' };
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const onUpdateFact = vi.fn(() => pending);
+    renderEvents(noop, async () => [birth, death], [birth, death], onUpdateFact);
+
+    fireEvent.click(screen.getByText(nls.t('features.tree.fact.type.BIRT')));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(nls.t('features.tree.fact.type.DEAT')) }));
+    const value = screen.getByLabelText(nls.t('features.tree.events.descriptionField'));
+    fireEvent.change(value, { target: { value: 'Edited while B1 saves' } });
+
+    await act(async () => {
+      finish();
+      await pending;
+    });
+    expect(screen.getByLabelText(nls.t('features.tree.events.descriptionField'))).toHaveValue('Edited while B1 saves');
   });
 
   it('shows attachment badges without the fact fields in the row', () => {
