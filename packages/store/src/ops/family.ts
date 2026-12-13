@@ -67,6 +67,14 @@ export function updateFamilyOp(
     if (motherEdited && toPartners[1] !== undefined) {
       byPerson.set(toPartners[1], link.motherRelation ?? null);
     }
+    // Bind inherited values from a previously unassigned slot to the parent
+    // that now occupies it, so a later reorder keeps them with that person.
+    if (!fatherEdited && fromPartners[0] === undefined && toPartners[0] !== undefined && !byPerson.has(toPartners[0])) {
+      byPerson.set(toPartners[0], link.fatherRelation ?? null);
+    }
+    if (!motherEdited && fromPartners[1] === undefined && toPartners[1] !== undefined && !byPerson.has(toPartners[1])) {
+      byPerson.set(toPartners[1], link.motherRelation ?? null);
+    }
     const unassignedEdits: [boolean, boolean] = [
       fatherEdited && toPartners[0] === undefined,
       motherEdited && toPartners[1] === undefined,
