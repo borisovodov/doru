@@ -1313,6 +1313,10 @@ export class TreeService {
     return this.repo.listContactsFor(targetType, targetId);
   }
 
+  listAllContacts(): ContactRecord[] {
+    return this.repo.listAllContacts();
+  }
+
   addContact(contact: ContactRecord): UndoRedoState {
     assertTargetAllowed('contact', contact.targetType);
     return this.apply(addContactOp(contact));

@@ -189,6 +189,7 @@ function FactTabBody({
               api={api}
               sources={sources}
               onOpenSource={onOpenSource}
+              onOpenMedia={onOpenMedia}
             />
           )}
           onOpenPlace={onOpenPlace}

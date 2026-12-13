@@ -12,8 +12,9 @@ function renderFacts(
   refresh: () => Promise<FactRecord[]> = async () => [],
   facts: FactRecord[] = [],
   onUpdateFact: (before: FactRecord, after: FactRecord) => Promise<void> = noop,
-  countsFor: (factId: string) => { notes: number; sources: number; media: number; tasks: number } | undefined = () =>
-    undefined,
+  countsFor: (
+    factId: string,
+  ) => { notes: number; sources: number; media: number; contacts: number; tasks: number } | undefined = () => undefined,
 ) {
   renderUi(
     <FactsSection
@@ -76,6 +77,7 @@ describe('FactsSection', () => {
         notes: 2,
         sources: 1,
         media: 3,
+        contacts: 1,
         tasks: 0,
       }),
     );
@@ -86,7 +88,22 @@ describe('FactsSection', () => {
     expect(value.getByTitle(`${nls.t('features.tree.notes.title')}: 2`)).toBeTruthy();
     expect(value.getByTitle(`${nls.t('features.tree.sources.title')}: 1`)).toBeTruthy();
     expect(value.getByTitle(`${nls.t('features.tree.media.title')}: 3`)).toBeTruthy();
+    expect(value.getByTitle(`${nls.t('features.tree.contacts.title')}: 1`)).toBeTruthy();
     expect(value.getByRole('button', { name: nls.t('features.tree.facts.remove') })).toBeTruthy();
+  });
+
+  it('keeps the add form open and reports a failed submit', async () => {
+    const onAddFact = vi.fn(async (_fact: FactRecord) => {
+      throw new Error('offline');
+    });
+    renderFacts(onAddFact, async () => []);
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.fact.typeField')), { target: { value: 'OCCU' } });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
+
+    expect(await screen.findByText(nls.t('features.tree.autosaveFailed'))).toBeInTheDocument();
+    expect(screen.getByLabelText(nls.t('features.tree.fact.typeField'))).toHaveValue('OCCU');
   });
 
   it('quick-edits only the creation fields and preserves the rest', async () => {

@@ -87,7 +87,7 @@ const occupation: FactRecord = {
   date: { kind: 'exact', component: { year: 1912 } },
 };
 
-const demoCounts = () => ({ notes: 1, sources: 2, media: 3, tasks: 1 });
+const demoCounts = () => ({ notes: 1, sources: 2, media: 3, contacts: 1, tasks: 1 });
 
 export const Events: DemoCase = {
   render: () => (

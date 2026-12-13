@@ -3,6 +3,7 @@ import {
   BookOpenText,
   ChevronDown,
   ChevronRight,
+  Contact,
   ExternalLink,
   Image as ImageIcon,
   ListChecks,
@@ -75,6 +76,14 @@ export function FactRow({
                   title={`${nls.t('features.tree.media.title')}: ${counts.media}`}
                 >
                   {counts.media}
+                </Badge>
+              )}
+              {counts.contacts > 0 && (
+                <Badge
+                  icon={<Contact size={11} aria-hidden="true" />}
+                  title={`${nls.t('features.tree.contacts.title')}: ${counts.contacts}`}
+                >
+                  {counts.contacts}
                 </Badge>
               )}
               {counts.tasks > 0 && (

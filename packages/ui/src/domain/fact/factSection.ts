@@ -8,6 +8,7 @@ export interface FactAttachmentCounts {
   notes: number;
   sources: number;
   media: number;
+  contacts: number;
   tasks: number;
 }
 

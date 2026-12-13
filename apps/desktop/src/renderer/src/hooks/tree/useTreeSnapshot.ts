@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AddressRecord,
   CitationRecord,
+  ContactRecord,
   FactRecord,
   FamilyRecord,
   NoteRecord,
@@ -21,6 +22,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   const [sources, setSources] = useState<SourceRecord[]>([]);
   const [media, setMedia] = useState<MediaWithPath[]>([]);
   const [citations, setCitations] = useState<CitationRecord[]>([]);
+  const [contacts, setContacts] = useState<ContactRecord[]>([]);
   const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
@@ -41,6 +43,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       allSources,
       allMedia,
       allCitations,
+      allContacts,
       allNotes,
       allPlaces,
       allRepositories,
@@ -52,6 +55,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       window.doru.getSources(path),
       window.doru.getAllMedia(path),
       window.doru.getAllCitations(path),
+      window.doru.getAllContacts(path),
       window.doru.listNotes(path),
       window.doru.getPlaces(path),
       window.doru.getRepositories(path),
@@ -68,6 +72,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     setSources(allSources);
     setMedia(allMedia);
     setCitations(allCitations);
+    setContacts(allContacts);
     setNotes(allNotes);
     setPlaces(allPlaces);
     setRepositories(allRepositories);
@@ -86,6 +91,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       setSources([]);
       setMedia([]);
       setCitations([]);
+      setContacts([]);
       setNotes([]);
       setPlaces([]);
       setRepositories([]);
@@ -148,7 +154,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     const ensure = (factId: string): FactAttachmentCounts => {
       let entry = counts.get(factId);
       if (entry === undefined) {
-        entry = { notes: 0, sources: 0, media: 0, tasks: 0 };
+        entry = { notes: 0, sources: 0, media: 0, contacts: 0, tasks: 0 };
         counts.set(factId, entry);
       }
       return entry;
@@ -161,6 +167,11 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     for (const citation of citations) {
       if (citation.targetType === 'fact') {
         ensure(citation.targetId).sources += 1;
+      }
+    }
+    for (const contact of contacts) {
+      if (contact.targetType === 'fact') {
+        ensure(contact.targetId).contacts += 1;
       }
     }
     for (const item of media) {
@@ -181,7 +192,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       }
     }
     return counts;
-  }, [notes, citations, media, tasks]);
+  }, [notes, citations, contacts, media, tasks]);
 
   return {
     persons,

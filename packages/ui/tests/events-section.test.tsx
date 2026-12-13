@@ -103,7 +103,7 @@ describe('EventsSection', () => {
         onAddFact={noop}
         onUpdateFact={noop}
         onDeleteFact={noop}
-        countsFor={() => ({ notes: 1, sources: 0, media: 4, tasks: 2 })}
+        countsFor={() => ({ notes: 1, sources: 0, media: 4, contacts: 0, tasks: 2 })}
       />,
     );
     const row = screen.getByRole('listitem');

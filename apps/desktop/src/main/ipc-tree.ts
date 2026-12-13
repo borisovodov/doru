@@ -361,6 +361,11 @@ export function registerTreeIpc(): void {
     return runtime.service.listAllCitations();
   });
 
+  ipcMain.handle('tree:allContacts', async (_event, options: { projectPath: string }) => {
+    const { runtime } = await ensureRuntime(options.projectPath);
+    return runtime.service.listAllContacts();
+  });
+
   ipcMain.handle(
     'tree:facts',
     async (_event, options: { projectPath: string; personId?: string; familyId?: string }) => {

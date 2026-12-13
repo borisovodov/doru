@@ -161,6 +161,7 @@ export interface TreeRepository {
   deleteContact(id: string): boolean;
   updateContact(contact: ContactRecord): void;
   listContactsFor(targetType: string, targetId: string): ContactRecord[];
+  listAllContacts(): ContactRecord[];
   insertTask(task: TaskRecord): void;
   updateTask(task: TaskRecord): void;
   getTask(id: string): TaskRecord | undefined;
@@ -780,6 +781,10 @@ export class SqliteTreeRepository implements TreeRepository {
 
   listContactsFor(targetType: string, targetId: string): ContactRecord[] {
     return this.attachments.listContactsFor(targetType, targetId);
+  }
+
+  listAllContacts(): ContactRecord[] {
+    return this.attachments.listAllContacts();
   }
 
   insertTask(task: TaskRecord): void {

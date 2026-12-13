@@ -107,6 +107,7 @@ declare global {
       updateFamily(projectPath: string, before: FamilyRecord, after: FamilyRecord): Promise<UndoRedoState>;
       deleteFamily(projectPath: string, family: FamilyRecord): Promise<UndoRedoState>;
       getContacts(projectPath: string, targetType: string, targetId: string): Promise<ContactRecord[]>;
+      getAllContacts(projectPath: string): Promise<ContactRecord[]>;
       addContact(projectPath: string, contact: ContactRecord): Promise<UndoRedoState>;
       deleteContact(projectPath: string, contact: ContactRecord): Promise<UndoRedoState>;
       updateContact(projectPath: string, before: ContactRecord, after: ContactRecord): Promise<UndoRedoState>;

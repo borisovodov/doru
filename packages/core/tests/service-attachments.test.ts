@@ -714,13 +714,16 @@ describe('TreeService attachments', () => {
     try {
       service.addContact(contact());
       expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([contact()]);
+      expect(service.listAllContacts()).toEqual([contact()]);
       const editedContact = contact({ kind: 'phone', value: '+7 495 000-00-00' });
       service.updateContact(contact(), editedContact);
       expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([editedContact]);
+      expect(service.listAllContacts()).toEqual([editedContact]);
       service.undo();
       expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([contact()]);
       service.deleteContact(contact());
       expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([]);
+      expect(service.listAllContacts()).toEqual([]);
       service.undo();
       expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([contact()]);
     } finally {

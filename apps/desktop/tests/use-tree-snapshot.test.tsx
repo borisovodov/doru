@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { CitationRecord, FactRecord, FamilyRecord, NoteRecord, PersonRecord, TaskRecord } from '@doru/domain';
+import type {
+  CitationRecord,
+  ContactRecord,
+  FactRecord,
+  FamilyRecord,
+  NoteRecord,
+  PersonRecord,
+  TaskRecord,
+} from '@doru/domain';
 import type { MediaWithPath } from '@doru/ui/domain';
 import { useTreeSnapshot } from '../src/renderer/src/hooks/tree/useTreeSnapshot';
 
@@ -52,6 +60,7 @@ function installDoru(
   extras: {
     notes?: NoteRecord[];
     citations?: CitationRecord[];
+    contacts?: ContactRecord[];
     media?: MediaWithPath[];
     tasks?: TaskRecord[];
   } = {},
@@ -68,6 +77,7 @@ function installDoru(
     getSources: empty,
     getAllMedia: async () => extras.media ?? [],
     getAllCitations: async () => extras.citations ?? [],
+    getAllContacts: async () => extras.contacts ?? [],
     listNotes: async () => extras.notes ?? [],
     getPlaces: empty,
     getRepositories: empty,
@@ -190,6 +200,7 @@ describe('useTreeSnapshot', () => {
     installDoru(undefined, [fact], {
       notes: [{ id: 'n1', text: 'note', targetType: 'fact', targetId: 'f1' }],
       citations: [{ id: 'c1', sourceId: 's1', targetType: 'fact', targetId: 'f1' }],
+      contacts: [{ id: 'ct1', targetType: 'fact', targetId: 'f1', kind: 'email', value: 'a@b.c' }],
       media: [
         {
           id: 'm1',
@@ -203,7 +214,13 @@ describe('useTreeSnapshot', () => {
     const { result } = renderHook(() => useTreeSnapshot('tree.doru'));
 
     await waitFor(() =>
-      expect(result.current.factCounts.get('f1')).toEqual({ notes: 1, sources: 1, media: 1, tasks: 1 }),
+      expect(result.current.factCounts.get('f1')).toEqual({
+        notes: 1,
+        sources: 1,
+        media: 1,
+        contacts: 1,
+        tasks: 1,
+      }),
     );
   });
 

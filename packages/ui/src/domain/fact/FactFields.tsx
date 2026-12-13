@@ -51,7 +51,7 @@ export function FactFields({
   onSaveSoon,
 }: {
   draft: FactDraft;
-  onChange: (draft: FactDraft) => void;
+  onChange: (next: FactDraft | ((current: FactDraft) => FactDraft)) => void;
   persons: PersonRecord[];
   families: FamilyRecord[];
   places: PlaceRecord[];
@@ -75,7 +75,7 @@ export function FactFields({
   const linkedAddress =
     draft.addressId === undefined ? undefined : addresses.find((address) => address.id === draft.addressId);
 
-  const set = (patch: Partial<FactDraft>) => onChange({ ...draft, ...patch });
+  const set = (patch: Partial<FactDraft>) => onChange((current) => ({ ...current, ...patch }));
   const ownerKind = draft.personId !== undefined ? 'person' : 'family';
   const ownerTypes = factTypesForOwner(ownerKind);
   const typeOptions =
@@ -84,7 +84,7 @@ export function FactFields({
       : ownerTypes;
   const personById = new Map(persons.map((person) => [person.id, person]));
 
-  const changeType = (type: FactType) => onChange(setFactType(draft, type));
+  const changeType = (type: FactType) => onChange((current) => setFactType(current, type));
 
   const saveAddressDraft = async () => {
     setAddressError(false);
@@ -106,7 +106,7 @@ export function FactFields({
       } else if (onAddAddress !== undefined) {
         await onAddAddress(record);
       }
-      onChange({ ...draft, addressId: record.id });
+      onChange((current) => ({ ...current, addressId: record.id }));
       setAddressDraft(undefined);
       onSaveSoon?.();
     } catch {
@@ -125,10 +125,10 @@ export function FactFields({
     void onDeleteAddress(linkedAddress)
       .then(() => {
         setAddressDraft((current) => (current?.id === linkedAddress.id ? undefined : current));
-        if (draft.addressId === linkedAddress.id) {
-          onChange({ ...draft, addressId: undefined });
-          onSaveSoon?.();
-        }
+        onChange((current) =>
+          current.addressId === linkedAddress.id ? { ...current, addressId: undefined } : current,
+        );
+        onSaveSoon?.();
       })
       .catch(() => setAddressError(true))
       .finally(() => setDeletingAddress(false));
@@ -153,7 +153,11 @@ export function FactFields({
             checked={draft.negation}
             onChange={(event) => {
               if (!event.target.checked && !isFactTypeForOwner(draft.type, ownerKind)) {
-                onChange({ ...draft, negation: false, type: defaultFactTypeForOwner(ownerKind) });
+                onChange((current) => ({
+                  ...current,
+                  negation: false,
+                  type: defaultFactTypeForOwner(ownerKind),
+                }));
                 onSaveSoon?.();
                 return;
               }

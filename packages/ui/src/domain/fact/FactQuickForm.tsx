@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FactType } from '@doru/domain';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
+import { InlineError } from '../../atoms/feedback/InlineError';
 import { Field } from '../../atoms/field/Field';
 import { FieldGrid } from '../../atoms/field-grid/FieldGrid';
 import { Select } from '../../atoms/form/Select';
@@ -43,6 +44,7 @@ export function FactQuickForm({
   const [date, setDate] = useState<DateDraft>(() => initial?.date ?? emptyDate());
   const [value, setValue] = useState(initial?.value ?? '');
   const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState(false);
   // A negated family event on a person stays selectable even though the type
   // is outside the owner's positive list.
   const options =
@@ -53,11 +55,14 @@ export function FactQuickForm({
       return;
     }
     setSubmitting(true);
+    setFailed(false);
     try {
       await onSubmit({ type, date, value });
       setType('');
       setDate(emptyDate());
       setValue('');
+    } catch {
+      setFailed(true);
     } finally {
       setSubmitting(false);
     }
@@ -67,7 +72,13 @@ export function FactQuickForm({
     <Subcard>
       <FieldGrid columns={2}>
         <Field label={nls.t('features.tree.fact.typeField')}>
-          <Select value={type} onChange={(event) => setType(event.target.value as FactType | '')}>
+          <Select
+            value={type}
+            onChange={(event) => {
+              setFailed(false);
+              setType(event.target.value as FactType | '');
+            }}
+          >
             <option value="">{nls.t('features.tree.fact.typePlaceholder')}</option>
             {options.map((factType) => (
               <option key={factType} value={factType}>
@@ -76,11 +87,26 @@ export function FactQuickForm({
             ))}
           </Select>
         </Field>
-        <DateEditor label={nls.t('features.tree.fact.dateField')} value={date} onChange={setDate} />
+        <DateEditor
+          label={nls.t('features.tree.fact.dateField')}
+          value={date}
+          onChange={(next) => {
+            setFailed(false);
+            setDate(next);
+          }}
+        />
       </FieldGrid>
       <Field label={valueLabel}>
-        <Textarea rows={2} value={value} onChange={(event) => setValue(event.target.value)} />
+        <Textarea
+          rows={2}
+          value={value}
+          onChange={(event) => {
+            setFailed(false);
+            setValue(event.target.value);
+          }}
+        />
       </Field>
+      {failed ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}
       <ActionBar>
         <Button variant="primary" disabled={type === '' || submitting} onClick={() => void submit()}>
           {submitLabel}
