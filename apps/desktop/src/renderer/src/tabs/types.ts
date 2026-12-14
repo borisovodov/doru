@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import type { FamilyRecord, PersonRecord, PlaceRecord, RepositoryRecord, SourceRecord, TaskRecord } from '@doru/domain';
+import type {
+  FactRecord,
+  FamilyRecord,
+  PersonRecord,
+  PlaceRecord,
+  RepositoryRecord,
+  SourceRecord,
+  TaskRecord,
+} from '@doru/domain';
 import type { MediaWithPath } from '@doru/ui/domain';
 import type { TabInfo } from '@doru/workbench';
 import type { useAiSettings } from '../hooks/useAiSettings';
@@ -15,6 +23,7 @@ export const EXPORT_TAB_ID = 'export';
 export const ENTITY_TAB_PREFIX = {
   person: 'person:',
   family: 'family:',
+  fact: 'fact:',
   source: 'source:',
   place: 'place:',
   repository: 'repository:',
@@ -60,6 +69,7 @@ export interface TabsApi {
 export interface TabLabelContext {
   persons: PersonRecord[];
   families: FamilyRecord[];
+  facts: FactRecord[];
   sources: SourceRecord[];
   places: PlaceRecord[];
   repositories: RepositoryRecord[];

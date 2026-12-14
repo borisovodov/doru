@@ -78,6 +78,7 @@ export type PersonFactType = PersonEventType | PersonAttributeType;
 export type FamilyFactType = FamilyEventType | FamilyAttributeType;
 export type FactType = PersonFactType | FamilyFactType;
 export type EventFactType = PersonEventType | FamilyEventType;
+export type AttributeFactType = PersonAttributeType | FamilyAttributeType;
 export type FactOwnerKind = 'person' | 'family';
 
 /** Every stored fact type, unique, in the person-list order. */
@@ -115,6 +116,16 @@ export function isEventFactTypeForOwner(value: string, owner: FactOwnerKind): va
 
 export function factTypesForOwner(owner: FactOwnerKind): readonly FactType[] {
   return owner === 'person' ? PERSON_FACT_TYPES : FAMILY_FACT_TYPES;
+}
+
+/** The events a new event can use for the given owner. */
+export function eventTypesForOwner(owner: FactOwnerKind): readonly EventFactType[] {
+  return owner === 'person' ? PERSON_EVENT_TYPES : FAMILY_EVENT_TYPES;
+}
+
+/** The attributes a new fact can use for the given owner. */
+export function attributeTypesForOwner(owner: FactOwnerKind): readonly AttributeFactType[] {
+  return owner === 'person' ? PERSON_ATTRIBUTE_TYPES : FAMILY_ATTRIBUTE_TYPES;
 }
 
 /** The type a new fact starts with when the owner or an invalid type changes. */

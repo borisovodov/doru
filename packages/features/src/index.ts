@@ -1,5 +1,6 @@
 export * from './attachments';
 export * from './chat';
+export * from './fact';
 export * from './family';
 export * from './media';
 export * from './notices';

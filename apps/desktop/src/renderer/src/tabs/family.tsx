@@ -28,12 +28,13 @@ export const familyTab: TabDescriptor = {
         families={context.tree.families}
         api={{ ...context.tree.familyApi, openTask: context.tabs.open.task }}
         persons={context.tree.persons}
+        factCounts={context.tree.factCounts}
         sources={context.tree.sources}
         media={context.tree.media}
         mediaApi={context.tree.mediaApi}
         onOpenMedia={context.tabs.open.media}
         onOpenSource={context.tabs.open.source}
-        onOpenPlace={context.tabs.open.place}
+        onOpenFact={context.tabs.open.fact}
         onClose={() => context.tabs.closeTab(id)}
       />
     );

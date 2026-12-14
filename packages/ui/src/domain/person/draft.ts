@@ -45,7 +45,7 @@ export interface NameDraft {
 
 /**
  * The editable identity of a person: names and sex. Birth and death are
- * ordinary facts, edited in the facts section, so this draft never owns them.
+ * ordinary events, edited in the events section, so this draft never owns them.
  */
 export interface PersonDraft {
   id: string;
@@ -312,7 +312,7 @@ export function nameDraftToName(draft: NameDraft): PersonName | undefined {
  * Builds the person record for a save. Every name of the draft is written
  * (empty ones are dropped), and the sex is changed only when the draft
  * touched it. Facts are never created, edited or removed here: birth, death
- * and every other claim live in the facts section. Pass `existing` when
+ * and every other claim live in the events and facts sections. Pass `existing` when
  * updating a person so the save keeps its facts untouched.
  */
 export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): PersonRecord {

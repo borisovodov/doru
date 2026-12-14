@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type FocusEventHandler, type ReactNode } from 'react';
+import { useEffect, useState, type FocusEventHandler, type ReactNode } from 'react';
 import { BookOpenText, Image as ImageIcon, StickyNote } from 'lucide-react';
 import { Avatar } from '@doru/ui';
 import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select } from '@doru/ui';
-import { deathStatusOf, isVisibleMedia } from '@doru/domain';
+import { deathStatusOf, isEventFactType, isVisibleMedia } from '@doru/domain';
 import type {
-  AddressRecord,
   CitationRecord,
   ContactRecord,
   FactRecord,
@@ -18,29 +17,36 @@ import type {
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import { ContactsSection } from '@doru/ui/domain';
-import { FactsSection } from '@doru/ui/domain';
+import { EventsSection, FactsSection } from '@doru/ui/domain';
 import { FamilySection } from '@doru/ui/domain';
 import { lifeSpan } from '@doru/ui/domain';
 import { NotesSection } from '@doru/ui/domain';
-import { AttachmentsPanel } from '../attachments';
 import { CitationAttachments } from '../attachments/TargetAttachments';
 import { MediaSection } from '../media/MediaSection';
 import { NamesSection } from '@doru/ui/domain';
 import { SourcesSection } from '@doru/ui/domain';
 import { TasksSection } from '@doru/ui/domain';
-import { defaultNameDraft, draftInitials, nameDraftDisplay, type PersonDraft } from '@doru/ui/domain';
+import {
+  defaultNameDraft,
+  draftInitials,
+  nameDraftDisplay,
+  type FactAttachmentCounts,
+  type PersonDraft,
+} from '@doru/ui/domain';
 import type { MediaTargetApi, MediaWithPath, PersonEditorApi } from './types';
 
 export interface PersonEditorProps {
   draft: PersonDraft;
   persons: PersonRecord[];
+  places: PlaceRecord[];
+  factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   onChange: (draft: PersonDraft) => void;
   onSave: () => void;
   onCancel?: (() => void) | undefined;
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia?: ((mediaId: string) => void) | undefined;
-  onOpenPlace?: ((placeId: string) => void) | undefined;
+  onOpenFact?: ((factId: string) => void) | undefined;
   /** The person's main photo URL, when the media links provide one. */
   photo?: string | undefined;
   /** Inline notice rendered under the header (autosave failure). */
@@ -55,18 +61,20 @@ export interface PersonEditorProps {
 
 /**
  * The person tab: a person card (avatar, name, life span, badges) above the
- * identity form and the family/events/sources/media/notes sections.
+ * identity form and the family/events/facts/sources/media/notes sections.
  */
 export function PersonEditor({
   draft,
   persons,
+  places,
+  factCounts,
   onChange,
   onSave,
   onCancel,
   api,
   mediaApi,
   onOpenMedia,
-  onOpenPlace,
+  onOpenFact,
   photo,
   notice,
   onNameRemoved,
@@ -82,11 +90,6 @@ export function PersonEditor({
   const [factsFor, setFactsFor] = useState<string | undefined>(undefined);
   const [media, setMedia] = useState<MediaWithPath[]>([]);
   const [contacts, setContacts] = useState<ContactRecord[]>([]);
-  const [places, setPlaces] = useState<PlaceRecord[]>([]);
-  const [placesLoaded, setPlacesLoaded] = useState(false);
-  const [placesError, setPlacesError] = useState(false);
-  const placesRequestRef = useRef(0);
-  const [addresses, setAddresses] = useState<AddressRecord[]>([]);
 
   const refreshFamilies = async () => {
     setFamilies(await api.getFamilies());
@@ -116,31 +119,6 @@ export function PersonEditor({
   const refreshMedia = async () => {
     setMedia(await api.getMedia(draft.id));
   };
-
-  const refreshPlaces = useCallback(async () => {
-    const request = ++placesRequestRef.current;
-    setPlacesLoaded(false);
-    setPlacesError(false);
-    try {
-      const loaded = await api.getPlaces();
-      if (request !== placesRequestRef.current) {
-        return;
-      }
-      setPlaces(loaded);
-      setPlacesLoaded(true);
-    } catch {
-      if (request === placesRequestRef.current) {
-        setPlacesError(true);
-      }
-    }
-  }, [api]);
-
-  useEffect(() => {
-    if (draft.isNew) {
-      return;
-    }
-    void refreshPlaces();
-  }, [draft.id, draft.isNew, persons, refreshPlaces]);
 
   useEffect(() => {
     if (draft.isNew) {
@@ -184,9 +162,6 @@ export function PersonEditor({
         setContacts(loadedContacts);
       }
     });
-    void api.getAddresses().then((loaded) => {
-      if (!cancelled) setAddresses(loaded);
-    });
     return () => {
       cancelled = true;
     };
@@ -217,6 +192,17 @@ export function PersonEditor({
           title: nls.t('features.tree.media.title'),
         },
       ];
+  const events = facts.filter((fact) => isEventFactType(fact.type));
+  const attributes = facts.filter((fact) => !isEventFactType(fact.type));
+  const factSectionProps = {
+    owner: { personId: draft.id },
+    refresh: refreshFacts,
+    onAddFact: api.addFact,
+    onUpdateFact: api.updateFact,
+    onDeleteFact: api.deleteFact,
+    onOpenFact,
+    countsFor: (factId: string) => factCounts.get(factId),
+  };
 
   return (
     <EditorPage label={nls.t('features.personEditor.title')} className="person-editor" onBlur={onBlur}>
@@ -293,64 +279,8 @@ export function PersonEditor({
             onAddFact={api.addFact}
             onDeleteFact={api.deleteFact}
           />
-          <FactsSection
-            owner={{ personId: draft.id }}
-            events={facts}
-            persons={persons}
-            families={families}
-            places={places}
-            placeApi={{ addPlace: api.addPlace, updateFactWithPlace: api.updateFactWithPlace }}
-            placesLoaded={placesLoaded}
-            placesError={placesError}
-            onRetryPlaces={() => void refreshPlaces()}
-            addresses={addresses}
-            refresh={refreshFacts}
-            onAddFact={api.addFact}
-            onUpdateFact={api.updateFact}
-            onDeleteFact={api.deleteFact}
-            onPlaceCreated={(place) =>
-              setPlaces((current) => (current.some((entry) => entry.id === place.id) ? current : [...current, place]))
-            }
-            onOpenPlace={onOpenPlace}
-            onAddAddress={async (address) => {
-              const created = await api.addAddress(address);
-              setAddresses(await api.getAddresses());
-              return created;
-            }}
-            onUpdateAddress={async (before, after) => {
-              const updated = await api.updateAddress(before, after);
-              setAddresses(await api.getAddresses());
-              return updated;
-            }}
-            onDeleteAddress={api.deleteAddress}
-            renderAddressAttachments={(addressId) => (
-              <AttachmentsPanel
-                targetType="address"
-                targetId={addressId}
-                api={api}
-                sources={sources}
-                onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-              />
-            )}
-            renderAttachments={(fact) => (
-              <AttachmentsPanel
-                targetType="fact"
-                targetId={fact.id}
-                api={api}
-                sources={sources}
-                onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-                sections={['notes', 'sources', 'media', 'contacts', 'tasks']}
-                renderCitationAttachments={(citation) => (
-                  <CitationAttachments
-                    citation={citation}
-                    api={api}
-                    sources={sources}
-                    onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-                  />
-                )}
-              />
-            )}
-          />
+          <EventsSection {...factSectionProps} facts={events} />
+          <FactsSection {...factSectionProps} facts={attributes} />
           <SourcesSection
             targetType="person"
             targetId={draft.id}

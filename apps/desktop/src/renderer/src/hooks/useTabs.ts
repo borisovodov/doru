@@ -1,5 +1,13 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { FamilyRecord, PersonRecord, PlaceRecord, RepositoryRecord, SourceRecord, TaskRecord } from '@doru/domain';
+import type {
+  FactRecord,
+  FamilyRecord,
+  PersonRecord,
+  PlaceRecord,
+  RepositoryRecord,
+  SourceRecord,
+  TaskRecord,
+} from '@doru/domain';
 import { flushAllAutoSaves, flushAutoSaves, hasAutoSaves } from '@doru/ui';
 import type { MediaWithPath } from '@doru/ui/domain';
 import type { TabInfo } from '@doru/workbench';
@@ -29,6 +37,7 @@ const EMPTY_STATE: TabsState = { openTabs: [], activeTabId: null };
 export function useTabs(
   persons: PersonRecord[],
   families: FamilyRecord[],
+  facts: FactRecord[],
   sources: SourceRecord[],
   places: PlaceRecord[],
   repositories: RepositoryRecord[],
@@ -157,6 +166,7 @@ export function useTabs(
   const labelContext: TabLabelContext = {
     persons,
     families,
+    facts,
     sources,
     places,
     repositories,

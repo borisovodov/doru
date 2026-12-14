@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AddressRecord,
   CitationRecord,
+  ContactRecord,
   FactRecord,
   FamilyRecord,
   NoteRecord,
@@ -11,7 +12,8 @@ import type {
   SourceRecord,
   TaskRecord,
 } from '@doru/domain';
-import type { MediaWithPath } from '@doru/ui/domain';
+import { isExternalMediaPath } from '@doru/domain';
+import type { FactAttachmentCounts, MediaWithPath } from '@doru/ui/domain';
 
 export function useTreeSnapshot(projectPath: string | null | undefined) {
   const [persons, setPersons] = useState<PersonRecord[]>([]);
@@ -20,6 +22,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   const [sources, setSources] = useState<SourceRecord[]>([]);
   const [media, setMedia] = useState<MediaWithPath[]>([]);
   const [citations, setCitations] = useState<CitationRecord[]>([]);
+  const [contacts, setContacts] = useState<ContactRecord[]>([]);
   const [notes, setNotes] = useState<NoteRecord[]>([]);
   const [places, setPlaces] = useState<PlaceRecord[]>([]);
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
@@ -40,6 +43,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       allSources,
       allMedia,
       allCitations,
+      allContacts,
       allNotes,
       allPlaces,
       allRepositories,
@@ -51,6 +55,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       window.doru.getSources(path),
       window.doru.getAllMedia(path),
       window.doru.getAllCitations(path),
+      window.doru.getAllContacts(path),
       window.doru.listNotes(path),
       window.doru.getPlaces(path),
       window.doru.getRepositories(path),
@@ -67,6 +72,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     setSources(allSources);
     setMedia(allMedia);
     setCitations(allCitations);
+    setContacts(allContacts);
     setNotes(allNotes);
     setPlaces(allPlaces);
     setRepositories(allRepositories);
@@ -85,6 +91,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       setSources([]);
       setMedia([]);
       setCitations([]);
+      setContacts([]);
       setNotes([]);
       setPlaces([]);
       setRepositories([]);
@@ -142,10 +149,59 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     [invalidateReload],
   );
 
+  const factCounts = useMemo(() => {
+    const counts = new Map<string, FactAttachmentCounts>();
+    const ensure = (factId: string): FactAttachmentCounts => {
+      let entry = counts.get(factId);
+      if (entry === undefined) {
+        entry = { notes: 0, sources: 0, media: 0, contacts: 0, tasks: 0 };
+        counts.set(factId, entry);
+      }
+      return entry;
+    };
+    for (const note of notes) {
+      if (note.targetType === 'fact') {
+        ensure(note.targetId).notes += 1;
+      }
+    }
+    for (const citation of citations) {
+      if (citation.targetType === 'fact') {
+        ensure(citation.targetId).sources += 1;
+      }
+    }
+    for (const contact of contacts) {
+      if (contact.targetType === 'fact') {
+        ensure(contact.targetId).contacts += 1;
+      }
+    }
+    for (const item of media) {
+      // MediaSection hides a project file whose resolved path is empty (for
+      // example, a symlink that points outside the media directory) but keeps
+      // external URLs. Count only what the fact tab actually shows.
+      if (item.absolutePath === '' && !isExternalMediaPath(item.path)) {
+        continue;
+      }
+      for (const link of item.links ?? []) {
+        if (link.targetType === 'fact') {
+          ensure(link.targetId).media += 1;
+        }
+      }
+    }
+    for (const task of tasks) {
+      for (const target of task.targets) {
+        if (target.targetType === 'fact') {
+          ensure(target.targetId).tasks += 1;
+        }
+      }
+    }
+    return counts;
+  }, [notes, citations, contacts, media, tasks]);
+
   return {
     persons,
     families,
     facts,
+    factCounts,
     sources,
     media,
     citations,

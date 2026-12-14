@@ -1,0 +1,5 @@
+/* ── Citation editor layout ───────────────────────────────────────── */
+
+.editor {
+  margin-block: var(--doru-space-3) var(--doru-space-5);
+}

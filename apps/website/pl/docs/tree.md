@@ -1,5 +1,5 @@
 ---
-source-hash: 742608243515
+source-hash: 3fa31c638bec
 ---
 
 # Praca z drzewem
@@ -30,7 +30,7 @@ przodków; ramka wyróżnienia oznacza osobę w centrum.
 Wybierz kartę, aby pokazać pasek narzędzi akcji:
 
 - **Dodaj krewnego** — otwiera menu z **Dzieckiem**, **Małżonkiem**, **Rodzicem** i **Rodzeństwem**. Obok osoby pojawia się nowa pusta karta; wpisz imię bezpośrednio w karcie i zatwierdź je znacznikiem wyboru (krzyżyk ją odrzuca). Gdy pasuje kilka związków lub rodzin pochodzenia, menu pokazuje podmenu z konkretną rodziną. **Małżonek** zawsze tworzy nowy związek.
-- **Edytuj** — otwiera pełny edytor osoby jako kartę: imiona, płeć, rodziny, wydarzenia (urodzenie, śmierć, miejsca zamieszkania itd.) z datami, miejscami i źródłami, notatki i multimedia.
+- **Edytuj** — otwiera pełny edytor osoby jako kartę: imiona, płeć, rodziny, wydarzenia i fakty (urodzenie, śmierć, zawód, miejsce zamieszkania itd.) z datami, miejscami i źródłami, notatki i multimedia.
 - **Połączyć istniejącą osobę, usunąć członka rodziny lub usunąć osobę** można w edytorze osoby, a nie na pasku karty.
 
 Kliknij linię związku, aby otworzyć jej pasek narzędzi. Związek bez partnerów pokazuje tylko **Edytuj rodzinę**. **Dodaj do rodziny** otwiera menu: **Dziecko** dodaje dziecko, gdy związek ma partnera, a **Małżonek** dodaje brakującego małżonka, gdy rodzina niepełna ma już dziecko. **Edytuj rodzinę** otwiera kartę edytora rodziny.

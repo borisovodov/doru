@@ -1,10 +1,13 @@
 import { Button } from '../../atoms/button/Button';
 import { useState, type ReactNode } from 'react';
 import type { CitationRecord } from '@doru/domain';
+import { cx } from '../../lib/cx';
 import { nls } from '../../nls';
+import { ActionBar } from '../../patterns/action-bar/ActionBar';
+import { Subcard } from '../../patterns/subcard/Subcard';
 import { citationDraftToRecord, citationToDraft, type CitationDraft } from './citationDraft';
 import { CitationFields } from './CitationFields';
-import './CitationEditor.css';
+import styles from './CitationEditor.module.css';
 
 /** The full citation form, shown inline under a cited source in the sources section. */
 export function CitationEditor({
@@ -34,12 +37,12 @@ export function CitationEditor({
   };
 
   return (
-    <div className="citation-editor">
+    <Subcard className={cx(styles['editor'])}>
       <CitationFields value={draft} onChange={set} />
 
       {attachments}
 
-      <div className="citation-actions">
+      <ActionBar>
         <Button variant="primary" disabled={saving} onClick={() => void save()}>
           {nls.t('features.tree.save')}
         </Button>
@@ -56,7 +59,7 @@ export function CitationEditor({
             {nls.t('features.tree.fact.delete')}
           </Button>
         )}
-      </div>
-    </div>
+      </ActionBar>
+    </Subcard>
   );
 }

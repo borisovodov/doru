@@ -142,6 +142,7 @@ describe('FamilyTab reconciliation', () => {
         families={[record]}
         api={api}
         persons={[child]}
+        factCounts={new Map()}
         sources={[]}
         media={[]}
         mediaApi={mediaApi}

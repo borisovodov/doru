@@ -8,7 +8,7 @@ import { FamilyEditor } from './FamilyEditor';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { Button, DangerZone, InlineError, useAutoSaveOnBlur } from '@doru/ui';
-import type { MediaWithPath } from '@doru/ui/domain';
+import type { FactAttachmentCounts, MediaWithPath } from '@doru/ui/domain';
 import {
   NotesSection,
   SourcesSection,
@@ -162,24 +162,26 @@ export function FamilyTab({
   families,
   api,
   persons,
+  factCounts,
   sources,
   media,
   mediaApi,
   onOpenMedia,
   onOpenSource,
-  onOpenPlace,
+  onOpenFact,
   onClose,
 }: {
   entityId: string;
   families: FamilyRecord[];
   api: FamilyEditorApi;
   persons: PersonRecord[];
+  factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   sources: SourceRecord[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
   onOpenSource: (sourceId: string) => void;
-  onOpenPlace?: ((placeId: string) => void) | undefined;
+  onOpenFact?: ((factId: string) => void) | undefined;
   onClose: () => void;
 }) {
   const familyId = entityId;
@@ -190,15 +192,15 @@ export function FamilyTab({
   return (
     <FamilyTabBody
       record={record}
-      families={families}
       api={api}
       persons={persons}
+      factCounts={factCounts}
       sources={sources}
       media={media}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
       onOpenSource={onOpenSource}
-      onOpenPlace={onOpenPlace}
+      onOpenFact={onOpenFact}
       onClose={onClose}
     />
   );
@@ -206,27 +208,27 @@ export function FamilyTab({
 
 function FamilyTabBody({
   record,
-  families,
   api,
   persons,
+  factCounts,
   sources,
   media,
   mediaApi,
   onOpenMedia,
   onOpenSource,
-  onOpenPlace,
+  onOpenFact,
   onClose,
 }: {
   record: FamilyRecord;
-  families: FamilyRecord[];
   api: FamilyEditorApi;
   persons: PersonRecord[];
+  factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   sources: SourceRecord[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
   onOpenSource: (sourceId: string) => void;
-  onOpenPlace?: ((placeId: string) => void) | undefined;
+  onOpenFact?: ((factId: string) => void) | undefined;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<FamilyDraft>(() => familyToDraft(record));
@@ -320,10 +322,9 @@ function FamilyTabBody({
         onChange={setDraft}
         onRowsChanged={autoSave.saveSoon}
         persons={persons}
-        families={families}
-        sources={sources}
+        factCounts={factCounts}
         api={api}
-        onOpenPlace={onOpenPlace}
+        onOpenFact={onOpenFact}
         savedLinkIds={
           new Set([
             ...(record.partnerLinks ?? []).map((link) => link.id),
@@ -339,7 +340,6 @@ function FamilyTabBody({
             onOpenSource={onOpenSource}
           />
         )}
-        onOpenSource={onOpenSource}
       />
       <SourcesSection
         targetType="family"

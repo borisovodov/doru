@@ -44,6 +44,8 @@ function renderTab(
     <PersonTab
       entityId={overrides.entityId ?? 'new:1'}
       persons={persons}
+      places={[]}
+      factCounts={new Map()}
       photo={overrides.photo}
       api={api}
       mediaApi={mediaApi}

@@ -1,18 +1,16 @@
 import { IconButton } from '@doru/ui';
 import { EmptyText } from '@doru/ui';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Field, FieldGrid, InlineForm, Select, SectionCard, Subcard } from '@doru/ui';
 import { Paperclip, Plus, Unlink, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
-import { FAMILY_RELATION_TYPES, sortFamilyLinks, type FamilyRelationType } from '@doru/domain';
+import type { FactRecord, PersonRecord } from '@doru/domain';
+import { FAMILY_RELATION_TYPES, isEventFactType, sortFamilyLinks, type FamilyRelationType } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './FamilyEditor.css';
-import { FactsSection, displayName } from '@doru/ui/domain';
-import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
-import { CitationAttachments } from '../attachments/TargetAttachments';
+import { EventsSection, FactsSection, displayName, type FactAttachmentCounts } from '@doru/ui/domain';
 import { Button, EntityViewCard } from '@doru/ui';
 import type { FamilyEditorApi } from '../person/types';
 import {
@@ -55,14 +53,12 @@ export function FamilyEditor({
   draft,
   onChange,
   persons,
-  families,
-  sources,
   api,
+  factCounts,
   savedLinkIds,
   renderLinkAttachments,
   notice,
-  onOpenSource,
-  onOpenPlace,
+  onOpenFact,
   onRowsChanged,
 }: {
   draft: FamilyDraft;
@@ -70,22 +66,15 @@ export function FamilyEditor({
   renderLinkAttachments?: ((kind: 'partner' | 'child', linkId: string) => ReactNode) | undefined;
   onChange: (draft: FamilyDraft) => void;
   persons: PersonRecord[];
-  families: FamilyRecord[];
-  sources: SourceRecord[];
   api: FamilyEditorApi;
+  factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   /** Inline notice rendered under the header (autosave failure). */
   notice?: ReactNode;
-  onOpenSource: (sourceId: string) => void;
-  onOpenPlace?: ((placeId: string) => void) | undefined;
+  onOpenFact?: ((factId: string) => void) | undefined;
   /** Requests a save after a focused row-remove button disappears. */
   onRowsChanged?: (() => void) | undefined;
 }) {
   const [facts, setFacts] = useState<FactRecord[]>([]);
-  const [places, setPlaces] = useState<PlaceRecord[]>([]);
-  const [placesLoaded, setPlacesLoaded] = useState(false);
-  const [placesError, setPlacesError] = useState(false);
-  const placesRequestRef = useRef(0);
-  const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [newPartnerId, setNewPartnerId] = useState('');
   const [newChildId, setNewChildId] = useState('');
   const [expandedLinkId, setExpandedLinkId] = useState<string | null>(null);
@@ -99,36 +88,10 @@ export function FamilyEditor({
   ]);
   const candidates = persons.filter((person) => !memberIds.has(person.id));
 
-  const refreshPlaces = useCallback(async () => {
-    const request = ++placesRequestRef.current;
-    setPlacesLoaded(false);
-    setPlacesError(false);
-    try {
-      const loaded = await api.getPlaces();
-      if (request !== placesRequestRef.current) {
-        return;
-      }
-      setPlaces(loaded);
-      setPlacesLoaded(true);
-    } catch {
-      if (request === placesRequestRef.current) {
-        setPlacesError(true);
-      }
-    }
-  }, [api]);
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- start a new external place-list request
-    void refreshPlaces();
-  }, [draft.id, persons, refreshPlaces]);
-
   useEffect(() => {
     let cancelled = false;
     void api.getFacts(undefined, draft.id).then((loaded) => {
       if (!cancelled) setFacts(loaded);
-    });
-    void api.getAddresses().then((loaded) => {
-      if (!cancelled) setAddresses(loaded);
     });
     return () => {
       cancelled = true;
@@ -197,6 +160,17 @@ export function FamilyEditor({
     .map((link) => displayName(personById.get(link.personId)))
     .filter((name) => name !== '?');
   const label = partnerNames.length > 0 ? partnerNames.join(' & ') : '—';
+  const events = facts.filter((fact) => isEventFactType(fact.type));
+  const attributes = facts.filter((fact) => !isEventFactType(fact.type));
+  const factSectionProps = {
+    owner: { familyId: draft.id },
+    refresh: refreshFacts,
+    onAddFact: api.addFact,
+    onUpdateFact: api.updateFact,
+    onDeleteFact: api.deleteFact,
+    onOpenFact,
+    countsFor: (factId: string) => factCounts.get(factId),
+  };
 
   return (
     <>
@@ -313,59 +287,8 @@ export function FamilyEditor({
         </InlineForm>
       </SectionCard>
 
-      <FactsSection
-        owner={{ familyId: draft.id }}
-        events={facts}
-        persons={persons}
-        families={families}
-        places={places}
-        placeApi={{ addPlace: api.addPlace, updateFactWithPlace: api.updateFactWithPlace }}
-        placesLoaded={placesLoaded}
-        placesError={placesError}
-        onRetryPlaces={() => void refreshPlaces()}
-        addresses={addresses}
-        refresh={refreshFacts}
-        onAddFact={api.addFact}
-        onUpdateFact={api.updateFact}
-        onDeleteFact={api.deleteFact}
-        onPlaceCreated={(place) =>
-          setPlaces((current) => (current.some((entry) => entry.id === place.id) ? current : [...current, place]))
-        }
-        onOpenPlace={onOpenPlace}
-        onAddAddress={async (address) => {
-          const created = await api.addAddress(address);
-          setAddresses(await api.getAddresses());
-          return created;
-        }}
-        onUpdateAddress={async (before, after) => {
-          const updated = await api.updateAddress(before, after);
-          setAddresses(await api.getAddresses());
-          return updated;
-        }}
-        onDeleteAddress={api.deleteAddress}
-        renderAddressAttachments={(addressId) => (
-          <AttachmentsPanel
-            targetType="address"
-            targetId={addressId}
-            api={api}
-            sources={sources}
-            onOpenSource={onOpenSource}
-          />
-        )}
-        renderAttachments={(fact) => (
-          <AttachmentsPanel
-            targetType="fact"
-            targetId={fact.id}
-            api={api}
-            sources={sources}
-            onOpenSource={onOpenSource}
-            sections={['notes', 'sources', 'media', 'contacts', 'tasks']}
-            renderCitationAttachments={(citation) => (
-              <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={onOpenSource} />
-            )}
-          />
-        )}
-      />
+      <EventsSection {...factSectionProps} facts={events} />
+      <FactsSection {...factSectionProps} facts={attributes} />
     </>
   );
 }

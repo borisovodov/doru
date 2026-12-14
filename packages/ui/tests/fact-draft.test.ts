@@ -3,11 +3,14 @@ import type { FactRecord } from '@doru/domain';
 import { emptyDate } from '../src/domain/person/draft';
 import {
   emptyFactDraft,
+  factDraftMatches,
   factDraftToRecord,
   factFromPreset,
   factPresetExists,
+  factRecordsEqual,
   factToDraft,
-  setFactOwner,
+  mergeFactDraft,
+  setFactType,
 } from '../src/domain/fact/factDraft';
 
 const fact = (overrides: Partial<FactRecord> = {}): FactRecord => ({
@@ -214,38 +217,58 @@ describe('factToDraft / factDraftToRecord', () => {
   });
 });
 
-describe('setFactOwner', () => {
-  it('clears the event family when moving to a family', () => {
-    const draft = factToDraft(fact({ type: 'BIRT', eventFamilyId: 'F1' }));
-    expect(setFactOwner(draft, { kind: 'family', id: 'F2' })).toMatchObject({
+describe('setFactType', () => {
+  it('clears the event family and adoption details outside their types', () => {
+    const draft = factToDraft(fact({ type: 'ADOP', eventFamilyId: 'F1', adoptedBy: 'HUSB', adoptionPhrase: 'x' }));
+    expect(setFactType(draft, 'DEAT')).toMatchObject({
       relatedFamilyId: '',
       adoptedBy: '',
       adoptionPhrase: '',
     });
   });
 
-  it('keeps a type shared by both owners', () => {
-    const draft = factToDraft(fact({ type: 'RESI' }));
-    expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).type).toBe('RESI');
-  });
-
-  it('resets a person-only type when moving to a family', () => {
-    const draft = factToDraft(fact({ type: 'BIRT' }));
-    expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).type).toBe('MARR');
-  });
-
-  it('drops negation when the owner reset changes the type', () => {
+  it('keeps a same-type event negation but drops it on a type change', () => {
     const draft = factToDraft(fact({ type: 'DEAT', negation: true }));
-    expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).negation).toBe(false);
+    expect(setFactType(draft, 'DEAT').negation).toBe(true);
+    expect(setFactType(draft, 'BIRT').negation).toBe(false);
+  });
+});
+
+describe('factDraftMatches', () => {
+  it('accepts an untouched draft and rejects edited fields', () => {
+    const source = fact({ value: 'Teacher' });
+    const draft = factToDraft(source);
+    expect(factDraftMatches(draft, source)).toBe(true);
+    expect(factDraftMatches({ ...draft, value: 'Head teacher' }, source)).toBe(false);
   });
 
-  it('keeps negation when the shared type survives the owner change', () => {
-    const draft = factToDraft(fact({ type: 'CENS', negation: true }));
-    expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).negation).toBe(true);
+  it('treats a staged place as dirty', () => {
+    const source = fact();
+    const draft = factToDraft(source);
+    expect(factDraftMatches({ ...draft, newPlace: { id: 'PL2', place: 'New place' } }, source)).toBe(false);
   });
+});
 
-  it('drops negation when the kept type is an attribute', () => {
-    const draft = factToDraft(fact({ type: 'RESI', negation: true }));
-    expect(setFactOwner(draft, { kind: 'family', id: 'F1' }).negation).toBe(false);
+describe('factRecordsEqual', () => {
+  it('acknowledges a saved date regardless of key order or its row id', () => {
+    const submitted = fact({ date: { kind: 'exact', component: { year: 1816 } } });
+    const stored = fact({ date: { id: 'D1', component: { year: 1816 }, kind: 'exact' } });
+    expect(factRecordsEqual(submitted, stored)).toBe(true);
+    expect(factRecordsEqual(submitted, fact({ date: { id: 'D1', kind: 'exact', component: { year: 1815 } } }))).toBe(
+      false,
+    );
+    expect(factRecordsEqual(submitted, fact({ value: 'Different' }))).toBe(false);
+  });
+});
+
+describe('mergeFactDraft', () => {
+  it('keeps edited fields and accepts refreshed untouched fields', () => {
+    const base = fact({ value: 'Teacher' });
+    const current = { ...factToDraft(base), value: 'Head teacher' };
+    const refreshed = factToDraft(fact({ value: 'Teacher', cause: 'Refreshed cause' }));
+    expect(mergeFactDraft(current, factToDraft(base), refreshed)).toMatchObject({
+      value: 'Head teacher',
+      cause: 'Refreshed cause',
+    });
   });
 });

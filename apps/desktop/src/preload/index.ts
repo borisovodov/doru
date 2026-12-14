@@ -119,6 +119,7 @@ const api = {
     ipcRenderer.invoke('tree:deleteFamily', { projectPath, family }),
   getContacts: (projectPath: string, targetType: string, targetId: string): Promise<unknown> =>
     ipcRenderer.invoke('tree:contacts', { projectPath, targetType, targetId }),
+  getAllContacts: (projectPath: string): Promise<unknown> => ipcRenderer.invoke('tree:allContacts', { projectPath }),
   addContact: (projectPath: string, contact: unknown): Promise<unknown> =>
     ipcRenderer.invoke('tree:addContact', { projectPath, contact }),
   deleteContact: (projectPath: string, contact: unknown): Promise<unknown> =>
