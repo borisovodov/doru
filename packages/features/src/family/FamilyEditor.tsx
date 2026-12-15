@@ -2,7 +2,7 @@ import { IconButton } from '@doru/ui';
 import { EmptyText } from '@doru/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Field, FieldGrid, InlineForm, Select, SectionCard, Subcard } from '@doru/ui';
-import { Paperclip, Plus, Unlink, Users } from 'lucide-react';
+import { Plus, Unlink, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { FactRecord, PersonRecord } from '@doru/domain';
 import { FAMILY_RELATION_TYPES, isEventFactType, sortFamilyLinks, type FamilyRelationType } from '@doru/domain';
@@ -55,15 +55,11 @@ export function FamilyEditor({
   persons,
   api,
   factCounts,
-  savedLinkIds,
-  renderLinkAttachments,
   notice,
   onOpenFact,
   onRowsChanged,
 }: {
   draft: FamilyDraft;
-  savedLinkIds?: ReadonlySet<string> | undefined;
-  renderLinkAttachments?: ((kind: 'partner' | 'child', linkId: string) => ReactNode) | undefined;
   onChange: (draft: FamilyDraft) => void;
   persons: PersonRecord[];
   api: FamilyEditorApi;
@@ -77,7 +73,6 @@ export function FamilyEditor({
   const [facts, setFacts] = useState<FactRecord[]>([]);
   const [newPartnerId, setNewPartnerId] = useState('');
   const [newChildId, setNewChildId] = useState('');
-  const [expandedLinkId, setExpandedLinkId] = useState<string | null>(null);
 
   const set = (patch: Partial<FamilyDraft>) => onChange({ ...draft, ...patch });
 
@@ -187,14 +182,6 @@ export function FamilyEditor({
           <Subcard key={link.id}>
             <div className="family-link-head">
               <span className="family-link-name">{displayName(personById.get(link.personId))}</span>
-              {renderLinkAttachments !== undefined && savedLinkIds?.has(link.id) === true && (
-                <IconButton
-                  size="sm"
-                  label={nls.t('features.tree.attachments.show')}
-                  icon={<Paperclip size={13} aria-hidden="true" />}
-                  onClick={() => setExpandedLinkId(expandedLinkId === link.id ? null : link.id)}
-                />
-              )}
               <IconButton
                 size="sm"
                 label={nls.t('features.tree.family.removeMember')}
@@ -202,7 +189,6 @@ export function FamilyEditor({
                 onClick={() => removePartner(index)}
               />
             </div>
-            {expandedLinkId === link.id && renderLinkAttachments?.('partner', link.id)}
           </Subcard>
         ))}
         <InlineForm>
@@ -235,14 +221,6 @@ export function FamilyEditor({
           <Subcard key={link.id}>
             <div className="family-link-head">
               <span className="family-link-name">{displayName(personById.get(link.childId))}</span>
-              {renderLinkAttachments !== undefined && savedLinkIds?.has(link.id) === true && (
-                <IconButton
-                  size="sm"
-                  label={nls.t('features.tree.attachments.show')}
-                  icon={<Paperclip size={13} aria-hidden="true" />}
-                  onClick={() => setExpandedLinkId(expandedLinkId === link.id ? null : link.id)}
-                />
-              )}
               <IconButton
                 size="sm"
                 label={nls.t('features.tree.family.removeMember')}
@@ -268,7 +246,6 @@ export function FamilyEditor({
                 </Select>
               </Field>
             </FieldGrid>
-            {expandedLinkId === link.id && renderLinkAttachments?.('child', link.id)}
           </Subcard>
         ))}
         <InlineForm>

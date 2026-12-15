@@ -996,7 +996,7 @@ describe('importGedcomDataset', () => {
     }
   });
 
-  it('imports a shared note linked before families reference it and drops its citation', () => {
+  it('imports a shared note linked before the individual references it and drops its citation', () => {
     const gedcom = [
       '0 HEAD',
       '1 GEDC',
@@ -1008,7 +1008,7 @@ describe('importGedcomDataset', () => {
       '0 @I1@ INDI',
       '1 NAME Ivan /Petrov/',
       '1 FAMC @F1@',
-      '2 NOTE @N1@',
+      '1 NOTE @N1@',
       '0 @F1@ FAM',
       '1 CHIL @I1@',
       '0 TRLR',
@@ -1022,11 +1022,12 @@ describe('importGedcomDataset', () => {
       importGedcomDataset(result.value.dataset, fixture.repo);
       const note = fixture.repo.listNotes().find((entry) => entry.text === 'Shared note text')!;
       expect(fixture.repo.listCitationRecordsFor('note', note.id)).toEqual([]);
-      const family = fixture.repo.listFamilies()[0]!;
-      const childLink = family.childLinks?.[0];
+      const person = fixture.repo.listAllPersons()[0]!;
+      expect(fixture.repo.listNotesFor('person', person.id).map((entry) => entry.id)).toEqual([note.id]);
+      expect(note).toMatchObject({ targetType: 'person', targetId: person.id });
+      const childLink = fixture.repo.listFamilies()[0]?.childLinks?.[0];
       expect(childLink).toBeDefined();
-      expect(fixture.repo.listNotesFor('family_child', childLink!.id).map((entry) => entry.id)).toEqual([note.id]);
-      expect(note).toMatchObject({ targetType: 'family_child', targetId: childLink!.id });
+      expect(fixture.repo.listNotesFor('family_child', childLink!.id)).toEqual([]);
     } finally {
       cleanupRepo(fixture);
     }
@@ -1306,9 +1307,7 @@ describe('importGedcomDataset', () => {
         fatherRelation: 'adopted',
         motherRelation: 'adopted',
       });
-      expect(fixture.repo.listNotesFor('family_child', link!.id).map((note) => note.text)).toEqual([
-        'One-sided link note',
-      ]);
+      expect(fixture.repo.listNotesFor('family_child', link!.id)).toEqual([]);
     } finally {
       cleanupRepo(fixture);
     }

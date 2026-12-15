@@ -12,7 +12,6 @@ import {
   unguardAdoptionFact,
   type AdoptionIdentity,
 } from './adoption';
-import type { FamilyLinkAttachments } from './family';
 import type { AttachmentTransfer, MutationContext, NestedAttachments, Op } from './op';
 import { attachmentTargetExists, attachmentsMatch, restorePerson, sameFamilyRecord, sameRecord } from './restore';
 
@@ -121,7 +120,6 @@ export function deletePersonOp(
   familyLinks: Array<{ before: FamilyRecord; after: FamilyRecord }>,
   attachments: AttachmentsSnapshot = emptyAttachments(),
   nestedAttachments: NestedAttachments[] = [],
-  linkAttachments: FamilyLinkAttachments[] = [],
 ): Op {
   let baselinePerson = person;
   let attachmentBaseline = attachments;
@@ -132,11 +130,7 @@ export function deletePersonOp(
     kind: 'person.delete',
     timestamp: new Date().toISOString(),
     change: { targetType: 'person', targetId: person.id, kind: 'changed' },
-    snapshots: [
-      attachments,
-      ...nestedAttachments.map((nested) => nested.attachments),
-      ...linkAttachments.map((link) => link.attachments),
-    ],
+    snapshots: [attachments, ...nestedAttachments.map((nested) => nested.attachments)],
     apply(ctx) {
       const familyIds = familyLinks.map((link) => link.before.id);
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, familyIds);
@@ -166,11 +160,6 @@ export function deletePersonOp(
           attachmentTargetExists(ctx, nested.targetType, nested.targetId) &&
           !attachmentsMatch(ctx, nested.targetType, nested.targetId, nested.attachments)
         ) {
-          return false;
-        }
-      }
-      for (const link of linkAttachments) {
-        if (!attachmentsMatch(ctx, link.targetType, link.targetId, link.attachments)) {
           return false;
         }
       }
@@ -219,9 +208,6 @@ export function deletePersonOp(
       ctx.repo.restoreAttachments(attachments);
       for (const nested of nestedAttachments) {
         ctx.repo.restoreAttachments(nested.attachments);
-      }
-      for (const link of linkAttachments) {
-        ctx.repo.restoreAttachments(link.attachments);
       }
       baselinePerson = ctx.repo.getPerson(person.id) ?? person;
       attachmentBaseline = ctx.repo.listAttachmentsFor('person', person.id);

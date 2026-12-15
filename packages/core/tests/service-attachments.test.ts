@@ -150,6 +150,43 @@ describe('TreeService attachments', () => {
     }
   });
 
+  it('refuses every attachment family on removed family link targets', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
+      service.addFamily({ id: 'F1', partners: ['P1'], children: ['P2'] });
+      const family = fixture.repo.getFamily('F1')!;
+      service.addTask({ id: 'T1', text: 'Check the link', targets: [] });
+      service.addMedia({ id: 'M1', path: 'media/scan.jpg', title: 'Scan' });
+
+      for (const [targetType, targetId] of [
+        ['family_partner', family.partnerLinks![0]!.id],
+        ['family_child', family.childLinks![0]!.id],
+      ] as const) {
+        expect(() => service.addNote(note({ targetType, targetId }))).toThrow(`A note cannot target a ${targetType}.`);
+        expect(() => service.addSource(source(), targetType, targetId)).toThrow(
+          `A citation cannot target a ${targetType}.`,
+        );
+        expect(() => service.addMedia({ id: 'M2', path: 'media/copy.jpg', targetType, targetId })).toThrow(
+          `A mediaLink cannot target a ${targetType}.`,
+        );
+        expect(() => service.attachMedia({ id: 'ML1', mediaId: 'M1', targetType, targetId })).toThrow(
+          `A mediaLink cannot target a ${targetType}.`,
+        );
+        expect(() => service.addTaskLink({ id: 'TL1', taskId: 'T1', targetType, targetId })).toThrow(
+          `A taskLink cannot target a ${targetType}.`,
+        );
+        expect(fixture.repo.listNotesFor(targetType, targetId)).toEqual([]);
+        expect(fixture.repo.listCitationRecordsFor(targetType, targetId)).toEqual([]);
+        expect(fixture.repo.listMediaLinksFor(targetType, targetId)).toEqual([]);
+        expect(fixture.repo.listTaskLinksFor(targetType, targetId)).toEqual([]);
+      }
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('restores attachments on facts when a person is deleted', () => {
     const { fixture, service } = makeService();
     try {

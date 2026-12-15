@@ -150,7 +150,6 @@ interface ChildLinkDetails {
   status?: string | undefined;
   fatherRelation?: string | undefined;
   motherRelation?: string | undefined;
-  notes?: NoteStructure[] | undefined;
 }
 
 interface ImportContext {
@@ -190,8 +189,6 @@ interface ImportContext {
   mediaPaths: ReadonlyMap<string, string>;
   /** Skip media cards whose FILE payload the host did not prepare. */
   requirePreparedMedia: boolean;
-  /** Person xref → the notes carried by their FAMS links, keyed by family xref. */
-  spouseLinkNotes: Map<string, Map<string, NoteStructure[] | undefined>>;
   /** Family id → the person ids originally written in the HUSB/WIFE slots. */
   familyPartnerRoles: Map<string, { husband?: string | undefined; wife?: string | undefined }>;
   /** Event-family links held until the family xrefs have ids. */
@@ -253,7 +250,6 @@ export function importGedcomDataset(
     mediaCreated: 0,
     mediaPaths,
     requirePreparedMedia: options.requirePreparedMedia === true,
-    spouseLinkNotes: new Map(),
     familyPartnerRoles: new Map(),
     pendingFactFamilies: [],
     singleWifeFamilies: new Set(),
@@ -612,15 +608,6 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   if (record.xref !== undefined) {
     ctx.personIds.set(record.xref, id);
   }
-  const famsNotes = new Map<string, NoteStructure[] | undefined>();
-  for (const link of record.spouseFamilies ?? []) {
-    if (link.notes !== undefined && link.notes.length > 0) {
-      famsNotes.set(link.family, [...(famsNotes.get(link.family) ?? []), ...link.notes]);
-    }
-  }
-  if (record.xref !== undefined) {
-    ctx.spouseLinkNotes.set(record.xref, famsNotes);
-  }
   const famcDetails = new Map<string, ChildLinkDetails>();
   for (const link of record.childFamilies ?? []) {
     const previous = famcDetails.get(link.family);
@@ -632,7 +619,6 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
       status: status ?? previous?.status,
       fatherRelation: link.fatherRelation ?? previous?.fatherRelation,
       motherRelation: link.motherRelation ?? previous?.motherRelation,
-      notes: [...(previous?.notes ?? []), ...(link.notes ?? [])],
     });
   }
   if (record.xref !== undefined) {
@@ -1502,13 +1488,11 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     if (personId === undefined) {
       continue;
     }
-    const notes = ctx.spouseLinkNotes.get(link.partner)?.get(record.xref ?? '');
     const partnerLink: FamilyPartnerLink = {
       id: crypto.randomUUID(),
       personId,
     };
     partnerLinks.push(partnerLink);
-    importNotes(notes, 'family_partner', partnerLink.id, ctx);
   }
   const husbandResolved = record.husband !== undefined && ctx.personIds.get(record.husband.partner) !== undefined;
   const wifeResolved = record.wife !== undefined && ctx.personIds.get(record.wife.partner) !== undefined;
@@ -1527,14 +1511,12 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
       ctx.linkedChildPairs.add(`${link.child}\u0000${record.xref}`);
     }
     if (childLinkByPerson.has(personId)) {
-      // The schema keeps one link per child; repeated CHIL rows add their
-      // notes to that link (handled below) rather than a second link.
+      // The schema keeps one link per child.
       continue;
     }
     const details = ctx.childLinkDetails.get(link.child)?.get(record.xref ?? '');
     if (isDisproven(details)) {
-      // A disproven child link is not imported at all; its notes and
-      // attachments have no row to attach to.
+      // A disproven child link is not imported at all.
       if (!skippedChildPersons.has(personId)) {
         skippedChildPersons.add(personId);
         ctx.dropped += 1;
@@ -1602,27 +1584,6 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     const derivedPartnerIds = ctx.repo.getFamily(id)?.partnerLinks?.map((link) => link.personId) ?? [];
     ctx.repo.remapChildRelations(id, [husbandPersonId, wifePersonId], derivedPartnerIds);
   }
-  const childRowsByPerson = new Map<string, Array<{ xref: string; notes: NoteStructure[] | undefined }>>();
-  for (const child of record.children ?? []) {
-    const personId = ctx.personIds.get(child.child);
-    if (personId !== undefined) {
-      const rows = childRowsByPerson.get(personId) ?? [];
-      rows.push({ xref: child.child, notes: child.notes });
-      childRowsByPerson.set(personId, rows);
-    }
-  }
-  for (const link of childLinks) {
-    const rows = childRowsByPerson.get(link.childId) ?? [];
-    // Person-side FAMC notes belong to the child, not to each repeated CHIL
-    // row: collect them once, then append each row's own notes.
-    const firstRow = rows[0];
-    const personNotes =
-      firstRow !== undefined ? (ctx.childLinkDetails.get(firstRow.xref)?.get(record.xref ?? '')?.notes ?? []) : [];
-    const rowNotes = rows.flatMap((row) => row.notes ?? []);
-    const mergedNotes = [...personNotes, ...rowNotes];
-    importNotes(mergedNotes.length > 0 ? mergedNotes : undefined, 'family_child', link.id, ctx);
-  }
-
   for (const structure of factStructures) {
     const detail = structure.detail?.detail;
     const fact = mapFact(
@@ -1679,7 +1640,7 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
       continue;
     }
     // A person-side FAMC without a reciprocal CHIL still describes a child
-    // link. Keep its relations/notes instead of dropping it.
+    // link. Keep its relations instead of dropping it.
     for (const [familyXref, details] of ctx.childLinkDetails.get(record.xref ?? '') ?? []) {
       if (ctx.linkedChildPairs.has(`${record.xref ?? ''}\u0000${familyXref}`)) {
         continue;
@@ -1724,7 +1685,6 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
         children: [...family.children, personId],
         childLinks: [...(family.childLinks ?? []), link],
       });
-      importNotes(details.notes, 'family_child', link.id, ctx);
     }
   }
 }

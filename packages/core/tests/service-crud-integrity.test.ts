@@ -683,18 +683,11 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
-  it('checks family link and fact attachments before redo', () => {
+  it('checks fact attachments before family redo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
       service.addPerson(person('P1'));
-      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
-      service.deleteFamily(repo.getFamily('F1')!);
-      service.undo();
-      const partnerId = repo.getFamily('F1')!.partnerLinks![0]!.id;
-      repo.insertNote({ id: 'NL', text: 'link note', targetType: 'family_partner', targetId: partnerId });
-      expect(service.redo().redoBlocked).toBe(true);
-
       service.addFamily({ id: 'F2', partners: ['P1'], children: [] });
       service.addFact({ id: 'FM1', familyId: 'F2', type: 'MARR' });
       service.deleteFamily(repo.getFamily('F2')!);

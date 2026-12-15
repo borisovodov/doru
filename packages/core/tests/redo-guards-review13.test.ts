@@ -274,28 +274,4 @@ describe('redo guards for nested attachment targets', () => {
       cleanupRepo(fixture);
     }
   });
-
-  it('blocks family redo when a removed link gained evidence after undo', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      service.addPerson(person('A'));
-      service.addPerson(person('B'));
-      service.addFamily(family('F1', { partners: ['A'], children: ['B'] }));
-      const before = repo.getFamily('F1')!;
-      const link = before.childLinks![0]!;
-      service.updateFamily(before, { ...before, children: [], childLinks: [] });
-      service.undo();
-      repo.insertNote({
-        id: 'N1',
-        text: 'evidence added after undo',
-        targetType: 'family_child',
-        targetId: link.id,
-      });
-      expect(service.redo().redoBlocked).toBe(true);
-      expect(repo.getFamily('F1')?.childLinks?.map((entry) => entry.id)).toEqual([link.id]);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
 });

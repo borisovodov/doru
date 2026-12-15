@@ -87,7 +87,6 @@ import {
   updateTaskOp,
   sameRecord,
   type FactOwnerStamp,
-  type FamilyLinkAttachments,
   type NestedAttachments,
   type Op,
   type OpQueue,
@@ -387,9 +386,8 @@ export class TreeService {
           attachments: this.repo.listAttachmentsFor('fact', fact.id),
         });
       }
-      const linkAttachments = links.flatMap(({ before, after }) => this.removedLinkAttachments(before, after));
       return composeOps([
-        deletePersonOp(current, links, attachments, nested, linkAttachments),
+        deletePersonOp(current, links, attachments, nested),
         ...this.addressDeletionOps(current.facts.map((fact) => fact.addressId)),
       ]);
     });
@@ -716,8 +714,7 @@ export class TreeService {
       if (sameRecordContent(current, candidate)) {
         return undefined;
       }
-      const removed = this.removedLinkAttachments(current, candidate);
-      return updateFamilyOp(current, stampRecordEdit(current, candidate, Date.now()), removed);
+      return updateFamilyOp(current, stampRecordEdit(current, candidate, Date.now()));
     });
   }
 
@@ -728,21 +725,6 @@ export class TreeService {
         return undefined;
       }
       const attachments = this.repo.listAttachmentsFor('family', current.id);
-      const linkAttachments: FamilyLinkAttachments[] = [];
-      for (const link of current.partnerLinks ?? []) {
-        linkAttachments.push({
-          targetType: 'family_partner',
-          targetId: link.id,
-          attachments: this.repo.listAttachmentsFor('family_partner', link.id),
-        });
-      }
-      for (const link of current.childLinks ?? []) {
-        linkAttachments.push({
-          targetType: 'family_child',
-          targetId: link.id,
-          attachments: this.repo.listAttachmentsFor('family_child', link.id),
-        });
-      }
       const facts = this.repo.listFactsForFamily(current.id);
       const linkedFacts = this.repo.listFactsLinkedToFamily(current.id);
       const nested: NestedAttachments[] = facts.map((fact) => ({
@@ -751,7 +733,7 @@ export class TreeService {
         attachments: this.repo.listAttachmentsFor('fact', fact.id),
       }));
       return composeOps([
-        deleteFamilyOp(current, attachments, linkAttachments, nested, facts, linkedFacts),
+        deleteFamilyOp(current, attachments, nested, facts, linkedFacts),
         ...this.addressDeletionOps(facts.map((fact) => fact.addressId)),
       ]);
     });
@@ -1793,32 +1775,6 @@ export class TreeService {
 
   private activeChildIds(family: FamilyRecord): string[] {
     return family.childLinks !== undefined ? family.childLinks.map((link) => link.childId) : family.children;
-  }
-
-  /** Attachments of the partner/child rows that a family update removes. */
-  private removedLinkAttachments(before: FamilyRecord, after: FamilyRecord): FamilyLinkAttachments[] {
-    const removed: FamilyLinkAttachments[] = [];
-    const afterPartners = new Set((after.partnerLinks ?? []).map((link) => link.id));
-    for (const link of before.partnerLinks ?? []) {
-      if (!afterPartners.has(link.id)) {
-        removed.push({
-          targetType: 'family_partner',
-          targetId: link.id,
-          attachments: this.repo.listAttachmentsFor('family_partner', link.id),
-        });
-      }
-    }
-    const afterChildren = new Set((after.childLinks ?? []).map((link) => link.id));
-    for (const link of before.childLinks ?? []) {
-      if (!afterChildren.has(link.id)) {
-        removed.push({
-          targetType: 'family_child',
-          targetId: link.id,
-          attachments: this.repo.listAttachmentsFor('family_child', link.id),
-        });
-      }
-    }
-    return removed;
   }
 
   private apply(op: Op): UndoRedoState {

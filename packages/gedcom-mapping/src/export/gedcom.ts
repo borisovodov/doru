@@ -632,7 +632,6 @@ function withChildFamilies(
       ...(pedigree !== undefined ? { pedigree } : {}),
       ...(fatherRelation !== undefined ? { fatherRelation } : {}),
       ...(motherRelation !== undefined ? { motherRelation } : {}),
-      ...withNoteList(repo, 'family_child', link.id),
     });
   }
   return links.length > 0 ? { childFamilies: links } : {};
@@ -651,7 +650,6 @@ function withSpouseFamilies(
     }
     links.push({
       family: xrefs.of(family.id),
-      ...withNoteList(repo, 'family_partner', link.id),
     });
   }
   return links.length > 0 ? { spouseFamilies: links } : {};

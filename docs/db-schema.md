@@ -762,17 +762,20 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, citation, media, place, repository, address, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, fact, media, place, address |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, place, address, task |
+| `note` | `NOTE_TARGET_TYPES` | person, family, fact, source, citation, media, place, repository, address, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, fact, media, place, address |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, fact, source, place, address, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, media, place, address |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, fact, source, media, place, address |
 
 A `person_name` row is not an attachment target: a name belongs to its person
 and carries no notes, citations, media, contacts or tasks of its own. GEDCOM 7
 allows `NOTE`/`SNOTE` and `SOUR` under `NAME`, but `@doru/gedcom-mapping` drops
 them on import and Dóru never writes them. A note record is not itself a target
 type either: it is a leaf annotation and no attachment may point at a note.
+Likewise `family_partner` and `family_child` link rows are not attachment
+targets: notes on `INDI.FAMC`/`INDI.FAMS` links are dropped on import and never
+written on export, and legacy rows are ignored without migration.
 
 `task_link` stores one task's links to any number of targets. A task may point
 at a source (for example, "check this source"), the records the work concerns,

@@ -251,14 +251,9 @@ describe('undo restore sanitizers', () => {
       repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertAddress({ id: 'A1', address: 'Line' });
 
-      for (const [type, id] of [
-        ['family_partner', 'FP1'],
-        ['family_child', 'FC1'],
-        ['address', 'A1'],
-      ] as const) {
-        expect(attachmentTargetExists(ctx, type, id)).toBe(true);
-      }
-      expect(attachmentTargetExists(ctx, 'family_partner', 'missing')).toBe(false);
+      expect(attachmentTargetExists(ctx, 'address', 'A1')).toBe(true);
+      expect(attachmentTargetExists(ctx, 'family_partner', 'FP1')).toBe(false);
+      expect(attachmentTargetExists(ctx, 'family_child', 'FC1')).toBe(false);
     } finally {
       cleanupRepo(fixture);
     }
