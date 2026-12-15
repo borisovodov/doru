@@ -2,6 +2,7 @@ import { useEffect, useState, type FocusEventHandler, type ReactNode } from 'rea
 import { BookOpenText, Image as ImageIcon, StickyNote } from 'lucide-react';
 import { Avatar } from '@doru/ui';
 import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select } from '@doru/ui';
+import { PERSON_FAMILIES_VISIBLE } from '@doru/platform';
 import { deathStatusOf, isEventFactType, isVisibleMedia } from '@doru/domain';
 import type {
   CitationRecord,
@@ -266,19 +267,21 @@ export function PersonEditor({
 
       {!draft.isNew && (
         <>
-          <FamilySection
-            personId={draft.id}
-            persons={persons}
-            families={families}
-            places={places}
-            refresh={refreshFamilies}
-            onAddFamily={api.addFamily}
-            onUpdateFamily={api.updateFamily}
-            onDeleteFamily={api.deleteFamily}
-            getFacts={api.getFacts}
-            onAddFact={api.addFact}
-            onDeleteFact={api.deleteFact}
-          />
+          {PERSON_FAMILIES_VISIBLE && (
+            <FamilySection
+              personId={draft.id}
+              persons={persons}
+              families={families}
+              places={places}
+              refresh={refreshFamilies}
+              onAddFamily={api.addFamily}
+              onUpdateFamily={api.updateFamily}
+              onDeleteFamily={api.deleteFamily}
+              getFacts={api.getFacts}
+              onAddFact={api.addFact}
+              onDeleteFact={api.deleteFact}
+            />
+          )}
           <EventsSection {...factSectionProps} facts={events} />
           <FactsSection {...factSectionProps} facts={attributes} />
           <SourcesSection

@@ -22,3 +22,11 @@ export const SEARCH_VISIBLE: boolean = false;
  * to restore them.
  */
 export const PLACE_COORDINATES_VISIBLE: boolean = false;
+
+/**
+ * The Families section of the person editor stays implemented; while its
+ * layout is being reworked, the section is hidden. The Families view, the
+ * family editor and the tree canvas keep working unchanged. Flip the flag
+ * back to `true` to restore the section.
+ */
+export const PERSON_FAMILIES_VISIBLE: boolean = false;
