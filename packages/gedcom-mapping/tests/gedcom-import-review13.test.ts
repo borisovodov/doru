@@ -60,7 +60,7 @@ describe('GEDCOM import edge slots', () => {
     }
   });
 
-  it('keeps notes from every repeated CHIL entry', () => {
+  it('keeps one child link for repeated CHIL entries and drops their notes', () => {
     const fixture = importText([
       ...HEAD,
       '0 @I1@ INDI',
@@ -77,12 +77,8 @@ describe('GEDCOM import edge slots', () => {
     try {
       const links = fixture.repo.listFamilies()[0]?.childLinks ?? [];
       expect(links).toHaveLength(1);
-      expect(
-        fixture.repo
-          .listNotesFor('family_child', links[0]!.id)
-          .map((note) => note.text)
-          .sort(),
-      ).toEqual(['first', 'second']);
+      expect(fixture.repo.listNotesFor('family_child', links[0]!.id)).toEqual([]);
+      expect(fixture.repo.listNotes()).toEqual([]);
     } finally {
       cleanupRepo(fixture);
     }

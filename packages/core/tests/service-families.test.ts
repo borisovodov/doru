@@ -94,8 +94,8 @@ describe('TreeService families, persons and facts', () => {
             {
               id: 'CL1',
               childId: 'K1',
-              fatherRelation: 'adopted',
-              motherRelation: 'birth',
+              parent1Relation: 'adopted',
+              parent2Relation: 'birth',
             },
           ],
         }),
@@ -111,70 +111,8 @@ describe('TreeService families, persons and facts', () => {
       const after = fixture.repo.getFamily('F1')!;
       expect(after.partnerLinks?.[0]).toMatchObject({ id: 'PL1', personId: 'P1' });
       expect(after.childLinks?.[0]).toMatchObject({ id: 'CL1', childId: 'K1' });
-      expect(after.childLinks?.[0]?.fatherRelation).toBeUndefined();
-      expect(after.childLinks?.[0]?.motherRelation).toBeUndefined();
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('deleteFamily snapshots the attachments of its partner and child links', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('K1'));
-      service.addFamily(
-        family({
-          partners: ['P1'],
-          children: ['K1'],
-          partnerLinks: [{ id: 'PL1', personId: 'P1' }],
-          childLinks: [{ id: 'CL1', childId: 'K1' }],
-        }),
-      );
-      service.addNote({ id: 'N1', text: 'on the marriage', targetType: 'family_partner', targetId: 'PL1' });
-      service.addNote({ id: 'N2', text: 'on the child link', targetType: 'family_child', targetId: 'CL1' });
-
-      service.deleteFamily(fixture.repo.getFamily('F1')!);
-      expect(fixture.repo.listFamilies()).toEqual([]);
-      expect(fixture.repo.listNotesFor('family_partner', 'PL1')).toEqual([]);
-      expect(fixture.repo.listNotesFor('family_child', 'CL1')).toEqual([]);
-
-      service.undo();
-      expect(fixture.repo.listNotesFor('family_partner', 'PL1').map((note) => note.id)).toEqual(['N1']);
-      expect(fixture.repo.listNotesFor('family_child', 'CL1').map((note) => note.id)).toEqual(['N2']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
-
-  it('cleans and restores attachments when a family link is removed', () => {
-    const { fixture, service } = makeService();
-    try {
-      service.addPerson(person('P1'));
-      service.addPerson(person('P2'));
-      service.addFamily(
-        family({
-          partners: ['P1', 'P2'],
-          children: [],
-          partnerLinks: [
-            { id: 'PL1', personId: 'P1' },
-            { id: 'PL2', personId: 'P2' },
-          ],
-        }),
-      );
-      service.addNote({ id: 'N1', text: 'on the partner link', targetType: 'family_partner', targetId: 'PL2' });
-
-      const before = fixture.repo.getFamily('F1')!;
-      const after = family({
-        partners: ['P1'],
-        children: [],
-        partnerLinks: [{ id: 'PL1', personId: 'P1' }],
-      });
-      service.updateFamily(before, after);
-      expect(fixture.repo.listNotesFor('family_partner', 'PL2')).toEqual([]);
-
-      service.undo();
-      expect(fixture.repo.listNotesFor('family_partner', 'PL2').map((note) => note.id)).toEqual(['N1']);
+      expect(after.childLinks?.[0]?.parent1Relation).toBeUndefined();
+      expect(after.childLinks?.[0]?.parent2Relation).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

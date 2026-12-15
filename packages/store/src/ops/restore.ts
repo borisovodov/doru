@@ -225,16 +225,6 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
       return ctx.repo.getAddress(targetId) !== undefined;
     case 'citation':
       return ctx.repo.getCitation(targetId) !== undefined;
-    case 'family_partner':
-    case 'family_child':
-      return ctx.repo
-        .listFamiliesForGraph()
-        .some((family) =>
-          [
-            ...(family.partnerLinks ?? []).map((link) => link.id),
-            ...(family.childLinks ?? []).map((link) => link.id),
-          ].includes(targetId),
-        );
     default:
       return false;
   }

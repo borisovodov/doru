@@ -206,8 +206,8 @@ erDiagram
         TEXT id PK
         TEXT family_id FK
         TEXT child_id FK "UNIQUE with family_id"
-        TEXT father_relation "birth, adopted, foster, step"
-        TEXT mother_relation "birth, adopted, foster, step"
+        TEXT parent1_relation "birth, adopted, foster, step"
+        TEXT parent2_relation "birth, adopted, foster, step"
     }
 
     person {
@@ -220,10 +220,15 @@ attributes (`_PREF`/`_TYPE same-sex`/`UTYP`/`_UST`/`_MSTAT`/`_MEND`), partner
 link fields (`_NAM`/`_ZVST`/`_NR` and a FAMS link date), child `_PREF` and
 `_STAT` multiplicity, and the GEDCOM-L `_STAT` marriage-status history are not
 stored; see [decisions.md](decisions.md#family-vendor-attributes-are-not-stored).
-A child link stores the two parent relations (`father_relation` and
-`mother_relation`): `birth`, `adopted`, `foster` or `step` (NULL is kept only
-for an imported value that was dropped). Import maps `_FREL`/`_MREL` and the
-standard `PEDI` into them, defaulting a side with no data to `birth`;
+A child link stores the two parent-slot relations (`parent1_relation` and
+`parent2_relation`): `birth`, `adopted`, `foster` or `step` (NULL is kept only
+for an imported value that was dropped). `parent1_relation` belongs to the
+first partner in the derived order (slot 0) and `parent2_relation` to the
+second (slot 1); the columns name slots, not father or mother roles. When an
+edit changes the derived partner order, the ops rekey the relations by person
+identity so each relation stays with its parent. Import maps `_FREL`/`_MREL`
+and the standard `PEDI` into these slots, defaulting a side with no data to
+`birth`;
 `PEDI SEALING`/`OTHER` and unknown values are dropped. On export an agreeing
 pair is written as the standard `PEDI`, a differing pair as `PEDI OTHER` with
 a summary `PHRASE` in 7.0 (5.5.1 drops the phrase), and `_FREL`/`_MREL` are
@@ -762,11 +767,11 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, citation, media, place, repository, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, family_partner, family_child, fact, media, place |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, place, task |
+| `note` | `NOTE_TARGET_TYPES` | person, family, fact, source, citation, media, place, repository, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, fact, media, place |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, fact, source, place, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, family_partner, family_child, fact, source, media, place |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, fact, source, media, place |
 
 An `address` row is not an attachment target: it is a private field of its
 owning repository or fact and carries no notes, citations, media, contacts or
@@ -777,6 +782,9 @@ and carries no notes, citations, media, contacts or tasks of its own. GEDCOM 7
 allows `NOTE`/`SNOTE` and `SOUR` under `NAME`, but `@doru/gedcom-mapping` drops
 them on import and Dóru never writes them. A note record is not itself a target
 type either: it is a leaf annotation and no attachment may point at a note.
+Likewise `family_partner` and `family_child` link rows are not attachment
+targets: notes on `INDI.FAMC`/`INDI.FAMS` links are dropped on import and never
+written on export, and legacy rows are ignored without migration.
 
 `task_link` stores one task's links to any number of targets. A task may point
 at a source (for example, "check this source"), the records the work concerns,

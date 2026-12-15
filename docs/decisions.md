@@ -111,7 +111,7 @@ deleted like any other. Direct `FAM.ADDR` is not standard and is ignored.
 The vendor FAMC/FAMS link fields `_HUSB`, `_WIFE`, `MTYP`,
 `_PRIMARY`, `_PREF` and `_PLINK` are also intentionally not stored. Corpus
 counts showed them in only a handful of files (or not at all). The standard
-`PEDI` is normalized into `father_relation`/`mother_relation`; `STAT`,
+`PEDI` is normalized into `parent1_relation`/`parent2_relation`; `STAT`,
 `PEDI.PHRASE`, `STAT.PHRASE` and the link `PHRASE` fields are not stored.
 `STAT=DISPROVEN` child links are not imported at all; the other status values
 are ignored. Link notes are stored. `WILL.TEXT` is normalized into a note on
@@ -161,11 +161,19 @@ partner in the derived order is written as `HUSB`, the second as `WIFE`.
 `_FREL`/`_MREL` remain the one deliberate vendor exception: they appear in
 124 and 117 corpus files respectively and are the only stored relation
 fields. Import normalizes their values together with `PEDI` into
-`father_relation`/`mother_relation`; a side with no data at all defaults to
+`parent1_relation`/`parent2_relation`; a side with no data at all defaults to
 `birth`, while `sealing`, `other` and unknown values are dropped. Export
 writes the vendor tags in both GEDCOM versions. When the two relations agree,
 the matching standard `PEDI` is also written; when they differ, the export
 writes `PEDI OTHER` with a summary `PHRASE`.
+
+The relation columns are positional: parent1 is partner slot 0 in the derived
+order and parent2 is slot 1. They do not encode father/mother roles. The UI
+chooses its wording from the sexes of the current partners: an opposite-sex
+pair or a single M/F parent uses father/mother and husband/wife terms; same-sex
+and unknown-sex families use partner names for the relation selects and
+neutral partner wording. Adding a same-sex partner switches the wording back
+to neutral without touching the stored relation slots.
 
 ## Event-level vendor fields are not stored
 
@@ -425,9 +433,9 @@ those sets; there is no global runtime target list and no second UI list.
 |---|---|
 | Note | Every target type except `media_link`. A note record is never a target. |
 | Citation | Every target type except `source`, `repository`, `task`, `citation`, and `media_link`. |
-| Media link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `place`, and `task`. |
+| Media link | `person`, `family`, `fact`, `source`, `place`, and `task`. |
 | Contact | `person`, `fact`, `repository`. |
-| Task link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `media`, and `place`. |
+| Task link | `person`, `family`, `fact`, `source`, `media`, and `place`. |
 
 An address is not an attachment target: it is a private field of its owning
 repository or fact and carries no notes, citations, media or tasks of its own.
@@ -445,9 +453,18 @@ write those notes and citations. Legacy task links and source citations that
 point at a name remain as raw `name:<id>` references and can be removed in the
 task or source editor.
 
+`family_partner` and `family_child` are not target types either: they are
+family link rows, not standalone entities. GEDCOM 7 allows `NOTE`/`SNOTE` on
+`INDI.FAMC`/`INDI.FAMS`, but notes on family links are dropped on import and
+never written on export. There is no migration: the family link attachment
+panels are gone, legacy rows with those target types are ignored, and legacy
+task or citation references remain as raw `family_partner:<id>` /
+`family_child:<id>` references that can be removed in the editor.
+
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
-a name carries no attachments, a task card keeps Notes and Media only, a
-citation card keeps Notes only (media and tasks attach to the source), a
+a name, a family link and an address carry no attachments, a task card keeps Notes and
+Media only, a citation card keeps Notes only (media and tasks attach to the
+source), a
 repository card keeps only Notes and Contacts as attachment sections (its
 address and related-sources picker remain; sources point at it through
 `SOUR.REPO`), and a media link carries no attachments at all. Vendor `_SUBM`

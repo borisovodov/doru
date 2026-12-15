@@ -201,8 +201,6 @@ function targetKey(target: TargetRef): string {
 const TARGET_TYPE_LABELS: Record<TargetType, MessageKey> = {
   person: 'features.tasks.target.person',
   family: 'features.tasks.target.family',
-  family_partner: 'features.tasks.target.family_partner',
-  family_child: 'features.tasks.target.family_child',
   fact: 'features.tasks.target.fact',
   source: 'features.tasks.target.source',
   citation: 'features.tasks.target.citation',

@@ -34,12 +34,7 @@ export function addFamilyOp(family: FamilyRecord, redoSafe?: NonNullable<Op['red
   };
 }
 
-export function updateFamilyOp(
-  before: FamilyRecord,
-  after: FamilyRecord,
-  removedLinkAttachments: FamilyLinkAttachments[] = [],
-): Op {
-  let baselineLinks = removedLinkAttachments;
+export function updateFamilyOp(before: FamilyRecord, after: FamilyRecord): Op {
   let adoptionIdentities: AdoptionIdentity[] = [];
   const fromPartners = partnerIds(before);
   const toPartners = partnerIds(after);
@@ -53,35 +48,45 @@ export function updateFamilyOp(
     const byPerson = new Map<string, string | null>();
     if (previous !== undefined) {
       if (fromPartners[0] !== undefined) {
-        byPerson.set(fromPartners[0], previous.fatherRelation ?? null);
+        byPerson.set(fromPartners[0], previous.parent1Relation ?? null);
       }
       if (fromPartners[1] !== undefined) {
-        byPerson.set(fromPartners[1], previous.motherRelation ?? null);
+        byPerson.set(fromPartners[1], previous.parent2Relation ?? null);
       }
     }
-    const fatherEdited = previous === undefined || previous.fatherRelation !== link.fatherRelation;
-    const motherEdited = previous === undefined || previous.motherRelation !== link.motherRelation;
-    if (fatherEdited && toPartners[0] !== undefined) {
-      byPerson.set(toPartners[0], link.fatherRelation ?? null);
+    const parent1Edited = previous === undefined || previous.parent1Relation !== link.parent1Relation;
+    const parent2Edited = previous === undefined || previous.parent2Relation !== link.parent2Relation;
+    if (parent1Edited && toPartners[0] !== undefined) {
+      byPerson.set(toPartners[0], link.parent1Relation ?? null);
     }
-    if (motherEdited && toPartners[1] !== undefined) {
-      byPerson.set(toPartners[1], link.motherRelation ?? null);
+    if (parent2Edited && toPartners[1] !== undefined) {
+      byPerson.set(toPartners[1], link.parent2Relation ?? null);
     }
     // Bind inherited values from a previously unassigned slot to the parent
     // that now occupies it, so a later reorder keeps them with that person.
-    if (!fatherEdited && fromPartners[0] === undefined && toPartners[0] !== undefined && !byPerson.has(toPartners[0])) {
-      byPerson.set(toPartners[0], link.fatherRelation ?? null);
+    if (
+      !parent1Edited &&
+      fromPartners[0] === undefined &&
+      toPartners[0] !== undefined &&
+      !byPerson.has(toPartners[0])
+    ) {
+      byPerson.set(toPartners[0], link.parent1Relation ?? null);
     }
-    if (!motherEdited && fromPartners[1] === undefined && toPartners[1] !== undefined && !byPerson.has(toPartners[1])) {
-      byPerson.set(toPartners[1], link.motherRelation ?? null);
+    if (
+      !parent2Edited &&
+      fromPartners[1] === undefined &&
+      toPartners[1] !== undefined &&
+      !byPerson.has(toPartners[1])
+    ) {
+      byPerson.set(toPartners[1], link.parent2Relation ?? null);
     }
     const unassignedEdits: [boolean, boolean] = [
-      fatherEdited && toPartners[0] === undefined,
-      motherEdited && toPartners[1] === undefined,
+      parent1Edited && toPartners[0] === undefined,
+      parent2Edited && toPartners[1] === undefined,
     ];
     childRelations.set(link.childId, {
       byPerson,
-      edited: [fatherEdited, motherEdited],
+      edited: [parent1Edited, parent2Edited],
       unassignedEdits,
     });
   }
@@ -90,7 +95,6 @@ export function updateFamilyOp(
     kind: 'family.update',
     timestamp: new Date().toISOString(),
     change: { targetType: 'family', targetId: before.id, kind: 'changed' },
-    snapshots: removedLinkAttachments.map((link) => link.attachments),
     apply(ctx) {
       const liveFromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
@@ -105,14 +109,6 @@ export function updateFamilyOp(
       if (current === undefined || !sameFamilyRecord(current, before)) {
         return false;
       }
-      for (const link of baselineLinks) {
-        if (
-          attachmentTargetExists(ctx, link.targetType, link.targetId) &&
-          !attachmentsMatch(ctx, link.targetType, link.targetId, link.attachments)
-        ) {
-          return false;
-        }
-      }
       const graph = [...ctx.repo.listFamiliesForGraph().filter((entry) => entry.id !== after.id), after];
       return !familyHasCycle(after, graph);
     },
@@ -123,33 +119,13 @@ export function updateFamilyOp(
       ctx.repo.updateFamily(before);
       restoreAdoptionIdentities(ctx, adoptionIdentities);
       remapChildRelationsForFamilies(ctx, [before.id], snapshotOrders);
-      for (const link of removedLinkAttachments) {
-        ctx.repo.restoreAttachments(link.attachments);
-      }
-      baselineLinks = removedLinkAttachments
-        .filter((link) => attachmentTargetExists(ctx, link.targetType, link.targetId))
-        .map((link) => ({
-          ...link,
-          attachments: ctx.repo.listAttachmentsFor(link.targetType, link.targetId),
-        }));
     },
   };
-}
-
-/**
- * The attachments of one family link row (family_partner/family_child),
- * captured before the family (and its links) is deleted.
- */
-export interface FamilyLinkAttachments {
-  targetType: 'family_partner' | 'family_child';
-  targetId: string;
-  attachments: AttachmentsSnapshot;
 }
 
 export function deleteFamilyOp(
   family: FamilyRecord,
   attachments: AttachmentsSnapshot = emptyAttachments(),
-  linkAttachments: FamilyLinkAttachments[] = [],
   nestedAttachments: NestedAttachments[] = [],
   facts: FactRecord[] = [],
   linkedFacts: FactRecord[] = [],
@@ -157,7 +133,6 @@ export function deleteFamilyOp(
   let baselineFamily = family;
   let baselineFacts = facts;
   let baselineLinkedFacts = linkedFacts;
-  let baselineLinkAttachments = linkAttachments;
   let baselineNestedAttachments = nestedAttachments;
   let adoptionIdentities: AdoptionIdentity[] = [];
   return {
@@ -165,11 +140,7 @@ export function deleteFamilyOp(
     kind: 'family.delete',
     timestamp: new Date().toISOString(),
     change: { targetType: 'family', targetId: family.id, kind: 'changed' },
-    snapshots: [
-      attachments,
-      ...linkAttachments.map((link) => link.attachments),
-      ...nestedAttachments.map((nested) => nested.attachments),
-    ],
+    snapshots: [attachments, ...nestedAttachments.map((nested) => nested.attachments)],
     apply(ctx) {
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [family.id]);
       recordAdoptionExpectations(ctx, adoptionIdentities);
@@ -184,11 +155,6 @@ export function deleteFamilyOp(
       // the redo and are missing from the snapshot.
       if (!attachmentsMatch(ctx, 'family', family.id, attachments)) {
         return false;
-      }
-      for (const link of baselineLinkAttachments) {
-        if (!attachmentsMatch(ctx, link.targetType, link.targetId, link.attachments)) {
-          return false;
-        }
       }
       for (const nested of baselineNestedAttachments) {
         const exists =
@@ -252,32 +218,12 @@ export function deleteFamilyOp(
       restoreAdoptionIdentities(ctx, adoptionIdentities);
       remapChildRelationsForFamilies(ctx, [family.id], snapshotOrders);
       ctx.repo.restoreAttachments(attachments);
-      const restoredFamily = ctx.repo.getFamily(family.id);
-      const restoredLinkIds = new Set([
-        ...(restoredFamily?.partnerLinks ?? []).map((link) => link.id),
-        ...(restoredFamily?.childLinks ?? []).map((link) => link.id),
-      ]);
-      for (const link of linkAttachments) {
-        if (restoredLinkIds.has(link.targetId)) {
-          ctx.repo.restoreAttachments(link.attachments);
-        }
-      }
       for (const nested of nestedAttachments) {
         ctx.repo.restoreAttachments(nested.attachments);
       }
       baselineFamily = ctx.repo.getFamily(family.id) ?? family;
       baselineFacts = ctx.repo.listFactsForFamily(family.id);
       baselineLinkedFacts = ctx.repo.listFactsLinkedToFamily(family.id);
-      const restoredLinks = new Set([
-        ...(baselineFamily.partnerLinks ?? []).map((link) => link.id),
-        ...(baselineFamily.childLinks ?? []).map((link) => link.id),
-      ]);
-      baselineLinkAttachments = linkAttachments
-        .filter((link) => restoredLinks.has(link.targetId))
-        .map((link) => ({
-          ...link,
-          attachments: ctx.repo.listAttachmentsFor(link.targetType, link.targetId),
-        }));
       baselineNestedAttachments = nestedAttachments
         .filter((nested) => ctx.repo.getFact(nested.targetId) !== undefined)
         .map((nested) => ({

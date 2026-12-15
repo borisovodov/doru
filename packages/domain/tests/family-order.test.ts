@@ -85,8 +85,8 @@ describe('family link order', () => {
   });
 
   it('ranks parent families by the best parent relation', () => {
-    const rank = (fatherRelation: string | undefined, motherRelation: string | undefined): number =>
-      parentFamilyRank(family({ childLinks: [{ id: 'C', childId: 'C', fatherRelation, motherRelation }] }), 'C');
+    const rank = (parent1Relation: string | undefined, parent2Relation: string | undefined): number =>
+      parentFamilyRank(family({ childLinks: [{ id: 'C', childId: 'C', parent1Relation, parent2Relation }] }), 'C');
     expect(rank('birth', 'step')).toBe(0);
     expect(rank('adopted', 'foster')).toBe(1);
     expect(rank('foster', 'step')).toBe(2);

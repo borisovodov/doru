@@ -32,7 +32,7 @@ function relationRank(relation: string | undefined): number | undefined {
  */
 export function parentFamilyRank(family: FamilyRecord, childId: string): number {
   const link = family.childLinks?.find((entry) => entry.childId === childId);
-  const ranks = [relationRank(link?.fatherRelation), relationRank(link?.motherRelation)].filter(
+  const ranks = [relationRank(link?.parent1Relation), relationRank(link?.parent2Relation)].filter(
     (rank): rank is number => rank !== undefined,
   );
   return ranks.length === 0 ? 0 : Math.min(...ranks);
@@ -78,8 +78,8 @@ function childBirthSortKey(person: PersonRecord | undefined): DateSortKey | unde
 
 /**
  * The derived order of a family's partner slots: sex, birth date, canonical
- * name, person id. HUSB/WIFE are assigned in this order on export; for
- * opposite-sex couples this keeps the conventional father/mother slots, and
+ * name, person id. The first partner is parent slot 0 (HUSB on export) and the
+ * second is slot 1 (WIFE); for opposite-sex couples this puts M before F, and
  * for same-sex or unknown couples the remaining keys make the order stable.
  */
 export function compareFamilyPartners(
