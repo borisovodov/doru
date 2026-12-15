@@ -1303,8 +1303,8 @@ describe('importGedcomDataset', () => {
       expect(family.children).toEqual([child.id]);
       expect(link).toMatchObject({
         childId: child.id,
-        fatherRelation: 'adopted',
-        motherRelation: 'adopted',
+        parent1Relation: 'adopted',
+        parent2Relation: 'adopted',
       });
       expect(fixture.repo.listNotesFor('family_child', link!.id).map((note) => note.text)).toEqual([
         'One-sided link note',
@@ -1378,14 +1378,14 @@ describe('importGedcomDataset', () => {
         fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === given)!.id;
       const linkFor = (given: string) => family.childLinks?.find((link) => link.childId === personId(given));
 
-      expect(linkFor('Birth')).toMatchObject({ fatherRelation: 'birth', motherRelation: 'birth' });
-      expect(linkFor('Empty')).toMatchObject({ fatherRelation: 'birth', motherRelation: 'birth' });
-      expect(linkFor('Sealed')).toMatchObject({ fatherRelation: undefined, motherRelation: undefined });
-      expect(linkFor('Guardian')).toMatchObject({ fatherRelation: undefined, motherRelation: undefined });
-      expect(linkFor('Step')).toMatchObject({ fatherRelation: 'step', motherRelation: 'step' });
-      expect(linkFor('Vendor')).toMatchObject({ fatherRelation: 'birth', motherRelation: 'adopted' });
-      expect(linkFor('VendorGuardian')).toMatchObject({ fatherRelation: undefined, motherRelation: 'birth' });
-      expect(linkFor('Mft')).toMatchObject({ fatherRelation: 'adopted', motherRelation: 'adopted' });
+      expect(linkFor('Birth')).toMatchObject({ parent1Relation: 'birth', parent2Relation: 'birth' });
+      expect(linkFor('Empty')).toMatchObject({ parent1Relation: 'birth', parent2Relation: 'birth' });
+      expect(linkFor('Sealed')).toMatchObject({ parent1Relation: undefined, parent2Relation: undefined });
+      expect(linkFor('Guardian')).toMatchObject({ parent1Relation: undefined, parent2Relation: undefined });
+      expect(linkFor('Step')).toMatchObject({ parent1Relation: 'step', parent2Relation: 'step' });
+      expect(linkFor('Vendor')).toMatchObject({ parent1Relation: 'birth', parent2Relation: 'adopted' });
+      expect(linkFor('VendorGuardian')).toMatchObject({ parent1Relation: undefined, parent2Relation: 'birth' });
+      expect(linkFor('Mft')).toMatchObject({ parent1Relation: 'adopted', parent2Relation: 'adopted' });
     } finally {
       cleanupRepo(fixture);
     }
@@ -1426,8 +1426,8 @@ describe('importGedcomDataset', () => {
       );
       expect(partnerNames).toEqual(['Male', 'Female']);
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'adopted',
-        motherRelation: 'birth',
+        parent1Relation: 'adopted',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1466,8 +1466,8 @@ describe('importGedcomDataset', () => {
       importGedcomDataset(result.value.dataset, fixture.repo);
       const family = fixture.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: 'adopted',
+        parent1Relation: 'birth',
+        parent2Relation: 'adopted',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1500,8 +1500,8 @@ describe('importGedcomDataset', () => {
       importGedcomDataset(result.value.dataset, fixture.repo);
       const family = fixture.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'adopted',
-        motherRelation: 'birth',
+        parent1Relation: 'adopted',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1536,8 +1536,8 @@ describe('importGedcomDataset', () => {
       importGedcomDataset(result.value.dataset, fixture.repo);
       const family = fixture.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: 'birth',
+        parent1Relation: 'birth',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1570,8 +1570,8 @@ describe('importGedcomDataset', () => {
       importGedcomDataset(result.value.dataset, fixture.repo);
       const family = fixture.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'adopted',
-        motherRelation: 'birth',
+        parent1Relation: 'adopted',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1608,8 +1608,8 @@ describe('importGedcomDataset', () => {
       importGedcomDataset(result.value.dataset, fixture.repo);
       const family = fixture.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'adopted',
-        motherRelation: 'birth',
+        parent1Relation: 'adopted',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);

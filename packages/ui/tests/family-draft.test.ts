@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { FamilyRecord } from '@doru/domain';
 import {
+  emptyChildLinkDraft,
   emptyFamilyDraft,
   emptyPartnerLinkDraft,
   familyDraftMatches,
   familyDraftToRecord,
   familyToDraft,
+  remapChildLinksForPartnerChange,
 } from '../src/domain/family/familyDraft';
 
 const family = (overrides: Partial<FamilyRecord> = {}): FamilyRecord => ({
@@ -37,10 +39,10 @@ describe('familyToDraft / familyDraftToRecord', () => {
         {
           id: 'CL1',
           childId: 'P3',
-          fatherRelation: 'step',
-          motherRelation: 'birth',
+          parent1Relation: 'step',
+          parent2Relation: 'birth',
         },
-        { id: 'CL2', childId: 'P4', fatherRelation: 'adopted', motherRelation: 'adopted' },
+        { id: 'CL2', childId: 'P4', parent1Relation: 'adopted', parent2Relation: 'adopted' },
       ],
     };
     const draft = familyToDraft(stored);
@@ -50,8 +52,8 @@ describe('familyToDraft / familyDraftToRecord', () => {
     });
     expect(draft.childLinks[0]).toMatchObject({
       id: 'CL1',
-      fatherRelation: 'step',
-      motherRelation: 'birth',
+      parent1Relation: 'step',
+      parent2Relation: 'birth',
     });
     expect(familyDraftToRecord(draft)).toEqual(stored);
   });
@@ -60,22 +62,22 @@ describe('familyToDraft / familyDraftToRecord', () => {
     const draft = familyToDraft(family());
     expect(draft.partnerLinks.map((link) => link.personId)).toEqual(['P1', 'P2']);
     expect(draft.childLinks.map((link) => link.childId)).toEqual(['P3']);
-    expect(draft.childLinks[0]).toMatchObject({ fatherRelation: 'birth', motherRelation: 'birth' });
+    expect(draft.childLinks[0]).toMatchObject({ parent1Relation: 'birth', parent2Relation: 'birth' });
     const record = familyDraftToRecord(draft);
     expect(record.partners).toEqual(['P1', 'P2']);
     expect(record.children).toEqual(['P3']);
-    expect(record.childLinks?.[0]).toMatchObject({ fatherRelation: 'birth', motherRelation: 'birth' });
+    expect(record.childLinks?.[0]).toMatchObject({ parent1Relation: 'birth', parent2Relation: 'birth' });
   });
 
   it('drops slots without a person and empty link fields', () => {
     const draft = familyToDraft(family());
     draft.partnerLinks.push({ ...emptyPartnerLinkDraft(''), id: 'PLX' });
-    draft.childLinks[0]!.fatherRelation = '   ';
-    draft.childLinks[0]!.motherRelation = '   ';
+    draft.childLinks[0]!.parent1Relation = '   ';
+    draft.childLinks[0]!.parent2Relation = '   ';
     const record = familyDraftToRecord(draft);
     expect(record.partnerLinks).toHaveLength(2);
-    expect(record.childLinks![0]!.fatherRelation).toBeUndefined();
-    expect(record.childLinks![0]!.motherRelation).toBeUndefined();
+    expect(record.childLinks![0]!.parent1Relation).toBeUndefined();
+    expect(record.childLinks![0]!.parent2Relation).toBeUndefined();
   });
 });
 
@@ -83,7 +85,7 @@ describe('familyDraftMatches', () => {
   it('matches a draft built from the family', () => {
     const stored = family({
       partnerLinks: [{ id: 'PL1', personId: 'P1' }],
-      childLinks: [{ id: 'CL1', childId: 'P3', fatherRelation: 'birth', motherRelation: 'birth' }],
+      childLinks: [{ id: 'CL1', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'birth' }],
     });
     expect(familyDraftMatches(familyToDraft(stored), stored)).toBe(true);
   });
@@ -96,7 +98,7 @@ describe('familyDraftMatches', () => {
       familyDraftMatches(
         {
           ...base,
-          childLinks: [{ ...base.childLinks[0]!, fatherRelation: 'step' }],
+          childLinks: [{ ...base.childLinks[0]!, parent1Relation: 'step' }],
         },
         stored,
       ),
@@ -110,8 +112,8 @@ describe('familyDraftMatches', () => {
         { id: 'PL2', personId: 'P2' },
       ],
       childLinks: [
-        { id: 'CL1', childId: 'P3', fatherRelation: 'birth', motherRelation: 'birth' },
-        { id: 'CL2', childId: 'P4', fatherRelation: 'adopted', motherRelation: 'adopted' },
+        { id: 'CL1', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'birth' },
+        { id: 'CL2', childId: 'P4', parent1Relation: 'adopted', parent2Relation: 'adopted' },
       ],
     });
     const draft = familyToDraft(stored);
@@ -119,5 +121,19 @@ describe('familyDraftMatches', () => {
     draft.childLinks = [...draft.childLinks].reverse();
 
     expect(familyDraftMatches(draft, stored)).toBe(true);
+  });
+
+  it('remaps child relations by parent identity when partners change', () => {
+    const link = { ...emptyChildLinkDraft('P3'), parent1Relation: 'step', parent2Relation: 'birth' };
+    const relations = (childLinks: ReturnType<typeof remapChildLinksForPartnerChange>) =>
+      childLinks.map((entry) => [entry.parent1Relation, entry.parent2Relation]);
+
+    expect(relations(remapChildLinksForPartnerChange([link], ['A', 'B'], ['B']))).toEqual([['birth', '']]);
+    expect(relations(remapChildLinksForPartnerChange([link], ['A', 'B'], ['A']))).toEqual([['step', '']]);
+    expect(relations(remapChildLinksForPartnerChange([link], ['B'], ['A', 'B']))).toEqual([['birth', 'step']]);
+    expect(relations(remapChildLinksForPartnerChange([link], ['A'], ['A', 'B']))).toEqual([['step', 'birth']]);
+    expect(relations(remapChildLinksForPartnerChange([link], [], ['A']))).toEqual([['step', 'birth']]);
+    expect(relations(remapChildLinksForPartnerChange([link], ['B'], []))).toEqual([['', 'birth']]);
+    expect(remapChildLinksForPartnerChange([link], ['A', 'B'], ['A', 'B'])).toEqual([link]);
   });
 });
