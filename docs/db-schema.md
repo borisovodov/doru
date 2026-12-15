@@ -767,11 +767,15 @@ is no global runtime target list.
 
 | Table | Policy set | Allowed targets |
 |---|---|---|
-| `note` | `NOTE_TARGET_TYPES` | person, family, fact, source, citation, media, place, repository, address, task |
-| `citation` | `CITATION_TARGET_TYPES` | person, family, fact, media, place, address |
-| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, fact, source, place, address, task |
+| `note` | `NOTE_TARGET_TYPES` | person, family, fact, source, citation, media, place, repository, task |
+| `citation` | `CITATION_TARGET_TYPES` | person, family, fact, media, place |
+| `media_link` | `MEDIA_LINK_TARGET_TYPES` | person, family, fact, source, place, task |
 | `contact` | `CONTACT_TARGET_TYPES` | person, fact, repository |
-| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, fact, source, media, place, address |
+| `task_link` | `TASK_LINK_TARGET_TYPES` | person, family, fact, source, media, place |
+
+An `address` row is not an attachment target: it is a private field of its
+owning repository or fact and carries no notes, citations, media, contacts or
+tasks of its own.
 
 A `person_name` row is not an attachment target: a name belongs to its person
 and carries no notes, citations, media, contacts or tasks of its own. GEDCOM 7

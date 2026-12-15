@@ -212,10 +212,7 @@ describe('buildGedcomDataset', () => {
       repo.insertRepository({ id: 'R1', name: 'Archive', addressId: 'AD1' });
       repo.insertMedia({ id: 'M1', path: 'media/a.jpg' });
 
-      const notes = [
-        { targetType: 'address', targetId: 'AD1', text: 'address note' },
-        { targetType: 'media', targetId: 'M1', text: 'media note' },
-      ];
+      const notes = [{ targetType: 'media', targetId: 'M1', text: 'media note' }];
       for (const note of notes) {
         repo.insertNote({
           id: `N_${note.targetId}`,
@@ -224,6 +221,12 @@ describe('buildGedcomDataset', () => {
           targetId: note.targetId,
         });
       }
+      repo.insertNote({
+        id: 'N_legacy_address',
+        text: 'legacy address note',
+        targetType: 'address',
+        targetId: 'AD1',
+      });
 
       const dataset = buildGedcomDataset(repo);
       const person = dataset.records.find((record): record is IndividualRecord => record.tag === 'INDI');
@@ -243,6 +246,7 @@ describe('buildGedcomDataset', () => {
       for (const note of notes) {
         expect(serialized.value).toContain(note.text);
       }
+      expect(serialized.value).not.toContain('legacy address note');
     } finally {
       cleanupRepo(fixture);
     }

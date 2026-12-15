@@ -63,7 +63,7 @@ remove a member, and delete the family.
 
 ## Addresses
 
-Each fact and repository has one private address. A person's address is a residence fact, so it can carry a date and sources like any other fact. Edit it in the address section of that record; notes, sources, media and tasks attached to the address stay there too. There is no separate address list or tab.
+Each fact and repository has one private address. A person's address is a residence fact, so it can carry a date and sources like any other fact. Edit it directly in the address section of that record; clearing all address fields removes the address. There is no separate address list or tab.
 
 ## Tasks
 
@@ -73,7 +73,7 @@ card keeps Notes and Media, and a media link is not an attachment target for
 tasks. Facts carry their own Tasks section in their attachment panel; a
 citation has only Notes, so attach evidence-related tasks to its source.
 **Related to** links a task to one or more records in the tree — a person,
-family, event, source, media, place, repository, address or title, but not
+family, event, source, media, place, repository or title, but not
 another task, a citation or a media link; leave
 it empty for a free-standing task. A task is shared: editing it anywhere updates the same
 record, and deleting one related record leaves the task in place. Use

@@ -1,5 +1,5 @@
 ---
-source-hash: 1ad92715a1d5
+source-hash: 078f78efa64f
 ---
 
 # A családfa használata
@@ -45,11 +45,11 @@ gyermekként, távolítson el egy tagot, és törölje a családot.
 
 ## Címek
 
-Minden eseménynek és levéltárnak egy privát címe van. A személy címe lakóhely-tény, ezért más tényekhez hasonlóan lehet dátuma és forrásai. A rekord Cím szakaszában szerkeszthető; a címhez tartozó jegyzetek, források, médiák és feladatok ott maradnak. Külön címlista vagy lap már nincs.
+Minden eseménynek és levéltárnak egy privát címe van. A személy címe lakóhely-tény, ezért más tényekhez hasonlóan lehet dátuma és forrásai. Közvetlenül a rekord Cím szakaszában szerkeszthető; ha a cím összes mezőjét törli, a cím törlődik. Külön címlista vagy lap nincs.
 
 ## Feladatok
 
-A feladatoknak létrehozási dátumuk és egy emlékeztető dátumuk van. A feladat lezárása csak az állapotát változtatja meg; külön befejezési dátum nem kerül mentésre. A legtöbb szerkesztőnek van **Feladatok** szakasza: adjon hozzá ott egy feladatot, és az automatikusan ahhoz a rekordhoz kapcsolódik. Kivétel a feladatszerkesztő: a feladatkártya megőrzi a Jegyzeteket és a Médiát, és a médiakapcsolat nem célja feladatoknak. A tények saját Feladatok szakasszal rendelkeznek a csatolási panelükön. A hivatkozásnak csak Jegyzetek szakasza van, ezért a bizonyítékokhoz kapcsolódó feladatokat a forrásához csatolja. A **Kapcsolódó** egy feladatot egy vagy több rekordhoz kapcsol a fában — személyhez, családhoz, eseményhez, forráshoz, médiához, helyhez, levéltárhoz, címhez vagy műhöz, de nem egy másik feladathoz, hivatkozáshoz vagy médiakapcsolathoz; hagyja üresen egy szabadon álló feladathoz. A feladat megosztott: bárhol szerkesztve ugyanazt a rekordot frissíti, és egy kapcsolódó rekord törlése helyben hagyja a feladatot. A **Meglévő feladat csatolása** lehetőséggel új feladat létrehozása helyett újra felhasználhat egy megosztott feladatot.
+A feladatoknak létrehozási dátumuk és egy emlékeztető dátumuk van. A feladat lezárása csak az állapotát változtatja meg; külön befejezési dátum nem kerül mentésre. A legtöbb szerkesztőnek van **Feladatok** szakasza: adjon hozzá ott egy feladatot, és az automatikusan ahhoz a rekordhoz kapcsolódik. Kivétel a feladatszerkesztő: a feladatkártya megőrzi a Jegyzeteket és a Médiát, és a médiakapcsolat nem célja feladatoknak. A tények saját Feladatok szakasszal rendelkeznek a csatolási panelükön. A hivatkozásnak csak Jegyzetek szakasza van, ezért a bizonyítékokhoz kapcsolódó feladatokat a forrásához csatolja. A **Kapcsolódó** egy feladatot egy vagy több rekordhoz kapcsol a fában — személyhez, családhoz, eseményhez, forráshoz, médiához, helyhez, levéltárhoz vagy műhöz, de nem egy másik feladathoz, hivatkozáshoz vagy médiakapcsolathoz; hagyja üresen egy szabadon álló feladathoz. A feladat megosztott: bárhol szerkesztve ugyanazt a rekordot frissíti, és egy kapcsolódó rekord törlése helyben hagyja a feladatot. A **Meglévő feladat csatolása** lehetőséggel új feladat létrehozása helyett újra felhasználhat egy megosztott feladatot.
 
 A művek, címek és családi partner/gyermek kapcsolatok ugyanazokkal a Jegyzetek, Források és Feladatok szakaszokkal rendelkeznek, mint a fő entitáslapok. Az elérhetőségek ahhoz a személyhez, tényhez vagy levéltárhoz tartoznak, akit vagy amit leírnek, nem egy címhez. A feladatok megőrzik a Jegyzeteket és a Médiát, de nincs Forrásuk, Elérhetőségük vagy Feladatuk. A médiakapcsolat nem csatolási cél.
 

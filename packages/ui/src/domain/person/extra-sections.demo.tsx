@@ -148,7 +148,6 @@ function FactFormDemo() {
         families={[]}
         places={[]}
         placeApi={{ addPlace: noop }}
-        addresses={[]}
         onOpenPlace={() => undefined}
       />
     </SectionCard>

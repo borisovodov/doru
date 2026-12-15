@@ -22,9 +22,7 @@ const meta = {
   component: AddressSection,
   args: {
     address: addressToDraft(record),
-    addressId: record.id,
     onChange: () => undefined,
-    onDelete: () => undefined,
   },
   render: (args) => <StatefulAddressSection {...(args as ComponentProps<typeof StatefulAddressSection>)} />,
 } satisfies DemoMeta<typeof AddressSection>;
@@ -33,4 +31,4 @@ export default meta;
 type DemoCase = Demo;
 
 export const Existing: DemoCase = {};
-export const New: DemoCase = { args: { addressId: undefined, address: emptyAddressDraft(), onDelete: undefined } };
+export const New: DemoCase = { args: { address: emptyAddressDraft() } };
