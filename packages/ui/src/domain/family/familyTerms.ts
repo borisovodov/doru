@@ -1,6 +1,6 @@
 import type { PersonRecord } from '@doru/domain';
+import { defaultName, namePayload } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
-import { displayName } from '../format/format';
 
 /**
  * How the UI names the partner block of a family. The terms follow the sexes
@@ -87,9 +87,10 @@ export function parentRelationLabel(
     }
   }
   if (person !== undefined) {
-    const name = displayName(person);
-    if (name !== '?') {
-      return { key: 'features.tree.family.parentRelation', name };
+    const name = defaultName(person.names);
+    const payload = name === undefined ? '' : namePayload(name);
+    if (payload !== '') {
+      return { key: 'features.tree.family.parentRelation', name: payload };
     }
   }
   return { key: slot === 0 ? 'features.tree.family.parent1Relation' : 'features.tree.family.parent2Relation' };

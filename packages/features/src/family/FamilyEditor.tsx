@@ -27,6 +27,7 @@ import {
   emptyChildLinkDraft,
   emptyPartnerLinkDraft,
   familyToDraft,
+  remapChildLinksForPartnerChange,
   type ChildLinkDraft,
   type FamilyDraft,
 } from '@doru/ui/domain';
@@ -120,7 +121,13 @@ export function FamilyEditor({
   };
 
   const removePartner = (index: number) => {
-    set({ partnerLinks: draft.partnerLinks.filter((_, i) => i !== index) });
+    const partnerLinks = draft.partnerLinks.filter((_, i) => i !== index);
+    const childLinks = remapChildLinksForPartnerChange(
+      draft.childLinks,
+      draft.partnerLinks.map((link) => link.personId),
+      partnerLinks.map((link) => link.personId),
+    );
+    set({ partnerLinks, childLinks });
     onRowsChanged?.();
   };
   const addPartner = () => {
@@ -128,13 +135,29 @@ export function FamilyEditor({
       return;
     }
     const partnerLinks = [...draft.partnerLinks, emptyPartnerLinkDraft(newPartnerId)];
-    const ordered = sortFamilyLinks(
+    const sortedPartners = sortFamilyLinks(
       {
         id: draft.id,
         partners: partnerLinks.map((link) => link.personId),
         children: draft.childLinks.map((link) => link.childId),
         partnerLinks,
         childLinks: draft.childLinks,
+      },
+      personById,
+    );
+    const orderedPartners = sortedPartners.partnerLinks ?? partnerLinks;
+    const childLinks = remapChildLinksForPartnerChange(
+      draft.childLinks,
+      draft.partnerLinks.map((link) => link.personId),
+      orderedPartners.map((link) => link.personId),
+    );
+    const ordered = sortFamilyLinks(
+      {
+        id: draft.id,
+        partners: orderedPartners.map((link) => link.personId),
+        children: childLinks.map((link) => link.childId),
+        partnerLinks: orderedPartners,
+        childLinks,
       },
       personById,
     );

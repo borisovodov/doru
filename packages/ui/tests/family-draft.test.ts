@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { FamilyRecord } from '@doru/domain';
 import {
+  emptyChildLinkDraft,
   emptyFamilyDraft,
   emptyPartnerLinkDraft,
   familyDraftMatches,
   familyDraftToRecord,
   familyToDraft,
+  remapChildLinksForPartnerChange,
 } from '../src/domain/family/familyDraft';
 
 const family = (overrides: Partial<FamilyRecord> = {}): FamilyRecord => ({
@@ -119,5 +121,19 @@ describe('familyDraftMatches', () => {
     draft.childLinks = [...draft.childLinks].reverse();
 
     expect(familyDraftMatches(draft, stored)).toBe(true);
+  });
+
+  it('remaps child relations by parent identity when partners change', () => {
+    const link = { ...emptyChildLinkDraft('P3'), parent1Relation: 'step', parent2Relation: 'birth' };
+    const relations = (childLinks: ReturnType<typeof remapChildLinksForPartnerChange>) =>
+      childLinks.map((entry) => [entry.parent1Relation, entry.parent2Relation]);
+
+    expect(relations(remapChildLinksForPartnerChange([link], ['A', 'B'], ['B']))).toEqual([['birth', '']]);
+    expect(relations(remapChildLinksForPartnerChange([link], ['A', 'B'], ['A']))).toEqual([['step', '']]);
+    expect(relations(remapChildLinksForPartnerChange([link], ['B'], ['A', 'B']))).toEqual([['birth', 'step']]);
+    expect(relations(remapChildLinksForPartnerChange([link], ['A'], ['A', 'B']))).toEqual([['step', 'birth']]);
+    expect(relations(remapChildLinksForPartnerChange([link], [], ['A']))).toEqual([['step', 'birth']]);
+    expect(relations(remapChildLinksForPartnerChange([link], ['B'], []))).toEqual([['', 'birth']]);
+    expect(remapChildLinksForPartnerChange([link], ['A', 'B'], ['A', 'B'])).toEqual([link]);
   });
 });

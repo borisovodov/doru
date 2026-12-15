@@ -272,4 +272,54 @@ describe('FamilyEditor', () => {
     expect(screen.getByLabelText(nls.t('features.tree.family.parentRelation', 'Grace Hopper'))).toBeInTheDocument();
     expect(screen.queryByLabelText(nls.t('features.tree.family.fatherRelation'))).not.toBeInTheDocument();
   });
+
+  it('moves child relations with the surviving parent when a partner is removed', async () => {
+    const draft = {
+      ...emptyFamilyDraft(),
+      partnerLinks: [emptyPartnerLinkDraft(alan.id), emptyPartnerLinkDraft(ada.id)],
+      childLinks: [
+        {
+          ...emptyChildLinkDraft('person-grace'),
+          parent1Relation: 'step',
+          parent2Relation: 'birth',
+        },
+      ],
+    };
+    const { onChange } = await renderEditor(draft);
+    fireEvent.click(screen.getAllByRole('button', { name: nls.t('features.tree.family.removeMember') })[0]!);
+
+    const next = onChange.mock.calls.at(-1)?.[0];
+    expect(next.partnerLinks.map((link: { personId: string }) => link.personId)).toEqual([ada.id]);
+    expect(next.childLinks[0]).toMatchObject({
+      childId: 'person-grace',
+      parent1Relation: 'birth',
+      parent2Relation: '',
+    });
+  });
+
+  it('moves child relations with the existing parent when a new partner sorts first', async () => {
+    const draft = {
+      ...emptyFamilyDraft(),
+      partnerLinks: [emptyPartnerLinkDraft(ada.id)],
+      childLinks: [
+        {
+          ...emptyChildLinkDraft('person-grace'),
+          parent1Relation: 'step',
+          parent2Relation: 'birth',
+        },
+      ],
+    };
+    const { onChange } = await renderEditor(draft);
+    const selects = screen.getAllByRole('combobox');
+    fireEvent.change(selects[0]!, { target: { value: alan.id } });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.families.addHusband') }));
+
+    const next = onChange.mock.calls.at(-1)?.[0];
+    expect(next.partnerLinks.map((link: { personId: string }) => link.personId)).toEqual([alan.id, ada.id]);
+    expect(next.childLinks[0]).toMatchObject({
+      childId: 'person-grace',
+      parent1Relation: 'birth',
+      parent2Relation: 'step',
+    });
+  });
 });

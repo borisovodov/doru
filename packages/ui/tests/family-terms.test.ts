@@ -16,7 +16,8 @@ const ada = person('P2', 'F', 'Ada');
 const sam = person('P3', 'U', 'Sam');
 const alex = person('P4', 'X', 'Alex');
 const grace = person('P5', 'F', 'Grace');
-const people = new Map([alan, ada, sam, alex, grace].map((entry) => [entry.id, entry]));
+const unnamed: PersonRecord = { id: 'P6', sex: 'U', names: [], facts: [] };
+const people = new Map([alan, ada, sam, alex, grace, unnamed].map((entry) => [entry.id, entry]));
 
 describe('family terminology', () => {
   it('classifies opposite-sex pairs and single M/F parents as traditional', () => {
@@ -59,6 +60,12 @@ describe('family terminology', () => {
       name: 'Alan',
     });
     expect(parentRelationLabel(1, undefined, people, 'partners')).toEqual({
+      key: 'features.tree.family.parent2Relation',
+    });
+    expect(parentRelationLabel(0, unnamed.id, people, 'partners')).toEqual({
+      key: 'features.tree.family.parent1Relation',
+    });
+    expect(parentRelationLabel(1, unnamed.id, people, 'partners')).toEqual({
       key: 'features.tree.family.parent2Relation',
     });
   });
