@@ -72,6 +72,9 @@ export function FactQuickEditor({
   const save = async () => {
     const current = draftRef.current;
     const before = savedRef.current;
+    if (factDraftMatches(current, before)) {
+      return;
+    }
     const after = factDraftToRecord(current, before);
     const submission = { draft: current, before, after };
     submittedRef.current = submission;

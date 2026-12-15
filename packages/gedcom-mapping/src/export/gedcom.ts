@@ -504,7 +504,7 @@ function buildRepository(
     tag: 'REPO',
     xref: xrefs.of(repository.id),
     name: repository.name,
-    ...(address !== undefined ? { address: buildAddress(address, repo) } : {}),
+    ...(address !== undefined ? { address: buildAddress(address) } : {}),
     ...withContacts(repo, 'repository', repository.id),
     ...withNoteList(repo, 'repository', repository.id),
   } as GedcomRecord;
@@ -845,10 +845,6 @@ function placeNoteTargets(place: PlaceRecord): NoteTarget[] {
   return [{ targetType: 'place', targetId: place.id }];
 }
 
-function addressNoteTargets(address: AddressRecord): NoteTarget[] {
-  return [{ targetType: 'address', targetId: address.id }];
-}
-
 function withGedcomTodoStructures(
   repo: TreeRepository,
   targetType: string,
@@ -922,7 +918,7 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
   const place: PlaceStructure | undefined =
     fact.placeId !== undefined ? buildPlace(repo, fact.placeId, xrefs) : undefined;
   const addressRecord = fact.addressId !== undefined ? repo.getAddress(fact.addressId) : undefined;
-  const address = addressRecord !== undefined ? buildAddress(addressRecord, repo) : undefined;
+  const address = addressRecord !== undefined ? buildAddress(addressRecord) : undefined;
   const citations = withCitationList(repo, 'fact', fact.id, xrefs).citations;
   const notes = withNoteList(repo, 'fact', fact.id).notes;
   const media = withMediaLinks(repo, 'fact', fact.id, xrefs).media;
@@ -958,17 +954,13 @@ function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): Even
   };
 }
 
-function buildAddress(
-  address: import('@doru/domain').AddressRecord,
-  repo: TreeRepository,
-): import('@doru/gedcom').AddressStructure {
+function buildAddress(address: AddressRecord): import('@doru/gedcom').AddressStructure {
   return {
     ...(address.address !== undefined && address.address.trim() !== '' ? { payload: address.address } : {}),
     ...(address.city !== undefined ? { city: address.city } : {}),
     ...(address.state !== undefined ? { state: address.state } : {}),
     ...(address.postalCode !== undefined ? { postalCode: address.postalCode } : {}),
     ...(address.country !== undefined ? { country: address.country } : {}),
-    ...withNoteTargets(repo, addressNoteTargets(address)),
   };
 }
 

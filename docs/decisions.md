@@ -431,6 +431,9 @@ those sets; there is no global runtime target list and no second UI list.
 
 An address is not an attachment target: it is a private field of its owning
 repository or fact and carries no notes, citations, media or tasks of its own.
+GEDCOM `ADDR` notes are hoisted onto the owning record on import (like address
+contacts); legacy attachment rows that still point at an address are not
+exported.
 
 `name` is not a target type: a `person_name` row belongs to its person, and
 GEDCOM `NOTE`/`SNOTE` and `SOUR` under `NAME` are dropped on import and never

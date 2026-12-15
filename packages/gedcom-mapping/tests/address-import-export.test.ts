@@ -150,6 +150,37 @@ describe('GEDCOM 7 address mapping', () => {
     }
   });
 
+  it('hoists ADDR notes onto the owning repository, fact or synthetic residence fact', () => {
+    const fixture = importLines([
+      ...HEADER,
+      '0 @R1@ REPO',
+      '1 NAME Archive',
+      '1 ADDR Archive Lane',
+      '2 NOTE Repository address note',
+      ...PERSON,
+      '1 BIRT',
+      '2 ADDR 1 Main Street',
+      '3 NOTE Fact address note',
+      '1 ADDR 3 Person Lane',
+      '2 NOTE Person address note',
+    ]);
+    try {
+      const { repo } = fixture;
+      expect(repo.listNotes().filter((note) => note.targetType === 'address')).toEqual([]);
+      const repository = repo.listRepositories()[0]!;
+      const person = repo.listAllPersons()[0]!;
+      const birth = person.facts.find((fact) => fact.type === 'BIRT')!;
+      const residence = person.facts.find((fact) => fact.type === 'RESI')!;
+      expect(repo.listNotesFor('repository', repository.id).map((note) => note.text)).toEqual([
+        'Repository address note',
+      ]);
+      expect(repo.listNotesFor('fact', birth.id).map((note) => note.text)).toEqual(['Fact address note']);
+      expect(repo.listNotesFor('fact', residence.id).map((note) => note.text)).toEqual(['Person address note']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('never writes ADR1-3 back on export', () => {
     const fixture = importLines([
       ...HEADER,

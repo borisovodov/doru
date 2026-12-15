@@ -280,4 +280,28 @@ describe('FactsSection', () => {
     await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
     expect(onUpdateFact.mock.calls[0]?.[1]).toMatchObject({ id: 'F1', value: 'A' });
   });
+
+  it('does not resend a save when the editor closes while its save is pending', async () => {
+    const occupation: FactRecord = { id: 'F1', personId: 'P1', type: 'OCCU', value: 'Teacher' };
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const onUpdateFact = vi.fn(() => pending);
+    renderFacts(noop, async () => [occupation], [occupation], onUpdateFact);
+
+    fireEvent.click(screen.getByText(nls.t('features.tree.fact.type.OCCU')));
+    const value = screen.getByLabelText(nls.t('features.tree.fact.value'));
+    fireEvent.change(value, { target: { value: 'Head teacher' } });
+    fireEvent.blur(value, { relatedTarget: document.body });
+    await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(nls.t('features.tree.fact.type.OCCU')) }));
+    await act(async () => {
+      finish();
+      await pending;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(onUpdateFact).toHaveBeenCalledTimes(1);
+  });
 });
