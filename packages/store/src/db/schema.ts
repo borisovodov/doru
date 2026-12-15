@@ -20,9 +20,10 @@
  *   file (the same forward-compatibility rule as the settings schema).
  *   Citation quality is the one ordered enum stored as INTEGER: it is a
  *   closed 0–3 scale, and non-standard values are dropped on import.
- * - Every addressable row — including link rows (`family_partner`,
- *   `family_child`) — carries its own UUID, so the polymorphic attachment
- *   tables can point at anything.
+ * - Every row that can be an attachment target, plus the `family_partner` /
+ *   `family_child` link rows (which keep their UUID for link identity),
+ *   carries its own UUID. Which types the polymorphic attachment tables may
+ *   point at is defined by `packages/domain/src/targetPolicy.ts`.
  * - Dates live in one normalized `date` table. `kind` names the GEDCOM date
  *   production (exact, approximated, bounded, ranged or period);
  *   months are canonical GEDCOM codes for every calendar. Time of day and a

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FamilyRecord, PersonRecord, SourceRecord } from '@doru/domain';
-import { AttachmentsPanel, CitationAttachments, useAttachments } from '../attachments';
+import { CitationAttachments, useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
 import { EntityTab } from '../sidebar';
 import type { FamilyEditorApi, MediaTargetApi } from '../person/types';
@@ -325,21 +325,6 @@ function FamilyTabBody({
         factCounts={factCounts}
         api={api}
         onOpenFact={onOpenFact}
-        savedLinkIds={
-          new Set([
-            ...(record.partnerLinks ?? []).map((link) => link.id),
-            ...(record.childLinks ?? []).map((link) => link.id),
-          ])
-        }
-        renderLinkAttachments={(kind, linkId) => (
-          <AttachmentsPanel
-            targetType={kind === 'partner' ? 'family_partner' : 'family_child'}
-            targetId={linkId}
-            api={api}
-            sources={sources}
-            onOpenSource={onOpenSource}
-          />
-        )}
       />
       <SourcesSection
         targetType="family"

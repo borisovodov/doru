@@ -64,20 +64,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       return data.persons.map((person) => ({ id: person.id, label: displayName(person) }));
     case 'family':
       return data.families.map((family) => ({ id: family.id, label: familyLabel(family, personById) }));
-    case 'family_partner':
-      return data.families.flatMap((family) =>
-        (family.partnerLinks ?? []).map((link) => ({
-          id: link.id,
-          label: `${familyLabel(family, personById)} · ${displayName(personById.get(link.personId))}`,
-        })),
-      );
-    case 'family_child':
-      return data.families.flatMap((family) =>
-        (family.childLinks ?? []).map((link) => ({
-          id: link.id,
-          label: `${familyLabel(family, personById)} · ${displayName(personById.get(link.childId))}`,
-        })),
-      );
     case 'fact':
       return data.facts.map((fact) => ({
         id: fact.id,
@@ -150,18 +136,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
         return ref('person', fact.personId);
       }
       return fact?.familyId !== undefined ? ref('family', fact.familyId) : undefined;
-    }
-    case 'family_partner': {
-      const family = data.families.find((entry) =>
-        (entry.partnerLinks ?? []).some((link) => link.id === target.targetId),
-      );
-      return family === undefined ? undefined : ref('family', family.id);
-    }
-    case 'family_child': {
-      const family = data.families.find((entry) =>
-        (entry.childLinks ?? []).some((link) => link.id === target.targetId),
-      );
-      return family === undefined ? undefined : ref('family', family.id);
     }
     case 'citation': {
       const citation = data.citations.find((entry) => entry.id === target.targetId);

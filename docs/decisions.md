@@ -430,9 +430,9 @@ those sets; there is no global runtime target list and no second UI list.
 |---|---|
 | Note | Every target type except `media_link`. A note record is never a target. |
 | Citation | Every target type except `source`, `repository`, `task`, `citation`, and `media_link`. |
-| Media link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `place`, `address`, and `task`. |
+| Media link | `person`, `family`, `fact`, `source`, `place`, `address`, and `task`. |
 | Contact | `person`, `fact`, `repository`. |
-| Task link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `media`, `place`, and `address`. |
+| Task link | `person`, `family`, `fact`, `source`, `media`, `place`, and `address`. |
 
 `name` is not a target type: a `person_name` row belongs to its person, and
 GEDCOM `NOTE`/`SNOTE` and `SOUR` under `NAME` are dropped on import and never
@@ -444,9 +444,18 @@ write those notes and citations. Legacy task links and source citations that
 point at a name remain as raw `name:<id>` references and can be removed in the
 task or source editor.
 
+`family_partner` and `family_child` are not target types either: they are
+family link rows, not standalone entities. GEDCOM 7 allows `NOTE`/`SNOTE` on
+`INDI.FAMC`/`INDI.FAMS`, but notes on family links are dropped on import and
+never written on export. There is no migration: the family link attachment
+panels are gone, legacy rows with those target types are ignored, and legacy
+task or citation references remain as raw `family_partner:<id>` /
+`family_child:<id>` references that can be removed in the editor.
+
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
-a name carries no attachments, a task card keeps Notes and Media only, a
-citation card keeps Notes only (media and tasks attach to the source), a
+a name and a family link carry no attachments, a task card keeps Notes and
+Media only, a citation card keeps Notes only (media and tasks attach to the
+source), a
 repository card keeps only Notes and Contacts as attachment sections (its
 address and related-sources picker remain; sources point at it through
 `SOUR.REPO`), and a media link carries no attachments at all. Vendor `_SUBM`

@@ -85,15 +85,13 @@ describe('P1 schema v5 GEDCOM structures', () => {
       )!;
       const childLink = (childFamily.childLinks ?? []).find((link) => link.childId === person.id)!;
       expect(childLink).toMatchObject({ parent1Relation: 'adopted', parent2Relation: 'adopted' });
-      expect(fixture.repo.listNotesFor('family_child', childLink.id).map((note) => note.text)).toEqual(['FAMC note']);
+      expect(fixture.repo.listNotesFor('family_child', childLink.id)).toEqual([]);
 
       const spouseFamily = families.find((entry) =>
         (entry.partnerLinks ?? []).some((link) => link.personId === person.id),
       )!;
       const partnerLink = (spouseFamily.partnerLinks ?? []).find((link) => link.personId === person.id)!;
-      expect(fixture.repo.listNotesFor('family_partner', partnerLink.id).map((note) => note.text)).toEqual([
-        'FAMS note',
-      ]);
+      expect(fixture.repo.listNotesFor('family_partner', partnerLink.id)).toEqual([]);
 
       const birth = person.facts.find((fact) => fact.type === 'BIRT')!;
       expect(birth.eventFamilyId).toBe(childFamily.id);
@@ -133,8 +131,8 @@ describe('P1 schema v5 GEDCOM structures', () => {
           expect(text).toContain('4 PHRASE both parents');
         }
         expect(text).not.toContain('3 PHRASE documented');
-        expect(text).toContain('2 NOTE FAMC note');
-        expect(text).toContain('2 NOTE FAMS note');
+        expect(text).not.toContain('2 NOTE FAMC note');
+        expect(text).not.toContain('2 NOTE FAMS note');
         expect(text).toContain('3 ADOP BOTH');
         expect(text).toContain('2 NOTE last will text');
 
