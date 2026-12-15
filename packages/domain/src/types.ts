@@ -505,9 +505,9 @@ export interface FamilyPartnerLink {
 export interface FamilyChildLink {
   id: string;
   childId: string;
-  /** The relation of the child to partner slot 1 (derived order): birth | adopted | foster | step. */
+  /** The relation of the child to the first partner in the derived order (slot 0): birth | adopted | foster | step. */
   parent1Relation?: string | undefined;
-  /** The relation of the child to partner slot 2 (derived order): birth | adopted | foster | step. */
+  /** The relation of the child to the second partner in the derived order (slot 1): birth | adopted | foster | step. */
   parent2Relation?: string | undefined;
 }
 
