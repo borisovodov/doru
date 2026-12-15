@@ -56,7 +56,9 @@
  * - Family partner and child links are unordered rows. Their display and
  *   export order is derived by `@doru/domain` (`sortFamilyLinks`): partners by
  *   sex, birth date, canonical name and id; children by birth date (baptism as
- *   fallback), canonical name and id. No row position is stored.
+ *   fallback), canonical name and id. No row position is stored. The child
+ *   relation columns are positional in that derived partner order: parent1 is
+ *   slot 0 and parent2 is slot 1; ops rekey them by person when the order changes.
  * - The `fact` row stores the event/attribute core that Dóru models. Its
  *   `type` is one concrete GEDCOM 7 tag from `@doru/domain` (`factTypes.ts`);
  *   generic `EVEN`/`FACT`, `IDNO`, vendor-only facts and every `TYPE` subtype
@@ -80,7 +82,7 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * `user_version` with this constant. Do not repeat the current number in
  * comments or docs: this constant is the only source of truth.
  */
-export const SCHEMA_VERSION = 52;
+export const SCHEMA_VERSION = 53;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
@@ -122,8 +124,10 @@ CREATE TABLE IF NOT EXISTS family_child (
   id TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
   child_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
-  father_relation TEXT,   -- birth | adopted | foster | step; NULL = imported empty
-  mother_relation TEXT,   -- birth | adopted | foster | step; NULL = imported empty
+  -- Relations to the derived partner slots (slot 0 = parent1, slot 1 = parent2);
+  -- the slot order is derived from sex, birth date, name and id, never stored.
+  parent1_relation TEXT,   -- birth | adopted | foster | step; NULL = imported empty
+  parent2_relation TEXT,   -- birth | adopted | foster | step; NULL = imported empty
   UNIQUE (family_id, child_id)
 );
 

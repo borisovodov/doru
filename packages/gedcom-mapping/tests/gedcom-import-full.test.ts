@@ -185,8 +185,8 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(family.childLinks?.[0]).toEqual(
         expect.objectContaining({
           childId: child.id,
-          fatherRelation: 'adopted',
-          motherRelation: 'adopted',
+          parent1Relation: 'adopted',
+          parent2Relation: 'adopted',
         }),
       );
       const marriage = repo.listFactsForFamily(family.id).find((fact) => fact.type === 'MARR')!;
@@ -266,8 +266,8 @@ describe('importGedcomDataset (phase 4)', () => {
       expect(family.partners).toHaveLength(2);
       expect(family.children).toHaveLength(1);
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'adopted',
-        motherRelation: 'adopted',
+        parent1Relation: 'adopted',
+        parent2Relation: 'adopted',
       });
     } finally {
       cleanupRepo(first);

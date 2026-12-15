@@ -732,7 +732,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['P1'],
         children: ['P2'],
-        childLinks: [{ id: 'FC1', childId: 'P2', fatherRelation: 'step', motherRelation: 'birth' }],
+        childLinks: [{ id: 'FC1', childId: 'P2', parent1Relation: 'step', parent2Relation: 'birth' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, { ...before, children: ['P2', 'P3'] });
@@ -740,12 +740,12 @@ describe('TreeService CRUD integrity', () => {
       const links = repo.getFamily('F1')?.childLinks ?? [];
       expect(links.find((link) => link.childId === 'P2')).toMatchObject({
         id: 'FC1',
-        fatherRelation: 'step',
-        motherRelation: 'birth',
+        parent1Relation: 'step',
+        parent2Relation: 'birth',
       });
       expect(links.find((link) => link.childId === 'P3')).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: 'birth',
+        parent1Relation: 'birth',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -829,7 +829,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['A', 'B'],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'birth', motherRelation: 'birth' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, {
@@ -841,15 +841,15 @@ describe('TreeService CRUD integrity', () => {
         ],
         children: ['C', 'D'],
         childLinks: [
-          { id: 'C1', childId: 'C', fatherRelation: 'birth', motherRelation: 'birth' },
-          { id: 'D1', childId: 'D', fatherRelation: 'birth', motherRelation: 'birth' },
+          { id: 'C1', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' },
+          { id: 'D1', childId: 'D', parent1Relation: 'birth', parent2Relation: 'birth' },
         ],
       });
 
       const links = repo.getFamily('F1')?.childLinks ?? [];
       expect(links.find((link) => link.childId === 'D')).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: 'birth',
+        parent1Relation: 'birth',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -867,7 +867,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['X', 'B'],
         children: ['C'],
-        childLinks: [{ id: 'CL1', childId: 'C', motherRelation: 'birth' }],
+        childLinks: [{ id: 'CL1', childId: 'C', parent2Relation: 'birth' }],
       });
       expect(repo.getFamily('F1')?.partners).toEqual(['X', 'B']);
 
@@ -876,8 +876,8 @@ describe('TreeService CRUD integrity', () => {
 
       expect(repo.getFamily('F1')?.partners).toEqual(['B', 'X']);
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: undefined,
+        parent1Relation: 'birth',
+        parent2Relation: undefined,
       });
     } finally {
       cleanupRepo(fixture);
@@ -907,12 +907,12 @@ describe('TreeService CRUD integrity', () => {
           { id: 'L3', personId: 'X' },
         ],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'birth' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'birth' }],
       });
 
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: undefined,
+        parent1Relation: 'birth',
+        parent2Relation: undefined,
       });
     } finally {
       cleanupRepo(fixture);
@@ -930,7 +930,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['A', 'B'],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'birth', motherRelation: 'adopted' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'birth', parent2Relation: 'adopted' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, {
@@ -938,12 +938,12 @@ describe('TreeService CRUD integrity', () => {
         partners: ['A'],
         partnerLinks: [{ id: 'L1', personId: 'A' }],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'birth', motherRelation: 'foster' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'birth', parent2Relation: 'foster' }],
       });
 
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: 'foster',
+        parent1Relation: 'birth',
+        parent2Relation: 'foster',
       });
     } finally {
       cleanupRepo(fixture);
@@ -961,7 +961,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['A'],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'adopted', motherRelation: 'adopted' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'adopted', parent2Relation: 'adopted' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, {
@@ -972,12 +972,12 @@ describe('TreeService CRUD integrity', () => {
           { id: 'L2', personId: 'B' },
         ],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'adopted', motherRelation: 'adopted' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'adopted', parent2Relation: 'adopted' }],
       });
 
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'adopted',
-        motherRelation: 'adopted',
+        parent1Relation: 'adopted',
+        parent2Relation: 'adopted',
       });
     } finally {
       cleanupRepo(fixture);
@@ -995,7 +995,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['A'],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'foster' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'step', parent2Relation: 'foster' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, {
@@ -1006,12 +1006,12 @@ describe('TreeService CRUD integrity', () => {
           { id: 'L2', personId: 'B' },
         ],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'foster' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'step', parent2Relation: 'foster' }],
       });
 
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'step',
-        motherRelation: 'foster',
+        parent1Relation: 'step',
+        parent2Relation: 'foster',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1030,7 +1030,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['A', 'B'],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'foster' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'step', parent2Relation: 'foster' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, {
@@ -1038,11 +1038,11 @@ describe('TreeService CRUD integrity', () => {
         partners: ['B'],
         partnerLinks: [{ id: 'L2', personId: 'B' }],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'foster' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'step', parent2Relation: 'foster' }],
       });
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'foster',
-        motherRelation: undefined,
+        parent1Relation: 'foster',
+        parent2Relation: undefined,
       });
 
       const afterRemoval = repo.getFamily('F1')!;
@@ -1054,11 +1054,11 @@ describe('TreeService CRUD integrity', () => {
           { id: 'L3', personId: 'X' },
         ],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'foster' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'foster' }],
       });
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'foster',
-        motherRelation: undefined,
+        parent1Relation: 'foster',
+        parent2Relation: undefined,
       });
     } finally {
       cleanupRepo(fixture);
@@ -1077,7 +1077,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['A', 'B'],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'birth' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'step', parent2Relation: 'birth' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, {
@@ -1088,12 +1088,12 @@ describe('TreeService CRUD integrity', () => {
           { id: 'L3', personId: 'X' },
         ],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'adopted' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'step', parent2Relation: 'adopted' }],
       });
 
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: 'adopted',
+        parent1Relation: 'birth',
+        parent2Relation: 'adopted',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1111,7 +1111,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['P1', 'P2'],
         children: ['C'],
-        childLinks: [{ id: 'CL1', childId: 'C', fatherRelation: 'birth', motherRelation: 'birth' }],
+        childLinks: [{ id: 'CL1', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
       service.addFact({
         id: 'ADOP1',
@@ -1123,7 +1123,7 @@ describe('TreeService CRUD integrity', () => {
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, {
         ...before,
-        childLinks: [{ ...before.childLinks![0]!, fatherRelation: 'adopted' }],
+        childLinks: [{ ...before.childLinks![0]!, parent1Relation: 'adopted' }],
       });
       service.undo();
       const second = new TreeService(repo, new OpQueue());
@@ -1133,8 +1133,8 @@ describe('TreeService CRUD integrity', () => {
       const state = service.redo();
       expect(state.redoBlocked).toBeUndefined();
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: 'adopted',
+        parent1Relation: 'birth',
+        parent2Relation: 'adopted',
       });
       expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
     } finally {
@@ -1164,7 +1164,7 @@ describe('TreeService CRUD integrity', () => {
           { id: 'L2', personId: 'B' },
         ],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', motherRelation: 'adopted' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent2Relation: 'adopted' }],
       });
       service.undo();
       const second = new TreeService(repo, new OpQueue());
@@ -1173,8 +1173,8 @@ describe('TreeService CRUD integrity', () => {
       const state = service.redo();
       expect(state.redoBlocked).toBeUndefined();
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'adopted',
-        motherRelation: undefined,
+        parent1Relation: 'adopted',
+        parent2Relation: undefined,
       });
     } finally {
       cleanupRepo(fixture);
@@ -1192,7 +1192,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: [],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'foster' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'step', parent2Relation: 'foster' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, {
@@ -1203,7 +1203,7 @@ describe('TreeService CRUD integrity', () => {
           { id: 'L2', personId: 'B' },
         ],
         children: ['C'],
-        childLinks: [{ id: 'C1', childId: 'C', fatherRelation: 'step', motherRelation: 'foster' }],
+        childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'step', parent2Relation: 'foster' }],
       });
       service.undo();
       const second = new TreeService(repo, new OpQueue());
@@ -1212,8 +1212,8 @@ describe('TreeService CRUD integrity', () => {
       const state = service.redo();
       expect(state.redoBlocked).toBeUndefined();
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'foster',
-        motherRelation: 'step',
+        parent1Relation: 'foster',
+        parent2Relation: 'step',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1236,8 +1236,8 @@ describe('TreeService CRUD integrity', () => {
       service.updateFamily(before, { ...before, children: ['P2'] });
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
         childId: 'P2',
-        fatherRelation: 'birth',
-        motherRelation: 'birth',
+        parent1Relation: 'birth',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1254,17 +1254,17 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['P1'],
         children: [],
-        childLinks: [{ id: 'FC1', childId: 'P2', fatherRelation: 'birth', motherRelation: 'birth' }],
+        childLinks: [{ id: 'FC1', childId: 'P2', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, {
         ...before,
-        childLinks: [{ ...before.childLinks![0]!, fatherRelation: 'step' }],
+        childLinks: [{ ...before.childLinks![0]!, parent1Relation: 'step' }],
       });
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
         id: 'FC1',
-        fatherRelation: 'step',
-        motherRelation: 'birth',
+        parent1Relation: 'step',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1443,7 +1443,7 @@ describe('TreeService CRUD integrity', () => {
       service.updateFamily(before, {
         ...before,
         children: ['P3'],
-        childLinks: [{ id: 'FC1', childId: 'P3', fatherRelation: 'step', motherRelation: 'birth' }],
+        childLinks: [{ id: 'FC1', childId: 'P3', parent1Relation: 'step', parent2Relation: 'birth' }],
       });
       service.undo();
       repo.updatePerson({ ...repo.getPerson('P1')!, sex: 'M' });
@@ -1452,8 +1452,8 @@ describe('TreeService CRUD integrity', () => {
       expect(state.redoBlocked).toBeUndefined();
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
         childId: 'P3',
-        fatherRelation: 'birth',
-        motherRelation: 'step',
+        parent1Relation: 'birth',
+        parent2Relation: 'step',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1658,8 +1658,8 @@ describe('TreeService CRUD integrity', () => {
           {
             id: 'CL1',
             childId: 'C',
-            fatherRelation: 'adoptive',
-            motherRelation: 'birth',
+            parent1Relation: 'adoptive',
+            parent2Relation: 'birth',
           },
         ],
       });
@@ -1669,13 +1669,13 @@ describe('TreeService CRUD integrity', () => {
       service.updatePerson(before, { ...before, sex: 'F' });
       expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: 'adoptive',
+        parent1Relation: 'birth',
+        parent2Relation: 'adoptive',
       });
       service.undo();
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'adoptive',
-        motherRelation: 'birth',
+        parent1Relation: 'adoptive',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -1717,15 +1717,15 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['P1'],
         children: ['C'],
-        childLinks: [{ id: 'CL1', childId: 'C', fatherRelation: 'adoptive' }],
+        childLinks: [{ id: 'CL1', childId: 'C', parent1Relation: 'adoptive' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, { ...before, partners: ['P1', 'P2'] });
 
       expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        fatherRelation: undefined,
-        motherRelation: 'adoptive',
+        parent1Relation: undefined,
+        parent2Relation: 'adoptive',
       });
     } finally {
       cleanupRepo(fixture);

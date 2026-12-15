@@ -35,7 +35,7 @@ describe('schema v3 extra structures', () => {
             personId: 'P1',
           },
         ],
-        childLinks: [{ id: 'CL1', childId: 'P2', fatherRelation: 'step', motherRelation: 'birth' }],
+        childLinks: [{ id: 'CL1', childId: 'P2', parent1Relation: 'step', parent2Relation: 'birth' }],
       });
 
       expect(repo.getPerson('P1')?.names[0]).toMatchObject({
@@ -46,8 +46,8 @@ describe('schema v3 extra structures', () => {
       });
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
         childId: 'P2',
-        fatherRelation: 'step',
-        motherRelation: 'birth',
+        parent1Relation: 'step',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);

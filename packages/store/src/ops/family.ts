@@ -48,35 +48,45 @@ export function updateFamilyOp(before: FamilyRecord, after: FamilyRecord): Op {
     const byPerson = new Map<string, string | null>();
     if (previous !== undefined) {
       if (fromPartners[0] !== undefined) {
-        byPerson.set(fromPartners[0], previous.fatherRelation ?? null);
+        byPerson.set(fromPartners[0], previous.parent1Relation ?? null);
       }
       if (fromPartners[1] !== undefined) {
-        byPerson.set(fromPartners[1], previous.motherRelation ?? null);
+        byPerson.set(fromPartners[1], previous.parent2Relation ?? null);
       }
     }
-    const fatherEdited = previous === undefined || previous.fatherRelation !== link.fatherRelation;
-    const motherEdited = previous === undefined || previous.motherRelation !== link.motherRelation;
-    if (fatherEdited && toPartners[0] !== undefined) {
-      byPerson.set(toPartners[0], link.fatherRelation ?? null);
+    const parent1Edited = previous === undefined || previous.parent1Relation !== link.parent1Relation;
+    const parent2Edited = previous === undefined || previous.parent2Relation !== link.parent2Relation;
+    if (parent1Edited && toPartners[0] !== undefined) {
+      byPerson.set(toPartners[0], link.parent1Relation ?? null);
     }
-    if (motherEdited && toPartners[1] !== undefined) {
-      byPerson.set(toPartners[1], link.motherRelation ?? null);
+    if (parent2Edited && toPartners[1] !== undefined) {
+      byPerson.set(toPartners[1], link.parent2Relation ?? null);
     }
     // Bind inherited values from a previously unassigned slot to the parent
     // that now occupies it, so a later reorder keeps them with that person.
-    if (!fatherEdited && fromPartners[0] === undefined && toPartners[0] !== undefined && !byPerson.has(toPartners[0])) {
-      byPerson.set(toPartners[0], link.fatherRelation ?? null);
+    if (
+      !parent1Edited &&
+      fromPartners[0] === undefined &&
+      toPartners[0] !== undefined &&
+      !byPerson.has(toPartners[0])
+    ) {
+      byPerson.set(toPartners[0], link.parent1Relation ?? null);
     }
-    if (!motherEdited && fromPartners[1] === undefined && toPartners[1] !== undefined && !byPerson.has(toPartners[1])) {
-      byPerson.set(toPartners[1], link.motherRelation ?? null);
+    if (
+      !parent2Edited &&
+      fromPartners[1] === undefined &&
+      toPartners[1] !== undefined &&
+      !byPerson.has(toPartners[1])
+    ) {
+      byPerson.set(toPartners[1], link.parent2Relation ?? null);
     }
     const unassignedEdits: [boolean, boolean] = [
-      fatherEdited && toPartners[0] === undefined,
-      motherEdited && toPartners[1] === undefined,
+      parent1Edited && toPartners[0] === undefined,
+      parent2Edited && toPartners[1] === undefined,
     ];
     childRelations.set(link.childId, {
       byPerson,
-      edited: [fatherEdited, motherEdited],
+      edited: [parent1Edited, parent2Edited],
       unassignedEdits,
     });
   }

@@ -538,8 +538,8 @@ export class TreeService {
           {
             id: crypto.randomUUID(),
             childId,
-            fatherRelation: 'birth',
-            motherRelation: 'birth',
+            parent1Relation: 'birth',
+            parent2Relation: 'birth',
           },
         ],
       },
@@ -571,8 +571,8 @@ export class TreeService {
       childLinks: children.map((childId) => ({
         id: crypto.randomUUID(),
         childId,
-        fatherRelation: 'birth',
-        motherRelation: 'birth',
+        parent1Relation: 'birth',
+        parent2Relation: 'birth',
       })),
     };
   }
@@ -646,8 +646,8 @@ export class TreeService {
           current.children.map((childId) => ({
             id: crypto.randomUUID(),
             childId,
-            fatherRelation: 'birth',
-            motherRelation: 'birth',
+            parent1Relation: 'birth',
+            parent2Relation: 'birth',
           }));
         const kept: FamilyChildLink[] = [];
         for (const childId of after.children) {
@@ -658,8 +658,8 @@ export class TreeService {
             kept.push({
               id: crypto.randomUUID(),
               childId,
-              fatherRelation: 'birth',
-              motherRelation: 'birth',
+              parent1Relation: 'birth',
+              parent2Relation: 'birth',
             });
           }
         }

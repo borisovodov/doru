@@ -84,7 +84,7 @@ describe('P1 schema v5 GEDCOM structures', () => {
         (entry.childLinks ?? []).some((link) => link.childId === person.id),
       )!;
       const childLink = (childFamily.childLinks ?? []).find((link) => link.childId === person.id)!;
-      expect(childLink).toMatchObject({ fatherRelation: 'adopted', motherRelation: 'adopted' });
+      expect(childLink).toMatchObject({ parent1Relation: 'adopted', parent2Relation: 'adopted' });
       expect(fixture.repo.listNotesFor('family_child', childLink.id)).toEqual([]);
 
       const spouseFamily = families.find((entry) =>

@@ -113,8 +113,8 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
       {
         id: 'FC1',
         childId: 'P3',
-        fatherRelation: 'adopted',
-        motherRelation: 'birth',
+        parent1Relation: 'adopted',
+        parent2Relation: 'birth',
       },
     ],
   });

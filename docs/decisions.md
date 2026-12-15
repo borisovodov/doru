@@ -109,7 +109,7 @@ deleted like any other. Direct `FAM.ADDR` is not standard and is ignored.
 The vendor FAMC/FAMS link fields `_HUSB`, `_WIFE`, `MTYP`,
 `_PRIMARY`, `_PREF` and `_PLINK` are also intentionally not stored. Corpus
 counts showed them in only a handful of files (or not at all). The standard
-`PEDI` is normalized into `father_relation`/`mother_relation`; `STAT`,
+`PEDI` is normalized into `parent1_relation`/`parent2_relation`; `STAT`,
 `PEDI.PHRASE`, `STAT.PHRASE` and the link `PHRASE` fields are not stored.
 `STAT=DISPROVEN` child links are not imported at all; the other status values
 are ignored. Link notes are stored. `WILL.TEXT` is normalized into a note on
@@ -159,11 +159,19 @@ partner in the derived order is written as `HUSB`, the second as `WIFE`.
 `_FREL`/`_MREL` remain the one deliberate vendor exception: they appear in
 124 and 117 corpus files respectively and are the only stored relation
 fields. Import normalizes their values together with `PEDI` into
-`father_relation`/`mother_relation`; a side with no data at all defaults to
+`parent1_relation`/`parent2_relation`; a side with no data at all defaults to
 `birth`, while `sealing`, `other` and unknown values are dropped. Export
 writes the vendor tags in both GEDCOM versions. When the two relations agree,
 the matching standard `PEDI` is also written; when they differ, the export
 writes `PEDI OTHER` with a summary `PHRASE`.
+
+The relation columns are positional: parent1 is partner slot 0 in the derived
+order and parent2 is slot 1. They do not encode father/mother roles. The UI
+chooses its wording from the sexes of the current partners: an opposite-sex
+pair or a single M/F parent uses father/mother and husband/wife terms; same-sex
+and unknown-sex families use partner names for the relation selects and
+neutral partner wording. Adding a same-sex partner switches the wording back
+to neutral without touching the stored relation slots.
 
 ## Event-level vendor fields are not stored
 

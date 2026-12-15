@@ -10,8 +10,8 @@ export interface PartnerLinkDraft {
 export interface ChildLinkDraft {
   id: string;
   childId: string;
-  fatherRelation: string;
-  motherRelation: string;
+  parent1Relation: string;
+  parent2Relation: string;
 }
 
 /**
@@ -35,8 +35,8 @@ export function emptyChildLinkDraft(childId = ''): ChildLinkDraft {
   return {
     id: crypto.randomUUID(),
     childId,
-    fatherRelation: 'birth',
-    motherRelation: 'birth',
+    parent1Relation: 'birth',
+    parent2Relation: 'birth',
   };
 }
 
@@ -69,8 +69,8 @@ export function familyToDraft(family: FamilyRecord): FamilyDraft {
     childLinks: childLinks.map((link) => ({
       id: link.id,
       childId: link.childId,
-      fatherRelation: link.fatherRelation ?? '',
-      motherRelation: link.motherRelation ?? '',
+      parent1Relation: link.parent1Relation ?? '',
+      parent2Relation: link.parent2Relation ?? '',
     })),
   };
 }
@@ -88,8 +88,8 @@ export function familyDraftToRecord(draft: FamilyDraft): FamilyRecord {
     .map((link) => ({
       id: link.id,
       childId: link.childId,
-      fatherRelation: link.fatherRelation.trim() || undefined,
-      motherRelation: link.motherRelation.trim() || undefined,
+      parent1Relation: link.parent1Relation.trim() || undefined,
+      parent2Relation: link.parent2Relation.trim() || undefined,
     }));
   return {
     id: draft.id,
@@ -121,8 +121,8 @@ function sameChildLinks(left: ChildLinkDraft[], right: ChildLinkDraft[]): boolea
     return (
       entry !== undefined &&
       link.childId === entry.childId &&
-      link.fatherRelation === entry.fatherRelation &&
-      link.motherRelation === entry.motherRelation
+      link.parent1Relation === entry.parent1Relation &&
+      link.parent2Relation === entry.parent2Relation
     );
   });
 }
@@ -135,4 +135,58 @@ export function familyDraftMatches(draft: FamilyDraft, family: FamilyRecord): bo
     samePartnerLinks(draft.partnerLinks, other.partnerLinks) &&
     sameChildLinks(draft.childLinks, other.childLinks)
   );
+}
+
+/**
+ * Rekeys draft child relations when the family's partner list changes so each
+ * relation stays with its parent. A surviving partner keeps the relation from
+ * their old slot; a newly added partner inherits a previously unassigned slot's
+ * relation; a slot left without a parent clears its relation (empty string maps
+ * to undefined on save).
+ */
+export function remapChildLinksForPartnerChange(
+  childLinks: readonly ChildLinkDraft[],
+  fromPartnerIds: readonly string[],
+  toPartnerIds: readonly string[],
+): ChildLinkDraft[] {
+  const from = [fromPartnerIds[0], fromPartnerIds[1]] as const;
+  const to = [toPartnerIds[0], toPartnerIds[1]] as const;
+  const slots = [0, 1] as const;
+  return childLinks.map((link) => {
+    const relations = [link.parent1Relation, link.parent2Relation] as const;
+    const next: [string, string] = ['', ''];
+    const consumedOldSlots = new Set<number>();
+    for (const slot of slots) {
+      const personId = to[slot];
+      if (personId === undefined) {
+        continue;
+      }
+      const oldSlot = from[0] === personId ? 0 : from[1] === personId ? 1 : -1;
+      if (oldSlot !== -1) {
+        next[slot] = relations[oldSlot];
+        consumedOldSlots.add(oldSlot);
+      }
+    }
+    for (const slot of slots) {
+      const personId = to[slot];
+      const isSurvivor = personId !== undefined && (from[0] === personId || from[1] === personId);
+      if (isSurvivor) {
+        continue;
+      }
+      if (personId !== undefined) {
+        const candidates = slots.filter((oldSlot) => from[oldSlot] === undefined && !consumedOldSlots.has(oldSlot));
+        const chosen = candidates.includes(slot) ? slot : candidates[0];
+        if (chosen !== undefined) {
+          next[slot] = relations[chosen];
+          consumedOldSlots.add(chosen);
+        }
+        continue;
+      }
+      if (from[slot] === undefined && !consumedOldSlots.has(slot)) {
+        next[slot] = relations[slot];
+        consumedOldSlots.add(slot);
+      }
+    }
+    return { ...link, parent1Relation: next[0], parent2Relation: next[1] };
+  });
 }

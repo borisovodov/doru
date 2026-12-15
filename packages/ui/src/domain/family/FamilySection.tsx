@@ -14,6 +14,7 @@ import { Subcard } from '../../patterns/subcard/Subcard';
 import { emptyDate, fromDateDraft, type DateDraft } from '../person/draft';
 import { displayName, formatDate } from '../format/format';
 import { emptyChildLinkDraft, emptyPartnerLinkDraft, familyDraftToRecord, familyToDraft } from './familyDraft';
+import { familyAddPartnerKey, familyPartnerKind } from './familyTerms';
 import './FamilySection.css';
 
 interface FamilySectionProps {
@@ -47,6 +48,8 @@ export function FamilySection({
     .filter((family) => family.children.includes(personId))
     .sort((left, right) => parentFamilyRank(left, personId) - parentFamilyRank(right, personId));
   const asParent = families.filter((family) => family.partners.includes(personId));
+  const personById = new Map(persons.map((person) => [person.id, person]));
+  const addFamilyPartnerLabel = nls.t(familyAddPartnerKey(familyPartnerKind([personId], personById)));
 
   const addFamily = async (kind: 'child' | 'parent') => {
     await onAddFamily({
@@ -111,7 +114,7 @@ export function FamilySection({
           {nls.t('features.tree.families.addParents')}
         </Button>
         <Button variant="secondary" onClick={() => void addFamily('parent')}>
-          {nls.t('features.tree.families.addPartner')}
+          {addFamilyPartnerLabel}
         </Button>
       </div>
     </SectionCard>
@@ -143,6 +146,8 @@ function FamilyCard({
 }) {
   const [familyFacts, setFamilyFacts] = useState<FactRecord[]>([]);
   const [marriageDate, setMarriageDate] = useState<DateDraft>(() => emptyDate());
+  const personById = new Map(persons.map((person) => [person.id, person]));
+  const addPartnerPlaceholder = nls.t(familyAddPartnerKey(familyPartnerKind(family.partners, personById)));
   const placeLabel = (placeId: string | undefined): string => {
     const linked = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
     return linked !== undefined ? ` — ${placeName(linked)}` : '';
@@ -201,7 +206,7 @@ function FamilyCard({
           <PersonPicker
             persons={persons}
             exclude={[...family.partners, ...family.children]}
-            placeholder={nls.t('features.tree.families.addPartner')}
+            placeholder={addPartnerPlaceholder}
             onPick={(memberId) => onAddMember('parent', memberId)}
           />
         ) : null}

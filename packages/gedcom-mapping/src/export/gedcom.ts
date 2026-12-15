@@ -419,12 +419,12 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
       : undefined;
   const childLinks = family.childLinks ?? [];
   const children = childLinks.map((link) => {
-    const fatherRelation = mapRelationToVendor(link.fatherRelation);
-    const motherRelation = mapRelationToVendor(link.motherRelation);
+    const parent1Relation = mapRelationToVendor(link.parent1Relation);
+    const parent2Relation = mapRelationToVendor(link.parent2Relation);
     return {
       child: xrefs.of(link.childId),
-      ...(fatherRelation !== undefined ? { fatherRelation } : {}),
-      ...(motherRelation !== undefined ? { motherRelation } : {}),
+      ...(parent1Relation !== undefined ? { fatherRelation: parent1Relation } : {}),
+      ...(parent2Relation !== undefined ? { motherRelation: parent2Relation } : {}),
     };
   });
   const events: FamilyEventStructure[] = [];
@@ -583,23 +583,23 @@ function taskTimestampToDateStructure(value: number | undefined): DateStructure 
 // ---------------------------------------------------------------------------
 
 function synthesizedPedigree(
-  fatherRelation: string | undefined,
-  motherRelation: string | undefined,
+  parent1Relation: string | undefined,
+  parent2Relation: string | undefined,
 ): PedigreeStructure | undefined {
-  const fatherEmpty = fatherRelation === undefined || fatherRelation === '';
-  const motherEmpty = motherRelation === undefined || motherRelation === '';
-  if (fatherEmpty || motherEmpty) {
+  const parent1Empty = parent1Relation === undefined || parent1Relation === '';
+  const parent2Empty = parent2Relation === undefined || parent2Relation === '';
+  if (parent1Empty || parent2Empty) {
     // PEDI OTHER is the explicit marker for a side we deliberately do not
     // store (imported sealing/other/unknown or an already empty side). It
     // suppresses the birth default when the file is read back.
-    const fatherLabel = fatherEmpty ? 'unspecified' : fatherRelation;
-    const motherLabel = motherEmpty ? 'unspecified' : motherRelation;
-    return { payload: 'OTHER', phrase: `father: ${fatherLabel}; mother: ${motherLabel}` };
+    const parent1Label = parent1Empty ? 'unspecified' : parent1Relation;
+    const parent2Label = parent2Empty ? 'unspecified' : parent2Relation;
+    return { payload: 'OTHER', phrase: `parent 1: ${parent1Label}; parent 2: ${parent2Label}` };
   }
-  if (fatherRelation !== motherRelation) {
-    return { payload: 'OTHER', phrase: `father: ${fatherRelation}; mother: ${motherRelation}` };
+  if (parent1Relation !== parent2Relation) {
+    return { payload: 'OTHER', phrase: `parent 1: ${parent1Relation}; parent 2: ${parent2Relation}` };
   }
-  switch (fatherRelation) {
+  switch (parent1Relation) {
     case 'birth':
       return { payload: 'BIRTH' };
     case 'adopted':
@@ -609,7 +609,7 @@ function synthesizedPedigree(
     case 'step':
       return { payload: 'OTHER', phrase: 'step' };
     default:
-      return { payload: 'OTHER', phrase: fatherRelation };
+      return { payload: 'OTHER', phrase: parent1Relation };
   }
 }
 
@@ -624,14 +624,14 @@ function withChildFamilies(
     if (link === undefined) {
       continue;
     }
-    const pedigree = synthesizedPedigree(link.fatherRelation, link.motherRelation);
-    const fatherRelation = mapRelationToVendor(link.fatherRelation);
-    const motherRelation = mapRelationToVendor(link.motherRelation);
+    const pedigree = synthesizedPedigree(link.parent1Relation, link.parent2Relation);
+    const parent1Relation = mapRelationToVendor(link.parent1Relation);
+    const parent2Relation = mapRelationToVendor(link.parent2Relation);
     links.push({
       family: xrefs.of(family.id),
       ...(pedigree !== undefined ? { pedigree } : {}),
-      ...(fatherRelation !== undefined ? { fatherRelation } : {}),
-      ...(motherRelation !== undefined ? { motherRelation } : {}),
+      ...(parent1Relation !== undefined ? { fatherRelation: parent1Relation } : {}),
+      ...(parent2Relation !== undefined ? { motherRelation: parent2Relation } : {}),
     });
   }
   return links.length > 0 ? { childFamilies: links } : {};

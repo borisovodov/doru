@@ -94,8 +94,8 @@ describe('TreeService families, persons and facts', () => {
             {
               id: 'CL1',
               childId: 'K1',
-              fatherRelation: 'adopted',
-              motherRelation: 'birth',
+              parent1Relation: 'adopted',
+              parent2Relation: 'birth',
             },
           ],
         }),
@@ -111,8 +111,8 @@ describe('TreeService families, persons and facts', () => {
       const after = fixture.repo.getFamily('F1')!;
       expect(after.partnerLinks?.[0]).toMatchObject({ id: 'PL1', personId: 'P1' });
       expect(after.childLinks?.[0]).toMatchObject({ id: 'CL1', childId: 'K1' });
-      expect(after.childLinks?.[0]?.fatherRelation).toBeUndefined();
-      expect(after.childLinks?.[0]?.motherRelation).toBeUndefined();
+      expect(after.childLinks?.[0]?.parent1Relation).toBeUndefined();
+      expect(after.childLinks?.[0]?.parent2Relation).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

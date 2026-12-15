@@ -299,13 +299,13 @@ describe('SqliteTreeRepository', () => {
         id: 'BIRTH',
         partners: ['A'],
         children: ['C'],
-        childLinks: [{ id: 'CB', childId: 'C', fatherRelation: 'birth', motherRelation: 'birth' }],
+        childLinks: [{ id: 'CB', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
       repo.insertFamily({
         id: 'ADOPTED',
         partners: ['B'],
         children: ['C'],
-        childLinks: [{ id: 'CA', childId: 'C', fatherRelation: 'adopted', motherRelation: 'adopted' }],
+        childLinks: [{ id: 'CA', childId: 'C', parent1Relation: 'adopted', parent2Relation: 'adopted' }],
       });
       repo.insertFact({
         id: 'M1',
