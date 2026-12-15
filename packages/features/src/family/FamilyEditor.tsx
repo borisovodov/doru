@@ -1,7 +1,7 @@
 import { IconButton } from '@doru/ui';
 import { EmptyText } from '@doru/ui';
 import { useEffect, useMemo, useState } from 'react';
-import { Field, FieldGrid, InlineForm, Select, SectionCard, Subcard } from '@doru/ui';
+import { AttachmentRow, Field, FieldGrid, InlineForm, RowList, Select, SectionCard } from '@doru/ui';
 import { Plus, Unlink, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { FactRecord, PersonRecord } from '@doru/domain';
@@ -226,19 +226,22 @@ export function FamilyEditor({
 
       <SectionCard title={partnerSectionTitle}>
         {draft.partnerLinks.length === 0 && <EmptyText>{nls.t('features.tree.families.empty')}</EmptyText>}
-        {draft.partnerLinks.map((link, index) => (
-          <Subcard key={link.id}>
-            <div className="family-link-head">
-              <span className="family-link-name">{displayName(personById.get(link.personId))}</span>
-              <IconButton
-                size="sm"
-                label={nls.t('features.tree.family.removeMember')}
-                icon={<Unlink size={13} aria-hidden="true" />}
-                onClick={() => removePartner(index)}
-              />
-            </div>
-          </Subcard>
-        ))}
+        <RowList>
+          {draft.partnerLinks.map((link, index) => (
+            <AttachmentRow
+              key={link.id}
+              value={displayName(personById.get(link.personId))}
+              actions={
+                <IconButton
+                  size="sm"
+                  label={nls.t('features.tree.family.removeMember')}
+                  icon={<Unlink size={13} aria-hidden="true" />}
+                  onClick={() => removePartner(index)}
+                />
+              }
+            />
+          ))}
+        </RowList>
         <InlineForm>
           <Select
             value={newPartnerId}
@@ -265,37 +268,43 @@ export function FamilyEditor({
 
       <SectionCard title={nls.t('features.tree.families.children')}>
         {draft.childLinks.length === 0 && <EmptyText>{nls.t('features.tree.families.empty')}</EmptyText>}
-        {draft.childLinks.map((link, index) => (
-          <Subcard key={link.id}>
-            <div className="family-link-head">
-              <span className="family-link-name">{displayName(personById.get(link.childId))}</span>
-              <IconButton
-                size="sm"
-                label={nls.t('features.tree.family.removeMember')}
-                icon={<Unlink size={13} aria-hidden="true" />}
-                onClick={() => removeChild(index)}
-              />
-            </div>
-            <FieldGrid columns={2}>
-              <Field label={relationLabelText(parentRelationLabels[0])}>
-                <Select
-                  value={link.parent1Relation}
-                  onChange={(event) => patchChild(index, { parent1Relation: event.target.value })}
-                >
-                  {relationOptions(link.parent1Relation)}
-                </Select>
-              </Field>
-              <Field label={relationLabelText(parentRelationLabels[1])}>
-                <Select
-                  value={link.parent2Relation}
-                  onChange={(event) => patchChild(index, { parent2Relation: event.target.value })}
-                >
-                  {relationOptions(link.parent2Relation)}
-                </Select>
-              </Field>
-            </FieldGrid>
-          </Subcard>
-        ))}
+        <RowList>
+          {draft.childLinks.map((link, index) => (
+            <AttachmentRow
+              key={link.id}
+              value={displayName(personById.get(link.childId))}
+              actions={
+                <IconButton
+                  size="sm"
+                  label={nls.t('features.tree.family.removeMember')}
+                  icon={<Unlink size={13} aria-hidden="true" />}
+                  onClick={() => removeChild(index)}
+                />
+              }
+            >
+              <div className="family-link-details">
+                <FieldGrid columns={2}>
+                  <Field label={relationLabelText(parentRelationLabels[0])}>
+                    <Select
+                      value={link.parent1Relation}
+                      onChange={(event) => patchChild(index, { parent1Relation: event.target.value })}
+                    >
+                      {relationOptions(link.parent1Relation)}
+                    </Select>
+                  </Field>
+                  <Field label={relationLabelText(parentRelationLabels[1])}>
+                    <Select
+                      value={link.parent2Relation}
+                      onChange={(event) => patchChild(index, { parent2Relation: event.target.value })}
+                    >
+                      {relationOptions(link.parent2Relation)}
+                    </Select>
+                  </Field>
+                </FieldGrid>
+              </div>
+            </AttachmentRow>
+          ))}
+        </RowList>
         <InlineForm>
           <Select value={newChildId} onChange={(event) => setNewChildId(event.target.value)}>
             <option value="">{nls.t('features.tree.family.addMember.none')}</option>

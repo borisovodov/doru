@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { emptyChildLinkDraft, emptyFamilyDraft, emptyPartnerLinkDraft } from '@doru/ui/domain';
 import type { PersonRecord } from '@doru/domain';
 import { FamilyEditor } from '@doru/features';
@@ -110,6 +110,29 @@ function draftWithPartners(partnerIds: string[]) {
 }
 
 describe('FamilyEditor', () => {
+  it('renders partners and children as list rows', async () => {
+    const draft = {
+      ...emptyFamilyDraft(),
+      partnerLinks: [emptyPartnerLinkDraft(ada.id), emptyPartnerLinkDraft(katherine.id)],
+      childLinks: [emptyChildLinkDraft(grace.id)],
+    };
+    await renderEditor(draft);
+
+    const partners = screen.getByRole('region', { name: nls.t('features.tree.families.partners') });
+    const children = screen.getByRole('region', { name: nls.t('features.tree.families.children') });
+    expect(within(partners).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(children).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(partners).getAllByRole('button', { name: nls.t('features.tree.family.removeMember') })).toHaveLength(
+      2,
+    );
+    expect(
+      within(children).getByRole('button', { name: nls.t('features.tree.family.removeMember') }),
+    ).toBeInTheDocument();
+    expect(
+      within(children).getByLabelText(nls.t('features.tree.family.parentRelation', 'Ada Lovelace')),
+    ).toBeInTheDocument();
+  });
+
   it('adds a partner and a child from the candidate lists', async () => {
     const { onChange } = await renderEditor();
     const selects = screen.getAllByRole('combobox');
