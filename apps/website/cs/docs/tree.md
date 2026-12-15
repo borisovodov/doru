@@ -1,5 +1,5 @@
 ---
-source-hash: 3fa31c638bec
+source-hash: 1ad92715a1d5
 ---
 
 # Práce se stromem
@@ -33,8 +33,8 @@ Vyberte kartu a zobrazí se panel nástrojů akcí:
   potvrďte je zaškrtnutím (křížek ji zahodí). Když připadá v úvahu několik
   svazků nebo rodin, z nichž osoba pochází, nabídka zobrazí podnabídku s
   konkrétní rodinou. **Manžel/ka** vždy vytvoří nový svazek.
-- **Upravit** — otevře úplný editor osoby jako kartu: jména, pohlaví, rodiny, události a fakta (narození, úmrtí, povolání, pobyt atd.) s daty, místy a prameny, poznámky a média.
-- **Propojit existující osobu, odebrat člena rodiny nebo osobu smazat** lze v editoru osoby, ne v liště karty.
+- **Upravit** — otevře úplný editor osoby jako kartu: jména, pohlaví, události a fakta (narození, úmrtí, povolání, pobyt atd.) s daty, místy a prameny, poznámky a média.
+- **Smazat osobu** lze v editoru osoby, ne v liště karty.
 
 Kliknutím na linii svazku otevřete jeho panel nástrojů. Svazek bez partnerů zobrazuje pouze **Upravit rodinu**. **Přidat do rodiny** otevře nabídku: **Dítě** přidá dítě, pokud má svazek partnera, a **Manžel/ka** přidá chybějícího manžela/manželku, pokud jednorodičovská rodina už má dítě. **Upravit rodinu** otevře kartu editoru rodiny.
 
@@ -44,9 +44,10 @@ strom růst z karet samotných.
 
 ## Rodiny
 
-V úplném editoru osoby přidejte rodiče, partnera nebo děti. Napište jméno pro
-výběr existující osoby; chipy zobrazují členy každé rodiny. Odebrání osoby z
-rodiny nebo smazání rodiny je jeden klik.
+Pohled **Rodiny** na levém panelu aktivit uvádí všechny rodiny. Klikněte tam
+na rodinu nebo na linii svazku na plátně a zvolte **Upravit rodinu**; otevře
+se editor rodiny, kde můžete přidat existující osobu jako partnera nebo dítě,
+odebrat člena a smazat rodinu.
 
 ## Prameny a poznámky
 

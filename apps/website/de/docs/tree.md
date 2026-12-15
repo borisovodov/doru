@@ -1,5 +1,5 @@
 ---
-source-hash: 3fa31c638bec
+source-hash: 1ad92715a1d5
 ---
 
 # Arbeiten mit dem Stammbaum
@@ -30,8 +30,8 @@ Medien anzeigen. Der linke Rand markiert in Vorfahrendiagrammen die väterliche
 Wählen Sie eine Karte aus, um die Aktionsleiste einzublenden:
 
 - **Verwandten hinzufügen** — öffnet ein Menü mit **Kind**, **Ehepartner**, **Elternteil** und **Geschwister**. Neben der Person erscheint eine neue leere Karte; geben Sie den Namen direkt in der Karte ein und bestätigen Sie mit dem Häkchen (das Kreuz verwirft sie). Wenn mehrere Partnerschaften oder Herkunftsfamilien passen, zeigt das Menü ein Untermenü mit der konkreten Familie. **Ehepartner** erstellt immer eine neue Partnerschaft.
-- **Bearbeiten** — öffnet den vollständigen Personen-Editor als Tab: Namen, Geschlecht, Familien, Ereignisse und Fakten (Geburt, Tod, Beruf, Wohnsitz usw.) mit ihren Daten, Orten und Quellen, Notizen und Medien.
-- **Eine bestehende Person verknüpfen, ein Familienmitglied entfernen oder die Person löschen** erfolgt im Personen-Editor, nicht in der Kartenleiste.
+- **Bearbeiten** — öffnet den vollständigen Personen-Editor als Tab: Namen, Geschlecht, Ereignisse und Fakten (Geburt, Tod, Beruf, Wohnsitz usw.) mit ihren Daten, Orten und Quellen, Notizen und Medien.
+- **Die Person löschen** erfolgt im Personen-Editor, nicht in der Kartenleiste.
 
 Klicken Sie auf eine Verbindungslinie, um ihre Werkzeugleiste zu öffnen. Eine Partnerschaft ohne Partner zeigt nur **Familie bearbeiten**. **Zur Familie hinzufügen** öffnet ein Menü: **Kind** fügt ein Kind hinzu, wenn die Partnerschaft einen Partner hat, und **Ehepartner** fügt den fehlenden Ehepartner hinzu, wenn die Ein-Eltern-Familie bereits ein Kind hat. **Familie bearbeiten** öffnet den Tab des Familien-Editors.
 
@@ -41,10 +41,11 @@ der Leinwand. Danach wächst der Stammbaum aus den Karten selbst.
 
 ## Familien
 
-Fügen Sie im vollständigen Personen-Editor Eltern, einen Partner oder Kinder
-hinzu. Geben Sie einen Namen ein, um eine vorhandene Person auszuwählen; Chips
-zeigen die Mitglieder jeder Familie. Eine Person aus einer Familie zu entfernen
-oder eine Familie zu löschen ist ein Klick.
+Die Ansicht **Familien** in der linken Aktivitätsleiste listet alle Familien.
+Klicken Sie dort auf eine Familie oder auf eine Verbindungslinie auf der
+Leinwand und wählen Sie **Familie bearbeiten**, um den Familien-Editor zu
+öffnen: Fügen Sie eine vorhandene Person als Partner oder Kind hinzu,
+entfernen Sie ein Mitglied und löschen Sie die Familie.
 
 ## Quellen und Notizen
 

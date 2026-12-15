@@ -59,9 +59,9 @@ The name comes from Proto-Indo-European _\*dóru_ — “tree”.
   Gregorian) opens as a tab. Every action is one undoable step.
 - **Persons** — the People sidebar lists everyone; click a person to focus
   the canvas and open their editor.
-- **Families** — add parents, partners, and children from a person editor;
-  chips show the members of each family, and removing someone from a family
-  is one click.
+- **Families** — the Families view lists every family; open a family card from
+  the list or a union line on the canvas to add existing people as partners
+  or children, remove members, or delete the family.
 - **Sources and notes** — attach a source (title and author) as a citation or
   reuse an existing one; keep free-form research notes on any person.
 - **Undo/redo** — every change, including whole GEDCOM imports and edits made

@@ -49,8 +49,9 @@ lives in GitHub issues.
 - The full person editor stays a tab (PersonTab); the card action "Edit" opens
   it. The canvas handles quick creation and structure browsing.
 - A card can add a child, spouse, parent or sibling. Linking an existing
-  person, removing a family member and deleting the person stay in
-  PersonTab/FamilyTab.
+  person and removing a family member stay in FamilyTab; deleting the person
+  stays in PersonTab. The person editor's Families section is hidden behind
+  `PERSON_FAMILIES_VISIBLE` while it is being reworked.
 - Clicking a union line selects the union and shows its toolbar: **Add to
   family** for a child or the missing spouse of a single-parent family, and
   **Edit family** for everything else. The family tab is the place for link

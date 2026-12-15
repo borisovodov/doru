@@ -35,11 +35,10 @@ Select a card to reveal the action toolbar:
   right in the card and confirm it with the checkmark (the cross discards
   it). When several unions or parent families fit, the menu shows a submenu
   with the concrete family. **Spouse** always creates a new union.
-- **Edit** — opens the full person editor as a tab: names, sex, families,
-  events and facts (birth, death, occupation, residence, …) with their dates,
-  places and sources, notes and media.
-- Linking an existing person, removing a family member and deleting the
-  person are done in the person editor, not in the card toolbar.
+- **Edit** — opens the full person editor as a tab: names, sex, events and
+  facts (birth, death, occupation, residence, …) with their dates, places
+  and sources, notes and media.
+- Deleting the person is done in the person editor, not in the card toolbar.
 
 Click a union line to open its toolbar. A union without partners shows only **Edit family**. **Add to family** opens a menu: **Child** adds a child when the union has a partner, and **Spouse** adds the missing spouse when a single-parent family already has a child. **Edit family** opens the family editor tab.
 
@@ -49,9 +48,10 @@ grow the tree from the cards themselves.
 
 ## Families
 
-Inside the full person editor, add parents, a partner, or children. Type a
-name to pick an existing person; chips show the members of each family.
-Removing a person from a family or deleting a family is one click.
+The **Families** view in the left activity bar lists every family. Click a
+family there, or click a union line on the canvas and choose **Edit family**,
+to open the family editor: add an existing person as a partner or child,
+remove a member, and delete the family.
 
 ## Sources and notes
 

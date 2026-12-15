@@ -1,5 +1,5 @@
 ---
-source-hash: 3fa31c638bec
+source-hash: 1ad92715a1d5
 ---
 
 # Lavorare con l'albero
@@ -30,8 +30,8 @@ diagrammi degli antenati; la cornice colorata segna la persona in focus.
 Seleziona una scheda per mostrare la barra degli strumenti delle azioni:
 
 - **Aggiungi parente** — apre un menu con **Figlio**, **Coniuge**, **Genitore** e **Fratello**. Accanto alla persona appare una nuova scheda vuota; digita il nome direttamente nella scheda e confermalo con il segno di spunta (la croce la scarta). Quando si adattano più unioni o famiglie di origine, il menu mostra un sottomenu con la famiglia concreta. **Coniuge** crea sempre una nuova unione.
-- **Modifica** — apre l’editor completo della persona come scheda: nomi, sesso, famiglie, eventi e fatti (nascita, morte, professione, residenza, ecc.) con date, luoghi e fonti, note e media.
-- **Collegare una persona esistente, rimuovere un membro della famiglia o eliminare la persona** si fa nell’editor della persona, non nella barra della scheda.
+- **Modifica** — apre l’editor completo della persona come scheda: nomi, sesso, eventi e fatti (nascita, morte, professione, residenza, ecc.) con date, luoghi e fonti, note e media.
+- **Eliminare la persona** si fa nell’editor della persona, non nella barra della scheda.
 
 Fai clic su una linea di unione per aprire la sua barra degli strumenti. Un'unione senza partner mostra solo **Modifica famiglia**. **Aggiungi alla famiglia** apre un menu: **Figlio** aggiunge un figlio quando l'unione ha un partner, e **Coniuge** aggiunge il coniuge mancante quando la famiglia monoparentale ha già un figlio. **Modifica famiglia** apre la scheda dell'editor della famiglia.
 
@@ -41,10 +41,11 @@ Dopodiché, fai crescere l'albero dalle schede stesse.
 
 ## Famiglie
 
-Nell'editor completo della persona, aggiungi genitori, un partner o figli.
-Digita un nome per scegliere una persona esistente; le chip mostrano i membri
-di ogni famiglia. Rimuovere una persona da una famiglia o eliminare una
-famiglia è un clic.
+La vista **Famiglie** della barra delle attività a sinistra elenca tutte le
+famiglie. Fai clic su una famiglia lì o su una linea di unione sulla tela e
+scegli **Modifica famiglia** per aprire l'editor della famiglia: aggiungi una
+persona esistente come partner o figlio, rimuovi un membro ed elimina la
+famiglia.
 
 ## Fonti e note
 

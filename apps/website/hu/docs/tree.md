@@ -1,5 +1,5 @@
 ---
-source-hash: 3fa31c638bec
+source-hash: 1ad92715a1d5
 ---
 
 # A családfa használata
@@ -23,8 +23,8 @@ Minden kártya egy monogram-avatart, a nevet, az élettartam éveit (elhunyt sze
 Válasszon ki egy kártyát a műveleti eszköztár megjelenítéséhez:
 
 - **Rokon hozzáadása** — menüt nyit a **Gyermek**, **Házastárs**, **Szülő** és **Testvér** elemekkel. A személy mellett új üres kártya jelenik meg; írja be a nevet közvetlenül a kártyára, és erősítse meg a pipával (az X elveti). Ha több kapcsolat vagy származási család illik, a menü almenüben mutatja a konkrét családot. **Házastárs** mindig új kapcsolatot hoz létre.
-- **Szerkesztés** — megnyitja a teljes személyszerkesztőt lapként: nevek, nem, családok, események és tények (születés, halálozás, foglalkozás, lakóhely stb.) dátumaikkal, helyeikkel és forrásaikkal, jegyzetek és média.
-- **Meglévő személy összekapcsolása, családtag eltávolítása vagy a személy törlése** a személyszerkesztőben történik, nem a kártya eszköztárában.
+- **Szerkesztés** — megnyitja a teljes személyszerkesztőt lapként: nevek, nem, események és tények (születés, halálozás, foglalkozás, lakóhely stb.) dátumaikkal, helyeikkel és forrásaikkal, jegyzetek és média.
+- **A személy törlése** a személyszerkesztőben történik, nem a kártya eszköztárában.
 
 Kattintson egy kapcsolatvonalra az eszköztárának megnyitásához. A partners nélküli kapcsolat csak a **Család szerkesztése** lehetőséget mutatja. **Hozzáadás a családhoz** menüt nyit: a **Gyermek** gyermeket ad hozzá, ha a kapcsolatnak van partnere, a **Házastárs** pedig a hiányzó házastársat adja hozzá, ha az egyszülős családnak már van gyermeke. **Család szerkesztése** megnyitja a családszerkesztő lapját.
 
@@ -32,7 +32,11 @@ Egy új (üres) fa egyetlen üres kártyát mutat: kattintson rá, írja be a ne
 
 ## Családok
 
-A teljes személyszerkesztőben adjon hozzá szülőket, partnert vagy gyermekeket. Írjon be egy nevet egy meglévő személy kiválasztásához; a chipek az egyes családok tagjait mutatják. Egy személy eltávolítása egy családból vagy egy család törlése egyetlen kattintás.
+A bal oldali tevékenységsáv **Családok** nézete felsorolja az összes családot.
+Kattintson ott egy családra, vagy kattintson egy kapcsolatvonalra a vásznon,
+és válassza a **Család szerkesztése** lehetőséget a családszerkesztő
+megnyitásához: adjon hozzá egy meglévő személyt partnerként vagy
+gyermekként, távolítson el egy tagot, és törölje a családot.
 
 ## Források és jegyzetek
 

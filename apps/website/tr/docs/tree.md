@@ -1,5 +1,5 @@
 ---
-source-hash: 3fa31c638bec
+source-hash: 1ad92715a1d5
 ---
 
 # Ağaçla çalışma
@@ -23,8 +23,8 @@ Her kart bir baş harf avatarı, adı, yaşam yıllarını (ölmüş kişiler i�
 Eylem araç çubuğunu göstermek için bir kart seçin:
 
 - **Akraba ekle** — **Çocuk**, **Eş**, **Ebeveyn** ve **Kardeş** içeren bir menü açar. Kişinin yanında yeni boş bir kart belirir; adı doğrudan karta yazın ve onay işaretiyle onaylayın (çarpı onu atar). Birden çok birliktelik veya köken ailesi uyduğunda menü, ilgili aileyi içeren bir alt menü gösterir. **Eş** her zaman yeni bir birliktelik oluşturur.
-- **Düzenle** — tam kişi düzenleyicisini sekme olarak açar: adlar, cinsiyet, aileler, olaylar ve bilgiler (doğum, ölüm, meslek, ikamet vb.) tarihleri, yerleri ve kaynaklarıyla, notlar ve medya.
-- **Mevcut bir kişiyi bağlamak, bir aile üyesini çıkarmak veya kişiyi silmek** kart araç çubuğunda değil, kişi düzenleyicisinde yapılır.
+- **Düzenle** — tam kişi düzenleyicisini sekme olarak açar: adlar, cinsiyet, olaylar ve bilgiler (doğum, ölüm, meslek, ikamet vb.) tarihleri, yerleri ve kaynaklarıyla, notlar ve medya.
+- **Kişiyi silmek** kart araç çubuğunda değil, kişi düzenleyicisinde yapılır.
 
 Bir birliktelik çizgisine tıklayarak araç çubuğunu açın. Ortağı olmayan bir birliktelik yalnızca **Aileyi düzenle** gösterir. **Aileye ekle** bir menü açar: **Çocuk**, birlikteliğin bir ortağı varsa çocuk ekler; **Eş** ise tek ebeveynli ailenin zaten bir çocuğu varsa eksik eşi ekler. **Aileyi düzenle** aile düzenleyicisi sekmesini açar.
 
@@ -32,7 +32,10 @@ Yeni (boş) bir ağaç tek bir boş kart gösterir: karta tıklayın, adı yazı
 
 ## Aileler
 
-Tam kişi düzenleyicisinde ebeveyn, partner veya çocuk ekleyin. Mevcut bir kişiyi seçmek için bir ad yazın; çipler her ailenin üyelerini gösterir. Bir kişiyi aileden kaldırmak veya bir aileyi silmek tek tıklamadır.
+Soldaki etkinlik çubuğunun **Aileler** görünümü tüm aileleri listeler. Aile
+düzenleyicisini açmak için oradaki bir aileye veya tuvaldeki bir birliktelik
+çizgisine tıklayıp **Aileyi düzenle** seçeneğini seçin: mevcut bir kişiyi
+partner veya çocuk olarak ekleyin, bir üyeyi çıkarın ve aileyi silin.
 
 ## Kaynaklar ve notlar
 

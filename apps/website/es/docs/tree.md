@@ -1,5 +1,5 @@
 ---
-source-hash: 3fa31c638bec
+source-hash: 1ad92715a1d5
 ---
 
 # Trabajar con el árbol
@@ -31,8 +31,8 @@ central.
 Selecciona una tarjeta para mostrar la barra de acciones:
 
 - **Añadir familiar** — abre un menú con **Hijo**, **Cónyuge**, **Progenitor** y **Hermano**. Aparece una nueva tarjeta vacía junto a la persona; escribe el nombre directamente en la tarjeta y confírmalo con la marca de verificación (la cruz la descarta). Cuando encajan varias uniones o familias de origen, el menú muestra un submenú con la familia concreta. **Cónyuge** siempre crea una unión nueva.
-- **Editar** — abre el editor completo de la persona como pestaña: nombres, sexo, familias, eventos y hechos (nacimiento, fallecimiento, profesión, residencia, etc.) con sus fechas, lugares y fuentes, notas y multimedia.
-- **Vincular una persona existente, quitar a un miembro de la familia o eliminar a la persona** se hace en el editor de persona, no en la barra de la tarjeta.
+- **Editar** — abre el editor completo de la persona como pestaña: nombres, sexo, eventos y hechos (nacimiento, fallecimiento, profesión, residencia, etc.) con sus fechas, lugares y fuentes, notas y multimedia.
+- **Eliminar a la persona** se hace en el editor de persona, no en la barra de la tarjeta.
 
 Haz clic en una línea de unión para abrir su barra de herramientas. Una unión sin pareja solo muestra **Editar familia**. **Añadir a la familia** abre un menú: **Hijo** añade un hijo cuando la unión tiene pareja, y **Cónyuge** añade el cónyuge que falta cuando la familia monoparental ya tiene un hijo. **Editar familia** abre la pestaña del editor de familias.
 
@@ -42,10 +42,10 @@ lienzo. Después, haz crecer el árbol desde las propias tarjetas.
 
 ## Familias
 
-Dentro del editor completo de la persona, añade progenitores, una pareja o hijos.
-Escribe un nombre para elegir a una persona existente; los chips muestran los
-miembros de cada familia. Quitar a una persona de una familia o eliminar una
-familia es un clic.
+La vista **Familias** de la barra de actividad izquierda enumera todas las
+familias. Haz clic en una familia allí o en una línea de unión del lienzo y
+elige **Editar familia** para abrir el editor de familias: añade una persona
+existente como pareja o hijo, quita a un miembro y elimina la familia.
 
 ## Fuentes y notas
 

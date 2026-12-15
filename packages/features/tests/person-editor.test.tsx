@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { newPersonDraft, personToDraft } from '@doru/ui/domain';
-import type { FactRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
 import { PersonEditor, type MediaTargetApi, type PersonEditorApi } from '@doru/features';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -36,7 +36,7 @@ function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } 
   return { draft, onChange };
 }
 
-function savedEditor(options: { photo?: string; facts?: FactRecord[] } = {}) {
+function savedEditor(options: { photo?: string; facts?: FactRecord[]; families?: FamilyRecord[] } = {}) {
   const person: PersonRecord = {
     id: 'person-1',
     sex: 'F',
@@ -49,7 +49,7 @@ function savedEditor(options: { photo?: string; facts?: FactRecord[] } = {}) {
     facts: [{ id: 'fact-1', personId: 'person-1', type: 'BIRT' }],
   };
   const api = stubApi<PersonEditorApi>({
-    getFamilies: async () => [],
+    getFamilies: async () => options.families ?? [],
     getFacts: async () => options.facts ?? person.facts,
     getAddresses: async () => [],
     getNotes: async () => [],
@@ -159,6 +159,17 @@ describe('PersonEditor', () => {
     renderUi(element([person]));
 
     expect(await screen.findByText('1923 – 1990 (67)')).toBeInTheDocument();
+  });
+
+  it('hides the Families section on the person card', async () => {
+    const family: FamilyRecord = { id: 'family-1', partners: ['person-1'], children: [] };
+    const { person, element } = savedEditor({ families: [family] });
+    renderUi(element([person]));
+
+    await screen.findByRole('region', { name: nls.t('features.tree.events.title') });
+    expect(screen.queryByRole('heading', { name: nls.t('features.tree.families.title') })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: nls.t('features.tree.families.addParents') })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: nls.t('features.tree.families.addPartner') })).not.toBeInTheDocument();
   });
 
   it('renders the main photo in the header when one is linked', () => {
