@@ -4,7 +4,7 @@ import { SectionCard } from '@doru/ui';
 import { Field } from '@doru/ui';
 import { Archive } from 'lucide-react';
 import type { AddressRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/domain';
-import { AttachmentsPanel, useAttachments } from '../attachments';
+import { useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { EntityTab } from '../sidebar';
@@ -89,7 +89,6 @@ function RepositoryTabBody({
     addressSaveFailed,
     retryLoad,
     saveAddress,
-    deleteAddress,
     rollbackAddress,
     clearPendingAddress,
     clearAddressSaveFailure,
@@ -274,17 +273,10 @@ function RepositoryTabBody({
         </Field>
         <AddressSection
           address={address}
-          addressId={addressBefore?.id}
           onChange={(next) => {
             setSaveError(false);
             setAddress(next);
           }}
-          onDelete={() => void deleteAddress().catch(() => undefined)}
-          addressAttachments={
-            addressBefore === undefined ? null : (
-              <AttachmentsPanel targetType="address" targetId={addressBefore.id} api={api} sources={sources} />
-            )
-          }
         />
         {addressLoadFailed ? (
           <InlineError>

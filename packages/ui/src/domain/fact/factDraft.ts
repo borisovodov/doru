@@ -2,45 +2,6 @@ import type { DateValue, FactRecord, FactType, PlaceRecord } from '@doru/domain'
 import { defaultFactTypeForOwner, isEventFactType, isFactTypeForOwner } from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, rebaseDate, toDateDraft, type DateDraft } from '../person/draft';
 
-/** A one-click fact: a type plus whether it is a negated (`NO`) claim. */
-export interface FactPreset {
-  type: FactType;
-  negation?: boolean | undefined;
-  /** Match only a fact without a date (the date-less Alive claim). */
-  dateLess?: boolean | undefined;
-}
-
-/**
- * True when the facts already carry an equivalent claim (same type, same
- * negation and, for a `dateLess` preset, no date). Presets are idempotent:
- * adding an equivalent fact does nothing.
- */
-export function factPresetExists(
-  facts: readonly Pick<FactRecord, 'type' | 'negation' | 'date'>[],
-  preset: FactPreset,
-): boolean {
-  return facts.some(
-    (fact) =>
-      fact.type === preset.type &&
-      (fact.negation === true) === (preset.negation === true) &&
-      (preset.dateLess !== true || fact.date === undefined),
-  );
-}
-
-/** Builds the bare fact a preset adds; dates and details stay empty. */
-export function factFromPreset(
-  owner: { personId?: string | undefined; familyId?: string | undefined },
-  preset: FactPreset,
-): FactRecord {
-  return {
-    id: crypto.randomUUID(),
-    personId: owner.personId,
-    familyId: owner.familyId,
-    type: preset.type,
-    ...(preset.negation === true ? { negation: true } : {}),
-  };
-}
-
 /**
  * The editable form of a fact. The text fields mirror the fact columns;
  * `placeId` is the optional stored-place link. An empty `type` is the
@@ -102,23 +63,6 @@ export function factToDraft(fact: FactRecord): FactDraft {
     relatedFamilyId: fact.eventFamilyId ?? '',
     adoptedBy: fact.adoptedBy ?? '',
     adoptionPhrase: fact.adoptionPhrase ?? '',
-  };
-}
-
-/**
- * Changes the fact type and drops the type-specific fields the new type
- * cannot carry: a type change resets the `NO` negation, clears the event
- * family for non-family events, and clears the adoption details outside
- * `ADOP`. Keeping the same event type preserves the negation.
- */
-export function setFactType(draft: FactDraft, type: FactType): FactDraft {
-  const eventFamilyType = type === 'ADOP' || type === 'BIRT' || type === 'CHR';
-  return {
-    ...draft,
-    type,
-    negation: type === draft.type && isEventFactType(type) ? draft.negation : false,
-    ...(eventFamilyType ? {} : { relatedFamilyId: '' }),
-    ...(type === 'ADOP' ? {} : { adoptedBy: '', adoptionPhrase: '' }),
   };
 }
 

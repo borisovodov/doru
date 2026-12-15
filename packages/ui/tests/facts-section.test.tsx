@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { FactRecord } from '@doru/domain';
-import { FactsSection } from '@doru/ui/domain';
+import { FactsSection, factTypeLabel } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
@@ -30,40 +31,65 @@ function renderFacts(
 }
 
 describe('FactsSection', () => {
-  it('offers only attribute types for a person after opening the add form', () => {
+  it('offers only attribute types in the add menu', () => {
     renderFacts();
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
-    const select = screen.getByLabelText<HTMLSelectElement>(nls.t('features.tree.fact.typeField'));
-    const types = [...select.options].map((option) => option.value);
-    expect(types).toContain('OCCU');
-    expect(types).toContain('RESI');
-    expect(types).not.toContain('BIRT');
-    expect(types).not.toContain('MARR');
+    const menu = screen.getByRole('menu', { name: nls.t('features.tree.facts.add') });
+    expect(within(menu).getByRole('menuitem', { name: factTypeLabel('OCCU') })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: factTypeLabel('RESI') })).toBeInTheDocument();
+    expect(within(menu).queryByRole('menuitem', { name: factTypeLabel('BIRT') })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: factTypeLabel('MARR') })).toBeNull();
   });
 
-  it('has no death presets', () => {
-    renderFacts();
-    expect(screen.queryByRole('button', { name: nls.t('features.tree.deathStatus.dead') })).toBeNull();
-    expect(screen.queryByRole('button', { name: nls.t('features.tree.deathStatus.alive') })).toBeNull();
-  });
-
-  it('adds an attribute with its value and date', async () => {
+  it('creates the chosen attribute immediately and opens its quick editor', async () => {
     const onAddFact = vi.fn(async (_fact: FactRecord) => undefined);
-    const refresh = vi.fn(async () => [] as FactRecord[]);
-    renderFacts(onAddFact, refresh);
+    const onUpdateFact = vi.fn(async (_before: FactRecord, _after: FactRecord) => undefined);
+    function Harness() {
+      const [facts, setFacts] = useState<FactRecord[]>([]);
+      return (
+        <FactsSection
+          owner={{ personId: 'P1' }}
+          facts={facts}
+          refresh={async () => facts}
+          onAddFact={async (fact) => {
+            await onAddFact(fact);
+            setFacts((current) => [...current, fact]);
+          }}
+          onUpdateFact={onUpdateFact}
+          onDeleteFact={noop}
+        />
+      );
+    }
+    renderUi(<Harness />);
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.fact.typeField')), { target: { value: 'OCCU' } });
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.fact.value')), { target: { value: 'Teacher' } });
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: factTypeLabel('OCCU') }));
 
     await waitFor(() => expect(onAddFact).toHaveBeenCalledTimes(1));
-    expect(onAddFact.mock.calls[0]?.[0]).toMatchObject({
-      personId: 'P1',
-      type: 'OCCU',
-      value: 'Teacher',
+    const added = onAddFact.mock.calls[0]?.[0];
+    expect(added).toMatchObject({ personId: 'P1', type: 'OCCU' });
+    expect(added?.value).toBeUndefined();
+    expect(added?.date).toBeUndefined();
+    const value = await screen.findByLabelText(nls.t('features.tree.fact.value'));
+    expect(screen.getByLabelText(nls.t('features.tree.fact.dateField'))).toBeInTheDocument();
+    expect(screen.queryByLabelText(nls.t('features.tree.fact.typeField'))).toBeNull();
+    fireEvent.change(value, { target: { value: 'Teacher' } });
+    fireEvent.blur(value, { relatedTarget: document.body });
+    await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
+    expect(onUpdateFact.mock.calls[0]?.[1]).toMatchObject({ id: added?.id, type: 'OCCU', value: 'Teacher' });
+  });
+
+  it('reports a failed add and keeps the add control available', async () => {
+    const onAddFact = vi.fn(async (_fact: FactRecord) => {
+      throw new Error('offline');
     });
-    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    renderFacts(onAddFact, async () => []);
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: factTypeLabel('OCCU') }));
+
+    expect(await screen.findByText(nls.t('features.tree.autosaveFailed'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: nls.t('features.tree.facts.add') })).toBeEnabled();
   });
 
   it('renders the row as a type label with attachment badges', () => {
@@ -96,65 +122,37 @@ describe('FactsSection', () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(value.getByLabelText(nls.t('features.tree.fact.value'))).toBeInTheDocument();
+    expect(value.queryByLabelText(nls.t('features.tree.fact.typeField'))).toBeNull();
   });
 
-  it('keeps the add form open and reports a failed submit', async () => {
-    const onAddFact = vi.fn(async (_fact: FactRecord) => {
-      throw new Error('offline');
-    });
-    renderFacts(onAddFact, async () => []);
-
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.fact.typeField')), { target: { value: 'OCCU' } });
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
-
-    expect(await screen.findByText(nls.t('features.tree.autosaveFailed'))).toBeInTheDocument();
-    expect(screen.getByLabelText(nls.t('features.tree.fact.typeField'))).toHaveValue('OCCU');
-  });
-
-  it('does not let a pending submission close a replacement form', async () => {
-    let finish!: () => void;
-    const pending = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    const onAddFact = vi.fn(() => pending);
-    renderFacts(onAddFact);
-
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.fact.typeField')), { target: { value: 'OCCU' } });
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.facts.add') }));
-
-    expect(screen.getByRole('button', { name: nls.t('features.tree.fact.cancel') })).toBeDisabled();
-    expect(screen.getByLabelText(nls.t('features.tree.fact.typeField'))).toBeDisabled();
-    expect(screen.getByLabelText(nls.t('features.tree.fact.value'))).toBeDisabled();
-
-    await act(async () => {
-      finish();
-      await pending;
-    });
-    await waitFor(() => expect(screen.queryByLabelText(nls.t('features.tree.fact.typeField'))).toBeNull());
-  });
-
-  it('disables the quick editor while its save is pending', async () => {
+  it('autosaves the quick editor without save or cancel buttons', async () => {
     const occupation: FactRecord = { id: 'F1', personId: 'P1', type: 'OCCU', value: 'Teacher' };
     let finish!: () => void;
     const pending = new Promise<void>((resolve) => {
       finish = resolve;
     });
-    const onUpdateFact = vi.fn(() => pending);
+    const onUpdateFact = vi.fn().mockReturnValueOnce(pending).mockResolvedValue(undefined);
     renderFacts(noop, async () => [occupation], [occupation], onUpdateFact);
 
     fireEvent.click(screen.getByText(nls.t('features.tree.fact.type.OCCU')));
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    expect(screen.queryByRole('button', { name: nls.t('features.tree.save') })).toBeNull();
+    expect(screen.queryByRole('button', { name: nls.t('features.tree.fact.cancel') })).toBeNull();
+    const value = screen.getByLabelText(nls.t('features.tree.fact.value'));
+    fireEvent.change(value, { target: { value: 'Head teacher' } });
+    fireEvent.blur(value, { relatedTarget: document.body });
+    await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
+    expect(onUpdateFact.mock.calls[0]?.[1]).toMatchObject({ id: 'F1', type: 'OCCU', value: 'Head teacher' });
 
-    expect(screen.getByLabelText(nls.t('features.tree.fact.value'))).toBeDisabled();
-    expect(screen.getByRole('button', { name: nls.t('features.tree.fact.cancel') })).toBeDisabled();
-
+    fireEvent.change(value, { target: { value: 'Edited while F1 saves' } });
+    fireEvent.blur(value, { relatedTarget: document.body });
     await act(async () => {
       finish();
       await pending;
     });
-    await waitFor(() => expect(screen.queryByLabelText(nls.t('features.tree.fact.value'))).toBeNull());
+    await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(2));
+    expect(onUpdateFact.mock.calls[1]?.[0]).toMatchObject({ value: 'Head teacher' });
+    expect(onUpdateFact.mock.calls[1]?.[1]).toMatchObject({ value: 'Edited while F1 saves' });
+    expect(screen.getByLabelText(nls.t('features.tree.fact.value'))).toHaveValue('Edited while F1 saves');
   });
 
   it('does not let a pending save close a replacement editor', async () => {
@@ -168,7 +166,9 @@ describe('FactsSection', () => {
     renderFacts(noop, async () => [occupation, residence], [occupation, residence], onUpdateFact);
 
     fireEvent.click(screen.getByText(nls.t('features.tree.fact.type.OCCU')));
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    const first = screen.getByLabelText(nls.t('features.tree.fact.value'));
+    fireEvent.change(first, { target: { value: 'Head teacher' } });
+    fireEvent.blur(first, { relatedTarget: document.body });
     await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole('button', { name: new RegExp(nls.t('features.tree.fact.type.RESI')) }));
@@ -196,13 +196,15 @@ describe('FactsSection', () => {
     renderFacts(noop, async () => [occupation], [occupation], onUpdateFact);
 
     fireEvent.click(screen.getByText(nls.t('features.tree.fact.type.OCCU')));
-    expect(screen.getByLabelText(nls.t('features.tree.fact.typeField'))).toBeTruthy();
+    expect(screen.queryByLabelText(nls.t('features.tree.fact.typeField'))).toBeNull();
+    expect(screen.getAllByText(factTypeLabel('OCCU')).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(nls.t('features.tree.fact.dateField'))).toBeTruthy();
     expect(screen.getByLabelText(nls.t('features.tree.fact.value'))).toBeTruthy();
     expect(screen.queryByText(nls.t('features.tree.fact.cause'))).toBeNull();
 
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.fact.value')), { target: { value: 'Head teacher' } });
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    const value = screen.getByLabelText(nls.t('features.tree.fact.value'));
+    fireEvent.change(value, { target: { value: 'Head teacher' } });
+    fireEvent.blur(value, { relatedTarget: document.body });
 
     await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
     expect(onUpdateFact.mock.calls[0]?.[1]).toMatchObject({
@@ -241,7 +243,8 @@ describe('FactsSection', () => {
         countsFor={() => undefined}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    const value = screen.getByLabelText(nls.t('features.tree.fact.value'));
+    fireEvent.blur(value, { relatedTarget: document.body });
 
     await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
     expect(onUpdateFact.mock.calls[0]?.[1]).toMatchObject({
@@ -272,7 +275,7 @@ describe('FactsSection', () => {
     const value = screen.getByLabelText(nls.t('features.tree.fact.value'));
     fireEvent.change(value, { target: { value: 'C' } });
     fireEvent.change(value, { target: { value: 'A' } });
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    fireEvent.blur(value, { relatedTarget: document.body });
 
     await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
     expect(onUpdateFact.mock.calls[0]?.[1]).toMatchObject({ id: 'F1', value: 'A' });

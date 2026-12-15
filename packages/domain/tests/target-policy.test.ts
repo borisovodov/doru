@@ -25,7 +25,6 @@ const ALL_TARGET_TYPES = [
   'media',
   'place',
   'repository',
-  'address',
   'task',
 ] as const;
 
@@ -53,6 +52,10 @@ describe('attachment target policy', () => {
     ['note', 'task', true],
     ['note', 'citation', true],
     ['note', 'repository', true],
+    ['note', 'address', false],
+    ['citation', 'address', false],
+    ['mediaLink', 'address', false],
+    ['taskLink', 'address', false],
     ['note', 'media_link', false],
     ['note', 'note', false],
     ['citation', 'media', true],

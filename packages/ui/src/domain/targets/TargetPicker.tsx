@@ -209,7 +209,6 @@ const TARGET_TYPE_LABELS: Record<TargetType, MessageKey> = {
   media: 'features.tasks.target.media',
   place: 'features.tasks.target.place',
   repository: 'features.tasks.target.repository',
-  address: 'features.tasks.target.address',
   task: 'features.tasks.target.task',
 };
 

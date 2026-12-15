@@ -94,9 +94,11 @@ contradictions. Dóru therefore does not store them and never writes them.
 
 The parser still reads `ADR1`–`ADR3` for old files. When a file has a payload,
 it wins; when it has only legacy `ADR` lines, import folds them into the address
-text. Address lines are not addressable rows: notes, sources, media and tasks
-attach to the address as a whole. There is no migration from the previous
-line-row schema — the project database is pre-1.0 and changes freely.
+text. Address lines are not addressable rows: an address is a private field of its
+owning repository or fact, stored in a separate table so the columns are not
+duplicated across owners. It is not an attachment target. There is no migration
+from the previous line-row schema — the project database is pre-1.0 and changes
+freely.
 
 A person has no address column. GEDCOM 7 carries a person's address as a `RESI`
 attribute with `ADDR`, so Dóru imports a vendor direct `INDI.ADDR` as a
@@ -225,18 +227,19 @@ a `.doru` file written by an older build is refused and must be re-imported.
 
 The person and family cards render events and attributes as two separate
 sections. The stored type list already draws the line (`factTypes.ts`): the
-Events section lists GEDCOM event tags and offers only those in its add form,
-while the Facts section lists the attribute tags (`OCCU`, `EDUC`, `RELI`,
-`RESI`, …). The split is derived from `isEventFactType`, not from the
-owner-specific positive list, so an imported person-level `NO MARR` stays
-under Events even though `MARR` is a family event. `RESI` remains a fact
-because GEDCOM 7 defines it as an individual attribute. The card row shows
-only the type and attachment badges; clicking it opens the quick editor for
-type, date and value/description, the same fields the add form offers. Place,
-address, related family, causes and attachments live in the fact's own tab,
-which autosaves like the other entity tabs. The full tab still lets a fact
-change type across the line, and a saved change moves the row to the other
-section. The Dead/Alive presets stay in the Events section.
+Events section lists GEDCOM event tags, while the Facts section lists the
+attribute tags (`OCCU`, `EDUC`, `RELI`, `RESI`, …). The split is derived from
+`isEventFactType`, not from the owner-specific positive list, so an imported
+person-level `NO MARR` stays under Events even though `MARR` is a family
+event. `RESI` remains a fact because GEDCOM 7 defines it as an individual
+attribute. Both sections' add buttons open a menu of their allowed types;
+choosing one creates the fact immediately and opens its auto-saving quick
+editor for date and value/description. Every fact type is fixed after
+creation: the card row shows only the type and attachment badges, both the
+quick editor and the full tab display the type as a label, and a fact never
+moves between sections. Place, address, related family, causes and attachments
+live in the fact's own tab, which autosaves like the other entity tabs. The
+Dead/Alive presets are gone.
 
 ## Ages, participants and family witnesses are not stored
 
@@ -422,9 +425,12 @@ those sets; there is no global runtime target list and no second UI list.
 |---|---|
 | Note | Every target type except `media_link`. A note record is never a target. |
 | Citation | Every target type except `source`, `repository`, `task`, `citation`, and `media_link`. |
-| Media link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `place`, `address`, and `task`. |
+| Media link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `place`, and `task`. |
 | Contact | `person`, `fact`, `repository`. |
-| Task link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `media`, `place`, and `address`. |
+| Task link | `person`, `family`, `family_partner`, `family_child`, `fact`, `source`, `media`, and `place`. |
+
+An address is not an attachment target: it is a private field of its owning
+repository or fact and carries no notes, citations, media or tasks of its own.
 
 `name` is not a target type: a `person_name` row belongs to its person, and
 GEDCOM `NOTE`/`SNOTE` and `SOUR` under `NAME` are dropped on import and never

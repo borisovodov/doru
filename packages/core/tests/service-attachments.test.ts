@@ -792,7 +792,7 @@ describe('TreeService attachments', () => {
     try {
       service.addAddress(address());
       service.addRepository({ id: 'RP1', name: 'Archive', addressId: 'AD1' });
-      service.addNote(note({ targetType: 'address', targetId: 'AD1' }));
+      fixture.repo.insertNote(note({ targetType: 'address', targetId: 'AD1' }));
       service.deleteAddress(address());
       expect(fixture.repo.getAddress('AD1')).toBeUndefined();
       expect(fixture.repo.getRepository('RP1')?.addressId).toBeUndefined();

@@ -21,7 +21,6 @@ export const NOTE_TARGET_TYPES = [
   'media',
   'place',
   'repository',
-  'address',
   'task',
 ] as const;
 
@@ -38,7 +37,6 @@ export const CITATION_TARGET_TYPES = [
   'fact',
   'media',
   'place',
-  'address',
 ] as const;
 
 /**
@@ -55,7 +53,6 @@ export const MEDIA_LINK_TARGET_TYPES = [
   'fact',
   'source',
   'place',
-  'address',
   'task',
 ] as const;
 
@@ -82,7 +79,6 @@ export const TASK_LINK_TARGET_TYPES = [
   'source',
   'media',
   'place',
-  'address',
 ] as const;
 
 /** Every polymorphic attachment family, keyed by its link kind. */

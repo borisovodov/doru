@@ -3,7 +3,10 @@ import { FileText } from 'lucide-react';
 import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
 import { displayName, factTypeLabel, familyLabel, formatDate } from '@doru/ui/domain';
 import {
+  AddressSection,
   FactFields,
+  addressDraftEmpty,
+  addressDraftMatches,
   factDraftMatches,
   factDraftToRecord,
   factRecordsEqual,
@@ -17,6 +20,7 @@ import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import type { PersonEditorApi } from '../person/types';
 import { EntityTab } from '../sidebar';
+import { useRegistryAddress } from '../registries/useRegistryAddress';
 import { nls } from '../nls';
 
 /**
@@ -101,6 +105,25 @@ function FactTabBody({
   const savedRef = useRef(fact);
   const previousFactRef = useRef(fact);
   const submittedRef = useRef<{ draft: FactDraft; before: FactRecord; after: FactRecord } | undefined>(undefined);
+  const {
+    address,
+    setAddress,
+    addressBefore,
+    pendingAddressId,
+    addressLoadFailed,
+    addressSaveFailed,
+    retryLoad,
+    saveAddress,
+    rollbackAddress,
+    clearPendingAddress,
+    clearAddressSaveFailure,
+  } = useRegistryAddress(
+    api,
+    fact.addressId,
+    fact.addressId === undefined
+      ? undefined
+      : JSON.stringify(addresses.find((entry) => entry.id === fact.addressId) ?? null),
+  );
 
   const setDraft = useCallback((next: FactDraft | ((current: FactDraft) => FactDraft)) => {
     setDraftState((current) => {
@@ -142,8 +165,13 @@ function FactTabBody({
   const save = async () => {
     const current = draftRef.current;
     const before = savedRef.current;
-    const after = factDraftToRecord(current, before);
-    const submission = { draft: current, before, after };
+    const hadAddress = before.addressId !== undefined || addressBefore !== undefined;
+    const addressId = await saveAddress();
+    if (draftRef.current.addressId !== addressId) {
+      setDraft((latest) => ({ ...latest, addressId }));
+    }
+    const after = factDraftToRecord({ ...current, addressId }, before);
+    const submission = { draft: { ...current, addressId }, before, after };
     submittedRef.current = submission;
     try {
       if (current.newPlace !== undefined) {
@@ -155,9 +183,15 @@ function FactTabBody({
       if (submittedRef.current === submission) {
         submittedRef.current = undefined;
       }
+      if (!hadAddress && addressId !== undefined) {
+        await rollbackAddress(addressId).catch(() => undefined);
+        setDraft((latest) => (latest.addressId === addressId ? { ...latest, addressId: undefined } : latest));
+      }
       throw error;
     }
     savedRef.current = after;
+    clearPendingAddress();
+    clearAddressSaveFailure();
     if (current.newPlace !== undefined) {
       setDraft((latest) => (latest.newPlace === current.newPlace ? { ...latest, newPlace: undefined } : latest));
     }
@@ -165,11 +199,18 @@ function FactTabBody({
 
   const autoSave = useAutoSaveOnBlur({
     enabled: true,
-    isDirty: () => !factDraftMatches(draftRef.current, savedRef.current),
+    isDirty: () => {
+      const addressDirty =
+        addressBefore !== undefined ? !addressDraftMatches(address, addressBefore) : !addressDraftEmpty(address);
+      return !factDraftMatches(draftRef.current, savedRef.current) || addressDirty || pendingAddressId !== undefined;
+    },
     save,
   });
 
   const remove = async () => {
+    if (pendingAddressId !== undefined) {
+      await rollbackAddress(pendingAddressId);
+    }
     await api.deleteFact(savedRef.current);
   };
   const deletion = useEntityDelete(autoSave, remove, onClose);
@@ -203,23 +244,23 @@ function FactTabBody({
           places={places}
           placeApi={{ addPlace: api.addPlace }}
           placesLoaded
-          addresses={addresses}
-          onAddAddress={api.addAddress}
-          onUpdateAddress={api.updateAddress}
-          onDeleteAddress={api.deleteAddress}
-          renderAddressAttachments={(addressId) => (
-            <AttachmentsPanel
-              targetType="address"
-              targetId={addressId}
-              api={api}
-              sources={sources}
-              onOpenSource={onOpenSource}
-              onOpenMedia={onOpenMedia}
-            />
-          )}
           onOpenPlace={onOpenPlace}
           onSaveSoon={autoSave.saveSoon}
         />
+        <AddressSection address={address} onChange={setAddress} />
+        {addressLoadFailed ? (
+          <InlineError>
+            {nls.t('features.tree.address.loadFailed')}{' '}
+            <Button variant="link" size="sm" onClick={retryLoad}>
+              {nls.t('features.tree.retry')}
+            </Button>
+          </InlineError>
+        ) : null}
+        {addressSaveFailed && (
+          <p className="side-registries-note" role="alert">
+            {nls.t('features.tree.address.saveFailed')}
+          </p>
+        )}
       </SectionCard>
 
       <AttachmentsPanel
