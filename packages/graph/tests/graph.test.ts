@@ -44,10 +44,10 @@ describe('buildTreeGraph', () => {
     const persons = [person('C'), person('A'), person('B'), person('D'), person('E')];
     const families = [
       family('F1', ['A', 'B'], ['C'], {
-        childLinks: [{ id: 'L1', childId: 'C', fatherRelation: 'birth', motherRelation: 'birth' }],
+        childLinks: [{ id: 'L1', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
       }),
       family('F2', ['D', 'E'], ['C'], {
-        childLinks: [{ id: 'L2', childId: 'C', fatherRelation: 'adopted', motherRelation: 'adopted' }],
+        childLinks: [{ id: 'L2', childId: 'C', parent1Relation: 'adopted', parent2Relation: 'adopted' }],
       }),
     ];
     const view = buildTreeGraph('C', persons, families);

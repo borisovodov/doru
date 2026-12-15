@@ -307,8 +307,8 @@ describe('P1 GEDCOM export gaps', () => {
           {
             id: 'CL1',
             childId: 'C1',
-            fatherRelation: 'step',
-            motherRelation: 'birth',
+            parent1Relation: 'step',
+            parent2Relation: 'birth',
           },
         ],
       });
@@ -320,13 +320,13 @@ describe('P1 GEDCOM export gaps', () => {
       expect(serialized.value).toContain('2 _FREL Step');
       expect(serialized.value).toContain('2 _MREL Natural');
       expect(serialized.value).toContain('2 PEDI OTHER');
-      expect(serialized.value).toContain('3 PHRASE father: step; mother: birth');
+      expect(serialized.value).toContain('3 PHRASE parent 1: step; parent 2: birth');
 
       importGedcomDataset(parseDataset(serialized.value), target.repo);
       const family = target.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'step',
-        motherRelation: 'birth',
+        parent1Relation: 'step',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -349,8 +349,8 @@ describe('P1 GEDCOM export gaps', () => {
           {
             id: 'CL1',
             childId: 'C1',
-            fatherRelation: 'birth',
-            motherRelation: 'birth',
+            parent1Relation: 'birth',
+            parent2Relation: 'birth',
           },
         ],
       });
@@ -365,8 +365,8 @@ describe('P1 GEDCOM export gaps', () => {
       importGedcomDataset(parseDataset(serialized.value), target.repo);
       const family = target.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: 'birth',
-        motherRelation: 'birth',
+        parent1Relation: 'birth',
+        parent2Relation: 'birth',
       });
     } finally {
       cleanupRepo(fixture);
@@ -393,13 +393,13 @@ describe('P1 GEDCOM export gaps', () => {
         return;
       }
       expect(serialized.value).toContain('2 PEDI OTHER');
-      expect(serialized.value).toContain('3 PHRASE father: unspecified; mother: unspecified');
+      expect(serialized.value).toContain('3 PHRASE parent 1: unspecified; parent 2: unspecified');
 
       importGedcomDataset(parseDataset(serialized.value), target.repo);
       const family = target.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: undefined,
-        motherRelation: undefined,
+        parent1Relation: undefined,
+        parent2Relation: undefined,
       });
     } finally {
       cleanupRepo(fixture);
@@ -418,7 +418,7 @@ describe('P1 GEDCOM export gaps', () => {
         id: 'F1',
         partners: ['P1'],
         children: ['C1'],
-        childLinks: [{ id: 'CL1', childId: 'C1', motherRelation: 'adopted' }],
+        childLinks: [{ id: 'CL1', childId: 'C1', parent2Relation: 'adopted' }],
       });
       const serialized = serializeGedcom70(buildGedcomDataset(repo));
       expect(serialized.ok).toBe(true);
@@ -427,13 +427,13 @@ describe('P1 GEDCOM export gaps', () => {
       }
       expect(serialized.value).toContain('2 PEDI OTHER');
       expect(serialized.value).toContain('2 _MREL Adopted');
-      expect(serialized.value).toContain('3 PHRASE father: unspecified; mother: adopted');
+      expect(serialized.value).toContain('3 PHRASE parent 1: unspecified; parent 2: adopted');
 
       importGedcomDataset(parseDataset(serialized.value), target.repo);
       const family = target.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
-        fatherRelation: undefined,
-        motherRelation: 'adopted',
+        parent1Relation: undefined,
+        parent2Relation: 'adopted',
       });
     } finally {
       cleanupRepo(fixture);

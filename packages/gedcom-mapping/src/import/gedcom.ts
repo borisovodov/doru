@@ -1395,7 +1395,7 @@ function resolveParentRelations(input: {
   fatherPedigree?: ResolvedRelation | undefined;
   motherPedigree?: ResolvedRelation | undefined;
   sharedPedigree?: ResolvedRelation | undefined;
-}): { fatherRelation: string; motherRelation: string } {
+}): { parent1Relation: string; parent2Relation: string } {
   const father = canonicalRelation(input.fatherRelation);
   const mother = canonicalRelation(input.motherRelation);
   if (!father.present) {
@@ -1411,8 +1411,8 @@ function resolveParentRelations(input: {
     }
   }
   return {
-    fatherRelation: father.value ?? (father.present ? '' : 'birth'),
-    motherRelation: mother.value ?? (mother.present ? '' : 'birth'),
+    parent1Relation: father.value ?? (father.present ? '' : 'birth'),
+    parent2Relation: mother.value ?? (mother.present ? '' : 'birth'),
   };
 }
 
@@ -1453,38 +1453,42 @@ function isDisproven(details: ChildLinkDetails | undefined): boolean {
   return details?.status === 'disproven';
 }
 
-/** Rekeys a source HUSB/WIFE relation pair to the family's canonical partner slots. */
+/**
+ * Rekeys a source HUSB/WIFE relation pair to the family's canonical partner
+ * slots. Until this runs, parent1/parent2 follow the source HUSB/WIFE sides;
+ * afterwards they mean the derived slot order (parent1 = slot 0, parent2 = slot 1).
+ */
 function rekeyRelationPair(
-  fatherRelation: string | undefined,
-  motherRelation: string | undefined,
+  parent1Relation: string | undefined,
+  parent2Relation: string | undefined,
   roles: { husband?: string | undefined; wife?: string | undefined } | undefined,
   canonicalPartnerIds: readonly string[],
-): { fatherRelation: string | undefined; motherRelation: string | undefined } {
+): { parent1Relation: string | undefined; parent2Relation: string | undefined } {
   if (roles === undefined || canonicalPartnerIds.length === 0) {
-    return { fatherRelation, motherRelation };
+    return { parent1Relation, parent2Relation };
   }
   if (canonicalPartnerIds.length === 1) {
     const only = canonicalPartnerIds[0];
     if (roles.wife === only) {
-      return { fatherRelation: motherRelation, motherRelation: fatherRelation };
+      return { parent1Relation: parent2Relation, parent2Relation: parent1Relation };
     }
-    return { fatherRelation, motherRelation };
+    return { parent1Relation, parent2Relation };
   }
   if (roles.husband === undefined || roles.wife === undefined) {
-    return { fatherRelation, motherRelation };
+    return { parent1Relation, parent2Relation };
   }
   const relationFor = (personId: string | undefined): string | undefined => {
     if (personId === roles.husband) {
-      return fatherRelation;
+      return parent1Relation;
     }
     if (personId === roles.wife) {
-      return motherRelation;
+      return parent2Relation;
     }
     return undefined;
   };
   return {
-    fatherRelation: relationFor(canonicalPartnerIds[0]),
-    motherRelation: relationFor(canonicalPartnerIds[1]),
+    parent1Relation: relationFor(canonicalPartnerIds[0]),
+    parent2Relation: relationFor(canonicalPartnerIds[1]),
   };
 }
 
@@ -1556,8 +1560,8 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     const childLink: FamilyChildLink = {
       id: crypto.randomUUID(),
       childId: personId,
-      fatherRelation: relations.fatherRelation === '' ? undefined : relations.fatherRelation,
-      motherRelation: relations.motherRelation === '' ? undefined : relations.motherRelation,
+      parent1Relation: relations.parent1Relation === '' ? undefined : relations.parent1Relation,
+      parent2Relation: relations.parent2Relation === '' ? undefined : relations.parent2Relation,
     };
     childLinks.push(childLink);
     childLinkByPerson.set(personId, childLink);
@@ -1577,13 +1581,13 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
   const storedChildLinks =
     husbandPersonId === undefined && wifePersonId !== undefined
       ? childLinks.map((link) => {
-          const rekeyed = rekeyRelationPair(link.fatherRelation, link.motherRelation, { wife: wifePersonId }, [
+          const rekeyed = rekeyRelationPair(link.parent1Relation, link.parent2Relation, { wife: wifePersonId }, [
             wifePersonId,
           ]);
           return {
             ...link,
-            fatherRelation: rekeyed.fatherRelation,
-            motherRelation: rekeyed.motherRelation,
+            parent1Relation: rekeyed.parent1Relation,
+            parent2Relation: rekeyed.parent2Relation,
           };
         })
       : childLinks;
@@ -1597,7 +1601,7 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
   });
   if (husbandPersonId !== undefined && wifePersonId !== undefined) {
     // The source HUSB/WIFE slots are not the derived display/export order.
-    // Rekey the imported father/mother relations by person before any reader
+    // Rekey the imported parent-slot relations by person before any reader
     // sees them in the canonical order.
     const derivedPartnerIds = ctx.repo.getFamily(id)?.partnerLinks?.map((link) => link.personId) ?? [];
     ctx.repo.remapChildRelations(id, [husbandPersonId, wifePersonId], derivedPartnerIds);
@@ -1708,16 +1712,16 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
       });
       const canonicalPartnerIds = family.partnerLinks?.map((link) => link.personId) ?? [];
       const rekeyed = rekeyRelationPair(
-        relations.fatherRelation,
-        relations.motherRelation,
+        relations.parent1Relation,
+        relations.parent2Relation,
         ctx.familyPartnerRoles.get(familyId),
         canonicalPartnerIds,
       );
       const link: FamilyChildLink = {
         id: crypto.randomUUID(),
         childId: personId,
-        fatherRelation: rekeyed.fatherRelation === '' ? undefined : rekeyed.fatherRelation,
-        motherRelation: rekeyed.motherRelation === '' ? undefined : rekeyed.motherRelation,
+        parent1Relation: rekeyed.parent1Relation === '' ? undefined : rekeyed.parent1Relation,
+        parent2Relation: rekeyed.parent2Relation === '' ? undefined : rekeyed.parent2Relation,
       };
       ctx.repo.updateFamily({
         ...family,

@@ -16,8 +16,8 @@ interface PartnerRow {
 interface ChildRow {
   id: string;
   child_id: string;
-  father_relation: string | null;
-  mother_relation: string | null;
+  parent1_relation: string | null;
+  parent2_relation: string | null;
 }
 
 /**
@@ -67,7 +67,7 @@ export class FamilyRepo {
     return row ? this.hydrate(row) : undefined;
   }
 
-  /** Rekeys father/mother relations when the derived partner order changes. */
+  /** Rekeys parent-slot relations when the derived partner order changes. */
   remapChildRelations(
     familyId: string,
     fromPartners: readonly string[],
@@ -88,18 +88,18 @@ export class FamilyRepo {
       return;
     }
     const rows = this.listChildRows(familyId);
-    const update = this.db.prepare('UPDATE family_child SET father_relation = ?, mother_relation = ? WHERE id = ?');
+    const update = this.db.prepare('UPDATE family_child SET parent1_relation = ?, parent2_relation = ? WHERE id = ?');
     for (const row of rows) {
       // Birth/birth carries no positional information; leaving it alone keeps
       // the default relations of a newly added child intact when a partner is
       // replaced in the same update. Mixed NULL/birth pairs still follow their
       // parent identities.
-      if (row.father_relation === 'birth' && row.mother_relation === 'birth') {
+      if (row.parent1_relation === 'birth' && row.parent2_relation === 'birth') {
         continue;
       }
       const state = childRelations?.get(row.child_id);
-      let father: string | null;
-      let mother: string | null;
+      let parent1: string | null;
+      let parent2: string | null;
       if (state !== undefined) {
         const resolveSlot = (slot: 0 | 1, value: string | null): string | null => {
           const person = toPartners[slot];
@@ -121,31 +121,31 @@ export class FamilyRepo {
           }
           return value;
         };
-        father = resolveSlot(0, row.father_relation);
-        mother = resolveSlot(1, row.mother_relation);
+        parent1 = resolveSlot(0, row.parent1_relation);
+        parent2 = resolveSlot(1, row.parent2_relation);
       } else {
         const relationFor = (personId: string | undefined, slot: 0 | 1): string | null => {
           if (personId !== undefined && personId === fromPartners[0]) {
-            return row.father_relation;
+            return row.parent1_relation;
           }
           if (personId !== undefined && personId === fromPartners[1]) {
-            return row.mother_relation;
+            return row.parent2_relation;
           }
           // A partner that was absent from the slot keeps its relation; this
           // preserves the default/imported value for a not-yet-added parent.
           if (slot === 0 && fromPartners.length === 0) {
-            return row.father_relation;
+            return row.parent1_relation;
           }
           if (slot === 1 && fromPartners.length < 2) {
-            return row.mother_relation;
+            return row.parent2_relation;
           }
           return null;
         };
-        father = relationFor(toPartners[0], 0);
-        mother = relationFor(toPartners[1], 1);
+        parent1 = relationFor(toPartners[0], 0);
+        parent2 = relationFor(toPartners[1], 1);
       }
-      if (father !== row.father_relation || mother !== row.mother_relation) {
-        update.run(father, mother, row.id);
+      if (parent1 !== row.parent1_relation || parent2 !== row.parent2_relation) {
+        update.run(parent1, parent2, row.id);
       }
     }
   }
@@ -208,7 +208,7 @@ export class FamilyRepo {
 
     this.db.prepare('DELETE FROM family_child WHERE family_id = ?').run(family.id);
     const insertChild = this.db.prepare(
-      `INSERT INTO family_child (id, family_id, child_id, father_relation, mother_relation)
+      `INSERT INTO family_child (id, family_id, child_id, parent1_relation, parent2_relation)
        VALUES (?, ?, ?, ?, ?)`,
     );
     for (const link of childLinks) {
@@ -220,8 +220,8 @@ export class FamilyRepo {
         previous?.id ?? link.id,
         family.id,
         link.childId,
-        link.fatherRelation ?? null,
-        link.motherRelation ?? null,
+        link.parent1Relation ?? null,
+        link.parent2Relation ?? null,
       );
     }
   }
@@ -242,8 +242,8 @@ export class FamilyRepo {
       childLinks: children.map((link) => ({
         id: link.id,
         childId: link.child_id,
-        fatherRelation: link.father_relation ?? undefined,
-        motherRelation: link.mother_relation ?? undefined,
+        parent1Relation: link.parent1_relation ?? undefined,
+        parent2Relation: link.parent2_relation ?? undefined,
       })),
     };
   }
@@ -257,7 +257,7 @@ export class FamilyRepo {
   private listChildRows(familyId: string): ChildRow[] {
     return this.db
       .prepare(
-        `SELECT id, child_id, father_relation, mother_relation
+        `SELECT id, child_id, parent1_relation, parent2_relation
          FROM family_child WHERE family_id = ? ORDER BY child_id`,
       )
       .all(familyId) as unknown as ChildRow[];
@@ -275,7 +275,7 @@ function derivedChildLinks(family: FamilyRecord): FamilyChildLink[] {
   return family.children.map((childId) => ({
     id: crypto.randomUUID(),
     childId,
-    fatherRelation: 'birth',
-    motherRelation: 'birth',
+    parent1Relation: 'birth',
+    parent2Relation: 'birth',
   }));
 }

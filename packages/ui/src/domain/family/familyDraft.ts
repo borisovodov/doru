@@ -10,8 +10,8 @@ export interface PartnerLinkDraft {
 export interface ChildLinkDraft {
   id: string;
   childId: string;
-  fatherRelation: string;
-  motherRelation: string;
+  parent1Relation: string;
+  parent2Relation: string;
 }
 
 /**
@@ -35,8 +35,8 @@ export function emptyChildLinkDraft(childId = ''): ChildLinkDraft {
   return {
     id: crypto.randomUUID(),
     childId,
-    fatherRelation: 'birth',
-    motherRelation: 'birth',
+    parent1Relation: 'birth',
+    parent2Relation: 'birth',
   };
 }
 
@@ -69,8 +69,8 @@ export function familyToDraft(family: FamilyRecord): FamilyDraft {
     childLinks: childLinks.map((link) => ({
       id: link.id,
       childId: link.childId,
-      fatherRelation: link.fatherRelation ?? '',
-      motherRelation: link.motherRelation ?? '',
+      parent1Relation: link.parent1Relation ?? '',
+      parent2Relation: link.parent2Relation ?? '',
     })),
   };
 }
@@ -88,8 +88,8 @@ export function familyDraftToRecord(draft: FamilyDraft): FamilyRecord {
     .map((link) => ({
       id: link.id,
       childId: link.childId,
-      fatherRelation: link.fatherRelation.trim() || undefined,
-      motherRelation: link.motherRelation.trim() || undefined,
+      parent1Relation: link.parent1Relation.trim() || undefined,
+      parent2Relation: link.parent2Relation.trim() || undefined,
     }));
   return {
     id: draft.id,
@@ -121,8 +121,8 @@ function sameChildLinks(left: ChildLinkDraft[], right: ChildLinkDraft[]): boolea
     return (
       entry !== undefined &&
       link.childId === entry.childId &&
-      link.fatherRelation === entry.fatherRelation &&
-      link.motherRelation === entry.motherRelation
+      link.parent1Relation === entry.parent1Relation &&
+      link.parent2Relation === entry.parent2Relation
     );
   });
 }

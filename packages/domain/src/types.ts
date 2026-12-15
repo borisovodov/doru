@@ -505,10 +505,10 @@ export interface FamilyPartnerLink {
 export interface FamilyChildLink {
   id: string;
   childId: string;
-  /** The relation of the child to the father: birth | adopted | foster | step. */
-  fatherRelation?: string | undefined;
-  /** The relation of the child to the mother: birth | adopted | foster | step. */
-  motherRelation?: string | undefined;
+  /** The relation of the child to partner slot 1 (derived order): birth | adopted | foster | step. */
+  parent1Relation?: string | undefined;
+  /** The relation of the child to partner slot 2 (derived order): birth | adopted | foster | step. */
+  parent2Relation?: string | undefined;
 }
 
 export interface FamilyRecord extends RecordTimestamps {

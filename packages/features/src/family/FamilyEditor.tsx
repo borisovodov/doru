@@ -10,7 +10,17 @@ import type { MessageKey } from '@doru/platform';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './FamilyEditor.css';
-import { EventsSection, FactsSection, displayName, type FactAttachmentCounts } from '@doru/ui/domain';
+import {
+  EventsSection,
+  FactsSection,
+  displayName,
+  familyAddPartnerKey,
+  familyPartnerKind,
+  familyPartnerSectionTitleKey,
+  parentRelationLabel,
+  type FactAttachmentCounts,
+  type ParentRelationLabel,
+} from '@doru/ui/domain';
 import { Button, EntityViewCard } from '@doru/ui';
 import type { FamilyEditorApi } from '../person/types';
 import {
@@ -28,6 +38,11 @@ const RELATION_LABELS: Record<FamilyRelationType, MessageKey> = {
   foster: 'features.tree.family.relation.foster',
   step: 'features.tree.family.relation.step',
 };
+
+/** Formats a relation label, interpolating the partner name when present. */
+function relationLabelText(label: ParentRelationLabel): string {
+  return label.name === undefined ? nls.t(label.key) : nls.t(label.key, label.name);
+}
 
 /** The options of a relation select; an imported empty value shows as a disabled blank. */
 function relationOptions(value: string): ReactNode {
@@ -160,6 +175,16 @@ export function FamilyEditor({
     .map((link) => displayName(personById.get(link.personId)))
     .filter((name) => name !== '?');
   const label = partnerNames.length > 0 ? partnerNames.join(' & ') : '—';
+  const partnerKind = familyPartnerKind(
+    draft.partnerLinks.map((link) => link.personId),
+    personById,
+  );
+  const partnerSectionTitle = nls.t(familyPartnerSectionTitleKey(partnerKind));
+  const addPartnerLabel = nls.t(familyAddPartnerKey(partnerKind));
+  const parentRelationLabels: [ParentRelationLabel, ParentRelationLabel] = [
+    parentRelationLabel(0, draft.partnerLinks[0]?.personId, personById, partnerKind),
+    parentRelationLabel(1, draft.partnerLinks[1]?.personId, personById, partnerKind),
+  ];
   const events = facts.filter((fact) => isEventFactType(fact.type));
   const attributes = facts.filter((fact) => !isEventFactType(fact.type));
   const factSectionProps = {
@@ -181,7 +206,7 @@ export function FamilyEditor({
       />
       {notice}
 
-      <SectionCard title={nls.t('features.tree.families.partners')}>
+      <SectionCard title={partnerSectionTitle}>
         {draft.partnerLinks.length === 0 && <EmptyText>{nls.t('features.tree.families.empty')}</EmptyText>}
         {draft.partnerLinks.map((link, index) => (
           <Subcard key={link.id}>
@@ -224,7 +249,7 @@ export function FamilyEditor({
             onClick={addPartner}
           >
             <Plus size={13} aria-hidden="true" />
-            {nls.t('features.tree.families.addPartner')}
+            {addPartnerLabel}
           </Button>
         </InlineForm>
       </SectionCard>
@@ -251,20 +276,20 @@ export function FamilyEditor({
               />
             </div>
             <FieldGrid columns={2}>
-              <Field label={nls.t('features.tree.family.fatherRelation')}>
+              <Field label={relationLabelText(parentRelationLabels[0])}>
                 <Select
-                  value={link.fatherRelation}
-                  onChange={(event) => patchChild(index, { fatherRelation: event.target.value })}
+                  value={link.parent1Relation}
+                  onChange={(event) => patchChild(index, { parent1Relation: event.target.value })}
                 >
-                  {relationOptions(link.fatherRelation)}
+                  {relationOptions(link.parent1Relation)}
                 </Select>
               </Field>
-              <Field label={nls.t('features.tree.family.motherRelation')}>
+              <Field label={relationLabelText(parentRelationLabels[1])}>
                 <Select
-                  value={link.motherRelation}
-                  onChange={(event) => patchChild(index, { motherRelation: event.target.value })}
+                  value={link.parent2Relation}
+                  onChange={(event) => patchChild(index, { parent2Relation: event.target.value })}
                 >
-                  {relationOptions(link.motherRelation)}
+                  {relationOptions(link.parent2Relation)}
                 </Select>
               </Field>
             </FieldGrid>
