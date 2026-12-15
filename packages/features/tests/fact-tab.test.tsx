@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { FactRecord, PersonRecord } from '@doru/domain';
+import type { AddressRecord, FactRecord, PersonRecord } from '@doru/domain';
 import { AutoSaveTabProvider } from '@doru/ui';
+import { factTypeLabel } from '@doru/ui/domain';
 import { FactTab } from '@doru/features/fact';
 import type { PersonEditorApi } from '@doru/features/person';
 import { nls } from '../src/nls';
@@ -31,25 +32,39 @@ function deferred<T>() {
 
 function renderTab({
   facts = [fact],
+  addresses = [],
   updateFact = async (_before: FactRecord, _after: FactRecord) => undefined,
   deleteFact = async (_fact: FactRecord) => undefined,
   onClose = vi.fn(),
+  getAddress = async (_id: string): Promise<AddressRecord | undefined> => undefined,
+  addAddress = async (address: AddressRecord): Promise<AddressRecord> => address,
+  updateAddress = async (_before: AddressRecord, after: AddressRecord): Promise<AddressRecord> => after,
+  deleteAddress = async (_address: AddressRecord) => undefined,
 }: {
   facts?: FactRecord[];
+  addresses?: AddressRecord[];
   updateFact?: (before: FactRecord, after: FactRecord) => Promise<void>;
   deleteFact?: (fact: FactRecord) => Promise<void>;
   onClose?: () => void;
+  getAddress?: (id: string) => Promise<AddressRecord | undefined>;
+  addAddress?: (address: AddressRecord) => Promise<AddressRecord>;
+  updateAddress?: (before: AddressRecord, after: AddressRecord) => Promise<AddressRecord>;
+  deleteAddress?: (address: AddressRecord) => Promise<void>;
 } = {}) {
   const updateFactMock = vi.fn(updateFact);
   const deleteFactMock = vi.fn(deleteFact);
+  const addAddressMock = vi.fn(addAddress);
+  const updateAddressMock = vi.fn(updateAddress);
+  const deleteAddressMock = vi.fn(deleteAddress);
   const api = stubApi<PersonEditorApi>({
     updateFact: updateFactMock,
     deleteFact: deleteFactMock,
     addPlace: async () => undefined,
     updateFactWithPlace: async () => undefined,
-    addAddress: async (address) => address,
-    updateAddress: async (_before, after) => after,
-    deleteAddress: async () => undefined,
+    getAddress,
+    addAddress: addAddressMock,
+    updateAddress: updateAddressMock,
+    deleteAddress: deleteAddressMock,
     getNotes: async () => [],
     getCitations: async () => [],
     getContacts: async () => [],
@@ -59,7 +74,7 @@ function renderTab({
     getAllTasks: async () => [],
     getSources: async () => [],
   });
-  const renderTree = (nextFacts: FactRecord[]) => (
+  const renderTree = (nextFacts: FactRecord[], nextAddresses: AddressRecord[] = addresses) => (
     <AutoSaveTabProvider tabId="fact:F1">
       <FactTab
         entityId="F1"
@@ -67,7 +82,7 @@ function renderTab({
         persons={[person]}
         families={[]}
         places={[]}
-        addresses={[]}
+        addresses={nextAddresses}
         sources={[]}
         api={api}
         onClose={onClose}
@@ -78,20 +93,25 @@ function renderTab({
   return {
     updateFact: updateFactMock,
     deleteFact: deleteFactMock,
+    addAddress: addAddressMock,
+    updateAddress: updateAddressMock,
+    deleteAddress: deleteAddressMock,
     onClose,
-    rerender: (next: FactRecord[]) => view.rerender(renderTree(next)),
+    rerender: (next: FactRecord[], nextAddresses?: AddressRecord[]) => view.rerender(renderTree(next, nextAddresses)),
   };
 }
 
 describe('FactTab', () => {
-  it('shows all fact fields and attachment sections', () => {
+  it('shows all fact fields, the expanded address and attachment sections', () => {
     renderTab();
-    expect(screen.getByRole('heading', { name: nls.t('features.tree.fact.type.BIRT') })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: factTypeLabel('BIRT') })).toBeInTheDocument();
     expect(screen.getByText('Ada Lovelace · 1815')).toBeInTheDocument();
-    expect(screen.getByLabelText(nls.t('features.tree.fact.typeField'))).toBeInTheDocument();
+    expect(screen.queryByLabelText(nls.t('features.tree.fact.typeField'))).toBeNull();
+    expect(screen.getAllByText(factTypeLabel('BIRT')).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(nls.t('features.tree.fact.value'))).toBeInTheDocument();
     expect(screen.getByLabelText(nls.t('features.tree.fact.dateField'))).toBeInTheDocument();
     expect(screen.getByText(nls.t('features.tree.field.place'))).toBeInTheDocument();
+    expect(screen.getByLabelText(nls.t('features.tree.address.title'))).toBeInTheDocument();
     expect(screen.getByText(nls.t('features.tree.fact.cause'))).toBeInTheDocument();
     expect(screen.getByText(nls.t('features.tree.fact.agency'))).toBeInTheDocument();
     expect(screen.getByText(nls.t('features.tree.fact.religiousAffiliation'))).toBeInTheDocument();
@@ -107,13 +127,101 @@ describe('FactTab', () => {
   });
 
   it('autosaves the fact fields on blur', async () => {
-    const { updateFact } = renderTab();
+    const { updateFact, addAddress } = renderTab();
     const value = screen.getByLabelText(nls.t('features.tree.fact.value'));
     fireEvent.change(value, { target: { value: 'London' } });
     fireEvent.blur(value);
 
     await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(1));
     expect(updateFact.mock.calls[0]?.[1]).toMatchObject({ id: 'F1', value: 'London', personId: 'P1' });
+    expect(updateFact.mock.calls[0]?.[1].addressId).toBeUndefined();
+    expect(addAddress).not.toHaveBeenCalled();
+  });
+
+  it('does not create an address when empty address fields lose focus', async () => {
+    const { updateFact, addAddress } = renderTab();
+    const address = screen.getByLabelText(nls.t('features.tree.address.title'));
+    fireEvent.focus(address);
+    fireEvent.blur(address, { relatedTarget: document.body });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(updateFact).not.toHaveBeenCalled();
+    expect(addAddress).not.toHaveBeenCalled();
+  });
+
+  it('creates a filled address and links it to the fact', async () => {
+    const { addAddress, updateFact } = renderTab();
+    const address = screen.getByLabelText(nls.t('features.tree.address.title'));
+    fireEvent.change(address, { target: { value: '1 Main Street' } });
+    fireEvent.blur(address, { relatedTarget: document.body });
+
+    await waitFor(() => expect(addAddress).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(1));
+    expect(addAddress.mock.calls[0]?.[0]).toMatchObject({ address: '1 Main Street' });
+    expect(updateFact.mock.calls[0]?.[1].addressId).toBe(addAddress.mock.calls[0]?.[0].id);
+  });
+
+  it('updates an existing address in place without creating another', async () => {
+    const stored: AddressRecord = { id: 'A1', address: 'Old Street' };
+    const getAddress = vi.fn(async (id: string) => (id === stored.id ? stored : undefined));
+    const { addAddress, updateAddress, updateFact } = renderTab({
+      facts: [{ ...fact, addressId: stored.id }],
+      addresses: [stored],
+      getAddress,
+    });
+
+    const address = await screen.findByDisplayValue('Old Street');
+    fireEvent.change(address, { target: { value: 'New Street' } });
+    fireEvent.blur(address, { relatedTarget: document.body });
+
+    await waitFor(() => expect(updateAddress).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(1));
+    expect(updateAddress.mock.calls[0]?.[1]).toMatchObject({ id: 'A1', address: 'New Street' });
+    expect(addAddress).not.toHaveBeenCalled();
+    expect(updateFact.mock.calls[0]?.[1].addressId).toBe('A1');
+  });
+
+  it('deletes the address when all its fields are cleared', async () => {
+    const stored: AddressRecord = { id: 'A1', address: 'Old Street' };
+    const getAddress = vi.fn(async (id: string) => (id === stored.id ? stored : undefined));
+    const { addAddress, deleteAddress, updateFact } = renderTab({
+      facts: [{ ...fact, addressId: stored.id }],
+      addresses: [stored],
+      getAddress,
+    });
+
+    const address = await screen.findByDisplayValue('Old Street');
+    fireEvent.change(address, { target: { value: '' } });
+    fireEvent.blur(address, { relatedTarget: document.body });
+
+    await waitFor(() => expect(deleteAddress).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(1));
+    expect(deleteAddress.mock.calls[0]?.[0]).toMatchObject({ id: 'A1' });
+    expect(updateFact.mock.calls[0]?.[1].addressId).toBeUndefined();
+    expect(addAddress).not.toHaveBeenCalled();
+  });
+
+  it('rolls back a new address when saving the fact fails', async () => {
+    let stored: AddressRecord | undefined;
+    const addAddress = vi.fn(async (address: AddressRecord) => {
+      stored = address;
+      return address;
+    });
+    const getAddress = vi.fn(async (id: string) => (stored?.id === id ? stored : undefined));
+    const deleteAddress = vi.fn(async () => undefined);
+    const updateFact = vi.fn(async () => {
+      throw new Error('disk full');
+    });
+    renderTab({ updateFact, addAddress, getAddress, deleteAddress });
+
+    const address = screen.getByLabelText(nls.t('features.tree.address.title'));
+    fireEvent.change(address, { target: { value: '1 Main Street' } });
+    fireEvent.blur(address, { relatedTarget: document.body });
+
+    await waitFor(() => expect(updateFact).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(deleteAddress).toHaveBeenCalledTimes(1));
+    expect(addAddress).toHaveBeenCalledTimes(1);
   });
 
   it('keeps an edit made while a save is in flight', async () => {

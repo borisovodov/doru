@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { FactRecord } from '@doru/domain';
-import { EventsSection } from '@doru/ui/domain';
+import { EventsSection, factTypeLabel } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
@@ -26,41 +27,82 @@ function renderEvents(
 }
 
 describe('EventsSection', () => {
-  it('offers only event types for a person after opening the add form', () => {
+  it('offers only event types in the add menu', () => {
     renderEvents();
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.events.add') }));
-    const select = screen.getByLabelText<HTMLSelectElement>(nls.t('features.tree.fact.typeField'));
-    const types = [...select.options].map((option) => option.value);
-    expect(types).toContain('BIRT');
-    expect(types).toContain('DEAT');
-    expect(types).not.toContain('OCCU');
-    expect(types).not.toContain('RESI');
+    const menu = screen.getByRole('menu', { name: nls.t('features.tree.events.add') });
+    expect(within(menu).getByRole('menuitem', { name: factTypeLabel('BIRT') })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: factTypeLabel('DEAT') })).toBeInTheDocument();
+    expect(within(menu).queryByRole('menuitem', { name: factTypeLabel('OCCU') })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: factTypeLabel('RESI') })).toBeNull();
+    expect(screen.queryByRole('button', { name: nls.t('features.tree.deathStatus.dead') })).toBeNull();
   });
 
-  it('does not clear the death preset guard while the insert is in flight', async () => {
+  it('creates the chosen event immediately and opens its quick editor', async () => {
+    const onAddFact = vi.fn(async (_fact: FactRecord) => undefined);
+    function Harness() {
+      const [facts, setFacts] = useState<FactRecord[]>([]);
+      return (
+        <EventsSection
+          owner={{ personId: 'P1' }}
+          facts={facts}
+          refresh={async () => facts}
+          onAddFact={async (fact) => {
+            await onAddFact(fact);
+            setFacts((current) => [...current, fact]);
+          }}
+          onUpdateFact={noop}
+          onDeleteFact={noop}
+        />
+      );
+    }
+    renderUi(<Harness />);
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.events.add') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: factTypeLabel('BIRT') }));
+
+    await waitFor(() => expect(onAddFact).toHaveBeenCalledTimes(1));
+    expect(onAddFact.mock.calls[0]?.[0]).toMatchObject({ personId: 'P1', type: 'BIRT' });
+    expect(screen.getByLabelText(nls.t('features.tree.fact.dateField'))).toBeInTheDocument();
+    expect(screen.getByLabelText(nls.t('features.tree.events.descriptionField'))).toBeInTheDocument();
+    expect(screen.queryByLabelText(nls.t('features.tree.fact.typeField'))).toBeNull();
+  });
+
+  it('ignores a second add while the first insert is in flight', async () => {
     let resolveInsert!: () => void;
     const insert = new Promise<void>((resolve) => {
       resolveInsert = resolve;
     });
     const onAddFact = vi.fn().mockReturnValueOnce(insert).mockResolvedValue(undefined);
-    const refresh = vi.fn(async () => [] as FactRecord[]);
-    renderEvents(onAddFact, refresh);
+    renderEvents(onAddFact);
 
-    const dead = screen.getByRole('button', { name: nls.t('features.tree.deathStatus.dead') });
-    fireEvent.click(dead);
-    fireEvent.click(dead);
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.events.add') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: factTypeLabel('BIRT') }));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.events.add') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: factTypeLabel('DEAT') }));
 
     expect(onAddFact).toHaveBeenCalledTimes(1);
-    expect(refresh).not.toHaveBeenCalled();
 
     resolveInsert();
-    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-
-    fireEvent.click(dead);
-    await waitFor(() => expect(onAddFact).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await insert;
+    });
   });
 
-  it('quick-edits only the creation fields and preserves the rest', async () => {
+  it('reports a failed add and keeps the add control available', async () => {
+    const onAddFact = vi.fn(async (_fact: FactRecord) => {
+      throw new Error('offline');
+    });
+    renderEvents(onAddFact);
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.events.add') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: factTypeLabel('BIRT') }));
+
+    expect(await screen.findByText(nls.t('features.tree.autosaveFailed'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: nls.t('features.tree.events.add') })).toBeEnabled();
+  });
+
+  it('quick-edits only the date and description and preserves the rest', async () => {
     const birth: FactRecord = {
       id: 'B1',
       personId: 'P1',
@@ -72,16 +114,17 @@ describe('EventsSection', () => {
     const onUpdateFact = vi.fn(async (_before: FactRecord, _after: FactRecord) => undefined);
     renderEvents(noop, async () => [birth], [birth], onUpdateFact);
 
-    fireEvent.click(screen.getByText(nls.t('features.tree.fact.type.BIRT')));
-    expect(screen.getByLabelText(nls.t('features.tree.fact.typeField'))).toBeTruthy();
+    fireEvent.click(screen.getByText(factTypeLabel('BIRT')));
+    expect(screen.queryByLabelText(nls.t('features.tree.fact.typeField'))).toBeNull();
     expect(screen.getByLabelText(nls.t('features.tree.fact.dateField'))).toBeTruthy();
     expect(screen.getByLabelText(nls.t('features.tree.events.descriptionField'))).toBeTruthy();
     expect(screen.queryByText(nls.t('features.tree.fact.cause'))).toBeNull();
+    expect(screen.queryByRole('button', { name: nls.t('features.tree.save') })).toBeNull();
+    expect(screen.queryByRole('button', { name: nls.t('features.tree.fact.cancel') })).toBeNull();
 
-    fireEvent.change(screen.getByLabelText(nls.t('features.tree.events.descriptionField')), {
-      target: { value: 'In Kostroma' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    const description = screen.getByLabelText(nls.t('features.tree.events.descriptionField'));
+    fireEvent.change(description, { target: { value: 'In Kostroma' } });
+    fireEvent.blur(description, { relatedTarget: document.body });
 
     await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
     expect(onUpdateFact.mock.calls[0]?.[1]).toMatchObject({
@@ -103,11 +146,13 @@ describe('EventsSection', () => {
     const onUpdateFact = vi.fn(() => pending);
     renderEvents(noop, async () => [birth, death], [birth, death], onUpdateFact);
 
-    fireEvent.click(screen.getByText(nls.t('features.tree.fact.type.BIRT')));
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.save') }));
+    fireEvent.click(screen.getByText(factTypeLabel('BIRT')));
+    const first = screen.getByLabelText(nls.t('features.tree.events.descriptionField'));
+    fireEvent.change(first, { target: { value: 'Born somewhere' } });
+    fireEvent.blur(first, { relatedTarget: document.body });
     await waitFor(() => expect(onUpdateFact).toHaveBeenCalledTimes(1));
 
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(nls.t('features.tree.fact.type.DEAT')) }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(factTypeLabel('DEAT')) }));
     const value = screen.getByLabelText(nls.t('features.tree.events.descriptionField'));
     fireEvent.change(value, { target: { value: 'Edited while B1 saves' } });
 
@@ -133,7 +178,7 @@ describe('EventsSection', () => {
     );
     const row = screen.getByRole('listitem');
     const value = within(row);
-    expect(value.getByText(nls.t('features.tree.fact.type.BIRT'))).toBeTruthy();
+    expect(value.getByText(factTypeLabel('BIRT'))).toBeTruthy();
     expect(value.queryByText('1890')).toBeNull();
     expect(value.getByLabelText(`${nls.t('features.tree.notes.title')}: 1`)).toBeTruthy();
     expect(value.getByLabelText(`${nls.t('features.tree.media.title')}: 4`)).toBeTruthy();

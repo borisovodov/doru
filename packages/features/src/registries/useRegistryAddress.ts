@@ -19,9 +19,10 @@ export interface RegistryAddressApi {
 
 /**
  * The private address sub-form state shared by the owner editors. An
- * `addressId` loads the owner's only address into an editable draft; an empty
- * draft removes the stored record. Addresses are never shared between
- * owners, so there is no picker and no unlink-only state.
+ * `addressId` loads the owner's only address into an editable draft; saving
+ * an empty draft removes the stored record and detaches it from its owner.
+ * Addresses are never shared between owners, so there is no picker and no
+ * unlink-only state.
  *
  * `refreshKey` changes whenever the stored address row changes. Same-id undo
  * and redo therefore reload the editor while a draft with unsaved edits is
@@ -186,23 +187,6 @@ export function useRegistryAddress(
     return record.id;
   };
 
-  /** Deletes the stored address and resets the editor to an empty draft. */
-  const deleteAddress = async (): Promise<void> => {
-    if (addressBefore === undefined) {
-      return;
-    }
-    const submitted = address;
-    try {
-      await api.deleteAddress(addressBefore);
-    } catch (error) {
-      setAddressSaveFailed(true);
-      throw error;
-    }
-    resetAfterDelete(submitted);
-    setAddressLoaded(true);
-    setAddressSaveFailed(false);
-  };
-
   /** Removes a fresh address after the owner that would reference it failed to save. */
   const rollbackAddress = async (id: string): Promise<void> => {
     const record = await api.getAddress(id);
@@ -229,7 +213,6 @@ export function useRegistryAddress(
     addressSaveFailed,
     retryLoad,
     saveAddress,
-    deleteAddress,
     rollbackAddress,
     clearPendingAddress,
     clearAddressSaveFailure,

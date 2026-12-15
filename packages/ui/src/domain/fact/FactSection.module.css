@@ -1,0 +1,13 @@
+/* ── Events section add menu ─────────────────────────────────────────── */
+
+.addFact {
+  position: relative;
+  align-self: flex-start;
+}
+
+.addFactMenu {
+  position: absolute;
+  top: calc(100% + var(--doru-space-1));
+  left: 0;
+  z-index: 200;
+}

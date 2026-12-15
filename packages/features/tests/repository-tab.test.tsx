@@ -122,8 +122,37 @@ describe('RepositoryTab', () => {
     expect(updateSource.mock.calls[0]?.[1]).toMatchObject({ id: 'S1', repositoryId: 'R1' });
   });
 
-  it('edits and deletes the private address in place', async () => {
+  it('edits the private address in place without a delete button', async () => {
     const deleteAddress = vi.fn(async () => undefined);
+    const updateAddress = vi.fn(async (_before: AddressRecord, _after: AddressRecord) => undefined);
+    renderUi(
+      <TargetDirectoryProvider data={targetData}>
+        <RepositoryTab
+          entityId="R1"
+          repositories={[{ id: 'R1', name: 'State Archive', addressId: 'A1' }]}
+          addresses={[]}
+          api={apiStub({
+            getAddress: async () => ({ id: 'A1', address: '12 Archive Lane' }),
+            updateAddress,
+            deleteAddress,
+          })}
+          sources={[]}
+          onClose={vi.fn()}
+          onCreated={vi.fn()}
+        />
+      </TargetDirectoryProvider>,
+    );
+
+    const address = await screen.findByDisplayValue('12 Archive Lane');
+    fireEvent.change(address, { target: { value: '14 Archive Lane' } });
+    fireEvent.blur(address, { relatedTarget: document.body });
+    await waitFor(() => expect(updateAddress).toHaveBeenCalledTimes(1));
+    expect(updateAddress.mock.calls[0]?.[1]).toMatchObject({ id: 'A1', address: '14 Archive Lane' });
+    expect(deleteAddress).not.toHaveBeenCalled();
+  });
+
+  it('deletes the private address when all its fields are cleared', async () => {
+    const deleteAddress = vi.fn(async (_address: AddressRecord) => undefined);
     renderUi(
       <TargetDirectoryProvider data={targetData}>
         <RepositoryTab
@@ -141,9 +170,11 @@ describe('RepositoryTab', () => {
       </TargetDirectoryProvider>,
     );
 
-    expect(await screen.findByDisplayValue('12 Archive Lane')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.address.delete') }));
+    const address = await screen.findByDisplayValue('12 Archive Lane');
+    fireEvent.change(address, { target: { value: '' } });
+    fireEvent.blur(address, { relatedTarget: document.body });
     await waitFor(() => expect(deleteAddress).toHaveBeenCalledTimes(1));
+    expect(deleteAddress.mock.calls[0]?.[0]).toMatchObject({ id: 'A1' });
   });
 
   it('rolls back a new address when creating the repository fails', async () => {

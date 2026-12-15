@@ -1,5 +1,5 @@
 ---
-source-hash: 3fa31c638bec
+source-hash: 00741f2d5f70
 ---
 
 # Praca z drzewem
@@ -52,11 +52,11 @@ osoby z rodziny albo usunięcie rodziny to jedno kliknięcie.
 
 ## Adresy
 
-Każdy fakt i repozytorium ma jeden prywatny adres. Adres osoby to fakt zamieszkania, więc może mieć datę i źródła jak każdy inny fakt. Edytuj go w sekcji Adres rekordu; notatki, źródła, media i zadania adresu pozostają tam. Nie ma już osobnej listy ani karty adresów.
+Każdy fakt i repozytorium ma jeden prywatny adres. Adres osoby to fakt zamieszkania, więc może mieć datę i źródła jak każdy inny fakt. Edytuj go bezpośrednio w sekcji Adres rekordu; wyczyszczenie wszystkich pól adresu usuwa adres. Nie ma osobnej listy ani karty adresów.
 
 ## Zadania
 
-Zadania mają datę utworzenia i datę przypomnienia. Zamknięcie zadania zmienia tylko jego status; osobna data ukończenia nie jest zapisywana. Większość edytorów ma sekcję **Zadania**: dodaj tam zadanie, a zostanie automatycznie powiązane z tym rekordem. Wyjątkiem jest edytor zadania: karta zadania zachowuje Notatki i Multimedia, a powiązanie multimedialne nie jest celem zadań. Wydarzenia mają własną sekcję Zadania w swoim panelu załączników. Cytat ma tylko Notatki, więc zadania dotyczące dowodów dołączaj do jego źródła. **Powiązane z** łączy zadanie z jednym lub kilkoma rekordami w drzewie — osobą, rodziną, wydarzeniem, źródłem, multimediami, miejscem, repozytorium, adresem lub dziełem, ale nie z innym zadaniem, cytatem ani powiązaniem multimedialnym; pozostaw puste dla samodzielnego zadania. Zadanie jest współdzielone: edycja w dowolnym miejscu aktualizuje ten sam rekord, a usunięcie powiązanego rekordu pozostawia zadanie na miejscu. Użyj **Dołącz istniejące zadanie**, aby ponownie wykorzystać współdzielone zadanie zamiast tworzyć nowe.
+Zadania mają datę utworzenia i datę przypomnienia. Zamknięcie zadania zmienia tylko jego status; osobna data ukończenia nie jest zapisywana. Większość edytorów ma sekcję **Zadania**: dodaj tam zadanie, a zostanie automatycznie powiązane z tym rekordem. Wyjątkiem jest edytor zadania: karta zadania zachowuje Notatki i Multimedia, a powiązanie multimedialne nie jest celem zadań. Wydarzenia mają własną sekcję Zadania w swoim panelu załączników. Cytat ma tylko Notatki, więc zadania dotyczące dowodów dołączaj do jego źródła. **Powiązane z** łączy zadanie z jednym lub kilkoma rekordami w drzewie — osobą, rodziną, wydarzeniem, źródłem, multimediami, miejscem, repozytorium lub dziełem, ale nie z innym zadaniem, cytatem ani powiązaniem multimedialnym; pozostaw puste dla samodzielnego zadania. Zadanie jest współdzielone: edycja w dowolnym miejscu aktualizuje ten sam rekord, a usunięcie powiązanego rekordu pozostawia zadanie na miejscu. Użyj **Dołącz istniejące zadanie**, aby ponownie wykorzystać współdzielone zadanie zamiast tworzyć nowe.
 
 Dzieła, adresy i relacje partner/dziecko w rodzinach mają te same sekcje Notatki, Źródła i Zadania co karty głównych encji. Kontakty należą do osoby, faktu lub repozytorium, które opisują, a nie do adresu. Zadania zachowują Notatki i Multimedia, ale nie mają Źródeł, Kontaktów ani Zadań. Powiązanie multimedialne nie jest celem załączników.
 

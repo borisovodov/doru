@@ -1,5 +1,5 @@
 ---
-source-hash: 3fa31c638bec
+source-hash: 00741f2d5f70
 ---
 
 # Travailler avec l'arbre
@@ -54,11 +54,11 @@ famille se fait en un clic.
 
 ## Adresses
 
-Chaque fait et dépôt possède une adresse privée. L’adresse d’une personne est un fait de résidence et peut donc porter une date et des sources comme tout autre fait. Modifiez-la dans la section Adresse de la fiche ; les notes, sources, médias et tâches liés à l’adresse y restent. Il n’y a plus de liste ni d’onglet Adresses séparé.
+Chaque fait et dépôt possède une adresse privée. L’adresse d’une personne est un fait de résidence et peut donc porter une date et des sources comme tout autre fait. Modifiez-la directement dans la section Adresse de la fiche ; effacer tous les champs de l’adresse supprime l’adresse. Il n’y a ni liste ni onglet Adresses séparé.
 
 ## Tâches
 
-Les tâches ont une date de création et une date de rappel. Fermer une tâche ne change que son statut ; aucune date d'achèvement distincte n'est enregistrée. La plupart des éditeurs ont une section **Tâches** : ajoutez-y une tâche et elle est automatiquement liée à cet enregistrement. L'éditeur de tâche fait exception : la fiche d'une tâche conserve Notes et Médias, et un lien multimédia n'est pas une cible de tâches. Les faits portent leur propre section Tâches dans leur panneau de pièces jointes. Une citation ne contient que des Notes ; joignez donc les tâches liées aux preuves à sa source. **Lié à** relie une tâche à un ou plusieurs enregistrements de l'arbre — une personne, une famille, un événement, une source, un média, un lieu, un dépôt, une adresse ou une œuvre, mais pas une autre tâche, une citation ou un lien multimédia ; laissez-le vide pour une tâche indépendante. Une tâche est partagée : la modifier n'importe où met à jour le même enregistrement, et supprimer un enregistrement lié laisse la tâche en place. Utilisez **Joindre une tâche existante** pour réutiliser une tâche partagée au lieu d'en créer une nouvelle.
+Les tâches ont une date de création et une date de rappel. Fermer une tâche ne change que son statut ; aucune date d'achèvement distincte n'est enregistrée. La plupart des éditeurs ont une section **Tâches** : ajoutez-y une tâche et elle est automatiquement liée à cet enregistrement. L'éditeur de tâche fait exception : la fiche d'une tâche conserve Notes et Médias, et un lien multimédia n'est pas une cible de tâches. Les faits portent leur propre section Tâches dans leur panneau de pièces jointes. Une citation ne contient que des Notes ; joignez donc les tâches liées aux preuves à sa source. **Lié à** relie une tâche à un ou plusieurs enregistrements de l'arbre — une personne, une famille, un événement, une source, un média, un lieu, un dépôt ou une œuvre, mais pas une autre tâche, une citation ou un lien multimédia ; laissez-le vide pour une tâche indépendante. Une tâche est partagée : la modifier n'importe où met à jour le même enregistrement, et supprimer un enregistrement lié laisse la tâche en place. Utilisez **Joindre une tâche existante** pour réutiliser une tâche partagée au lieu d'en créer une nouvelle.
 
 Les œuvres, adresses et liens partenaire/enfant d'une famille ont les mêmes sections Notes, Sources et Tâches que les onglets de l'entité principale. Les contacts appartiennent à la personne, au fait ou au dépôt qu'ils décrivent, pas à une adresse. Les tâches conservent Notes et Médias, mais n'ont ni Sources, ni Contacts, ni Tâches. Un lien multimédia n'est pas une cible de pièces jointes.
 

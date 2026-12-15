@@ -335,7 +335,7 @@ function importRepositories(records: GedcomRecord[], ctx: ImportContext): void {
     }
     let addressId: string | undefined;
     if (repository.address) {
-      addressId = importAddress(repository.address, ctx);
+      addressId = importAddress(repository.address, ctx, { targetType: 'repository', targetId: id });
     }
     ctx.repo.insertRepository({
       id,
@@ -468,7 +468,11 @@ function addressStructureHasData(address: AddressStructure): boolean {
  * beside it: when the payload exists it wins, and a legacy structured-only
  * address (5.5.5, or ADR without a payload) is folded into the text.
  */
-function importAddress(address: AddressStructure, ctx: ImportContext): string | undefined {
+function importAddress(
+  address: AddressStructure,
+  ctx: ImportContext,
+  noteTarget: { targetType: string; targetId: string },
+): string | undefined {
   if (!addressStructureHasData(address)) {
     return undefined;
   }
@@ -488,7 +492,9 @@ function importAddress(address: AddressStructure, ctx: ImportContext): string | 
     createdAt: ctx.importedAt,
     updatedAt: ctx.importedAt,
   });
-  importNotes(address.notes, 'address', id, ctx);
+  // An address is a private field of its owner and not an attachment target;
+  // GEDCOM ADDR notes are hoisted onto the owning record like address contacts.
+  importNotes(address.notes, noteTarget.targetType, noteTarget.targetId, ctx);
   return id;
 }
 
@@ -692,10 +698,11 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   // INDI. GEDCOM 7 has no such slot: the standard carrier is a RESI attribute
   // with ADDR. Preserve the vendor data as a synthetic residence fact.
   if (record.address !== undefined) {
-    const addressId = importAddress(record.address, ctx);
+    const factId = crypto.randomUUID();
+    const addressId = importAddress(record.address, ctx, { targetType: 'fact', targetId: factId });
     if (addressId !== undefined) {
       facts.push({
-        id: crypto.randomUUID(),
+        id: factId,
         personId: id,
         type: 'RESI',
         addressId,
@@ -865,7 +872,9 @@ function mapFact(
             calendarHintOfStructures(detail?.date, detail?.endDate),
           ),
     placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
-    addressId: detail?.address ? importAddress(detail.address, ctx) : undefined,
+    addressId: detail?.address
+      ? importAddress(detail.address, ctx, { targetType: 'fact', targetId: base.id })
+      : undefined,
     agency: detail?.agency,
     religiousAffiliation: detail?.religiousAffiliation,
     cause: detail?.cause,

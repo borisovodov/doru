@@ -19,7 +19,6 @@ export const NOTE_TARGET_TYPES = [
   'media',
   'place',
   'repository',
-  'address',
   'task',
 ] as const;
 
@@ -28,16 +27,14 @@ export const NOTE_TARGET_TYPES = [
  * assertions about themselves; a repository is not an assertion either and is
  * reached from a source through `SOURCE_REPOSITORY_CITATION` (`SOUR.REPO`).
  */
-export const CITATION_TARGET_TYPES = ['person', 'family', 'fact', 'media', 'place', 'address'] as const;
-
+export const CITATION_TARGET_TYPES = ['person', 'family', 'fact', 'media', 'place'] as const;
 /**
  * Targets a media link may point at. A media card is not attached to another
  * media card, media attaches to a source rather than to one citation, and a
  * repository holds sources, not media. A name is not a media target: GEDCOM
  * has no standard OBJE slot under NAME.
  */
-export const MEDIA_LINK_TARGET_TYPES = ['person', 'family', 'fact', 'source', 'place', 'address', 'task'] as const;
-
+export const MEDIA_LINK_TARGET_TYPES = ['person', 'family', 'fact', 'source', 'place', 'task'] as const;
 /**
  * Targets that can own contact details. GEDCOM keeps PHON, EMAIL, FAX and WWW
  * inside addresses (5.5.x) and on event details and the REPO record (7.0);
@@ -52,8 +49,7 @@ export const CONTACT_TARGET_TYPES = ['person', 'fact', 'repository'] as const;
  * Targets a task link may point at. Tasks attach to a source, not to one
  * citation or repository, and a name is not a task target.
  */
-export const TASK_LINK_TARGET_TYPES = ['person', 'family', 'fact', 'source', 'media', 'place', 'address'] as const;
-
+export const TASK_LINK_TARGET_TYPES = ['person', 'family', 'fact', 'source', 'media', 'place'] as const;
 /** Every polymorphic attachment family, keyed by its link kind. */
 export const ATTACHMENT_TARGET_TYPES = {
   note: NOTE_TARGET_TYPES,

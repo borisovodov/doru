@@ -5,12 +5,9 @@ import {
   emptyFactDraft,
   factDraftMatches,
   factDraftToRecord,
-  factFromPreset,
-  factPresetExists,
   factRecordsEqual,
   factToDraft,
   mergeFactDraft,
-  setFactType,
 } from '../src/domain/fact/factDraft';
 
 const fact = (overrides: Partial<FactRecord> = {}): FactRecord => ({
@@ -18,43 +15,6 @@ const fact = (overrides: Partial<FactRecord> = {}): FactRecord => ({
   personId: 'P1',
   type: 'BIRT',
   ...overrides,
-});
-
-describe('fact presets', () => {
-  it('matches an equivalent type and negation only', () => {
-    const facts = [
-      { type: 'DEAT' as const, negation: undefined },
-      { type: 'DEAT' as const, negation: true },
-    ];
-    expect(factPresetExists(facts, { type: 'DEAT' })).toBe(true);
-    expect(factPresetExists(facts, { type: 'DEAT', negation: true })).toBe(true);
-    expect(factPresetExists([{ type: 'DEAT', negation: true }], { type: 'DEAT' })).toBe(false);
-    expect(factPresetExists([{ type: 'DEAT' }], { type: 'DEAT', negation: true })).toBe(false);
-    expect(factPresetExists(facts, { type: 'BIRT' })).toBe(false);
-  });
-
-  it('does not match a dated negation to a date-less preset', () => {
-    const dated = [
-      { type: 'DEAT' as const, negation: true, date: { kind: 'period' as const, component: { year: 1900 } } },
-    ];
-    expect(factPresetExists(dated, { type: 'DEAT', negation: true, dateLess: true })).toBe(false);
-    expect(factPresetExists(dated, { type: 'DEAT', negation: true })).toBe(true);
-    expect(factPresetExists([{ type: 'DEAT', negation: true }], { type: 'DEAT', negation: true, dateLess: true })).toBe(
-      true,
-    );
-  });
-
-  it('builds a bare owned fact with the preset claim', () => {
-    const dead = factFromPreset({ personId: 'P1' }, { type: 'DEAT' });
-    expect(dead).toMatchObject({ personId: 'P1', type: 'DEAT' });
-    expect(dead.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(dead.negation).toBeUndefined();
-    expect(factFromPreset({ personId: 'P1' }, { type: 'DEAT', negation: true })).toMatchObject({
-      personId: 'P1',
-      type: 'DEAT',
-      negation: true,
-    });
-  });
 });
 
 describe('emptyFactDraft', () => {
@@ -214,23 +174,6 @@ describe('factToDraft / factDraftToRecord', () => {
     const draft = factToDraft(source);
     draft.placeId = undefined;
     expect(factDraftToRecord(draft, source).placeId).toBeUndefined();
-  });
-});
-
-describe('setFactType', () => {
-  it('clears the event family and adoption details outside their types', () => {
-    const draft = factToDraft(fact({ type: 'ADOP', eventFamilyId: 'F1', adoptedBy: 'HUSB', adoptionPhrase: 'x' }));
-    expect(setFactType(draft, 'DEAT')).toMatchObject({
-      relatedFamilyId: '',
-      adoptedBy: '',
-      adoptionPhrase: '',
-    });
-  });
-
-  it('keeps a same-type event negation but drops it on a type change', () => {
-    const draft = factToDraft(fact({ type: 'DEAT', negation: true }));
-    expect(setFactType(draft, 'DEAT').negation).toBe(true);
-    expect(setFactType(draft, 'BIRT').negation).toBe(false);
   });
 });
 

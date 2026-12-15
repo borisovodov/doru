@@ -1,43 +1,25 @@
-import type { ReactNode } from 'react';
-import { nls } from '../../nls';
-import { Button } from '../../atoms/button/Button';
 import { AddressFields } from './AddressFields';
 import type { AddressDraft } from './address';
 import styles from './AddressSection.module.css';
 
 /**
- * The editable address block used by the repository editor. Addresses are
- * private to their owner, so there is no picker: the fields below always edit
- * the owner's only address.
+ * The editable address block used by the repository and fact editors.
+ * Addresses are private to their owner, so there is no picker: the fields
+ * below always edit the owner's only address. Clearing every field removes
+ * the stored address when it is saved.
  */
 export function AddressSection({
   address,
-  addressId,
   onChange,
-  onDelete,
-  addressAttachments,
   autoFocus = false,
 }: {
   address: AddressDraft;
-  /** The stored id; only an existing address can be deleted or carry attachments. */
-  addressId?: string | undefined;
   onChange: (draft: AddressDraft) => void;
-  onDelete?: (() => void) | undefined;
-  /** Address-level attachment sections, rendered after the fields. */
-  addressAttachments?: ReactNode;
   autoFocus?: boolean | undefined;
 }) {
   return (
     <div className={styles['section']}>
       <AddressFields address={address} onChange={onChange} autoFocus={autoFocus} />
-      {addressId !== undefined && addressAttachments}
-      {addressId !== undefined && onDelete !== undefined && (
-        <div className={styles['actions']}>
-          <Button variant="danger" size="sm" data-autosave-skip="true" onClick={onDelete}>
-            {nls.t('features.tree.address.delete')}
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

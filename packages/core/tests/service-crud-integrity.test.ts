@@ -101,7 +101,7 @@ describe('TreeService CRUD integrity', () => {
       };
       service.addAddress(address);
       service.addPerson(person('P1', { facts: [{ id: 'F1', personId: 'P1', type: 'RESI', addressId: 'AD1' }] }));
-      service.addNote(note('N1', 'address', 'AD1'));
+      repo.insertNote(note('N1', 'address', 'AD1'));
 
       service.deleteAddress(repo.getAddress('AD1')!);
 
