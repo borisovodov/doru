@@ -8,11 +8,12 @@ import type {
   NoteRecord,
   PersonRecord,
   TaskRecord,
+  NewRecord,
 } from '@doru/domain';
 import type { MediaWithPath } from '@doru/ui/domain';
 import { useTreeSnapshot } from '../src/renderer/src/hooks/tree/useTreeSnapshot';
 
-const ada: PersonRecord = {
+const ada: NewRecord<PersonRecord> = {
   id: 'p1',
   sex: 'F',
   names: [
@@ -25,7 +26,7 @@ const ada: PersonRecord = {
   facts: [],
 };
 
-const grace: PersonRecord = {
+const grace: NewRecord<PersonRecord> = {
   id: 'p2',
   sex: 'F',
   names: [
@@ -38,7 +39,7 @@ const grace: PersonRecord = {
   facts: [],
 };
 
-type TreeData = { persons: PersonRecord[]; families: FamilyRecord[] };
+type TreeData = { persons: NewRecord<PersonRecord>[]; families: NewRecord<FamilyRecord>[] };
 
 const originalDoru = window.doru;
 
@@ -58,11 +59,11 @@ function installDoru(
   all?: () => Promise<TreeData>,
   facts: FactRecord[] = [],
   extras: {
-    notes?: NoteRecord[];
-    citations?: CitationRecord[];
-    contacts?: ContactRecord[];
+    notes?: NewRecord<NoteRecord>[];
+    citations?: NewRecord<CitationRecord>[];
+    contacts?: NewRecord<ContactRecord>[];
     media?: MediaWithPath[];
-    tasks?: TaskRecord[];
+    tasks?: NewRecord<TaskRecord>[];
   } = {},
 ) {
   const callbacks = new Set<() => void>();
@@ -155,7 +156,7 @@ describe('useTreeSnapshot', () => {
 
   it('keeps a patched place link when an older reload resolves', async () => {
     const fact: FactRecord = { id: 'f1', personId: 'p1', type: 'BIRT', placeId: 'PL1' };
-    const person: PersonRecord = { ...ada, facts: [fact] };
+    const person: NewRecord<PersonRecord> = { ...ada, facts: [fact] };
     const pending = deferred<TreeData>();
     let call = 0;
     const doru = installDoru(() => {
@@ -183,7 +184,7 @@ describe('useTreeSnapshot', () => {
 
   it('ignores link patches from a different project', async () => {
     const fact: FactRecord = { id: 'f1', personId: 'p1', type: 'BIRT', placeId: 'PL1' };
-    const person: PersonRecord = { ...ada, facts: [fact] };
+    const person: NewRecord<PersonRecord> = { ...ada, facts: [fact] };
     installDoru(async () => ({ persons: [person], families: [] }), [fact]);
     const { result } = renderHook(() => useTreeSnapshot('tree.doru'));
 

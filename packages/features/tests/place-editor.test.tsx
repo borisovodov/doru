@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
-import type { PlaceRecord } from '@doru/domain';
+import type { PlaceRecord, NewRecord } from '@doru/domain';
 import { PlaceEditor } from '../src/place/PlaceEditor';
 import { placeToDraft } from '../src/place/placeDraft';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
-const located: PlaceRecord = {
+const located: NewRecord<PlaceRecord> = {
   id: 'PL1',
   place: 'Moscow',
   latitude: 55.7558,

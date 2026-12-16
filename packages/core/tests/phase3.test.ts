@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 import { TreeService } from '../src';
 import { OpQueue } from '@doru/store';
 import { cleanupRepo, makeRepo } from './helpers';
 
-function person(id: string): PersonRecord {
+function person(id: string): NewRecord<PersonRecord> {
   return { id, sex: 'U', names: [], facts: [] };
 }
 

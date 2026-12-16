@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
-import type { AddressRecord, FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
+import type {
+  AddressRecord,
+  FactRecord,
+  FamilyRecord,
+  NewRecord,
+  PersonRecord,
+  PlaceRecord,
+  SourceRecord,
+} from '@doru/domain';
 import { displayName, factTypeLabel, familyLabel, formatDate } from '@doru/ui/domain';
 import {
   AddressSection,
@@ -43,11 +51,11 @@ export function FactTab({
 }: {
   entityId: string;
   facts: FactRecord[];
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  places: PlaceRecord[];
-  addresses: AddressRecord[];
-  sources: SourceRecord[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
+  places: NewRecord<PlaceRecord>[];
+  addresses: NewRecord<AddressRecord>[];
+  sources: NewRecord<SourceRecord>[];
   api: PersonEditorApi;
   onOpenPlace?: ((placeId: string) => void) | undefined;
   onOpenSource?: ((sourceId: string) => void) | undefined;
@@ -89,11 +97,11 @@ function FactTabBody({
   onClose,
 }: {
   fact: FactRecord;
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  places: PlaceRecord[];
-  addresses: AddressRecord[];
-  sources: SourceRecord[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
+  places: NewRecord<PlaceRecord>[];
+  addresses: NewRecord<AddressRecord>[];
+  sources: NewRecord<SourceRecord>[];
   api: PersonEditorApi;
   onOpenPlace?: ((placeId: string) => void) | undefined;
   onOpenSource?: ((sourceId: string) => void) | undefined;

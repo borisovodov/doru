@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { OpQueue } from '@doru/store';
 import { FamilyPartnerLimitError, TreeService } from '../src/service/tree';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
-const person = (id: string, sex: PersonRecord['sex'] = 'U'): PersonRecord => ({
+const person = (id: string, sex: NewRecord<PersonRecord>['sex'] = 'U'): NewRecord<PersonRecord> => ({
   id,
   names: [],
   sex,

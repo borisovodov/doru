@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parse, serializeGedcom551, serializeGedcom70, type GedcomDataset } from '@doru/gedcom';
 import { deathStatusOf, type PersonRecord } from '@doru/domain';
+import type { NewRecord } from '@doru/domain';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
 import { cleanupRepo, makeRepo, type RepoFixture } from './helpers';
 
@@ -16,7 +17,7 @@ function individual(lines: string[]): string[] {
   return ['0 HEAD', '1 GEDC', '2 VERS 7.0', ...lines, '0 TRLR'];
 }
 
-function withImported(lines: string[], check: (fixture: RepoFixture, person: PersonRecord) => void): void {
+function withImported(lines: string[], check: (fixture: RepoFixture, person: NewRecord<PersonRecord>) => void): void {
   const fixture = makeRepo();
   try {
     importGedcomDataset(parseDataset(lines), fixture.repo);
@@ -40,7 +41,7 @@ function exportTexts(repo: Parameters<typeof buildGedcomDataset>[0]): { text70: 
   return { text70: text70.value, text551: text551.value };
 }
 
-function deathFacts(person: PersonRecord): PersonRecord['facts'] {
+function deathFacts(person: NewRecord<PersonRecord>): NewRecord<PersonRecord>['facts'] {
   return person.facts.filter((fact) => fact.type === 'DEAT');
 }
 

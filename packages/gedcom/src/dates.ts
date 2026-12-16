@@ -214,11 +214,11 @@ function hebrewElapsedDays(year: number): number {
 function hebrewNewYear(year: number): number {
   const elapsed = hebrewElapsedDays(year);
   const next = hebrewElapsedDays(year + 1);
-  const after = hebrewElapsedDays(year + 2);
+  const previous = hebrewElapsedDays(year - 1);
   if (next - elapsed === 356) {
     return elapsed + 2;
   }
-  if (after - next === 382) {
+  if (elapsed - previous === 382) {
     return elapsed + 1;
   }
   return elapsed;

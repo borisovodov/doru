@@ -4,7 +4,7 @@ import { AutoSaveTabProvider, flushAutoSaves } from '@doru/ui';
 import { MediaTab } from '@doru/features/media';
 import type { MediaAdminApi } from '@doru/features/person';
 import type { AttachmentsPanelApi } from '../src/attachments';
-import type { MediaRecord } from '@doru/domain';
+import type { MediaRecord, NewRecord } from '@doru/domain';
 import { TargetDirectoryProvider, type MediaWithPath } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -157,7 +157,7 @@ describe('MediaTab', () => {
   });
 
   it('saves the card title on the registered close flush', async () => {
-    const updateMedia = vi.fn(async (_before: MediaRecord, _after: MediaRecord) => undefined);
+    const updateMedia = vi.fn(async (_before: NewRecord<MediaRecord>, _after: NewRecord<MediaRecord>) => undefined);
     const api = stubApi<MediaAdminApi>({
       updateMedia,
       getMediaFor: async () => [],

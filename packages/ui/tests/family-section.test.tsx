@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, screen } from '@testing-library/react';
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { FamilySection } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
-function person(id: string, sex: PersonRecord['sex'], givenName: string): PersonRecord {
+function person(id: string, sex: NewRecord<PersonRecord>['sex'], givenName: string): NewRecord<PersonRecord> {
   return { id, sex, names: [{ id: `name-${id}`, givenName }], facts: [] };
 }
 
@@ -13,11 +13,15 @@ const ivan = person('P1', 'M', 'Ivan');
 const maria = person('P2', 'F', 'Maria');
 const sam = person('P3', 'U', 'Sam');
 
-function family(partners: string[]): FamilyRecord {
+function family(partners: string[]): NewRecord<FamilyRecord> {
   return { id: 'F1', partners, children: [] };
 }
 
-async function renderSection(personId: string, persons: PersonRecord[], families: FamilyRecord[]) {
+async function renderSection(
+  personId: string,
+  persons: NewRecord<PersonRecord>[],
+  families: NewRecord<FamilyRecord>[],
+) {
   renderUi(
     <FamilySection
       personId={personId}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { TaskRecord } from '@doru/domain';
+import type { TaskRecord, NewRecord } from '@doru/domain';
 import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
@@ -14,7 +14,7 @@ function makeService() {
   return { fixture, service };
 }
 
-const task = (overrides: Partial<TaskRecord> = {}): TaskRecord => ({
+const task = (overrides: Partial<NewRecord<TaskRecord>> = {}): NewRecord<TaskRecord> => ({
   id: 'T1',
   text: 'Order the birth record',
   targets: [],

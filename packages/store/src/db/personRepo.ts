@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { foldCase, type Sex } from '@doru/domain';
+import { foldCase, stampStoredRecord, type NewRecord, type RecordTimestamps, type Sex } from '@doru/domain';
 import type { TransactionScope } from './transaction';
 
 export interface PersonQuery {
@@ -15,18 +15,16 @@ export interface PersonQuery {
  * NameRepo, facts in FactRepo; the repository facade composes the full
  * aggregate.
  */
-export interface PersonRow {
+export interface PersonRow extends RecordTimestamps {
   id: string;
   sex: Sex;
-  createdAt?: number | undefined;
-  updatedAt?: number | undefined;
 }
 
 interface PersonDbRow {
   id: string;
-  sex: string | null;
-  created_at: number | null;
-  updated_at: number | null;
+  sex: string;
+  created_at: number;
+  updated_at: number;
 }
 
 interface NameSearchRow {
@@ -46,25 +44,33 @@ export class PersonRepo {
     private readonly transactions: TransactionScope,
   ) {}
 
-  insertPerson(person: PersonRow): void {
+  insertPerson(person: NewRecord<PersonRow>): void {
+    const stamped = stampStoredRecord<PersonRow>(person);
     this.transactions.run(() => {
       this.db
         .prepare('INSERT INTO person (id, sex, created_at, updated_at) VALUES (?, ?, ?, ?)')
-        .run(person.id, person.sex, person.createdAt ?? null, person.updatedAt ?? null);
+        .run(stamped.id, stamped.sex, stamped.createdAt, stamped.updatedAt);
     });
   }
 
-  updatePerson(person: PersonRow): void {
+  updatePerson(person: NewRecord<PersonRow>): void {
+    const current = this.db.prepare('SELECT created_at, updated_at FROM person WHERE id = ?').get(person.id) as
+      | { created_at: number; updated_at: number }
+      | undefined;
+    const stamped = stampStoredRecord<PersonRow>(
+      person,
+      current === undefined ? undefined : { createdAt: current.created_at, updatedAt: current.updated_at },
+    );
     this.transactions.run(() => {
       this.db
         .prepare('UPDATE person SET sex = ?, created_at = ?, updated_at = ? WHERE id = ?')
-        .run(person.sex, person.createdAt ?? null, person.updatedAt ?? null, person.id);
+        .run(stamped.sex, stamped.createdAt, stamped.updatedAt, stamped.id);
     });
   }
 
   /** Bumps the aggregate edit instant without rewriting names or facts. */
-  setUpdatedAt(id: string, updatedAt: number | undefined): void {
-    this.db.prepare('UPDATE person SET updated_at = ? WHERE id = ?').run(updatedAt ?? null, id);
+  setUpdatedAt(id: string, updatedAt: number): void {
+    this.db.prepare('UPDATE person SET updated_at = ? WHERE id = ?').run(updatedAt, id);
   }
 
   getPerson(id: string): PersonRow | undefined {
@@ -250,8 +256,8 @@ function nameHaystacks(rows: readonly NameSearchRow[]): Map<string, string> {
 function toPerson(row: PersonDbRow): PersonRow {
   return {
     id: row.id,
-    sex: (row.sex ?? 'U') as Sex,
-    createdAt: row.created_at ?? undefined,
-    updatedAt: row.updated_at ?? undefined,
+    sex: row.sex as Sex,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }

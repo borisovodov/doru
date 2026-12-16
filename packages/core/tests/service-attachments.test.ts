@@ -7,6 +7,7 @@ import type {
   PersonRecord,
   RepositoryRecord,
   SourceRecord,
+  NewRecord,
 } from '@doru/domain';
 import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
@@ -18,7 +19,7 @@ function makeService() {
   return { fixture, service };
 }
 
-const note = (overrides: Partial<NoteRecord> = {}): NoteRecord => ({
+const note = (overrides: Partial<NoteRecord> = {}): NewRecord<NoteRecord> => ({
   id: 'N1',
   text: 'Look for the marriage record',
   targetType: 'person',
@@ -26,13 +27,13 @@ const note = (overrides: Partial<NoteRecord> = {}): NoteRecord => ({
   ...overrides,
 });
 
-const source = (overrides: Partial<SourceRecord> = {}): SourceRecord => ({
+const source = (overrides: Partial<SourceRecord> = {}): NewRecord<SourceRecord> => ({
   id: 'S1',
   title: 'Parish register',
   ...overrides,
 });
 
-const mediaLink = (overrides: Partial<MediaLinkRecord> = {}): MediaLinkRecord => ({
+const mediaLink = (overrides: Partial<MediaLinkRecord> = {}): NewRecord<MediaLinkRecord> => ({
   id: 'ML1',
   mediaId: 'M1',
   targetType: 'person',
@@ -40,7 +41,7 @@ const mediaLink = (overrides: Partial<MediaLinkRecord> = {}): MediaLinkRecord =>
   ...overrides,
 });
 
-const contact = (overrides: Partial<ContactRecord> = {}): ContactRecord => ({
+const contact = (overrides: Partial<ContactRecord> = {}): NewRecord<ContactRecord> => ({
   id: 'CT1',
   targetType: 'person',
   targetId: 'P1',
@@ -49,13 +50,13 @@ const contact = (overrides: Partial<ContactRecord> = {}): ContactRecord => ({
   ...overrides,
 });
 
-const repository = (overrides: Partial<RepositoryRecord> = {}): RepositoryRecord => ({
+const repository = (overrides: Partial<RepositoryRecord> = {}): NewRecord<RepositoryRecord> => ({
   id: 'RP1',
   name: 'State Archive',
   ...overrides,
 });
 
-const address = (overrides: Partial<AddressRecord> = {}): AddressRecord => ({
+const address = (overrides: Partial<AddressRecord> = {}): NewRecord<AddressRecord> => ({
   id: 'AD1',
   address: '12 Archive Lane',
   city: 'Moscow',
@@ -193,7 +194,7 @@ describe('TreeService attachments', () => {
   it('restores attachments on facts when a person is deleted', () => {
     const { fixture, service } = makeService();
     try {
-      const person: PersonRecord = {
+      const person: NewRecord<PersonRecord> = {
         id: 'P1',
         sex: 'U' as const,
         names: [
@@ -514,7 +515,7 @@ describe('TreeService attachments', () => {
       service.updateCitation(created!, after);
       const [updated] = fixture.repo.listCitationRecordsFor('person', 'P2');
       expect(updated).toMatchObject({ id: created!.id, targetId: 'P2', createdAt: created!.createdAt });
-      expect(updated!.updatedAt).toBeGreaterThanOrEqual(created!.updatedAt!);
+      expect(updated!.updatedAt).toBeGreaterThanOrEqual(created!.updatedAt);
 
       service.detachCitation(created!.id);
       expect(fixture.repo.listCitationRecordsFor('person', 'P2')).toEqual([]);
@@ -525,14 +526,21 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('does not duplicate an existing source citation or media link', () => {
+  it('allows several citations from one source on one target but does not duplicate a media link', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       fixture.repo.insertSource(source());
-      service.attachSource('S1', 'person', 'P1');
-      service.attachSource('S1', 'person', 'P1');
-      expect(fixture.repo.listCitationRecordsFor('person', 'P1')).toHaveLength(1);
+      service.attachSource('S1', 'person', 'P1', { page: 'p. 1' });
+      service.attachSource('S1', 'person', 'P1', { page: 'p. 2', text: 'other extract' });
+      expect(
+        fixture.repo
+          .listCitationRecordsFor('person', 'P1')
+          .map((citation) => citation.page)
+          .sort(),
+      ).toEqual(['p. 1', 'p. 2']);
+      service.attachSourceToTargets('S1', [{ targetType: 'person', targetId: 'P1' }]);
+      expect(fixture.repo.listCitationRecordsFor('person', 'P1')).toHaveLength(3);
 
       service.addMedia({ id: 'M1', path: 'media/photo.jpg', title: 'Portrait', targetType: 'person', targetId: 'P1' });
       service.attachMedia(mediaLink({ mediaId: 'M1' }));
@@ -698,6 +706,169 @@ describe('TreeService attachments', () => {
     }
   });
 
+  it('preserves a concurrent primary link when a primary switch is undone', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' });
+      service.addMedia({ id: 'M2', path: 'media/b.jpg', targetType: 'person', targetId: 'P1' });
+      service.addMedia({ id: 'M3', path: 'media/c.jpg', targetType: 'person', targetId: 'P1' });
+      const second = fixture.repo
+        .listAttachmentsFor('person', 'P1')
+        .mediaLinks.find((entry) => entry.media.id === 'M2')!.link;
+      service.updateMediaLink(second, { ...second, primary: true });
+      const third = fixture.repo
+        .listAttachmentsFor('person', 'P1')
+        .mediaLinks.find((entry) => entry.media.id === 'M3')!.link;
+      // Another writer makes M3 primary while the switch is on the undo stack.
+      fixture.repo.updateMediaLink({ ...third, primary: true });
+
+      expect(() => service.undo()).not.toThrow();
+
+      const restored = fixture.repo.listAttachmentsFor('person', 'P1').mediaLinks;
+      expect(restored.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M3']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps the primary link when a crop-only edit updates an earlier non-primary link', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' });
+      service.addMedia({ id: 'M2', path: 'media/b.jpg', targetType: 'person', targetId: 'P1' });
+      const second = fixture.repo
+        .listAttachmentsFor('person', 'P1')
+        .mediaLinks.find((entry) => entry.media.id === 'M2')!.link;
+      service.updateMediaLink(second, { ...second, primary: true });
+      const first = fixture.repo
+        .listAttachmentsFor('person', 'P1')
+        .mediaLinks.find((entry) => entry.media.id === 'M1')!.link;
+      expect(first.primary).toBeUndefined();
+
+      service.updateMediaLink(first, { ...first, crop: { top: 1 } });
+
+      const afterEdit = fixture.repo.listAttachmentsFor('person', 'P1').mediaLinks;
+      expect(afterEdit.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M2']);
+      service.undo();
+      const restored = fixture.repo.listAttachmentsFor('person', 'P1').mediaLinks;
+      expect(restored.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M2']);
+      expect(restored.find((entry) => entry.media.id === 'M1')?.link.crop).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('preserves a concurrent primary selection when a media attach is undone', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' });
+      service.addMedia({ id: 'M2', path: 'media/b.jpg', targetType: 'person', targetId: 'P1' });
+      service.addMedia({ id: 'M3', path: 'media/c.jpg' });
+      service.addMedia({ id: 'M4', path: 'media/d.jpg' });
+      service.attachMedia({
+        id: 'L3',
+        mediaId: 'M3',
+        targetType: 'person',
+        targetId: 'P1',
+        primary: true,
+      });
+      const primaryBefore = fixture.repo
+        .listAttachmentsFor('person', 'P1')
+        .mediaLinks.find((entry) => entry.media.id === 'M1')!.link;
+      // Another writer removes the original primary and selects a newly linked
+      // item, leaving the captured non-primary sibling in place.
+      fixture.repo.removeMediaLink(primaryBefore.id);
+      fixture.repo.addMediaLink('M4', {
+        id: 'L4',
+        mediaId: 'M4',
+        targetType: 'person',
+        targetId: 'P1',
+        primary: true,
+      });
+
+      service.undo();
+
+      const restored = fixture.repo.listAttachmentsFor('person', 'P1').mediaLinks;
+      expect(restored.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M4']);
+      expect(restored.find((entry) => entry.media.id === 'M3')).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('restores a detached link only when the target has no matching media link', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' });
+      const link = fixture.repo.listAttachmentsFor('person', 'P1').mediaLinks[0]!.link;
+
+      service.detachMedia(link);
+      // Another writer attaches the same media to the same target before undo.
+      fixture.repo.addMediaLink('M1', {
+        id: 'L2',
+        mediaId: 'M1',
+        targetType: 'person',
+        targetId: 'P1',
+      });
+
+      expect(() => service.undo()).not.toThrow();
+      const links = fixture.repo.listAttachmentsFor('person', 'P1').mediaLinks;
+      expect(links).toHaveLength(1);
+      expect(links[0]?.link.id).toBe('L2');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('blocks redo of a media attach when another writer restored the same link identity', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addMedia({ id: 'M1', path: 'media/a.jpg' });
+      service.attachMedia({ id: 'L1', mediaId: 'M1', targetType: 'person', targetId: 'P1' });
+      service.undo();
+      fixture.repo.addMediaLink('M1', {
+        id: 'L2',
+        mediaId: 'M1',
+        targetType: 'person',
+        targetId: 'P1',
+      });
+
+      expect(service.redo().redoBlocked).toBe(true);
+      expect(fixture.repo.listMediaLinksFor('person', 'P1').map((entry) => entry.link.id)).toEqual(['L2']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('dedupes duplicate addMedia links and refuses to move a link onto an already linked target', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
+      service.addMedia({
+        id: 'M1',
+        path: 'media/a.jpg',
+        links: [
+          { id: 'L1', mediaId: 'M1', targetType: 'person', targetId: 'P1' },
+          { id: 'L2', mediaId: 'M1', targetType: 'person', targetId: 'P1' },
+          { id: 'L3', mediaId: 'M1', targetType: 'person', targetId: 'P2' },
+        ],
+      });
+      expect(fixture.repo.listMediaLinksFor('person', 'P1')).toHaveLength(1);
+      const link = fixture.repo.listMediaLinksFor('person', 'P1')[0]!.link;
+      service.updateMediaLink(link, { ...link, targetType: 'person', targetId: 'P2' });
+      expect(fixture.repo.listMediaLinksFor('person', 'P1')).toHaveLength(1);
+      expect(fixture.repo.listMediaLinksFor('person', 'P2')).toHaveLength(1);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps concurrent crop edits when a primary switch is undone', () => {
     const { fixture, service } = makeService();
     try {
@@ -758,20 +929,49 @@ describe('TreeService attachments', () => {
     try {
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addContact(contact());
-      expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([contact()]);
-      expect(service.listAllContacts()).toEqual([contact()]);
+      expect(fixture.repo.listContactsFor('person', 'P1')).toMatchObject([contact()]);
+      expect(service.listAllContacts()).toMatchObject([contact()]);
+      expect(fixture.repo.listContactsFor('person', 'P1')[0]).toMatchObject({
+        createdAt: expect.any(Number),
+        updatedAt: expect.any(Number),
+      });
       const editedContact = contact({ kind: 'phone', value: '+7 495 000-00-00' });
       service.updateContact(contact(), editedContact);
-      expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([editedContact]);
-      expect(service.listAllContacts()).toEqual([editedContact]);
+      expect(fixture.repo.listContactsFor('person', 'P1')).toMatchObject([editedContact]);
+      expect(service.listAllContacts()).toMatchObject([editedContact]);
       service.undo();
-      expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([contact()]);
+      expect(fixture.repo.listContactsFor('person', 'P1')).toMatchObject([contact()]);
       service.deleteContact(contact());
       expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([]);
       expect(service.listAllContacts()).toEqual([]);
       service.undo();
-      expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([contact()]);
+      expect(fixture.repo.listContactsFor('person', 'P1')).toMatchObject([contact()]);
     } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('preserves contact creation and moves its edit instant', () => {
+    const { fixture, service } = makeService();
+    try {
+      vi.useFakeTimers();
+      vi.setSystemTime(1000);
+      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addContact(contact());
+      expect(fixture.repo.listContactsFor('person', 'P1')[0]).toMatchObject({
+        createdAt: 1000,
+        updatedAt: 1000,
+      });
+
+      vi.setSystemTime(2000);
+      service.updateContact(contact(), contact({ value: 'new@example.org' }));
+      expect(fixture.repo.listContactsFor('person', 'P1')[0]).toMatchObject({
+        value: 'new@example.org',
+        createdAt: 1000,
+        updatedAt: 2000,
+      });
+    } finally {
+      vi.useRealTimers();
       cleanupRepo(fixture);
     }
   });

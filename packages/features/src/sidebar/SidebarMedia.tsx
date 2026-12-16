@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { FileImage } from 'lucide-react';
-import { isImagePath, mediaDisplayName, type MediaRecord, type PersonRecord } from '@doru/domain';
+import { isImagePath, mediaDisplayName, type NewMediaRecord, type NewRecord, type PersonRecord } from '@doru/domain';
 import { displayName } from '@doru/ui/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
 import './sidebar.css';
 
-export interface SidebarMediaItem extends MediaRecord {
+export type SidebarMediaItem = NewMediaRecord & {
   absolutePath: string;
-}
+};
 
 /**
  * The Media sidebar: every media record with a thumbnail (for images) and
@@ -20,7 +20,7 @@ export function SidebarMedia({
   selectedId,
 }: {
   media: SidebarMediaItem[];
-  persons: PersonRecord[];
+  persons: NewRecord<PersonRecord>[];
   onOpenMedia: (mediaId: string) => void;
   selectedId?: string | undefined;
 }) {

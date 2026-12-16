@@ -25,7 +25,7 @@ import { attachmentsMatch, restoreFact, sameRecord } from './restore';
 export interface FactOwnerStamp {
   targetType: 'person' | 'family';
   targetId: string;
-  before: number | undefined;
+  before: number;
   after: number;
 }
 
@@ -116,8 +116,11 @@ export function addFactOp(fact: FactRecord, ownerStamps: readonly FactOwnerStamp
       applyOwnerStamps(ctx, ownerStamps, 'after');
       remapAdoptionsForFamilies(ctx, remapIds, beforeOrders);
       recordAdoptionExpectations(ctx, adoptionIdentities);
+      const storedFact = ctx.repo.getFact(fact.id) ?? fact;
       if (addedIdentity === undefined) {
-        addedIdentity = adoptionIdentityForFact(ctx, fact);
+        addedIdentity = adoptionIdentityForFact(ctx, storedFact);
+      } else {
+        addedIdentity.expectedAdoptedBy = storedFact.adoptedBy;
       }
       if (addedIdentity !== undefined) {
         restoreAdoptionIdentities(ctx, [addedIdentity]);
@@ -156,8 +159,17 @@ export function updateFactOp(before: FactRecord, after: FactRecord, ownerStamps:
       applyOwnerStamps(ctx, ownerStamps, 'after');
       remapAdoptionsForFamilies(ctx, remapIds, beforeOrders);
       recordAdoptionExpectations(ctx, adoptionIdentities);
+      const storedAfter = ctx.repo.getFact(after.id) ?? after;
       if (afterIdentity === undefined) {
-        afterIdentity = adoptionIdentityForFact(ctx, after);
+        // Capture the marker after remapping against the live family order so
+        // an order change triggered by this fact edit (for example BIRT -> ADOP
+        // removing a birth sort key) keeps the intended adopter.
+        afterIdentity = adoptionIdentityForFact(ctx, storedAfter);
+      } else {
+        // On redo the replay writes the original marker, which may decode
+        // differently after an external partner-order change; the cached
+        // adopter identity is authoritative, not an external edit.
+        afterIdentity.expectedAdoptedBy = storedAfter.adoptedBy;
       }
       if (afterIdentity !== undefined) {
         restoreAdoptionIdentities(ctx, [afterIdentity]);

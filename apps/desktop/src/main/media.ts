@@ -2,7 +2,13 @@ import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { rename, stat, unlink } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
-import { isIngestMediaPath, MEDIA_INGEST_EXTENSIONS, mediaTitleFromPath, type MediaRecord } from '@doru/domain';
+import {
+  isIngestMediaPath,
+  MEDIA_INGEST_EXTENSIONS,
+  mediaTitleFromPath,
+  type MediaRecord,
+  type NewMediaRecord,
+} from '@doru/domain';
 import { MEDIA_DIR_NAME } from '@doru/project';
 import {
   ingestMediaFile,
@@ -22,10 +28,10 @@ import { focusedWindow } from './windows';
 
 const fs = new NodeFileSystem();
 
-export interface MediaWithPath extends MediaRecord {
+export type MediaWithPath = NewMediaRecord & {
   /** Absolute path of the single file; empty for external/unresolved media. */
   absolutePath: string;
-}
+};
 
 /**
  * Resolves a media path stored in the database to an absolute path inside
@@ -70,7 +76,7 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-async function withPath(projectDir: string, media: MediaRecord): Promise<MediaWithPath> {
+async function withPath(projectDir: string, media: NewMediaRecord): Promise<MediaWithPath> {
   return {
     ...media,
     absolutePath: (await mediaAbsolutePath(projectDir, media.path)) ?? '',
@@ -198,7 +204,7 @@ export async function addStandaloneMediaUrl(projectPath: string, url: string): P
  * mirroring how undoing addMedia leaves the copy behind. Media files are
  * treated as derived assets, not undoable state.
  */
-export async function removeMediaFile(projectPath: string, media: MediaRecord): Promise<void> {
+export async function removeMediaFile(projectPath: string, media: Pick<MediaRecord, 'path'>): Promise<void> {
   if (isMediaPathPending(media.path)) {
     // An in-flight add may commit this file right after the delete.
     return;

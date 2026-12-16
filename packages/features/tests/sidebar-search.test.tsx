@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
-import type { FactRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { SidebarSearch } from '../src/sidebar/SidebarSearch';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
-const person: PersonRecord = {
+const person: NewRecord<PersonRecord> = {
   id: 'p1',
   sex: 'U',
   names: [

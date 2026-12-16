@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 import {
   familyAddPartnerKey,
   familyPartnerKind,
@@ -7,7 +7,7 @@ import {
   parentRelationLabel,
 } from '../src/domain/family/familyTerms';
 
-function person(id: string, sex: PersonRecord['sex'], givenName: string): PersonRecord {
+function person(id: string, sex: NewRecord<PersonRecord>['sex'], givenName: string): NewRecord<PersonRecord> {
   return { id, sex, names: [{ id: `name-${id}`, givenName }], facts: [] };
 }
 
@@ -16,7 +16,7 @@ const ada = person('P2', 'F', 'Ada');
 const sam = person('P3', 'U', 'Sam');
 const alex = person('P4', 'X', 'Alex');
 const grace = person('P5', 'F', 'Grace');
-const unnamed: PersonRecord = { id: 'P6', sex: 'U', names: [], facts: [] };
+const unnamed: NewRecord<PersonRecord> = { id: 'P6', sex: 'U', names: [], facts: [] };
 const people = new Map([alan, ada, sam, alex, grace, unnamed].map((entry) => [entry.id, entry]));
 
 describe('family terminology', () => {

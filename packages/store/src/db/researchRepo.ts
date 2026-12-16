@@ -1,5 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { TaskRecord, TaskTargetLink } from '@doru/domain';
+import {
+  normalizeTaskPriority,
+  normalizeTaskStatus,
+  stampStoredRecord,
+  type NewRecord,
+  type TaskRecord,
+  type TaskTargetLink,
+} from '@doru/domain';
 import type { TransactionScope } from './transaction';
 
 /** The research layer: tasks. */
@@ -11,14 +18,15 @@ export class ResearchRepo {
 
   // tasks -----------------------------------------------------------------------
 
-  insertTask(task: TaskRecord): void {
+  insertTask(task: NewRecord<TaskRecord>): void {
+    const stamped = stampStoredRecord<TaskRecord>(task);
     this.transactions.run(() => {
       this.db
         .prepare(
           `INSERT INTO task (id, text, priority, status, created_at, updated_at, remind_at)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(...taskParams(task));
+        .run(...taskParams(stamped));
       for (const link of task.targets) {
         if (link.taskId !== task.id) {
           throw new Error(`task link ${link.id} belongs to ${link.taskId}, not ${task.id}`);
@@ -28,17 +36,24 @@ export class ResearchRepo {
     });
   }
 
-  updateTask(task: TaskRecord): void {
+  updateTask(task: NewRecord<TaskRecord>): void {
     this.transactions.run(() => {
-      const changed = this.db
+      const current = this.db.prepare('SELECT created_at, updated_at FROM task WHERE id = ?').get(task.id) as
+        | { created_at: number; updated_at: number }
+        | undefined;
+      if (current === undefined) {
+        throw new Error(`task ${task.id} no longer exists`);
+      }
+      const stamped = stampStoredRecord<TaskRecord>(task, {
+        createdAt: current.created_at,
+        updatedAt: current.updated_at,
+      });
+      this.db
         .prepare(
           `UPDATE task SET text = ?, priority = ?, status = ?, created_at = ?, updated_at = ?,
              remind_at = ? WHERE id = ?`,
         )
-        .run(...taskParams(task).slice(1), task.id).changes;
-      if (changed === 0) {
-        throw new Error(`task ${task.id} no longer exists`);
-      }
+        .run(...taskParams(stamped).slice(1), stamped.id);
     });
   }
 
@@ -105,10 +120,10 @@ export class ResearchRepo {
       id: row.id,
       text: row.text,
       targets: links.get(row.id) ?? [],
-      priority: row.priority ?? undefined,
-      status: row.status ?? undefined,
-      createdAt: row.created_at ?? undefined,
-      updatedAt: row.updated_at ?? undefined,
+      priority: row.priority,
+      status: row.status,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
       remindAt: row.remind_at ?? undefined,
     }));
   }
@@ -137,10 +152,10 @@ export class ResearchRepo {
 interface TaskRow {
   id: string;
   text: string;
-  priority: string | null;
-  status: string | null;
-  created_at: number | null;
-  updated_at: number | null;
+  priority: string;
+  status: string;
+  created_at: number;
+  updated_at: number;
   remind_at: number | null;
 }
 
@@ -159,10 +174,10 @@ function taskParams(task: TaskRecord): Array<string | number | null> {
   return [
     task.id,
     task.text,
-    task.priority ?? null,
-    task.status ?? null,
-    task.createdAt ?? null,
-    task.updatedAt ?? null,
+    normalizeTaskPriority(task.priority),
+    normalizeTaskStatus(task.status),
+    task.createdAt,
+    task.updatedAt,
     task.remindAt ?? null,
   ];
 }

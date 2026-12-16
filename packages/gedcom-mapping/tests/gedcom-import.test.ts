@@ -498,6 +498,29 @@ describe('vendor TITL records', () => {
 });
 
 describe('importGedcomDataset validation', () => {
+  it('drops an impossible imported date but keeps the fact', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 DATE 31 NOV 1900',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+      const person = fixture.repo.listPersons()[0]!;
+      expect(person.facts).toHaveLength(1);
+      expect(person.facts[0]).toMatchObject({ type: 'BIRT' });
+      expect(person.facts[0]?.date).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('rolls the whole import back when the file contains a parent cycle', () => {
     const fixture = makeRepo();
     try {
@@ -577,6 +600,35 @@ describe('importGedcomDataset media', () => {
       expect(links[0]?.link.crop).toEqual({ top: 10 });
       expect(links[0]?.link.createdAt).toBe(links[0]?.link.updatedAt);
       expect(links[0]?.link.createdAt).toEqual(expect.any(Number));
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('collapses repeated OBJE pointers to the same media card on one target', () => {
+    const fixture = makeRepo();
+    try {
+      const dataset = parseDataset(
+        [
+          '0 HEAD',
+          '1 GEDC',
+          '2 VERS 7.0',
+          '0 @O1@ OBJE',
+          '1 FILE photos/a.jpg',
+          '1 TITL Portrait',
+          '0 @I1@ INDI',
+          '1 NAME Ivan /Petrov/',
+          '1 OBJE @O1@',
+          '1 OBJE @O1@',
+          '0 TRLR',
+        ].join('\n'),
+      );
+      importGedcomDataset(dataset, fixture.repo, new Map([['photos/a.jpg', 'media/prepared.jpg']]));
+
+      const person = fixture.repo.listAllPersons()[0]!;
+      const links = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks;
+      expect(links).toHaveLength(1);
+      expect(links[0]?.media.path).toBe('media/prepared.jpg');
     } finally {
       cleanupRepo(fixture);
     }

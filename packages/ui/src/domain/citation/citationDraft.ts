@@ -1,4 +1,4 @@
-import type { CitationQuality, CitationRecord } from '@doru/domain';
+import type { CitationQuality, CitationRecord, NewRecord } from '@doru/domain';
 
 /**
  * The editable form of a citation (a source cited at some target). The
@@ -15,7 +15,7 @@ export interface CitationDraft {
   quality: CitationQuality | '';
 }
 
-export function citationToDraft(citation: CitationRecord): CitationDraft {
+export function citationToDraft(citation: NewRecord<CitationRecord>): CitationDraft {
   return {
     id: citation.id,
     sourceId: citation.sourceId,
@@ -28,7 +28,10 @@ export function citationToDraft(citation: CitationRecord): CitationDraft {
 }
 
 /** Builds the citation record for a save; an empty text is dropped. */
-export function citationDraftToRecord(draft: CitationDraft, existing?: CitationRecord): CitationRecord {
+export function citationDraftToRecord(
+  draft: CitationDraft,
+  existing?: NewRecord<CitationRecord>,
+): NewRecord<CitationRecord> {
   return {
     id: draft.id,
     sourceId: draft.sourceId,
@@ -37,7 +40,7 @@ export function citationDraftToRecord(draft: CitationDraft, existing?: CitationR
     page: draft.page.trim() || undefined,
     text: draft.text.trim() || undefined,
     quality: draft.quality === '' ? undefined : draft.quality,
-    createdAt: existing?.createdAt,
-    updatedAt: existing?.updatedAt,
+    ...(existing?.createdAt !== undefined ? { createdAt: existing.createdAt } : {}),
+    ...(existing?.updatedAt !== undefined ? { updatedAt: existing.updatedAt } : {}),
   };
 }

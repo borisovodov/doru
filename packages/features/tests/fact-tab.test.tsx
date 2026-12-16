@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { AddressRecord, FactRecord, PersonRecord } from '@doru/domain';
+import type { AddressRecord, FactRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { AutoSaveTabProvider } from '@doru/ui';
 import { factTypeLabel } from '@doru/ui/domain';
 import { FactTab } from '@doru/features/fact';
@@ -8,7 +8,7 @@ import type { PersonEditorApi } from '@doru/features/person';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
 
-const person: PersonRecord = {
+const person: NewRecord<PersonRecord> = {
   id: 'P1',
   sex: 'F',
   names: [{ id: 'N1', givenName: 'Ada', surname: 'Lovelace' }],
@@ -36,20 +36,26 @@ function renderTab({
   updateFact = async (_before: FactRecord, _after: FactRecord) => undefined,
   deleteFact = async (_fact: FactRecord) => undefined,
   onClose = vi.fn(),
-  getAddress = async (_id: string): Promise<AddressRecord | undefined> => undefined,
-  addAddress = async (address: AddressRecord): Promise<AddressRecord> => address,
-  updateAddress = async (_before: AddressRecord, after: AddressRecord): Promise<AddressRecord> => after,
-  deleteAddress = async (_address: AddressRecord) => undefined,
+  getAddress = async (_id: string): Promise<NewRecord<AddressRecord> | undefined> => undefined,
+  addAddress = async (address: NewRecord<AddressRecord>): Promise<NewRecord<AddressRecord>> => address,
+  updateAddress = async (
+    _before: NewRecord<AddressRecord>,
+    after: NewRecord<AddressRecord>,
+  ): Promise<NewRecord<AddressRecord>> => after,
+  deleteAddress = async (_address: NewRecord<AddressRecord>) => undefined,
 }: {
   facts?: FactRecord[];
-  addresses?: AddressRecord[];
+  addresses?: NewRecord<AddressRecord>[];
   updateFact?: (before: FactRecord, after: FactRecord) => Promise<void>;
   deleteFact?: (fact: FactRecord) => Promise<void>;
   onClose?: () => void;
-  getAddress?: (id: string) => Promise<AddressRecord | undefined>;
-  addAddress?: (address: AddressRecord) => Promise<AddressRecord>;
-  updateAddress?: (before: AddressRecord, after: AddressRecord) => Promise<AddressRecord>;
-  deleteAddress?: (address: AddressRecord) => Promise<void>;
+  getAddress?: (id: string) => Promise<NewRecord<AddressRecord> | undefined>;
+  addAddress?: (address: NewRecord<AddressRecord>) => Promise<NewRecord<AddressRecord>>;
+  updateAddress?: (
+    before: NewRecord<AddressRecord>,
+    after: NewRecord<AddressRecord>,
+  ) => Promise<NewRecord<AddressRecord>>;
+  deleteAddress?: (address: NewRecord<AddressRecord>) => Promise<void>;
 } = {}) {
   const updateFactMock = vi.fn(updateFact);
   const deleteFactMock = vi.fn(deleteFact);
@@ -74,7 +80,7 @@ function renderTab({
     getAllTasks: async () => [],
     getSources: async () => [],
   });
-  const renderTree = (nextFacts: FactRecord[], nextAddresses: AddressRecord[] = addresses) => (
+  const renderTree = (nextFacts: FactRecord[], nextAddresses: NewRecord<AddressRecord>[] = addresses) => (
     <AutoSaveTabProvider tabId="fact:F1">
       <FactTab
         entityId="F1"
@@ -97,7 +103,8 @@ function renderTab({
     updateAddress: updateAddressMock,
     deleteAddress: deleteAddressMock,
     onClose,
-    rerender: (next: FactRecord[], nextAddresses?: AddressRecord[]) => view.rerender(renderTree(next, nextAddresses)),
+    rerender: (next: FactRecord[], nextAddresses?: NewRecord<AddressRecord>[]) =>
+      view.rerender(renderTree(next, nextAddresses)),
   };
 }
 
@@ -163,7 +170,7 @@ describe('FactTab', () => {
   });
 
   it('updates an existing address in place without creating another', async () => {
-    const stored: AddressRecord = { id: 'A1', address: 'Old Street' };
+    const stored: NewRecord<AddressRecord> = { id: 'A1', address: 'Old Street' };
     const getAddress = vi.fn(async (id: string) => (id === stored.id ? stored : undefined));
     const { addAddress, updateAddress, updateFact } = renderTab({
       facts: [{ ...fact, addressId: stored.id }],
@@ -183,7 +190,7 @@ describe('FactTab', () => {
   });
 
   it('deletes the address when all its fields are cleared', async () => {
-    const stored: AddressRecord = { id: 'A1', address: 'Old Street' };
+    const stored: NewRecord<AddressRecord> = { id: 'A1', address: 'Old Street' };
     const getAddress = vi.fn(async (id: string) => (id === stored.id ? stored : undefined));
     const { addAddress, deleteAddress, updateFact } = renderTab({
       facts: [{ ...fact, addressId: stored.id }],
@@ -203,8 +210,8 @@ describe('FactTab', () => {
   });
 
   it('rolls back a new address when saving the fact fails', async () => {
-    let stored: AddressRecord | undefined;
-    const addAddress = vi.fn(async (address: AddressRecord) => {
+    let stored: NewRecord<AddressRecord> | undefined;
+    const addAddress = vi.fn(async (address: NewRecord<AddressRecord>) => {
       stored = address;
       return address;
     });

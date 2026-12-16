@@ -1,8 +1,8 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { PersonRecord, TaskRecord } from '@doru/domain';
+import type { PersonRecord, TaskRecord, NewRecord } from '@doru/domain';
 import { TasksView } from './TasksView';
 
-const tasks: TaskRecord[] = [
+const tasks: NewRecord<TaskRecord>[] = [
   {
     id: 'T1',
     text: 'Find the parish register',
@@ -19,7 +19,7 @@ const tasks: TaskRecord[] = [
   },
 ];
 
-const relatedPerson: PersonRecord = {
+const relatedPerson: NewRecord<PersonRecord> = {
   id: 'P1',
   names: [
     {
@@ -32,7 +32,7 @@ const relatedPerson: PersonRecord = {
   facts: [],
 };
 
-const relatedTask: TaskRecord = {
+const relatedTask: NewRecord<TaskRecord> = {
   id: 'T3',
   text: 'Check the census entry',
   status: 'open',

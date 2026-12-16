@@ -1,8 +1,8 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 import { PersonList } from './PersonList';
 
-const persons: PersonRecord[] = [
+const persons: NewRecord<PersonRecord>[] = [
   {
     id: 'P1',
     names: [

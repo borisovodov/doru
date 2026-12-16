@@ -1,10 +1,10 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { ContactRecord } from '@doru/domain';
+import type { ContactRecord, NewRecord } from '@doru/domain';
 import { ContactsSection } from './AttachmentsSection';
 
 const noop = async () => undefined;
 
-const contacts: ContactRecord[] = [
+const contacts: NewRecord<ContactRecord>[] = [
   {
     id: 'C1',
     targetType: 'person',

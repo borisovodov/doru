@@ -1,4 +1,4 @@
-import type { DateComponent, DateKind, DateValue, PersonName, PersonRecord, Sex } from '@doru/domain';
+import type { DateComponent, DateKind, DateValue, NewRecord, PersonName, PersonRecord, Sex } from '@doru/domain';
 import { defaultName, namePayload } from '@doru/domain';
 import { nameInitials } from '../format/format';
 
@@ -157,7 +157,7 @@ function dateValueFromDraft(draft: DateDraft): DateValue | undefined {
   const end = componentOf(draft.endYear, draft.endMonth, draft.endDay, draft.calendar);
   const withEnd = draft.kind === 'range' || draft.kind === 'period';
   const usedEnd = withEnd ? end : undefined;
-  if (!component && !usedEnd && draft.calendar === '') {
+  if (!component && !usedEnd) {
     return undefined;
   }
   return {
@@ -189,7 +189,7 @@ export function nameToDraft(name: PersonName): NameDraft {
  * for example a GEDCOM import with only typed names — gets an empty row.
  * Empty names are never stored, so the row is only an editor invariant.
  */
-export function personToDraft(person: PersonRecord): PersonDraft {
+export function personToDraft(person: NewRecord<PersonRecord>): PersonDraft {
   const names = person.names.map(nameToDraft);
   if (!names.some((name) => name.type.trim() === '')) {
     names.unshift(emptyNameDraft());
@@ -204,7 +204,7 @@ export function personToDraft(person: PersonRecord): PersonDraft {
   };
 }
 
-export function personDraftMatches(draft: PersonDraft, person: PersonRecord): boolean {
+export function personDraftMatches(draft: PersonDraft, person: NewRecord<PersonRecord>): boolean {
   const other = personToDraft(person);
   const names = draft.names.filter((name) => !nameDraftEmpty(name));
   const otherNames = other.names.filter((name) => !nameDraftEmpty(name));
@@ -315,7 +315,7 @@ export function nameDraftToName(draft: NameDraft): PersonName | undefined {
  * and every other claim live in the events and facts sections. Pass `existing` when
  * updating a person so the save keeps its facts untouched.
  */
-export function draftToRecord(draft: PersonDraft, existing?: PersonRecord): PersonRecord {
+export function draftToRecord(draft: PersonDraft, existing?: NewRecord<PersonRecord>): NewRecord<PersonRecord> {
   const names =
     existing !== undefined && draft.namesTouched !== true
       ? existing.names

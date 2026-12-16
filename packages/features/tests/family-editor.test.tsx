@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { emptyChildLinkDraft, emptyFamilyDraft, emptyPartnerLinkDraft } from '@doru/ui/domain';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 import { FamilyEditor } from '@doru/features';
 import type { FamilyEditorApi } from '@doru/features';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
 
-const ada: PersonRecord = {
+const ada: NewRecord<PersonRecord> = {
   id: 'person-ada',
   sex: 'F',
   names: [
@@ -20,7 +20,7 @@ const ada: PersonRecord = {
   facts: [],
 };
 
-const katherine: PersonRecord = {
+const katherine: NewRecord<PersonRecord> = {
   id: 'person-katherine',
   sex: 'F',
   names: [
@@ -33,7 +33,7 @@ const katherine: PersonRecord = {
   facts: [],
 };
 
-const grace: PersonRecord = {
+const grace: NewRecord<PersonRecord> = {
   id: 'person-grace',
   sex: 'F',
   names: [
@@ -46,7 +46,7 @@ const grace: PersonRecord = {
   facts: [],
 };
 
-const alan: PersonRecord = {
+const alan: NewRecord<PersonRecord> = {
   id: 'person-alan',
   sex: 'M',
   names: [
@@ -59,7 +59,7 @@ const alan: PersonRecord = {
   facts: [],
 };
 
-const sam: PersonRecord = {
+const sam: NewRecord<PersonRecord> = {
   id: 'person-sam',
   sex: 'U',
   names: [

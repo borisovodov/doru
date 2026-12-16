@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpenText, MapPin, Users } from 'lucide-react';
-import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, NewRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
 import { foldCase, namePayload, placeName } from '@doru/domain';
 import { Avatar } from '@doru/ui';
 import { Chip, EntityRow, SearchField, SideBarEmpty, SideBarLayout, SideBarList } from '@doru/ui';
@@ -12,7 +12,7 @@ import './sidebar.css';
 const MAX_PER_GROUP = 6;
 
 /** A nonempty label for a place. */
-function placeLabel(place: PlaceRecord): string {
+function placeLabel(place: NewRecord<PlaceRecord>): string {
   return placeName(place) || place.id;
 }
 
@@ -34,11 +34,11 @@ export function SidebarSearch({
   onOpenSource,
   onOpenPlace,
 }: {
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  sources: SourceRecord[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
+  sources: NewRecord<SourceRecord>[];
   facts: FactRecord[];
-  places: PlaceRecord[];
+  places: NewRecord<PlaceRecord>[];
   /** Bumped by the shell when the Search view is selected; focuses the query field. */
   focusNonce: number;
   /** Entity ids whose tabs are active, highlighted in the result list. */

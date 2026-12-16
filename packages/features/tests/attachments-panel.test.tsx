@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MediaSection, type MediaWithPath } from '@doru/ui/domain';
-import type { MediaLinkRecord } from '@doru/domain';
+import type { MediaLinkRecord, NewRecord } from '@doru/domain';
 import { AttachmentsPanel, type AttachmentsPanelApi } from '../src/attachments';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -223,6 +223,36 @@ describe('AttachmentsPanel contacts', () => {
     );
   });
 
+  it('allows citing an already cited source again with new citation fields', async () => {
+    const attachSource = vi.fn(async () => undefined);
+    renderUi(
+      <AttachmentsPanel
+        targetType="person"
+        targetId="P1"
+        api={apiStub({
+          attachSource,
+          getCitations: async () => [{ id: 'C1', sourceId: 'S1', targetType: 'person', targetId: 'P1', page: 'p. 1' }],
+        })}
+        sources={[{ id: 'S1', title: 'Book' }]}
+      />,
+    );
+
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    await screen.findByRole('button', { name: nls.t('features.tree.citation.edit') });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    expect(within(sources).getByRole('option', { name: 'Book' })).toBeInTheDocument();
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.sources.sourceField')), {
+      target: { value: 'S1' },
+    });
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.citation.page')), {
+      target: { value: 'p. 2' },
+    });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    await waitFor(() =>
+      expect(attachSource).toHaveBeenCalledWith('S1', 'person', 'P1', expect.objectContaining({ page: 'p. 2' })),
+    );
+  });
+
   it('adds new media only to the current target', async () => {
     const addMediaToTarget = vi.fn(async () => undefined);
     renderUi(
@@ -358,8 +388,8 @@ describe('AttachmentsPanel contacts', () => {
   });
 
   it('detaches shared media and deletes it only from an explicit action', async () => {
-    const ownerLink: MediaLinkRecord = { id: 'ML1', mediaId: 'M1', targetType: 'person', targetId: 'P1' };
-    const otherLink: MediaLinkRecord = { id: 'ML2', mediaId: 'M1', targetType: 'place', targetId: 'PL1' };
+    const ownerLink: NewRecord<MediaLinkRecord> = { id: 'ML1', mediaId: 'M1', targetType: 'person', targetId: 'P1' };
+    const otherLink: NewRecord<MediaLinkRecord> = { id: 'ML2', mediaId: 'M1', targetType: 'place', targetId: 'PL1' };
     const item: MediaWithPath = {
       id: 'M1',
       title: 'Portrait of Anna',
@@ -405,7 +435,7 @@ describe('AttachmentsPanel contacts', () => {
   });
 
   it('offers detach and deletion for media linked to one record', async () => {
-    const ownerLink: MediaLinkRecord = { id: 'ML1', mediaId: 'M1', targetType: 'person', targetId: 'P1' };
+    const ownerLink: NewRecord<MediaLinkRecord> = { id: 'ML1', mediaId: 'M1', targetType: 'person', targetId: 'P1' };
     const item: MediaWithPath = {
       id: 'M1',
       title: 'Portrait of Anna',
@@ -437,14 +467,14 @@ describe('AttachmentsPanel contacts', () => {
   });
 
   it('marks another media as the target main photo', async () => {
-    const firstLink: MediaLinkRecord = {
+    const firstLink: NewRecord<MediaLinkRecord> = {
       id: 'ML1',
       mediaId: 'M1',
       targetType: 'person',
       targetId: 'P1',
       primary: true,
     };
-    const secondLink: MediaLinkRecord = { id: 'ML2', mediaId: 'M2', targetType: 'person', targetId: 'P1' };
+    const secondLink: NewRecord<MediaLinkRecord> = { id: 'ML2', mediaId: 'M2', targetType: 'person', targetId: 'P1' };
     const first: MediaWithPath = {
       id: 'M1',
       title: 'Portrait of Anna',
@@ -530,7 +560,7 @@ describe('AttachmentsPanel contacts', () => {
       absolutePath: '',
       links: [{ id: 'ML1', mediaId: 'M1', targetType: 'person', targetId: 'P1', primary: true }],
     };
-    const visibleLink: MediaLinkRecord = {
+    const visibleLink: NewRecord<MediaLinkRecord> = {
       id: 'ML2',
       mediaId: 'M2',
       targetType: 'person',

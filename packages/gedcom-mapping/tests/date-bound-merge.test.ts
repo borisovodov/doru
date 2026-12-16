@@ -242,6 +242,68 @@ describe('GEDCOM date-slot folding', () => {
     }
   });
 
+  it('drops a fact date when a split _DATE2 bound is invalid', () => {
+    const fixture = makeRepo();
+    try {
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 DATE FRENCH_R 1 VEND 12',
+        '2 _DATE2 FRENCH_R 23 COMP 13',
+        '0 TRLR',
+      ].join('\n');
+      const parsed = parse(new TextEncoder().encode(gedcom));
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok || parsed.value.kind !== 'dataset') {
+        return;
+      }
+      importGedcomDataset(parsed.value.dataset, fixture.repo);
+      const person = fixture.repo
+        .listAllPersons()
+        .find((entry) => entry.names.some((name) => nameField(name, 'GIVN') === 'Ivan'));
+      expect(person?.facts).toHaveLength(1);
+      expect(person?.facts[0]).toMatchObject({ type: 'BIRT' });
+      expect(person?.facts[0]?.date).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('drops a _DATE2 merge whose bounds resolve to incompatible calendars', () => {
+    const fixture = makeRepo();
+    try {
+      const gedcom = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 DATE HEBREW 12 TSH 5780',
+        '2 _DATE2 GREGORIAN 1 JAN 1900',
+        '0 TRLR',
+      ].join('\n');
+      const parsed = parse(new TextEncoder().encode(gedcom));
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok || parsed.value.kind !== 'dataset') {
+        return;
+      }
+      importGedcomDataset(parsed.value.dataset, fixture.repo);
+      const person = fixture.repo
+        .listAllPersons()
+        .find((entry) => entry.names.some((name) => nameField(name, 'GIVN') === 'Ivan'));
+      expect(person?.facts).toHaveLength(1);
+      expect(person?.facts[0]).toMatchObject({ type: 'BIRT' });
+      expect(person?.facts[0]?.date).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('imports _DATE2 as a range and ignores association periods', () => {
     const fixture = makeRepo();
     try {

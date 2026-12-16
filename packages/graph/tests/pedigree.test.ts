@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { computePedigree, type PedigreeSource } from '../src';
 
-const person = (id: string): PersonRecord => ({ id, names: [], sex: 'U', facts: [] });
+const person = (id: string): NewRecord<PersonRecord> => ({ id, names: [], sex: 'U', facts: [] });
 
-function makeSource(persons: PersonRecord[], families: FamilyRecord[]): PedigreeSource {
+function makeSource(persons: NewRecord<PersonRecord>[], families: NewRecord<FamilyRecord>[]): PedigreeSource {
   const byId = new Map(persons.map((entry) => [entry.id, entry]));
   return {
     getPerson: (id) => byId.get(id),

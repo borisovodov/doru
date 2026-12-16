@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { Baby, Heart } from 'lucide-react';
-import type { FamilyRecord, FamilyTarget, RelativeRelation } from '@doru/domain';
+import type { FamilyRecord, FamilyTarget, NewRecord, RelativeRelation } from '@doru/domain';
 import { useCanvasViewport } from '@doru/canvas';
 import { Menu, type MenuEntry } from '@doru/ui';
 import { nls } from '../nls';
 import { unionAddRelations } from './relativeTargets';
 
 export interface UnionAddMenuProps {
-  family: FamilyRecord;
+  family: NewRecord<FamilyRecord>;
   subtitle: string;
   onSelect(relation: RelativeRelation, target: FamilyTarget): void;
   onClose(): void;

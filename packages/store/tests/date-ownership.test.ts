@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FactRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo, type RepoFixture } from './helpers';
 
 const exact = (year: number) => ({ kind: 'exact' as const, component: { year } });
@@ -41,7 +41,7 @@ describe('date ownership', () => {
   it('stores one date row per slot and links it forward', () => {
     const fixture = makeRepo();
     try {
-      const person: PersonRecord = {
+      const person: NewRecord<PersonRecord> = {
         id: 'P1',
         names: [],
         sex: 'M',

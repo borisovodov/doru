@@ -6,7 +6,7 @@ import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import type { NoteRecord } from '@doru/domain';
+import type { NewRecord, NoteRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import styles from './NotesSection.module.css';
 
@@ -23,10 +23,10 @@ export function NotesSection({
 }: {
   /** Section title; defaults to the generic Notes label. */
   title?: string | undefined;
-  notes: NoteRecord[];
+  notes: NewRecord<NoteRecord>[];
   onAdd: (text: string) => Promise<void>;
-  onUpdate: (before: NoteRecord, after: NoteRecord) => Promise<void>;
-  onDelete: (note: NoteRecord) => Promise<void>;
+  onUpdate: (before: NewRecord<NoteRecord>, after: NewRecord<NoteRecord>) => Promise<void>;
+  onDelete: (note: NewRecord<NoteRecord>) => Promise<void>;
 }) {
   const [draft, setDraft] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -41,12 +41,12 @@ export function NotesSection({
     setDraft('');
   };
 
-  const startEdit = (note: NoteRecord) => {
+  const startEdit = (note: NewRecord<NoteRecord>) => {
     setEditingId(note.id);
     setEditText(note.text);
   };
 
-  const saveEdit = async (note: NoteRecord) => {
+  const saveEdit = async (note: NewRecord<NoteRecord>) => {
     const text = editText.trim();
     const changed = text !== note.text;
     if (text !== '' && changed) {

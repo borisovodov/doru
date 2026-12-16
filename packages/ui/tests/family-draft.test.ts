@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord } from '@doru/domain';
+import type { FamilyRecord, NewRecord } from '@doru/domain';
 import {
   emptyChildLinkDraft,
   emptyFamilyDraft,
@@ -10,7 +10,7 @@ import {
   remapChildLinksForPartnerChange,
 } from '../src/domain/family/familyDraft';
 
-const family = (overrides: Partial<FamilyRecord> = {}): FamilyRecord => ({
+const family = (overrides: Partial<FamilyRecord> = {}): NewRecord<FamilyRecord> => ({
   id: 'F1',
   partners: ['P1', 'P2'],
   children: ['P3'],
@@ -27,7 +27,7 @@ describe('emptyFamilyDraft', () => {
 
 describe('familyToDraft / familyDraftToRecord', () => {
   it('round-trips every link field', () => {
-    const stored: FamilyRecord = {
+    const stored: NewRecord<FamilyRecord> = {
       id: 'F1',
       partners: ['P1', 'P2'],
       children: ['P3', 'P4'],

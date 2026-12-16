@@ -1,8 +1,8 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { TaskRecord } from '@doru/domain';
+import type { TaskRecord, NewRecord } from '@doru/domain';
 import { TasksSection } from './TasksSection';
 
-const tasks: TaskRecord[] = [
+const tasks: NewRecord<TaskRecord>[] = [
   {
     id: 'T1',
     text: 'Find the parish register',
@@ -20,7 +20,7 @@ const tasks: TaskRecord[] = [
   },
 ];
 
-const otherTask: TaskRecord = {
+const otherTask: NewRecord<TaskRecord> = {
   id: 'T3',
   text: 'Ask the archive about the 1890 census',
   targets: [],

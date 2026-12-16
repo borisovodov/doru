@@ -5,6 +5,7 @@ import type {
   FamilyPartnerLink,
   FamilyRecord,
   PersonRecord,
+  NewRecord,
 } from '@doru/domain';
 import {
   adoptionIdentitiesForFamilies,
@@ -17,7 +18,7 @@ import {
   sameAdopterIds,
   type AdoptionIdentity,
 } from './adoption';
-import { compareFamilyPartners, emptyAttachments } from '@doru/domain';
+import { compareFamilyPartners, emptyAttachments, stampStoredRecord } from '@doru/domain';
 import type { MutationContext, NestedAttachments, Op } from './op';
 import {
   attachmentTargetExists,
@@ -28,22 +29,23 @@ import {
   sameRecord,
 } from './restore';
 
-export function addFamilyOp(family: FamilyRecord, redoSafe?: NonNullable<Op['redoSafe']>): Op {
+export function addFamilyOp(family: NewRecord<FamilyRecord>, redoSafe?: NonNullable<Op['redoSafe']>): Op {
+  const stored = stampStoredRecord<FamilyRecord>(family);
   return {
     ...(redoSafe ? { redoSafe } : {}),
     id: crypto.randomUUID(),
     kind: 'family.add',
     timestamp: new Date().toISOString(),
-    change: { targetType: 'family', targetId: family.id, kind: 'created' },
+    change: { targetType: 'family', targetId: stored.id, kind: 'created' },
     apply(ctx) {
-      ctx.repo.insertFamily(family);
+      ctx.repo.insertFamily(stored);
     },
     inverse(ctx) {
-      const live = ctx.repo.getFamily(family.id);
-      if (live !== undefined && !sameFamilyMembership(live, family)) {
-        throw undoConflict(family.id, 'membership changed after the family was created');
+      const live = ctx.repo.getFamily(stored.id);
+      if (live !== undefined && !sameFamilyMembership(live, stored)) {
+        throw undoConflict(stored.id, 'membership changed after the family was created');
       }
-      ctx.repo.deleteFamily(family.id);
+      ctx.repo.deleteFamily(stored.id);
     },
   };
 }
@@ -54,7 +56,7 @@ export interface FamilyChildRelationEdit {
   relation: string | null;
 }
 
-function familyMembersExist(ctx: MutationContext, family: FamilyRecord): boolean {
+function familyMembersExist(ctx: MutationContext, family: NewRecord<FamilyRecord>): boolean {
   const memberIds = new Set([
     ...partnerIds(family),
     ...(family.childLinks?.map((link) => link.childId) ?? family.children),
@@ -93,7 +95,7 @@ interface ResultChildLink {
   liveSource: ChildLinkView | undefined;
 }
 
-function partnerLinkViews(family: FamilyRecord): FamilyLinkView<PartnerLinkView> {
+function partnerLinkViews(family: NewRecord<FamilyRecord>): FamilyLinkView<PartnerLinkView> {
   if (family.partnerLinks !== undefined) {
     return {
       links: family.partnerLinks.map((link) => ({ id: link.id, personId: link.personId })),
@@ -106,7 +108,7 @@ function partnerLinkViews(family: FamilyRecord): FamilyLinkView<PartnerLinkView>
   };
 }
 
-function childLinkViews(family: FamilyRecord): FamilyLinkView<ChildLinkView> {
+function childLinkViews(family: NewRecord<FamilyRecord>): FamilyLinkView<ChildLinkView> {
   if (family.childLinks !== undefined) {
     return {
       links: family.childLinks.map((link) => ({
@@ -156,7 +158,7 @@ function samePartnerOrder(left: readonly string[], right: readonly string[]): bo
   return left.length === right.length && left.every((personId, index) => personId === right[index]);
 }
 
-function sameFamilyMembership(live: FamilyRecord, expected: FamilyRecord): boolean {
+function sameFamilyMembership(live: NewRecord<FamilyRecord>, expected: NewRecord<FamilyRecord>): boolean {
   const livePartners = partnerLinkViews(live);
   const expectedPartners = partnerLinkViews(expected);
   if (livePartners.links.length !== expectedPartners.links.length) {
@@ -194,7 +196,7 @@ function undoConflict(familyId: string, reason: string): Error {
   return new Error(`Family ${familyId} cannot be undone safely: ${reason}`);
 }
 
-function familyLinkPresent(family: FamilyRecord, targetType: string, targetId: string): boolean {
+function familyLinkPresent(family: NewRecord<FamilyRecord>, targetType: string, targetId: string): boolean {
   if (targetType === 'family_partner') {
     return (family.partnerLinks ?? []).some((link) => link.id === targetId);
   }
@@ -261,10 +263,10 @@ function resolveUnassignedRelation(
 
 function mergedFamilyForUndo(
   ctx: MutationContext,
-  before: FamilyRecord,
-  after: FamilyRecord,
-  live: FamilyRecord,
-): FamilyRecord {
+  before: NewRecord<FamilyRecord>,
+  after: NewRecord<FamilyRecord>,
+  live: NewRecord<FamilyRecord>,
+): NewRecord<FamilyRecord> {
   const finish = (reason: string): never => {
     throw undoConflict(before.id, reason);
   };
@@ -455,14 +457,14 @@ function mergedFamilyForUndo(
 }
 
 export function updateFamilyOp(
-  before: FamilyRecord,
-  after: FamilyRecord,
+  before: NewRecord<FamilyRecord>,
+  after: NewRecord<FamilyRecord>,
   removedAttachments: NestedAttachments[] = [],
   relationEdits: readonly FamilyChildRelationEdit[] = [],
 ): Op {
   let adoptionIdentities: AdoptionIdentity[] = [];
   let adoptionOrderChanged = false;
-  let appliedFamily: FamilyRecord | undefined;
+  let appliedFamily: NewRecord<FamilyRecord> | undefined;
   const fromPartners = partnerIds(before);
   const toPartners = partnerIds(after);
   const beforeChildren = new Map((before.childLinks ?? []).map((link) => [link.childId, link]));
@@ -570,7 +572,7 @@ export function updateFamilyOp(
       const liveOrder = partnerIds(live);
       const appliedOrder = partnerIds(appliedBaseline);
       const merged = mergedFamilyForUndo(ctx, before, appliedBaseline, live);
-      const target: FamilyRecord = {
+      const target: NewRecord<FamilyRecord> = {
         ...merged,
         createdAt: before.createdAt,
         updatedAt: sameFamilyRecord(live, appliedBaseline) ? before.updatedAt : live.updatedAt,
@@ -637,13 +639,14 @@ export function updateFamilyOp(
 }
 
 export function deleteFamilyOp(
-  family: FamilyRecord,
+  family: NewRecord<FamilyRecord>,
   attachments: AttachmentsSnapshot = emptyAttachments(),
   nestedAttachments: NestedAttachments[] = [],
   facts: FactRecord[] = [],
   linkedFacts: FactRecord[] = [],
 ): Op {
-  let baselineFamily = family;
+  const stored = stampStoredRecord<FamilyRecord>(family);
+  let baselineFamily = stored;
   let baselineFacts = facts;
   let baselineLinkedFacts = linkedFacts;
   let baselineNestedAttachments = nestedAttachments;
@@ -652,21 +655,21 @@ export function deleteFamilyOp(
     id: crypto.randomUUID(),
     kind: 'family.delete',
     timestamp: new Date().toISOString(),
-    change: { targetType: 'family', targetId: family.id, kind: 'changed' },
+    change: { targetType: 'family', targetId: stored.id, kind: 'changed' },
     snapshots: [attachments, ...nestedAttachments.map((nested) => nested.attachments)],
     apply(ctx) {
-      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [family.id]);
+      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [stored.id]);
       recordAdoptionExpectations(ctx, adoptionIdentities);
-      ctx.repo.deleteFamily(family.id);
+      ctx.repo.deleteFamily(stored.id);
     },
     redoSafe(ctx) {
-      const current = ctx.repo.getFamily(family.id);
+      const current = ctx.repo.getFamily(stored.id);
       if (current === undefined || !sameFamilyRecord(current, baselineFamily)) {
         return false;
       }
       // New facts pointing at the family since the undo would disappear with
       // the redo and are missing from the snapshot.
-      if (!attachmentsMatch(ctx, 'family', family.id, attachments)) {
+      if (!attachmentsMatch(ctx, 'family', stored.id, attachments)) {
         return false;
       }
       for (const nested of baselineNestedAttachments) {
@@ -679,7 +682,7 @@ export function deleteFamilyOp(
         }
       }
       const capturedFactById = new Map(baselineFacts.map((fact) => [fact.id, fact]));
-      for (const fact of ctx.repo.listFactsForFamily(family.id)) {
+      for (const fact of ctx.repo.listFactsForFamily(stored.id)) {
         const captured = capturedFactById.get(fact.id);
         if (captured === undefined || !sameRecord(captured, fact)) {
           return false;
@@ -690,7 +693,7 @@ export function deleteFamilyOp(
         return false;
       }
       const capturedLinked = new Map(baselineLinkedFacts.map((fact) => [fact.id, fact]));
-      for (const fact of ctx.repo.listFactsLinkedToFamily(family.id)) {
+      for (const fact of ctx.repo.listFactsLinkedToFamily(stored.id)) {
         const captured = capturedLinked.get(fact.id);
         if (captured === undefined) {
           return false;
@@ -704,9 +707,9 @@ export function deleteFamilyOp(
     },
     inverse(ctx) {
       const snapshotOrders = new Map([
-        [family.id, family.partnerLinks?.map((link) => link.personId) ?? family.partners],
+        [stored.id, stored.partnerLinks?.map((link) => link.personId) ?? stored.partners],
       ]);
-      restoreFamily(ctx, family);
+      restoreFamily(ctx, stored);
       for (const fact of facts) {
         restoreFact(ctx, fact);
       }
@@ -723,18 +726,18 @@ export function deleteFamilyOp(
           continue;
         }
         ctx.repo.setFactEventFamily(fact.id, {
-          eventFamilyId: family.id,
+          eventFamilyId: stored.id,
           adoptedBy: fact.adoptedBy,
           adoptionPhrase: fact.adoptionPhrase,
         });
       }
       restoreAdoptionIdentities(ctx, adoptionIdentities);
-      remapChildRelationsForFamilies(ctx, [family.id], snapshotOrders);
+      remapChildRelationsForFamilies(ctx, [stored.id], snapshotOrders);
       ctx.repo.restoreAttachments(attachments);
       for (const nested of nestedAttachments) {
         ctx.repo.restoreAttachments(nested.attachments);
       }
-      baselineFamily = ctx.repo.getFamily(family.id) ?? family;
+      baselineFamily = ctx.repo.getFamily(stored.id) ?? stored;
       baselineFacts = ctx.repo.listFactsForFamily(family.id);
       baselineLinkedFacts = ctx.repo.listFactsLinkedToFamily(family.id);
       baselineNestedAttachments = nestedAttachments
@@ -747,15 +750,15 @@ export function deleteFamilyOp(
   };
 }
 
-function activeChildIds(family: FamilyRecord): string[] {
+function activeChildIds(family: NewRecord<FamilyRecord>): string[] {
   return family.childLinks !== undefined ? family.childLinks.map((link) => link.childId) : family.children;
 }
 
-function partnerIds(family: FamilyRecord): string[] {
+function partnerIds(family: NewRecord<FamilyRecord>): string[] {
   return family.partnerLinks !== undefined ? family.partnerLinks.map((link) => link.personId) : family.partners;
 }
 
-function familyHasCycle(family: FamilyRecord, graph: FamilyRecord[]): boolean {
+function familyHasCycle(family: NewRecord<FamilyRecord>, graph: NewRecord<FamilyRecord>[]): boolean {
   for (const childId of activeChildIds(family)) {
     for (const parentId of partnerIds(family)) {
       if (isAncestor(childId, parentId, graph)) {
@@ -766,7 +769,7 @@ function familyHasCycle(family: FamilyRecord, graph: FamilyRecord[]): boolean {
   return false;
 }
 
-function isAncestor(ancestorId: string, personId: string, graph: FamilyRecord[]): boolean {
+function isAncestor(ancestorId: string, personId: string, graph: NewRecord<FamilyRecord>[]): boolean {
   if (ancestorId === personId) {
     return true;
   }

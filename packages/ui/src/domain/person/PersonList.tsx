@@ -1,11 +1,11 @@
-import type { PersonRecord } from '@doru/domain';
+import type { NewRecord, PersonRecord } from '@doru/domain';
 import { Avatar } from '../../atoms/display/Avatar';
 import { EntityRow } from '../../patterns/entity-row/EntityRow';
 import { SideBarList } from '../../patterns/side-bar-list/SideBarList';
 import { displayName, initials, lifeSpan } from '../format/format';
 
 export interface PersonListProps {
-  persons: PersonRecord[];
+  persons: NewRecord<PersonRecord>[];
   onOpen: (personId: string) => void;
   /** The person whose tab is active, highlighted as the current row. */
   selectedId?: string | undefined;

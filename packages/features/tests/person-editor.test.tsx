@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { newPersonDraft, personToDraft } from '@doru/ui/domain';
-import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { PersonEditor, type MediaTargetApi, type PersonEditorApi } from '@doru/features';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -36,8 +36,8 @@ function renderEditor(overrides: { onSave?: () => void; onCancel?: () => void } 
   return { draft, onChange };
 }
 
-function savedEditor(options: { photo?: string; facts?: FactRecord[]; families?: FamilyRecord[] } = {}) {
-  const person: PersonRecord = {
+function savedEditor(options: { photo?: string; facts?: FactRecord[]; families?: NewRecord<FamilyRecord>[] } = {}) {
+  const person: NewRecord<PersonRecord> = {
     id: 'person-1',
     sex: 'F',
     names: [
@@ -67,7 +67,7 @@ function savedEditor(options: { photo?: string; facts?: FactRecord[]; families?:
     getAllMedia: async () => [],
   });
   const draft = personToDraft(person);
-  const element = (persons: PersonRecord[]) => (
+  const element = (persons: NewRecord<PersonRecord>[]) => (
     <PersonEditor
       draft={draft}
       persons={persons}
@@ -131,7 +131,7 @@ describe('PersonEditor', () => {
   });
 
   it('shows the life span from facts and no separate date fields', () => {
-    const dated: PersonRecord = {
+    const dated: NewRecord<PersonRecord> = {
       id: 'person-1',
       sex: 'F',
       names: [{ id: 'name-1', givenName: 'Ada' }],
@@ -162,7 +162,7 @@ describe('PersonEditor', () => {
   });
 
   it('hides the Families section on the person card', async () => {
-    const family: FamilyRecord = { id: 'family-1', partners: ['person-1'], children: [] };
+    const family: NewRecord<FamilyRecord> = { id: 'family-1', partners: ['person-1'], children: [] };
     const { person, element } = savedEditor({ families: [family] });
     renderUi(element([person]));
 

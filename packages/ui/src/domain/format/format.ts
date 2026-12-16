@@ -5,11 +5,12 @@ import type {
   FactRecord,
   FamilyRecord,
   NameParts,
+  NewRecord,
   PersonRecord,
 } from '@doru/domain';
 import { defaultName, factOf, factYear, namePayload } from '@doru/domain';
 
-export function displayName(person: PersonRecord | undefined): string {
+export function displayName(person: NewRecord<PersonRecord> | undefined): string {
   if (!person) {
     return '?';
   }
@@ -44,13 +45,13 @@ export function nameInitials(name: NameParts): string {
     .join('');
 }
 
-export function initials(person: PersonRecord): string {
+export function initials(person: NewRecord<PersonRecord>): string {
   const name = defaultName(person.names);
   return name ? nameInitials(name) : '?';
 }
 
 /** "1923 – 1990 (67)" — the life span, with date-kind marks and the age when both years are known. */
-export function lifeSpan(person: PersonRecord): string {
+export function lifeSpan(person: NewRecord<PersonRecord>): string {
   const birth = factOf(person, 'BIRT');
   const death = factOf(person, 'DEAT');
   const birthPart = birth?.date !== undefined ? formatDate(birth.date) : '';
@@ -71,7 +72,7 @@ export function lifeSpan(person: PersonRecord): string {
 }
 
 /** The life years in the old compact form ("1923 — 1990"). */
-export function years(person: PersonRecord): string {
+export function years(person: NewRecord<PersonRecord>): string {
   const parts: string[] = [];
   const birth = factOf(person, 'BIRT');
   if (birth?.date) {
@@ -85,7 +86,10 @@ export function years(person: PersonRecord): string {
 }
 
 /** The partners of a family as one label: "Ivan Petrov & Maria Sidorova". */
-export function familyLabel(family: FamilyRecord, personById: ReadonlyMap<string, PersonRecord>): string {
+export function familyLabel(
+  family: NewRecord<FamilyRecord>,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
+): string {
   const names = family.partners.map((id) => displayName(personById.get(id))).filter((name) => name !== '?');
   if (names.length === 0) {
     return family.children.length > 0 ? `${displayName(personById.get(family.children[0] ?? ''))} …` : family.id;
@@ -106,9 +110,9 @@ const ID_SUFFIX_LENGTH = 8;
  * collide (for example two families with identical children).
  */
 export function disambiguateLabels(
-  families: readonly FamilyRecord[],
+  families: readonly NewRecord<FamilyRecord>[],
   baseLabels: readonly string[],
-  personById: ReadonlyMap<string, PersonRecord>,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
 ): string[] {
   const baseCounts = new Map<string, number>();
   for (const label of baseLabels) {
@@ -143,8 +147,8 @@ export function disambiguateLabels(
 /** The name of the person or family a fact belongs to. */
 export function factOwnerName(
   fact: FactRecord,
-  personById: Map<string, PersonRecord>,
-  familyById: Map<string, FamilyRecord>,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
+  familyById: ReadonlyMap<string, NewRecord<FamilyRecord>>,
 ): string {
   if (fact.personId !== undefined) {
     return displayName(personById.get(fact.personId));
@@ -286,7 +290,7 @@ function payloadContainsPart(
  * often carry only the street in ADDR and put the city/country in CITY/CTRY,
  * so the structured pieces must not be dropped just because a payload exists.
  */
-export function formatAddress(address: AddressRecord | undefined): string {
+export function formatAddress(address: NewRecord<AddressRecord> | undefined): string {
   if (!address) {
     return '';
   }

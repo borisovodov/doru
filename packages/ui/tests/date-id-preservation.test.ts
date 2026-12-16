@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SourceRecord } from '@doru/domain';
+import type { SourceRecord, NewRecord } from '@doru/domain';
 import { emptyDate, fromDateDraft } from '../src/domain/person/draft';
 import { sourceDraftToRecord, sourceToDraft } from '../src/domain/source/sourceDraft';
 
@@ -15,7 +15,7 @@ describe('DateValue ids outside facts', () => {
   });
 
   it('keeps source date ids', () => {
-    const source: SourceRecord = {
+    const source: NewRecord<SourceRecord> = {
       id: 'S1',
       title: 'Book',
       publicationDate: { id: 'SD1', kind: 'exact', component: { year: 1900 } },

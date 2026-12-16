@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SqliteTreeRepository, TreeStore } from '@doru/store';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 
 export interface RepoFixture {
   repo: SqliteTreeRepository;
@@ -27,9 +27,10 @@ export function cleanupRepo(fixture: RepoFixture): void {
  * this to keep the renderer-facing shape stable while the storage underneath
  * is normalized.
  */
-export function flatPerson(person: PersonRecord): PersonRecord {
+export function flatPerson(person: NewRecord<PersonRecord>): NewRecord<PersonRecord> {
+  const { createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = person;
   return {
-    ...person,
+    ...rest,
     names: person.names.map((name) => ({ ...name })),
     facts: person.facts.map((fact) => ({
       id: fact.id,

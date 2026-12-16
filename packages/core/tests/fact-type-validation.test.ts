@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { FactRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
 
-const person: PersonRecord = { id: 'P1', names: [], sex: 'U', facts: [] };
+const person: NewRecord<PersonRecord> = { id: 'P1', names: [], sex: 'U', facts: [] };
 
 function makeService() {
   const fixture = makeRepo();

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type {
   FactRecord,
   FamilyRecord,
+  NewRecord,
   PersonRecord,
   PlaceRecord,
   RepositoryRecord,
@@ -67,13 +68,13 @@ export interface TabsApi {
 }
 
 export interface TabLabelContext {
-  persons: PersonRecord[];
-  families: FamilyRecord[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
   facts: FactRecord[];
-  sources: SourceRecord[];
-  places: PlaceRecord[];
-  repositories: RepositoryRecord[];
-  tasks: TaskRecord[];
+  sources: NewRecord<SourceRecord>[];
+  places: NewRecord<PlaceRecord>[];
+  repositories: NewRecord<RepositoryRecord>[];
+  tasks: NewRecord<TaskRecord>[];
   media: MediaWithPath[];
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlaceRecord } from '@doru/domain';
+import type { PlaceRecord, NewRecord } from '@doru/domain';
 import {
   emptyPlaceDraft,
   mergePlaceDraft,
@@ -13,7 +13,7 @@ import {
   placeToDraft,
 } from '../src/place/placeDraft';
 
-const place = (overrides: Partial<PlaceRecord> = {}): PlaceRecord => ({
+const place = (overrides: Partial<PlaceRecord> = {}): NewRecord<PlaceRecord> => ({
   id: 'PL1',
   place: 'Tula',
   ...overrides,
@@ -82,7 +82,7 @@ describe('placeDraftValid', () => {
 
 describe('placeToDraft / placeDraftToRecord', () => {
   it('round-trips every field', () => {
-    const stored: PlaceRecord = {
+    const stored: NewRecord<PlaceRecord> = {
       id: 'PL1',
       place: 'Golzow, Amt Brück',
       municipality: 'Golzow',

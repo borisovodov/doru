@@ -1,26 +1,40 @@
-import type { AttachmentsSnapshot, MediaRecord } from '@doru/domain';
-import { emptyAttachments } from '@doru/domain';
+import type { AttachmentsSnapshot, MediaLinkRecord, MediaRecord, NewMediaRecord, NewRecord } from '@doru/domain';
+import { emptyAttachments, stampStoredRecord } from '@doru/domain';
 import type { Op } from './op';
 import { attachmentsMatch, restoreMedia, sameRecord } from './restore';
 
-export function addMediaOp(media: MediaRecord): Op {
+/**
+ * Captures a media record and its links once so undo/redo replay the same
+ * creation instants even when the caller left them to the storage layer.
+ */
+function stampMedia(media: NewMediaRecord): NewMediaRecord {
+  const now = Date.now();
+  const stamped = stampStoredRecord<MediaRecord>(media as unknown as NewRecord<MediaRecord>, undefined, now);
+  const links = media.links?.map((link) =>
+    stampStoredRecord<MediaLinkRecord>(link, { createdAt: stamped.createdAt, updatedAt: stamped.updatedAt }, now),
+  );
+  return links === undefined ? stamped : { ...stamped, links };
+}
+
+export function addMediaOp(media: NewMediaRecord): Op {
+  const stored = stampMedia(media);
   return {
     id: crypto.randomUUID(),
     kind: 'media.add',
     timestamp: new Date().toISOString(),
-    change: { targetType: 'media', targetId: media.id, kind: 'created' },
+    change: { targetType: 'media', targetId: stored.id, kind: 'created' },
     dependsOn:
-      media.links?.map((link) => link.targetId) ?? [media.targetId].filter((id): id is string => id !== undefined),
+      stored.links?.map((link) => link.targetId) ?? [stored.targetId].filter((id): id is string => id !== undefined),
     apply(ctx) {
-      ctx.repo.insertMedia(media);
+      ctx.repo.insertMedia(stored);
     },
     inverse(ctx) {
-      ctx.repo.deleteMedia(media.id);
+      ctx.repo.deleteMedia(stored.id);
     },
   };
 }
 
-export function updateMediaOp(before: MediaRecord, after: MediaRecord): Op {
+export function updateMediaOp(before: NewMediaRecord, after: NewMediaRecord): Op {
   let baseline = before;
   return {
     id: crypto.randomUUID(),
@@ -41,20 +55,21 @@ export function updateMediaOp(before: MediaRecord, after: MediaRecord): Op {
   };
 }
 
-export function deleteMediaOp(media: MediaRecord, attachments: AttachmentsSnapshot = emptyAttachments()): Op {
-  let baseline = media;
+export function deleteMediaOp(media: NewMediaRecord, attachments: AttachmentsSnapshot = emptyAttachments()): Op {
+  const stored = stampMedia(media);
+  let baseline = stored;
   let attachmentBaseline = attachments;
   return {
     id: crypto.randomUUID(),
     kind: 'media.delete',
     timestamp: new Date().toISOString(),
-    change: { targetType: 'media', targetId: media.id, kind: 'changed' },
+    change: { targetType: 'media', targetId: stored.id, kind: 'changed' },
     snapshots: [attachments],
     apply(ctx) {
-      ctx.repo.deleteMedia(media.id);
+      ctx.repo.deleteMedia(stored.id);
     },
     redoSafe(ctx) {
-      const current = ctx.repo.getMedia(media.id);
+      const current = ctx.repo.getMedia(stored.id);
       if (current === undefined || !sameRecord(current, baseline)) {
         return false;
       }
@@ -64,14 +79,14 @@ export function deleteMediaOp(media: MediaRecord, attachments: AttachmentsSnapsh
           return false;
         }
       }
-      return attachmentsMatch(ctx, 'media', media.id, attachmentBaseline);
+      return attachmentsMatch(ctx, 'media', stored.id, attachmentBaseline);
     },
     inverse(ctx) {
-      restoreMedia(ctx, media);
+      restoreMedia(ctx, stored);
       ctx.repo.restoreAttachments(attachments);
-      const current = ctx.repo.getMedia(media.id) ?? media;
+      const current = ctx.repo.getMedia(stored.id) ?? stored;
       baseline = current;
-      attachmentBaseline = ctx.repo.listAttachmentsFor('media', media.id);
+      attachmentBaseline = ctx.repo.listAttachmentsFor('media', stored.id);
     },
   };
 }

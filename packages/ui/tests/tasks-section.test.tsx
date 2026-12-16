@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { TaskRecord } from '@doru/domain';
+import type { TaskRecord, NewRecord } from '@doru/domain';
 import { TasksSection } from '../src/domain/task/TasksSection';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
@@ -38,7 +38,7 @@ describe('TasksSection', () => {
   });
 
   it('removes only the link of the current record from a shared task', async () => {
-    const task: TaskRecord = {
+    const task: NewRecord<TaskRecord> = {
       id: 'T1',
       text: 'Find the parish register',
       targets: [
@@ -66,7 +66,7 @@ describe('TasksSection', () => {
   });
 
   it('deletes the task itself from the section', async () => {
-    const task: TaskRecord = {
+    const task: NewRecord<TaskRecord> = {
       id: 'T1',
       text: 'Find the parish register',
       targets: [
@@ -93,12 +93,12 @@ describe('TasksSection', () => {
   });
 
   it('attaches an existing task that is not linked to the record yet', async () => {
-    const linked: TaskRecord = {
+    const linked: NewRecord<TaskRecord> = {
       id: 'T1',
       text: 'Find the parish register',
       targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],
     };
-    const candidate: TaskRecord = {
+    const candidate: NewRecord<TaskRecord> = {
       id: 'T2',
       text: 'Translate the 1890 census',
       targets: [],
@@ -132,7 +132,7 @@ describe('TasksSection', () => {
   });
 
   it('reports a failed attach and keeps the candidate selected', async () => {
-    const candidate: TaskRecord = { id: 'T2', text: 'Translate the 1890 census', targets: [] };
+    const candidate: NewRecord<TaskRecord> = { id: 'T2', text: 'Translate the 1890 census', targets: [] };
     const addTaskLink = vi.fn(async () => {
       throw new Error('disk full');
     });
@@ -154,12 +154,12 @@ describe('TasksSection', () => {
   });
 
   it('clears a failed attach error after a successful detach', async () => {
-    const linked: TaskRecord = {
+    const linked: NewRecord<TaskRecord> = {
       id: 'T1',
       text: 'Find the parish register',
       targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],
     };
-    const candidate: TaskRecord = { id: 'T2', text: 'Translate the 1890 census', targets: [] };
+    const candidate: NewRecord<TaskRecord> = { id: 'T2', text: 'Translate the 1890 census', targets: [] };
     let hasLinked = true;
     const sectionApi = {
       ...api,
@@ -229,7 +229,7 @@ describe('TasksSection', () => {
   });
 
   it('reports a failed detach', async () => {
-    const task: TaskRecord = {
+    const task: NewRecord<TaskRecord> = {
       id: 'T1',
       text: 'Find the parish register',
       targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],

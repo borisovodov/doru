@@ -662,6 +662,18 @@ else is rejected with an "Invalid date" hint and the field keeps its previous
 value; natural-language date parsing and free-text dates are not part of the
 editor.
 
+All date input paths share one canonical date module in `@doru/domain`:
+calendar-month tables, leap rules, component validation and `DateValue`
+validation live there. The UI editor and the agent tool parser are syntax
+front-ends over that module, and the GEDCOM mapping layer validates every
+mapped value with it; `TreeService` validates every new or changed date on a
+fact, source or media record, while an unchanged legacy date on an existing
+record does not block unrelated edits. A stored date uses year 1–9999, a
+canonical month for its calendar and a valid day for that month, and an empty
+value has no `component`/`end`. GEDCOM import keeps its wire parser lenient,
+but the mapping layer drops a date that fails the shared validator while
+keeping the undated fact, matching the BCE/empty-date policy.
+
 The numeric order and separator come from the OS regional locale, not from
 the reduced UI bundle language: month and weekday names stay in the UI
 language, while an English UI in a day-first region still reads `12.05.1900`
@@ -856,13 +868,14 @@ the fallback above.
 
 ## Record timestamps are aggregate-level
 
-Top-level record roots (`person`, `family`, `source`, `media`, `place`,
-`repository`, `address`, plus `note` and `task`) keep
-Dóru-local epoch-millisecond `created_at`/`updated_at` instants. They are
-operational provenance, not genealogical dates. `created_at` is set once;
-`updated_at` changes only when the aggregate's own content changes. Most
-child rows, link rows, attachment links and `date` values have no timestamps
-of their own; `citation` and `media_link` are the addressable exceptions.
+Addressable records (`person`, `family`, `source`, `media`, `place`,
+`repository`, `address`, `note`, `task`, `citation`, `media_link` and
+`contact`) keep Dóru-local epoch-millisecond `created_at`/`updated_at`
+instants as `INTEGER NOT NULL` columns; the TypeScript record shapes require
+both fields too. They are operational provenance, not genealogical dates.
+`created_at` is set once; `updated_at` changes only when the aggregate's own
+content changes. Core child rows, relationship link rows and `date` values
+have no timestamps of their own.
 
 Editing a person's names or facts moves the person's instant even when the
 fact is saved through its own operation. Family partner/child links, media

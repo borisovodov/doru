@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { MediaRecord } from '@doru/domain';
+import type { MediaRecord, NewRecord } from '@doru/domain';
 import { MEDIA_DIR_NAME } from '@doru/project';
 import { mediaContentName, storeIngestedMedia, type IngestedMedia } from '@doru/media';
 
@@ -12,7 +12,7 @@ export interface MediaTarget {
 
 /** The subset of the tree service used to add a media card. */
 export interface MediaRecordService {
-  addMedia(media: MediaRecord): unknown;
+  addMedia(media: NewRecord<MediaRecord>): unknown;
 }
 
 /** Media paths with an add in flight, keyed by their normalized path. */
@@ -54,7 +54,7 @@ export async function addStoredMedia(
   title: string | undefined,
   target: MediaTarget | undefined,
   service: MediaRecordService,
-): Promise<MediaRecord> {
+): Promise<NewRecord<MediaRecord>> {
   await mkdir(mediaDir, { recursive: true });
   const name = mediaContentName(ingested.bytes);
   const mediaPath = join(MEDIA_DIR_NAME, name);
@@ -65,7 +65,7 @@ export async function addStoredMedia(
     unmarkPending(mediaPath);
     throw error;
   }
-  const media: MediaRecord = {
+  const media: NewRecord<MediaRecord> = {
     id: randomUUID(),
     ...(title !== undefined ? { title } : {}),
     path: mediaPath,

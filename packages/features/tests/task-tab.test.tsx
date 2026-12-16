@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import type { TaskRecord } from '@doru/domain';
+import type { TaskRecord, NewRecord } from '@doru/domain';
 import { TaskTab } from '@doru/features/task';
 import type { TaskEditorApi } from '../src/person';
 import { nls } from '../src/nls';
@@ -32,7 +32,7 @@ const emptyTargetData = {
   addresses: [],
 };
 
-function taskElement(entityId: string, tasks: TaskRecord[], api: TaskEditorApi) {
+function taskElement(entityId: string, tasks: NewRecord<TaskRecord>[], api: TaskEditorApi) {
   return (
     <TaskTab
       entityId={entityId}
@@ -48,7 +48,7 @@ function taskElement(entityId: string, tasks: TaskRecord[], api: TaskEditorApi) 
 
 describe('TaskTab', () => {
   it('does not offer source, contact, or task attachments', () => {
-    const task: TaskRecord = { id: 'T1', text: 'Find the record', targets: [] };
+    const task: NewRecord<TaskRecord> = { id: 'T1', text: 'Find the record', targets: [] };
     renderUi(taskElement(task.id, [task], apiStub()));
 
     expect(screen.queryByText(nls.t('features.tree.sources.citationsTitle'))).not.toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('TaskTab', () => {
   });
 
   it('renders Related to after every attachment section', () => {
-    const task: TaskRecord = { id: 'T1', text: 'Find the record', targets: [] };
+    const task: NewRecord<TaskRecord> = { id: 'T1', text: 'Find the record', targets: [] };
     renderUi(taskElement(task.id, [task], apiStub()));
 
     const regions = screen.getAllByRole('region');
@@ -68,7 +68,7 @@ describe('TaskTab', () => {
   it('runs one create request for repeated clicks', async () => {
     let finishCreate!: () => void;
     const addTask = vi.fn(
-      (_task: TaskRecord) =>
+      (_task: NewRecord<TaskRecord>) =>
         new Promise<void>((resolve) => {
           finishCreate = resolve;
         }),
@@ -87,9 +87,9 @@ describe('TaskTab', () => {
   });
 
   it('keeps a refreshed status when only the text is edited', async () => {
-    const openTask: TaskRecord = { id: 'T1', text: 'Old text', status: 'open', targets: [] };
-    const closedTask: TaskRecord = { ...openTask, status: 'closed' };
-    const updateTask = vi.fn(async (_before: TaskRecord, _after: TaskRecord) => undefined);
+    const openTask: NewRecord<TaskRecord> = { id: 'T1', text: 'Old text', status: 'open', targets: [] };
+    const closedTask: NewRecord<TaskRecord> = { ...openTask, status: 'closed' };
+    const updateTask = vi.fn(async (_before: NewRecord<TaskRecord>, _after: NewRecord<TaskRecord>) => undefined);
     const api = apiStub({ updateTask });
     const view = renderUi(taskElement(openTask.id, [openTask], api));
 
@@ -106,8 +106,8 @@ describe('TaskTab', () => {
   });
 
   it('shows a validation error and skips the write when the required text is cleared', async () => {
-    const task: TaskRecord = { id: 'T1', text: 'Find the record', targets: [] };
-    const updateTask = vi.fn(async (_before: TaskRecord, _after: TaskRecord) => undefined);
+    const task: NewRecord<TaskRecord> = { id: 'T1', text: 'Find the record', targets: [] };
+    const updateTask = vi.fn(async (_before: NewRecord<TaskRecord>, _after: NewRecord<TaskRecord>) => undefined);
     const api = apiStub({ updateTask });
     renderUi(taskElement(task.id, [task], api));
 
@@ -133,11 +133,11 @@ describe('TaskTab', () => {
   });
 
   it('keeps a post-submission status reversal', async () => {
-    const openTask: TaskRecord = { id: 'T1', text: 'Old text', status: 'open', targets: [] };
-    const closedTask: TaskRecord = { ...openTask, status: 'closed' };
+    const openTask: NewRecord<TaskRecord> = { id: 'T1', text: 'Old text', status: 'open', targets: [] };
+    const closedTask: NewRecord<TaskRecord> = { ...openTask, status: 'closed' };
     let finishSave!: () => void;
     const updateTask = vi.fn(
-      (_before: TaskRecord, _after: TaskRecord) =>
+      (_before: NewRecord<TaskRecord>, _after: NewRecord<TaskRecord>) =>
         new Promise<void>((resolve) => {
           finishSave = resolve;
         }),
@@ -158,11 +158,11 @@ describe('TaskTab', () => {
   });
 
   it('keeps a newer persisted baseline when an older save completes', async () => {
-    const openTask: TaskRecord = { id: 'T1', text: 'Old text', status: 'open', targets: [] };
-    const waitingTask: TaskRecord = { ...openTask, status: 'waiting' };
+    const openTask: NewRecord<TaskRecord> = { id: 'T1', text: 'Old text', status: 'open', targets: [] };
+    const waitingTask: NewRecord<TaskRecord> = { ...openTask, status: 'waiting' };
     let finishSave!: () => void;
     const updateTask = vi.fn(
-      (_before: TaskRecord, _after: TaskRecord) =>
+      (_before: NewRecord<TaskRecord>, _after: NewRecord<TaskRecord>) =>
         new Promise<void>((resolve) => {
           finishSave = resolve;
         }),
@@ -185,10 +185,10 @@ describe('TaskTab', () => {
   });
 
   it('advances the baseline after a fresh pre-write refresh', async () => {
-    const openTask: TaskRecord = { id: 'T1', text: 'Old', status: 'open', targets: [] };
+    const openTask: NewRecord<TaskRecord> = { id: 'T1', text: 'Old', status: 'open', targets: [] };
     let finishSave!: () => void;
     const updateTask = vi.fn(
-      (_before: TaskRecord, _after: TaskRecord) =>
+      (_before: NewRecord<TaskRecord>, _after: NewRecord<TaskRecord>) =>
         new Promise<void>((resolve) => {
           finishSave = resolve;
         }),
@@ -211,19 +211,19 @@ describe('TaskTab', () => {
   });
 
   it('keeps a target added while a field save is pending', async () => {
-    const task: TaskRecord = {
+    const task: NewRecord<TaskRecord> = {
       id: 'T1',
       text: 'Old text',
       status: 'open',
       targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],
     };
-    const refreshed: TaskRecord = {
+    const refreshed: NewRecord<TaskRecord> = {
       ...task,
       targets: [...task.targets, { id: 'TL2', taskId: 'T1', targetType: 'person', targetId: 'P2' }],
     };
     let finishSave!: () => void;
     const updateTask = vi.fn(
-      (_before: TaskRecord, _after: TaskRecord) =>
+      (_before: NewRecord<TaskRecord>, _after: NewRecord<TaskRecord>) =>
         new Promise<void>((resolve) => {
           finishSave = resolve;
         }),
@@ -262,7 +262,7 @@ describe('TaskTab', () => {
   });
 
   it('shows an error when unlinking an existing task target fails', async () => {
-    const task: TaskRecord = {
+    const task: NewRecord<TaskRecord> = {
       id: 'T1',
       text: 'Find the record',
       targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],

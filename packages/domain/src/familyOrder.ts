@@ -1,7 +1,15 @@
 import type { DateSortKey } from './dateOrder';
 import { compareDateSortKeys, dateSortKey } from './dateOrder';
 import { FAMILY_EVENT_TYPES } from './factTypes';
-import type { FactRecord, FamilyChildLink, FamilyPartnerLink, FamilyRecord, PersonRecord, Sex } from './types';
+import type {
+  FactRecord,
+  FamilyChildLink,
+  FamilyPartnerLink,
+  FamilyRecord,
+  NewRecord,
+  PersonRecord,
+  Sex,
+} from './types';
 import { defaultName, factOf, foldCase, namePayload } from './types';
 
 const SEX_RANK: Record<Sex, number> = { M: 0, F: 1, X: 2, U: 3 };
@@ -30,7 +38,7 @@ function relationRank(relation: string | undefined): number | undefined {
  * relation of the two parents. Links without any relation rank like an
  * unspecified birth family, matching the old PEDI default.
  */
-export function parentFamilyRank(family: FamilyRecord, childId: string): number {
+export function parentFamilyRank(family: NewRecord<FamilyRecord>, childId: string): number {
   const link = family.childLinks?.find((entry) => entry.childId === childId);
   const ranks = [relationRank(link?.parent1Relation), relationRank(link?.parent2Relation)].filter(
     (rank): rank is number => rank !== undefined,
@@ -41,11 +49,11 @@ export function parentFamilyRank(family: FamilyRecord, childId: string): number 
 /** GEDCOM family events that can position a union; NCHI/RESI are attributes. */
 const FAMILY_ORDER_EVENT_TYPES: ReadonlySet<string> = new Set(FAMILY_EVENT_TYPES);
 
-function sexRank(person: PersonRecord | undefined): number {
+function sexRank(person: NewRecord<PersonRecord> | undefined): number {
   return SEX_RANK[person?.sex ?? 'U'];
 }
 
-function canonicalName(person: PersonRecord | undefined): string {
+function canonicalName(person: NewRecord<PersonRecord> | undefined): string {
   const name = person === undefined ? undefined : defaultName(person.names);
   return foldCase(name === undefined ? '' : namePayload(name));
 }
@@ -54,7 +62,7 @@ function effectiveFactDate(fact: FactRecord | undefined): { date: FactRecord['da
   return { date: fact?.date, hint: false };
 }
 
-function birthSortKey(person: PersonRecord | undefined): DateSortKey | undefined {
+function birthSortKey(person: NewRecord<PersonRecord> | undefined): DateSortKey | undefined {
   if (person === undefined) {
     return undefined;
   }
@@ -62,7 +70,7 @@ function birthSortKey(person: PersonRecord | undefined): DateSortKey | undefined
   return dateSortKey(effective.date, effective.hint);
 }
 
-function childBirthSortKey(person: PersonRecord | undefined): DateSortKey | undefined {
+function childBirthSortKey(person: NewRecord<PersonRecord> | undefined): DateSortKey | undefined {
   if (person === undefined) {
     return undefined;
   }
@@ -85,7 +93,7 @@ function childBirthSortKey(person: PersonRecord | undefined): DateSortKey | unde
 export function compareFamilyPartners(
   left: FamilyPartnerLink,
   right: FamilyPartnerLink,
-  personById: ReadonlyMap<string, PersonRecord>,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
 ): number {
   const a = personById.get(left.personId);
   const b = personById.get(right.personId);
@@ -112,7 +120,7 @@ export function compareFamilyPartners(
 export function compareFamilyChildren(
   left: FamilyChildLink,
   right: FamilyChildLink,
-  personById: ReadonlyMap<string, PersonRecord>,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
 ): number {
   const a = personById.get(left.childId);
   const b = personById.get(right.childId);
@@ -134,7 +142,9 @@ export function compareFamilyChildren(
  * stored: every read applies this function so the UI, canvas and export all
  * see the same order.
  */
-export function sortFamilyLinks(family: FamilyRecord, personById: ReadonlyMap<string, PersonRecord>): FamilyRecord {
+export function sortFamilyLinks<
+  T extends Pick<FamilyRecord, 'id' | 'partners' | 'children' | 'partnerLinks' | 'childLinks'>,
+>(family: T, personById: ReadonlyMap<string, NewRecord<PersonRecord>>): T {
   const partnerLinks =
     family.partnerLinks === undefined
       ? undefined
@@ -165,7 +175,10 @@ export function sortFamilyLinks(family: FamilyRecord, personById: ReadonlyMap<st
 }
 
 /** The earliest dated positive fact of a union; MARR is preferred when dated. */
-export function familyUnionSortKey(family: FamilyRecord, facts: readonly FactRecord[]): DateSortKey | undefined {
+export function familyUnionSortKey(
+  family: NewRecord<FamilyRecord>,
+  facts: readonly FactRecord[],
+): DateSortKey | undefined {
   const dated = facts.filter(
     (fact) =>
       fact.familyId === family.id &&
@@ -204,8 +217,8 @@ export function familyUnionSortKey(family: FamilyRecord, facts: readonly FactRec
  * after dated ones.
  */
 export function compareFamilyUnions(
-  left: FamilyRecord,
-  right: FamilyRecord,
+  left: NewRecord<FamilyRecord>,
+  right: NewRecord<FamilyRecord>,
   factsByFamily: ReadonlyMap<string, readonly FactRecord[]>,
 ): number {
   const leftKey = familyUnionSortKey(left, factsByFamily.get(left.id) ?? []);

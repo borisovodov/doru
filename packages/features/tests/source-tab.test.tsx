@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { RepositoryRecord, SourceRecord } from '@doru/domain';
+import type { RepositoryRecord, SourceRecord, NewRecord } from '@doru/domain';
 import { SourceTab } from '@doru/features/source';
 import type { MediaTargetApi, SourceEditorApi } from '@doru/features/person';
 import { TargetDirectoryProvider, type TaskTargetData } from '@doru/ui/domain';
@@ -74,14 +74,14 @@ describe('SourceTab', () => {
   });
 
   it('clears a repository id that disappeared from the repository list', async () => {
-    let resolveRepositories!: (repositories: RepositoryRecord[]) => void;
+    let resolveRepositories!: (repositories: NewRecord<RepositoryRecord>[]) => void;
     const getRepositories = vi.fn(
       () =>
-        new Promise<RepositoryRecord[]>((resolve) => {
+        new Promise<NewRecord<RepositoryRecord>[]>((resolve) => {
           resolveRepositories = resolve;
         }),
     );
-    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => {});
+    const updateSource = vi.fn(async (_before: NewRecord<SourceRecord>, _after: NewRecord<SourceRecord>) => {});
     const api = stubApi<SourceEditorApi>({
       getRepositories,
       updateSource,
@@ -231,7 +231,7 @@ describe('SourceTab', () => {
   it('keeps the submitted draft when a stale refresh arrives before the save settles', async () => {
     let resolveSave!: () => void;
     const updateSource = vi.fn(
-      (_before: SourceRecord, _after: SourceRecord) =>
+      (_before: NewRecord<SourceRecord>, _after: NewRecord<SourceRecord>) =>
         new Promise<void>((resolve) => {
           resolveSave = resolve;
         }),
@@ -275,7 +275,7 @@ describe('SourceTab', () => {
   it('advances the baseline when a fresh pre-write record arrives before completion', async () => {
     let resolveSave!: () => void;
     const updateSource = vi.fn(
-      (_before: SourceRecord, _after: SourceRecord) =>
+      (_before: NewRecord<SourceRecord>, _after: NewRecord<SourceRecord>) =>
         new Promise<void>((resolve) => {
           resolveSave = resolve;
         }),
@@ -518,8 +518,8 @@ describe('SourceTab', () => {
   });
 
   it('links a newly created repository to the source', async () => {
-    const addRepository = vi.fn(async (_repository: RepositoryRecord) => undefined);
-    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => undefined);
+    const addRepository = vi.fn(async (_repository: NewRecord<RepositoryRecord>) => undefined);
+    const updateSource = vi.fn(async (_before: NewRecord<SourceRecord>, _after: NewRecord<SourceRecord>) => undefined);
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [],
       addRepository,
@@ -557,7 +557,7 @@ describe('SourceTab', () => {
   });
 
   it('saves an attached existing repository without waiting for a blur', async () => {
-    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => undefined);
+    const updateSource = vi.fn(async (_before: NewRecord<SourceRecord>, _after: NewRecord<SourceRecord>) => undefined);
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [{ id: 'R1', name: 'Archive' }],
       updateSource,

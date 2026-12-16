@@ -6,7 +6,7 @@ import { SectionCard } from '@doru/ui';
 import { Field, FieldGrid } from '@doru/ui';
 import { AttachExisting, AttachmentRow, IconButton, RowList } from '@doru/ui';
 import { BookOpenText, Unlink } from 'lucide-react';
-import type { RepositoryRecord } from '@doru/domain';
+import type { NewRecord, RepositoryRecord } from '@doru/domain';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './SourceEditor.css';
@@ -36,10 +36,10 @@ export function SourceEditor({
   /** A draft that has not been saved yet; affects the header placeholder. */
   isNew?: boolean;
   onChange: (draft: SourceDraft) => void;
-  repositories: RepositoryRecord[];
+  repositories: NewRecord<RepositoryRecord>[];
   /** False while the repository list is still loading. */
   repositoriesLoaded?: boolean;
-  onAddRepository: (repository: RepositoryRecord) => Promise<void>;
+  onAddRepository: (repository: NewRecord<RepositoryRecord>) => Promise<void>;
   /** Opens the linked repository tab when the host wires it. */
   onOpenRepository?: ((repositoryId: string) => void) | undefined;
   onSave: () => void;
@@ -186,7 +186,11 @@ export function SourceEditor({
 }
 
 /** Creates a repository by name only — the full repository editor comes later. */
-function NewRepositoryInput({ onAddRepository }: { onAddRepository: (repository: RepositoryRecord) => Promise<void> }) {
+function NewRepositoryInput({
+  onAddRepository,
+}: {
+  onAddRepository: (repository: NewRecord<RepositoryRecord>) => Promise<void>;
+}) {
   const [name, setName] = useState('');
   const [failed, setFailed] = useState(false);
   const create = async () => {

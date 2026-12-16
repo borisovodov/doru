@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CitationRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/domain';
+import type { CitationRecord, NewRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/domain';
 import { CITATION_TARGET_TYPES } from '@doru/domain';
 import { useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
@@ -41,13 +41,13 @@ export function SourceTab({
   onCreated,
 }: {
   entityId: string;
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   api: SourceEditorApi;
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
   onOpenRepository?: ((repositoryId: string) => void) | undefined;
-  citations: CitationRecord[];
+  citations: NewRecord<CitationRecord>[];
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -85,10 +85,10 @@ function SourceTabBody({
   onClose,
   onCreated,
 }: {
-  record: SourceRecord | undefined;
+  record: NewRecord<SourceRecord> | undefined;
   isNew: boolean;
   api: SourceEditorApi;
-  citations: CitationRecord[];
+  citations: NewRecord<CitationRecord>[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -99,15 +99,15 @@ function SourceTabBody({
   const [draft, setDraftState] = useState<SourceDraft>(() =>
     isNew ? newSourceDraft() : record ? sourceToDraft(record) : newSourceDraft(),
   );
-  const [lastSaved, setLastSaved] = useState<SourceRecord | undefined>(record);
+  const [lastSaved, setLastSaved] = useState<NewRecord<SourceRecord> | undefined>(record);
   const [saveError, setSaveError] = useState(false);
-  const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
+  const [repositories, setRepositories] = useState<NewRecord<RepositoryRecord>[]>([]);
   const [repositoriesLoaded, setRepositoriesLoaded] = useState(false);
   const [linkError, setLinkError] = useState(false);
   const [linkPending, setLinkPending] = useState(false);
   const recordRef = useRef(record);
   const draftRef = useRef(draft);
-  const baselineRef = useRef(record);
+  const baselineRef = useRef<NewRecord<SourceRecord> | undefined>(record);
   const submittedRef = useRef<SourceDraft | undefined>(undefined);
   const refreshBaselineRef = useRef<SourceDraft | undefined>(undefined);
   const submissionOriginRef = useRef<SourceDraft | undefined>(undefined);
@@ -122,7 +122,7 @@ function SourceTabBody({
   const attachSourceToTargets = api.attachSourceToTargets;
   const [committedTargets, setCommittedTargets] = useState<{
     targets: TargetRef[];
-    citations: readonly CitationRecord[];
+    citations: readonly NewRecord<CitationRecord>[];
   } | null>(null);
   const citationTargets = useMemo(() => {
     if (targetId === undefined) {
@@ -323,11 +323,9 @@ function SourceTabBody({
     }
     setLinkError(false);
     setLinkPending(true);
-    // TODO(citations): a Related to chip is per target, but GEDCOM allows
-    // several citations from one source to the same target with different
-    // page/quality metadata. Removing the chip currently detaches all of
-    // them; revisit this together with the citations/sources UI instead of
-    // treating the target-level removal as final.
+    // Related to chips are per target; removing one detaches every citation
+    // of this source on that target. Individual citations (with their own
+    // page/text) are managed from the target's Sources section.
     const detach = removed.flatMap((target) =>
       citations
         .filter(

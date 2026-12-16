@@ -1,4 +1,4 @@
-import type { FamilyTarget, PersonName, PersonRecord } from '@doru/domain';
+import type { FamilyTarget, NewRecord, PersonName, PersonRecord } from '@doru/domain';
 import { nameHasContent, newPersonName, patchPersonName, personSummary, type NameFields } from '../present';
 import type { Handler } from './types';
 
@@ -12,7 +12,7 @@ function namesFromInput(inputs: ReadonlyArray<NameFields & { id?: string | undef
 
 export const personAdd: Handler<'person_add'> = (service, args) => {
   const names = namesFromInput(args.names);
-  const person: PersonRecord = {
+  const person: NewRecord<PersonRecord> = {
     id: crypto.randomUUID(),
     sex: args.sex,
     names,
@@ -113,7 +113,7 @@ export const treeAddRelative: Handler<'tree_add_relative'> = (service, args) => 
   if (args.person !== undefined) {
     const input = args.person;
     const names = namesFromInput(input.names);
-    const person: PersonRecord = {
+    const person: NewRecord<PersonRecord> = {
       id: crypto.randomUUID(),
       sex: input.sex,
       names,

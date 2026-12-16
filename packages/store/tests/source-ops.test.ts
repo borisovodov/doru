@@ -12,7 +12,7 @@ describe('source and note ops', () => {
         { id: 'C1', sourceId: 'S1', targetType: 'person', targetId: 'P1', createdAt: 1, updatedAt: 1 },
       );
       op.apply(ctx);
-      expect(fixture.repo.listSources()).toEqual([{ id: 'S1', title: '1923 census' }]);
+      expect(fixture.repo.listSources()).toMatchObject([{ id: 'S1', title: '1923 census' }]);
 
       op.inverse(ctx);
       expect(fixture.repo.listSources()).toEqual([]);

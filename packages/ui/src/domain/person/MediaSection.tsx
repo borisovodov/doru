@@ -3,7 +3,9 @@ import {
   isImagePath,
   mediaDisplayName,
   type MediaLinkRecord,
-  type MediaRecord,
+  type NewMediaLinkRecord,
+  type NewMediaRecord,
+  type NewRecord,
 } from '@doru/domain';
 import { FileImage } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -23,10 +25,10 @@ export interface MediaSectionApi {
   getAllMedia(): Promise<MediaWithPath[]>;
   addMediaToTarget(targetType: string, targetId: string): Promise<void>;
   addMediaUrlToTarget(targetType: string, targetId: string, url: string): Promise<void>;
-  attachMedia(link: MediaLinkRecord): Promise<void>;
-  updateMediaLink(before: MediaLinkRecord, after: MediaLinkRecord): Promise<void>;
-  detachMedia(link: MediaLinkRecord): Promise<void>;
-  deleteMedia(media: MediaRecord): Promise<void>;
+  attachMedia(link: NewMediaLinkRecord): Promise<void>;
+  updateMediaLink(before: NewMediaLinkRecord, after: NewRecord<MediaLinkRecord>): Promise<void>;
+  detachMedia(link: NewMediaLinkRecord): Promise<void>;
+  deleteMedia(media: NewMediaRecord): Promise<void>;
 }
 
 function mediaList(items: MediaWithPath[] | undefined): MediaWithPath[] {
@@ -98,7 +100,7 @@ export function MediaSection({
     }
   };
 
-  const remove = async (item: MediaRecord) => {
+  const remove = async (item: MediaWithPath) => {
     if (!window.confirm(nls.t('features.tree.media.deleteConfirm'))) {
       return;
     }
@@ -112,7 +114,7 @@ export function MediaSection({
     }
   };
 
-  const detach = async (item: MediaRecord) => {
+  const detach = async (item: MediaWithPath) => {
     const link = item.links?.find((entry) => entry.targetType === targetType && entry.targetId === targetId);
     if (link === undefined) {
       return;
@@ -127,7 +129,7 @@ export function MediaSection({
     }
   };
 
-  const makePrimary = async (item: MediaRecord) => {
+  const makePrimary = async (item: MediaWithPath) => {
     const link = item.links?.find((entry) => entry.targetType === targetType && entry.targetId === targetId);
     if (link === undefined || link.primary === true) {
       return;
@@ -141,7 +143,7 @@ export function MediaSection({
     }
   };
 
-  const linkOf = (item: MediaRecord) =>
+  const linkOf = (item: NewMediaRecord) =>
     item.links?.find((entry) => entry.targetType === targetType && entry.targetId === targetId);
   const hasDisplayableFile = (item: MediaWithPath): boolean =>
     item.absolutePath !== '' || isExternalMediaPath(item.path);

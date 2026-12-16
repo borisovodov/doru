@@ -1,10 +1,10 @@
 import { useState, type ComponentProps } from 'react';
-import type { AddressRecord } from '@doru/domain';
+import type { AddressRecord, NewRecord } from '@doru/domain';
 import type { Demo, DemoMeta } from '../../../gallery/types';
 import { AddressSection } from './AddressSection';
 import { addressToDraft, emptyAddressDraft } from './address';
 
-const record: AddressRecord = {
+const record: NewRecord<AddressRecord> = {
   id: 'A1',
   address: '12 Archive Lane\nBuilding 3',
   city: 'Moscow',

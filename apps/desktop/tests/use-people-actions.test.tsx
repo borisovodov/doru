@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import type { PersonRecord, RelativeIntent } from '@doru/domain';
+import type { PersonRecord, RelativeIntent, NewRecord } from '@doru/domain';
 import { usePeopleActions } from '../src/renderer/src/hooks/tree/usePeopleActions';
 
-const person: PersonRecord = { id: 'p2', sex: 'U', names: [], facts: [] };
+const person: NewRecord<PersonRecord> = { id: 'p2', sex: 'U', names: [], facts: [] };
 
 const intent: RelativeIntent = {
   relation: 'child',

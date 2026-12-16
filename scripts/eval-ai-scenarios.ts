@@ -3,7 +3,7 @@
 // set (`doruTools` / `TreeMcpBackend`), then checks the expected tool calls
 // and the final tree state. Prompts mix English and Russian on purpose: the
 // shipped model must handle both.
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import { stampNewRecord, type FamilyRecord, type NewRecord, type PersonRecord } from '@doru/domain';
 import { OpQueue, addFamilyOp, addPersonOp, type SqliteTreeRepository, type TreeRepository } from '@doru/store';
 
 /** A tool call that must appear, in order, as a subsequence of the run. */
@@ -32,8 +32,8 @@ export interface EvalScenario {
 
 /** Seed trees: five persons, person @I1@ is the father of @I5@. */
 interface Seed {
-  persons: PersonRecord[];
-  families: FamilyRecord[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
 }
 
 const SEEDS: Record<'ru' | 'en', Seed> = {
@@ -241,10 +241,10 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
 
 export function seedFixture(queue: OpQueue, repo: SqliteTreeRepository, seed: 'ru' | 'en'): void {
   for (const person of SEEDS[seed].persons) {
-    queue.apply(addPersonOp(person), { repo });
+    queue.apply(addPersonOp(stampNewRecord(person, 0)), { repo });
   }
   for (const family of SEEDS[seed].families) {
-    queue.apply(addFamilyOp(family), { repo });
+    queue.apply(addFamilyOp(stampNewRecord(family, 0)), { repo });
   }
 }
 

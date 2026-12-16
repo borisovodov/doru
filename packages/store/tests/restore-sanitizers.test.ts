@@ -61,7 +61,7 @@ describe('undo restore sanitizers', () => {
       const { repo } = fixture;
       const ctx = context(fixture);
       restorePlace(ctx, { id: 'PL1', place: 'Child' });
-      expect(repo.getPlace('PL1')).toEqual({ id: 'PL1', place: 'Child' });
+      expect(repo.getPlace('PL1')).toMatchObject({ id: 'PL1', place: 'Child' });
     } finally {
       cleanupRepo(fixture);
     }

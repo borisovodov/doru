@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { PlaceRecord } from '@doru/domain';
+import type { PlaceRecord, NewRecord } from '@doru/domain';
 import { placeName } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
-const moscow: PlaceRecord = {
+const moscow: NewRecord<PlaceRecord> = {
   id: 'PL1',
   place: 'Moscow',
   country: 'Russia',
@@ -30,7 +30,7 @@ describe('PlaceRepo', () => {
       repo.insertPlace(moscow);
 
       const read = repo.getPlace('PL1');
-      expect(read).toEqual({
+      expect(read).toMatchObject({
         id: 'PL1',
         place: 'Moscow',
         country: 'Russia',

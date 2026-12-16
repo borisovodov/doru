@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { CitationRecord, SourceRecord } from '@doru/domain';
+import type { CitationRecord, NewRecord, SourceRecord } from '@doru/domain';
 import { isAttachmentTargetAllowed, type AttachmentTargetKind } from '@doru/domain';
 import { ContactsSection, NotesSection, SourcesSection, TasksSection, type MediaWithPath } from '@doru/ui/domain';
 import { MediaSection } from '../media/MediaSection';
@@ -40,11 +40,11 @@ export function AttachmentsPanel({
   targetType: string;
   targetId: string | undefined;
   api: AttachmentsPanelApi;
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   sections?: readonly AttachmentSection[];
   onOpenSource?: ((sourceId: string) => void) | undefined;
   onOpenMedia?: ((mediaId: string) => void) | undefined;
-  renderCitationAttachments?: ((citation: CitationRecord) => ReactNode) | undefined;
+  renderCitationAttachments?: ((citation: NewRecord<CitationRecord>) => ReactNode) | undefined;
 }) {
   const { notes, citations, contacts, refresh } = useAttachments(targetType, targetId, api);
 
@@ -65,7 +65,7 @@ export function AttachmentsPanel({
   // never disappears just because the host forgot to pass its own renderer.
   const renderCitation =
     renderCitationAttachments ??
-    ((citation: CitationRecord) => (
+    ((citation: NewRecord<CitationRecord>) => (
       <AttachmentsPanel
         targetType="citation"
         targetId={citation.id}

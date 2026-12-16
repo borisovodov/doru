@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2, Unlink } from 'lucide-react';
-import type { TaskRecord, TaskTargetLink } from '@doru/domain';
+import type { NewRecord, TaskRecord, TaskTargetLink } from '@doru/domain';
 import { isAttachmentTargetAllowed, normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
 import { Button } from '../../atoms/button/Button';
 import { Chip } from '../../atoms/display/Chip';
@@ -18,11 +18,11 @@ import styles from './TasksSection.module.css';
 
 /** The task operations an entity editor needs for one target. */
 export interface TasksSectionApi {
-  getTasksFor(targetType: string, targetId: string): Promise<TaskRecord[]>;
-  getAllTasks(): Promise<TaskRecord[]>;
-  addTask(task: TaskRecord): Promise<void>;
+  getTasksFor(targetType: string, targetId: string): Promise<NewRecord<TaskRecord>[]>;
+  getAllTasks(): Promise<NewRecord<TaskRecord>[]>;
+  addTask(task: NewRecord<TaskRecord>): Promise<void>;
   addTaskLink(link: TaskTargetLink): Promise<void>;
-  deleteTask(task: TaskRecord): Promise<void>;
+  deleteTask(task: NewRecord<TaskRecord>): Promise<void>;
   deleteTaskLink(link: TaskTargetLink): Promise<void>;
   openTask?: ((taskId: string) => void) | undefined;
 }
@@ -44,15 +44,17 @@ export function TasksSection({
   /** False when the target cannot own task links (a task or media link). */
   canAdd?: boolean;
 }) {
-  const [tasks, setTasks] = useState<TaskRecord[]>([]);
-  const [allTasks, setAllTasks] = useState<TaskRecord[]>([]);
+  const [tasks, setTasks] = useState<NewRecord<TaskRecord>[]>([]);
+  const [allTasks, setAllTasks] = useState<NewRecord<TaskRecord>[]>([]);
   const [draft, setDraft] = useState('');
   const [actionError, setActionError] = useState(false);
 
   const load = useCallback(async () => {
     const [loadedTasks, loadedAllTasks] = await Promise.all([
       api.getTasksFor(targetType, targetId),
-      canAdd ? api.getAllTasks().catch(() => [] as TaskRecord[]) : Promise.resolve([] as TaskRecord[]),
+      canAdd
+        ? api.getAllTasks().catch(() => [] as NewRecord<TaskRecord>[])
+        : Promise.resolve([] as NewRecord<TaskRecord>[]),
     ]);
     return { tasks: loadedTasks, allTasks: loadedAllTasks };
   }, [api, canAdd, targetType, targetId]);
@@ -109,7 +111,7 @@ export function TasksSection({
     }
   };
 
-  const remove = async (task: TaskRecord) => {
+  const remove = async (task: NewRecord<TaskRecord>) => {
     const link = task.targets.find((entry) => entry.targetType === targetType && entry.targetId === targetId);
     if (link === undefined) {
       return;
@@ -123,7 +125,7 @@ export function TasksSection({
     }
   };
 
-  const deleteTask = async (task: TaskRecord) => {
+  const deleteTask = async (task: NewRecord<TaskRecord>) => {
     setActionError(false);
     try {
       await api.deleteTask(task);

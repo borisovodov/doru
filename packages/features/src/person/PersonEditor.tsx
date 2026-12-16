@@ -5,6 +5,7 @@ import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select }
 import { PERSON_FAMILIES_VISIBLE } from '@doru/platform';
 import { deathStatusOf, isEventFactType, isVisibleMedia } from '@doru/domain';
 import type {
+  NewRecord,
   CitationRecord,
   ContactRecord,
   FactRecord,
@@ -38,8 +39,8 @@ import type { MediaTargetApi, MediaWithPath, PersonEditorApi } from './types';
 
 export interface PersonEditorProps {
   draft: PersonDraft;
-  persons: PersonRecord[];
-  places: PlaceRecord[];
+  persons: NewRecord<PersonRecord>[];
+  places: NewRecord<PlaceRecord>[];
   factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   onChange: (draft: PersonDraft) => void;
   onSave: () => void;
@@ -82,15 +83,15 @@ export function PersonEditor({
   footer,
   onBlur,
 }: PersonEditorProps) {
-  const [notes, setNotes] = useState<NoteRecord[]>([]);
-  const [families, setFamilies] = useState<FamilyRecord[]>([]);
-  const [sources, setSources] = useState<SourceRecord[]>([]);
-  const [citations, setCitations] = useState<CitationRecord[]>([]);
+  const [notes, setNotes] = useState<NewRecord<NoteRecord>[]>([]);
+  const [families, setFamilies] = useState<NewRecord<FamilyRecord>[]>([]);
+  const [sources, setSources] = useState<NewRecord<SourceRecord>[]>([]);
+  const [citations, setCitations] = useState<NewRecord<CitationRecord>[]>([]);
   const [facts, setFacts] = useState<FactRecord[]>([]);
   /** The person id that the loaded `facts` belong to. */
   const [factsFor, setFactsFor] = useState<string | undefined>(undefined);
   const [media, setMedia] = useState<MediaWithPath[]>([]);
-  const [contacts, setContacts] = useState<ContactRecord[]>([]);
+  const [contacts, setContacts] = useState<NewRecord<ContactRecord>[]>([]);
 
   const refreshFamilies = async () => {
     setFamilies(await api.getFamilies());

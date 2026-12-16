@@ -1,4 +1,4 @@
-import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { compareFamilyChildren, compareFamilyPartners, compareFamilyUnions, parentFamilyRank } from '@doru/domain';
 
 /** Fixed depth of the tree view, matching the previous canvas. */
@@ -37,8 +37,8 @@ export interface TreeGraph {
 }
 
 interface Index {
-  byChild: Map<string, FamilyRecord[]>;
-  byPartner: Map<string, FamilyRecord[]>;
+  byChild: Map<string, NewRecord<FamilyRecord>[]>;
+  byPartner: Map<string, NewRecord<FamilyRecord>[]>;
 }
 
 /**
@@ -53,8 +53,8 @@ interface Index {
  */
 export function buildTreeGraph(
   focusId: string,
-  persons: PersonRecord[],
-  families: FamilyRecord[],
+  persons: readonly NewRecord<PersonRecord>[],
+  families: readonly NewRecord<FamilyRecord>[],
   generations: number = FAMILY_TREE_GENERATIONS,
   facts: readonly FactRecord[] = [],
 ): TreeGraph | null {
@@ -130,7 +130,7 @@ export function buildTreeGraph(
   // anchor's parent families is the same side card in every union.
   const addSiblingSideCards = (
     node: PersonOccurrence,
-    family: FamilyRecord,
+    family: NewRecord<FamilyRecord>,
     drawnParentFamilyIds: ReadonlySet<string>,
     path: Set<string>,
   ): string[] => {
@@ -378,10 +378,10 @@ export function buildTreeGraph(
   };
 }
 
-function indexFamilies(families: FamilyRecord[]): Index {
+function indexFamilies(families: readonly NewRecord<FamilyRecord>[]): Index {
   const sorted = [...families].sort((a, b) => a.id.localeCompare(b.id));
-  const byChild = new Map<string, FamilyRecord[]>();
-  const byPartner = new Map<string, FamilyRecord[]>();
+  const byChild = new Map<string, NewRecord<FamilyRecord>[]>();
+  const byPartner = new Map<string, NewRecord<FamilyRecord>[]>();
   for (const family of sorted) {
     for (const childId of family.children) {
       const list = byChild.get(childId) ?? [];
@@ -411,31 +411,35 @@ function indexFamilyFacts(facts: readonly FactRecord[]): Map<string, FactRecord[
 }
 
 function orderParentFamilies(
-  families: FamilyRecord[],
+  families: readonly NewRecord<FamilyRecord>[],
   childId: string,
   factsByFamily: ReadonlyMap<string, readonly FactRecord[]>,
-): FamilyRecord[] {
+): NewRecord<FamilyRecord>[] {
   return [...families].sort(
     (a, b) => parentFamilyRank(a, childId) - parentFamilyRank(b, childId) || compareFamilyUnions(a, b, factsByFamily),
   );
 }
 
 function orderPartnerFamilies(
-  families: FamilyRecord[],
+  families: readonly NewRecord<FamilyRecord>[],
   factsByFamily: ReadonlyMap<string, readonly FactRecord[]>,
-): FamilyRecord[] {
+): NewRecord<FamilyRecord>[] {
   return [...families].sort((a, b) => compareFamilyUnions(a, b, factsByFamily));
 }
 
-function orderPartners(ids: string[], personById: Map<string, PersonRecord>): string[] {
+function orderPartners(ids: string[], personById: ReadonlyMap<string, NewRecord<PersonRecord>>): string[] {
   return [...ids].sort((a, b) => compareFamilyPartners({ id: a, personId: a }, { id: b, personId: b }, personById));
 }
 
-function orderChildren(ids: string[], personById: Map<string, PersonRecord>): string[] {
+function orderChildren(ids: string[], personById: ReadonlyMap<string, NewRecord<PersonRecord>>): string[] {
   return [...ids].sort((a, b) => compareFamilyChildren({ id: a, childId: a }, { id: b, childId: b }, personById));
 }
 
-function lineFor(personId: string, inherited: FamilyTreeLine, personById: Map<string, PersonRecord>): FamilyTreeLine {
+function lineFor(
+  personId: string,
+  inherited: FamilyTreeLine,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
+): FamilyTreeLine {
   if (inherited !== null) {
     return inherited;
   }

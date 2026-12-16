@@ -1,3 +1,4 @@
+import type { NewRecord } from '@doru/domain';
 import { describe, expect, it } from 'vitest';
 import { deathStatusOf, factOf, factYear, negatedFactOf, type FactRecord, type PersonRecord } from '../src';
 
@@ -8,7 +9,7 @@ const fact = (overrides: Partial<FactRecord> = {}): FactRecord => ({
   ...overrides,
 });
 
-const person = (facts: FactRecord[]): PersonRecord => ({
+const person = (facts: FactRecord[]): NewRecord<PersonRecord> => ({
   id: 'P1',
   sex: 'U',
   names: [],

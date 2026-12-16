@@ -1,4 +1,4 @@
-import type { PlaceRecord } from '@doru/domain';
+import type { NewRecord, PlaceRecord } from '@doru/domain';
 import { PLACE_COORDINATES_VISIBLE } from '@doru/platform';
 
 /** The editable form of a place: full text plus optional structured fields. */
@@ -65,7 +65,7 @@ export function placeDraftValid(draft: PlaceDraft): boolean {
   );
 }
 
-export function placeToDraft(place: PlaceRecord): PlaceDraft {
+export function placeToDraft(place: NewRecord<PlaceRecord>): PlaceDraft {
   return {
     id: place.id,
     place: place.place,
@@ -79,7 +79,7 @@ export function placeToDraft(place: PlaceRecord): PlaceDraft {
 }
 
 /** Builds the place record for a save; empty structured fields are dropped. */
-export function placeDraftToRecord(draft: PlaceDraft): PlaceRecord {
+export function placeDraftToRecord(draft: PlaceDraft): NewRecord<PlaceRecord> {
   const latitude = parseCoordinate(draft.latitude, MIN_LATITUDE, MAX_LATITUDE);
   const longitude = parseCoordinate(draft.longitude, MIN_LONGITUDE, MAX_LONGITUDE);
   return {
@@ -101,8 +101,8 @@ export function placeDraftToRecord(draft: PlaceDraft): PlaceRecord {
  */
 export function mergePlaceDraft(
   draft: PlaceDraft,
-  previous: PlaceRecord,
-  refreshed: PlaceRecord,
+  previous: NewRecord<PlaceRecord>,
+  refreshed: NewRecord<PlaceRecord>,
   submitted?: PlaceDraft,
   pending?: PlaceDraft,
   pendingBaseline?: PlaceDraft,
@@ -140,7 +140,7 @@ export function placeDraftName(draft: PlaceDraft): string {
 }
 
 /** True when the draft still equals the stored place (no external rewrite). */
-export function placeDraftMatches(draft: PlaceDraft, place: PlaceRecord): boolean {
+export function placeDraftMatches(draft: PlaceDraft, place: NewRecord<PlaceRecord>): boolean {
   const other = placeToDraft(place);
   return (
     draft.id === other.id &&
