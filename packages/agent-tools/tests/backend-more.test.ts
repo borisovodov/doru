@@ -429,4 +429,37 @@ describe('TreeMcpBackend adoption metadata', () => {
       cleanupAiFixture(fixture);
     }
   });
+
+  it('clears a family-scoped adoption phrase when retargeting and explicitly clearing the adopter', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const { repo, service } = fixture;
+      repo.insertPerson({ id: 'C', names: [{ id: 'NC', givenName: 'Child' }], sex: 'U', facts: [] });
+      repo.insertPerson({ id: 'A', names: [{ id: 'NA', givenName: 'Anna' }], sex: 'U', facts: [] });
+      repo.insertPerson({ id: 'B', names: [{ id: 'NB', givenName: 'Boris' }], sex: 'U', facts: [] });
+      service.addFamily({ id: 'F1', partners: ['A', 'B'], children: [] });
+      service.addFamily({ id: 'F2', partners: ['A', 'B'], children: [] });
+      const backend = new TreeMcpBackend(service);
+      const added = (await backend.invoke('fact_add', {
+        ownerType: 'person',
+        ownerId: 'C',
+        type: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedByPersonIds: ['A'],
+        adoptionPhrase: 'old phrase',
+      })) as { fact: { id: string } };
+      expect(repo.getFact(added.fact.id)).toMatchObject({ adoptedBy: 'HUSB', adoptionPhrase: 'old phrase' });
+
+      await backend.invoke('fact_update', {
+        factId: added.fact.id,
+        eventFamilyId: 'F2',
+        adoptedByPersonIds: null,
+      });
+      expect(repo.getFact(added.fact.id)).toMatchObject({ eventFamilyId: 'F2' });
+      expect(repo.getFact(added.fact.id)?.adoptedBy).toBeUndefined();
+      expect(repo.getFact(added.fact.id)?.adoptionPhrase).toBeUndefined();
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
 });

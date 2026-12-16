@@ -25,6 +25,9 @@ describe('date validation', () => {
       date({ kind: 'exact', calendar: 'hebrew', component: { year: 5763, month: 'CSH', day: 30 } }),
     ).toBeUndefined();
     expect(
+      date({ kind: 'exact', calendar: 'hebrew', component: { year: 5717, month: 'KSL', day: 30 } }),
+    ).toBeUndefined();
+    expect(
       date({ kind: 'exact', calendar: '_FOO', component: { year: 1234, month: '_BAR', day: 36 } }),
     ).toBeUndefined();
     expect(date({ kind: 'range', component: { year: 1900 }, end: { year: 1901 } })).toBeUndefined();
@@ -53,6 +56,9 @@ describe('date validation', () => {
       'does not exist',
     );
     expect(date({ kind: 'exact', calendar: 'hebrew', component: { year: 5765, month: 'KSL', day: 30 } })).toContain(
+      'does not exist',
+    );
+    expect(date({ kind: 'exact', calendar: 'hebrew', component: { year: 5719, month: 'KSL', day: 30 } })).toContain(
       'does not exist',
     );
   });

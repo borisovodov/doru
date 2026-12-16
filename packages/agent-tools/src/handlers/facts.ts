@@ -127,7 +127,10 @@ export const factUpdate: Handler<'fact_update'> = (service, args) => {
       }
       next.eventFamilyId = value;
     }
-    if (args.adoptedByPersonIds === undefined && value !== current.eventFamilyId) {
+    if (
+      (args.adoptedByPersonIds === undefined || args.adoptedByPersonIds === null) &&
+      value !== current.eventFamilyId
+    ) {
       // The old slot marker and phrase belonged to the previous event family;
       // an explicit new family needs a fresh person-id binding to set an adopter.
       delete next.adoptedBy;
