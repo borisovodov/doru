@@ -1,5 +1,5 @@
 ---
-source-hash: 7d967c5dfa45
+source-hash: fe1d3431f56d
 ---
 
 # ИИ и агенты
@@ -253,7 +253,7 @@ Arguments:
   eventFamilyId?         string | null      Person ADOP, BIRT or CHR; null or "" clears.
   adoptedByPersonIds?    array, 1..2 ids | null   Person ADOP with eventFamilyId; null clears; current partner ids from family_get.
   adoptionPhrase?        string | null      Person ADOP with eventFamilyId; null or "" clears.
-Rules: omitted fields keep their values; clearing eventFamilyId or changing the type away from ADOP/BIRT/CHR clears incompatible adoption fields.
+Rules: omitted fields keep their values; clearing eventFamilyId, changing it without adoptedByPersonIds, or changing the type away from ADOP/BIRT/CHR clears incompatible adoption fields.
 Returns: { ok, fact }.
 Example: {"factId":"<fact-id>","date":"12 MAR 1890","agency":"Parish archive"}
 ```

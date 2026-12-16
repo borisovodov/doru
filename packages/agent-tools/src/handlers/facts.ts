@@ -50,7 +50,10 @@ export const factAdd: Handler<'fact_add'> = (service, args) => {
     ...(eventFamilyId !== undefined ? { eventFamilyId } : {}),
     ...(adoptionPhrase !== undefined ? { adoptionPhrase } : {}),
   };
-  service.addFact(fact, args.adoptedByPersonIds !== undefined ? { adopterIds: args.adoptedByPersonIds } : undefined);
+  service.addFact(
+    fact,
+    args.adoptedByPersonIds !== undefined ? { eventFamilyId, adopterIds: args.adoptedByPersonIds } : undefined,
+  );
   const stored = service.getFact(fact.id) ?? fact;
   return { ok: true, fact: factView(stored) };
 };
@@ -124,6 +127,12 @@ export const factUpdate: Handler<'fact_update'> = (service, args) => {
       }
       next.eventFamilyId = value;
     }
+    if (args.adoptedByPersonIds === undefined && value !== current.eventFamilyId) {
+      // The old slot marker and phrase belonged to the previous event family;
+      // an explicit new family needs a fresh person-id binding to set an adopter.
+      delete next.adoptedBy;
+      delete next.adoptionPhrase;
+    }
   }
   if (args.adoptedByPersonIds === null) {
     delete next.adoptedBy;
@@ -140,7 +149,7 @@ export const factUpdate: Handler<'fact_update'> = (service, args) => {
     current,
     next,
     args.adoptedByPersonIds !== undefined && args.adoptedByPersonIds !== null
-      ? { adopterIds: args.adoptedByPersonIds }
+      ? { eventFamilyId: next.eventFamilyId, adopterIds: args.adoptedByPersonIds }
       : undefined,
   );
   const stored = service.getFact(current.id) ?? next;

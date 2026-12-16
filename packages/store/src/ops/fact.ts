@@ -117,7 +117,7 @@ export function addFactOp(fact: FactRecord, ownerStamps: readonly FactOwnerStamp
       remapAdoptionsForFamilies(ctx, remapIds, beforeOrders);
       recordAdoptionExpectations(ctx, adoptionIdentities);
       if (addedIdentity === undefined) {
-        addedIdentity = adoptionIdentityForFact(ctx, fact);
+        addedIdentity = adoptionIdentityForFact(ctx, ctx.repo.getFact(fact.id) ?? fact);
       }
       if (addedIdentity !== undefined) {
         restoreAdoptionIdentities(ctx, [addedIdentity]);
@@ -157,7 +157,10 @@ export function updateFactOp(before: FactRecord, after: FactRecord, ownerStamps:
       remapAdoptionsForFamilies(ctx, remapIds, beforeOrders);
       recordAdoptionExpectations(ctx, adoptionIdentities);
       if (afterIdentity === undefined) {
-        afterIdentity = adoptionIdentityForFact(ctx, after);
+        // Capture the marker after remapping against the live family order so
+        // an order change triggered by this fact edit (for example BIRT -> ADOP
+        // removing a birth sort key) keeps the intended adopter.
+        afterIdentity = adoptionIdentityForFact(ctx, ctx.repo.getFact(after.id) ?? after);
       }
       if (afterIdentity !== undefined) {
         restoreAdoptionIdentities(ctx, [afterIdentity]);

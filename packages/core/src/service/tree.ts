@@ -360,6 +360,7 @@ function dateFilterBound(date: DateValue, side: 'before' | 'after'): DateSortKey
  */
 /** Person ids an agent selected as adopting partner(s) for an ADOP fact. */
 export interface FactAdoptionBinding {
+  eventFamilyId?: string | undefined;
   adopterIds: readonly string[];
 }
 
@@ -1616,7 +1617,7 @@ export class TreeService {
     this.assertFactAdoptionInput(fact);
     return this.applyAfterCommit(() => {
       const now = Date.now();
-      const bound = adoption === undefined ? fact : this.withBoundAdopters(fact, adoption.adopterIds);
+      const bound = adoption === undefined ? fact : this.withBoundAdopters(fact, adoption);
       this.assertFactType(bound);
       this.assertFactOwnerExists(bound);
       assertValidDateValue(bound.date);
@@ -1643,16 +1644,7 @@ export class TreeService {
       // clear and overwrite a concurrent retarget (F1 -> F2) on an unrelated edit.
       let merged = this.mergeFactEdit(before, after, stored);
       if (adoption !== undefined) {
-        merged = this.withBoundAdopters(merged, adoption.adopterIds);
-      } else if (
-        stored.eventFamilyId !== merged.eventFamilyId &&
-        merged.adoptedBy !== undefined &&
-        merged.adoptedBy === stored.adoptedBy
-      ) {
-        // A slot marker carried to a different family no longer names a known
-        // person; clear it rather than resolving it against the new partner order.
-        merged = { ...merged };
-        delete merged.adoptedBy;
+        merged = this.withBoundAdopters(merged, adoption);
       }
       assertValidDateChange(stored.date, merged.date);
       this.assertFactAdoptionInput(merged, stored);
@@ -1694,14 +1686,7 @@ export class TreeService {
       const current = this.withExistingEventFamily(this.normalizedFactMetadata(stored));
       let merged = this.mergeFactEdit(before, { ...after, placeId: place.id }, stored);
       if (adoption !== undefined) {
-        merged = this.withBoundAdopters(merged, adoption.adopterIds);
-      } else if (
-        stored.eventFamilyId !== merged.eventFamilyId &&
-        merged.adoptedBy !== undefined &&
-        merged.adoptedBy === stored.adoptedBy
-      ) {
-        merged = { ...merged };
-        delete merged.adoptedBy;
+        merged = this.withBoundAdopters(merged, adoption);
       }
       assertValidDateChange(stored.date, merged.date);
       this.assertFactAdoptionInput(merged, stored);
@@ -1745,17 +1730,24 @@ export class TreeService {
    * derived from the live membership or the write is rejected, so a slot
    * marker can never silently attach to a different person.
    */
-  private withBoundAdopters(fact: FactRecord, adopterIds: readonly string[]): FactRecord {
+  private withBoundAdopters(fact: FactRecord, adoption: FactAdoptionBinding): FactRecord {
     if (fact.personId === undefined || fact.type !== 'ADOP') {
       throw new Error('adoptedByPersonIds is only valid for a person ADOP fact');
     }
-    if (fact.eventFamilyId === undefined) {
+    const requestedFamilyId = adoption.eventFamilyId;
+    if (fact.eventFamilyId === undefined || requestedFamilyId === undefined) {
       throw new Error('adoptedByPersonIds requires an eventFamilyId');
     }
-    const family = this.repo.getFamily(fact.eventFamilyId);
-    if (family === undefined) {
-      throw new Error(`Family not found: ${fact.eventFamilyId}`);
+    if (fact.eventFamilyId !== requestedFamilyId) {
+      throw new Error(
+        `Event family changed from ${requestedFamilyId} to ${fact.eventFamilyId}; read the fact again before saving`,
+      );
     }
+    const family = this.repo.getFamily(requestedFamilyId);
+    if (family === undefined) {
+      throw new Error(`Family not found: ${requestedFamilyId}`);
+    }
+    const adopterIds = adoption.adopterIds;
     const partners =
       family.partnerLinks !== undefined ? family.partnerLinks.map((link) => link.personId) : family.partners;
     const ids = [...new Set(adopterIds)];

@@ -79,6 +79,34 @@ describe('fact ops', () => {
     }
   });
 
+  it('keeps the intended adopter when converting a birth fact reorders the family', () => {
+    const fixture = makeRepo();
+    try {
+      const ctx = { repo: fixture.repo };
+      fixture.repo.insertPerson({
+        id: 'A',
+        names: [],
+        sex: 'U',
+        facts: [{ id: 'FA', personId: 'A', type: 'BIRT', date: { kind: 'exact', component: { year: 1900 } } }],
+      });
+      fixture.repo.insertPerson({
+        id: 'B',
+        names: [],
+        sex: 'U',
+        facts: [{ id: 'FB', personId: 'B', type: 'BIRT', date: { kind: 'exact', component: { year: 1910 } } }],
+      });
+      fixture.repo.insertFamily({ id: 'F', partners: ['A', 'B'], children: [] });
+      expect(fixture.repo.getFamily('F')?.partners).toEqual(['A', 'B']);
+      const before = fixture.repo.getFact('FA')!;
+      const after = { ...before, type: 'ADOP' as const, eventFamilyId: 'F', adoptedBy: 'WIFE' as const };
+      updateFactOp(before, after).apply(ctx);
+      expect(fixture.repo.getFamily('F')?.partners).toEqual(['B', 'A']);
+      expect(fixture.repo.getFact('FA')).toMatchObject({ type: 'ADOP', eventFamilyId: 'F', adoptedBy: 'HUSB' });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('moves a fact from a person to a family and back on undo', () => {
     const fixture = makeRepo();
     try {
