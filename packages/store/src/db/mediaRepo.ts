@@ -59,7 +59,7 @@ export class MediaRepo {
            VALUES (?, ?, ?, ?, ?, ?)`,
         )
         .run(...mediaParams(stamped), dateId);
-      this.replaceLinks(media);
+      this.replaceLinks(stamped);
     });
   }
 
@@ -301,7 +301,11 @@ export class MediaRepo {
   private replaceLinks(media: NewMediaRecord): void {
     if (media.links !== undefined) {
       for (const link of media.links) {
-        this.addMediaLink(media.id, link);
+        this.addMediaLink(media.id, {
+          ...link,
+          createdAt: link.createdAt ?? media.createdAt,
+          updatedAt: link.updatedAt ?? media.updatedAt,
+        });
       }
     } else if (media.targetType !== undefined && media.targetId !== undefined) {
       this.addMediaLink(media.id, {

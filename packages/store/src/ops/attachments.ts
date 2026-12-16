@@ -252,6 +252,12 @@ export function detachCitationOp(
 
 // --- media -------------------------------------------------------------------
 
+function mediaIdentityExists(ctx: MutationContext, mediaId: string, targetType: string, targetId: string): boolean {
+  return (ctx.repo.getMedia(mediaId)?.links ?? []).some(
+    (existing) => existing.targetType === targetType && existing.targetId === targetId,
+  );
+}
+
 export function attachMediaOp(link: NewMediaLinkRecord, primaryBefore?: NewMediaLinkRecord[]): Op {
   return {
     ...op(
@@ -277,6 +283,7 @@ export function attachMediaOp(link: NewMediaLinkRecord, primaryBefore?: NewMedia
       },
     ),
     change: { targetType: 'media', targetId: link.mediaId, kind: 'changed' },
+    redoSafe: (ctx) => !mediaIdentityExists(ctx, link.mediaId, link.targetType, link.targetId),
   };
 }
 
@@ -293,11 +300,22 @@ function restorePrimaryFlags(ctx: MutationContext, links: readonly NewMediaLinkR
     }
     return [{ current, before }];
   });
-  // Clear first, then restore the captured primaries: the partial unique
-  // index forbids two primary rows for one target even transiently.
-  for (const { current } of restorable) {
-    if (current.primary === true) {
-      ctx.repo.updateMediaLinkRow({ ...current, primary: false });
+  // Clear every current primary on the affected targets, including links a
+  // concurrent writer made primary; then restore the captured ones. The
+  // partial unique index forbids two primary rows for one target even
+  // transiently.
+  const targets = new Map<string, { targetType: string; targetId: string }>();
+  for (const { before } of restorable) {
+    targets.set(`${before.targetType}\u0000${before.targetId}`, {
+      targetType: before.targetType,
+      targetId: before.targetId,
+    });
+  }
+  for (const target of targets.values()) {
+    for (const { link } of ctx.repo.listMediaLinksFor(target.targetType, target.targetId)) {
+      if (link.primary === true) {
+        ctx.repo.updateMediaLinkRow({ ...link, primary: false });
+      }
     }
   }
   for (const { current, before } of restorable) {
@@ -364,9 +382,17 @@ export function updateMediaLinksOp(
     }
   }
   const writeRows = (ctx: MutationContext, rows: readonly NewRecord<MediaLinkRecord>[]): void => {
-    // Write non-primary states first, then set the captured primaries, so
-    // moving the primary flag between siblings never trips the partial
-    // unique index on (target_type, target_id) WHERE primary_flag = 1.
+    // Clear every current primary on the affected targets first, including
+    // links a concurrent writer made primary, then write non-primary states
+    // and the captured primaries. This keeps the partial unique index
+    // satisfied even transiently.
+    for (const target of targets.values()) {
+      for (const { link } of ctx.repo.listMediaLinksFor(target.targetType, target.targetId)) {
+        if (link.primary === true) {
+          ctx.repo.updateMediaLinkRow({ ...link, primary: false });
+        }
+      }
+    }
     for (const row of rows) {
       ctx.repo.updateMediaLinkRow({ ...row, primary: false });
     }
@@ -456,6 +482,7 @@ export function attachMediaLinksOp(links: NewMediaLinkRecord[]): Op {
       }
     },
     links[0] === undefined ? undefined : { targetType: 'media', targetId: links[0].mediaId, kind: 'changed' },
+    (ctx) => links.every((link) => !mediaIdentityExists(ctx, link.mediaId, link.targetType, link.targetId)),
   );
 }
 
@@ -467,7 +494,10 @@ export function detachMediaOp(link: NewMediaLinkRecord): Op {
       'media.detach',
       (ctx) => ctx.repo.removeMediaLink(link.id),
       (ctx) => {
-        if (attachmentTargetExists(ctx, link.targetType, link.targetId)) {
+        if (
+          attachmentTargetExists(ctx, link.targetType, link.targetId) &&
+          !mediaIdentityExists(ctx, link.mediaId, link.targetType, link.targetId)
+        ) {
           ctx.repo.addMediaLink(link.mediaId, link);
         }
         linkBaseline = ctx.repo.getMedia(link.mediaId)?.links?.find((entry) => entry.id === link.id) ?? link;

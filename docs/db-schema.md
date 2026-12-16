@@ -26,7 +26,8 @@ in its README; that guarantee does not extend to the tree database.
   `remind_at`), not `date` rows.
 - Addressable records that carry Dóru-local `created_at`/`updated_at`
   epoch-millisecond instants store both as required `INTEGER NOT NULL` values;
-  the core child rows, link rows and date values have no timestamps.
+  the core child rows, relationship link rows and date values have no
+  timestamps.
 - Notes, citations, media, contacts, and tasks
   attach through a polymorphic `(target_type, target_id)` pair.
 - Files are not stored in SQLite. A `media` row holds one project-relative
@@ -65,8 +66,9 @@ in its README; that guarantee does not extend to the tree database.
   the "exactly one owner" check on `fact`, the 0/1 boolean checks, and the
   closed 0–3 `CHECK` on `citation.quality`. Citation quality is the one
   ordered enum stored as `INTEGER`; non-standard values are dropped on import.
-- `text`/`id` primary keys are declared `PRIMARY KEY NOT NULL`: SQLite's
-  `TEXT PRIMARY KEY` alone would allow multiple `NULL` ids.
+- `text`/`id` primary keys are declared `PRIMARY KEY NOT NULL` for explicit
+  clarity (STRICT tables also reject `NULL` primary keys, while ordinary
+  SQLite tables would allow multiple `NULL` ids).
 - Unique keys protect link identity: `family_partner (family_id, person_id)`,
   `family_child (family_id, child_id)`, `task_link (task_id, target_type,
   target_id)`, `media_link (media_id, target_type, target_id)`, plus a partial

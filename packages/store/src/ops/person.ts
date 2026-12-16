@@ -32,13 +32,16 @@ export function updatePersonOp(
       const familyIds = personIdentityFamilyIds(ctx, before, after);
       const beforeOrders = capturePartnerOrders(ctx, familyIds);
       for (const transfer of transfers) {
-        ctx.repo.moveAttachments(
+        const skipped = ctx.repo.moveAttachments(
           transfer.fromType,
           transfer.fromId,
           transfer.toType,
           transfer.toId,
           transfer.attachments,
         );
+        if (skipped.length > 0) {
+          transfer.skippedMediaLinks = skipped;
+        }
       }
       ctx.repo.updatePerson(after);
       remapAdoptionsForFamilies(ctx, familyIds, beforeOrders);
@@ -74,6 +77,12 @@ export function updatePersonOp(
           ctx.repo.restoreAttachments({
             ...emptyAttachments(),
             taskLinks: transfer.skippedTaskLinks,
+          });
+        }
+        if (transfer.skippedMediaLinks !== undefined && transfer.skippedMediaLinks.length > 0) {
+          ctx.repo.restoreAttachments({
+            ...emptyAttachments(),
+            mediaLinks: transfer.skippedMediaLinks,
           });
         }
       }

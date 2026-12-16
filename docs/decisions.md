@@ -856,13 +856,14 @@ the fallback above.
 
 ## Record timestamps are aggregate-level
 
-Top-level record roots (`person`, `family`, `source`, `media`, `place`,
-`repository`, `address`, plus `note` and `task`) keep
-Dóru-local epoch-millisecond `created_at`/`updated_at` instants. They are
-operational provenance, not genealogical dates. `created_at` is set once;
-`updated_at` changes only when the aggregate's own content changes. Most
-child rows, link rows, attachment links and `date` values have no timestamps
-of their own; `citation` and `media_link` are the addressable exceptions.
+Addressable records (`person`, `family`, `source`, `media`, `place`,
+`repository`, `address`, `note`, `task`, `citation`, `media_link` and
+`contact`) keep Dóru-local epoch-millisecond `created_at`/`updated_at`
+instants as `INTEGER NOT NULL` columns; the TypeScript record shapes require
+both fields too. They are operational provenance, not genealogical dates.
+`created_at` is set once; `updated_at` changes only when the aggregate's own
+content changes. Core child rows, relationship link rows and `date` values
+have no timestamps of their own.
 
 Editing a person's names or facts moves the person's instant even when the
 fact is saved through its own operation. Family partner/child links, media

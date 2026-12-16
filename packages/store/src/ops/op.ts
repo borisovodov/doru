@@ -17,6 +17,8 @@ export interface AttachmentTransfer {
   attachments: AttachmentsSnapshot;
   /** Task links left on the source because the destination already links the same task. */
   skippedTaskLinks?: AttachmentsSnapshot['taskLinks'] | undefined;
+  /** Media links removed from the source because the destination already links the same media. */
+  skippedMediaLinks?: AttachmentsSnapshot['mediaLinks'] | undefined;
 }
 
 export interface MutationContext {

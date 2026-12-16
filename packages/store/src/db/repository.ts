@@ -187,7 +187,13 @@ export interface TreeRepository {
   /** Removes every attachment of a target (cascade part of entity deletion). */
   deleteAttachmentsFor(targetType: string, targetId: string): void;
   /** Re-targets attachments when an edit folds one row into another. */
-  moveAttachments(fromType: string, fromId: string, toType: string, toId: string, snapshot: AttachmentsSnapshot): void;
+  moveAttachments(
+    fromType: string,
+    fromId: string,
+    toType: string,
+    toId: string,
+    snapshot: AttachmentsSnapshot,
+  ): AttachmentsSnapshot['mediaLinks'];
   /** Re-inserts a previously captured snapshot (the inverse of a cascade). */
   restoreAttachments(snapshot: AttachmentsSnapshot): void;
   /** Binds a snapshot tree to the current application's removal set. */
@@ -907,10 +913,22 @@ export class SqliteTreeRepository implements TreeRepository {
     this.deleteAttachmentsForInternal(targetType, targetId, new Set());
   }
 
-  moveAttachments(fromType: string, fromId: string, toType: string, toId: string, snapshot: AttachmentsSnapshot): void {
+  moveAttachments(
+    fromType: string,
+    fromId: string,
+    toType: string,
+    toId: string,
+    snapshot: AttachmentsSnapshot,
+  ): AttachmentsSnapshot['mediaLinks'] {
     if (fromType === toType && fromId === toId) {
-      return;
+      return [];
     }
+    const destinationMediaIds = new Set(this.media.listLinksFor(toType, toId).map((entry) => entry.media.id));
+    const skippedMediaLinks = snapshot.mediaLinks.filter((entry) => destinationMediaIds.has(entry.media.id));
+    for (const entry of skippedMediaLinks) {
+      this.media.removeMediaLink(entry.link.id);
+    }
+    const movableMediaLinks = snapshot.mediaLinks.filter((entry) => !destinationMediaIds.has(entry.media.id));
     const destinationHasPrimary =
       this.db
         .prepare('SELECT 1 FROM media_link WHERE target_type = ? AND target_id = ? AND primary_flag = 1 LIMIT 1')
@@ -936,7 +954,7 @@ export class SqliteTreeRepository implements TreeRepository {
       'citation',
       snapshot.citations.map((citation) => citation.id),
     );
-    const mediaLinkIds = snapshot.mediaLinks.map((entry) => entry.link.id);
+    const mediaLinkIds = movableMediaLinks.map((entry) => entry.link.id);
     if (mediaLinkIds.length > 0) {
       const placeholders = mediaLinkIds.map(() => '?').join(', ');
       // Clear the moved primary flags before changing the target: moving a
@@ -958,13 +976,21 @@ export class SqliteTreeRepository implements TreeRepository {
         )
         .all(toType, toId, ...mediaLinkIds) as unknown as Array<{ id: string }>;
       const movedIds = new Set(movedRows.map((row) => row.id));
+      for (const entry of movableMediaLinks) {
+        if (!movedIds.has(entry.link.id)) {
+          // A concurrent writer linked the same media to the destination after
+          // the snapshot; drop the source duplicate and restore it on undo.
+          this.media.removeMediaLink(entry.link.id);
+          skippedMediaLinks.push(entry);
+        }
+      }
       if (!destinationHasPrimary) {
         // Keep the destination's existing primary; the snapshot retains the
         // moved link's original flag for the reverse move.
         const setPrimary = this.db.prepare(
           'UPDATE media_link SET primary_flag = ? WHERE id = ? AND target_type = ? AND target_id = ?',
         );
-        for (const entry of snapshot.mediaLinks) {
+        for (const entry of movableMediaLinks) {
           if (!movedIds.has(entry.link.id)) {
             continue;
           }
@@ -979,6 +1005,7 @@ export class SqliteTreeRepository implements TreeRepository {
       snapshot.taskLinks.map((link) => link.id),
       true,
     );
+    return skippedMediaLinks;
   }
 
   private deleteAttachmentsForInternal(targetType: string, targetId: string, visited: Set<string>): void {

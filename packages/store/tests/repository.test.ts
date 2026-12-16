@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DateValue, FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { cleanupRepo, flatFamily, flatPerson, makeRepo } from './helpers';
 
@@ -31,6 +31,21 @@ const maria: NewRecord<PersonRecord> = {
 };
 
 describe('SqliteTreeRepository', () => {
+  it('stamps a new media row and its initial link with one instant', () => {
+    const fixture = makeRepo();
+    const spy = vi.spyOn(Date, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(2000);
+    try {
+      const { repo } = fixture;
+      repo.insertMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' });
+      const media = repo.getMedia('M1')!;
+      expect(media.createdAt).toBe(1000);
+      expect(media.links?.[0]?.createdAt).toBe(1000);
+      expect(media.links?.[0]?.updatedAt).toBe(1000);
+    } finally {
+      spy.mockRestore();
+      cleanupRepo(fixture);
+    }
+  });
   it('stores one repository on the source and no link or call-number tables', () => {
     const fixture = makeRepo();
     try {
