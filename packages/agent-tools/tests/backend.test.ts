@@ -448,6 +448,16 @@ describe('TreeMcpBackend', () => {
         'Person not found: missing',
       );
 
+      // A GEDCOM person without names can still receive a sex-only edit.
+      fixture.repo.insertPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
+      const sexOnly = (await backend.invoke('person_update', { personId: 'P2', sex: 'F' })) as {
+        ok: boolean;
+        person: { sex: string };
+      };
+      expect(sexOnly.ok).toBe(true);
+      expect(sexOnly.person.sex).toBe('F');
+      expect(fixture.repo.getPerson('P2')).toMatchObject({ sex: 'F', names: [] });
+
       // Raw facts are not accepted on this tool; stored facts stay intact.
       await backend.invoke('person_update', {
         personId: 'P1',
@@ -588,6 +598,10 @@ describe('TreeMcpBackend', () => {
         id: 'F1',
         partners: ['P1', 'P2'],
         children: ['P3'],
+        partnerLinks: [
+          { id: 'PL1', personId: 'P1' },
+          { id: 'PL2', personId: 'P2' },
+        ],
         childLinks: [{ id: 'CL1', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'step' }],
       });
       service.addFact({
@@ -606,12 +620,13 @@ describe('TreeMcpBackend', () => {
         };
       };
       expect(result.family.partners).toEqual([
-        { id: 'P1', name: 'Ivan', sex: 'M' },
-        { id: 'P2', name: 'Maria', sex: 'F' },
+        { id: 'P1', name: 'Ivan', sex: 'M', linkId: 'PL1' },
+        { id: 'P2', name: 'Maria', sex: 'F', linkId: 'PL2' },
       ]);
       expect(result.family.children[0]).toMatchObject({
         id: 'P3',
         name: 'Peter',
+        linkId: 'CL1',
         parent1Relation: 'birth',
         parent2Relation: 'step',
       });
@@ -640,18 +655,27 @@ describe('TreeMcpBackend', () => {
         id: 'F1',
         partners: ['P1', 'P2'],
         children: ['P3', 'P4'],
+        partnerLinks: [
+          { id: 'PL1', personId: 'P1' },
+          { id: 'PL2', personId: 'P2' },
+        ],
         childLinks: [
           { id: 'CL3', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'step' },
           { id: 'CL4', childId: 'P4', parent1Relation: 'birth', parent2Relation: 'birth' },
         ],
       });
-      service.addFamily({ id: 'F2', partners: [], children: ['P5'] });
+      service.addFamily({
+        id: 'F2',
+        partners: [],
+        children: ['P5'],
+        childLinks: [{ id: 'CL5', childId: 'P5', parent1Relation: 'birth', parent2Relation: 'birth' }],
+      });
       const backend = new TreeMcpBackend(service);
 
       const updated = (await backend.invoke('family_update', {
         familyId: 'F1',
-        removePartnerIds: ['P2'],
-        removeChildIds: ['P4'],
+        removePartners: [{ personId: 'P2', linkId: 'PL2' }],
+        removeChildren: [{ childId: 'P4', linkId: 'CL4' }],
         childRelations: [{ childId: 'P3', parentId: 'P1', relation: 'adopted' }],
       })) as {
         ok: boolean;
@@ -692,7 +716,7 @@ describe('TreeMcpBackend', () => {
       // relation for the surviving partner must still keep the explicit edit.
       const remapped = (await backend.invoke('family_update', {
         familyId: 'F1',
-        removePartnerIds: ['P1'],
+        removePartners: [{ personId: 'P1', linkId: 'PL1' }],
         childRelations: [{ childId: 'P3', parentId: 'P2', relation: 'birth' }],
       })) as {
         family: {
@@ -714,23 +738,35 @@ describe('TreeMcpBackend', () => {
       await expect(
         backend.invoke('family_update', {
           familyId: 'F1',
-          removePartnerIds: ['P2'],
+          removePartners: [{ personId: 'P2', linkId: 'PL2' }],
           childRelations: [{ childId: 'P3', parentId: 'P2', relation: 'adopted' }],
         }),
       ).rejects.toThrow('relation to removed partner P2 cannot be updated in the same call');
 
       await expect(backend.invoke('family_update', { familyId: 'F1' })).rejects.toThrow(
-        'requires "removePartnerIds", "removeChildIds" or "childRelations"',
+        'requires "removePartners", "removeChildren" or "childRelations"',
       );
-      await expect(backend.invoke('family_update', { familyId: 'F1', removePartnerIds: ['unknown'] })).rejects.toThrow(
-        'Person unknown is not a partner in family F1',
-      );
-      await expect(backend.invoke('family_update', { familyId: 'F1', removePartnerIds: ['P1', 'P1'] })).rejects.toThrow(
-        'Duplicate person id in removePartnerIds: P1',
-      );
-      await expect(backend.invoke('family_update', { familyId: 'F1', removeChildIds: ['P1'] })).rejects.toThrow(
-        'Person P1 is not a child in family F1',
-      );
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'F1',
+          removePartners: [{ personId: 'unknown', linkId: 'PLX' }],
+        }),
+      ).rejects.toThrow('Person unknown is not a partner in family F1');
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'F1',
+          removePartners: [
+            { personId: 'P1', linkId: 'PL1' },
+            { personId: 'P1', linkId: 'PL1' },
+          ],
+        }),
+      ).rejects.toThrow('Duplicate person id in removePartners: P1');
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'F1',
+          removeChildren: [{ childId: 'P1', linkId: 'CL1' }],
+        }),
+      ).rejects.toThrow('Person P1 is not a child in family F1');
       await expect(
         backend.invoke('family_update', {
           familyId: 'F1',
@@ -761,16 +797,71 @@ describe('TreeMcpBackend', () => {
       await expect(
         backend.invoke('family_update', {
           familyId: 'F1',
-          removeChildIds: ['P3'],
+          removeChildren: [{ childId: 'P3', linkId: 'CL3' }],
           childRelations: [{ childId: 'P3', parentId: 'P1', relation: 'adopted' }],
         }),
       ).rejects.toThrow('cannot be updated and removed');
-      await expect(backend.invoke('family_update', { familyId: 'F2', removeChildIds: ['P5'] })).rejects.toThrow(
-        'cannot leave a family with no partners or children',
-      );
-      await expect(backend.invoke('family_update', { familyId: 'missing', removePartnerIds: ['P1'] })).rejects.toThrow(
-        'Family not found: missing',
-      );
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'F2',
+          removeChildren: [{ childId: 'P5', linkId: 'CL5' }],
+        }),
+      ).rejects.toThrow('cannot leave a family with no partners or children');
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'missing',
+          removePartners: [{ personId: 'P1', linkId: 'PL1' }],
+        }),
+      ).rejects.toThrow('Family not found: missing');
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
+  it('family_update rejects a stale membership linkId instead of deleting its replacement', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const { repo, service } = fixture;
+      for (const [id, name, sex] of [
+        ['P1', 'Ivan', 'M'],
+        ['P3', 'Peter', 'M'],
+      ] as const) {
+        service.addPerson({ id, names: [{ id: `N${id}`, givenName: name }], sex, facts: [] });
+      }
+      service.addFamily({
+        id: 'F1',
+        partners: ['P1'],
+        children: ['P3'],
+        partnerLinks: [{ id: 'PL1', personId: 'P1' }],
+        childLinks: [{ id: 'CL3', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'birth' }],
+      });
+      const backend = new TreeMcpBackend(service);
+
+      const before = (await backend.invoke('family_get', { familyId: 'F1' })) as {
+        family: { children: Array<{ id: string; linkId?: string }> };
+      };
+      expect(before.family.children[0]?.linkId).toBe('CL3');
+
+      service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'P3', linkId: 'CL3' }] });
+      service.linkRelative('child', 'P1', 'P3', { kind: 'family', familyId: 'F1' });
+      const replacement = service.getFamily('F1')?.childLinks?.find((link) => link.childId === 'P3');
+      expect(replacement?.id).toBeDefined();
+      expect(replacement?.id).not.toBe('CL3');
+      repo.insertNote({
+        id: 'NEWNOTE',
+        text: 'fresh evidence',
+        targetType: 'family_child',
+        targetId: replacement!.id,
+      });
+
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'F1',
+          removeChildren: [{ childId: 'P3', linkId: 'CL3' }],
+        }),
+      ).rejects.toThrow('Child link for P3 in family F1 changed; read family_get again');
+      expect(service.getFamily('F1')?.children).toContain('P3');
+      expect(repo.getNote('NEWNOTE')?.text).toBe('fresh evidence');
     } finally {
       cleanupAiFixture(fixture);
     }

@@ -5,10 +5,15 @@ import type { Handler } from './types';
 
 /** Builds the shared family reply used by family_get and family_update. */
 export function familyView(service: TreeService, family: FamilyRecord): FamilyView {
+  const partnerLinks = new Map((family.partnerLinks ?? []).map((link) => [link.personId, link]));
   const childLinks = new Map((family.childLinks ?? []).map((link) => [link.childId, link]));
   return {
     id: family.id,
-    partners: family.partners.map((id) => personSummary(service.getPerson(id), id)),
+    partners: family.partners.map((id) => {
+      const summary = personSummary(service.getPerson(id), id);
+      const link = partnerLinks.get(id);
+      return link !== undefined ? { ...summary, linkId: link.id } : summary;
+    }),
     children: family.children.map((childId) =>
       childSummary(service.getPerson(childId), childLinks.get(childId), childId),
     ),
@@ -18,8 +23,8 @@ export function familyView(service: TreeService, family: FamilyRecord): FamilyVi
 
 export const familyUpdate: Handler<'family_update'> = (service, args) => {
   service.updateFamilyMembers(args.familyId, {
-    ...(args.removePartnerIds !== undefined ? { removePartnerIds: args.removePartnerIds } : {}),
-    ...(args.removeChildIds !== undefined ? { removeChildIds: args.removeChildIds } : {}),
+    ...(args.removePartners !== undefined ? { removePartners: args.removePartners } : {}),
+    ...(args.removeChildren !== undefined ? { removeChildren: args.removeChildren } : {}),
     ...(args.childRelations !== undefined ? { childRelations: args.childRelations } : {}),
   });
   const stored = service.getFamily(args.familyId);

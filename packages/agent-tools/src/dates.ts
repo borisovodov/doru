@@ -16,7 +16,21 @@ const FRENCH_MONTH_CODES = [
   'FRUC',
   'COMP',
 ] as const;
-const HEBREW_MONTH_CODES = [
+const HEBREW_COMMON_MONTH_CODES = [
+  'TSH',
+  'CSH',
+  'KSL',
+  'TVT',
+  'SHV',
+  'ADS',
+  'NSN',
+  'IYR',
+  'SVN',
+  'TMZ',
+  'AAV',
+  'ELL',
+] as const;
+const HEBREW_LEAP_MONTH_CODES = [
   'TSH',
   'CSH',
   'KSL',
@@ -31,6 +45,7 @@ const HEBREW_MONTH_CODES = [
   'AAV',
   'ELL',
 ] as const;
+const HEBREW_MONTH_CODES = HEBREW_LEAP_MONTH_CODES;
 
 /** Month tokens accepted in agent-supplied date text, mapped to GEDCOM codes. */
 const MONTH_ALIASES: Readonly<Record<string, string>> = {
@@ -96,12 +111,16 @@ const MONTH_ALIASES: Readonly<Record<string, string>> = {
   декабря: 'DEC',
 };
 
-function monthList(calendar: string | undefined): readonly string[] | undefined {
+function hebrewIsLeapYear(year: number): boolean {
+  return (7 * year + 1) % 19 < 7;
+}
+
+function monthList(calendar: string | undefined, year: number): readonly string[] | undefined {
   if (calendar === 'french_republican') {
     return FRENCH_MONTH_CODES;
   }
   if (calendar === 'hebrew') {
-    return HEBREW_MONTH_CODES;
+    return hebrewIsLeapYear(year) ? HEBREW_LEAP_MONTH_CODES : HEBREW_COMMON_MONTH_CODES;
   }
   if (calendar === undefined || calendar === '' || calendar === 'julian') {
     return MONTH_CODES;
@@ -109,9 +128,17 @@ function monthList(calendar: string | undefined): readonly string[] | undefined 
   return undefined;
 }
 
+function isExtensionMonthTag(token: string): boolean {
+  return /^_[A-Za-z0-9_]+$/.test(token);
+}
+
 function monthCode(token: string, calendar: string | undefined): string | undefined {
   const upper = token.toUpperCase();
   const key = token.toLowerCase().replace(/\.$/, '').replaceAll('ё', 'е');
+  // GEDCOM extension month tags are opaque and must survive a read/edit round trip.
+  if (isExtensionMonthTag(token)) {
+    return token;
+  }
   if (calendar === 'french_republican') {
     return (FRENCH_MONTH_CODES as readonly string[]).includes(upper) ? upper : undefined;
   }
@@ -197,9 +224,9 @@ function parseDateBound(input: string, calendar?: string): DateComponent {
     throw new Error('Invalid date: empty date text');
   }
 
-  const numericMonth = (inputMonth: string): string => {
+  const numericMonth = (inputMonth: string, yearText: string): string => {
     const index = Number(inputMonth);
-    const list = monthList(calendar) ?? MONTH_CODES;
+    const list = monthList(calendar, Number(yearText)) ?? MONTH_CODES;
     const code = Number.isInteger(index) && index >= 1 && index <= list.length ? list[index - 1] : undefined;
     if (code === undefined) {
       throw new Error(`Invalid date "${original}": invalid month ${inputMonth}`);
@@ -208,15 +235,33 @@ function parseDateBound(input: string, calendar?: string): DateComponent {
   };
   const iso = text.match(/^(\d{1,4})-(\d{1,2})-(\d{1,2})$/);
   if (iso !== null) {
-    return makeComponent(iso[1] as string, numericMonth(iso[2] as string), iso[3], original, calendar);
+    return makeComponent(
+      iso[1] as string,
+      numericMonth(iso[2] as string, iso[1] as string),
+      iso[3],
+      original,
+      calendar,
+    );
   }
   const isoMonth = text.match(/^(\d{3,4})-(\d{1,2})$/);
   if (isoMonth !== null) {
-    return makeComponent(isoMonth[1] as string, numericMonth(isoMonth[2] as string), undefined, original, calendar);
+    return makeComponent(
+      isoMonth[1] as string,
+      numericMonth(isoMonth[2] as string, isoMonth[1] as string),
+      undefined,
+      original,
+      calendar,
+    );
   }
   const numeric = text.match(/^(\d{1,2})[./](\d{1,2})[./](\d{3,4})$/);
   if (numeric !== null) {
-    return makeComponent(numeric[3] as string, numericMonth(numeric[2] as string), numeric[1], original, calendar);
+    return makeComponent(
+      numeric[3] as string,
+      numericMonth(numeric[2] as string, numeric[3] as string),
+      numeric[1],
+      original,
+      calendar,
+    );
   }
   const tokens = text.split(' ');
   if (tokens.length === 1) {

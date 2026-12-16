@@ -137,18 +137,28 @@ const familyGetSchema = z.object({
 
 const relationTypeSchema = z.enum(FAMILY_RELATION_TYPES);
 
+const partnerRemovalSchema = z.object({
+  personId: z.string().min(1).describe('Partner person id from family_get'),
+  linkId: z.string().min(1).describe('Exact partner linkId from the same family_get result'),
+});
+
+const childRemovalSchema = z.object({
+  childId: z.string().min(1).describe('Child person id from family_get'),
+  linkId: z.string().min(1).describe('Exact child linkId from the same family_get result'),
+});
+
 const familyUpdateSchema = z.object({
   familyId: z.string().describe('Id of the family to edit, from tree_get or family_get'),
-  removePartnerIds: z
-    .array(z.string().min(1))
+  removePartners: z
+    .array(partnerRemovalSchema)
     .min(1)
     .optional()
-    .describe('Person ids to remove from the family partners'),
-  removeChildIds: z
-    .array(z.string().min(1))
+    .describe('Remove partners by personId and the exact partner linkId from family_get; rejects a replaced link'),
+  removeChildren: z
+    .array(childRemovalSchema)
     .min(1)
     .optional()
-    .describe('Person ids to remove from the family children'),
+    .describe('Remove children by childId and the exact child linkId from family_get; rejects a replaced link'),
   childRelations: z
     .array(
       z.object({
@@ -274,13 +284,14 @@ export const doruTools: readonly ToolDefinition[] = [
   },
   {
     name: 'family_get',
-    description: 'Read one family with named partners and children, child relations, and the family facts.',
+    description:
+      'Read one family with named partners and children (including membership linkId), child relations, and the family facts.',
     schema: familyGetSchema,
   },
   {
     name: 'family_update',
     description:
-      'Edit one family: remove existing partners or children, or change/clear a child relation type (birth, adopted, foster, step) by child and parent ids. Read the family with family_get first for exact ids.',
+      'Edit one family: remove partners or children by pairing a person id with the exact membership linkId from family_get, or change/clear a child relation type (birth, adopted, foster, step) by child and parent ids. Read the family with family_get first for exact ids.',
     schema: familyUpdateSchema,
   },
   {

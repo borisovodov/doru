@@ -62,14 +62,19 @@ export function factView(fact: FactRecord): FactView {
   };
 }
 
+interface PartnerSummary extends PersonSummary {
+  linkId?: string;
+}
+
 export interface ChildSummary extends PersonSummary {
+  linkId?: string;
   parent1Relation?: string;
   parent2Relation?: string;
 }
 
 export interface FamilyView {
   id: string;
-  partners: PersonSummary[];
+  partners: PartnerSummary[];
   children: ChildSummary[];
   facts: FactView[];
 }
@@ -82,6 +87,7 @@ export function childSummary(
   const summary = personSummary(person, fallbackId);
   return {
     ...summary,
+    ...(link?.id !== undefined ? { linkId: link.id } : {}),
     ...(link?.parent1Relation !== undefined ? { parent1Relation: link.parent1Relation } : {}),
     ...(link?.parent2Relation !== undefined ? { parent2Relation: link.parent2Relation } : {}),
   };

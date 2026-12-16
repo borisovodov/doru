@@ -221,6 +221,32 @@ describe('TreeMcpBackend facts', () => {
       expect(changed.adoptedBy).toBeUndefined();
       expect(changed.adoptionPhrase).toBeUndefined();
       expect(changed.eventFamilyId).toBeUndefined();
+
+      const extension = (await backend.invoke('fact_add', {
+        ownerType: 'person',
+        ownerId: 'P1',
+        type: 'BIRT',
+        date: '[_FOO] 12 _BAR 1234',
+      })) as { fact: { id: string; date?: string } };
+      expect(extension.fact.date).toBe('[_FOO] 12 _BAR 1234');
+      expect(repo.getFact(extension.fact.id)?.date).toMatchObject({
+        kind: 'exact',
+        calendar: '_FOO',
+        component: { year: 1234, month: '_BAR', day: 12 },
+      });
+
+      const hebrew = (await backend.invoke('fact_add', {
+        ownerType: 'person',
+        ownerId: 'P1',
+        type: 'BIRT',
+        date: '[hebrew] 5783-07-01',
+      })) as { fact: { id: string; date?: string } };
+      expect(hebrew.fact.date).toBe('[hebrew] 1 NSN 5783');
+      expect(repo.getFact(hebrew.fact.id)?.date).toMatchObject({
+        kind: 'exact',
+        calendar: 'hebrew',
+        component: { year: 5783, month: 'NSN', day: 1 },
+      });
     } finally {
       cleanupAiFixture(fixture);
     }

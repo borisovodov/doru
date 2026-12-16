@@ -51,4 +51,50 @@ describe('agent date text', () => {
     });
     expect(parseAgentDate('[gregorian] 1890')).toEqual({ kind: 'exact', component: { year: 1890 } });
   });
+
+  it('accepts opaque GEDCOM extension month tags and preserves them', () => {
+    const extension = parseAgentDate('[_FOO] 12 _BAR 1234');
+    expect(extension).toEqual({
+      kind: 'exact',
+      calendar: '_FOO',
+      component: { year: 1234, month: '_BAR', day: 12 },
+    });
+    expect(formatAgentDate(extension)).toBe('[_FOO] 12 _BAR 1234');
+
+    const julianExtension = parseAgentDate('[julian] 12 _BAR 1890');
+    expect(julianExtension).toEqual({
+      kind: 'exact',
+      calendar: 'julian',
+      component: { year: 1890, month: '_BAR', day: 12 },
+    });
+  });
+
+  it('selects Hebrew numeric months by common or leap year', () => {
+    expect(parseAgentDate('[hebrew] 5783-07-01')).toEqual({
+      kind: 'exact',
+      calendar: 'hebrew',
+      component: { year: 5783, month: 'NSN', day: 1 },
+    });
+    expect(parseAgentDate('[hebrew] 5784-07-01')).toEqual({
+      kind: 'exact',
+      calendar: 'hebrew',
+      component: { year: 5784, month: 'ADS', day: 1 },
+    });
+    expect(parseAgentDate('[hebrew] 01.07.5783')).toEqual({
+      kind: 'exact',
+      calendar: 'hebrew',
+      component: { year: 5783, month: 'NSN', day: 1 },
+    });
+    expect(parseAgentDate('[hebrew] 5783-07')).toEqual({
+      kind: 'exact',
+      calendar: 'hebrew',
+      component: { year: 5783, month: 'NSN' },
+    });
+    expect(parseAgentDate('[hebrew] 12 ADR 5783')).toEqual({
+      kind: 'exact',
+      calendar: 'hebrew',
+      component: { year: 5783, month: 'ADR', day: 12 },
+    });
+    expect(() => parseAgentDate('[hebrew] 5783-13-01')).toThrow('invalid month 13');
+  });
 });

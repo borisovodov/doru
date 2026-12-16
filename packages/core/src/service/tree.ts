@@ -202,9 +202,19 @@ export interface FamilyChildRelationEditInput {
   relation: string | null;
 }
 
+interface FamilyPartnerRemoval {
+  personId: string;
+  linkId: string;
+}
+
+interface FamilyChildRemoval {
+  childId: string;
+  linkId: string;
+}
+
 export interface FamilyMembershipEdit {
-  removePartnerIds?: readonly string[] | undefined;
-  removeChildIds?: readonly string[] | undefined;
+  removePartners?: readonly FamilyPartnerRemoval[] | undefined;
+  removeChildren?: readonly FamilyChildRemoval[] | undefined;
   childRelations?: readonly FamilyChildRelationEditInput[] | undefined;
 }
 
@@ -237,9 +247,27 @@ function dateFilterBound(date: DateValue, side: 'before' | 'after'): DateSortKey
     return undefined;
   }
   if (component.month === undefined) {
-    return side === 'before'
-      ? { year: component.year, month: 1, day: 1, bound: 1 }
-      : { year: component.year, month: 12, day: 31, bound: 1 };
+    const calendar = date.calendar;
+    if (calendar === undefined || calendar === '' || calendar === 'gregorian') {
+      return side === 'before'
+        ? { year: component.year, month: 1, day: 1, bound: 1 }
+        : { year: component.year, month: 12, day: 31, bound: 1 };
+    }
+    // Build a real first/last day in the requested calendar and let the
+    // shared sort-key conversion (notably Julian -> Gregorian) place it.
+    const boundary =
+      calendar === 'french_republican'
+        ? side === 'before'
+          ? { month: 'VEND', day: 1 }
+          : { month: 'COMP', day: 6 }
+        : calendar === 'hebrew'
+          ? side === 'before'
+            ? { month: 'TSH', day: 1 }
+            : { month: 'ELL', day: 30 }
+          : side === 'before'
+            ? { month: 'JAN', day: 1 }
+            : { month: 'DEC', day: 31 };
+    return dateSortKey({ kind: 'exact', calendar, component: { year: component.year, ...boundary } });
   }
   return dateSortKey(date);
 }
@@ -497,7 +525,7 @@ export class TreeService {
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : '';
-        if (/no longer exists|cannot merge deleted/.test(message)) {
+        if (/no longer exists|cannot merge deleted|cannot be undone safely/.test(message)) {
           // The target vanished under the history entry; dropping it lets
           // older entries remain reachable instead of blocking undo forever.
           this.queue.discardUndo();
@@ -887,14 +915,13 @@ export class TreeService {
       this.assertPartnerLimit(family);
       this.assertFamilyAcyclic(family);
       const stamped = stampNewRecord(family, Date.now());
+      for (const personId of this.familyMemberIds(stamped)) {
+        if (this.repo.getPerson(personId) === undefined) {
+          throw new Error(`Person not found: ${personId}`);
+        }
+      }
       return addFamilyOp(stamped, (ctx) => {
-        const members = new Set([
-          ...stamped.partners,
-          ...stamped.children,
-          ...(stamped.partnerLinks ?? []).map((link) => link.personId),
-          ...(stamped.childLinks ?? []).map((link) => link.childId),
-        ]);
-        for (const personId of members) {
+        for (const personId of this.familyMemberIds(stamped)) {
           if (ctx.repo.getPerson(personId) === undefined) {
             return false;
           }
@@ -1024,32 +1051,42 @@ export class TreeService {
       if (current === undefined) {
         throw new Error(`Family not found: ${familyId}`);
       }
-      const removePartnerIds = edit.removePartnerIds ?? [];
-      const removeChildIds = edit.removeChildIds ?? [];
+      const removePartnerRefs = edit.removePartners ?? [];
+      const removeChildRefs = edit.removeChildren ?? [];
       const childRelations = edit.childRelations ?? [];
-      if (removePartnerIds.length === 0 && removeChildIds.length === 0 && childRelations.length === 0) {
-        throw new Error('family_update requires "removePartnerIds", "removeChildIds" or "childRelations"');
+      if (removePartnerRefs.length === 0 && removeChildRefs.length === 0 && childRelations.length === 0) {
+        throw new Error('family_update requires "removePartners", "removeChildren" or "childRelations"');
       }
       const removePartners = new Set<string>();
-      for (const id of removePartnerIds) {
-        if (removePartners.has(id)) {
-          throw new Error(`Duplicate person id in removePartnerIds: ${id}`);
+      for (const entry of removePartnerRefs) {
+        if (removePartners.has(entry.personId)) {
+          throw new Error(`Duplicate person id in removePartners: ${entry.personId}`);
         }
-        if (!current.partners.includes(id)) {
-          throw new Error(`Person ${id} is not a partner in family ${current.id}`);
+        const link = current.partnerLinks?.find((link) => link.personId === entry.personId);
+        if (!current.partners.includes(entry.personId) || link === undefined) {
+          throw new Error(`Person ${entry.personId} is not a partner in family ${current.id}`);
         }
-        removePartners.add(id);
+        if (link.id !== entry.linkId) {
+          throw new Error(`Partner link for ${entry.personId} in family ${current.id} changed; read family_get again`);
+        }
+        removePartners.add(entry.personId);
       }
       const removeChildren = new Set<string>();
-      for (const id of removeChildIds) {
-        if (removeChildren.has(id)) {
-          throw new Error(`Duplicate person id in removeChildIds: ${id}`);
+      for (const entry of removeChildRefs) {
+        if (removeChildren.has(entry.childId)) {
+          throw new Error(`Duplicate person id in removeChildren: ${entry.childId}`);
         }
-        if (!current.children.includes(id)) {
-          throw new Error(`Person ${id} is not a child in family ${current.id}`);
+        const link = current.childLinks?.find((link) => link.childId === entry.childId);
+        if (!current.children.includes(entry.childId) || link === undefined) {
+          throw new Error(`Person ${entry.childId} is not a child in family ${current.id}`);
         }
-        removeChildren.add(id);
+        if (link.id !== entry.linkId) {
+          throw new Error(`Child link for ${entry.childId} in family ${current.id} changed; read family_get again`);
+        }
+        removeChildren.add(entry.childId);
       }
+      const partners = current.partners.filter((id) => !removePartners.has(id));
+      const storedParents = partners.slice(0, 2);
       const relationByParent = new Map<string, Map<string, string | null>>();
       for (const entry of childRelations) {
         if (!current.children.includes(entry.childId)) {
@@ -1066,6 +1103,9 @@ export class TreeService {
             `Child ${entry.childId} relation to removed partner ${entry.parentId} cannot be updated in the same call`,
           );
         }
+        if (!storedParents.includes(entry.parentId)) {
+          throw new Error(`Person ${entry.parentId} does not occupy a stored parent slot in family ${current.id}`);
+        }
         if (entry.relation !== null && !(FAMILY_RELATION_TYPES as readonly string[]).includes(entry.relation)) {
           throw new Error(`Invalid child relation: ${entry.relation}`);
         }
@@ -1076,7 +1116,6 @@ export class TreeService {
         byParent.set(entry.parentId, entry.relation);
         relationByParent.set(entry.childId, byParent);
       }
-      const partners = current.partners.filter((id) => !removePartners.has(id));
       const children = current.children.filter((id) => !removeChildren.has(id));
       if (partners.length === 0 && children.length === 0) {
         throw new Error('family_update cannot leave a family with no partners or children');
@@ -1456,12 +1495,13 @@ export class TreeService {
     this.assertFactType(after);
     this.assertFactOwnerExists(after);
     return this.applyAfterCommit(() => {
-      const stored = this.repo.getFact(before.id);
-      const current = this.withExistingEventFamily(this.normalizedFactMetadata(stored ?? before));
-      const requested = this.withExistingEventFamily(this.normalizedFactMetadata(after));
-      const next = this.withExistingEventFamily(
-        this.normalizedFactMetadata(this.mergeFactEdit(before, requested, current)),
-      );
+      const stored = this.repo.getFact(before.id) ?? before;
+      const current = this.withExistingEventFamily(this.normalizedFactMetadata(stored));
+      // Compute the delta from the raw baseline and draft first. Sanitizing
+      // the draft before merging would turn a stale reference into an explicit
+      // clear and overwrite a concurrent retarget (F1 -> F2) on an unrelated edit.
+      const merged = this.mergeFactEdit(before, after, stored);
+      const next = this.withExistingEventFamily(this.normalizedFactMetadata(merged));
       this.assertFactType(next);
       this.assertFactOwnerExists(next);
       if (sameRecord(current, next)) {
@@ -1487,12 +1527,10 @@ export class TreeService {
     this.assertFactType(after);
     this.assertFactOwnerExists(after);
     return this.applyAfterCommit(() => {
-      const stored = this.repo.getFact(before.id);
-      const current = this.withExistingEventFamily(this.normalizedFactMetadata(stored ?? before));
-      const requested = this.withExistingEventFamily(this.normalizedFactMetadata({ ...after, placeId: place.id }));
-      const next = this.withExistingEventFamily(
-        this.normalizedFactMetadata(this.mergeFactEdit(before, requested, current)),
-      );
+      const stored = this.repo.getFact(before.id) ?? before;
+      const current = this.withExistingEventFamily(this.normalizedFactMetadata(stored));
+      const merged = this.mergeFactEdit(before, { ...after, placeId: place.id }, stored);
+      const next = this.withExistingEventFamily(this.normalizedFactMetadata(merged));
       this.assertFactType(next);
       this.assertFactOwnerExists(next);
       if (sameRecord(current, next)) {
@@ -1526,7 +1564,7 @@ export class TreeService {
 
   private normalizedFactMetadata(fact: FactRecord): FactRecord {
     const next: FactRecord = { ...fact };
-    if (next.type !== 'ADOP') {
+    if (next.type !== 'ADOP' || next.eventFamilyId === undefined) {
       delete next.adoptedBy;
       delete next.adoptionPhrase;
     }
@@ -2069,6 +2107,17 @@ export class TreeService {
   }
 
   /** Rejects a family with more than the two supported partner slots. */
+  private familyMemberIds(family: FamilyRecord): string[] {
+    return [
+      ...new Set([
+        ...family.partners,
+        ...family.children,
+        ...(family.partnerLinks ?? []).map((link) => link.personId),
+        ...(family.childLinks ?? []).map((link) => link.childId),
+      ]),
+    ];
+  }
+
   private assertPartnerLimit(family: FamilyRecord): void {
     if (family.partners.length > 2 || (family.partnerLinks?.length ?? 0) > 2) {
       throw new FamilyPartnerLimitError(family.id);

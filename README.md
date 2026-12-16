@@ -66,9 +66,11 @@ The name comes from Proto-Indo-European _\*dóru_ — “tree”.
 - **Sources and notes** — attach a source (title and author) as a citation or
   reuse an existing one; keep free-form research notes on any person.
 - **Undo/redo** — every change made in the app, including whole GEDCOM imports
-  and edits made by the in-app chat, can be undone (`Cmd+Z` / `Shift+Cmd+Z`,
-  Ctrl on Linux/Windows). Edits written by external MCP/ACP helper processes
-  run in their own process and are not part of the desktop undo history.
+  and edits made by in-process chat tools, can be undone (`Cmd+Z` /
+  `Shift+Cmd+Z`, Ctrl on Linux/Windows). External MCP helpers and ACP-backed
+  chat or agent runs write through a separate `--mcp-server` helper process,
+  so their edits have their own history and are not restored by desktop
+  undo/redo.
 
 ### Import and export
 
