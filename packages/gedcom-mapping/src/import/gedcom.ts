@@ -866,11 +866,13 @@ function mapFact(
     date:
       dateStructureHasEpoch(detail?.date) || dateStructureHasEpoch(detail?.endDate)
         ? undefined
-        : mergeDateBounds(
-            mapDate(detail?.date),
-            mapDate(detail?.endDate),
-            'range',
-            calendarHintOfStructures(detail?.date, detail?.endDate),
+        : checkedDate(
+            mergeDateBounds(
+              mapDate(detail?.date),
+              mapDate(detail?.endDate),
+              'range',
+              calendarHintOfStructures(detail?.date, detail?.endDate),
+            ),
           ),
     placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
     addressId: detail?.address

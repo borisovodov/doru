@@ -648,7 +648,8 @@ export class TreeService {
 
   addPerson(person: PersonRecord): UndoRedoState {
     this.assertPersonFacts(person);
-    return this.apply(addPersonOp(stampNewRecord(person, Date.now())));
+    const normalized = this.normalizedPersonFacts(person);
+    return this.apply(addPersonOp(stampNewRecord(normalized, Date.now())));
   }
 
   updatePerson(before: PersonRecord, after: PersonRecord, options: { requireName?: boolean } = {}): UndoRedoState {
@@ -664,12 +665,13 @@ export class TreeService {
           throw new Error('A person must keep at least one name; add a replacement name in the same call');
         }
       }
-      if (samePersonContent(current, merged)) {
+      this.assertPersonFacts(merged, current);
+      const normalized = this.normalizedPersonFacts(merged);
+      if (samePersonContent(current, normalized)) {
         return undefined;
       }
-      this.assertPersonFacts(merged);
       const removed: NestedAttachments[] = [];
-      const nextFacts = new Map(merged.facts.map((fact) => [fact.id, fact]));
+      const nextFacts = new Map(normalized.facts.map((fact) => [fact.id, fact]));
       const removedAddresses: Array<string | undefined> = [];
       for (const fact of current.facts) {
         const nextFact = nextFacts.get(fact.id);
@@ -685,7 +687,7 @@ export class TreeService {
         }
       }
       return composeOps([
-        updatePersonOp(current, stampRecordEdit(current, merged, now), removed),
+        updatePersonOp(current, stampRecordEdit(current, normalized, now), removed),
         ...this.addressDeletionOps(removedAddresses),
       ]);
     });
@@ -744,9 +746,11 @@ export class TreeService {
     if (this.repo.getPerson(anchorId) === undefined) {
       throw new Error(`Cannot add a relative: person ${anchorId} does not exist`);
     }
+    this.assertPersonFacts(person);
+    const normalized = this.normalizedPersonFacts(person);
     const resolved = target ?? this.defaultFamilyTarget(relation, anchorId);
     const plan = this.planRelative({ relation, anchorPersonId: anchorId, target: resolved }, person.id, now);
-    return this.apply(addRelativeOp(stampNewRecord(person, now), plan.links, plan.created));
+    return this.apply(addRelativeOp(stampNewRecord(normalized, now), plan.links, plan.created));
   }
 
   /**
@@ -1759,7 +1763,8 @@ export class TreeService {
   }
 
   /** Validates the facts stored inside a person aggregate. */
-  private assertPersonFacts(person: PersonRecord): void {
+  private assertPersonFacts(person: PersonRecord, previous?: PersonRecord): void {
+    const previousFacts = new Map((previous?.facts ?? []).map((fact) => [fact.id, fact]));
     const seen = new Set<string>();
     for (const fact of person.facts) {
       if (typeof fact.id !== 'string' || fact.id === '') {
@@ -1774,7 +1779,16 @@ export class TreeService {
       }
       this.assertFactType(fact);
       assertValidDateValue(fact.date);
+      this.assertFactAdoptionInput(fact, previousFacts.get(fact.id));
     }
+  }
+
+  /** Strips incompatible or stale adoption metadata from aggregate facts. */
+  private normalizedPersonFacts(person: PersonRecord): PersonRecord {
+    return {
+      ...person,
+      facts: person.facts.map((fact) => this.withExistingEventFamily(this.normalizedFactMetadata(fact))),
+    };
   }
 
   /**

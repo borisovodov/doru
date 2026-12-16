@@ -39,6 +39,68 @@ describe('TreeService date validation', () => {
     }
   });
 
+  it('validates facts on person aggregate and relative paths', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      const invalidFactDate = { id: 'BAD', personId: 'BAD', type: 'BIRT' as const, date: invalidDate };
+      expect(() => service.addPerson({ id: 'BAD', names: [], sex: 'U', facts: [invalidFactDate] })).toThrow(
+        'Invalid date',
+      );
+      expect(repo.getPerson('BAD')).toBeUndefined();
+
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      expect(() =>
+        service.addRelative('spouse', 'P1', {
+          id: 'REL',
+          names: [],
+          sex: 'U',
+          facts: [{ id: 'F1', personId: 'REL', type: 'BIRT', date: invalidDate }],
+        }),
+      ).toThrow('Invalid date');
+      expect(repo.getPerson('REL')).toBeUndefined();
+
+      expect(() =>
+        service.addPerson({
+          id: 'BAD2',
+          names: [],
+          sex: 'U',
+          facts: [{ id: 'A1', personId: 'BAD2', type: 'ADOP', adoptedBy: 'HUSB' }],
+        }),
+      ).toThrow('adoptedBy is only valid for a person ADOP fact with an eventFamilyId');
+      expect(repo.getPerson('BAD2')).toBeUndefined();
+
+      expect(() =>
+        service.updatePerson(repo.getPerson('P1')!, {
+          ...repo.getPerson('P1')!,
+          facts: [{ id: 'A1', personId: 'P1', type: 'ADOP', adoptedBy: 'HUSB' }],
+        }),
+      ).toThrow('adoptedBy is only valid for a person ADOP fact with an eventFamilyId');
+      expect(repo.getPerson('P1')?.facts).toEqual([]);
+
+      service.addFamily({ id: 'FAM', partners: ['P1'], children: [] });
+      service.addFact({
+        id: 'A2',
+        personId: 'P1',
+        type: 'ADOP',
+        eventFamilyId: 'FAM',
+        adoptedBy: 'HUSB',
+        adoptionPhrase: 'raised by',
+      });
+      const before = repo.getPerson('P1')!;
+      service.updatePerson(before, {
+        ...before,
+        facts: before.facts.map((fact) => ({ ...fact, type: 'OCCU' as const })),
+      });
+      expect(repo.getPerson('P1')?.facts[0]).toMatchObject({ type: 'OCCU' });
+      expect(repo.getPerson('P1')?.facts[0]?.eventFamilyId).toBeUndefined();
+      expect(repo.getPerson('P1')?.facts[0]?.adoptedBy).toBeUndefined();
+      expect(repo.getPerson('P1')?.facts[0]?.adoptionPhrase).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('rejects invalid dates on source and media writes', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
