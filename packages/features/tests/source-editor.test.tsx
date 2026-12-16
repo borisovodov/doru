@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { RepositoryRecord } from '@doru/domain';
+import type { RepositoryRecord, NewRecord } from '@doru/domain';
 import { emptySourceDraft } from '@doru/ui/domain';
 import { SourceEditor } from '@doru/features';
 import { nls } from '../src/nls';
@@ -10,7 +10,7 @@ function renderEditor(
   overrides: {
     onSave?: () => void;
     onCancel?: () => void;
-    repositories?: RepositoryRecord[];
+    repositories?: NewRecord<RepositoryRecord>[];
     draft?: ReturnType<typeof emptySourceDraft>;
     onChange?: (draft: ReturnType<typeof emptySourceDraft>) => void;
     onOpenRepository?: (repositoryId: string) => void;

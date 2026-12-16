@@ -1,4 +1,4 @@
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, NewRecord, PersonRecord } from '@doru/domain';
 
 /**
  * Picks a sensible default focus person: prefer a "leaf" of the descendant
@@ -6,7 +6,10 @@ import type { FamilyRecord, PersonRecord } from '@doru/domain';
  * their own (typically the youngest generation). Falls back to any child,
  * then to the first person in list order.
  */
-export function suggestFocusPerson(persons: PersonRecord[], families: FamilyRecord[]): string | undefined {
+export function suggestFocusPerson(
+  persons: readonly NewRecord<PersonRecord>[],
+  families: readonly NewRecord<FamilyRecord>[],
+): string | undefined {
   if (persons.length === 0) {
     return undefined;
   }

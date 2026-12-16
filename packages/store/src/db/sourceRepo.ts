@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { isCitationQuality } from '@doru/domain';
-import type { CitationRecord, SourceRecord } from '@doru/domain';
+import { stampStoredRecord, type CitationRecord, type NewRecord, type SourceRecord } from '@doru/domain';
 import type { DateRepo } from './dateRepo';
 import type { TransactionScope } from './transaction';
 
@@ -15,8 +15,8 @@ interface SourceRow {
   repository_id: string | null;
   text: string | null;
   publication_date_id: string | null;
-  created_at: number | null;
-  updated_at: number | null;
+  created_at: number;
+  updated_at: number;
 }
 
 interface CitationRow {
@@ -27,8 +27,8 @@ interface CitationRow {
   page: string | null;
   text: string | null;
   quality: number | null;
-  created_at: number | null;
-  updated_at: number | null;
+  created_at: number;
+  updated_at: number;
 }
 
 /**
@@ -42,9 +42,11 @@ export class SourceRepo {
     private readonly transactions: TransactionScope,
   ) {}
 
-  insertSource(source: SourceRecord): void {
+  insertSource(source: NewRecord<SourceRecord>): void {
+    const stamped = stampStoredRecord<SourceRecord>(source);
     this.transactions.run(() => {
-      const publicationDateId = source.publicationDate !== undefined ? this.dates.create(source.publicationDate) : null;
+      const publicationDateId =
+        stamped.publicationDate !== undefined ? this.dates.create(stamped.publicationDate) : null;
       this.db
         .prepare(
           `INSERT INTO source (id, title, abbreviation, author, publication,
@@ -52,18 +54,22 @@ export class SourceRepo {
              created_at, updated_at, publication_date_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(...sourceParams(source), publicationDateId);
+        .run(...sourceParams(stamped), publicationDateId);
     });
   }
 
-  updateSource(source: SourceRecord): void {
+  updateSource(source: NewRecord<SourceRecord>): void {
     this.transactions.run(() => {
-      const current = this.db.prepare('SELECT publication_date_id FROM source WHERE id = ?').get(source.id) as
-        | { publication_date_id: string | null }
-        | undefined;
+      const current = this.db
+        .prepare('SELECT publication_date_id, created_at, updated_at FROM source WHERE id = ?')
+        .get(source.id) as { publication_date_id: string | null; created_at: number; updated_at: number } | undefined;
       if (current === undefined) {
         throw new Error(`source ${source.id} no longer exists`);
       }
+      const stamped = stampStoredRecord<SourceRecord>(source, {
+        createdAt: current.created_at,
+        updatedAt: current.updated_at,
+      });
       const prepared = this.dates.prepareSlots([current.publication_date_id], [source.publicationDate]);
       this.db
         .prepare(
@@ -72,7 +78,7 @@ export class SourceRepo {
              created_at = ?, updated_at = ?, publication_date_id = ?
            WHERE id = ?`,
         )
-        .run(...sourceParams(source).slice(1), prepared.ids[0] ?? null, source.id);
+        .run(...sourceParams(stamped).slice(1), prepared.ids[0] ?? null, stamped.id);
       this.dates.deleteMany(prepared.obsolete);
     });
   }
@@ -122,30 +128,37 @@ export class SourceRepo {
     this.insertCitation({ id: crypto.randomUUID(), sourceId, targetType, targetId, createdAt: now, updatedAt: now });
   }
 
-  insertCitation(citation: CitationRecord): void {
+  insertCitation(citation: NewRecord<CitationRecord>): void {
+    const stamped = stampStoredRecord<CitationRecord>(citation);
     this.transactions.run(() => {
       this.db
         .prepare(
           `INSERT INTO citation (id, source_id, target_type, target_id, page, text, quality, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(...citationParams(citation));
+        .run(...citationParams(stamped));
     });
   }
 
-  updateCitation(citation: CitationRecord): void {
+  updateCitation(citation: NewRecord<CitationRecord>): void {
     this.transactions.run(() => {
-      const current = this.db.prepare('SELECT 1 FROM citation WHERE id = ?').get(citation.id);
+      const current = this.db.prepare('SELECT created_at, updated_at FROM citation WHERE id = ?').get(citation.id) as
+        | { created_at: number; updated_at: number }
+        | undefined;
       if (current === undefined) {
         throw new Error(`citation ${citation.id} no longer exists`);
       }
+      const stamped = stampStoredRecord<CitationRecord>(citation, {
+        createdAt: current.created_at,
+        updatedAt: current.updated_at,
+      });
       this.db
         .prepare(
           `UPDATE citation SET source_id = ?, target_type = ?, target_id = ?, page = ?,
              text = ?, quality = ?, created_at = ?, updated_at = ?
            WHERE id = ?`,
         )
-        .run(...citationParams(citation).slice(1), citation.id);
+        .run(...citationParams(stamped).slice(1), stamped.id);
     });
   }
 
@@ -205,8 +218,8 @@ export class SourceRepo {
       agency: row.agency ?? undefined,
       repositoryId: row.repository_id ?? undefined,
       text: row.text ?? undefined,
-      createdAt: row.created_at ?? undefined,
-      updatedAt: row.updated_at ?? undefined,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
     };
   }
 
@@ -219,8 +232,8 @@ export class SourceRepo {
       page: row.page ?? undefined,
       text: row.text ?? undefined,
       quality: isCitationQuality(row.quality) ? row.quality : undefined,
-      createdAt: row.created_at ?? undefined,
-      updatedAt: row.updated_at ?? undefined,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
     };
   }
 }
@@ -245,8 +258,8 @@ function sourceParams(source: SourceRecord): Array<string | number | null> {
     source.agency ?? null,
     source.repositoryId ?? null,
     source.text ?? null,
-    source.createdAt ?? null,
-    source.updatedAt ?? null,
+    source.createdAt,
+    source.updatedAt,
   ];
 }
 
@@ -259,7 +272,7 @@ function citationParams(citation: CitationRecord): Array<string | number | null>
     citation.page ?? null,
     citation.text ?? null,
     citation.quality ?? null,
-    citation.createdAt ?? null,
-    citation.updatedAt ?? null,
+    citation.createdAt,
+    citation.updatedAt,
   ];
 }

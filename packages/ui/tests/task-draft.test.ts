@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inputToTimestamp, timestampToInput } from '@doru/date-text';
-import type { TaskRecord } from '@doru/domain';
+import type { TaskRecord, NewRecord } from '@doru/domain';
 import {
   emptyTaskDraft,
   mergeTaskDraft,
@@ -9,7 +9,7 @@ import {
   taskToDraft,
 } from '../src/domain/task/taskDraft';
 
-const task = (overrides: Partial<TaskRecord> = {}): TaskRecord => ({
+const task = (overrides: Partial<TaskRecord> = {}): NewRecord<TaskRecord> => ({
   id: 'T1',
   text: 'Order the birth record',
   targets: [],
@@ -18,7 +18,7 @@ const task = (overrides: Partial<TaskRecord> = {}): TaskRecord => ({
 
 describe('taskDraft', () => {
   it('round-trips a fully populated task', () => {
-    const source: TaskRecord = {
+    const source: NewRecord<TaskRecord> = {
       id: 'T1',
       text: 'Order the birth record',
       targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],

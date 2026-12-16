@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AttachmentRow, Field, FieldGrid, InlineForm, RowList, Select, SectionCard } from '@doru/ui';
 import { Plus, Unlink, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { FactRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, NewRecord, PersonRecord } from '@doru/domain';
 import { FAMILY_RELATION_TYPES, isEventFactType, sortFamilyLinks, type FamilyRelationType } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { nls } from '../nls';
@@ -77,7 +77,7 @@ export function FamilyEditor({
 }: {
   draft: FamilyDraft;
   onChange: (draft: FamilyDraft) => void;
-  persons: PersonRecord[];
+  persons: NewRecord<PersonRecord>[];
   api: FamilyEditorApi;
   factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   /** Inline notice rendered under the header (autosave failure). */
@@ -140,7 +140,7 @@ export function FamilyEditor({
       },
       personById,
     );
-    const orderedPartners = sortedPartners.partnerLinks ?? partnerLinks;
+    const orderedPartners = sortedPartners.partnerLinks;
     const childLinks = remapChildLinksForPartnerChange(
       draft.childLinks,
       draft.partnerLinks.map((link) => link.personId),

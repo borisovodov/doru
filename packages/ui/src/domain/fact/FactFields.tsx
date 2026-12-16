@@ -1,4 +1,4 @@
-import type { FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import type { FamilyRecord, NewRecord, PersonRecord, PlaceRecord } from '@doru/domain';
 import { isEventFactType, isFactTypeForOwner } from '@doru/domain';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
@@ -35,9 +35,9 @@ export function FactFields({
 }: {
   draft: FactDraft;
   onChange: (next: FactDraft | ((current: FactDraft) => FactDraft)) => void;
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  places: PlaceRecord[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
+  places: NewRecord<PlaceRecord>[];
   placeApi: PlaceSectionApi;
   placesLoaded?: boolean | undefined;
   placesError?: boolean | undefined;

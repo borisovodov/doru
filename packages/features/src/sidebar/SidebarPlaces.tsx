@@ -1,5 +1,5 @@
 import { MapPin } from 'lucide-react';
-import type { PlaceRecord } from '@doru/domain';
+import type { NewRecord, PlaceRecord } from '@doru/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
 import { placeName } from '@doru/domain';
 import './sidebar.css';
@@ -14,7 +14,7 @@ export function SidebarPlaces({
   selectedId,
   photos,
 }: {
-  places: PlaceRecord[];
+  places: NewRecord<PlaceRecord>[];
   onOpenPlace: (placeId: string) => void;
   selectedId?: string | undefined;
   photos?: ReadonlyMap<string, string> | undefined;

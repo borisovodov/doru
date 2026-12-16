@@ -1,16 +1,16 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { SourceRecord } from '@doru/domain';
+import type { SourceRecord, NewRecord } from '@doru/domain';
 import { SourcesSection } from './SourcesSection';
 
 const noop = async () => undefined;
 
-const cited: SourceRecord = {
+const cited: NewRecord<SourceRecord> = {
   id: 'S1',
   title: 'Ivanovka parish register, 1890–1910',
   author: 'Tula State Archive',
 };
 
-const uncited: SourceRecord = {
+const uncited: NewRecord<SourceRecord> = {
   id: 'S2',
   title: 'Tula province census, 1897',
   author: 'Tula State Archive',

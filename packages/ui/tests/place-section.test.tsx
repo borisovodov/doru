@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { PlaceRecord } from '@doru/domain';
+import type { PlaceRecord, NewRecord } from '@doru/domain';
 import { PlaceSection } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
-const moscow: PlaceRecord = {
+const moscow: NewRecord<PlaceRecord> = {
   id: 'PL1',
   place: 'Moscow',
 };
@@ -33,7 +33,7 @@ describe('PlaceSection', () => {
   });
 
   it('creates a place with the typed name and selects it', async () => {
-    const addPlace = vi.fn(async (_place: PlaceRecord) => undefined);
+    const addPlace = vi.fn(async (_place: NewRecord<PlaceRecord>) => undefined);
     const onSelect = vi.fn();
     const onCreated = vi.fn();
     renderUi(<PlaceSection label="Place" places={[]} api={{ addPlace }} onSelect={onSelect} onCreated={onCreated} />);

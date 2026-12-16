@@ -1,4 +1,4 @@
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, NewRecord, PersonRecord } from '@doru/domain';
 
 /**
  * The narrow read side of the tree a pedigree walk needs. `TreeRepository`
@@ -6,8 +6,8 @@ import type { FamilyRecord, PersonRecord } from '@doru/domain';
  * repository directly.
  */
 export interface PedigreeSource {
-  getPerson(id: string): PersonRecord | undefined;
-  listFamilies(): FamilyRecord[];
+  getPerson(id: string): NewRecord<PersonRecord> | undefined;
+  listFamilies(): NewRecord<FamilyRecord>[];
 }
 
 export interface PedigreeNode {

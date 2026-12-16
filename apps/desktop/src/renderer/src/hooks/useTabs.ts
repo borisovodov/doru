@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type {
   FactRecord,
   FamilyRecord,
+  NewRecord,
   PersonRecord,
   PlaceRecord,
   RepositoryRecord,
@@ -35,13 +36,13 @@ import {
 const EMPTY_STATE: TabsState = { openTabs: [], activeTabId: null };
 
 export function useTabs(
-  persons: PersonRecord[],
-  families: FamilyRecord[],
+  persons: NewRecord<PersonRecord>[],
+  families: NewRecord<FamilyRecord>[],
   facts: FactRecord[],
-  sources: SourceRecord[],
-  places: PlaceRecord[],
-  repositories: RepositoryRecord[],
-  tasks: TaskRecord[],
+  sources: NewRecord<SourceRecord>[],
+  places: NewRecord<PlaceRecord>[],
+  repositories: NewRecord<RepositoryRecord>[],
+  tasks: NewRecord<TaskRecord>[],
   media: MediaWithPath[],
 ): TabsApi {
   const [state, setState] = useState<TabsState>(EMPTY_STATE);

@@ -1,11 +1,17 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { FamilyChildLink, FamilyPartnerLink, FamilyRecord } from '@doru/domain';
+import {
+  stampStoredRecord,
+  type FamilyChildLink,
+  type FamilyPartnerLink,
+  type FamilyRecord,
+  type NewRecord,
+} from '@doru/domain';
 import type { TransactionScope } from './transaction';
 
 interface FamilyRow {
   id: string;
-  created_at: number | null;
-  updated_at: number | null;
+  created_at: number;
+  updated_at: number;
 }
 
 interface PartnerRow {
@@ -36,24 +42,26 @@ export class FamilyRepo {
     private readonly transactions: TransactionScope,
   ) {}
 
-  insertFamily(family: FamilyRecord): void {
+  insertFamily(family: NewRecord<FamilyRecord>): void {
+    const stamped = stampStoredRecord<FamilyRecord>(family);
     this.transactions.run(() => {
       this.db
         .prepare('INSERT INTO family (id, created_at, updated_at) VALUES (?, ?, ?)')
-        .run(family.id, family.createdAt ?? null, family.updatedAt ?? null);
-      this.replaceLinks(family, new Map(), new Map());
+        .run(stamped.id, stamped.createdAt, stamped.updatedAt);
+      this.replaceLinks(stamped, new Map(), new Map());
     });
   }
 
-  updateFamily(family: FamilyRecord): void {
+  updateFamily(family: NewRecord<FamilyRecord>): void {
+    const stamped = stampStoredRecord<FamilyRecord>(family, this.getFamily(family.id));
     this.transactions.run(() => {
       this.db
         .prepare('UPDATE family SET created_at = ?, updated_at = ? WHERE id = ?')
-        .run(family.createdAt ?? null, family.updatedAt ?? null, family.id);
-      const existingPartners = this.listPartnerRows(family.id);
-      const existingChildren = this.listChildRows(family.id);
+        .run(stamped.createdAt, stamped.updatedAt, stamped.id);
+      const existingPartners = this.listPartnerRows(stamped.id);
+      const existingChildren = this.listChildRows(stamped.id);
       this.replaceLinks(
-        family,
+        stamped,
         new Map(existingPartners.map((row) => [row.person_id, row])),
         new Map(existingChildren.map((row) => [row.child_id, row])),
       );
@@ -151,8 +159,8 @@ export class FamilyRepo {
   }
 
   /** Bumps the aggregate edit instant without rewriting partner or child links. */
-  setUpdatedAt(id: string, updatedAt: number | undefined): void {
-    this.db.prepare('UPDATE family SET updated_at = ? WHERE id = ?').run(updatedAt ?? null, id);
+  setUpdatedAt(id: string, updatedAt: number): void {
+    this.db.prepare('UPDATE family SET updated_at = ? WHERE id = ?').run(updatedAt, id);
   }
 
   deleteFamily(id: string): boolean {
@@ -231,8 +239,8 @@ export class FamilyRepo {
     const children = this.listChildRows(row.id);
     return {
       id: row.id,
-      createdAt: row.created_at ?? undefined,
-      updatedAt: row.updated_at ?? undefined,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
       partners: partners.map((link) => link.person_id),
       children: children.map((link) => link.child_id),
       partnerLinks: partners.map((link) => ({

@@ -3,6 +3,7 @@ import { parse, serializeGedcom551, serializeGedcom70 } from '@doru/gedcom';
 import type { IndividualRecord } from '@doru/gedcom';
 import { buildGedcomDataset, importGedcomDataset } from '../src';
 import { placeName, type DateValue, type FactRecord, type PersonRecord, type SourceRecord } from '@doru/domain';
+import type { NewRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo, nameField } from './helpers';
 
 describe('buildGedcomDataset', () => {
@@ -256,8 +257,8 @@ describe('buildGedcomDataset', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      const source: SourceRecord = { id: 'S1', title: 'Parish register', author: 'Church' };
-      const person: PersonRecord = {
+      const source: NewRecord<SourceRecord> = { id: 'S1', title: 'Parish register', author: 'Church' };
+      const person: NewRecord<PersonRecord> = {
         id: 'P1',
         names: [
           {
@@ -281,7 +282,7 @@ describe('buildGedcomDataset', () => {
           { id: 'X1', personId: 'P1', type: 'RESI', value: 'Moscow' },
         ],
       };
-      const spouse: PersonRecord = {
+      const spouse: NewRecord<PersonRecord> = {
         id: 'P2',
         names: [
           {

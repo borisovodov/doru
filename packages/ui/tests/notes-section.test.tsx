@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { NoteRecord } from '@doru/domain';
+import type { NoteRecord, NewRecord } from '@doru/domain';
 import { NotesSection } from '../src/domain/notes/NotesSection';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
-const note: NoteRecord = {
+const note: NewRecord<NoteRecord> = {
   id: 'N1',
   text: 'Existing note',
   targetType: 'person',

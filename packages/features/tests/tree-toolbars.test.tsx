@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { CanvasProvider } from '@doru/canvas';
 import { TreeCanvas } from '@doru/features/tree';
 import type { TreeCanvasApi } from '../src/tree/TreeCanvas';
@@ -9,7 +9,7 @@ import { UnionAddMenu } from '../src/tree/UnionAddMenu';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
 
-function person(id: string, given: string, surname: string): PersonRecord {
+function person(id: string, given: string, surname: string): NewRecord<PersonRecord> {
   return {
     id,
     sex: 'U',
@@ -24,7 +24,7 @@ function person(id: string, given: string, surname: string): PersonRecord {
   };
 }
 
-function renderTree(persons: PersonRecord[], families: FamilyRecord[]) {
+function renderTree(persons: NewRecord<PersonRecord>[], families: NewRecord<FamilyRecord>[]) {
   const openFamily = vi.fn();
   const api = stubApi<TreeCanvasApi>({
     getPersonCounts: vi.fn(async () => ({})),
@@ -122,7 +122,11 @@ describe('union toolbar', () => {
 });
 
 describe('person relative menu', () => {
-  function renderPersonMenu(person: PersonRecord, families: FamilyRecord[], persons: PersonRecord[]) {
+  function renderPersonMenu(
+    person: NewRecord<PersonRecord>,
+    families: NewRecord<FamilyRecord>[],
+    persons: NewRecord<PersonRecord>[],
+  ) {
     const onSelect = vi.fn();
     const onClose = vi.fn();
     renderUi(
@@ -144,8 +148,8 @@ describe('person relative menu', () => {
     const pat = person('pat', 'Pat', 'Anchor');
     const sam = person('sam', 'Sam', 'First');
     const sky = person('sky', 'Sky', 'Second');
-    const first: FamilyRecord = { id: 'parent-first', partners: [sam.id], children: [pat.id] };
-    const second: FamilyRecord = { id: 'parent-second', partners: [sky.id], children: [pat.id] };
+    const first: NewRecord<FamilyRecord> = { id: 'parent-first', partners: [sam.id], children: [pat.id] };
+    const second: NewRecord<FamilyRecord> = { id: 'parent-second', partners: [sky.id], children: [pat.id] };
     const { onSelect } = renderPersonMenu(pat, [first, second], [pat, sam, sky]);
 
     fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.parent') }));
@@ -165,8 +169,12 @@ describe('person relative menu', () => {
     const childOne = person('child-one', 'Child', 'One');
     const childTwo = person('child-two', 'Child', 'Two');
     const childThree = person('child-three', 'Child', 'Three');
-    const withPartner: FamilyRecord = { id: 'family-couple', partners: [pat.id, sam.id], children: [childOne.id] };
-    const withoutPartner: FamilyRecord = {
+    const withPartner: NewRecord<FamilyRecord> = {
+      id: 'family-couple',
+      partners: [pat.id, sam.id],
+      children: [childOne.id],
+    };
+    const withoutPartner: NewRecord<FamilyRecord> = {
       id: 'family-single',
       partners: [pat.id],
       children: [childTwo.id, childThree.id],

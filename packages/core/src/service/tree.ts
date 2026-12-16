@@ -14,11 +14,13 @@ import type {
   FamilyTarget,
   MediaLinkRecord,
   MediaRecord,
+  NewMediaLinkRecord,
+  NewMediaRecord,
+  NewRecord,
   NoteRecord,
   PersonCounts,
   PersonRecord,
   PlaceRecord,
-  RecordTimestamps,
   RelativeIntent,
   RelativeRelation,
   RepositoryRecord,
@@ -46,6 +48,7 @@ import {
   sortFamilyLinks,
   stampNewRecord,
   stampRecordEdit,
+  stampStoredRecord,
 } from '@doru/domain';
 import { isAttachmentTargetAllowed, type AttachmentTargetKind } from '@doru/domain';
 import {
@@ -152,9 +155,9 @@ function assertCitationQuality(quality: number | undefined): void {
  * autosave that leaves every field unchanged must not move `updatedAt` or
  * create an undo entry.
  */
-function sameRecordContent<T extends RecordTimestamps>(left: T, right: T): boolean {
-  const { createdAt: _leftCreatedAt, updatedAt: _leftUpdatedAt, ...leftContent } = left;
-  const { createdAt: _rightCreatedAt, updatedAt: _rightUpdatedAt, ...rightContent } = right;
+function sameRecordContent<T extends object>(left: T, right: T): boolean {
+  const { createdAt: _leftCreatedAt, updatedAt: _leftUpdatedAt, ...leftContent } = left as Record<string, unknown>;
+  const { createdAt: _rightCreatedAt, updatedAt: _rightUpdatedAt, ...rightContent } = right as Record<string, unknown>;
   return JSON.stringify(leftContent) === JSON.stringify(rightContent);
 }
 
@@ -163,7 +166,7 @@ function sameRecordContent<T extends RecordTimestamps>(left: T, right: T): boole
  * are an unordered set: the repository derives their canonical order on read,
  * so a pure reorder must not create an undo step or move `updatedAt`.
  */
-function samePersonContent(left: PersonRecord, right: PersonRecord): boolean {
+function samePersonContent(left: PersonRecord, right: NewRecord<PersonRecord>): boolean {
   const { names: leftNames, createdAt: _leftCreatedAt, updatedAt: _leftUpdatedAt, ...leftContent } = left;
   const { names: rightNames, createdAt: _rightCreatedAt, updatedAt: _rightUpdatedAt, ...rightContent } = right;
   if (JSON.stringify(leftContent) !== JSON.stringify(rightContent) || leftNames.length !== rightNames.length) {
@@ -668,18 +671,22 @@ export class TreeService {
 
   // --- persons -------------------------------------------------------------
 
-  addPerson(person: PersonRecord): UndoRedoState {
-    this.assertPersonFacts(person);
-    const normalized = this.normalizedPersonFacts(person);
+  addPerson(person: NewRecord<PersonRecord>): UndoRedoState {
+    this.assertPersonFacts(person as PersonRecord);
+    const normalized = this.normalizedPersonFacts(person as PersonRecord);
     return this.apply(addPersonOp(stampNewRecord(normalized, Date.now())));
   }
 
-  updatePerson(before: PersonRecord, after: PersonRecord, options: { requireName?: boolean } = {}): UndoRedoState {
+  updatePerson(
+    before: NewRecord<PersonRecord>,
+    after: NewRecord<PersonRecord>,
+    options: { requireName?: boolean } = {},
+  ): UndoRedoState {
     return this.applyAfterCommit(() => {
       const now = Date.now();
       // Snapshot the stored pre-write aggregate and merge only the edit onto
       // it, so facts/names added by another writer survive a stale draft.
-      const current = this.repo.getPerson(before.id) ?? before;
+      const current = this.repo.getPerson(before.id) ?? stampStoredRecord<PersonRecord>(before);
       const merged = this.mergePersonEdit(before, after, current);
       if (options.requireName) {
         const hasName = merged.names.some((name) => namePayload(name) !== '' || (name.nickname ?? '').trim() !== '');
@@ -720,7 +727,7 @@ export class TreeService {
    * attachment (notes, citations, media links, contacts, …) — one undo
    * step restores everything, attachments included.
    */
-  deletePerson(person: PersonRecord): UndoRedoState {
+  deletePerson(person: NewRecord<PersonRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getPerson(person.id);
       if (current === undefined) {
@@ -761,15 +768,16 @@ export class TreeService {
   addRelative(
     relation: RelativeRelation,
     anchorId: string,
-    person: PersonRecord,
+    person: NewRecord<PersonRecord>,
     target?: FamilyTarget,
   ): UndoRedoState {
     const now = Date.now();
     if (this.repo.getPerson(anchorId) === undefined) {
       throw new Error(`Cannot add a relative: person ${anchorId} does not exist`);
     }
-    this.assertPersonFacts(person);
-    const normalized = this.normalizedPersonFacts(person);
+    const current = person as PersonRecord;
+    this.assertPersonFacts(current);
+    const normalized = this.normalizedPersonFacts(current);
     const resolved = target ?? this.defaultFamilyTarget(relation, anchorId);
     const plan = this.planRelative({ relation, anchorPersonId: anchorId, target: resolved }, person.id, now);
     return this.apply(addRelativeOp(stampNewRecord(normalized, now), plan.links, plan.created));
@@ -946,7 +954,7 @@ export class TreeService {
     }
     const partners = intent.relation === 'spouse' ? [intent.anchorPersonId, relativeId] : [intent.anchorPersonId];
     const children = intent.relation === 'child' ? [relativeId] : [];
-    return { links: [], created: stampNewRecord<FamilyRecord>(this.newFamily(partners, children), now) };
+    return { links: [], created: stampNewRecord(this.newFamily(partners, children), now) };
   }
 
   private planNewParentFamily(
@@ -968,7 +976,7 @@ export class TreeService {
     }
     const partners = intent.relation === 'parent' ? [relativeId] : [];
     const children = intent.relation === 'parent' ? [intent.anchorPersonId] : [intent.anchorPersonId, relativeId];
-    return { links: [], created: stampNewRecord<FamilyRecord>(this.newFamily(partners, children), now) };
+    return { links: [], created: stampNewRecord(this.newFamily(partners, children), now) };
   }
 
   private familyWithChild(family: FamilyRecord, childId: string, now: number): FamilyRecord {
@@ -1006,7 +1014,7 @@ export class TreeService {
     );
   }
 
-  private newFamily(partners: string[], children: string[]): FamilyRecord {
+  private newFamily(partners: string[], children: string[]): NewRecord<FamilyRecord> {
     return {
       id: crypto.randomUUID(),
       partners,
@@ -1023,20 +1031,20 @@ export class TreeService {
 
   // --- families ------------------------------------------------------------
 
-  addFamily(family: FamilyRecord): UndoRedoState {
+  addFamily(family: NewRecord<FamilyRecord>): UndoRedoState {
     return this.addFamilyWithGuards(family);
   }
 
   private addFamilyWithGuards(
-    family: FamilyRecord,
+    family: NewRecord<FamilyRecord>,
     precheck?: () => void,
     redoGuard?: (ctx: { repo: TreeRepository }) => boolean,
   ): UndoRedoState {
     return this.applyAfterCommit(() => {
       precheck?.();
-      this.assertPartnerLimit(family);
-      this.assertFamilyAcyclic(family);
       const stamped = stampNewRecord(family, Date.now());
+      this.assertPartnerLimit(stamped);
+      this.assertFamilyAcyclic(stamped);
       for (const personId of this.familyMemberIds(stamped)) {
         if (this.repo.getPerson(personId) === undefined) {
           throw new Error(`Person not found: ${personId}`);
@@ -1057,14 +1065,18 @@ export class TreeService {
     });
   }
 
-  updateFamily(before: FamilyRecord, after: FamilyRecord): UndoRedoState {
+  updateFamily(before: NewRecord<FamilyRecord>, after: NewRecord<FamilyRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       const stored = this.repo.getFamily(before.id);
-      const current = stored ?? this.orderFamily(before);
+      const current = stored ?? this.orderFamily(stampStoredRecord<FamilyRecord>(before));
       // A caller that edits the flat partner/child lists while carrying the
       // old link rows unchanged means the flat list wins; rebuild the explicit
       // links so their metadata survives and concurrent additions are kept.
-      const candidate: FamilyRecord = { ...after };
+      const candidate: FamilyRecord = {
+        ...after,
+        createdAt: after.createdAt ?? current.createdAt,
+        updatedAt: after.updatedAt ?? current.updatedAt,
+      };
       if (
         after.partnerLinks !== undefined &&
         JSON.stringify(after.partnerLinks) === JSON.stringify(before.partnerLinks) &&
@@ -1356,7 +1368,7 @@ export class TreeService {
     );
   }
 
-  deleteFamily(family: FamilyRecord): UndoRedoState {
+  deleteFamily(family: NewRecord<FamilyRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getFamily(family.id);
       if (current === undefined) {
@@ -1392,13 +1404,13 @@ export class TreeService {
     return this.repo.listFactsForPlace(placeId);
   }
 
-  addPlace(place: PlaceRecord): UndoRedoState {
+  addPlace(place: NewRecord<PlaceRecord>): UndoRedoState {
     return this.apply(addPlaceOp(stampNewRecord(place, Date.now())));
   }
 
-  updatePlace(before: PlaceRecord, after: PlaceRecord): UndoRedoState {
+  updatePlace(before: NewRecord<PlaceRecord>, after: NewRecord<PlaceRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
-      const current = this.repo.getPlace(before.id) ?? before;
+      const current = this.repo.getPlace(before.id) ?? stampStoredRecord<PlaceRecord>(before);
       if (sameRecordContent(current, after)) {
         return undefined;
       }
@@ -1410,7 +1422,7 @@ export class TreeService {
    * Deletes the place, detaching the facts and marriage statuses that
    * reference it, and restores every affected link and attachment on undo.
    */
-  deletePlace(place: PlaceRecord): UndoRedoState {
+  deletePlace(place: NewRecord<PlaceRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getPlace(place.id);
       if (current === undefined) {
@@ -1450,7 +1462,12 @@ export class TreeService {
 
   // --- sources and citations ------------------------------------------------
 
-  addSource(source: SourceRecord, targetType?: string, targetId?: string, details?: CitationDetails): UndoRedoState {
+  addSource(
+    source: NewRecord<SourceRecord>,
+    targetType?: string,
+    targetId?: string,
+    details?: CitationDetails,
+  ): UndoRedoState {
     assertValidDateValue(source.publicationDate);
     return this.applyAfterCommit(() => {
       if ((targetType === undefined) !== (targetId === undefined)) {
@@ -1480,10 +1497,10 @@ export class TreeService {
     });
   }
 
-  updateSource(before: SourceRecord, after: SourceRecord): UndoRedoState {
+  updateSource(before: NewRecord<SourceRecord>, after: NewRecord<SourceRecord>): UndoRedoState {
     assertValidDateChange(before.publicationDate, after.publicationDate);
     return this.applyAfterCommit(() => {
-      const current = this.repo.getSource(before.id) ?? before;
+      const current = this.repo.getSource(before.id) ?? stampStoredRecord<SourceRecord>(before);
       // Merge only the fields this caller changed. A relation-only edit from
       // the repository tab must not write stale title/author values over a
       // concurrent source edit.
@@ -1504,7 +1521,7 @@ export class TreeService {
     });
   }
 
-  deleteSource(source: SourceRecord): UndoRedoState {
+  deleteSource(source: NewRecord<SourceRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getSource(source.id);
       if (current === undefined) {
@@ -1526,9 +1543,6 @@ export class TreeService {
       assertTargetAllowed('citation', targetType);
       this.assertTargetExists(targetType, targetId);
       assertCitationQuality(details?.quality);
-      if (this.repo.listCitationRecordsFor(targetType, targetId).some((citation) => citation.sourceId === sourceId)) {
-        return undefined;
-      }
       const now = Date.now();
       const citation: CitationRecord = {
         id: crypto.randomUUID(),
@@ -1565,13 +1579,6 @@ export class TreeService {
         continue;
       }
       seen.add(key);
-      if (
-        this.repo
-          .listCitationRecordsFor(target.targetType, target.targetId)
-          .some((citation) => citation.sourceId === sourceId)
-      ) {
-        continue;
-      }
       citations.push({
         id: crypto.randomUUID(),
         sourceId,
@@ -1584,12 +1591,12 @@ export class TreeService {
     return citations;
   }
 
-  updateCitation(before: CitationRecord, after: CitationRecord): UndoRedoState {
+  updateCitation(before: NewRecord<CitationRecord>, after: NewRecord<CitationRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       assertTargetAllowed('citation', after.targetType);
       this.assertTargetExists(after.targetType, after.targetId);
       assertCitationQuality(after.quality);
-      const current = this.repo.getCitation(before.id) ?? before;
+      const current = this.repo.getCitation(before.id) ?? stampStoredRecord<CitationRecord>(before);
       if (sameRecordContent(current, after)) {
         return undefined;
       }
@@ -1674,7 +1681,7 @@ export class TreeService {
   updateFactWithPlace(
     before: FactRecord,
     after: FactRecord,
-    place: PlaceRecord,
+    place: NewRecord<PlaceRecord>,
     adoption?: FactAdoptionBinding,
   ): UndoRedoState {
     this.assertFactType(after);
@@ -1929,7 +1936,7 @@ export class TreeService {
           stamps.set(key, {
             targetType: 'person',
             targetId: fact.personId,
-            before: this.repo.getPerson(fact.personId)?.updatedAt,
+            before: this.repo.getPerson(fact.personId)?.updatedAt ?? now,
             after: now,
           });
         }
@@ -1939,7 +1946,7 @@ export class TreeService {
           stamps.set(key, {
             targetType: 'family',
             targetId: fact.familyId,
-            before: this.repo.getFamily(fact.familyId)?.updatedAt,
+            before: this.repo.getFamily(fact.familyId)?.updatedAt ?? now,
             after: now,
           });
         }
@@ -1948,7 +1955,7 @@ export class TreeService {
     return [...stamps.values()];
   }
 
-  addNote(note: NoteRecord): UndoRedoState {
+  addNote(note: NewRecord<NoteRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       if (!note.targetType || !note.targetId) {
         throw new Error('A note must have a target.');
@@ -1961,7 +1968,7 @@ export class TreeService {
   }
 
   /** Updates the note text; the owning target never changes. */
-  updateNote(before: NoteRecord, after: NoteRecord): UndoRedoState {
+  updateNote(before: NewRecord<NoteRecord>, after: NewRecord<NoteRecord>): UndoRedoState {
     const stored = this.repo.getNote(before.id);
     if (stored === undefined) {
       return this.historyState();
@@ -1970,7 +1977,7 @@ export class TreeService {
     return this.apply(updateNoteOp(stored, { ...stored, text: after.text, updatedAt: now }));
   }
 
-  deleteNote(note: NoteRecord): UndoRedoState {
+  deleteNote(note: NewRecord<NoteRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getNote(note.id);
       if (current === undefined) {
@@ -1980,7 +1987,7 @@ export class TreeService {
     });
   }
 
-  addMedia(media: MediaRecord): UndoRedoState {
+  addMedia(media: NewMediaRecord): UndoRedoState {
     assertValidDateValue(media.date);
     return this.applyAfterCommit(() => {
       if ((media.targetType === undefined) !== (media.targetId === undefined)) {
@@ -1995,8 +2002,18 @@ export class TreeService {
         this.assertTargetExists(link.targetType, link.targetId);
       }
       const now = Date.now();
-      const stamped = stampNewRecord(media, now);
-      const links = media.links?.map((link) => stampNewRecord(link, now));
+      const stamped = stampNewRecord(media as unknown as NewRecord<MediaRecord>, now);
+      const seenTargets = new Set<string>();
+      const links = media.links
+        ?.filter((link) => {
+          const key = `${link.targetType}\u0000${link.targetId}`;
+          if (seenTargets.has(key)) {
+            return false;
+          }
+          seenTargets.add(key);
+          return true;
+        })
+        .map((link) => stampNewRecord(link, now));
       return addMediaOp(links === undefined ? stamped : { ...stamped, links });
     });
   }
@@ -2005,13 +2022,14 @@ export class TreeService {
     return this.repo.getMedia(id);
   }
 
-  updateMedia(before: MediaRecord, after: MediaRecord): UndoRedoState {
+  updateMedia(before: NewMediaRecord, after: NewMediaRecord): UndoRedoState {
     // Links are not persisted by this update path: attach, detach and relink
     // operations own the media_link rows and enforce the target policy there.
     assertValidDateChange(before.date, after.date);
     return this.applyAfterCommit(() => {
       const now = Date.now();
-      const current = this.repo.getMedia(before.id) ?? before;
+      const current =
+        this.repo.getMedia(before.id) ?? stampStoredRecord<MediaRecord>(before as unknown as NewRecord<MediaRecord>);
       const merged: MediaRecord = { ...current };
       for (const key of ['title', 'path', 'date'] as const) {
         if (JSON.stringify(after[key]) !== JSON.stringify(before[key])) {
@@ -2026,7 +2044,7 @@ export class TreeService {
     });
   }
 
-  deleteMedia(media: MediaRecord): UndoRedoState {
+  deleteMedia(media: NewMediaRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getMedia(media.id);
       if (current === undefined) {
@@ -2037,7 +2055,7 @@ export class TreeService {
     });
   }
 
-  attachMedia(link: MediaLinkRecord): UndoRedoState {
+  attachMedia(link: NewMediaLinkRecord): UndoRedoState {
     return this.applyAfterCommit(() => {
       assertTargetAllowed('mediaLink', link.targetType);
       this.assertTargetExists(link.targetType, link.targetId);
@@ -2085,17 +2103,27 @@ export class TreeService {
     });
   }
 
-  updateMediaLink(before: MediaLinkRecord, after: MediaLinkRecord): UndoRedoState {
+  updateMediaLink(before: NewRecord<MediaLinkRecord>, after: NewRecord<MediaLinkRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       assertTargetAllowed('mediaLink', after.targetType);
       this.assertTargetExists(after.targetType, after.targetId);
-      const stored = this.repo.getMedia(before.mediaId)?.links?.find((link) => link.id === before.id);
+      const media = this.repo.getMedia(before.mediaId);
+      const stored = media?.links?.find((link) => link.id === before.id);
       if (stored === undefined) {
         return undefined;
       }
       // The renderer supplies the full row; never let a mismatched id move the
       // update set to a different link while the target's primary flags change.
-      const desired: MediaLinkRecord = { ...after, id: stored.id, mediaId: stored.mediaId };
+      const desired: NewRecord<MediaLinkRecord> = { ...after, id: stored.id, mediaId: stored.mediaId };
+      if (
+        (stored.targetType !== desired.targetType || stored.targetId !== desired.targetId) &&
+        (media?.links ?? []).some(
+          (link) =>
+            link.id !== stored.id && link.targetType === desired.targetType && link.targetId === desired.targetId,
+        )
+      ) {
+        return undefined;
+      }
       if (
         stored.targetType === desired.targetType &&
         stored.targetId === desired.targetId &&
@@ -2145,7 +2173,7 @@ export class TreeService {
     });
   }
 
-  detachMedia(link: MediaLinkRecord): UndoRedoState {
+  detachMedia(link: NewRecord<MediaLinkRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       const media = this.repo.getMedia(link.mediaId);
       const stored = media?.links?.find((entry) => entry.id === link.id);
@@ -2166,23 +2194,27 @@ export class TreeService {
     return this.repo.listAllContacts();
   }
 
-  addContact(contact: ContactRecord): UndoRedoState {
+  addContact(contact: NewRecord<ContactRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       assertTargetAllowed('contact', contact.targetType);
       this.assertTargetExists(contact.targetType, contact.targetId);
-      return addContactOp(contact);
+      return addContactOp(stampNewRecord(contact, Date.now()));
     });
   }
 
-  deleteContact(contact: ContactRecord): UndoRedoState {
-    return this.apply(deleteContactOp(contact));
+  deleteContact(contact: NewRecord<ContactRecord>): UndoRedoState {
+    const current =
+      this.repo.listAllContacts().find((entry) => entry.id === contact.id) ?? stampStoredRecord<ContactRecord>(contact);
+    return this.apply(deleteContactOp(current));
   }
 
-  updateContact(before: ContactRecord, after: ContactRecord): UndoRedoState {
+  updateContact(before: NewRecord<ContactRecord>, after: NewRecord<ContactRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       assertTargetAllowed('contact', after.targetType);
       this.assertTargetExists(after.targetType, after.targetId);
-      return updateContactOp(before, after);
+      const current =
+        this.repo.listAllContacts().find((entry) => entry.id === before.id) ?? stampStoredRecord<ContactRecord>(before);
+      return updateContactOp(current, stampRecordEdit(current, after, Date.now()));
     });
   }
 
@@ -2192,13 +2224,13 @@ export class TreeService {
     return this.repo.listRepositories();
   }
 
-  addRepository(repository: RepositoryRecord): UndoRedoState {
+  addRepository(repository: NewRecord<RepositoryRecord>): UndoRedoState {
     return this.apply(addRepositoryOp(stampNewRecord(repository, Date.now())));
   }
 
-  updateRepository(before: RepositoryRecord, after: RepositoryRecord): UndoRedoState {
+  updateRepository(before: NewRecord<RepositoryRecord>, after: NewRecord<RepositoryRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
-      const current = this.repo.getRepository(before.id) ?? before;
+      const current = this.repo.getRepository(before.id) ?? stampStoredRecord<RepositoryRecord>(before);
       if (sameRecordContent(current, after)) {
         return undefined;
       }
@@ -2209,7 +2241,7 @@ export class TreeService {
     });
   }
 
-  deleteRepository(repository: RepositoryRecord): UndoRedoState {
+  deleteRepository(repository: NewRecord<RepositoryRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getRepository(repository.id);
       if (current === undefined) {
@@ -2226,7 +2258,7 @@ export class TreeService {
     });
   }
 
-  addAddress(address: AddressRecord): UndoRedoState {
+  addAddress(address: NewRecord<AddressRecord>): UndoRedoState {
     return this.apply(addAddressOp(stampNewRecord(address, Date.now())));
   }
 
@@ -2238,9 +2270,9 @@ export class TreeService {
     return this.repo.listAddresses();
   }
 
-  updateAddress(before: AddressRecord, after: AddressRecord): UndoRedoState {
+  updateAddress(before: NewRecord<AddressRecord>, after: NewRecord<AddressRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
-      const current = this.repo.getAddress(before.id) ?? before;
+      const current = this.repo.getAddress(before.id) ?? stampStoredRecord<AddressRecord>(before);
       if (sameRecordContent(current, after)) {
         return undefined;
       }
@@ -2248,7 +2280,7 @@ export class TreeService {
     });
   }
 
-  deleteAddress(address: AddressRecord): UndoRedoState {
+  deleteAddress(address: NewRecord<AddressRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getAddress(address.id);
       if (current === undefined) {
@@ -2263,7 +2295,7 @@ export class TreeService {
     });
   }
 
-  addTask(task: TaskRecord): UndoRedoState {
+  addTask(task: NewRecord<TaskRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       for (const link of task.targets) {
         assertTargetAllowed('taskLink', link.targetType);
@@ -2314,7 +2346,7 @@ export class TreeService {
     return this.apply(deleteTaskLinkOp(current));
   }
 
-  updateTask(before: TaskRecord, after: TaskRecord): UndoRedoState {
+  updateTask(before: NewRecord<TaskRecord>, after: NewRecord<TaskRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       for (const link of after.targets) {
         assertTargetAllowed('taskLink', link.targetType);
@@ -2334,7 +2366,7 @@ export class TreeService {
     });
   }
 
-  deleteTask(task: TaskRecord): UndoRedoState {
+  deleteTask(task: NewRecord<TaskRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
       const current = this.repo.getTask(task.id);
       if (current === undefined) {
@@ -2580,7 +2612,11 @@ export class TreeService {
     return after;
   }
 
-  private mergePersonEdit(before: PersonRecord, after: PersonRecord, current: PersonRecord): PersonRecord {
+  private mergePersonEdit(
+    before: NewRecord<PersonRecord>,
+    after: NewRecord<PersonRecord>,
+    current: PersonRecord,
+  ): PersonRecord {
     const previousNames = new Map(before.names.map((name) => [name.id, name]));
     const currentNames = new Map(current.names.map((name) => [name.id, name]));
     const afterNameIds = new Set(after.names.map((name) => name.id));
@@ -2637,6 +2673,8 @@ export class TreeService {
       sex: after.sex === before.sex ? current.sex : after.sex,
       names,
       facts,
+      createdAt: current.createdAt,
+      updatedAt: current.updatedAt,
     };
   }
 

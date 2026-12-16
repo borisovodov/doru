@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { CitationRecord } from '@doru/domain';
+import type { CitationRecord, NewRecord } from '@doru/domain';
 import { citationDraftToRecord, citationToDraft } from '../src/domain/citation/citationDraft';
 
-const citation = (overrides: Partial<CitationRecord> = {}): CitationRecord => ({
+const citation = (overrides: Partial<CitationRecord> = {}): NewRecord<CitationRecord> => ({
   id: 'C1',
   sourceId: 'S1',
   targetType: 'person',
@@ -12,7 +12,7 @@ const citation = (overrides: Partial<CitationRecord> = {}): CitationRecord => ({
 
 describe('citationToDraft / citationDraftToRecord', () => {
   it('round-trips every field', () => {
-    const stored: CitationRecord = {
+    const stored: NewRecord<CitationRecord> = {
       id: 'C1',
       sourceId: 'S1',
       targetType: 'person',

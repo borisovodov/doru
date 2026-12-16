@@ -9,6 +9,9 @@ import type {
   FamilyRecord,
   MediaLinkRecord,
   MediaRecord,
+  NewMediaLinkRecord,
+  NewMediaRecord,
+  NewRecord,
   NoteRecord,
   PersonRecord,
   PlaceRecord,
@@ -37,8 +40,8 @@ import { TransactionScope } from './transaction';
 export type { PersonQuery } from './personRepo';
 
 export interface TreeRepository {
-  insertPerson(person: PersonRecord): void;
-  updatePerson(person: PersonRecord): void;
+  insertPerson(person: NewRecord<PersonRecord>): void;
+  updatePerson(person: NewRecord<PersonRecord>): void;
   getPerson(id: string): PersonRecord | undefined;
   deletePerson(id: string): boolean;
   listPersons(query?: PersonQuery): PersonRecord[];
@@ -49,11 +52,11 @@ export interface TreeRepository {
   countPersons(): number;
   countFamilies(): number;
   /** Bumps a person's aggregate edit instant without rewriting names or facts. */
-  setPersonUpdatedAt(personId: string, updatedAt: number | undefined): void;
-  insertFamily(family: FamilyRecord): void;
-  updateFamily(family: FamilyRecord): void;
+  setPersonUpdatedAt(personId: string, updatedAt: number): void;
+  insertFamily(family: NewRecord<FamilyRecord>): void;
+  updateFamily(family: NewRecord<FamilyRecord>): void;
   /** Bumps a family's aggregate edit instant without rewriting links or facts. */
-  setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void;
+  setFamilyUpdatedAt(familyId: string, updatedAt: number): void;
   /** Rekeys child father/mother relations after the derived partner order changes. */
   remapChildRelations(
     familyId: string,
@@ -109,13 +112,13 @@ export interface TreeRepository {
   listPersonFactsForSearch(factType?: FactType): FactRecord[];
   /** Facts that happened at the given place. */
   listFactsForPlace(placeId: string): FactRecord[];
-  insertPlace(place: PlaceRecord): void;
-  updatePlace(place: PlaceRecord): void;
+  insertPlace(place: NewRecord<PlaceRecord>): void;
+  updatePlace(place: NewRecord<PlaceRecord>): void;
   getPlace(id: string): PlaceRecord | undefined;
   deletePlace(id: string): boolean;
   listPlaces(): PlaceRecord[];
-  insertSource(source: SourceRecord): void;
-  updateSource(source: SourceRecord): void;
+  insertSource(source: NewRecord<SourceRecord>): void;
+  updateSource(source: NewRecord<SourceRecord>): void;
   getSource(id: string): SourceRecord | undefined;
   deleteSource(id: string): boolean;
   listSources(): SourceRecord[];
@@ -123,8 +126,8 @@ export interface TreeRepository {
   listSourcesForRepository(repositoryId: string): Array<{ id: string; repositoryId: string }>;
   setSourceRepository(sourceId: string, repositoryId: string | undefined): void;
   addSourceCitation(sourceId: string, targetType: string, targetId: string): void;
-  insertCitation(citation: CitationRecord): void;
-  updateCitation(citation: CitationRecord): void;
+  insertCitation(citation: NewRecord<CitationRecord>): void;
+  updateCitation(citation: NewRecord<CitationRecord>): void;
   deleteCitation(id: string): boolean;
   getCitation(id: string): CitationRecord | undefined;
   listCitationsFor(targetType: string, targetId: string): Array<{ id: string; source: SourceRecord }>;
@@ -132,44 +135,44 @@ export interface TreeRepository {
   listCitationRecordsFor(targetType: string, targetId: string): CitationRecord[];
   /** Every citation in the tree. */
   listAllCitations(): CitationRecord[];
-  insertNote(note: NoteRecord): void;
-  updateNote(note: NoteRecord): void;
+  insertNote(note: NewRecord<NoteRecord>): void;
+  updateNote(note: NewRecord<NoteRecord>): void;
   getNote(id: string): NoteRecord | undefined;
   deleteNote(id: string): boolean;
   listNotes(): NoteRecord[];
   listNotesFor(targetType: string, targetId: string): NoteRecord[];
-  insertMedia(media: MediaRecord): void;
-  updateMedia(media: MediaRecord): void;
+  insertMedia(media: NewMediaRecord): void;
+  updateMedia(media: NewMediaRecord): void;
   getMedia(id: string): MediaRecord | undefined;
   deleteMedia(id: string): boolean;
-  addMediaLink(mediaId: string, link: MediaLinkRecord): void;
+  addMediaLink(mediaId: string, link: NewMediaLinkRecord): void;
   /** Direct media links of a target, without recursive attachment collection. */
   listMediaLinksFor(targetType: string, targetId: string): Array<{ media: MediaRecord; link: MediaLinkRecord }>;
-  updateMediaLink(link: MediaLinkRecord): void;
-  updateMediaLinkRow(link: MediaLinkRecord): void;
+  updateMediaLink(link: NewRecord<MediaLinkRecord>): void;
+  updateMediaLinkRow(link: NewRecord<MediaLinkRecord>): void;
   normalizePrimaryLink(targetType: string, targetId: string): void;
   removeMediaLink(id: string): boolean;
   listMediaFor(targetType: string, targetId: string): MediaRecord[];
   listAllMedia(): MediaRecord[];
-  insertRepository(repository: RepositoryRecord): void;
-  updateRepository(repository: RepositoryRecord): void;
+  insertRepository(repository: NewRecord<RepositoryRecord>): void;
+  updateRepository(repository: NewRecord<RepositoryRecord>): void;
   /** Reconnects a repository to an address without rewriting its other fields. */
   setRepositoryAddressId(repositoryId: string, addressId: string | undefined): void;
   getRepository(id: string): RepositoryRecord | undefined;
   deleteRepository(id: string): boolean;
   listRepositories(): RepositoryRecord[];
-  insertAddress(address: AddressRecord): void;
-  updateAddress(address: AddressRecord): void;
+  insertAddress(address: NewRecord<AddressRecord>): void;
+  updateAddress(address: NewRecord<AddressRecord>): void;
   getAddress(id: string): AddressRecord | undefined;
   listAddresses(): AddressRecord[];
   deleteAddress(id: string): boolean;
-  insertContact(contact: ContactRecord): void;
+  insertContact(contact: NewRecord<ContactRecord>): void;
   deleteContact(id: string): boolean;
-  updateContact(contact: ContactRecord): void;
+  updateContact(contact: NewRecord<ContactRecord>): void;
   listContactsFor(targetType: string, targetId: string): ContactRecord[];
   listAllContacts(): ContactRecord[];
-  insertTask(task: TaskRecord): void;
-  updateTask(task: TaskRecord): void;
+  insertTask(task: NewRecord<TaskRecord>): void;
+  updateTask(task: NewRecord<TaskRecord>): void;
   getTask(id: string): TaskRecord | undefined;
   deleteTask(id: string): boolean;
   listTasks(): TaskRecord[];
@@ -184,7 +187,13 @@ export interface TreeRepository {
   /** Removes every attachment of a target (cascade part of entity deletion). */
   deleteAttachmentsFor(targetType: string, targetId: string): void;
   /** Re-targets attachments when an edit folds one row into another. */
-  moveAttachments(fromType: string, fromId: string, toType: string, toId: string, snapshot: AttachmentsSnapshot): void;
+  moveAttachments(
+    fromType: string,
+    fromId: string,
+    toType: string,
+    toId: string,
+    snapshot: AttachmentsSnapshot,
+  ): AttachmentsSnapshot['mediaLinks'];
   /** Re-inserts a previously captured snapshot (the inverse of a cascade). */
   restoreAttachments(snapshot: AttachmentsSnapshot): void;
   /** Binds a snapshot tree to the current application's removal set. */
@@ -236,7 +245,7 @@ export class SqliteTreeRepository implements TreeRepository {
     this.addresses = new AddressRepo(db);
   }
 
-  insertPerson(person: PersonRecord): void {
+  insertPerson(person: NewRecord<PersonRecord>): void {
     this.transactions.run(() => {
       this.persons.insertPerson({
         id: person.id,
@@ -259,7 +268,7 @@ export class SqliteTreeRepository implements TreeRepository {
    * from a stale view drop facts it did not know about — the renderer
    * reloads on external changes to keep that window small.
    */
-  updatePerson(person: PersonRecord): void {
+  updatePerson(person: NewRecord<PersonRecord>): void {
     this.transactions.run(() => {
       const oldFacts = this.facts.listFactsForPerson(person.id);
       const reservedDates = factDateReservations(oldFacts);
@@ -362,15 +371,15 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.families.countFamilies();
   }
 
-  setPersonUpdatedAt(personId: string, updatedAt: number | undefined): void {
+  setPersonUpdatedAt(personId: string, updatedAt: number): void {
     this.persons.setUpdatedAt(personId, updatedAt);
   }
 
-  insertFamily(family: FamilyRecord): void {
+  insertFamily(family: NewRecord<FamilyRecord>): void {
     this.families.insertFamily(family);
   }
 
-  setFamilyUpdatedAt(familyId: string, updatedAt: number | undefined): void {
+  setFamilyUpdatedAt(familyId: string, updatedAt: number): void {
     this.families.setUpdatedAt(familyId, updatedAt);
   }
 
@@ -390,7 +399,7 @@ export class SqliteTreeRepository implements TreeRepository {
     this.families.remapChildRelations(familyId, fromPartners, toPartners, childRelations);
   }
 
-  updateFamily(family: FamilyRecord): void {
+  updateFamily(family: NewRecord<FamilyRecord>): void {
     this.transactions.run(() => {
       const before = this.families.getFamily(family.id);
       this.families.updateFamily(family);
@@ -562,11 +571,11 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.facts.listFactsForPlace(placeId);
   }
 
-  insertPlace(place: PlaceRecord): void {
+  insertPlace(place: NewRecord<PlaceRecord>): void {
     this.places.insertPlace(place);
   }
 
-  updatePlace(place: PlaceRecord): void {
+  updatePlace(place: NewRecord<PlaceRecord>): void {
     this.places.updatePlace(place);
   }
 
@@ -585,11 +594,11 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.places.listPlaces();
   }
 
-  insertSource(source: SourceRecord): void {
+  insertSource(source: NewRecord<SourceRecord>): void {
     this.sources.insertSource(source);
   }
 
-  updateSource(source: SourceRecord): void {
+  updateSource(source: NewRecord<SourceRecord>): void {
     this.transactions.run(() => {
       this.sources.updateSource(source);
     });
@@ -625,11 +634,11 @@ export class SqliteTreeRepository implements TreeRepository {
     this.sources.addSourceCitation(sourceId, targetType, targetId);
   }
 
-  insertCitation(citation: CitationRecord): void {
+  insertCitation(citation: NewRecord<CitationRecord>): void {
     this.sources.insertCitation(citation);
   }
 
-  updateCitation(citation: CitationRecord): void {
+  updateCitation(citation: NewRecord<CitationRecord>): void {
     this.transactions.run(() => {
       this.sources.updateCitation(citation);
     });
@@ -658,11 +667,11 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.sources.listAllCitations();
   }
 
-  insertNote(note: NoteRecord): void {
+  insertNote(note: NewRecord<NoteRecord>): void {
     this.notes.insertNote(note);
   }
 
-  updateNote(note: NoteRecord): void {
+  updateNote(note: NewRecord<NoteRecord>): void {
     this.notes.updateNote(note);
   }
 
@@ -682,11 +691,11 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.notes.listNotesFor(targetType, targetId);
   }
 
-  insertMedia(media: MediaRecord): void {
+  insertMedia(media: NewMediaRecord): void {
     this.media.insertMedia(media);
   }
 
-  updateMedia(media: MediaRecord): void {
+  updateMedia(media: NewMediaRecord): void {
     this.transactions.run(() => {
       this.media.updateMedia(media);
     });
@@ -703,7 +712,7 @@ export class SqliteTreeRepository implements TreeRepository {
     });
   }
 
-  addMediaLink(mediaId: string, link: MediaLinkRecord): void {
+  addMediaLink(mediaId: string, link: NewMediaLinkRecord): void {
     this.media.addMediaLink(mediaId, link);
   }
 
@@ -711,11 +720,11 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.media.listLinksFor(targetType, targetId);
   }
 
-  updateMediaLink(link: MediaLinkRecord): void {
+  updateMediaLink(link: NewRecord<MediaLinkRecord>): void {
     this.media.updateMediaLink(link);
   }
 
-  updateMediaLinkRow(link: MediaLinkRecord): void {
+  updateMediaLinkRow(link: NewRecord<MediaLinkRecord>): void {
     this.media.updateMediaLinkRow(link);
   }
 
@@ -735,11 +744,11 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.media.listAllMedia();
   }
 
-  insertRepository(repository: RepositoryRecord): void {
+  insertRepository(repository: NewRecord<RepositoryRecord>): void {
     this.repositories.insertRepository(repository);
   }
 
-  updateRepository(repository: RepositoryRecord): void {
+  updateRepository(repository: NewRecord<RepositoryRecord>): void {
     this.repositories.updateRepository(repository);
   }
 
@@ -762,11 +771,11 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.repositories.listRepositories();
   }
 
-  insertAddress(address: AddressRecord): void {
+  insertAddress(address: NewRecord<AddressRecord>): void {
     this.addresses.insertAddress(address);
   }
 
-  updateAddress(address: AddressRecord): void {
+  updateAddress(address: NewRecord<AddressRecord>): void {
     this.addresses.updateAddress(address);
   }
 
@@ -785,7 +794,7 @@ export class SqliteTreeRepository implements TreeRepository {
     });
   }
 
-  insertContact(contact: ContactRecord): void {
+  insertContact(contact: NewRecord<ContactRecord>): void {
     this.attachments.insertContact(contact);
   }
 
@@ -793,7 +802,7 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.attachments.deleteContact(id);
   }
 
-  updateContact(contact: ContactRecord): void {
+  updateContact(contact: NewRecord<ContactRecord>): void {
     this.attachments.updateContact(contact);
   }
 
@@ -805,11 +814,11 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.attachments.listAllContacts();
   }
 
-  insertTask(task: TaskRecord): void {
+  insertTask(task: NewRecord<TaskRecord>): void {
     this.research.insertTask(task);
   }
 
-  updateTask(task: TaskRecord): void {
+  updateTask(task: NewRecord<TaskRecord>): void {
     this.transactions.run(() => {
       this.research.updateTask(task);
     });
@@ -904,10 +913,22 @@ export class SqliteTreeRepository implements TreeRepository {
     this.deleteAttachmentsForInternal(targetType, targetId, new Set());
   }
 
-  moveAttachments(fromType: string, fromId: string, toType: string, toId: string, snapshot: AttachmentsSnapshot): void {
+  moveAttachments(
+    fromType: string,
+    fromId: string,
+    toType: string,
+    toId: string,
+    snapshot: AttachmentsSnapshot,
+  ): AttachmentsSnapshot['mediaLinks'] {
     if (fromType === toType && fromId === toId) {
-      return;
+      return [];
     }
+    const destinationMediaIds = new Set(this.media.listLinksFor(toType, toId).map((entry) => entry.media.id));
+    const skippedMediaLinks = snapshot.mediaLinks.filter((entry) => destinationMediaIds.has(entry.media.id));
+    for (const entry of skippedMediaLinks) {
+      this.media.removeMediaLink(entry.link.id);
+    }
+    const movableMediaLinks = snapshot.mediaLinks.filter((entry) => !destinationMediaIds.has(entry.media.id));
     const destinationHasPrimary =
       this.db
         .prepare('SELECT 1 FROM media_link WHERE target_type = ? AND target_id = ? AND primary_flag = 1 LIMIT 1')
@@ -933,37 +954,58 @@ export class SqliteTreeRepository implements TreeRepository {
       'citation',
       snapshot.citations.map((citation) => citation.id),
     );
-    move(
-      'media_link',
-      snapshot.mediaLinks.map((entry) => entry.link.id),
-    );
-    if (snapshot.mediaLinks.length > 0) {
-      const ids = snapshot.mediaLinks.map((entry) => entry.link.id);
-      if (destinationHasPrimary) {
+    const mediaLinkIds = movableMediaLinks.map((entry) => entry.link.id);
+    if (mediaLinkIds.length > 0) {
+      const placeholders = mediaLinkIds.map(() => '?').join(', ');
+      // Clear the moved primary flags before changing the target: moving a
+      // primary link onto a target that already has one would violate the
+      // partial unique index on (target_type, target_id) WHERE primary_flag = 1.
+      this.db
+        .prepare(
+          `UPDATE media_link SET primary_flag = 0
+           WHERE target_type = ? AND target_id = ? AND id IN (${placeholders})`,
+        )
+        .run(fromType, fromId, ...mediaLinkIds);
+    }
+    move('media_link', mediaLinkIds, true);
+    if (mediaLinkIds.length > 0) {
+      const movedRows = this.db
+        .prepare(
+          `SELECT id FROM media_link
+           WHERE target_type = ? AND target_id = ? AND id IN (${mediaLinkIds.map(() => '?').join(', ')})`,
+        )
+        .all(toType, toId, ...mediaLinkIds) as unknown as Array<{ id: string }>;
+      const movedIds = new Set(movedRows.map((row) => row.id));
+      for (const entry of movableMediaLinks) {
+        if (!movedIds.has(entry.link.id)) {
+          // A concurrent writer linked the same media to the destination after
+          // the snapshot; drop the source duplicate and restore it on undo.
+          this.media.removeMediaLink(entry.link.id);
+          skippedMediaLinks.push(entry);
+        }
+      }
+      if (!destinationHasPrimary) {
         // Keep the destination's existing primary; the snapshot retains the
         // moved link's original flag for the reverse move.
-        const placeholders = ids.map(() => '?').join(', ');
-        this.db
-          .prepare(
-            `UPDATE media_link SET primary_flag = 0
-             WHERE target_type = ? AND target_id = ? AND id IN (${placeholders})`,
-          )
-          .run(toType, toId, ...ids);
-      } else {
         const setPrimary = this.db.prepare(
           'UPDATE media_link SET primary_flag = ? WHERE id = ? AND target_type = ? AND target_id = ?',
         );
-        for (const entry of snapshot.mediaLinks) {
+        for (const entry of movableMediaLinks) {
+          if (!movedIds.has(entry.link.id)) {
+            continue;
+          }
           setPrimary.run(entry.link.primary === true ? 1 : 0, entry.link.id, toType, toId);
         }
       }
       this.normalizePrimaryLink(toType, toId);
+      this.normalizePrimaryLink(fromType, fromId);
     }
     move(
       'task_link',
       snapshot.taskLinks.map((link) => link.id),
       true,
     );
+    return skippedMediaLinks;
   }
 
   private deleteAttachmentsForInternal(targetType: string, targetId: string, visited: Set<string>): void {
@@ -1038,7 +1080,10 @@ export class SqliteTreeRepository implements TreeRepository {
         this.media.insertMedia({ ...entry.media, links: [] });
         restoredMedia.add(entry.media.id);
       }
-      if (!this.media.hasLink(entry.link.id)) {
+      if (
+        !this.media.hasLink(entry.link.id) &&
+        !this.media.hasLinkIdentity(entry.media.id, entry.link.targetType, entry.link.targetId)
+      ) {
         this.media.addMediaLink(entry.media.id, entry.link);
       }
     }

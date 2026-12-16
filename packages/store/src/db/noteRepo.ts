@@ -1,13 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { NoteRecord } from '@doru/domain';
+import { stampStoredRecord, type NewRecord, type NoteRecord } from '@doru/domain';
 
 interface NoteRow {
   id: string;
   text: string;
   target_type: string;
   target_id: string;
-  created_at: number | null;
-  updated_at: number | null;
+  created_at: number;
+  updated_at: number;
 }
 
 /**
@@ -18,20 +18,28 @@ export class NoteRepo {
   constructor(private readonly db: DatabaseSync) {}
 
   /** Inserts the note with its target. */
-  insertNote(note: NoteRecord): void {
+  insertNote(note: NewRecord<NoteRecord>): void {
+    const stamped = stampStoredRecord<NoteRecord>(note);
     this.db
       .prepare('INSERT INTO note (id, text, target_type, target_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(note.id, note.text, note.targetType, note.targetId, note.createdAt ?? null, note.updatedAt ?? null);
+      .run(stamped.id, stamped.text, stamped.targetType, stamped.targetId, stamped.createdAt, stamped.updatedAt);
   }
 
   /** Updates the note text and timestamp; the target never changes. */
-  updateNote(note: NoteRecord): void {
-    if (this.db.prepare('SELECT 1 FROM note WHERE id = ?').get(note.id) === undefined) {
+  updateNote(note: NewRecord<NoteRecord>): void {
+    const current = this.db.prepare('SELECT created_at, updated_at FROM note WHERE id = ?').get(note.id) as
+      | { created_at: number; updated_at: number }
+      | undefined;
+    if (current === undefined) {
       throw new Error(`note ${note.id} no longer exists`);
     }
+    const stamped = stampStoredRecord<NoteRecord>(note, {
+      createdAt: current.created_at,
+      updatedAt: current.updated_at,
+    });
     this.db
-      .prepare('UPDATE note SET text = ?, updated_at = ? WHERE id = ?')
-      .run(note.text, note.updatedAt ?? null, note.id);
+      .prepare('UPDATE note SET text = ?, created_at = ?, updated_at = ? WHERE id = ?')
+      .run(stamped.text, stamped.createdAt, stamped.updatedAt, stamped.id);
   }
 
   deleteNote(id: string): boolean {
@@ -75,8 +83,8 @@ export class NoteRepo {
       text: row.text,
       targetType: row.target_type,
       targetId: row.target_id,
-      createdAt: row.created_at ?? undefined,
-      updatedAt: row.updated_at ?? undefined,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
     };
   }
 }

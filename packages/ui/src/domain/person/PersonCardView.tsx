@@ -1,6 +1,6 @@
 import type { KeyboardEventHandler, ReactNode } from 'react';
 import { BookOpenText, Image as ImageIcon, StickyNote } from 'lucide-react';
-import { deathStatusOf, type PersonCounts, type PersonRecord } from '@doru/domain';
+import { deathStatusOf, type NewRecord, type PersonCounts, type PersonRecord } from '@doru/domain';
 import { cx } from '../../lib/cx';
 import { Avatar } from '../../atoms/display/Avatar';
 import { Badge } from '../../atoms/display/Badge';
@@ -10,7 +10,7 @@ import { displayName, initials, years } from '../format/format';
 import styles from './PersonCardView.module.css';
 
 export interface PersonCardViewProps {
-  person: PersonRecord;
+  person: NewRecord<PersonRecord>;
   line: 'paternal' | 'maternal' | null;
   isFocus: boolean;
   counts: PersonCounts;

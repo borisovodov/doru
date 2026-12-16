@@ -1,4 +1,4 @@
-import { mediaTitleFromPath, normalizeMediaUrl, type MediaRecord } from '@doru/domain';
+import { mediaTitleFromPath, normalizeMediaUrl, type MediaRecord, type NewRecord } from '@doru/domain';
 import {
   downloadRemoteMedia,
   ingestMediaBytes,
@@ -85,7 +85,7 @@ export async function addRemoteMediaRecord(
   target: MediaTarget | undefined,
   service: MediaRecordService,
   dependencies: RemoteMediaDependencies = {},
-): Promise<MediaRecord> {
+): Promise<NewRecord<MediaRecord>> {
   const fetched = await fetchRemoteMedia(value, dependencies);
   return addStoredMedia(mediaDir, fetched.ingested, fetched.title, target, service);
 }

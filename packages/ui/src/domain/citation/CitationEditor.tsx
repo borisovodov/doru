@@ -1,6 +1,6 @@
 import { Button } from '../../atoms/button/Button';
 import { useState, type ReactNode } from 'react';
-import type { CitationRecord } from '@doru/domain';
+import type { CitationRecord, NewRecord } from '@doru/domain';
 import { cx } from '../../lib/cx';
 import { nls } from '../../nls';
 import { ActionBar } from '../../patterns/action-bar/ActionBar';
@@ -17,9 +17,9 @@ export function CitationEditor({
   onDelete,
   onCancel,
 }: {
-  citation: CitationRecord;
+  citation: NewRecord<CitationRecord>;
   attachments?: ReactNode;
-  onSave: (citation: CitationRecord) => Promise<void>;
+  onSave: (citation: NewRecord<CitationRecord>) => Promise<void>;
   onDelete?: (() => Promise<void>) | undefined;
   onCancel: () => void;
 }) {

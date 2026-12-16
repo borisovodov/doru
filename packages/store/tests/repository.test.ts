@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import type { DateValue, FamilyRecord, PersonRecord } from '@doru/domain';
+import { describe, expect, it, vi } from 'vitest';
+import type { DateValue, FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { cleanupRepo, flatFamily, flatPerson, makeRepo } from './helpers';
 
 const birth: DateValue = { kind: 'exact', component: { year: 1923, month: 'MAR' } };
 
-const ivan: PersonRecord = {
+const ivan: NewRecord<PersonRecord> = {
   id: 'P1',
   names: [
     {
@@ -17,7 +17,7 @@ const ivan: PersonRecord = {
   facts: [{ id: 'B1', personId: 'P1', type: 'BIRT', date: birth }],
 };
 
-const maria: PersonRecord = {
+const maria: NewRecord<PersonRecord> = {
   id: 'P2',
   names: [
     {
@@ -31,6 +31,21 @@ const maria: PersonRecord = {
 };
 
 describe('SqliteTreeRepository', () => {
+  it('stamps a new media row and its initial link with one instant', () => {
+    const fixture = makeRepo();
+    const spy = vi.spyOn(Date, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(2000);
+    try {
+      const { repo } = fixture;
+      repo.insertMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' });
+      const media = repo.getMedia('M1')!;
+      expect(media.createdAt).toBe(1000);
+      expect(media.links?.[0]?.createdAt).toBe(1000);
+      expect(media.links?.[0]?.updatedAt).toBe(1000);
+    } finally {
+      spy.mockRestore();
+      cleanupRepo(fixture);
+    }
+  });
   it('stores one repository on the source and no link or call-number tables', () => {
     const fixture = makeRepo();
     try {
@@ -112,7 +127,7 @@ describe('SqliteTreeRepository', () => {
 
       expect(repo.listAllPersons()).toHaveLength(2);
 
-      const renamed: PersonRecord = {
+      const renamed: NewRecord<PersonRecord> = {
         ...ivan,
         names: [
           {
@@ -139,7 +154,7 @@ describe('SqliteTreeRepository', () => {
       repo.insertPerson(ivan);
 
       const death: DateValue = { kind: 'exact', component: { year: 1999 } };
-      const updated: PersonRecord = {
+      const updated: NewRecord<PersonRecord> = {
         ...ivan,
         facts: [
           { ...ivan.facts[0]!, date: { kind: 'exact', component: { year: 1924 } } },
@@ -149,7 +164,7 @@ describe('SqliteTreeRepository', () => {
       repo.updatePerson(updated);
       expect(flatPerson(repo.getPerson('P1')!)).toEqual(updated);
 
-      const withoutDeath: PersonRecord = { ...updated, facts: [updated.facts[0]!] };
+      const withoutDeath: NewRecord<PersonRecord> = { ...updated, facts: [updated.facts[0]!] };
       repo.updatePerson(withoutDeath);
       expect(flatPerson(repo.getPerson('P1')!)).toEqual(withoutDeath);
     } finally {
@@ -190,17 +205,17 @@ describe('SqliteTreeRepository', () => {
       repo.insertPerson(ivan);
       repo.insertPerson(maria);
 
-      const child: PersonRecord = { id: 'P3', names: [], sex: 'U', facts: [] };
+      const child: NewRecord<PersonRecord> = { id: 'P3', names: [], sex: 'U', facts: [] };
       repo.insertPerson(child);
 
-      const family: FamilyRecord = { id: 'F1', partners: ['P1', 'P2'], children: ['P3'] };
+      const family: NewRecord<FamilyRecord> = { id: 'F1', partners: ['P1', 'P2'], children: ['P3'] };
       repo.insertFamily(family);
 
       expect(flatFamily(repo.getFamily('F1')!)).toEqual(family);
       expect(repo.listFamilies().map(flatFamily)).toEqual([family]);
       expect(repo.countFamilies()).toBe(1);
 
-      const extended: FamilyRecord = { id: 'F1', partners: ['P1'], children: ['P3'] };
+      const extended: NewRecord<FamilyRecord> = { id: 'F1', partners: ['P1'], children: ['P3'] };
       repo.updateFamily(extended);
       expect(flatFamily(repo.getFamily('F1')!)).toEqual(extended);
 
@@ -326,7 +341,7 @@ describe('SqliteTreeRepository', () => {
       const { repo } = fixture;
       repo.insertPerson(ivan);
       repo.insertPerson(maria);
-      const boris: PersonRecord = {
+      const boris: NewRecord<PersonRecord> = {
         id: 'P3',
         names: [
           {
@@ -340,7 +355,7 @@ describe('SqliteTreeRepository', () => {
       };
       repo.insertPerson(boris);
 
-      const greek: PersonRecord = {
+      const greek: NewRecord<PersonRecord> = {
         id: 'P4',
         names: [
           {
@@ -420,7 +435,7 @@ describe('SqliteTreeRepository', () => {
       expect(repo.listPersons({ search: 'Ivan' }).map((p) => p.id)).toEqual(['P1']);
       expect(repo.listPersons({ search: 'no-such-person' })).toEqual([]);
 
-      const renamed: PersonRecord = {
+      const renamed: NewRecord<PersonRecord> = {
         ...ivan,
         names: [
           {
@@ -481,7 +496,7 @@ describe('SqliteTreeRepository', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      const person: PersonRecord = {
+      const person: NewRecord<PersonRecord> = {
         id: 'P1',
         names: [],
         sex: 'U',
@@ -619,7 +634,7 @@ describe('SqliteTreeRepository', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      const person: PersonRecord = {
+      const person: NewRecord<PersonRecord> = {
         id: 'P1',
         sex: 'M',
         names: [

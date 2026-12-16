@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { OpQueue } from '@doru/store';
 import { ParentCycleError, TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
 
-const person = (id: string, sex: PersonRecord['sex'] = 'U'): PersonRecord => ({
+const person = (id: string, sex: NewRecord<PersonRecord>['sex'] = 'U'): NewRecord<PersonRecord> => ({
   id,
   names: [],
   sex,
   facts: [],
 });
 
-const family = (overrides: Partial<FamilyRecord> = {}): FamilyRecord => ({
+const family = (overrides: Partial<FamilyRecord> = {}): NewRecord<FamilyRecord> => ({
   id: 'F1',
   partners: [],
   children: [],

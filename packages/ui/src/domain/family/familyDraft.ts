@@ -1,4 +1,4 @@
-import type { FamilyChildLink, FamilyPartnerLink, FamilyRecord } from '@doru/domain';
+import type { FamilyChildLink, FamilyPartnerLink, FamilyRecord, NewRecord } from '@doru/domain';
 
 /** An editable partner slot of a family. */
 export interface PartnerLinkDraft {
@@ -48,7 +48,7 @@ export function emptyFamilyDraft(): FamilyDraft {
   };
 }
 
-export function familyToDraft(family: FamilyRecord): FamilyDraft {
+export function familyToDraft(family: NewRecord<FamilyRecord>): FamilyDraft {
   // Derived slots (families stored without link rows) get deterministic
   // ids so draft comparisons against such families stay stable.
   const partnerLinks =
@@ -76,7 +76,7 @@ export function familyToDraft(family: FamilyRecord): FamilyDraft {
 }
 
 /** Builds the family record for a save; empty slots (no person) are dropped. */
-export function familyDraftToRecord(draft: FamilyDraft): FamilyRecord {
+export function familyDraftToRecord(draft: FamilyDraft): NewRecord<FamilyRecord> {
   const partnerLinks: FamilyPartnerLink[] = draft.partnerLinks
     .filter((link) => link.personId !== '')
     .map((link) => ({
@@ -128,7 +128,7 @@ function sameChildLinks(left: ChildLinkDraft[], right: ChildLinkDraft[]): boolea
 }
 
 /** True when the draft still equals the stored family (no external rewrite). */
-export function familyDraftMatches(draft: FamilyDraft, family: FamilyRecord): boolean {
+export function familyDraftMatches(draft: FamilyDraft, family: NewRecord<FamilyRecord>): boolean {
   const other = familyToDraft(family);
   return (
     draft.id === other.id &&

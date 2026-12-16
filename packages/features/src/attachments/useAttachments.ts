@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CitationRecord, ContactRecord, NoteRecord } from '@doru/domain';
+import type { CitationRecord, ContactRecord, NewRecord, NoteRecord } from '@doru/domain';
 
 /** The read methods every entity editor needs for its attachment sections. */
 export interface AttachmentApi {
-  getNotes(targetType: string, targetId: string): Promise<NoteRecord[]>;
-  getCitations(targetType: string, targetId: string): Promise<CitationRecord[]>;
-  getContacts(targetType: string, targetId: string): Promise<ContactRecord[]>;
+  getNotes(targetType: string, targetId: string): Promise<NewRecord<NoteRecord>[]>;
+  getCitations(targetType: string, targetId: string): Promise<NewRecord<CitationRecord>[]>;
+  getContacts(targetType: string, targetId: string): Promise<NewRecord<ContactRecord>[]>;
 }
 
 export interface AttachmentData {
-  notes: NoteRecord[];
-  citations: CitationRecord[];
-  contacts: ContactRecord[];
+  notes: NewRecord<NoteRecord>[];
+  citations: NewRecord<CitationRecord>[];
+  contacts: NewRecord<ContactRecord>[];
 }
 
 export interface UseAttachmentsOptions {
@@ -46,7 +46,7 @@ export function useAttachments(
     const [notes, contacts, citations] = await Promise.all([
       api.getNotes(targetType, targetId),
       api.getContacts(targetType, targetId),
-      includeCitations ? api.getCitations(targetType, targetId) : Promise.resolve([] as CitationRecord[]),
+      includeCitations ? api.getCitations(targetType, targetId) : Promise.resolve([] as NewRecord<CitationRecord>[]),
     ]);
     return { notes, citations, contacts };
   }, [targetType, targetId, api, includeCitations]);

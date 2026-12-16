@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import type { MediaRecord } from '@doru/domain';
+import type { MediaRecord, NewRecord } from '@doru/domain';
 import { useMediaApis } from '../src/renderer/src/hooks/tree/useMediaApis';
 
-const record: MediaRecord = { id: 'M1', path: 'media/a.jpg' };
+const record: NewRecord<MediaRecord> = { id: 'M1', path: 'media/a.jpg' };
 
 describe('useMediaApis', () => {
   it('keeps a committed media write successful when the tree refresh fails', async () => {

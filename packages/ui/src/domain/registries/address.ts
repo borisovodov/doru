@@ -1,4 +1,4 @@
-import type { AddressRecord } from '@doru/domain';
+import type { AddressRecord, NewRecord } from '@doru/domain';
 import { formatAddress } from '../format/format';
 
 /** An editable address: the ADDR payload text plus the structured fields. */
@@ -15,7 +15,7 @@ export function emptyAddressDraft(): AddressDraft {
   return { id: undefined, address: '', city: '', state: '', postalCode: '', country: '' };
 }
 
-export function addressToDraft(address: AddressRecord): AddressDraft {
+export function addressToDraft(address: NewRecord<AddressRecord>): AddressDraft {
   return {
     id: address.id,
     address: address.address ?? '',
@@ -43,7 +43,7 @@ function normalizeAddressText(value: string): string | undefined {
 }
 
 /** True when the draft holds the same address values as the stored record. */
-export function addressDraftMatches(draft: AddressDraft, address: AddressRecord): boolean {
+export function addressDraftMatches(draft: AddressDraft, address: NewRecord<AddressRecord>): boolean {
   return (
     (normalizeAddressText(draft.address) ?? '') === (normalizeAddressText(address.address ?? '') ?? '') &&
     draft.city.trim() === (address.city ?? '') &&
@@ -53,7 +53,7 @@ export function addressDraftMatches(draft: AddressDraft, address: AddressRecord)
   );
 }
 
-export function addressDraftToRecord(draft: AddressDraft): AddressRecord {
+export function addressDraftToRecord(draft: AddressDraft): NewRecord<AddressRecord> {
   const address = normalizeAddressText(draft.address);
   return {
     id: draft.id ?? crypto.randomUUID(),
@@ -66,6 +66,6 @@ export function addressDraftToRecord(draft: AddressDraft): AddressRecord {
 }
 
 /** The display form of an address. */
-export function addressLabel(address: AddressRecord | undefined): string {
+export function addressLabel(address: NewRecord<AddressRecord> | undefined): string {
   return formatAddress(address);
 }

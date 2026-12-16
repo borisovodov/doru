@@ -1,3 +1,4 @@
+import type { NewRecord } from '@doru/domain';
 import { describe, expect, it } from 'vitest';
 import {
   compareFamilyPartners,
@@ -10,7 +11,10 @@ import {
   type PersonRecord,
 } from '../src';
 
-function person(id: string, overrides: Partial<PersonRecord> & { birth?: number; name?: string } = {}): PersonRecord {
+function person(
+  id: string,
+  overrides: Partial<PersonRecord> & { birth?: number; name?: string } = {},
+): NewRecord<PersonRecord> {
   const { birth, name, ...rest } = overrides;
   return {
     id,
@@ -24,7 +28,7 @@ function person(id: string, overrides: Partial<PersonRecord> & { birth?: number;
   };
 }
 
-function family(overrides: Partial<FamilyRecord> = {}): FamilyRecord {
+function family(overrides: Partial<FamilyRecord> = {}): NewRecord<FamilyRecord> {
   return { id: 'F1', partners: [], children: [], ...overrides };
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FamilyRecord, PersonRecord, SourceRecord } from '@doru/domain';
+import type { FamilyRecord, NewRecord, PersonRecord, SourceRecord } from '@doru/domain';
 import { CitationAttachments, useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
 import { EntityTab } from '../sidebar';
@@ -28,7 +28,7 @@ import { nls } from '../nls';
  * previous record, so an unchanged submitted value does not become a change
  * merely because another writer refreshed it.
  */
-function sameFamilyRecord(left: FamilyRecord, right: FamilyRecord): boolean {
+function sameFamilyRecord(left: NewRecord<FamilyRecord>, right: NewRecord<FamilyRecord>): boolean {
   return JSON.stringify(familyToDraft(left)) === JSON.stringify(familyToDraft(right));
 }
 
@@ -172,11 +172,11 @@ export function FamilyTab({
   onClose,
 }: {
   entityId: string;
-  families: FamilyRecord[];
+  families: NewRecord<FamilyRecord>[];
   api: FamilyEditorApi;
-  persons: PersonRecord[];
+  persons: NewRecord<PersonRecord>[];
   factCounts: ReadonlyMap<string, FactAttachmentCounts>;
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -219,11 +219,11 @@ function FamilyTabBody({
   onOpenFact,
   onClose,
 }: {
-  record: FamilyRecord;
+  record: NewRecord<FamilyRecord>;
   api: FamilyEditorApi;
-  persons: PersonRecord[];
+  persons: NewRecord<PersonRecord>[];
   factCounts: ReadonlyMap<string, FactAttachmentCounts>;
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -238,7 +238,7 @@ function FamilyTabBody({
     refresh: refreshAttachments,
   } = useAttachments('family', record.id, api);
   const recordRef = useRef(record);
-  const savedRef = useRef(record);
+  const savedRef = useRef<NewRecord<FamilyRecord>>(record);
   const submittedRef = useRef<FamilyDraft | undefined>(undefined);
   const submittedBaselineRef = useRef<FamilyDraft | undefined>(undefined);
 

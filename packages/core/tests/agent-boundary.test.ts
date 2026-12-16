@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 import { OpQueue } from '@doru/store';
 import { ParentCycleError, TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
@@ -11,7 +11,7 @@ function makeService() {
   return { fixture, service, queue };
 }
 
-const person = (id: string, overrides: Partial<PersonRecord> = {}): PersonRecord => ({
+const person = (id: string, overrides: Partial<PersonRecord> = {}): NewRecord<PersonRecord> => ({
   id,
   names: [{ id: `N${id}`, givenName: id }],
   sex: 'U',
@@ -23,7 +23,7 @@ describe('agent boundary invariants', () => {
   it('validates the facts of a person on add and update', () => {
     const { fixture, service } = makeService();
     try {
-      const valid: PersonRecord = person('P1', {
+      const valid: NewRecord<PersonRecord> = person('P1', {
         facts: [{ id: 'F1', personId: 'P1', type: 'BIRT' }],
       });
       expect(() =>

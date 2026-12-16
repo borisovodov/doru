@@ -3,7 +3,7 @@ import { Chip } from '../../atoms/display/Chip';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { useEffect, useState } from 'react';
 import { Trash2, Unlink } from 'lucide-react';
-import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, NewRecord, PersonRecord, PlaceRecord } from '@doru/domain';
 import { foldCase, parentFamilyRank, placeName } from '@doru/domain';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
@@ -19,13 +19,13 @@ import './FamilySection.css';
 
 interface FamilySectionProps {
   personId: string;
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  places: PlaceRecord[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
+  places: NewRecord<PlaceRecord>[];
   refresh: () => Promise<void>;
-  onAddFamily: (family: FamilyRecord) => Promise<void>;
-  onUpdateFamily: (before: FamilyRecord, after: FamilyRecord) => Promise<void>;
-  onDeleteFamily: (family: FamilyRecord) => Promise<void>;
+  onAddFamily: (family: NewRecord<FamilyRecord>) => Promise<void>;
+  onUpdateFamily: (before: NewRecord<FamilyRecord>, after: NewRecord<FamilyRecord>) => Promise<void>;
+  onDeleteFamily: (family: NewRecord<FamilyRecord>) => Promise<void>;
   getFacts: (personId?: string, familyId?: string) => Promise<FactRecord[]>;
   onAddFact: (fact: FactRecord) => Promise<void>;
   onDeleteFact: (fact: FactRecord) => Promise<void>;
@@ -60,7 +60,7 @@ export function FamilySection({
     await refresh();
   };
 
-  const removeMember = async (family: FamilyRecord, memberId: string) => {
+  const removeMember = async (family: NewRecord<FamilyRecord>, memberId: string) => {
     const draft = familyToDraft(family);
     draft.partnerLinks = draft.partnerLinks.filter((link) => link.personId !== memberId);
     draft.childLinks = draft.childLinks.filter((link) => link.childId !== memberId);
@@ -68,7 +68,7 @@ export function FamilySection({
     await refresh();
   };
 
-  const addMember = async (family: FamilyRecord, role: 'parent' | 'child', memberId: string) => {
+  const addMember = async (family: NewRecord<FamilyRecord>, role: 'parent' | 'child', memberId: string) => {
     const draft = familyToDraft(family);
     if (role === 'parent') {
       if (draft.partnerLinks.length >= 2) {
@@ -82,12 +82,12 @@ export function FamilySection({
     await refresh();
   };
 
-  const deleteFamily = async (family: FamilyRecord) => {
+  const deleteFamily = async (family: NewRecord<FamilyRecord>) => {
     await onDeleteFamily(family);
     await refresh();
   };
 
-  const cardProps = (family: FamilyRecord) => ({
+  const cardProps = (family: NewRecord<FamilyRecord>) => ({
     family,
     personId,
     persons,
@@ -133,10 +133,10 @@ function FamilyCard({
   onAddFact,
   onDeleteFact,
 }: {
-  family: FamilyRecord;
+  family: NewRecord<FamilyRecord>;
   personId: string;
-  persons: PersonRecord[];
-  places: PlaceRecord[];
+  persons: NewRecord<PersonRecord>[];
+  places: NewRecord<PlaceRecord>[];
   onRemoveMember: (memberId: string) => void;
   onAddMember: (role: 'parent' | 'child', memberId: string) => void;
   onDelete: () => void;
@@ -255,7 +255,7 @@ function PersonPicker({
   placeholder,
   onPick,
 }: {
-  persons: PersonRecord[];
+  persons: NewRecord<PersonRecord>[];
   exclude: string[];
   placeholder: string;
   onPick: (personId: string) => void;

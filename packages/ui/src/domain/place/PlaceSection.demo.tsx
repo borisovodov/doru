@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import type { PlaceRecord } from '@doru/domain';
+import type { PlaceRecord, NewRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import type { Demo, DemoMeta } from '../../../gallery/types';
 import { PlaceSection } from './PlaceSection';
 
-const initialPlaces: PlaceRecord[] = [
+const initialPlaces: NewRecord<PlaceRecord>[] = [
   { id: 'PL1', place: 'Moscow, Russia' },
   { id: 'PL2', place: 'Tula' },
 ];

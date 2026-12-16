@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
-import type { FactRecord, PlaceRecord } from '@doru/domain';
+import type { FactRecord, PlaceRecord, NewRecord } from '@doru/domain';
 import { FactFields, factToDraft, factTypeLabel, type FactDraft } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
-const placeApi = { addPlace: async (_place: PlaceRecord) => undefined };
+const placeApi = { addPlace: async (_place: NewRecord<PlaceRecord>) => undefined };
 
 function makeFact(overrides: Partial<FactRecord> = {}): FactRecord {
   return { id: 'F1', personId: 'person-1', type: 'BIRT', ...overrides };

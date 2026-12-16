@@ -1,5 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { MediaLinkRecord, MediaRecord } from '@doru/domain';
+import {
+  stampStoredRecord,
+  type MediaLinkRecord,
+  type MediaRecord,
+  type NewMediaLinkRecord,
+  type NewMediaRecord,
+  type NewRecord,
+} from '@doru/domain';
 import type { DateRepo } from './dateRepo';
 import type { TransactionScope } from './transaction';
 
@@ -8,8 +15,8 @@ interface MediaRow {
   title: string | null;
   path: string;
   date_id: string | null;
-  created_at: number | null;
-  updated_at: number | null;
+  created_at: number;
+  updated_at: number;
 }
 
 interface LinkRow {
@@ -22,8 +29,8 @@ interface LinkRow {
   crop_height: number | null;
   crop_width: number | null;
   primary_flag: number;
-  created_at: number | null;
-  updated_at: number | null;
+  created_at: number;
+  updated_at: number;
 }
 
 /**
@@ -42,7 +49,8 @@ export class MediaRepo {
   ) {}
 
   /** Inserts the record with its links (or the flat projection as one link). */
-  insertMedia(media: MediaRecord): void {
+  insertMedia(media: NewMediaRecord): void {
+    const stamped = stampStoredRecord<MediaRecord>(media as unknown as NewRecord<MediaRecord>);
     this.transactions.run(() => {
       const dateId = media.date !== undefined ? this.dates.create(media.date) : null;
       this.db
@@ -50,26 +58,30 @@ export class MediaRepo {
           `INSERT INTO media (id, title, path, created_at, updated_at, date_id)
            VALUES (?, ?, ?, ?, ?, ?)`,
         )
-        .run(...mediaParams(media), dateId);
-      this.replaceLinks(media);
+        .run(...mediaParams(stamped), dateId);
+      this.replaceLinks(stamped);
     });
   }
 
-  updateMedia(media: MediaRecord): void {
+  updateMedia(media: NewMediaRecord): void {
     this.transactions.run(() => {
-      const current = this.db.prepare('SELECT date_id FROM media WHERE id = ?').get(media.id) as
-        | { date_id: string | null }
-        | undefined;
+      const current = this.db
+        .prepare('SELECT date_id, created_at, updated_at FROM media WHERE id = ?')
+        .get(media.id) as { date_id: string | null; created_at: number; updated_at: number } | undefined;
       if (current === undefined) {
         throw new Error(`media ${media.id} no longer exists`);
       }
+      const stamped = stampStoredRecord<MediaRecord>(media as unknown as NewRecord<MediaRecord>, {
+        createdAt: current.created_at,
+        updatedAt: current.updated_at,
+      });
       const prepared = this.dates.prepareSlots([current.date_id], [media.date]);
       this.db
         .prepare(
           `UPDATE media SET title = ?, path = ?, created_at = ?, updated_at = ?,
              date_id = ? WHERE id = ?`,
         )
-        .run(...mediaParams(media).slice(1), prepared.ids[0] ?? null, media.id);
+        .run(...mediaParams(stamped).slice(1), prepared.ids[0] ?? null, media.id);
       this.dates.deleteMany(prepared.obsolete);
     });
   }
@@ -152,12 +164,13 @@ export class MediaRepo {
     return result;
   }
 
-  addMediaLink(mediaId: string, link: MediaLinkRecord): void {
+  addMediaLink(mediaId: string, link: NewMediaLinkRecord): void {
+    const stamped = stampStoredRecord<MediaLinkRecord>(link);
     this.transactions.run(() => {
-      if (link.primary === true) {
+      if (stamped.primary === true) {
         this.db
           .prepare('UPDATE media_link SET primary_flag = 0 WHERE target_type = ? AND target_id = ?')
-          .run(link.targetType, link.targetId);
+          .run(stamped.targetType, stamped.targetId);
       }
       this.db
         .prepare(
@@ -165,13 +178,14 @@ export class MediaRepo {
              crop_width, primary_flag, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(...linkParams(mediaId, link));
-      this.ensurePrimaryLink(link.targetType, link.targetId);
+        .run(...linkParams(mediaId, stamped));
+      this.ensurePrimaryLink(stamped.targetType, stamped.targetId);
     });
   }
 
   /** Writes one link row without applying the primary invariant. */
-  updateMediaLinkRow(link: MediaLinkRecord): void {
+  updateMediaLinkRow(link: NewRecord<MediaLinkRecord>): void {
+    const stamped = stampStoredRecord<MediaLinkRecord>(link);
     this.db
       .prepare(
         `UPDATE media_link SET target_type = ?, target_id = ?, crop_top = ?, crop_left = ?,
@@ -179,35 +193,42 @@ export class MediaRepo {
          WHERE id = ?`,
       )
       .run(
-        link.targetType,
-        link.targetId,
-        link.crop?.top ?? null,
-        link.crop?.left ?? null,
-        link.crop?.height ?? null,
-        link.crop?.width ?? null,
-        link.primary ? 1 : 0,
-        link.createdAt ?? null,
-        link.updatedAt ?? null,
-        link.id,
+        stamped.targetType,
+        stamped.targetId,
+        stamped.crop?.top ?? null,
+        stamped.crop?.left ?? null,
+        stamped.crop?.height ?? null,
+        stamped.crop?.width ?? null,
+        stamped.primary ? 1 : 0,
+        stamped.createdAt,
+        stamped.updatedAt,
+        stamped.id,
       );
   }
 
-  updateMediaLink(link: MediaLinkRecord): void {
+  updateMediaLink(link: NewRecord<MediaLinkRecord>): void {
     this.transactions.run(() => {
-      const before = this.db.prepare('SELECT target_type, target_id FROM media_link WHERE id = ?').get(link.id) as
-        | { target_type: string; target_id: string }
-        | undefined;
+      const before = this.db
+        .prepare('SELECT target_type, target_id, created_at, updated_at FROM media_link WHERE id = ?')
+        .get(link.id) as { target_type: string; target_id: string; created_at: number; updated_at: number } | undefined;
       if (before === undefined) {
         return;
       }
-      this.updateMediaLinkRow(link);
-      if (link.primary === true) {
+      const stamped = stampStoredRecord<MediaLinkRecord>(link, {
+        createdAt: before.created_at,
+        updatedAt: before.updated_at,
+      });
+      // Clear siblings first: the partial unique index allows at most one
+      // primary link per target, so the row cannot become primary while an
+      // old primary is still set.
+      if (stamped.primary === true) {
         this.db
           .prepare('UPDATE media_link SET primary_flag = 0 WHERE target_type = ? AND target_id = ? AND id != ?')
-          .run(link.targetType, link.targetId, link.id);
+          .run(stamped.targetType, stamped.targetId, stamped.id);
       }
-      this.ensurePrimaryLink(link.targetType, link.targetId);
-      if (before.target_type !== link.targetType || before.target_id !== link.targetId) {
+      this.updateMediaLinkRow(stamped);
+      this.ensurePrimaryLink(stamped.targetType, stamped.targetId);
+      if (before.target_type !== stamped.targetType || before.target_id !== stamped.targetId) {
         this.ensurePrimaryLink(before.target_type, before.target_id);
       }
     });
@@ -277,10 +298,14 @@ export class MediaRepo {
     return changed;
   }
 
-  private replaceLinks(media: MediaRecord): void {
+  private replaceLinks(media: NewMediaRecord): void {
     if (media.links !== undefined) {
       for (const link of media.links) {
-        this.addMediaLink(media.id, link);
+        this.addMediaLink(media.id, {
+          ...link,
+          createdAt: link.createdAt ?? media.createdAt,
+          updatedAt: link.updatedAt ?? media.updatedAt,
+        });
       }
     } else if (media.targetType !== undefined && media.targetId !== undefined) {
       this.addMediaLink(media.id, {
@@ -298,6 +323,14 @@ export class MediaRepo {
     return this.db.prepare('SELECT 1 FROM media_link WHERE id = ?').get(id) !== undefined;
   }
 
+  hasLinkIdentity(mediaId: string, targetType: string, targetId: string): boolean {
+    return (
+      this.db
+        .prepare('SELECT 1 FROM media_link WHERE media_id = ? AND target_type = ? AND target_id = ?')
+        .get(mediaId, targetType, targetId) !== undefined
+    );
+  }
+
   private hydrate(row: MediaRow): MediaRecord {
     const links = this.db
       .prepare(
@@ -313,8 +346,8 @@ export class MediaRepo {
       title: row.title ?? undefined,
       path: row.path,
       ...(date !== undefined ? { date } : {}),
-      createdAt: row.created_at ?? undefined,
-      updatedAt: row.updated_at ?? undefined,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
       targetType: firstLink?.target_type,
       targetId: firstLink?.target_id,
       links: links.map(rowToLink),
@@ -323,7 +356,7 @@ export class MediaRepo {
 }
 
 function mediaParams(media: MediaRecord): Array<string | number | null> {
-  return [media.id, media.title ?? null, media.path, media.createdAt ?? null, media.updatedAt ?? null];
+  return [media.id, media.title ?? null, media.path, media.createdAt, media.updatedAt];
 }
 
 function linkParams(mediaId: string, link: MediaLinkRecord): Array<string | number | null> {
@@ -337,8 +370,8 @@ function linkParams(mediaId: string, link: MediaLinkRecord): Array<string | numb
     link.crop?.height ?? null,
     link.crop?.width ?? null,
     link.primary ? 1 : 0,
-    link.createdAt ?? null,
-    link.updatedAt ?? null,
+    link.createdAt,
+    link.updatedAt,
   ];
 }
 
@@ -360,7 +393,7 @@ function rowToLink(row: LinkRow): MediaLinkRecord {
     targetId: row.target_id,
     crop,
     primary: row.primary_flag === 1 ? true : undefined,
-    createdAt: row.created_at ?? undefined,
-    updatedAt: row.updated_at ?? undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }

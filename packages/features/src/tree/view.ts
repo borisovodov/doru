@@ -1,10 +1,10 @@
 import type { PlacedCard, PlacedUnion, TreeLayoutBand, TreeLayoutResult } from '@doru/tree-layout';
-import type { PersonRecord } from '@doru/domain';
+import type { NewRecord, PersonRecord } from '@doru/domain';
 import type { PersonCounts } from './types';
 
 interface TreeCardView {
   card: PlacedCard;
-  person: PersonRecord;
+  person: NewRecord<PersonRecord>;
   photo?: string;
   isFocus: boolean;
   counts: PersonCounts;
@@ -18,7 +18,7 @@ export interface TreeView {
 
 const EMPTY_COUNTS: PersonCounts = { notes: 0, sources: 0, media: 0 };
 
-const fallbackPerson = (id: string): PersonRecord => ({ id, names: [], sex: 'U', facts: [] });
+const fallbackPerson = (id: string): NewRecord<PersonRecord> => ({ id, names: [], sex: 'U', facts: [] });
 
 /**
  * Maps the pure layout to render data. Selection and interaction state stay
@@ -26,7 +26,7 @@ const fallbackPerson = (id: string): PersonRecord => ({ id, names: [], sex: 'U',
  */
 export function buildTreeView(
   layout: TreeLayoutResult,
-  persons: PersonRecord[],
+  persons: readonly NewRecord<PersonRecord>[],
   counts: Record<string, PersonCounts>,
   photos: ReadonlyMap<string, string>,
 ): TreeView {

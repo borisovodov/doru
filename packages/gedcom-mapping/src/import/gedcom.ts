@@ -2402,6 +2402,8 @@ function importContacts(
       targetId,
       kind: contact.kind,
       value: contact.value,
+      createdAt: ctx.importedAt,
+      updatedAt: ctx.importedAt,
     };
     ctx.repo.insertContact(mapped);
   }
@@ -2750,13 +2752,23 @@ function importMediaLinks(
   targetId: string,
   ctx: ImportContext,
 ): void {
-  for (const link of links ?? []) {
+  if (links === undefined || links.length === 0) {
+    return;
+  }
+  // One media card is linked at most once to a target; repeated OBJE
+  // pointers to the same card collapse to the first link.
+  const linked = new Set(ctx.repo.listMediaLinksFor(targetType, targetId).map((entry) => entry.media.id));
+  for (const link of links) {
     const mediaCards = ctx.mediaIds.get(link.object) ?? [];
     // GEDCOM CROP is a link-level field that applies to the first FILE with
     // a defined pixel unit. A Dóru card is one file, so give it to the
     // first image card of a split record.
     const cropCardId = mediaCards.find((card) => card.image)?.id;
     for (const card of mediaCards) {
+      if (linked.has(card.id)) {
+        continue;
+      }
+      linked.add(card.id);
       ctx.repo.addMediaLink(card.id, {
         id: crypto.randomUUID(),
         mediaId: card.id,

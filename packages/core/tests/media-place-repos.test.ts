@@ -152,6 +152,26 @@ describe('media repo edge cases', () => {
     }
   });
 
+  it('drops a duplicate source media link when folding onto a target that already has it', () => {
+    const fixture = makeRepo();
+    try {
+      const { repo } = fixture;
+      repo.insertPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
+      repo.insertPerson({ id: 'P3', names: [], sex: 'U', facts: [] });
+      repo.insertMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P2' });
+      repo.addMediaLink('M1', { id: 'L3', mediaId: 'M1', targetType: 'person', targetId: 'P3' });
+      const snapshot = repo.listAttachmentsFor('person', 'P3');
+
+      const skipped = repo.moveAttachments('person', 'P3', 'person', 'P2', snapshot);
+
+      expect(skipped).toHaveLength(1);
+      expect(repo.listAttachmentsFor('person', 'P3').mediaLinks).toEqual([]);
+      expect(repo.listAttachmentsFor('person', 'P2').mediaLinks).toHaveLength(1);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('round-trips the media title and historical date', () => {
     const fixture = makeRepo();
     try {

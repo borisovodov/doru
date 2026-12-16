@@ -7,6 +7,9 @@ import type {
   FamilyRecord,
   MediaLinkRecord,
   MediaRecord,
+  NewMediaLinkRecord,
+  NewMediaRecord,
+  NewRecord,
   NoteRecord,
   PersonRecord,
   PlaceRecord,
@@ -42,10 +45,14 @@ declare global {
       treeStats(projectPath: string): Promise<TreeStats>;
       undo(projectPath: string): Promise<UndoRedoState>;
       redo(projectPath: string): Promise<UndoRedoState>;
-      addPerson(projectPath: string, person: PersonRecord): Promise<UndoRedoState>;
-      updatePerson(projectPath: string, before: PersonRecord, after: PersonRecord): Promise<UndoRedoState>;
-      deletePerson(projectPath: string, person: PersonRecord): Promise<UndoRedoState>;
-      addRelative(projectPath: string, intent: RelativeIntent, person: PersonRecord): Promise<UndoRedoState>;
+      addPerson(projectPath: string, person: NewRecord<PersonRecord>): Promise<UndoRedoState>;
+      updatePerson(
+        projectPath: string,
+        before: NewRecord<PersonRecord>,
+        after: NewRecord<PersonRecord>,
+      ): Promise<UndoRedoState>;
+      deletePerson(projectPath: string, person: NewRecord<PersonRecord>): Promise<UndoRedoState>;
+      addRelative(projectPath: string, intent: RelativeIntent, person: NewRecord<PersonRecord>): Promise<UndoRedoState>;
       exportGedcom(projectPath: string, format?: 'ged' | 'gdz'): Promise<{ path: string } | null>;
       sendChat(projectPath: string, sessionId: string, text: string): Promise<ChatSendResult>;
       cancelChat(projectPath: string, sessionId: string): void;
@@ -99,49 +106,85 @@ declare global {
         projectPath: string,
         personIds: string[],
       ): Promise<Record<string, { notes: number; sources: number; media: number }>>;
-      addNote(projectPath: string, note: NoteRecord): Promise<UndoRedoState>;
-      updateNote(projectPath: string, before: NoteRecord, after: NoteRecord): Promise<UndoRedoState>;
-      deleteNote(projectPath: string, note: NoteRecord): Promise<UndoRedoState>;
+      addNote(projectPath: string, note: NewRecord<NoteRecord>): Promise<UndoRedoState>;
+      updateNote(
+        projectPath: string,
+        before: NewRecord<NoteRecord>,
+        after: NewRecord<NoteRecord>,
+      ): Promise<UndoRedoState>;
+      deleteNote(projectPath: string, note: NewRecord<NoteRecord>): Promise<UndoRedoState>;
       getFamilies(projectPath: string): Promise<FamilyRecord[]>;
-      addFamily(projectPath: string, family: FamilyRecord): Promise<UndoRedoState>;
-      updateFamily(projectPath: string, before: FamilyRecord, after: FamilyRecord): Promise<UndoRedoState>;
-      deleteFamily(projectPath: string, family: FamilyRecord): Promise<UndoRedoState>;
+      addFamily(projectPath: string, family: NewRecord<FamilyRecord>): Promise<UndoRedoState>;
+      updateFamily(
+        projectPath: string,
+        before: NewRecord<FamilyRecord>,
+        after: NewRecord<FamilyRecord>,
+      ): Promise<UndoRedoState>;
+      deleteFamily(projectPath: string, family: NewRecord<FamilyRecord>): Promise<UndoRedoState>;
       getContacts(projectPath: string, targetType: string, targetId: string): Promise<ContactRecord[]>;
       getAllContacts(projectPath: string): Promise<ContactRecord[]>;
-      addContact(projectPath: string, contact: ContactRecord): Promise<UndoRedoState>;
-      deleteContact(projectPath: string, contact: ContactRecord): Promise<UndoRedoState>;
-      updateContact(projectPath: string, before: ContactRecord, after: ContactRecord): Promise<UndoRedoState>;
+      addContact(projectPath: string, contact: NewRecord<ContactRecord>): Promise<UndoRedoState>;
+      deleteContact(projectPath: string, contact: NewRecord<ContactRecord>): Promise<UndoRedoState>;
+      updateContact(
+        projectPath: string,
+        before: NewRecord<ContactRecord>,
+        after: NewRecord<ContactRecord>,
+      ): Promise<UndoRedoState>;
       getTasks(projectPath: string): Promise<TaskRecord[]>;
       getTasksFor(projectPath: string, targetType: string, targetId: string): Promise<TaskRecord[]>;
-      addTask(projectPath: string, task: TaskRecord): Promise<UndoRedoState>;
-      updateTask(projectPath: string, before: TaskRecord, after: TaskRecord): Promise<UndoRedoState>;
-      deleteTask(projectPath: string, task: TaskRecord): Promise<UndoRedoState>;
+      addTask(projectPath: string, task: NewRecord<TaskRecord>): Promise<UndoRedoState>;
+      updateTask(
+        projectPath: string,
+        before: NewRecord<TaskRecord>,
+        after: NewRecord<TaskRecord>,
+      ): Promise<UndoRedoState>;
+      deleteTask(projectPath: string, task: NewRecord<TaskRecord>): Promise<UndoRedoState>;
       addTaskLink(projectPath: string, link: TaskTargetLink): Promise<UndoRedoState>;
       deleteTaskLink(projectPath: string, link: TaskTargetLink): Promise<UndoRedoState>;
       getSources(projectPath: string): Promise<SourceRecord[]>;
       addSource(
         projectPath: string,
-        source: SourceRecord,
+        source: NewRecord<SourceRecord>,
         targetType?: string,
         targetId?: string,
         citation?: CitationDetails,
       ): Promise<UndoRedoState>;
-      updateSource(projectPath: string, before: SourceRecord, after: SourceRecord): Promise<UndoRedoState>;
-      deleteSource(projectPath: string, source: SourceRecord): Promise<UndoRedoState>;
-      updateCitation(projectPath: string, before: CitationRecord, after: CitationRecord): Promise<UndoRedoState>;
+      updateSource(
+        projectPath: string,
+        before: NewRecord<SourceRecord>,
+        after: NewRecord<SourceRecord>,
+      ): Promise<UndoRedoState>;
+      deleteSource(projectPath: string, source: NewRecord<SourceRecord>): Promise<UndoRedoState>;
+      updateCitation(
+        projectPath: string,
+        before: NewRecord<CitationRecord>,
+        after: NewRecord<CitationRecord>,
+      ): Promise<UndoRedoState>;
       getRepositories(projectPath: string): Promise<RepositoryRecord[]>;
-      addRepository(projectPath: string, repository: RepositoryRecord): Promise<UndoRedoState>;
-      updateRepository(projectPath: string, before: RepositoryRecord, after: RepositoryRecord): Promise<UndoRedoState>;
-      deleteRepository(projectPath: string, repository: RepositoryRecord): Promise<UndoRedoState>;
-      addAddress(projectPath: string, address: AddressRecord): Promise<UndoRedoState>;
-      updateAddress(projectPath: string, before: AddressRecord, after: AddressRecord): Promise<UndoRedoState>;
-      deleteAddress(projectPath: string, address: AddressRecord): Promise<UndoRedoState>;
+      addRepository(projectPath: string, repository: NewRecord<RepositoryRecord>): Promise<UndoRedoState>;
+      updateRepository(
+        projectPath: string,
+        before: NewRecord<RepositoryRecord>,
+        after: NewRecord<RepositoryRecord>,
+      ): Promise<UndoRedoState>;
+      deleteRepository(projectPath: string, repository: NewRecord<RepositoryRecord>): Promise<UndoRedoState>;
+      addAddress(projectPath: string, address: NewRecord<AddressRecord>): Promise<UndoRedoState>;
+      updateAddress(
+        projectPath: string,
+        before: NewRecord<AddressRecord>,
+        after: NewRecord<AddressRecord>,
+      ): Promise<UndoRedoState>;
+      deleteAddress(projectPath: string, address: NewRecord<AddressRecord>): Promise<UndoRedoState>;
       getAddress(projectPath: string, id: string): Promise<AddressRecord | undefined>;
       listAddresses(projectPath: string): Promise<AddressRecord[]>;
       getPlaces(projectPath: string): Promise<PlaceRecord[]>;
-      addPlace(projectPath: string, place: PlaceRecord): Promise<UndoRedoState>;
-      updatePlace(projectPath: string, before: PlaceRecord, after: PlaceRecord): Promise<UndoRedoState>;
-      deletePlace(projectPath: string, place: PlaceRecord): Promise<UndoRedoState>;
+      addPlace(projectPath: string, place: NewRecord<PlaceRecord>): Promise<UndoRedoState>;
+      updatePlace(
+        projectPath: string,
+        before: NewRecord<PlaceRecord>,
+        after: NewRecord<PlaceRecord>,
+      ): Promise<UndoRedoState>;
+      deletePlace(projectPath: string, place: NewRecord<PlaceRecord>): Promise<UndoRedoState>;
       getFactsForPlace(projectPath: string, placeId: string): Promise<FactRecord[]>;
       attachSource(
         projectPath: string,
@@ -162,7 +205,7 @@ declare global {
         projectPath: string,
         before: FactRecord,
         after: FactRecord,
-        place: PlaceRecord,
+        place: NewRecord<PlaceRecord>,
       ): Promise<UndoRedoState>;
       setFactPlace(
         projectPath: string,
@@ -177,12 +220,16 @@ declare global {
       addMediaUrl(projectPath: string, targetType: string, targetId: string, url: string): Promise<MediaWithPath>;
       addStandaloneMedia(projectPath: string): Promise<MediaWithPath[]>;
       addStandaloneMediaUrl(projectPath: string, url: string): Promise<MediaWithPath>;
-      updateMedia(projectPath: string, before: MediaRecord, after: MediaRecord): Promise<UndoRedoState>;
-      deleteMedia(projectPath: string, media: MediaRecord): Promise<UndoRedoState>;
-      attachMedia(projectPath: string, link: MediaLinkRecord): Promise<UndoRedoState>;
+      updateMedia(projectPath: string, before: NewMediaRecord, after: NewMediaRecord): Promise<UndoRedoState>;
+      deleteMedia(projectPath: string, media: NewMediaRecord): Promise<UndoRedoState>;
+      attachMedia(projectPath: string, link: NewMediaLinkRecord): Promise<UndoRedoState>;
       attachMediaToTargets(projectPath: string, mediaId: string, targets: TargetRef[]): Promise<UndoRedoState>;
-      detachMedia(projectPath: string, link: MediaLinkRecord): Promise<UndoRedoState>;
-      updateMediaLink(projectPath: string, before: MediaLinkRecord, after: MediaLinkRecord): Promise<UndoRedoState>;
+      detachMedia(projectPath: string, link: NewMediaLinkRecord): Promise<UndoRedoState>;
+      updateMediaLink(
+        projectPath: string,
+        before: NewRecord<MediaLinkRecord>,
+        after: NewRecord<MediaLinkRecord>,
+      ): Promise<UndoRedoState>;
       getAiSettings(): Promise<AiSettingsState>;
       getAiProviders(): Promise<AiProviderInfo[]>;
       setAiSettings(options: {

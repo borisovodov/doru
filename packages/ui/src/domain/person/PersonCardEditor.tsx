@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 import { Check, X } from 'lucide-react';
-import type { PersonRecord, Sex } from '@doru/domain';
+import type { NewRecord, PersonRecord, Sex } from '@doru/domain';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
 import { cx } from '../../lib/cx';
@@ -8,7 +8,7 @@ import { nls } from '../../nls';
 import styles from './PersonCardEditor.module.css';
 
 export interface PersonCardEditorProps {
-  onSave: (person: PersonRecord) => void;
+  onSave: (person: NewRecord<PersonRecord>) => void;
   onCancel: () => void;
   autoFocus?: boolean;
   /** Accessible name for the draft form (Add child, Add sibling, …). */

@@ -1,4 +1,4 @@
-import type { CitationRecord, SourceRecord } from '@doru/domain';
+import type { CitationRecord, NewRecord, SourceRecord } from '@doru/domain';
 import { AttachmentsPanel, type AttachmentsPanelApi } from './AttachmentsPanel';
 
 /** Notes and other attachments on a citation. No sources here:
@@ -9,9 +9,9 @@ export function CitationAttachments({
   sources,
   onOpenSource,
 }: {
-  citation: CitationRecord;
+  citation: NewRecord<CitationRecord>;
   api: AttachmentsPanelApi;
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   onOpenSource?: ((sourceId: string) => void) | undefined;
 }) {
   return (

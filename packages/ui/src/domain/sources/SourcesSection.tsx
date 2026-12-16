@@ -11,7 +11,7 @@ import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SourceLink } from './SourceLink';
 import { useRef, useState, type ReactNode } from 'react';
 import { Pencil, Plus, Unlink } from 'lucide-react';
-import type { CitationDetails, CitationRecord, SourceRecord } from '@doru/domain';
+import type { CitationDetails, CitationRecord, NewRecord, SourceRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import { CitationEditor, CitationFields, type CitationFieldValues } from '../citation';
 import styles from './SourcesSection.module.css';
@@ -20,20 +20,20 @@ interface SourcesSectionProps {
   sectionTitle?: string | undefined;
   targetType: string;
   targetId: string;
-  sources: SourceRecord[];
-  citations: CitationRecord[];
+  sources: NewRecord<SourceRecord>[];
+  citations: NewRecord<CitationRecord>[];
   refresh: () => Promise<void>;
   onAddSource: (
-    source: SourceRecord,
+    source: NewRecord<SourceRecord>,
     targetType: string,
     targetId: string,
     citation?: CitationDetails,
   ) => Promise<void>;
   onAttachSource: (sourceId: string, targetType: string, targetId: string, citation?: CitationDetails) => Promise<void>;
   onDetachCitation: (citationId: string) => Promise<void>;
-  onUpdateCitation: (before: CitationRecord, after: CitationRecord) => Promise<void>;
+  onUpdateCitation: (before: NewRecord<CitationRecord>, after: NewRecord<CitationRecord>) => Promise<void>;
   onOpenSource: (sourceId: string) => void;
-  renderCitationAttachments?: ((citation: CitationRecord) => ReactNode) | undefined;
+  renderCitationAttachments?: ((citation: NewRecord<CitationRecord>) => ReactNode) | undefined;
 }
 
 const emptyCitationFields = (): CitationFieldValues => ({ page: '', text: '', quality: '' });
@@ -123,14 +123,12 @@ export function SourcesSection({
     await refresh();
   };
 
-  const saveCitation = async (before: CitationRecord, after: CitationRecord) => {
+  const saveCitation = async (before: NewRecord<CitationRecord>, after: NewRecord<CitationRecord>) => {
     await onUpdateCitation(before, after);
     setExpandedId(null);
     await refresh();
   };
 
-  const citedIds = new Set(citations.map((citation) => citation.sourceId));
-  const uncited = sources.filter((source) => !citedIds.has(source.id));
   const sourceById = new Map(sources.map((source) => [source.id, source]));
 
   return (
@@ -189,7 +187,7 @@ export function SourcesSection({
               }}
             >
               <option value="">{nls.t('features.tree.sources.add')}</option>
-              {uncited.map((source) => (
+              {sources.map((source) => (
                 <option key={source.id} value={source.id}>
                   {source.title ?? source.id}
                 </option>

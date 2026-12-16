@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AddressRecord } from '@doru/domain';
+import type { AddressRecord, NewRecord } from '@doru/domain';
 import {
   addressDraftEmpty,
   addressDraftMatches,
@@ -11,10 +11,10 @@ import {
 
 /** The address operations shared by the owner editors. */
 export interface RegistryAddressApi {
-  getAddress(id: string): Promise<AddressRecord | undefined>;
-  addAddress(address: AddressRecord): Promise<unknown>;
-  updateAddress(before: AddressRecord, after: AddressRecord): Promise<unknown>;
-  deleteAddress(address: AddressRecord): Promise<unknown>;
+  getAddress(id: string): Promise<NewRecord<AddressRecord> | undefined>;
+  addAddress(address: NewRecord<AddressRecord>): Promise<unknown>;
+  updateAddress(before: NewRecord<AddressRecord>, after: NewRecord<AddressRecord>): Promise<unknown>;
+  deleteAddress(address: NewRecord<AddressRecord>): Promise<unknown>;
 }
 
 /**
@@ -37,7 +37,7 @@ export function useRegistryAddress(
   const [addressLoaded, setAddressLoaded] = useState(false);
   const [addressLoadFailed, setAddressLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [addressBefore, setAddressBefore] = useState<AddressRecord | undefined>(undefined);
+  const [addressBefore, setAddressBefore] = useState<NewRecord<AddressRecord> | undefined>(undefined);
   const [pendingAddressId, setPendingAddressId] = useState<string | undefined>(undefined);
   const [addressSaveFailed, setAddressSaveFailed] = useState(false);
   const apiRef = useRef(api);

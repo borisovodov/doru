@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { FactRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord, PlaceRecord, NewRecord } from '@doru/domain';
 import { PlaceTab } from '@doru/features/place';
 import type { PlaceEditorApi } from '../src/person';
 import { TargetDirectoryProvider, type TaskTargetData } from '@doru/ui/domain';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
 
-const place: PlaceRecord = { id: 'PL1', place: 'Moscow' };
+const place: NewRecord<PlaceRecord> = { id: 'PL1', place: 'Moscow' };
 
-const person: PersonRecord = {
+const person: NewRecord<PersonRecord> = {
   id: 'P1',
   sex: 'U',
   names: [

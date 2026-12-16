@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FactRecord, PlaceRecord, SourceRecord, TargetRef } from '@doru/domain';
+import type { FactRecord, NewRecord, PlaceRecord, SourceRecord, TargetRef } from '@doru/domain';
 import { CitationAttachments, useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
 import { AutoSaveError } from '../autoSaveFeedback';
@@ -43,10 +43,10 @@ export function PlaceTab({
   onCreated,
 }: {
   entityId: string;
-  places: PlaceRecord[];
+  places: NewRecord<PlaceRecord>[];
   api: PlaceEditorApi;
   facts: FactRecord[];
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -90,11 +90,11 @@ function PlaceTabBody({
   onClose,
   onCreated,
 }: {
-  record: PlaceRecord | undefined;
+  record: NewRecord<PlaceRecord> | undefined;
   isNew: boolean;
   api: PlaceEditorApi;
   facts: FactRecord[];
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   media: MediaWithPath[];
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -105,19 +105,19 @@ function PlaceTabBody({
   const [draft, setDraftState] = useState<PlaceDraft>(() =>
     isNew ? newPlaceDraft() : record ? placeToDraft(record) : newPlaceDraft(),
   );
-  const [lastSaved, setLastSaved] = useState<PlaceRecord | undefined>(record);
+  const [lastSaved, setLastSaved] = useState<NewRecord<PlaceRecord> | undefined>(record);
   const [saveError, setSaveError] = useState(false);
   const [linkError, setLinkError] = useState(false);
   const [linkPending, setLinkPending] = useState(false);
   const recordRef = useRef(record);
   const draftRef = useRef(draft);
-  const baselineRef = useRef(record);
+  const baselineRef = useRef<NewRecord<PlaceRecord> | undefined>(record);
   const submittedRef = useRef<PlaceDraft | undefined>(undefined);
   const submittedBaselineRef = useRef<PlaceDraft | undefined>(undefined);
-  const submittedRecordRef = useRef<PlaceRecord | undefined>(undefined);
+  const submittedRecordRef = useRef<NewRecord<PlaceRecord> | undefined>(undefined);
   const submissionTokenRef = useRef<object | undefined>(undefined);
   const writePendingRef = useRef(false);
-  const saveStartRef = useRef<PlaceRecord | undefined>(undefined);
+  const saveStartRef = useRef<NewRecord<PlaceRecord> | undefined>(undefined);
   const setDraft = (next: PlaceDraft) => {
     draftRef.current = next;
     setDraftState(next);

@@ -25,7 +25,7 @@ import { attachmentsMatch, restoreFact, sameRecord } from './restore';
 export interface FactOwnerStamp {
   targetType: 'person' | 'family';
   targetId: string;
-  before: number | undefined;
+  before: number;
   after: number;
 }
 

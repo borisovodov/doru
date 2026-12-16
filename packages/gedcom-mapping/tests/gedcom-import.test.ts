@@ -605,6 +605,35 @@ describe('importGedcomDataset media', () => {
     }
   });
 
+  it('collapses repeated OBJE pointers to the same media card on one target', () => {
+    const fixture = makeRepo();
+    try {
+      const dataset = parseDataset(
+        [
+          '0 HEAD',
+          '1 GEDC',
+          '2 VERS 7.0',
+          '0 @O1@ OBJE',
+          '1 FILE photos/a.jpg',
+          '1 TITL Portrait',
+          '0 @I1@ INDI',
+          '1 NAME Ivan /Petrov/',
+          '1 OBJE @O1@',
+          '1 OBJE @O1@',
+          '0 TRLR',
+        ].join('\n'),
+      );
+      importGedcomDataset(dataset, fixture.repo, new Map([['photos/a.jpg', 'media/prepared.jpg']]));
+
+      const person = fixture.repo.listAllPersons()[0]!;
+      const links = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks;
+      expect(links).toHaveLength(1);
+      expect(links[0]?.media.path).toBe('media/prepared.jpg');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps an external URL retained by the host with its media attachments', () => {
     const fixture = makeRepo();
     try {
