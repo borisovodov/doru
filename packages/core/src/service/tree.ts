@@ -3,6 +3,7 @@ import type {
   CitationDetails,
   CitationRecord,
   ContactRecord,
+  DateComponent,
   DateSortKey,
   DateValue,
   FactRecord,
@@ -218,20 +219,91 @@ export interface FamilyMembershipEdit {
   childRelations?: readonly FamilyChildRelationEditInput[] | undefined;
 }
 
+const JULIAN_MONTH_LENGTHS: Readonly<Record<string, number>> = {
+  JAN: 31,
+  FEB: 28,
+  MAR: 31,
+  APR: 30,
+  MAY: 31,
+  JUN: 30,
+  JUL: 31,
+  AUG: 31,
+  SEP: 30,
+  OCT: 31,
+  NOV: 30,
+  DEC: 31,
+};
+
+/**
+ * A partial Julian date compares on its native fields for display order, but
+ * filters compare it on the Gregorian chronology like full Julian dates.
+ */
+function julianPartialBoundary(
+  component: DateComponent,
+  kind: DateValue['kind'],
+  side: 'start' | 'end',
+): DateSortKey | undefined {
+  if (component.year === undefined || component.day !== undefined || kind === 'after') {
+    return undefined;
+  }
+  let month: string;
+  let day: number;
+  if (component.month === undefined) {
+    month = side === 'start' ? 'JAN' : 'DEC';
+    day = side === 'start' ? 1 : 31;
+  } else {
+    const upper = component.month.toUpperCase();
+    const base = JULIAN_MONTH_LENGTHS[upper];
+    if (base === undefined) {
+      return undefined;
+    }
+    const max = upper === 'FEB' && component.year % 4 === 0 ? 29 : base;
+    month = upper;
+    day = side === 'start' ? 1 : max;
+  }
+  return dateSortKey({
+    kind,
+    calendar: 'julian',
+    component: { year: component.year, month, day },
+  });
+}
+
 function factDateRange(date: DateValue | undefined): { start?: DateSortKey; end?: DateSortKey } {
   if (date === undefined) {
     return {};
   }
-  const start = dateSortKey(date);
+  const primary = date.component?.year !== undefined ? date.component : date.end !== undefined ? date.end : undefined;
+  let start = dateSortKey(date);
+  if (date.calendar === 'julian' && primary !== undefined) {
+    const boundary = julianPartialBoundary(primary, date.kind, 'start');
+    if (boundary !== undefined) {
+      start = boundary;
+    }
+  }
   let end = start;
   if (date.end !== undefined) {
-    const endKey = dateSortKey({
+    let endKey = dateSortKey({
       kind: 'exact',
       component: date.end,
       ...(date.calendar !== undefined ? { calendar: date.calendar } : {}),
     });
+    if (date.calendar === 'julian') {
+      const boundary = julianPartialBoundary(date.end, 'exact', 'end');
+      if (boundary !== undefined) {
+        endKey = boundary;
+      }
+    }
     if (endKey !== undefined) {
       end = endKey;
+    }
+  } else if (
+    date.calendar === 'julian' &&
+    primary !== undefined &&
+    (date.kind === 'exact' || date.kind === 'about' || date.kind === 'calculated' || date.kind === 'estimated')
+  ) {
+    const boundary = julianPartialBoundary(primary, date.kind, 'end');
+    if (boundary !== undefined) {
+      end = boundary;
     }
   }
   return {
@@ -268,6 +340,12 @@ function dateFilterBound(date: DateValue, side: 'before' | 'after'): DateSortKey
             ? { month: 'JAN', day: 1 }
             : { month: 'DEC', day: 31 };
     return dateSortKey({ kind: 'exact', calendar, component: { year: component.year, ...boundary } });
+  }
+  if (date.calendar === 'julian' && component.day === undefined) {
+    const boundary = julianPartialBoundary(component, date.kind, side === 'before' ? 'start' : 'end');
+    if (boundary !== undefined) {
+      return boundary;
+    }
   }
   return dateSortKey(date);
 }
@@ -332,7 +410,8 @@ export class TreeService {
       throw new Error('dateAfter needs a date with a year');
     }
     const matchedFacts = new Map<string, FactRecord[]>();
-    for (const fact of this.repo.listAllFacts()) {
+    const earliestByPerson = new Map<string, DateSortKey>();
+    for (const fact of this.repo.listPersonFactsForSearch(options.factType)) {
       if (fact.personId === undefined || fact.negation === true) {
         continue;
       }
@@ -346,12 +425,18 @@ export class TreeService {
         }
       }
       if (beforeKey !== undefined || afterKey !== undefined) {
-        const { start, end } = factDateRange(fact.date);
-        if (beforeKey !== undefined && (start === undefined || compareDateSortKeys(start, beforeKey) >= 0)) {
+        const { start: startKey, end: endKey } = factDateRange(fact.date);
+        if (beforeKey !== undefined && (startKey === undefined || compareDateSortKeys(startKey, beforeKey) >= 0)) {
           continue;
         }
-        if (afterKey !== undefined && (end === undefined || compareDateSortKeys(end, afterKey) <= 0)) {
+        if (afterKey !== undefined && (endKey === undefined || compareDateSortKeys(endKey, afterKey) <= 0)) {
           continue;
+        }
+        if (startKey !== undefined) {
+          const currentEarliest = earliestByPerson.get(fact.personId);
+          if (currentEarliest === undefined || compareDateSortKeys(startKey, currentEarliest) < 0) {
+            earliestByPerson.set(fact.personId, startKey);
+          }
         }
       }
       const list = matchedFacts.get(fact.personId) ?? [];
@@ -361,33 +446,28 @@ export class TreeService {
     if (matchedFacts.size === 0) {
       return { matches: [], hasMore: false };
     }
-    const persons = this.listPersons({
+    const eligibleIds = this.repo.filterPersonIds([...matchedFacts.keys()], {
       ...(options.search !== undefined ? { search: options.search } : {}),
       ...(options.sex !== undefined ? { sex: options.sex } : {}),
-      limit: Number.MAX_SAFE_INTEGER,
-      offset: 0,
     });
-    const candidates: Array<{ person: PersonRecord; facts: FactRecord[]; dateKey: DateSortKey | undefined }> = [];
-    for (const person of persons) {
-      const facts = matchedFacts.get(person.id);
-      if (facts === undefined) {
-        continue;
-      }
-      let dateKey: DateSortKey | undefined;
-      for (const fact of facts) {
-        const { start } = factDateRange(fact.date);
-        if (start !== undefined && (dateKey === undefined || compareDateSortKeys(start, dateKey) < 0)) {
-          dateKey = start;
-        }
-      }
-      candidates.push({ person, facts, dateKey });
-    }
-    candidates.sort((left, right) => {
-      const byDate = compareDateSortKeys(left.dateKey, right.dateKey);
-      return byDate !== 0 ? byDate : left.person.id.localeCompare(right.person.id);
-    });
+    const candidates = eligibleIds
+      .flatMap((personId) => {
+        const facts = matchedFacts.get(personId);
+        return facts === undefined ? [] : [{ personId, facts, dateKey: earliestByPerson.get(personId) }];
+      })
+      .sort((left, right) => {
+        const byDate = compareDateSortKeys(left.dateKey, right.dateKey);
+        return byDate !== 0 ? byDate : left.personId.localeCompare(right.personId);
+      });
+    const page = candidates.slice(offset, offset + limit);
+    const personById = new Map(
+      this.repo.listPersonsByIds(page.map((entry) => entry.personId)).map((person) => [person.id, person]),
+    );
     return {
-      matches: candidates.slice(offset, offset + limit).map(({ person, facts }) => ({ person, facts })),
+      matches: page.flatMap(({ personId, facts }) => {
+        const person = personById.get(personId);
+        return person === undefined ? [] : [{ person, facts }];
+      }),
       hasMore: candidates.length > offset + limit,
     };
   }

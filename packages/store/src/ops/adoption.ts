@@ -86,7 +86,7 @@ export function adoptionFamilyIdsForFacts(ctx: MutationContext, facts: readonly 
  * partner is the adopter for either supported single-parent marker, so such
  * a marker normalizes to HUSB instead of being cleared.
  */
-function remapAdoptionMarker(
+export function remapAdoptionMarker(
   adoptedBy: NonNullable<FactRecord['adoptedBy']>,
   fromPartners: readonly string[],
   toPartners: readonly string[],

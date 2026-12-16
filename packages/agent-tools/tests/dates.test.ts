@@ -53,13 +53,14 @@ describe('agent date text', () => {
   });
 
   it('accepts opaque GEDCOM extension month tags and preserves them', () => {
-    const extension = parseAgentDate('[_FOO] 12 _BAR 1234');
+    const extension = parseAgentDate('[_FOO] 32 _BAR 1234');
     expect(extension).toEqual({
       kind: 'exact',
       calendar: '_FOO',
-      component: { year: 1234, month: '_BAR', day: 12 },
+      component: { year: 1234, month: '_BAR', day: 32 },
     });
-    expect(formatAgentDate(extension)).toBe('[_FOO] 12 _BAR 1234');
+    expect(formatAgentDate(extension)).toBe('[_FOO] 32 _BAR 1234');
+    expect(() => parseAgentDate('[_FOO] 37 _BAR 1234')).toThrow('does not exist');
 
     const julianExtension = parseAgentDate('[julian] 12 _BAR 1890');
     expect(julianExtension).toEqual({

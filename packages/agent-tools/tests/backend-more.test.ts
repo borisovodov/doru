@@ -226,13 +226,28 @@ describe('TreeMcpBackend facts', () => {
         ownerType: 'person',
         ownerId: 'P1',
         type: 'BIRT',
-        date: '[_FOO] 12 _BAR 1234',
+        date: '[_FOO] 32 _BAR 1234',
       })) as { fact: { id: string; date?: string } };
-      expect(extension.fact.date).toBe('[_FOO] 12 _BAR 1234');
+      expect(extension.fact.date).toBe('[_FOO] 32 _BAR 1234');
       expect(repo.getFact(extension.fact.id)?.date).toMatchObject({
         kind: 'exact',
         calendar: '_FOO',
-        component: { year: 1234, month: '_BAR', day: 12 },
+        component: { year: 1234, month: '_BAR', day: 32 },
+      });
+      const extensionRead = (await backend.invoke('tree_get', { personId: 'P1' })) as {
+        person: { facts: Array<{ id: string; date?: string }> };
+      };
+      expect(extensionRead.person.facts.find((fact) => fact.id === extension.fact.id)?.date).toBe(
+        '[_FOO] 32 _BAR 1234',
+      );
+      await backend.invoke('fact_update', {
+        factId: extension.fact.id,
+        date: '[_FOO] 32 _BAR 1234',
+        value: 'kept',
+      });
+      expect(repo.getFact(extension.fact.id)).toMatchObject({
+        value: 'kept',
+        date: { calendar: '_FOO', component: { year: 1234, month: '_BAR', day: 32 } },
       });
 
       const hebrew = (await backend.invoke('fact_add', {

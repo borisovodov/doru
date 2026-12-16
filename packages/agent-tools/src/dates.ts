@@ -162,6 +162,11 @@ function daysInMonth(year: number, month: string, calendar: string | undefined):
   if (calendar === 'hebrew') {
     return 30;
   }
+  if (calendar !== undefined && calendar !== '' && calendar !== 'gregorian' && calendar !== 'julian') {
+    // Extension calendars define their own month lengths; GEDCOM's largest
+    // known maximum is 36 (the same limit the importer accepts).
+    return 36;
+  }
   const index = (MONTH_CODES as readonly string[]).indexOf(month);
   if (index === -1) {
     return 31;

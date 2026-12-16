@@ -1,13 +1,21 @@
-import type { AttachmentsSnapshot, FactRecord, FamilyChildLink, FamilyPartnerLink, FamilyRecord } from '@doru/domain';
+import type {
+  AttachmentsSnapshot,
+  FactRecord,
+  FamilyChildLink,
+  FamilyPartnerLink,
+  FamilyRecord,
+  PersonRecord,
+} from '@doru/domain';
 import {
   adoptionIdentitiesForFamilies,
   remapAdoptionFacts,
+  remapAdoptionMarker,
   recordAdoptionExpectations,
   remapChildRelationsForFamilies,
   restoreAdoptionIdentities,
   type AdoptionIdentity,
 } from './adoption';
-import { emptyAttachments } from '@doru/domain';
+import { compareFamilyPartners, emptyAttachments } from '@doru/domain';
 import type { MutationContext, NestedAttachments, Op } from './op';
 import {
   attachmentTargetExists,
@@ -70,6 +78,14 @@ interface FamilyLinkView<T> {
   explicit: boolean;
 }
 
+interface ResultChildLink {
+  id: string | undefined;
+  childId: string;
+  relations: Map<string, string | undefined>;
+  beforeSource: ChildLinkView | undefined;
+  liveSource: ChildLinkView | undefined;
+}
+
 function partnerLinkViews(family: FamilyRecord): FamilyLinkView<PartnerLinkView> {
   if (family.partnerLinks !== undefined) {
     return {
@@ -99,15 +115,38 @@ function childLinkViews(family: FamilyRecord): FamilyLinkView<ChildLinkView> {
     links: family.children.map((childId) => ({
       id: undefined,
       childId,
-      parent1Relation: undefined,
-      parent2Relation: undefined,
+      parent1Relation: 'birth',
+      parent2Relation: 'birth',
     })),
     explicit: false,
   };
 }
 
-function sameChildRelations(left: ChildLinkView, right: ChildLinkView): boolean {
-  return left.parent1Relation === right.parent1Relation && left.parent2Relation === right.parent2Relation;
+function decodeChildRelations(link: ChildLinkView, order: readonly string[]): Map<string, string | undefined> {
+  const relations = new Map<string, string | undefined>();
+  if (order[0] !== undefined) {
+    relations.set(order[0], link.parent1Relation);
+  }
+  if (order[1] !== undefined) {
+    relations.set(order[1], link.parent2Relation);
+  }
+  return relations;
+}
+
+function sameRelationMaps(
+  left: ReadonlyMap<string, string | undefined>,
+  right: ReadonlyMap<string, string | undefined>,
+): boolean {
+  for (const parentId of new Set([...left.keys(), ...right.keys()])) {
+    if ((left.get(parentId) ?? undefined) !== (right.get(parentId) ?? undefined)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function samePartnerOrder(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((personId, index) => personId === right[index]);
 }
 
 function undoConflict(familyId: string, reason: string): Error {
@@ -122,6 +161,34 @@ function familyLinkPresent(family: FamilyRecord, targetType: string, targetId: s
     return (family.childLinks ?? []).some((link) => link.id === targetId);
   }
   return false;
+}
+
+function familyLinkIdInUse(ctx: MutationContext, targetType: 'family_partner' | 'family_child', id: string): boolean {
+  for (const family of ctx.repo.listFamiliesForGraph()) {
+    if (targetType === 'family_partner') {
+      if ((family.partnerLinks ?? []).some((link) => link.id === id)) {
+        return true;
+      }
+    } else if ((family.childLinks ?? []).some((link) => link.id === id)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function childFallbackRelation(
+  child: ResultChildLink,
+  slot: 0 | 1,
+  beforeOrder: readonly string[],
+  liveOrder: readonly string[],
+): string | undefined {
+  if (child.beforeSource !== undefined && beforeOrder.length <= slot) {
+    return slot === 0 ? child.beforeSource.parent1Relation : child.beforeSource.parent2Relation;
+  }
+  if (child.liveSource !== undefined && liveOrder.length <= slot) {
+    return slot === 0 ? child.liveSource.parent1Relation : child.liveSource.parent2Relation;
+  }
+  return undefined;
 }
 
 function mergedFamilyForUndo(
@@ -157,7 +224,7 @@ function mergedFamilyForUndo(
         throw new Error(`person ${personId} no longer exists`);
       }
       const id = previous.id ?? crypto.randomUUID();
-      if ([...resultPartners.values()].some((link) => link.id === id)) {
+      if ([...resultPartners.values()].some((link) => link.id === id) || familyLinkIdInUse(ctx, 'family_partner', id)) {
         finish(`partner link id ${id} is already in use`);
       }
       resultPartners.set(personId, { id, personId });
@@ -176,18 +243,47 @@ function mergedFamilyForUndo(
   if (resultPartners.size > maxPartners) {
     finish('restoring the removed partner would exceed the partner limit');
   }
+  const partnerPersons = new Map<string, PersonRecord>();
+  for (const personId of resultPartners.keys()) {
+    const person = ctx.repo.getPerson(personId);
+    if (person !== undefined) {
+      partnerPersons.set(personId, person);
+    }
+  }
+  const partnerLinks: FamilyPartnerLink[] = [...resultPartners.values()]
+    .map((link) => ({ id: link.id ?? crypto.randomUUID(), personId: link.personId }))
+    .sort((left, right) => compareFamilyPartners(left, right, partnerPersons));
+  const resultPartnerOrder = partnerLinks.map((link) => link.personId);
 
+  const beforeOrder = beforePartners.links.map((link) => link.personId);
+  const appliedOrder = afterPartners.links.map((link) => link.personId);
+  const liveOrder = livePartners.links.map((link) => link.personId);
   const beforeChildren = childLinkViews(before);
   const afterChildren = childLinkViews(after);
   const liveChildren = childLinkViews(live);
   const beforeChildMap = new Map(beforeChildren.links.map((link) => [link.childId, link]));
   const afterChildMap = new Map(afterChildren.links.map((link) => [link.childId, link]));
   const liveChildMap = new Map(liveChildren.links.map((link) => [link.childId, link]));
-  const resultChildren = new Map(liveChildMap);
+  const resultChildren = new Map<string, ResultChildLink>();
+  for (const [childId, link] of liveChildMap) {
+    resultChildren.set(childId, {
+      id: link.id,
+      childId,
+      relations: decodeChildRelations(link, liveOrder),
+      beforeSource: beforeChildMap.get(childId),
+      liveSource: link,
+    });
+  }
   for (const childId of new Set([...beforeChildMap.keys(), ...afterChildMap.keys()])) {
     const previous = beforeChildMap.get(childId);
     const applied = afterChildMap.get(childId);
     const current = liveChildMap.get(childId);
+    const beforeRelations =
+      previous !== undefined ? decodeChildRelations(previous, beforeOrder) : new Map<string, string | undefined>();
+    const appliedRelations =
+      applied !== undefined ? decodeChildRelations(applied, appliedOrder) : new Map<string, string | undefined>();
+    const liveRelations =
+      current !== undefined ? decodeChildRelations(current, liveOrder) : new Map<string, string | undefined>();
     if (previous !== undefined && applied === undefined) {
       // Removed by this edit: restore it unless a replacement link exists.
       if (current !== undefined) {
@@ -195,7 +291,7 @@ function mergedFamilyForUndo(
           !beforeChildren.explicit ||
           previous.id === undefined ||
           current.id !== previous.id ||
-          !sameChildRelations(current, previous)
+          !sameRelationMaps(liveRelations, beforeRelations)
         ) {
           finish(`child link for ${childId} was replaced after the edit`);
         }
@@ -205,14 +301,15 @@ function mergedFamilyForUndo(
         throw new Error(`person ${childId} no longer exists`);
       }
       const id = previous.id ?? crypto.randomUUID();
-      if ([...resultChildren.values()].some((link) => link.id === id)) {
+      if ([...resultChildren.values()].some((link) => link.id === id) || familyLinkIdInUse(ctx, 'family_child', id)) {
         finish(`child link id ${id} is already in use`);
       }
       resultChildren.set(childId, {
         id,
         childId,
-        parent1Relation: beforeChildren.explicit ? previous.parent1Relation : undefined,
-        parent2Relation: beforeChildren.explicit ? previous.parent2Relation : undefined,
+        relations: beforeRelations,
+        beforeSource: previous,
+        liveSource: undefined,
       });
     } else if (previous === undefined && applied !== undefined) {
       // Added by this edit: remove only the exact unchanged link it created.
@@ -222,53 +319,64 @@ function mergedFamilyForUndo(
       if (afterChildren.explicit && applied.id !== undefined && current.id !== applied.id) {
         continue;
       }
-      if (afterChildren.explicit && !sameChildRelations(current, applied)) {
+      if (afterChildren.explicit && !sameRelationMaps(liveRelations, appliedRelations)) {
         finish(`child link for ${childId} changed after the edit`);
       }
       resultChildren.delete(childId);
     } else if (previous !== undefined && applied !== undefined) {
-      // Surviving link: revert only the relation change made by this edit.
+      // Surviving link: revert only the relation changes made by this edit.
       if (current === undefined) {
         continue;
       }
       if (afterChildren.explicit && applied.id !== undefined && current.id !== applied.id) {
         continue;
       }
-      const changedByEdit = beforeChildren.explicit && afterChildren.explicit && !sameChildRelations(previous, applied);
-      if (!changedByEdit) {
+      const entry = resultChildren.get(childId);
+      if (entry === undefined) {
         continue;
       }
-      if (current.id === undefined || applied.id === undefined || current.id !== applied.id) {
-        continue;
-      }
-      if (!sameChildRelations(current, applied)) {
-        if (sameChildRelations(current, previous)) {
-          continue;
+      for (const parentId of new Set([...beforeRelations.keys(), ...appliedRelations.keys()])) {
+        const beforeHad = beforeRelations.has(parentId);
+        const appliedHad = appliedRelations.has(parentId);
+        if (beforeHad && appliedHad) {
+          const beforeValue = beforeRelations.get(parentId);
+          const appliedValue = appliedRelations.get(parentId);
+          if (beforeValue !== appliedValue && resultPartnerOrder.includes(parentId)) {
+            if (liveRelations.has(parentId)) {
+              const liveValue = liveRelations.get(parentId);
+              if (liveValue !== appliedValue && liveValue !== beforeValue) {
+                finish(`child relations for ${childId} changed after the edit`);
+              }
+            }
+            entry.relations.set(parentId, beforeValue);
+          }
+        } else if (beforeHad && !appliedHad) {
+          if (resultPartnerOrder.includes(parentId)) {
+            entry.relations.set(parentId, beforeRelations.get(parentId));
+          }
         }
-        finish(`child relations for ${childId} changed after the edit`);
       }
-      resultChildren.set(childId, {
-        ...current,
-        parent1Relation: previous.parent1Relation,
-        parent2Relation: previous.parent2Relation,
-      });
     }
   }
 
-  const partnerLinks: FamilyPartnerLink[] = [...resultPartners.values()].map((link) => ({
-    id: link.id ?? crypto.randomUUID(),
-    personId: link.personId,
-  }));
-  const childLinks: FamilyChildLink[] = [...resultChildren.values()].map((link) => ({
-    id: link.id ?? crypto.randomUUID(),
-    childId: link.childId,
-    ...(link.parent1Relation !== undefined ? { parent1Relation: link.parent1Relation } : {}),
-    ...(link.parent2Relation !== undefined ? { parent2Relation: link.parent2Relation } : {}),
-  }));
+  const childLinks: FamilyChildLink[] = [...resultChildren.values()].map((child) => {
+    const parent1 =
+      resultPartnerOrder[0] !== undefined
+        ? child.relations.get(resultPartnerOrder[0])
+        : childFallbackRelation(child, 0, beforeOrder, liveOrder);
+    const parent2 =
+      resultPartnerOrder[1] !== undefined
+        ? child.relations.get(resultPartnerOrder[1])
+        : childFallbackRelation(child, 1, beforeOrder, liveOrder);
+    return {
+      id: child.id ?? crypto.randomUUID(),
+      childId: child.childId,
+      ...(parent1 !== undefined ? { parent1Relation: parent1 } : {}),
+      ...(parent2 !== undefined ? { parent2Relation: parent2 } : {}),
+    };
+  });
   return {
     ...live,
-    createdAt: before.createdAt,
-    updatedAt: before.updatedAt,
     partners: partnerLinks.map((link) => link.personId),
     children: childLinks.map((link) => link.childId),
     partnerLinks,
@@ -283,6 +391,8 @@ export function updateFamilyOp(
   relationEdits: readonly FamilyChildRelationEdit[] = [],
 ): Op {
   let adoptionIdentities: AdoptionIdentity[] = [];
+  let adoptionOrderChanged = false;
+  let appliedFamily: FamilyRecord | undefined;
   const fromPartners = partnerIds(before);
   const toPartners = partnerIds(after);
   const beforeChildren = new Map((before.childLinks ?? []).map((link) => [link.childId, link]));
@@ -353,10 +463,17 @@ export function updateFamilyOp(
       const liveFromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
       ctx.repo.updateFamily(after);
-      const toPartners = partnerIds(ctx.repo.getFamily(after.id) ?? after);
-      remapAdoptionFacts(ctx, before.id, liveFromPartners, toPartners);
+      const liveAfter = ctx.repo.getFamily(after.id) ?? after;
+      const toPartners = partnerIds(liveAfter);
+      adoptionOrderChanged = !samePartnerOrder(liveFromPartners, toPartners);
+      if (adoptionOrderChanged) {
+        remapAdoptionFacts(ctx, before.id, liveFromPartners, toPartners);
+        recordAdoptionExpectations(ctx, adoptionIdentities);
+      } else {
+        adoptionIdentities = [];
+      }
       ctx.repo.remapChildRelations(before.id, fromPartners, toPartners, childRelations);
-      recordAdoptionExpectations(ctx, adoptionIdentities);
+      appliedFamily = ctx.repo.getFamily(after.id) ?? liveAfter;
     },
     redoSafe(ctx) {
       const current = ctx.repo.getFamily(before.id);
@@ -379,15 +496,60 @@ export function updateFamilyOp(
       if (live === undefined) {
         throw new Error(`Family ${before.id} no longer exists`);
       }
-      const merged = mergedFamilyForUndo(ctx, before, after, live);
-      const snapshotOrders = new Map([
-        [before.id, before.partnerLinks?.map((link) => link.personId) ?? before.partners],
-      ]);
-      ctx.repo.updateFamily(merged);
-      restoreAdoptionIdentities(ctx, adoptionIdentities);
-      remapChildRelationsForFamilies(ctx, [before.id], snapshotOrders);
+      const appliedBaseline = appliedFamily ?? after;
+      const liveOrder = partnerIds(live);
+      const merged = mergedFamilyForUndo(ctx, before, appliedBaseline, live);
+      const target: FamilyRecord = {
+        ...merged,
+        createdAt: before.createdAt,
+        updatedAt: sameFamilyRecord(live, appliedBaseline) ? before.updatedAt : live.updatedAt,
+      };
+      const graph = [...ctx.repo.listFamiliesForGraph().filter((entry) => entry.id !== target.id), target];
+      if (familyHasCycle(target, graph)) {
+        throw undoConflict(before.id, 'restoring this membership would create a parent cycle');
+      }
+      if (partnerIds(target).length === 0 && activeChildIds(target).length === 0) {
+        throw undoConflict(before.id, 'undo would leave the family with no members');
+      }
+      const currentAdoptionFacts = adoptionOrderChanged ? ctx.repo.listFactsLinkedToFamily(before.id) : [];
+      const newOrder = partnerIds(target);
+      ctx.repo.updateFamily(target);
+      if (adoptionOrderChanged) {
+        const handled = new Set<string>();
+        for (const identity of adoptionIdentities) {
+          const fact = currentAdoptionFacts.find((entry) => entry.id === identity.factId);
+          if (
+            fact !== undefined &&
+            fact.eventFamilyId === identity.eventFamilyId &&
+            (fact.adoptedBy ?? undefined) === (identity.expectedAdoptedBy ?? undefined)
+          ) {
+            handled.add(fact.id);
+          }
+        }
+        if (handled.size > 0) {
+          restoreAdoptionIdentities(
+            ctx,
+            adoptionIdentities
+              .filter((identity) => handled.has(identity.factId))
+              .map((identity) => ({ ...identity, guard: false })),
+          );
+        }
+        for (const fact of currentAdoptionFacts) {
+          if (handled.has(fact.id) || fact.adoptedBy === undefined || fact.eventFamilyId !== before.id) {
+            continue;
+          }
+          const remapped = remapAdoptionMarker(fact.adoptedBy, liveOrder, newOrder);
+          if (remapped !== fact.adoptedBy) {
+            ctx.repo.setFactEventFamily(fact.id, {
+              eventFamilyId: fact.eventFamilyId,
+              adoptedBy: remapped,
+              adoptionPhrase: fact.adoptionPhrase,
+            });
+          }
+        }
+      }
       for (const nested of removedAttachments) {
-        if (familyLinkPresent(merged, nested.targetType, nested.targetId)) {
+        if (familyLinkPresent(target, nested.targetType, nested.targetId)) {
           ctx.repo.restoreAttachments(nested.attachments);
         }
       }

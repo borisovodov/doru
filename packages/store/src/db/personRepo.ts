@@ -137,6 +137,60 @@ export class PersonRepo {
     return rows;
   }
 
+  /** Filters candidate person ids by sex and name terms without hydrating them. */
+  filterIds(ids: readonly string[], query: PersonQuery = {}): string[] {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) {
+      return [];
+    }
+    const rows: PersonDbRow[] = [];
+    for (let index = 0; index < unique.length; index += 500) {
+      const chunk = unique.slice(index, index + 500);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const params: string[] = [...chunk];
+      let sql = `SELECT id, sex, created_at, updated_at FROM person WHERE id IN (${placeholders})`;
+      if (query.sex !== undefined) {
+        sql += ' AND sex = ?';
+        params.push(query.sex);
+      }
+      rows.push(...(this.db.prepare(sql).all(...params) as unknown as PersonDbRow[]));
+    }
+    rows.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+    const search = query.search?.trim();
+    const terms = search ? search.split(/\s+/).filter((term) => term !== '') : [];
+    if (terms.length === 0) {
+      return rows.map((row) => row.id);
+    }
+    const haystacks = this.nameSearchTextForIds(rows.map((row) => row.id));
+    return rows
+      .filter((row) => {
+        const haystack = haystacks.get(row.id);
+        return haystack !== undefined && terms.every((term) => haystack.includes(foldCase(term)));
+      })
+      .map((row) => row.id);
+  }
+
+  private nameSearchTextForIds(ids: readonly string[]): Map<string, string> {
+    const rows: NameSearchRow[] = [];
+    for (let index = 0; index < ids.length; index += 500) {
+      const chunk = ids.slice(index, index + 500);
+      const placeholders = chunk.map(() => '?').join(', ');
+      rows.push(
+        ...(this.db
+          .prepare(
+            `SELECT pn.person_id AS person_id, pn.name_prefix AS name_prefix, pn.given_name AS given_name,
+               pn.middle_name AS middle_name, pn.surname_prefix AS surname_prefix, pn.surname AS surname,
+               pn.name_suffix AS name_suffix, pn.nickname AS nickname
+               FROM person_name pn
+              WHERE pn.person_id IN (${placeholders})
+              ORDER BY pn.person_id`,
+          )
+          .all(...chunk) as unknown as NameSearchRow[]),
+      );
+    }
+    return nameHaystacks(rows);
+  }
+
   /**
    * Lowercased concatenation of every structured name field per person,
    * across all names. Persons without names stay absent from the map.
@@ -153,27 +207,7 @@ export class PersonRepo {
           ORDER BY pn.person_id`,
       )
       .all(...(sex ? [sex] : [])) as unknown as NameSearchRow[];
-    const valuesByPerson = new Map<string, string[]>();
-    for (const row of rows) {
-      const values = valuesByPerson.get(row.person_id) ?? [];
-      values.push(
-        ...[
-          row.name_prefix,
-          row.given_name,
-          row.middle_name,
-          row.surname_prefix,
-          row.surname,
-          row.name_suffix,
-          row.nickname,
-        ].filter((value): value is string => value !== null),
-      );
-      valuesByPerson.set(row.person_id, values);
-    }
-    const textByPerson = new Map<string, string>();
-    for (const [personId, values] of valuesByPerson) {
-      textByPerson.set(personId, foldCase(values.join(' ')));
-    }
-    return textByPerson;
+    return nameHaystacks(rows);
   }
 
   listAllPersons(): PersonRow[] {
@@ -187,6 +221,30 @@ export class PersonRepo {
     const row = this.db.prepare('SELECT COUNT(*) AS n FROM person').get() as { n: number };
     return row.n;
   }
+}
+
+function nameHaystacks(rows: readonly NameSearchRow[]): Map<string, string> {
+  const valuesByPerson = new Map<string, string[]>();
+  for (const row of rows) {
+    const values = valuesByPerson.get(row.person_id) ?? [];
+    values.push(
+      ...[
+        row.name_prefix,
+        row.given_name,
+        row.middle_name,
+        row.surname_prefix,
+        row.surname,
+        row.name_suffix,
+        row.nickname,
+      ].filter((value): value is string => value !== null),
+    );
+    valuesByPerson.set(row.person_id, values);
+  }
+  const textByPerson = new Map<string, string>();
+  for (const [personId, values] of valuesByPerson) {
+    textByPerson.set(personId, foldCase(values.join(' ')));
+  }
+  return textByPerson;
 }
 
 function toPerson(row: PersonDbRow): PersonRow {
