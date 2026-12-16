@@ -1137,4 +1137,302 @@ describe('agent boundary invariants', () => {
       cleanupRepo(fixture);
     }
   });
+
+  it('orders type-only and value-only fact searches by earliest matching date', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(
+        person('A', {
+          facts: [
+            {
+              id: 'F1',
+              personId: 'A',
+              type: 'BIRT',
+              value: 'clerk',
+              date: { kind: 'exact', component: { year: 1900 } },
+            },
+          ],
+        }),
+      );
+      service.addPerson(
+        person('Z', {
+          facts: [
+            {
+              id: 'F2',
+              personId: 'Z',
+              type: 'BIRT',
+              value: 'clerk',
+              date: { kind: 'exact', component: { year: 1800 } },
+            },
+          ],
+        }),
+      );
+      service.addPerson(
+        person('M', {
+          facts: [{ id: 'F3', personId: 'M', type: 'BIRT', value: 'clerk' }],
+        }),
+      );
+
+      expect(service.searchPersons({ factType: 'BIRT' }).matches.map((match) => match.person.id)).toEqual([
+        'Z',
+        'A',
+        'M',
+      ]);
+      expect(service.searchPersons({ factValue: 'clerk' }).matches.map((match) => match.person.id)).toEqual([
+        'Z',
+        'A',
+        'M',
+      ]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('undoes only the fact fields changed by the edit and preserves later corrections', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('P1'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
+      service.addFact({ id: 'FM1', familyId: 'F1', type: 'MARR', value: 'old', agency: 'desk' });
+      const before = service.getFact('FM1')!;
+      service.updateFact(before, { ...before, value: 'desktop' });
+      const other = new TreeService(fixture.repo, new OpQueue());
+      const live = other.getFact('FM1')!;
+      other.updateFact(live, { ...live, agency: 'helper' });
+      expect(service.getFact('FM1')).toMatchObject({ value: 'desktop', agency: 'helper' });
+
+      service.undo();
+      expect(service.getFact('FM1')).toMatchObject({ value: 'old', agency: 'helper' });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('validates attachment targets inside the write transaction', () => {
+    const { fixture, service, queue } = makeService();
+    try {
+      service.addPerson(person('P1'));
+      const topBefore = queue.peekUndo();
+      const expectRaceRejected = (call: () => void): void => {
+        const original = fixture.repo.transaction.bind(fixture.repo);
+        let injected = false;
+        const spy = vi.spyOn(fixture.repo, 'transaction').mockImplementation(<T>(fn: () => T): T => {
+          if (!injected) {
+            injected = true;
+            fixture.repo.deletePerson('P1');
+          }
+          return original(fn);
+        });
+        try {
+          expect(call).toThrow('Target person P1 does not exist.');
+        } finally {
+          spy.mockRestore();
+        }
+      };
+
+      expectRaceRejected(() => service.addNote({ id: 'N1', text: 'orphan', targetType: 'person', targetId: 'P1' }));
+      expect(fixture.repo.listNotes()).toEqual([]);
+      fixture.repo.insertPerson(person('P1'));
+      expectRaceRejected(() => service.addSource({ id: 'S1', title: 'Book' }, 'person', 'P1'));
+      expect(fixture.repo.listSources()).toEqual([]);
+      fixture.repo.insertPerson(person('P1'));
+      expectRaceRejected(() =>
+        service.addMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' }),
+      );
+      expect(fixture.repo.listAllMedia()).toEqual([]);
+      fixture.repo.insertPerson(person('P1'));
+      expectRaceRejected(() =>
+        service.addContact({ id: 'C1', targetType: 'person', targetId: 'P1', kind: 'email', value: 'a@b' }),
+      );
+      expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([]);
+      fixture.repo.insertPerson(person('P1'));
+      expectRaceRejected(() =>
+        service.addTask({
+          id: 'T1',
+          text: 'Check',
+          targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],
+        }),
+      );
+      expect(fixture.repo.listTasks()).toEqual([]);
+      expect(queue.peekUndo()).toBe(topBefore);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('rechecks spouse-pair uniqueness inside the new-union transaction and on redo', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('A'));
+      service.addPerson(person('B'));
+      const other = new TreeService(fixture.repo, new OpQueue());
+      const original = fixture.repo.transaction.bind(fixture.repo);
+      let injected = false;
+      const spy = vi.spyOn(fixture.repo, 'transaction').mockImplementation(<T>(fn: () => T): T => {
+        if (!injected) {
+          injected = true;
+          other.linkRelative('spouse', 'A', 'B');
+        }
+        return original(fn);
+      });
+      try {
+        expect(() => service.linkRelative('spouse', 'A', 'B')).toThrow('already partners in family');
+      } finally {
+        spy.mockRestore();
+      }
+      expect(fixture.repo.listFamilies()).toHaveLength(1);
+
+      service.addPerson(person('C'));
+      service.addPerson(person('D'));
+      const linked = service.linkRelative('spouse', 'C', 'D');
+      service.undo();
+      other.linkRelative('spouse', 'C', 'D');
+      const state = service.redo();
+      expect(state.redoBlocked).toBe(true);
+      expect(service.getFamily(linked.familyId)).toBeUndefined();
+      const pairs = fixture.repo
+        .listFamilies()
+        .filter((family) => family.partners.includes('C') && family.partners.includes('D'));
+      expect(pairs).toHaveLength(1);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('blocks undo of a new union when another writer added a member', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('A'));
+      service.addPerson(person('B'));
+      service.addPerson(person('C'));
+      const linked = service.linkRelative('spouse', 'A', 'B');
+      const other = new TreeService(fixture.repo, new OpQueue());
+      other.linkRelative('child', 'A', 'C');
+
+      const state = service.undo();
+      expect(state.undoBlocked).toBe(true);
+      const family = service.getFamily(linked.familyId);
+      expect(family?.partners).toEqual(expect.arrayContaining(['A', 'B']));
+      expect(family?.children).toContain('C');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('preserves later edits to unassigned child relation slots on undo', () => {
+    const { fixture, service } = makeService();
+    try {
+      for (const id of ['A', 'C', 'D']) {
+        service.addPerson(person(id));
+      }
+      service.addFamily({
+        id: 'F1',
+        partners: ['A'],
+        children: ['C', 'D'],
+        partnerLinks: [{ id: 'PLA', personId: 'A' }],
+        childLinks: [
+          { id: 'CLC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' },
+          { id: 'CLD', childId: 'D', parent1Relation: 'birth', parent2Relation: 'birth' },
+        ],
+      });
+      service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'C', linkId: 'CLC' }] });
+      const other = new TreeService(fixture.repo, new OpQueue());
+      const current = other.getFamily('F1')!;
+      other.updateFamily(current, {
+        ...current,
+        childLinks: current.childLinks?.map((link) =>
+          link.childId === 'D' ? { ...link, parent2Relation: 'step' } : link,
+        ),
+      });
+      expect(service.getFamily('F1')?.childLinks?.find((link) => link.childId === 'D')?.parent2Relation).toBe('step');
+
+      service.undo();
+      const family = service.getFamily('F1')!;
+      expect(family.children).toEqual(expect.arrayContaining(['C', 'D']));
+      expect(family.childLinks?.find((link) => link.childId === 'D')).toMatchObject({
+        parent1Relation: 'birth',
+        parent2Relation: 'step',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('blocks family undo when an edited unassigned relation slot changed later', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('A'));
+      service.addPerson(person('D'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['A'],
+        children: ['D'],
+        partnerLinks: [{ id: 'PLA', personId: 'A' }],
+        childLinks: [{ id: 'CLD', childId: 'D', parent1Relation: 'birth', parent2Relation: 'birth' }],
+      });
+      const before = service.getFamily('F1')!;
+      service.updateFamily(before, {
+        ...before,
+        childLinks: [{ id: 'CLD', childId: 'D', parent1Relation: 'birth', parent2Relation: 'step' }],
+      });
+      const other = new TreeService(fixture.repo, new OpQueue());
+      const live = other.getFamily('F1')!;
+      other.updateFamily(live, {
+        ...live,
+        childLinks: [{ id: 'CLD', childId: 'D', parent1Relation: 'birth', parent2Relation: 'foster' }],
+      });
+
+      const state = service.undo();
+      expect(state.undoBlocked).toBe(true);
+      expect(service.getFamily('F1')?.childLinks?.[0]?.parent2Relation).toBe('foster');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('preserves an adoption marker that now names a different live partner on undo', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('A', { sex: 'M' }));
+      service.addPerson(person('B', { sex: 'F' }));
+      service.addPerson(person('C', { sex: 'M' }));
+      service.addPerson(person('X'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['A', 'B'],
+        children: [],
+        partnerLinks: [
+          { id: 'PLA', personId: 'A' },
+          { id: 'PLB', personId: 'B' },
+        ],
+      });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'X',
+        type: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+      });
+      service.updateFamilyMembers('F1', { removePartners: [{ personId: 'B', linkId: 'PLB' }] });
+      expect(service.getFact('ADOP1')?.adoptedBy).toBe('HUSB');
+
+      const other = new TreeService(fixture.repo, new OpQueue());
+      const currentFamily = other.getFamily('F1')!;
+      other.updateFamily(currentFamily, {
+        ...currentFamily,
+        partners: ['C'],
+        partnerLinks: [{ id: 'PLC', personId: 'C' }],
+      });
+      const currentFact = other.getFact('ADOP1')!;
+      other.updateFact(currentFact, { ...currentFact, adoptedBy: 'HUSB' });
+      expect(other.getFact('ADOP1')?.adoptedBy).toBe('HUSB');
+
+      service.undo();
+      const family = service.getFamily('F1')!;
+      expect(family.partners).toEqual(['C', 'B']);
+      expect(service.getFact('ADOP1')?.adoptedBy).toBe('HUSB');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
 });

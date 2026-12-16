@@ -219,7 +219,10 @@ export function unguardAdoptionFact(identities: readonly AdoptionIdentity[], fac
   }
 }
 
-function adopterIdsForMarker(adoptedBy: NonNullable<FactRecord['adoptedBy']>, partners: readonly string[]): string[] {
+export function adopterIdsForMarker(
+  adoptedBy: NonNullable<FactRecord['adoptedBy']>,
+  partners: readonly string[],
+): string[] {
   if (partners.length === 1) {
     return [partners[0] as string];
   }

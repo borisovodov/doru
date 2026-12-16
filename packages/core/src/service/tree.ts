@@ -424,19 +424,17 @@ export class TreeService {
           continue;
         }
       }
-      if (beforeKey !== undefined || afterKey !== undefined) {
-        const { start: startKey, end: endKey } = factDateRange(fact.date);
-        if (beforeKey !== undefined && (startKey === undefined || compareDateSortKeys(startKey, beforeKey) >= 0)) {
-          continue;
-        }
-        if (afterKey !== undefined && (endKey === undefined || compareDateSortKeys(endKey, afterKey) <= 0)) {
-          continue;
-        }
-        if (startKey !== undefined) {
-          const currentEarliest = earliestByPerson.get(fact.personId);
-          if (currentEarliest === undefined || compareDateSortKeys(startKey, currentEarliest) < 0) {
-            earliestByPerson.set(fact.personId, startKey);
-          }
+      const { start: startKey, end: endKey } = factDateRange(fact.date);
+      if (beforeKey !== undefined && (startKey === undefined || compareDateSortKeys(startKey, beforeKey) >= 0)) {
+        continue;
+      }
+      if (afterKey !== undefined && (endKey === undefined || compareDateSortKeys(endKey, afterKey) <= 0)) {
+        continue;
+      }
+      if (startKey !== undefined) {
+        const currentEarliest = earliestByPerson.get(fact.personId);
+        if (currentEarliest === undefined || compareDateSortKeys(startKey, currentEarliest) < 0) {
+          earliestByPerson.set(fact.personId, startKey);
         }
       }
       const list = matchedFacts.get(fact.personId) ?? [];
@@ -770,12 +768,7 @@ export class TreeService {
       throw new Error(`Cannot link a relative: person ${relativeId} does not exist`);
     }
     if (relation === 'spouse') {
-      const existing = this.repo
-        .listFamiliesForPerson(anchorId)
-        .find((family) => family.partners.includes(anchorId) && family.partners.includes(relativeId));
-      if (existing !== undefined) {
-        throw new Error(`Persons ${anchorId} and ${relativeId} are already partners in family ${existing.id}`);
-      }
+      this.assertSpousePairAvailable(anchorId, relativeId);
     }
     const resolved = target ?? this.defaultFamilyTarget(relation, anchorId);
     const now = Date.now();
@@ -801,12 +794,7 @@ export class TreeService {
           throw new Error(`Person ${relativeId} is already a partner in family ${family.id}`);
         }
         if (relation === 'spouse') {
-          const existing = this.repo
-            .listFamiliesForPerson(anchorId)
-            .find((entry) => entry.partners.includes(anchorId) && entry.partners.includes(relativeId));
-          if (existing !== undefined) {
-            throw new Error(`Persons ${anchorId} and ${relativeId} are already partners in family ${existing.id}`);
-          }
+          this.assertSpousePairAvailable(anchorId, relativeId);
         }
         const plan = this.planRelative(
           { relation, anchorPersonId: anchorId, target: { kind: 'family', familyId } },
@@ -823,10 +811,28 @@ export class TreeService {
     }
     const plan = this.planRelative({ relation, anchorPersonId: anchorId, target: resolved }, relativeId, now);
     if (plan.created !== undefined) {
-      const state = this.addFamily(stampNewRecord(plan.created, now));
-      return { familyId: plan.created.id, state };
+      const created = stampNewRecord(plan.created, now);
+      const state = this.addFamilyWithGuards(
+        created,
+        relation === 'spouse' ? () => this.assertSpousePairAvailable(anchorId, relativeId) : undefined,
+        relation === 'spouse' ? (ctx) => this.spouseFamily(ctx.repo, anchorId, relativeId) === undefined : undefined,
+      );
+      return { familyId: created.id, state };
     }
     throw new Error(`Cannot link ${relativeId} to ${anchorId}: no family was resolved`);
+  }
+
+  private spouseFamily(repo: TreeRepository, anchorId: string, relativeId: string): FamilyRecord | undefined {
+    return repo
+      .listFamiliesForPerson(anchorId)
+      .find((family) => family.partners.includes(anchorId) && family.partners.includes(relativeId));
+  }
+
+  private assertSpousePairAvailable(anchorId: string, relativeId: string): void {
+    const existing = this.spouseFamily(this.repo, anchorId, relativeId);
+    if (existing !== undefined) {
+      throw new Error(`Persons ${anchorId} and ${relativeId} are already partners in family ${existing.id}`);
+    }
   }
 
   private defaultFamilyTarget(relation: RelativeRelation, anchorId: string): FamilyTarget {
@@ -991,7 +997,16 @@ export class TreeService {
   // --- families ------------------------------------------------------------
 
   addFamily(family: FamilyRecord): UndoRedoState {
+    return this.addFamilyWithGuards(family);
+  }
+
+  private addFamilyWithGuards(
+    family: FamilyRecord,
+    precheck?: () => void,
+    redoGuard?: (ctx: { repo: TreeRepository }) => boolean,
+  ): UndoRedoState {
     return this.applyAfterCommit(() => {
+      precheck?.();
       this.assertPartnerLimit(family);
       this.assertFamilyAcyclic(family);
       const stamped = stampNewRecord(family, Date.now());
@@ -1005,6 +1020,9 @@ export class TreeService {
           if (ctx.repo.getPerson(personId) === undefined) {
             return false;
           }
+        }
+        if (redoGuard !== undefined && !redoGuard(ctx)) {
+          return false;
         }
         const graph = [...ctx.repo.listFamiliesForGraph().filter((entry) => entry.id !== stamped.id), stamped];
         return !this.familyHasCycle(stamped, graph);
@@ -1406,30 +1424,32 @@ export class TreeService {
   // --- sources and citations ------------------------------------------------
 
   addSource(source: SourceRecord, targetType?: string, targetId?: string, details?: CitationDetails): UndoRedoState {
-    if ((targetType === undefined) !== (targetId === undefined)) {
-      throw new Error('A citation needs both targetType and targetId.');
-    }
-    if (targetType !== undefined && targetId !== undefined) {
-      assertTargetAllowed('citation', targetType);
-      this.assertTargetExists(targetType, targetId);
-    }
-    assertCitationQuality(details?.quality);
-    const now = Date.now();
-    const citation: CitationRecord | undefined =
-      targetType && targetId
-        ? {
-            id: crypto.randomUUID(),
-            sourceId: source.id,
-            targetType,
-            targetId,
-            page: details?.page,
-            text: details?.text,
-            quality: details?.quality,
-            createdAt: now,
-            updatedAt: now,
-          }
-        : undefined;
-    return this.apply(addSourceOp(stampNewRecord(source, now), citation));
+    return this.applyAfterCommit(() => {
+      if ((targetType === undefined) !== (targetId === undefined)) {
+        throw new Error('A citation needs both targetType and targetId.');
+      }
+      if (targetType !== undefined && targetId !== undefined) {
+        assertTargetAllowed('citation', targetType);
+        this.assertTargetExists(targetType, targetId);
+      }
+      assertCitationQuality(details?.quality);
+      const now = Date.now();
+      const citation: CitationRecord | undefined =
+        targetType && targetId
+          ? {
+              id: crypto.randomUUID(),
+              sourceId: source.id,
+              targetType,
+              targetId,
+              page: details?.page,
+              text: details?.text,
+              quality: details?.quality,
+              createdAt: now,
+              updatedAt: now,
+            }
+          : undefined;
+      return addSourceOp(stampNewRecord(source, now), citation);
+    });
   }
 
   updateSource(before: SourceRecord, after: SourceRecord): UndoRedoState {
@@ -1472,10 +1492,10 @@ export class TreeService {
   }
 
   attachSource(sourceId: string, targetType: string, targetId: string, details?: CitationDetails): UndoRedoState {
-    assertTargetAllowed('citation', targetType);
-    this.assertTargetExists(targetType, targetId);
-    assertCitationQuality(details?.quality);
     return this.applyAfterCommit(() => {
+      assertTargetAllowed('citation', targetType);
+      this.assertTargetExists(targetType, targetId);
+      assertCitationQuality(details?.quality);
       if (this.repo.listCitationRecordsFor(targetType, targetId).some((citation) => citation.sourceId === sourceId)) {
         return undefined;
       }
@@ -1497,8 +1517,10 @@ export class TreeService {
 
   /** Attaches one source to several targets with a separate citation per target. */
   attachSourceToTargets(sourceId: string, targets: readonly TargetRef[]): UndoRedoState {
-    const citations = this.citationsForTargets(sourceId, targets);
-    return citations.length === 0 ? this.historyState() : this.apply(attachCitationsOp(citations));
+    return this.applyAfterCommit(() => {
+      const citations = this.citationsForTargets(sourceId, targets);
+      return citations.length === 0 ? undefined : attachCitationsOp(citations);
+    });
   }
 
   private citationsForTargets(sourceId: string, targets: readonly TargetRef[]): CitationRecord[] {
@@ -1533,10 +1555,10 @@ export class TreeService {
   }
 
   updateCitation(before: CitationRecord, after: CitationRecord): UndoRedoState {
-    assertTargetAllowed('citation', after.targetType);
-    this.assertTargetExists(after.targetType, after.targetId);
-    assertCitationQuality(after.quality);
     return this.applyAfterCommit(() => {
+      assertTargetAllowed('citation', after.targetType);
+      this.assertTargetExists(after.targetType, after.targetId);
+      assertCitationQuality(after.quality);
       const current = this.repo.getCitation(before.id) ?? before;
       if (sameRecordContent(current, after)) {
         return undefined;
@@ -1775,13 +1797,15 @@ export class TreeService {
   }
 
   addNote(note: NoteRecord): UndoRedoState {
-    if (!note.targetType || !note.targetId) {
-      throw new Error('A note must have a target.');
-    }
-    assertTargetAllowed('note', note.targetType);
-    this.assertTargetExists(note.targetType, note.targetId);
-    const now = Date.now();
-    return this.apply(addNoteOp({ ...note, createdAt: note.createdAt ?? now, updatedAt: now }));
+    return this.applyAfterCommit(() => {
+      if (!note.targetType || !note.targetId) {
+        throw new Error('A note must have a target.');
+      }
+      assertTargetAllowed('note', note.targetType);
+      this.assertTargetExists(note.targetType, note.targetId);
+      const now = Date.now();
+      return addNoteOp({ ...note, createdAt: note.createdAt ?? now, updatedAt: now });
+    });
   }
 
   /** Updates the note text; the owning target never changes. */
@@ -1805,21 +1829,23 @@ export class TreeService {
   }
 
   addMedia(media: MediaRecord): UndoRedoState {
-    if ((media.targetType === undefined) !== (media.targetId === undefined)) {
-      throw new Error('A media target needs both targetType and targetId.');
-    }
-    if (media.targetType !== undefined && media.targetId !== undefined) {
-      assertTargetAllowed('mediaLink', media.targetType);
-      this.assertTargetExists(media.targetType, media.targetId);
-    }
-    for (const link of media.links ?? []) {
-      assertTargetAllowed('mediaLink', link.targetType);
-      this.assertTargetExists(link.targetType, link.targetId);
-    }
-    const now = Date.now();
-    const stamped = stampNewRecord(media, now);
-    const links = media.links?.map((link) => stampNewRecord(link, now));
-    return this.apply(addMediaOp(links === undefined ? stamped : { ...stamped, links }));
+    return this.applyAfterCommit(() => {
+      if ((media.targetType === undefined) !== (media.targetId === undefined)) {
+        throw new Error('A media target needs both targetType and targetId.');
+      }
+      if (media.targetType !== undefined && media.targetId !== undefined) {
+        assertTargetAllowed('mediaLink', media.targetType);
+        this.assertTargetExists(media.targetType, media.targetId);
+      }
+      for (const link of media.links ?? []) {
+        assertTargetAllowed('mediaLink', link.targetType);
+        this.assertTargetExists(link.targetType, link.targetId);
+      }
+      const now = Date.now();
+      const stamped = stampNewRecord(media, now);
+      const links = media.links?.map((link) => stampNewRecord(link, now));
+      return addMediaOp(links === undefined ? stamped : { ...stamped, links });
+    });
   }
 
   getMedia(id: string): MediaRecord | undefined {
@@ -1857,9 +1883,9 @@ export class TreeService {
   }
 
   attachMedia(link: MediaLinkRecord): UndoRedoState {
-    assertTargetAllowed('mediaLink', link.targetType);
-    this.assertTargetExists(link.targetType, link.targetId);
     return this.applyAfterCommit(() => {
+      assertTargetAllowed('mediaLink', link.targetType);
+      this.assertTargetExists(link.targetType, link.targetId);
       const media = this.repo.getMedia(link.mediaId);
       if (
         media?.links?.some((existing) => existing.targetType === link.targetType && existing.targetId === link.targetId)
@@ -1873,40 +1899,41 @@ export class TreeService {
 
   /** Attaches one media record to several targets in a single undo step. */
   attachMediaToTargets(mediaId: string, targets: readonly TargetRef[]): UndoRedoState {
-    if (this.repo.getMedia(mediaId) === undefined) {
-      throw new Error(`media ${mediaId} no longer exists`);
-    }
-    for (const target of targets) {
-      assertTargetAllowed('mediaLink', target.targetType);
-      this.assertTargetExists(target.targetType, target.targetId);
-    }
-    const existing = new Set(
-      (this.repo.getMedia(mediaId)?.links ?? []).map((link) => `${link.targetType}\u0000${link.targetId}`),
-    );
-    const links: MediaLinkRecord[] = [];
-    const now = Date.now();
-    for (const target of targets) {
-      const key = `${target.targetType}\u0000${target.targetId}`;
-      if (existing.has(key)) {
-        continue;
+    return this.applyAfterCommit(() => {
+      const media = this.repo.getMedia(mediaId);
+      if (media === undefined) {
+        throw new Error(`media ${mediaId} no longer exists`);
       }
-      existing.add(key);
-      links.push({
-        id: crypto.randomUUID(),
-        mediaId,
-        targetType: target.targetType,
-        targetId: target.targetId,
-        createdAt: now,
-        updatedAt: now,
-      });
-    }
-    return links.length === 0 ? this.historyState() : this.apply(attachMediaLinksOp(links));
+      for (const target of targets) {
+        assertTargetAllowed('mediaLink', target.targetType);
+        this.assertTargetExists(target.targetType, target.targetId);
+      }
+      const existing = new Set(media.links?.map((link) => `${link.targetType}\u0000${link.targetId}`) ?? []);
+      const links: MediaLinkRecord[] = [];
+      const now = Date.now();
+      for (const target of targets) {
+        const key = `${target.targetType}\u0000${target.targetId}`;
+        if (existing.has(key)) {
+          continue;
+        }
+        existing.add(key);
+        links.push({
+          id: crypto.randomUUID(),
+          mediaId,
+          targetType: target.targetType,
+          targetId: target.targetId,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+      return links.length === 0 ? undefined : attachMediaLinksOp(links);
+    });
   }
 
   updateMediaLink(before: MediaLinkRecord, after: MediaLinkRecord): UndoRedoState {
-    assertTargetAllowed('mediaLink', after.targetType);
-    this.assertTargetExists(after.targetType, after.targetId);
     return this.applyAfterCommit(() => {
+      assertTargetAllowed('mediaLink', after.targetType);
+      this.assertTargetExists(after.targetType, after.targetId);
       const stored = this.repo.getMedia(before.mediaId)?.links?.find((link) => link.id === before.id);
       if (stored === undefined) {
         return undefined;
@@ -1985,9 +2012,11 @@ export class TreeService {
   }
 
   addContact(contact: ContactRecord): UndoRedoState {
-    assertTargetAllowed('contact', contact.targetType);
-    this.assertTargetExists(contact.targetType, contact.targetId);
-    return this.apply(addContactOp(contact));
+    return this.applyAfterCommit(() => {
+      assertTargetAllowed('contact', contact.targetType);
+      this.assertTargetExists(contact.targetType, contact.targetId);
+      return addContactOp(contact);
+    });
   }
 
   deleteContact(contact: ContactRecord): UndoRedoState {
@@ -1995,9 +2024,11 @@ export class TreeService {
   }
 
   updateContact(before: ContactRecord, after: ContactRecord): UndoRedoState {
-    assertTargetAllowed('contact', after.targetType);
-    this.assertTargetExists(after.targetType, after.targetId);
-    return this.apply(updateContactOp(before, after));
+    return this.applyAfterCommit(() => {
+      assertTargetAllowed('contact', after.targetType);
+      this.assertTargetExists(after.targetType, after.targetId);
+      return updateContactOp(before, after);
+    });
   }
 
   // --- registries: repositories, addresses, fact types, header -----------------
@@ -2078,20 +2109,20 @@ export class TreeService {
   }
 
   addTask(task: TaskRecord): UndoRedoState {
-    for (const link of task.targets) {
-      assertTargetAllowed('taskLink', link.targetType);
-      this.assertTargetExists(link.targetType, link.targetId);
-    }
-    const now = Date.now();
-    return this.apply(
-      addTaskOp({
+    return this.applyAfterCommit(() => {
+      for (const link of task.targets) {
+        assertTargetAllowed('taskLink', link.targetType);
+        this.assertTargetExists(link.targetType, link.targetId);
+      }
+      const now = Date.now();
+      return addTaskOp({
         ...task,
         priority: normalizeTaskPriority(task.priority),
         status: normalizeTaskStatus(task.status),
         createdAt: task.createdAt ?? now,
         updatedAt: now,
-      }),
-    );
+      });
+    });
   }
 
   listTasks(): TaskRecord[] {
@@ -2107,15 +2138,17 @@ export class TreeService {
   }
 
   addTaskLink(link: TaskTargetLink): UndoRedoState {
-    assertTargetAllowed('taskLink', link.targetType);
-    this.assertTargetExists(link.targetType, link.targetId);
-    if (this.repo.getTask(link.taskId) === undefined) {
-      throw new Error(`task ${link.taskId} no longer exists`);
-    }
-    if (this.repo.listTaskLinksFor(link.targetType, link.targetId).some((entry) => entry.taskId === link.taskId)) {
-      return this.historyState();
-    }
-    return this.apply(addTaskLinkOp(link));
+    return this.applyAfterCommit(() => {
+      assertTargetAllowed('taskLink', link.targetType);
+      this.assertTargetExists(link.targetType, link.targetId);
+      if (this.repo.getTask(link.taskId) === undefined) {
+        throw new Error(`task ${link.taskId} no longer exists`);
+      }
+      if (this.repo.listTaskLinksFor(link.targetType, link.targetId).some((entry) => entry.taskId === link.taskId)) {
+        return undefined;
+      }
+      return addTaskLinkOp(link);
+    });
   }
 
   deleteTaskLink(link: TaskTargetLink): UndoRedoState {
@@ -2127,11 +2160,11 @@ export class TreeService {
   }
 
   updateTask(before: TaskRecord, after: TaskRecord): UndoRedoState {
-    for (const link of after.targets) {
-      assertTargetAllowed('taskLink', link.targetType);
-      this.assertTargetExists(link.targetType, link.targetId);
-    }
     return this.applyAfterCommit(() => {
+      for (const link of after.targets) {
+        assertTargetAllowed('taskLink', link.targetType);
+        this.assertTargetExists(link.targetType, link.targetId);
+      }
       const current = this.repo.getTask(before.id);
       if (current === undefined) {
         return undefined;

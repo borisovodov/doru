@@ -8,11 +8,13 @@ import type {
 } from '@doru/domain';
 import {
   adoptionIdentitiesForFamilies,
+  adopterIdsForMarker,
   remapAdoptionFacts,
   remapAdoptionMarker,
   recordAdoptionExpectations,
   remapChildRelationsForFamilies,
   restoreAdoptionIdentities,
+  sameAdopterIds,
   type AdoptionIdentity,
 } from './adoption';
 import { compareFamilyPartners, emptyAttachments } from '@doru/domain';
@@ -37,6 +39,10 @@ export function addFamilyOp(family: FamilyRecord, redoSafe?: NonNullable<Op['red
       ctx.repo.insertFamily(family);
     },
     inverse(ctx) {
+      const live = ctx.repo.getFamily(family.id);
+      if (live !== undefined && !sameFamilyMembership(live, family)) {
+        throw undoConflict(family.id, 'membership changed after the family was created');
+      }
       ctx.repo.deleteFamily(family.id);
     },
   };
@@ -83,6 +89,7 @@ interface ResultChildLink {
   childId: string;
   relations: Map<string, string | undefined>;
   beforeSource: ChildLinkView | undefined;
+  appliedSource: ChildLinkView | undefined;
   liveSource: ChildLinkView | undefined;
 }
 
@@ -149,6 +156,40 @@ function samePartnerOrder(left: readonly string[], right: readonly string[]): bo
   return left.length === right.length && left.every((personId, index) => personId === right[index]);
 }
 
+function sameFamilyMembership(live: FamilyRecord, expected: FamilyRecord): boolean {
+  const livePartners = partnerLinkViews(live);
+  const expectedPartners = partnerLinkViews(expected);
+  if (livePartners.links.length !== expectedPartners.links.length) {
+    return false;
+  }
+  const livePartnerById = new Map(livePartners.links.map((link) => [link.personId, link]));
+  for (const link of expectedPartners.links) {
+    const current = livePartnerById.get(link.personId);
+    if (current === undefined) {
+      return false;
+    }
+    if (expectedPartners.explicit && link.id !== undefined && current.id !== link.id) {
+      return false;
+    }
+  }
+  const liveChildren = childLinkViews(live);
+  const expectedChildren = childLinkViews(expected);
+  if (liveChildren.links.length !== expectedChildren.links.length) {
+    return false;
+  }
+  const liveChildById = new Map(liveChildren.links.map((link) => [link.childId, link]));
+  for (const link of expectedChildren.links) {
+    const current = liveChildById.get(link.childId);
+    if (current === undefined) {
+      return false;
+    }
+    if (expectedChildren.explicit && link.id !== undefined && current.id !== link.id) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function undoConflict(familyId: string, reason: string): Error {
   return new Error(`Family ${familyId} cannot be undone safely: ${reason}`);
 }
@@ -176,17 +217,44 @@ function familyLinkIdInUse(ctx: MutationContext, targetType: 'family_partner' | 
   return false;
 }
 
-function childFallbackRelation(
+function rawSlotRelation(link: ChildLinkView, slot: 0 | 1): string | undefined {
+  return slot === 0 ? link.parent1Relation : link.parent2Relation;
+}
+
+function resolveUnassignedRelation(
   child: ResultChildLink,
   slot: 0 | 1,
   beforeOrder: readonly string[],
+  appliedOrder: readonly string[],
   liveOrder: readonly string[],
+  conflict: (reason: string) => never,
 ): string | undefined {
-  if (child.beforeSource !== undefined && beforeOrder.length <= slot) {
-    return slot === 0 ? child.beforeSource.parent1Relation : child.beforeSource.parent2Relation;
+  const beforeAvailable = child.beforeSource !== undefined && beforeOrder.length <= slot;
+  const appliedAvailable = child.appliedSource !== undefined && appliedOrder.length <= slot;
+  const liveAvailable = child.liveSource !== undefined && liveOrder.length <= slot;
+  const beforeValue =
+    beforeAvailable && child.beforeSource !== undefined ? rawSlotRelation(child.beforeSource, slot) : undefined;
+  const appliedValue =
+    appliedAvailable && child.appliedSource !== undefined ? rawSlotRelation(child.appliedSource, slot) : undefined;
+  const liveValue =
+    liveAvailable && child.liveSource !== undefined ? rawSlotRelation(child.liveSource, slot) : undefined;
+  if (beforeAvailable && appliedAvailable) {
+    if (beforeValue === appliedValue) {
+      return liveAvailable ? liveValue : beforeValue;
+    }
+    if (liveAvailable && liveValue !== appliedValue && liveValue !== beforeValue) {
+      conflict(`unassigned child relation slot ${slot} changed after the edit`);
+    }
+    return beforeValue;
   }
-  if (child.liveSource !== undefined && liveOrder.length <= slot) {
-    return slot === 0 ? child.liveSource.parent1Relation : child.liveSource.parent2Relation;
+  if (liveAvailable) {
+    return liveValue;
+  }
+  if (beforeAvailable) {
+    return beforeValue;
+  }
+  if (appliedAvailable) {
+    return appliedValue;
   }
   return undefined;
 }
@@ -271,6 +339,7 @@ function mergedFamilyForUndo(
       childId,
       relations: decodeChildRelations(link, liveOrder),
       beforeSource: beforeChildMap.get(childId),
+      appliedSource: afterChildMap.get(childId),
       liveSource: link,
     });
   }
@@ -309,6 +378,7 @@ function mergedFamilyForUndo(
         childId,
         relations: beforeRelations,
         beforeSource: previous,
+        appliedSource: undefined,
         liveSource: undefined,
       });
     } else if (previous === undefined && applied !== undefined) {
@@ -363,11 +433,11 @@ function mergedFamilyForUndo(
     const parent1 =
       resultPartnerOrder[0] !== undefined
         ? child.relations.get(resultPartnerOrder[0])
-        : childFallbackRelation(child, 0, beforeOrder, liveOrder);
+        : resolveUnassignedRelation(child, 0, beforeOrder, appliedOrder, liveOrder, finish);
     const parent2 =
       resultPartnerOrder[1] !== undefined
         ? child.relations.get(resultPartnerOrder[1])
-        : childFallbackRelation(child, 1, beforeOrder, liveOrder);
+        : resolveUnassignedRelation(child, 1, beforeOrder, appliedOrder, liveOrder, finish);
     return {
       id: child.id ?? crypto.randomUUID(),
       childId: child.childId,
@@ -498,6 +568,7 @@ export function updateFamilyOp(
       }
       const appliedBaseline = appliedFamily ?? after;
       const liveOrder = partnerIds(live);
+      const appliedOrder = partnerIds(appliedBaseline);
       const merged = mergedFamilyForUndo(ctx, before, appliedBaseline, live);
       const target: FamilyRecord = {
         ...merged,
@@ -518,11 +589,19 @@ export function updateFamilyOp(
         const handled = new Set<string>();
         for (const identity of adoptionIdentities) {
           const fact = currentAdoptionFacts.find((entry) => entry.id === identity.factId);
-          if (
-            fact !== undefined &&
-            fact.eventFamilyId === identity.eventFamilyId &&
-            (fact.adoptedBy ?? undefined) === (identity.expectedAdoptedBy ?? undefined)
-          ) {
+          if (fact === undefined || fact.eventFamilyId !== identity.eventFamilyId) {
+            continue;
+          }
+          const appliedMarker = identity.expectedAdoptedBy;
+          const liveMarker = fact.adoptedBy;
+          const adoptersMatch =
+            appliedMarker === undefined || liveMarker === undefined
+              ? appliedMarker === liveMarker
+              : sameAdopterIds(
+                  adopterIdsForMarker(appliedMarker, appliedOrder),
+                  adopterIdsForMarker(liveMarker, liveOrder),
+                );
+          if (adoptersMatch) {
             handled.add(fact.id);
           }
         }
