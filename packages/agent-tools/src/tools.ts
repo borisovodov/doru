@@ -33,8 +33,13 @@ const nameInputSchema = z.object({
   nickname: z.string().optional().describe('Descriptive or familiar name (NICK)'),
 });
 
+const newPersonNameSchema = nameInputSchema.omit({ id: true });
+
 const newPersonSchema = z.object({
-  names: z.array(nameInputSchema).min(1).describe('At least one name for the new person'),
+  names: z
+    .array(newPersonNameSchema)
+    .min(1)
+    .describe('At least one name for the new person, each with givenName and/or surname'),
   sex: sexSchema.describe('M (male), F (female), X (other), U (unknown)'),
 });
 
@@ -70,7 +75,10 @@ const treeGetSchema = z.object({
 const treeStatsSchema = z.object({});
 
 const personAddSchema = z.object({
-  names: z.array(nameInputSchema).min(1).describe('At least one name for the new person'),
+  names: z
+    .array(newPersonNameSchema)
+    .min(1)
+    .describe('At least one name for the new person, each with givenName and/or surname'),
   sex: sexSchema.describe('M (male), F (female), X (other), U (unknown)'),
 });
 
@@ -96,15 +104,25 @@ const personUpdateSchema = z.object({
 const treeAddRelativeSchema = z.object({
   relation: z
     .enum(['child', 'spouse', 'parent', 'sibling'])
-    .describe('How the relative relates to the anchor: child, spouse, parent or sibling'),
-  anchorId: z.string().describe('Id of the existing person, from a search result'),
+    .describe(
+      'Role of the relative toward anchorId: "parent" = the relative is anchorId\'s parent; "child" = relative is anchorId\'s child; "spouse" = relative is anchorId\'s spouse; "sibling" = shares anchorId\'s parent family. To add a father to Boris use anchorId=Boris and relation="parent".',
+    ),
+  anchorId: z
+    .string()
+    .describe(
+      'Exact id of the existing anchor person from tree_query or tree_get (not a name); the reference person the relation points from',
+    ),
   person: newPersonSchema
     .optional()
-    .describe('Create a NEW person and link them; omit when linking an existing person with relativeId'),
+    .describe(
+      'Create a NEW relative and link them in one step. Do NOT call person_add first. Omit when linking an existing person with relativeId.',
+    ),
   relativeId: z
     .string()
     .optional()
-    .describe('Id of an EXISTING person to link; omit when creating a new person with person'),
+    .describe(
+      'Exact id of an EXISTING person from tree_query or tree_get (not a name); omit when creating a new person with person',
+    ),
   familyId: z
     .string()
     .optional()
@@ -238,7 +256,8 @@ export const doruTools: readonly ToolDefinition[] = [
   },
   {
     name: 'person_add',
-    description: 'Add a new standalone person (name and sex). The server generates the person id and returns it.',
+    description:
+      'Add a new standalone person with no family links (name and sex). To add a relative use tree_add_relative instead. The server generates the person id and returns it.',
     schema: personAddSchema,
   },
   {
@@ -250,7 +269,7 @@ export const doruTools: readonly ToolDefinition[] = [
   {
     name: 'tree_add_relative',
     description:
-      "Link a relative to an existing person. Provide either person (create a new person and link it) or relativeId (link an existing person), not both. relation: child — relative is the anchor's child; spouse — married to the anchor; parent — anchor's parent; sibling — shares the anchor's parent family. Use familyId to choose a specific family when the anchor has several unions.",
+      "Add or link one relative to anchorId. For a NEW relative give person: this tool creates the person and family link in one step — never call person_add first. For an EXISTING person give relativeId instead of person. relation is the relative's role toward anchorId (parent = the relative is the anchor's parent; child = the anchor's child; spouse = the anchor's spouse; sibling = the anchor's sibling). Use familyId only to choose a specific union.",
     schema: treeAddRelativeSchema,
   },
   {

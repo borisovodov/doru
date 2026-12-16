@@ -394,7 +394,7 @@ async function runScenario(
         // can leave it at the start of a plain-text answer too.
         finalText = turn.content.replace(/^null/i, '');
       }
-      if (turn.toolCalls.length === 0 || turn.finishReason !== 'tool_calls') {
+      if (turn.toolCalls.length === 0) {
         break;
       }
       // Qwen models emit a literal "null" as the text content of a
