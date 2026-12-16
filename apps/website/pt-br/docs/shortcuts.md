@@ -1,5 +1,5 @@
 ---
-source-hash: c1efc890deae
+source-hash: 2940599328bc
 ---
 
 # Atalhos de teclado
@@ -53,11 +53,12 @@ nove abas abertas; um número além da última aba também chega à última aba.
 | Refazer | `⌘⇧Z`   | `Ctrl+Shift+Z`  |
 
 Toda alteração na árvore feita na janela — incluindo edições do chat integrado com
-um provedor local ou compatível com OpenAI — é uma única etapa desfazível. As
-edições feitas pelo chat com um agente ACP ou por um cliente MCP externo rodam em
-um processo auxiliar separado e não são restauradas pelo desfazer/refazer da
-janela. O histórico de desfazer fica na memória e se perde quando o projeto é
-fechado ou o aplicativo é reiniciado.
+um provedor local ou compatível com OpenAI — é uma única etapa desfazível.
+Importar um arquivo GEDCOM e criar um projeto não são ações desfazíveis, e salvar
+uma importação sem título reinicia o histórico. As edições feitas pelo chat com um
+agente ACP ou por um cliente MCP externo rodam em um processo auxiliar separado e
+não são restauradas pelo desfazer/refazer da janela. O histórico de desfazer fica
+na memória e se perde quando o projeto é fechado ou o aplicativo é reiniciado.
 
 ## Tela e menus
 

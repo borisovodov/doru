@@ -55,7 +55,10 @@ projects reopen reliably even in sandboxed builds.
 
 - **File associations.** Opening a `.doru` file from the file manager starts
   Dóru (or focuses the running window) and opens the project. `.ged` and
-  `.gdz` files open the same way and start an import (see below).
+  `.gdz` files open the same way and start an import (see below). On Windows
+  installed with Scoop, file associations are optional: import the
+  `install-associations.reg` file from the Scoop app folder once to register
+  them.
 - **`doru://` links.** The app registers the `doru://` URL scheme, so a
   `doru://open?path=…` link opens the project — or imports a `.ged`/`.gdz`
   file — even when the app is not running yet.

@@ -1,5 +1,5 @@
 ---
-source-hash: f2e1ed6e5cf2
+source-hash: 30a0e2c61a5a
 ---
 
 # Proyectos, ventanas y enlaces
@@ -63,7 +63,9 @@ confinadas.
 - **Asociaciones de archivos.** Abrir un archivo `.doru` desde el gestor de
   archivos inicia Dóru (o enfoca la ventana en ejecución) y abre el proyecto.
   Los archivos `.ged` y `.gdz` se abren igual e inician una importación (ver más
-  abajo).
+  abajo). En Windows instalado con Scoop, las asociaciones de archivos son
+  opcionales: importa una vez el archivo `install-associations.reg` de la carpeta
+  de la aplicación de Scoop para registrarlas.
 - **Enlaces `doru://`.** La app registra el esquema de URL `doru://`, así que un
   enlace `doru://open?path=…` abre el proyecto — o importa un archivo
   `.ged`/`.gdz` — incluso cuando la app aún no está en ejecución.

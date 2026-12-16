@@ -1,5 +1,5 @@
 ---
-source-hash: c1efc890deae
+source-hash: 2940599328bc
 ---
 
 # Tastenkürzel
@@ -54,7 +54,10 @@ letzten Tab landet ebenfalls auf dem letzten Tab.
 
 Jede im Fenster vorgenommene Stammbaumänderung — einschließlich Bearbeitungen durch
 den Chat in der App mit einem lokalen oder OpenAI-kompatiblen Anbieter — ist ein
-rückgängig machbarer Schritt. Änderungen durch einen ACP-Agenten-Chat oder einen
+rückgängig machbarer Schritt. Der Import einer GEDCOM-Datei und das Erstellen
+eines Projekts können nicht rückgängig gemacht werden, und das Speichern eines
+ungespeicherten Imports setzt den Verlauf zurück. Änderungen durch einen
+ACP-Agenten-Chat oder einen
 externen MCP-Client laufen in einem separaten Hilfsprozess und werden nicht durch
 Rückgängig/Wiederholen des Fensters wiederhergestellt. Der Rückgängig-Verlauf liegt
 im Speicher und geht verloren, wenn das Projekt geschlossen oder die App neu

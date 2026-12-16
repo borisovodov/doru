@@ -1,12 +1,13 @@
 ---
-source-hash: b6421522f8aa
+source-hash: 6bae50ca25cd
 ---
 
 # Personnes
 
-La vue **Personnes** liste toutes les personnes de l'arbre avec leur avatar,
-leur nom et leurs années de vie. Cliquez sur une personne pour ouvrir son
-onglet d'éditeur et la cibler sur le canevas. **Ajouter une personne** ouvre un
+La vue **Personnes** liste les personnes de l'arbre avec leur avatar, leur nom
+et leurs années de vie ; sur les arbres très volumineux, elle affiche les 500
+premières et une note avec le nombre total. Cliquez sur une personne pour ouvrir
+son onglet d'éditeur et la cibler sur le canevas. **Ajouter une personne** ouvre un
 nouvel onglet de personne vide ; le bouton **Modifier** du canevas et les liens
 depuis d'autres enregistrements ouvrent le même éditeur.
 

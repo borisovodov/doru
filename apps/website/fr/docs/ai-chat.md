@@ -1,5 +1,5 @@
 ---
-source-hash: 857fd5b10a84
+source-hash: 4e441530497d
 ---
 
 # Chat IA
@@ -47,8 +47,10 @@ L'en-tête du panneau gère les conversations enregistrées par projet :
   et un indicateur de réflexion apparaît. **Arrêter** annule l'exécution,
   retire l'échange en cours et remet votre texte dans le champ de saisie pour le
   modifier. Un échange annulé n'est pas enregistré. Les modifications d'outils
-  qui ont déjà été exécutées restent appliquées et peuvent être annulées dans la
-  fenêtre.
+  qui ont déjà été exécutées restent appliquées : avec Dóru AI, Ollama, LM Studio
+  ou un fournisseur personnalisé compatible OpenAI, elles peuvent être annulées
+  dans la fenêtre, tandis que les modifications d'un agent ACP ne peuvent pas
+  être annulées depuis la fenêtre.
 - Les réponses affichent le Markdown (titres, listes, tableaux, listes de
   tâches, blocs de code). Le HTML brut n'est pas affiché et les images ne sont
   pas chargées. Les liens s'ouvrent dans votre navigateur et seuls les liens

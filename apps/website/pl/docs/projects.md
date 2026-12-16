@@ -1,5 +1,5 @@
 ---
-source-hash: f2e1ed6e5cf2
+source-hash: 30a0e2c61a5a
 ---
 
 # Projekty, okna i linki
@@ -62,7 +62,9 @@ kompilacjach piaskownicy.
 - **Skojarzenia plików.** Otwarcie pliku `.doru` z menedżera plików uruchamia
   Dóru (lub ustawia fokus na działającym oknie) i otwiera projekt. Pliki `.ged`
   i `.gdz` otwierają się w ten sam sposób i rozpoczynają import (zobacz
-  poniżej).
+  poniżej). W Windowsie zainstalowanym przez Scoop skojarzenia plików są
+  opcjonalne: zaimportuj raz plik `install-associations.reg` z folderu aplikacji
+  Scoop, aby je zarejestrować.
 - **Linki `doru://`.** Aplikacja rejestruje schemat URL `doru://`, więc link
   `doru://open?path=…` otwiera projekt — albo importuje plik `.ged`/`.gdz` —
   nawet gdy aplikacja jeszcze nie działa.

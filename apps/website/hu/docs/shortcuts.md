@@ -1,5 +1,5 @@
 ---
-source-hash: c1efc890deae
+source-hash: 2940599328bc
 ---
 
 # Billentyűparancsok
@@ -55,7 +55,9 @@ utolsó lapra visz.
 
 Minden ablakban végzett famódosítás — beleértve az alkalmazásba épített csevegés
 helyi vagy OpenAI-kompatibilis szolgáltatójával végzett szerkesztéseket is — egyetlen
-visszavonható lépés. Az ACP-ügynök csevegéssel vagy külső MCP-klienssel végzett
+visszavonható lépés. A GEDCOM-fájl importálása és a projekt létrehozása nem
+vonható vissza, egy nem mentett import mentése pedig nullázza a visszavonási
+előzményeket. Az ACP-ügynök csevegéssel vagy külső MCP-klienssel végzett
 módosítások külön segédfolyamatban futnak, és nem állítja vissza őket az ablak
 visszavonás/újra funkciója. A visszavonási előzmények a memóriában vannak, és
 elvesznek a projekt bezárásakor vagy az alkalmazás újraindításakor.

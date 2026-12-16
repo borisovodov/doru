@@ -1,11 +1,13 @@
 ---
-source-hash: b6421522f8aa
+source-hash: 6bae50ca25cd
 ---
 
 # Pessoas
 
-A visão **Pessoas** lista todos na árvore com seu avatar, nome e período de vida.
-Clique em uma pessoa para abrir sua aba do editor e focá-la na tela.
+A visão **Pessoas** lista as pessoas na árvore com seu avatar, nome e período de
+vida; em árvores muito grandes, mostra as primeiras 500 e uma nota com a
+contagem total. Clique em uma pessoa para abrir sua aba do editor e focá-la na
+tela.
 **Adicionar pessoa** abre uma nova aba de pessoa vazia; o botão **Editar** da
 tela e os links de outros registros abrem o mesmo editor.
 

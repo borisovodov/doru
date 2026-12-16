@@ -1,5 +1,5 @@
 ---
-source-hash: f2e1ed6e5cf2
+source-hash: 30a0e2c61a5a
 ---
 
 # Projeler, pencereler ve bağlantılar
@@ -62,7 +62,9 @@ yeniden açılır.
 - **Dosya ilişkilendirmeleri.** Dosya yöneticisinden bir `.doru` dosyası açmak
   Dóru'yu başlatır (veya çalışan pencereye odaklanır) ve projeyi açar. `.ged` ve
   `.gdz` dosyaları aynı şekilde açılır ve bir içe aktarma başlatır (aşağıya
-  bakın).
+  bakın). Scoop ile kurulan Windows'ta dosya ilişkilendirmeleri isteğe bağlıdır:
+  bunları kaydetmek için Scoop uygulama klasöründen `install-associations.reg`
+  dosyasını bir kez içe aktarın.
 - **`doru://` bağlantıları.** Uygulama `doru://` URL şemasını kaydeder, böylece
   bir `doru://open?path=…` bağlantısı uygulama henüz çalışmıyor olsa bile
   projeyi açar — veya bir `.ged`/`.gdz` dosyasını içe aktarır.

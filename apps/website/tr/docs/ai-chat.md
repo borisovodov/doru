@@ -1,5 +1,5 @@
 ---
-source-hash: 857fd5b10a84
+source-hash: 4e441530497d
 ---
 
 # YZ sohbeti
@@ -44,7 +44,9 @@ Panel başlığı, proje başına kaydedilen konuşmaları yönetir:
   göstergesi belirir. **Durdur** çalışmayı iptal eder, sürmekte olan
   alışverişi kaldırır ve metninizi düzenlemeniz için giriş kutusuna geri koyar.
   İptal edilen alışveriş kaydedilmez. Önceden çalışmış araç değişiklikleri
-  uygulanmış olarak kalır ve pencerede geri alınabilir.
+  uygulanmış olarak kalır: Dóru AI, Ollama, LM Studio veya özel bir OpenAI uyumlu
+  sağlayıcıyla bunlar pencerede geri alınabilir, ancak ACP ajanı değişiklikleri
+  pencereden geri alınamaz.
 - Yanıtlar Markdown olarak işlenir (başlıklar, listeler, tablolar, görev
   listeleri, kod blokları). Ham HTML işlenmez ve görüntüler yüklenmez.
   Bağlantılar tarayıcınızda açılır ve yalnızca `http:`/`https:` bağlantılarına

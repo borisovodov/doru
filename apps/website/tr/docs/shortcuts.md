@@ -1,5 +1,5 @@
 ---
-source-hash: c1efc890deae
+source-hash: 2940599328bc
 ---
 
 # Klavye kısayolları
@@ -53,10 +53,12 @@ bir sayı da son sekmeye gider.
 
 Pencerede yapılan her ağaç değişikliği — yerel veya OpenAI uyumlu bir sağlayıcıyla
 uygulama içi sohbette yapılan düzenlemeler dahil — tek bir geri alınabilir
-adımdır. Bir ACP ajanı sohbeti veya harici bir MCP istemcisi tarafından yapılan
-düzenlemeler ayrı bir yardımcı işlemde çalışır ve pencerenin geri
-alma/yineleme işlemiyle geri yüklenmez. Geri alma geçmişi bellekte tutulur ve
-proje kapatıldığında veya uygulama yeniden başlatıldığında kaybolur.
+adımdır. Bir GEDCOM dosyasını içe aktarmak ve bir proje oluşturmak geri alınamaz;
+başlıksız bir içe aktarmayı kaydetmek ise geçmişi sıfırlar. Bir ACP ajanı sohbeti
+veya harici bir MCP istemcisi tarafından yapılan düzenlemeler ayrı bir yardımcı
+işlemde çalışır ve pencerenin geri alma/yineleme işlemiyle geri yüklenmez. Geri
+alma geçmişi bellekte tutulur ve proje kapatıldığında veya uygulama yeniden
+başlatıldığında kaybolur.
 
 ## Tuval ve menüler
 

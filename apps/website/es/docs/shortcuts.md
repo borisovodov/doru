@@ -1,5 +1,5 @@
 ---
-source-hash: c1efc890deae
+source-hash: 2940599328bc
 ---
 
 # Atajos de teclado
@@ -55,7 +55,9 @@ también aterriza en la última pestaña.
 
 Cada cambio del árbol hecho en la ventana — incluidas las ediciones del chat
 integrado con un proveedor local o compatible con OpenAI — es un paso que se
-puede deshacer. Las ediciones hechas por un chat de agente ACP o un cliente MCP
+puede deshacer. La importación de un archivo GEDCOM y la creación de un proyecto
+no se pueden deshacer, y guardar una importación sin guardar restablece el
+historial. Las ediciones hechas por un chat de agente ACP o un cliente MCP
 externo se ejecutan en un proceso auxiliar separado y no se restauran con
 deshacer/rehacer de la ventana. El historial de deshacer está en memoria y se
 pierde cuando el proyecto se cierra o la app se reinicia.

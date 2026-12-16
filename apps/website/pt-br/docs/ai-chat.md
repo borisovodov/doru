@@ -1,5 +1,5 @@
 ---
-source-hash: 857fd5b10a84
+source-hash: 4e441530497d
 ---
 
 # Chat de IA
@@ -44,7 +44,9 @@ O cabeçalho do painel gerencia conversas salvas por projeto:
   **Parar** e aparece um indicador de pensamento. **Parar** cancela a execução,
   remove a troca em andamento e devolve seu texto à caixa de entrada para edição.
   Uma troca cancelada não é salva. As alterações de ferramentas que já foram
-  executadas permanecem aplicadas e podem ser desfeitas na janela.
+  executadas permanecem aplicadas: com Dóru AI, Ollama, LM Studio ou um provedor
+  personalizado compatível com OpenAI, podem ser desfeitas na janela, enquanto as
+  alterações de um agente ACP não podem ser desfeitas pela janela.
 - As respostas renderizam Markdown (títulos, listas, tabelas, listas de tarefas,
   blocos de código). HTML bruto não é renderizado e imagens não são carregadas.
   Links abrem no navegador e apenas links `http:`/`https:` são permitidos.

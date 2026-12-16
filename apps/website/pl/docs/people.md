@@ -1,11 +1,12 @@
 ---
-source-hash: b6421522f8aa
+source-hash: 6bae50ca25cd
 ---
 
 # Osoby
 
-Widok **Osoby** wymienia wszystkich w drzewie z ich awatarem, imieniem i latami
-życia. Kliknij osobę, aby otworzyć jej kartę edytora i ustawić na niej fokus na
+Widok **Osoby** wymienia osoby w drzewie z ich awatarem, imieniem i latami
+życia; w bardzo dużych drzewach pokazuje pierwsze 500 i notatkę z łączną liczbą.
+Kliknij osobę, aby otworzyć jej kartę edytora i ustawić na niej fokus na
 płótnie. **Dodaj osobę** otwiera nową, pustą kartę osoby; przycisk **Edytuj** na
 płótnie i linki z innych rekordów otwierają ten sam edytor.
 

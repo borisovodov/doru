@@ -1,5 +1,5 @@
 ---
-source-hash: c1efc890deae
+source-hash: 2940599328bc
 ---
 
 # Scorciatoie da tastiera
@@ -55,10 +55,12 @@ schede; un numero oltre l'ultima scheda arriva comunque all'ultima scheda.
 
 Ogni modifica all'albero fatta nella finestra — comprese le modifiche dalla chat
 integrata con un provider locale o compatibile con OpenAI — è un unico passaggio
-annullabile. Le modifiche fatte dalla chat con un agente ACP o da un client MCP
-esterno vengono eseguite in un processo ausiliario separato e non vengono
-ripristinate dall'annulla/ripeti della finestra. La cronologia di annullamento è
-in memoria e si perde quando il progetto viene chiuso o l'app riavviata.
+annullabile. Importare un file GEDCOM e creare un progetto non sono operazioni
+annullabili, e salvare un'importazione senza titolo azzera la cronologia. Le
+modifiche fatte dalla chat con un agente ACP o da un client MCP esterno vengono
+eseguite in un processo ausiliario separato e non vengono ripristinate
+dall'annulla/ripeti della finestra. La cronologia di annullamento è in memoria e
+si perde quando il progetto viene chiuso o l'app riavviata.
 
 ## Tela e menu
 

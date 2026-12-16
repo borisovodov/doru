@@ -1,5 +1,5 @@
 ---
-source-hash: f2e1ed6e5cf2
+source-hash: 30a0e2c61a5a
 ---
 
 # Projets, fenêtres et liens
@@ -65,7 +65,10 @@ rouvrent de manière fiable même dans les versions sandboxées.
 - **Associations de fichiers.** Ouvrir un fichier `.doru` depuis le gestionnaire
   de fichiers démarre Dóru (ou donne le focus à la fenêtre en cours) et ouvre le
   projet. Les fichiers `.ged` et `.gdz` s'ouvrent de la même façon et démarrent
-  une importation (voir ci-dessous).
+  une importation (voir ci-dessous). Sous Windows installé avec Scoop, les
+  associations de fichiers sont facultatives : importez une fois le fichier
+  `install-associations.reg` depuis le dossier de l'application Scoop pour les
+  enregistrer.
 - **Liens `doru://`.** L'application enregistre le schéma d'URL `doru://`, de
   sorte qu'un lien `doru://open?path=…` ouvre le projet — ou importe un fichier
   `.ged`/`.gdz` — même lorsque l'application n'est pas encore lancée.

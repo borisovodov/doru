@@ -1,5 +1,5 @@
 ---
-source-hash: f2e1ed6e5cf2
+source-hash: 30a0e2c61a5a
 ---
 
 # Projektek, ablakok és hivatkozások
@@ -60,7 +60,10 @@ buildekben is.
 
 - **Fájltársítások.** Egy `.doru` fájl fájlkezelőből való megnyitása elindítja a
   Dórut (vagy a futó ablakra fókuszál), és megnyitja a projektet. A `.ged` és `.gdz`
-  fájlok ugyanígy nyílnak meg, és importot indítanak (lásd alább).
+  fájlok ugyanígy nyílnak meg, és importot indítanak (lásd alább). A Scoop
+  segítségével telepített Windowson a fájltársítások nem kötelezőek: egyszer
+  importálja a Scoop alkalmazásmappájából az `install-associations.reg` fájlt a
+  regisztrálásukhoz.
 - **`doru://` hivatkozások.** Az alkalmazás regisztrálja a `doru://` URL-sémát, így
   egy `doru://open?path=…` hivatkozás megnyitja a projektet — vagy importál egy
   `.ged`/`.gdz` fájlt —, még akkor is, ha az alkalmazás még nem fut.

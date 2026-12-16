@@ -1,5 +1,5 @@
 ---
-source-hash: 857fd5b10a84
+source-hash: 4e441530497d
 ---
 
 # Czat AI
@@ -43,7 +43,9 @@ Nagłówek panelu zarządza rozmowami zapisywanymi dla każdego projektu:
   **Zatrzymaj** i pojawia się wskaźnik myślenia. **Zatrzymaj** anuluje
   wykonanie, usuwa wymianę w toku i przywraca Twój tekst do pola edycji.
   Anulowana wymiana nie jest zapisywana. Zmiany narzędzi, które już się
-  wykonały, pozostają zastosowane i można je cofnąć w oknie.
+  wykonały, pozostają zastosowane: z Dóru AI, Ollamą, LM Studio lub własnym
+  dostawcą zgodnym z OpenAI można je cofnąć w oknie, natomiast zmian agenta ACP
+  nie można cofnąć z okna.
 - Odpowiedzi renderują Markdown (nagłówki, listy, tabele, listy zadań, bloki
   kodu). Surowy HTML nie jest renderowany, a obrazy nie są ładowane. Linki
   otwierają się w Twojej przeglądarce i dozwolone są tylko linki

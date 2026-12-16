@@ -37,8 +37,10 @@ The panel header manages conversations saved per project:
 - While a reply is streaming, the **Send** button becomes **Stop** and a
   thinking indicator appears. **Stop** cancels the run, removes the in-flight
   exchange, and puts your text back into the input for editing. A cancelled
-  exchange is not saved. Tool changes that already ran stay applied and can
-  be undone in the window.
+  exchange is not saved. Tool changes that already ran stay applied: with
+  Dóru AI, Ollama, LM Studio, or a custom OpenAI-compatible provider they can
+  be undone in the window, while ACP agent changes are not undoable from the
+  window.
 - Replies render Markdown (headings, lists, tables, task lists, code blocks).
   Raw HTML is not rendered and images are not loaded. Links open in your
   browser and only `http:`/`https:` links are allowed.

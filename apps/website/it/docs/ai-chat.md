@@ -1,5 +1,5 @@
 ---
-source-hash: 857fd5b10a84
+source-hash: 4e441530497d
 ---
 
 # Chat IA
@@ -45,8 +45,10 @@ L'intestazione del pannello gestisce le conversazioni salvate per progetto:
   compare un indicatore di elaborazione. **Ferma** annulla l'esecuzione, rimuove
   lo scambio in corso e rimette il tuo testo nella casella di input per
   modificarlo. Uno scambio annullato non viene salvato. Le modifiche agli
-  strumenti già eseguite restano applicate e possono essere annullate nella
-  finestra.
+  strumenti già eseguite restano applicate: con Dóru AI, Ollama, LM Studio o un
+  provider personalizzato compatibile con OpenAI possono essere annullate nella
+  finestra, mentre le modifiche di un agente ACP non possono essere annullate
+  dalla finestra.
 - Le risposte renderizzano il Markdown (titoli, elenchi, tabelle, elenchi di
   attività, blocchi di codice). L'HTML non elaborato non viene renderizzato e
   le immagini non vengono caricate. I link si aprono nel browser e sono

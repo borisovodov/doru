@@ -1,5 +1,5 @@
 ---
-source-hash: c1efc890deae
+source-hash: 2940599328bc
 ---
 
 # Raccourcis clavier
@@ -55,7 +55,10 @@ dernier onglet atterrit aussi sur le dernier onglet.
 
 Chaque modification de l'arbre faite dans la fenêtre — y compris les
 modifications du chat intégré avec un fournisseur local ou compatible OpenAI —
-est une étape annulable. Les modifications faites par un chat d'agent ACP ou un
+est une étape annulable. L'importation d'un fichier GEDCOM et la création d'un
+projet ne sont pas annulables, et l'enregistrement d'une importation non
+enregistrée réinitialise l'historique. Les modifications faites par un chat
+d'agent ACP ou un
 client MCP externe s'exécutent dans un processus auxiliaire séparé et ne sont pas
 restaurées par l'annulation/rétablissement de la fenêtre. L'historique
 d'annulation est en mémoire et est perdu lorsque le projet se ferme ou que

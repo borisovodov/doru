@@ -1,10 +1,11 @@
 ---
-source-hash: b6421522f8aa
+source-hash: 6bae50ca25cd
 ---
 
 # Kişiler
 
-**Kişiler** görünümü ağaçtaki herkesi avatarı, adı ve yaşam süresiyle listeler.
+**Kişiler** görünümü ağaçtaki kişileri avatarı, adı ve yaşam süresiyle listeler;
+çok büyük ağaçlarda ilk 500 kişiyi ve toplam sayıyı gösteren bir not görüntüler.
 Düzenleyici sekmesini açmak ve tuvalde o kişiye odaklanmak için bir kişiye
 tıklayın. **Kişi ekle** yeni ve boş bir kişi sekmesi açar; tuvaldeki **Düzenle**
 düğmesi ve diğer kayıtlardan gelen bağlantılar aynı düzenleyiciyi açar.

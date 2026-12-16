@@ -1,7 +1,8 @@
 # People
 
-The **People** view lists everyone in the tree with their avatar, name, and
-lifespan. Click a person to open their editor tab and focus them on the
+The **People** view lists persons in the tree with their avatar, name, and
+lifespan; on very large trees it shows the first 500 and a note with the
+total count. Click a person to open their editor tab and focus them on the
 canvas. **Add person** opens a new, empty person tab; the canvas **Edit**
 button and links from other records open the same editor.
 

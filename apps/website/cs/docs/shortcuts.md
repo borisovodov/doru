@@ -1,5 +1,5 @@
 ---
-source-hash: c1efc890deae
+source-hash: 2940599328bc
 ---
 
 # Klávesové zkratky
@@ -44,7 +44,7 @@ Zkratky pro další a předchozí kartu fungují na všech platformách: přijí
 | Zpět     | `⌘Z`    | `Ctrl+Z`        |
 | Znovu    | `⌘⇧Z`   | `Ctrl+Shift+Z`  |
 
-Každá změna stromu provedená v okně — včetně úprav z chatu v aplikaci s místním poskytovatelem nebo poskytovatelem kompatibilním s OpenAI — je jeden krok, který lze vrátit zpět. Úpravy provedené chatem s agentem ACP nebo externím klientem MCP běží v samostatném pomocném procesu a nelze je vrátit pomocí zpět/znovu okna. Historie zpět je v paměti a ztratí se při zavření projektu nebo restartování aplikace.
+Každá změna stromu provedená v okně — včetně úprav z chatu v aplikaci s místním poskytovatelem nebo poskytovatelem kompatibilním s OpenAI — je jeden krok, který lze vrátit zpět. Import souboru GEDCOM a vytvoření projektu nelze vrátit zpět a uložení neuloženého importu vynuluje historii. Úpravy provedené chatem s agentem ACP nebo externím klientem MCP běží v samostatném pomocném procesu a nelze je vrátit pomocí zpět/znovu okna. Historie zpět je v paměti a ztratí se při zavření projektu nebo restartování aplikace.
 
 ## Plátno a nabídky
 

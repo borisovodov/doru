@@ -47,11 +47,13 @@ tabs are open; a number past the last tab also lands on the last tab.
 | Undo   | `⌘Z`    | `Ctrl+Z`        |
 | Redo   | `⌘⇧Z`   | `Ctrl+Shift+Z`  |
 
-Every tree change made in the window — including edits by the in-app chat
-with a local or OpenAI-compatible provider — is one undoable step. Edits made
-by an ACP agent chat or an external MCP client run in a separate helper
-process and are not restored by the window's undo/redo. Undo history is in
-memory and is lost when the project closes or the app restarts.
+Every tree edit made in the window — including edits by the in-app chat
+with a local or OpenAI-compatible provider — is one undoable step. Importing
+a GEDCOM file and creating a project are not undoable, and saving an untitled
+import resets the history. Edits made by an ACP agent chat or an external MCP
+client run in a separate helper process and are not restored by the window's
+undo/redo. Undo history is in memory and is lost when the project closes or
+the app restarts.
 
 ## Canvas and menus
 

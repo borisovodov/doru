@@ -1,5 +1,5 @@
 ---
-source-hash: 857fd5b10a84
+source-hash: 4e441530497d
 ---
 
 # Chat s AI
@@ -23,7 +23,7 @@ Záhlaví panelu spravuje konverzace uložené pro každý projekt:
 ## Zprávy a odpovědi
 
 - Napište do pole zprávy a stiskněte `Enter` pro odeslání; `Shift+Enter` vloží nový řádek.
-- Během streamování odpovědi se tlačítko **Odeslat** změní na **Zastavit** a objeví se indikátor přemýšlení. **Zastavit** zruší běh, odstraní rozpracovanou výměnu a vrátí váš text do vstupního pole k úpravě. Zrušená výměna se neuloží. Změny nástrojů, které již proběhly, zůstanou provedené a lze je v okně vrátit zpět.
+- Během streamování odpovědi se tlačítko **Odeslat** změní na **Zastavit** a objeví se indikátor přemýšlení. **Zastavit** zruší běh, odstraní rozpracovanou výměnu a vrátí váš text do vstupního pole k úpravě. Zrušená výměna se neuloží. Změny nástrojů, které již proběhly, zůstanou provedené: s Dóru AI, Ollamou, LM Studiem nebo vlastním poskytovatelem kompatibilním s OpenAI je lze vrátit zpět v okně, zatímco změny agenta ACP nelze z okna vrátit zpět.
 - Odpovědi se vykreslují jako Markdown (nadpisy, seznamy, tabulky, seznamy úkolů, bloky kódu). Surové HTML se nevykresluje a obrázky se nenačítají. Odkazy se otevírají ve vašem prohlížeči a povoleny jsou pouze odkazy `http:`/`https:`.
 - Aktivita nástrojů se zobrazuje pod odpovědí jako kroky **Nástroj: název** se zkráceným výsledkem (asi 400 znaků) nebo chybovou zprávou.
 - Každá odpověď s textem nebo chybou má tlačítko **Kopírovat odpověď**, které zkopíruje její surový Markdown do schránky.

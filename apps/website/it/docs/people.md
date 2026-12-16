@@ -1,12 +1,13 @@
 ---
-source-hash: b6421522f8aa
+source-hash: 6bae50ca25cd
 ---
 
 # Persone
 
-La vista **Persone** elenca tutti nell'albero con il loro avatar, nome e durata
-della vita. Fai clic su una persona per aprire la sua scheda dell'editor e
-metterla a fuoco sulla tela. **Aggiungi persona** apre una nuova scheda persona
+La vista **Persone** elenca le persone nell'albero con il loro avatar, nome e
+durata della vita; sugli alberi molto grandi mostra le prime 500 e una nota con
+il conteggio totale. Fai clic su una persona per aprire la sua scheda
+dell'editor e metterla a fuoco sulla tela. **Aggiungi persona** apre una nuova scheda persona
 vuota; il pulsante **Modifica** della tela e i link da altri record aprono lo
 stesso editor.
 

@@ -1,10 +1,10 @@
 ---
-source-hash: b6421522f8aa
+source-hash: 6bae50ca25cd
 ---
 
 # Osoby
 
-Pohled **Osoby** uvádí všechny osoby ve stromu s avatarem, jménem a roky života. Kliknutím na osobu otevřete její kartu editoru a zaostříte ji na plátně. **Přidat osobu** otevře novou prázdnou kartu osoby; tlačítko **Upravit** na plátně a odkazy z jiných záznamů otevřou stejný editor.
+Pohled **Osoby** uvádí osoby ve stromu s avatarem, jménem a roky života; u velmi velkých stromů zobrazuje prvních 500 a poznámku s celkovým počtem. Kliknutím na osobu otevřete její kartu editoru a zaostříte ji na plátně. **Přidat osobu** otevře novou prázdnou kartu osoby; tlačítko **Upravit** na plátně a odkazy z jiných záznamů otevřou stejný editor.
 
 ## Záhlaví osoby
 

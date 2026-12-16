@@ -1,12 +1,13 @@
 ---
-source-hash: b6421522f8aa
+source-hash: 6bae50ca25cd
 ---
 
 # Personas
 
-La vista **Personas** lista a todas las personas del árbol con su avatar, su
-nombre y sus años de vida. Haz clic en una persona para abrir su pestaña de
-editor y enfocarla en el lienzo. **Añadir persona** abre una pestaña de persona
+La vista **Personas** lista las personas del árbol con su avatar, su nombre y sus
+años de vida; en árboles muy grandes muestra las primeras 500 y una nota con el
+recuento total. Haz clic en una persona para abrir su pestaña de editor y
+enfocarla en el lienzo. **Añadir persona** abre una pestaña de persona
 nueva y vacía; el botón **Editar** del lienzo y los enlaces desde otros registros
 abren el mismo editor.
 

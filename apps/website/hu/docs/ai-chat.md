@@ -1,5 +1,5 @@
 ---
-source-hash: 857fd5b10a84
+source-hash: 4e441530497d
 ---
 
 # MI-csevegés
@@ -45,7 +45,9 @@ A panel fejléce a projektenként mentett beszélgetéseket kezeli:
   gondolkodásjelző jelenik meg. A **Leállítás** megszakítja a futást, eltávolítja a
   folyamatban lévő cserét, és visszateszi a szöveget a beviteli mezőbe
   szerkesztésre. A megszakított csere nem kerül mentésre. A már lefutott
-  eszközmódosítások érvényben maradnak, és visszavonhatók az ablakban.
+  eszközmódosítások érvényben maradnak: a Dóru AI, Ollama, LM Studio vagy egyéni
+  OpenAI-kompatibilis szolgáltató használatával visszavonhatók az ablakban, míg
+  az ACP-ügynök módosításai nem vonhatók vissza az ablakból.
 - A válaszok Markdownt renderelnek (címek, listák, táblázatok, feladatlisták,
   kódblokkok). Nyers HTML nem kerül renderelésre, és képek nem töltődnek be. A
   hivatkozások a böngészőben nyílnak meg, és csak `http:`/`https:` hivatkozások

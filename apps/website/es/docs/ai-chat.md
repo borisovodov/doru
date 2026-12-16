@@ -1,5 +1,5 @@
 ---
-source-hash: 857fd5b10a84
+source-hash: 4e441530497d
 ---
 
 # Chat de IA
@@ -45,7 +45,9 @@ El encabezado del panel gestiona conversaciones guardadas por proyecto:
   y aparece un indicador de pensamiento. **Detener** cancela la ejecución, retira
   el intercambio en curso y devuelve tu texto al campo de entrada para editarlo.
   Un intercambio cancelado no se guarda. Los cambios de herramientas que ya se
-  ejecutaron permanecen aplicados y se pueden deshacer en la ventana.
+  ejecutaron permanecen aplicados: con Dóru AI, Ollama, LM Studio o un proveedor
+  personalizado compatible con OpenAI se pueden deshacer en la ventana, mientras
+  que los cambios de un agente ACP no se pueden deshacer desde la ventana.
 - Las respuestas renderizan Markdown (títulos, listas, tablas, listas de tareas,
   bloques de código). El HTML sin procesar no se renderiza y las imágenes no se
   cargan. Los enlaces se abren en tu navegador y solo se permiten enlaces

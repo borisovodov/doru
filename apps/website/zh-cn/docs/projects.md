@@ -1,5 +1,5 @@
 ---
-source-hash: f2e1ed6e5cf2
+source-hash: 30a0e2c61a5a
 ---
 
 # 项目、窗口与链接
@@ -31,7 +31,7 @@ source-hash: f2e1ed6e5cf2
 
 ## 文件与链接
 
-- **文件关联。** 从文件管理器打开 `.doru` 文件会启动 Dóru（或聚焦正在运行的窗口）并打开项目。`.ged` 和 `.gdz` 文件以相同方式打开并开始导入（见下文）。
+- **文件关联。** 从文件管理器打开 `.doru` 文件会启动 Dóru（或聚焦正在运行的窗口）并打开项目。`.ged` 和 `.gdz` 文件以相同方式打开并开始导入（见下文）。在通过 Scoop 安装的 Windows 上，文件关联是可选的：从 Scoop 应用文件夹中导入 `install-associations.reg` 文件一次即可注册。
 - **`doru://` 链接。** 应用注册了 `doru://` URL 方案，因此 `doru://open?path=…` 链接可以打开项目——或导入 `.ged`/`.gdz` 文件——即使应用尚未运行。
 
 对于 `doru://` 链接：

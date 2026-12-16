@@ -1,11 +1,12 @@
 ---
-source-hash: b6421522f8aa
+source-hash: 6bae50ca25cd
 ---
 
 # Személyek
 
-A **Személyek** nézet a fában lévő összes személyt felsorolja avatarjával, nevével
-és élettartamával. Kattintson egy személyre a szerkesztőlapja megnyitásához és a
+A **Személyek** nézet a fában lévő személyeket sorolja fel avatarjukkal, nevükkel
+és élettartamukkal; nagyon nagy fáknál az első 500-at és egy megjegyzést mutat a
+teljes számmal. Kattintson egy személyre a szerkesztőlapja megnyitásához és a
 vásznon való fókuszálásához. A **Személy hozzáadása** új, üres személylapot nyit; a
 vászon **Szerkesztés** gombja és más rekordokról származó hivatkozások ugyanazt a
 szerkesztőt nyitják meg.

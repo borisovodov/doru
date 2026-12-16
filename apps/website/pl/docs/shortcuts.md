@@ -1,5 +1,5 @@
 ---
-source-hash: c1efc890deae
+source-hash: 2940599328bc
 ---
 
 # Skróty klawiszowe
@@ -54,10 +54,11 @@ na ostatniej karcie.
 
 Każda zmiana drzewa wykonana w oknie — w tym edycje czatu w aplikacji z lokalnym
 dostawcą lub dostawcą zgodnym z OpenAI — to jeden krok możliwy do cofnięcia.
-Zmiany wykonane przez czat agenta ACP lub zewnętrznego klienta MCP działają w
-osobnym procesie pomocniczym i nie są przywracane przez cofanie/ponawianie okna.
-Historia cofania jest w pamięci i ginie po zamknięciu projektu lub ponownym
-uruchomieniu aplikacji.
+Nie można cofnąć zaimportowania pliku GEDCOM ani utworzenia projektu, a zapisanie
+niezapisanego importu resetuje historię. Zmiany wykonane przez czat agenta ACP lub
+zewnętrznego klienta MCP działają w osobnym procesie pomocniczym i nie są
+przywracane przez cofanie/ponawianie okna. Historia cofania jest w pamięci i ginie
+po zamknięciu projektu lub ponownym uruchomieniu aplikacji.
 
 ## Płótno i menu
 

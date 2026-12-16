@@ -1,5 +1,5 @@
 ---
-source-hash: f2e1ed6e5cf2
+source-hash: 30a0e2c61a5a
 ---
 
 # Projekte, Fenster und Links
@@ -67,7 +67,9 @@ Sandbox-Builds zuverlässig erneut geöffnet werden.
 - **Dateizuordnungen.** Das Öffnen einer `.doru`-Datei aus dem Dateimanager
   startet Dóru (oder fokussiert das laufende Fenster) und öffnet das Projekt.
   `.ged`- und `.gdz`-Dateien öffnen sich genauso und starten einen Import (siehe
-  unten).
+  unten). Unter Windows, das mit Scoop installiert wurde, sind Dateizuordnungen
+  optional: Importieren Sie einmalig die Datei `install-associations.reg` aus dem
+  Scoop-App-Ordner, um sie zu registrieren.
 - **`doru://`-Links.** Die App registriert das URL-Schema `doru://`, sodass ein
   Link `doru://open?path=…` das Projekt öffnet — oder eine `.ged`/`.gdz`-Datei
   importiert —, auch wenn die App noch nicht läuft.

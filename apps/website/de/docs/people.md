@@ -1,11 +1,12 @@
 ---
-source-hash: b6421522f8aa
+source-hash: 6bae50ca25cd
 ---
 
 # Personen
 
-Die Ansicht **Personen** listet alle im Stammbaum mit ihrem Avatar, Namen und
-Lebensdaten auf. Klicken Sie auf eine Person, um ihren Editor-Tab zu öffnen und
+Die Ansicht **Personen** listet die Personen im Stammbaum mit ihrem Avatar, Namen
+und Lebensdaten auf; bei sehr großen Stammbäumen zeigt sie die ersten 500 und
+einen Hinweis mit der Gesamtzahl. Klicken Sie auf eine Person, um ihren Editor-Tab zu öffnen und
 sie auf der Leinwand zu fokussieren. **Person hinzufügen** öffnet einen neuen,
 leeren Person-Tab; die Schaltfläche **Bearbeiten** auf der Leinwand und Links aus
 anderen Datensätzen öffnen denselben Editor.

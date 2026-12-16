@@ -1,5 +1,5 @@
 ---
-source-hash: f2e1ed6e5cf2
+source-hash: 30a0e2c61a5a
 ---
 
 # Projekty, okna a odkazy
@@ -31,7 +31,7 @@ Otevřená okna projektů se při příštím spuštění obnoví. Seznam otevř
 
 ## Soubory a odkazy
 
-- **Přidružení souborů.** Otevření souboru `.doru` ze správce souborů spustí Dóru (nebo zaostří běžící okno) a otevře projekt. Soubory `.ged` a `.gdz` se otevírají stejně a zahájí import (viz níže).
+- **Přidružení souborů.** Otevření souboru `.doru` ze správce souborů spustí Dóru (nebo zaostří běžící okno) a otevře projekt. Soubory `.ged` a `.gdz` se otevírají stejně a zahájí import (viz níže). Na Windows nainstalovaném pomocí Scoop jsou přidružení souborů volitelná: jednou importujte soubor `install-associations.reg` ze složky aplikace Scoop a zaregistrujte je.
 - **Odkazy `doru://`.** Aplikace registruje schéma URL `doru://`, takže odkaz `doru://open?path=…` otevře projekt — nebo importuje soubor `.ged`/`.gdz` — i když aplikace ještě neběží.
 
 Pro odkazy `doru://`:

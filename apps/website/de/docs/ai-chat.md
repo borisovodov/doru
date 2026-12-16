@@ -1,5 +1,5 @@
 ---
-source-hash: 857fd5b10a84
+source-hash: 4e441530497d
 ---
 
 # KI-Chat
@@ -43,8 +43,10 @@ Der Kopf des Panels verwaltet pro Projekt gespeicherte Unterhaltungen:
   Schaltfläche **Stopp**, und ein Denk-Indikator erscheint. **Stopp** bricht den
   Lauf ab, entfernt den laufenden Austausch und legt Ihren Text zur Bearbeitung
   zurück in die Eingabe. Ein abgebrochener Austausch wird nicht gespeichert.
-  Werkzeugänderungen, die bereits ausgeführt wurden, bleiben angewendet und können
-  im Fenster rückgängig gemacht werden.
+  Werkzeugänderungen, die bereits ausgeführt wurden, bleiben angewendet: Mit
+  Dóru AI, Ollama, LM Studio oder einem benutzerdefinierten OpenAI-kompatiblen
+  Anbieter können sie im Fenster rückgängig gemacht werden, während Änderungen
+  eines ACP-Agenten nicht vom Fenster aus rückgängig gemacht werden können.
 - Antworten geben Markdown wieder (Überschriften, Listen, Tabellen, Aufgabenlisten,
   Codeblöcke). Rohes HTML wird nicht dargestellt und Bilder werden nicht geladen.
   Links öffnen sich in Ihrem Browser, und nur `http:`/`https:`-Links sind erlaubt.
