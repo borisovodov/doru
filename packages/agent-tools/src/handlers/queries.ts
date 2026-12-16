@@ -1,6 +1,5 @@
 import type { FactType } from '@doru/domain';
-import { isFactType } from '@doru/domain';
-import { parseAgentDate } from '../dates';
+import { isFactType, parseDateValueText } from '@doru/domain';
 import { factView, personSummary, type FamilyView } from '../present';
 import { familyView } from './family';
 import type { Handler } from './types';
@@ -36,8 +35,8 @@ export const treeQuery: Handler<'tree_query'> = (service, args) => {
   const factValue = args.factValue?.trim();
   const dateBeforeText = args.dateBefore?.trim();
   const dateAfterText = args.dateAfter?.trim();
-  const dateBefore = dateBeforeText ? parseAgentDate(dateBeforeText) : undefined;
-  const dateAfter = dateAfterText ? parseAgentDate(dateAfterText) : undefined;
+  const dateBefore = dateBeforeText ? parseDateValueText(dateBeforeText) : undefined;
+  const dateAfter = dateAfterText ? parseDateValueText(dateAfterText) : undefined;
   const hasFactFilters =
     factType !== undefined ||
     (factValue !== undefined && factValue !== '') ||

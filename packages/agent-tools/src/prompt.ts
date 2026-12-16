@@ -11,4 +11,5 @@ export const SYSTEM_PROMPT =
   "Add or link a relative only with tree_add_relative. For a NEW relative give person and anchorId: only the anchor must exist — do not search for or create the new relative separately. relation is the relative's role toward anchorId: parent = anchorId's parent, child = anchorId's child, spouse = anchorId's spouse, sibling = anchorId's sibling. For an EXISTING person give relativeId (an id from a tool result). Optional familyId picks a union. " +
   'Fix a family with family_update (remove partners or children by their family_get linkId, or change child relation types). ' +
   'Add facts (BIRT, DEAT, MARR, OCCU, RESI, …; dates like "ABT 1923" or "12 MAR 1890") with fact_add; edit with fact_update; delete with fact_delete. ' +
+  'A person ADOP, BIRT or CHR fact can reference an existing family with eventFamilyId; ADOP also takes adoptedByPersonIds (one or two partner person ids) and adoptionPhrase. ' +
   'Do not ask for confirmation. If a tool errors, fix and retry; never claim success after an error.';
