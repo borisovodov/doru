@@ -3,11 +3,12 @@ import type {
   CitationRecord,
   FactRecord,
   FamilyRecord,
-  MediaRecord,
   PlaceRecord,
   PersonRecord,
   SourceRecord,
   TaskRecord,
+  NewRecord,
+  NewMediaRecord,
 } from '@doru/domain';
 import type { MutationContext } from './op';
 
@@ -70,7 +71,7 @@ export function restoreFact(ctx: MutationContext, fact: FactRecord, owner: Resto
   return true;
 }
 
-export function restorePerson(ctx: MutationContext, person: PersonRecord): void {
+export function restorePerson(ctx: MutationContext, person: NewRecord<PersonRecord>): void {
   ctx.repo.insertPerson({
     ...person,
     facts: person.facts.flatMap((fact) => {
@@ -80,29 +81,29 @@ export function restorePerson(ctx: MutationContext, person: PersonRecord): void 
   });
 }
 
-export function restorePlace(ctx: MutationContext, place: PlaceRecord): void {
+export function restorePlace(ctx: MutationContext, place: NewRecord<PlaceRecord>): void {
   ctx.repo.insertPlace(place);
 }
 
-export function restoreFamily(ctx: MutationContext, family: FamilyRecord): void {
+export function restoreFamily(ctx: MutationContext, family: NewRecord<FamilyRecord>): void {
   ctx.repo.insertFamily({ ...family });
 }
 
-export function restoreMedia(ctx: MutationContext, media: MediaRecord): void {
-  const clean: MediaRecord = { ...media };
+export function restoreMedia(ctx: MutationContext, media: NewMediaRecord): void {
+  const clean: NewMediaRecord = { ...media };
   clean.links = (media.links ?? []).filter((link) => attachmentTargetExists(ctx, link.targetType, link.targetId));
   ctx.repo.insertMedia(clean);
 }
 
-export function restoreSource(ctx: MutationContext, source: SourceRecord): void {
-  const clean: SourceRecord = { ...source };
+export function restoreSource(ctx: MutationContext, source: NewRecord<SourceRecord>): void {
+  const clean: NewRecord<SourceRecord> = { ...source };
   if (clean.repositoryId !== undefined && ctx.repo.getRepository(clean.repositoryId) === undefined) {
     delete clean.repositoryId;
   }
   ctx.repo.insertSource(clean);
 }
 
-export function restoreCitation(ctx: MutationContext, citation: CitationRecord): boolean {
+export function restoreCitation(ctx: MutationContext, citation: NewRecord<CitationRecord>): boolean {
   if (ctx.repo.getSource(citation.sourceId) === undefined) {
     return false;
   }
@@ -113,7 +114,7 @@ export function restoreCitation(ctx: MutationContext, citation: CitationRecord):
   return true;
 }
 
-export function restoreTask(ctx: MutationContext, task: TaskRecord): void {
+export function restoreTask(ctx: MutationContext, task: NewRecord<TaskRecord>): void {
   ctx.repo.insertTask({
     ...task,
     targets: task.targets.filter((link) => attachmentTargetExists(ctx, link.targetType, link.targetId)),
@@ -173,14 +174,17 @@ export function sameRecord(left: unknown, right: unknown): boolean {
  * order. Link identities and stored fields still have to match, so a person
  * edit that only reorders the read model does not block an unrelated redo.
  */
-export function sameFamilyRecord(left: FamilyRecord | undefined, right: FamilyRecord | undefined): boolean {
+export function sameFamilyRecord(
+  left: NewRecord<FamilyRecord> | undefined,
+  right: NewRecord<FamilyRecord> | undefined,
+): boolean {
   if (left === undefined || right === undefined) {
     return left === right;
   }
   return JSON.stringify(canonicalFamilyRecord(left)) === JSON.stringify(canonicalFamilyRecord(right));
 }
 
-function canonicalFamilyRecord(family: FamilyRecord): FamilyRecord {
+function canonicalFamilyRecord(family: NewRecord<FamilyRecord>): NewRecord<FamilyRecord> {
   return {
     ...family,
     partners: [...family.partners].sort(),

@@ -1,10 +1,10 @@
-import type { FactRecord, FamilyRecord, PersonCounts, PersonRecord, RelativeIntent } from '@doru/domain';
+import type { FactRecord, FamilyRecord, NewRecord, PersonCounts, PersonRecord, RelativeIntent } from '@doru/domain';
 
 export type { PersonCounts } from '@doru/domain';
 
 export interface TreeCanvasApi {
   /** Creates a person (used to add the first person of an empty tree). */
-  addPerson(person: PersonRecord): Promise<void>;
+  addPerson(person: NewRecord<PersonRecord>): Promise<void>;
   /**
    * Creates a person and links them using the selected family target.
    * `refreshFailed` reports a committed write whose snapshot reload failed, so
@@ -15,7 +15,7 @@ export interface TreeCanvasApi {
    */
   addRelative(
     intent: RelativeIntent,
-    person: PersonRecord,
+    person: NewRecord<PersonRecord>,
   ): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }>;
   /**
    * Reloads the tree snapshot (used to recover a stale view after a save).
@@ -32,8 +32,8 @@ export interface TreeCanvasApi {
 }
 
 export interface TreeCanvasProps {
-  persons: PersonRecord[];
-  families: FamilyRecord[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
   /** Family facts used to derive the union order; optional for embeds/tests. */
   facts?: readonly FactRecord[] | undefined;
   /** Person id → primary media URL, used for the card avatar. */

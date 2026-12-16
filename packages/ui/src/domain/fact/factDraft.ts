@@ -1,4 +1,4 @@
-import type { DateValue, FactRecord, FactType, PlaceRecord } from '@doru/domain';
+import type { DateValue, FactRecord, FactType, NewRecord, PlaceRecord } from '@doru/domain';
 import { defaultFactTypeForOwner, isEventFactType, isFactTypeForOwner } from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, rebaseDate, toDateDraft, type DateDraft } from '../person/draft';
 
@@ -17,7 +17,7 @@ export interface FactDraft {
   date: DateDraft;
   placeId?: string | undefined;
   /** A place staged for creation when the fact is saved. */
-  newPlace?: PlaceRecord | undefined;
+  newPlace?: NewRecord<PlaceRecord> | undefined;
   addressId?: string | undefined;
   agency: string;
   religiousAffiliation: string;

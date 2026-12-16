@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { FamilyRecord, PersonRecord, RelativeIntent } from '@doru/domain';
+import type { FamilyRecord, PersonRecord, RelativeIntent, NewRecord } from '@doru/domain';
 import { TreeCanvas } from '@doru/features/tree';
 import type { TreeCanvasApi } from '../src/tree/TreeCanvas';
 import { nls } from '../src/nls';
 import { CARD_WIDTH } from '../src/tree/sizes';
 import { renderUi, stubApi } from '../../../test/ui/harness';
 
-const pat: PersonRecord = {
+const pat: NewRecord<PersonRecord> = {
   id: 'person-pat',
   sex: 'M',
   names: [
@@ -21,7 +21,7 @@ const pat: PersonRecord = {
   facts: [],
 };
 
-const sam: PersonRecord = {
+const sam: NewRecord<PersonRecord> = {
   id: 'person-sam',
   sex: 'F',
   names: [
@@ -34,7 +34,7 @@ const sam: PersonRecord = {
   facts: [],
 };
 
-const sky: PersonRecord = {
+const sky: NewRecord<PersonRecord> = {
   id: 'person-sky',
   sex: 'F',
   names: [
@@ -47,8 +47,8 @@ const sky: PersonRecord = {
   facts: [],
 };
 
-const firstUnion: FamilyRecord = { id: 'family-first', partners: [pat.id, sam.id], children: [] };
-const secondUnion: FamilyRecord = { id: 'family-second', partners: [pat.id, sky.id], children: [] };
+const firstUnion: NewRecord<FamilyRecord> = { id: 'family-first', partners: [pat.id, sam.id], children: [] };
+const secondUnion: NewRecord<FamilyRecord> = { id: 'family-second', partners: [pat.id, sky.id], children: [] };
 
 const PAT_NAME = 'Pat Anchor';
 const SAVED_NAME = 'Robin Reveal';
@@ -75,16 +75,16 @@ function cardCenterX(name: string): number {
 }
 
 function Harness() {
-  const [persons, setPersons] = useState<PersonRecord[]>([pat, sam, sky]);
-  const [families, setFamilies] = useState<FamilyRecord[]>([firstUnion, secondUnion]);
+  const [persons, setPersons] = useState<NewRecord<PersonRecord>[]>([pat, sam, sky]);
+  const [families, setFamilies] = useState<NewRecord<FamilyRecord>[]>([firstUnion, secondUnion]);
   const [api] = useState<TreeCanvasApi>(() => {
     // A plain cell keeps the committed write available to the retry.
-    const savedPerson: { person: PersonRecord | null } = { person: null };
+    const savedPerson: { person: NewRecord<PersonRecord> | null } = { person: null };
     return stubApi<TreeCanvasApi>({
       addPerson: vi.fn(async () => undefined),
       // The relative write commits, but the snapshot reload that follows it
       // fails, leaving the saved person out of the canvas for now.
-      addRelative: vi.fn(async (_intent: RelativeIntent, person: PersonRecord) => {
+      addRelative: vi.fn(async (_intent: RelativeIntent, person: NewRecord<PersonRecord>) => {
         savedPerson.person = person;
         return { refreshFailed: true, isLatestWrite: true };
       }),

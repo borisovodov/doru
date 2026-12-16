@@ -7,6 +7,8 @@ import type {
   NoteRecord,
   RepositoryRecord,
   SourceRecord,
+  NewRecord,
+  NewMediaLinkRecord,
 } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import { attachmentTargetExists, attachmentsMatch, restoreCitation, restoreSource, sameRecord } from './restore';
@@ -33,7 +35,7 @@ function op(
 
 // --- notes -------------------------------------------------------------------
 
-export function addNoteOp(note: NoteRecord): Op {
+export function addNoteOp(note: NewRecord<NoteRecord>): Op {
   return {
     ...op(
       crypto.randomUUID(),
@@ -45,7 +47,7 @@ export function addNoteOp(note: NoteRecord): Op {
   };
 }
 
-export function updateNoteOp(before: NoteRecord, after: NoteRecord): Op {
+export function updateNoteOp(before: NewRecord<NoteRecord>, after: NewRecord<NoteRecord>): Op {
   return {
     ...op(
       crypto.randomUUID(),
@@ -61,7 +63,7 @@ export function updateNoteOp(before: NoteRecord, after: NoteRecord): Op {
   };
 }
 
-export function deleteNoteOp(note: NoteRecord): Op {
+export function deleteNoteOp(note: NewRecord<NoteRecord>): Op {
   return op(
     crypto.randomUUID(),
     'note.delete',
@@ -74,13 +76,13 @@ export function deleteNoteOp(note: NoteRecord): Op {
 
 // --- sources -----------------------------------------------------------------
 
-export function addSourceOp(source: SourceRecord, citation?: CitationRecord): Op {
+export function addSourceOp(source: NewRecord<SourceRecord>, citation?: NewRecord<CitationRecord>): Op {
   // A source-creation op always creates the citation for the new source; bind
   // it here so a copied citation cannot leave a row owned by another source.
   return addSourceWithCitationsOp(source, citation === undefined ? [] : [{ ...citation, sourceId: source.id }]);
 }
 
-function addSourceWithCitationsOp(source: SourceRecord, citations: CitationRecord[]): Op {
+function addSourceWithCitationsOp(source: NewRecord<SourceRecord>, citations: NewRecord<CitationRecord>[]): Op {
   return {
     ...op(
       crypto.randomUUID(),
@@ -99,7 +101,7 @@ function addSourceWithCitationsOp(source: SourceRecord, citations: CitationRecor
   };
 }
 
-export function updateSourceOp(before: SourceRecord, after: SourceRecord): Op {
+export function updateSourceOp(before: NewRecord<SourceRecord>, after: NewRecord<SourceRecord>): Op {
   return {
     ...op(
       crypto.randomUUID(),
@@ -116,9 +118,9 @@ export function updateSourceOp(before: SourceRecord, after: SourceRecord): Op {
 }
 
 export function deleteSourceOp(
-  source: SourceRecord,
+  source: NewRecord<SourceRecord>,
   attachments: AttachmentsSnapshot,
-  citations: CitationRecord[],
+  citations: NewRecord<CitationRecord>[],
   citationAttachments: NestedAttachments[] = [],
 ): Op {
   // The inverse may sanitize a vanished place; redo compares against what
@@ -182,11 +184,11 @@ export function deleteSourceOp(
 
 // --- citations ---------------------------------------------------------------
 
-export function attachCitationOp(citation: CitationRecord): Op {
+export function attachCitationOp(citation: NewRecord<CitationRecord>): Op {
   return attachCitationsOp([citation]);
 }
 
-export function attachCitationsOp(citations: CitationRecord[]): Op {
+export function attachCitationsOp(citations: NewRecord<CitationRecord>[]): Op {
   return op(
     crypto.randomUUID(),
     'citation.attach',
@@ -206,7 +208,7 @@ export function attachCitationsOp(citations: CitationRecord[]): Op {
   );
 }
 
-export function updateCitationOp(before: CitationRecord, after: CitationRecord): Op {
+export function updateCitationOp(before: NewRecord<CitationRecord>, after: NewRecord<CitationRecord>): Op {
   return op(
     crypto.randomUUID(),
     'citation.update',
@@ -227,7 +229,10 @@ export function updateCitationOp(before: CitationRecord, after: CitationRecord):
   );
 }
 
-export function detachCitationOp(citation: CitationRecord, attachments: AttachmentsSnapshot = emptyAttachments()): Op {
+export function detachCitationOp(
+  citation: NewRecord<CitationRecord>,
+  attachments: AttachmentsSnapshot = emptyAttachments(),
+): Op {
   return op(
     crypto.randomUUID(),
     'citation.detach',
@@ -247,7 +252,7 @@ export function detachCitationOp(citation: CitationRecord, attachments: Attachme
 
 // --- media -------------------------------------------------------------------
 
-export function attachMediaOp(link: MediaLinkRecord, primaryBefore?: MediaLinkRecord[]): Op {
+export function attachMediaOp(link: NewMediaLinkRecord, primaryBefore?: NewMediaLinkRecord[]): Op {
   return {
     ...op(
       crypto.randomUUID(),
@@ -280,13 +285,25 @@ type MediaPrimarySnapshot = {
   newTarget: MediaLinkRecord[];
 };
 
-function restorePrimaryFlags(ctx: MutationContext, links: readonly MediaLinkRecord[]): void {
-  for (const before of links) {
+function restorePrimaryFlags(ctx: MutationContext, links: readonly NewMediaLinkRecord[]): void {
+  const restorable = links.flatMap((before) => {
     const current = ctx.repo.getMedia(before.mediaId)?.links?.find((link) => link.id === before.id);
     if (current === undefined || current.targetType !== before.targetType || current.targetId !== before.targetId) {
-      continue;
+      return [];
     }
-    ctx.repo.updateMediaLinkRow({ ...current, primary: before.primary });
+    return [{ current, before }];
+  });
+  // Clear first, then restore the captured primaries: the partial unique
+  // index forbids two primary rows for one target even transiently.
+  for (const { current } of restorable) {
+    if (current.primary === true) {
+      ctx.repo.updateMediaLinkRow({ ...current, primary: false });
+    }
+  }
+  for (const { current, before } of restorable) {
+    if (before.primary === true) {
+      ctx.repo.updateMediaLinkRow({ ...current, primary: true });
+    }
   }
 }
 
@@ -333,7 +350,9 @@ export function updateMediaLinkOp(
 }
 
 /** Applies several link-row updates as one undo step and re-checks the primary invariant. */
-export function updateMediaLinksOp(pairs: Array<{ before: MediaLinkRecord; after: MediaLinkRecord }>): Op {
+export function updateMediaLinksOp(
+  pairs: Array<{ before: NewRecord<MediaLinkRecord>; after: NewRecord<MediaLinkRecord> }>,
+): Op {
   const first = pairs[0];
   const targets = new Map<string, { targetType: string; targetId: string }>();
   for (const pair of pairs) {
@@ -344,6 +363,19 @@ export function updateMediaLinksOp(pairs: Array<{ before: MediaLinkRecord; after
       });
     }
   }
+  const writeRows = (ctx: MutationContext, rows: readonly NewRecord<MediaLinkRecord>[]): void => {
+    // Write non-primary states first, then set the captured primaries, so
+    // moving the primary flag between siblings never trips the partial
+    // unique index on (target_type, target_id) WHERE primary_flag = 1.
+    for (const row of rows) {
+      ctx.repo.updateMediaLinkRow({ ...row, primary: false });
+    }
+    for (const row of rows) {
+      if (row.primary === true) {
+        ctx.repo.updateMediaLinkRow(row);
+      }
+    }
+  };
   const normalize = (ctx: MutationContext): void => {
     for (const target of targets.values()) {
       ctx.repo.normalizePrimaryLink(target.targetType, target.targetId);
@@ -354,15 +386,17 @@ export function updateMediaLinksOp(pairs: Array<{ before: MediaLinkRecord; after
       crypto.randomUUID(),
       'media.linkUpdate',
       (ctx) => {
-        for (const pair of pairs) {
-          ctx.repo.updateMediaLinkRow(pair.after);
-        }
+        writeRows(
+          ctx,
+          pairs.map((pair) => pair.after),
+        );
         normalize(ctx);
       },
       (ctx) => {
         // Restore only the fields this edit changed. A concurrent writer may
         // have edited another field (for example a sibling's crop) since the
         // capture, and that edit must survive the undo.
+        const restoredRows: NewRecord<MediaLinkRecord>[] = [];
         for (const { before, after } of pairs) {
           const current = ctx.repo.getMedia(before.mediaId)?.links?.find((link) => link.id === before.id);
           // A concurrent move owns the row's primary state on its new target.
@@ -373,7 +407,7 @@ export function updateMediaLinksOp(pairs: Array<{ before: MediaLinkRecord; after
           ) {
             continue;
           }
-          const restored = { ...current };
+          const restored: NewRecord<MediaLinkRecord> = { ...current };
           if (JSON.stringify(before.crop) !== JSON.stringify(after.crop)) {
             restored.crop = before.crop;
           }
@@ -384,10 +418,15 @@ export function updateMediaLinksOp(pairs: Array<{ before: MediaLinkRecord; after
           // restore the pre-edit instant when the row still carries the
           // timestamp this op wrote.
           if (before.updatedAt !== after.updatedAt && current.updatedAt === after.updatedAt) {
-            restored.updatedAt = before.updatedAt;
+            if (before.updatedAt === undefined) {
+              delete restored.updatedAt;
+            } else {
+              restored.updatedAt = before.updatedAt;
+            }
           }
-          ctx.repo.updateMediaLinkRow(restored);
+          restoredRows.push(restored);
         }
+        writeRows(ctx, restoredRows);
         normalize(ctx);
       },
     ),
@@ -402,7 +441,7 @@ export function updateMediaLinksOp(pairs: Array<{ before: MediaLinkRecord; after
   };
 }
 
-export function attachMediaLinksOp(links: MediaLinkRecord[]): Op {
+export function attachMediaLinksOp(links: NewMediaLinkRecord[]): Op {
   return op(
     crypto.randomUUID(),
     'media.attach',
@@ -420,7 +459,7 @@ export function attachMediaLinksOp(links: MediaLinkRecord[]): Op {
   );
 }
 
-export function detachMediaOp(link: MediaLinkRecord): Op {
+export function detachMediaOp(link: NewMediaLinkRecord): Op {
   let linkBaseline = link;
   return {
     ...op(
@@ -446,7 +485,7 @@ export function detachMediaOp(link: MediaLinkRecord): Op {
 
 // --- universal attachments ----------------------------------------------------
 
-export function addContactOp(contact: ContactRecord): Op {
+export function addContactOp(contact: NewRecord<ContactRecord>): Op {
   return op(
     crypto.randomUUID(),
     'contact.add',
@@ -456,7 +495,7 @@ export function addContactOp(contact: ContactRecord): Op {
   );
 }
 
-export function deleteContactOp(contact: ContactRecord): Op {
+export function deleteContactOp(contact: NewRecord<ContactRecord>): Op {
   return op(
     crypto.randomUUID(),
     'contact.delete',
@@ -467,7 +506,7 @@ export function deleteContactOp(contact: ContactRecord): Op {
 }
 
 /** Changes a contact's kind or value. */
-export function updateContactOp(before: ContactRecord, after: ContactRecord): Op {
+export function updateContactOp(before: NewRecord<ContactRecord>, after: NewRecord<ContactRecord>): Op {
   return {
     ...op(
       crypto.randomUUID(),
@@ -481,7 +520,7 @@ export function updateContactOp(before: ContactRecord, after: ContactRecord): Op
 
 // --- registries: repositories, addresses, fact types, header -----------------
 
-export function addRepositoryOp(repository: RepositoryRecord): Op {
+export function addRepositoryOp(repository: NewRecord<RepositoryRecord>): Op {
   return {
     ...op(
       crypto.randomUUID(),
@@ -493,7 +532,7 @@ export function addRepositoryOp(repository: RepositoryRecord): Op {
   };
 }
 
-export function updateRepositoryOp(before: RepositoryRecord, after: RepositoryRecord): Op {
+export function updateRepositoryOp(before: NewRecord<RepositoryRecord>, after: NewRecord<RepositoryRecord>): Op {
   return {
     ...op(
       crypto.randomUUID(),
@@ -511,7 +550,7 @@ export interface RepositoryConsumers {
 }
 
 export function deleteRepositoryOp(
-  repository: RepositoryRecord,
+  repository: NewRecord<RepositoryRecord>,
   attachments: AttachmentsSnapshot,
   consumers: RepositoryConsumers = {},
 ): Op {
@@ -551,7 +590,7 @@ export function deleteRepositoryOp(
   };
 }
 
-export function addAddressOp(address: AddressRecord): Op {
+export function addAddressOp(address: NewRecord<AddressRecord>): Op {
   return {
     ...op(
       crypto.randomUUID(),
@@ -563,7 +602,7 @@ export function addAddressOp(address: AddressRecord): Op {
   };
 }
 
-export function updateAddressOp(before: AddressRecord, after: AddressRecord): Op {
+export function updateAddressOp(before: NewRecord<AddressRecord>, after: NewRecord<AddressRecord>): Op {
   return {
     ...op(
       crypto.randomUUID(),
@@ -580,10 +619,10 @@ export function updateAddressOp(before: AddressRecord, after: AddressRecord): Op
 }
 
 export function deleteAddressOp(
-  address: AddressRecord,
+  address: NewRecord<AddressRecord>,
   attachments: AttachmentsSnapshot = emptyAttachments(),
   consumers: {
-    repositories?: RepositoryRecord[];
+    repositories?: NewRecord<RepositoryRecord>[];
     factIds?: string[];
   } = {},
 ): Op {

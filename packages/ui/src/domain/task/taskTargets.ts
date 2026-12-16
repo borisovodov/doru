@@ -3,7 +3,8 @@ import type {
   CitationRecord,
   FactRecord,
   FamilyRecord,
-  MediaRecord,
+  NewMediaRecord,
+  NewRecord,
   PersonRecord,
   PlaceRecord,
   RepositoryRecord,
@@ -23,16 +24,16 @@ export const TASK_TARGET_TYPES = TASK_LINK_TARGET_TYPES;
 
 /** Everything the task editor needs to offer a target of every supported type. */
 export interface TaskTargetData {
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  sources: SourceRecord[];
-  places: PlaceRecord[];
-  repositories: RepositoryRecord[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
+  sources: NewRecord<SourceRecord>[];
+  places: NewRecord<PlaceRecord>[];
+  repositories: NewRecord<RepositoryRecord>[];
   facts: FactRecord[];
-  citations: CitationRecord[];
-  media: MediaRecord[];
-  addresses: AddressRecord[];
-  tasks: TaskRecord[];
+  citations: NewRecord<CitationRecord>[];
+  media: NewMediaRecord[];
+  addresses: NewRecord<AddressRecord>[];
+  tasks: NewRecord<TaskRecord>[];
 }
 
 export interface TaskTargetOption {

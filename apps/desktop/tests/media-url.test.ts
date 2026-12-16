@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { MediaRecord } from '@doru/domain';
+import type { MediaRecord, NewRecord } from '@doru/domain';
 import { MediaIngestError } from '@doru/media';
 import { addRemoteMediaRecord, fetchRemoteMedia, RemoteMediaError } from '../src/main/mediaUrl';
 
@@ -80,9 +80,9 @@ describe('remote media ingestion', () => {
   it('stores a fetched URL and creates a targeted media record', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'doru-remote-media-'));
     try {
-      const records: MediaRecord[] = [];
+      const records: NewRecord<MediaRecord>[] = [];
       const service = {
-        addMedia: (media: MediaRecord) => {
+        addMedia: (media: NewRecord<MediaRecord>) => {
           records.push(media);
         },
       };

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Baby, Heart, Plus, UserRound, Users } from 'lucide-react';
-import type { FamilyRecord, FamilyTarget, PersonRecord, RelativeRelation } from '@doru/domain';
+import type { FamilyRecord, FamilyTarget, NewRecord, PersonRecord, RelativeRelation } from '@doru/domain';
 import { useCanvasViewport } from '@doru/canvas';
 import { Avatar, Menu, type MenuEntry } from '@doru/ui';
 import { displayName, initials } from '@doru/ui/domain';
@@ -44,9 +44,9 @@ const RELATIONS: readonly RelationConfig[] = [
 ];
 
 export interface PersonRelativeMenuProps {
-  person: PersonRecord;
-  families: readonly FamilyRecord[];
-  personById: ReadonlyMap<string, PersonRecord>;
+  person: NewRecord<PersonRecord>;
+  families: readonly NewRecord<FamilyRecord>[];
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>;
   onSelect(relation: RelativeRelation, target: FamilyTarget): void;
   onClose(): void;
   triggerId: string;

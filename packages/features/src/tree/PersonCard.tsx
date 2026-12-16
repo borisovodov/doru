@@ -1,13 +1,13 @@
 import { memo, type KeyboardEvent } from 'react';
 import type { PlacedCard } from '@doru/tree-layout';
-import type { PersonCounts, PersonRecord } from '@doru/domain';
+import type { NewRecord, PersonCounts, PersonRecord } from '@doru/domain';
 import { CanvasItem } from '@doru/canvas';
 import { PersonCardView } from '@doru/ui/domain';
 import { CARD_HEIGHT, CARD_WIDTH } from './sizes';
 
 export interface PersonCardProps {
   card: PlacedCard;
-  person: PersonRecord;
+  person: NewRecord<PersonRecord>;
   counts: PersonCounts;
   photo?: string | undefined;
   isFocus: boolean;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PlacedCard, PlacedUnion, TreeLayoutResult } from '@doru/tree-layout';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 import type { PersonCounts } from '../src/tree/types';
 import { buildTreeView } from '../src/tree/view';
 
-const person = (id: string): PersonRecord => ({ id, names: [], sex: 'U', facts: [] });
+const person = (id: string): NewRecord<PersonRecord> => ({ id, names: [], sex: 'U', facts: [] });
 
 function card(overrides: Partial<PlacedCard> = {}): PlacedCard {
   return {

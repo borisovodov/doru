@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { SqliteTreeRepository } from '../src/db/repository';
 import { TreeStore } from '../src/db/store';
 import type { IFileSystem } from '../src/fs';
-import type { FamilyRecord, MediaRecord, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, MediaRecord, PersonRecord, NewRecord } from '@doru/domain';
 
 export interface RepoFixture {
   repo: SqliteTreeRepository;
@@ -29,9 +29,10 @@ export function cleanupRepo(fixture: RepoFixture): void {
  * this to keep the renderer-facing shape stable while the storage underneath
  * is normalized.
  */
-export function flatPerson(person: PersonRecord): PersonRecord {
+export function flatPerson(person: NewRecord<PersonRecord>): NewRecord<PersonRecord> {
+  const { createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = person;
   return {
-    ...person,
+    ...rest,
     names: person.names.map((name) => ({ ...name })),
     facts: person.facts.map((fact) => ({
       id: fact.id,
@@ -46,12 +47,12 @@ export function flatPerson(person: PersonRecord): PersonRecord {
 }
 
 /** The flat contract of a hydrated family: partner/child ids without link rows. */
-export function flatFamily(family: FamilyRecord): FamilyRecord {
+export function flatFamily(family: NewRecord<FamilyRecord>): NewRecord<FamilyRecord> {
   return { id: family.id, partners: family.partners, children: family.children };
 }
 
 /** The flat contract of a hydrated media record: the first link as flat fields. */
-export function flatMedia(media: MediaRecord): MediaRecord {
+export function flatMedia(media: NewRecord<MediaRecord>): NewRecord<MediaRecord> {
   return {
     id: media.id,
     path: media.path,

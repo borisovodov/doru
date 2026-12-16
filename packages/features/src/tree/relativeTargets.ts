@@ -1,4 +1,4 @@
-import type { FamilyRecord, FamilyTarget, PersonRecord, RelativeRelation } from '@doru/domain';
+import type { FamilyRecord, FamilyTarget, NewRecord, PersonRecord, RelativeRelation } from '@doru/domain';
 import { disambiguateLabels, displayName, familyLabel } from '@doru/ui/domain';
 import { nls } from '../nls';
 
@@ -28,8 +28,8 @@ function direct(target: FamilyTarget): RelativeTargetChoice {
 }
 
 function existingFamilyOptions(
-  families: readonly FamilyRecord[],
-  personById: ReadonlyMap<string, PersonRecord>,
+  families: readonly NewRecord<FamilyRecord>[],
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
 ): RelativeTargetOption[] {
   const labels = disambiguateLabels(
     families,
@@ -55,8 +55,8 @@ function existingFamilyOptions(
 export function resolveRelativeTarget(
   relation: RelativeRelation,
   personId: string,
-  families: readonly FamilyRecord[],
-  personById: ReadonlyMap<string, PersonRecord>,
+  families: readonly NewRecord<FamilyRecord>[],
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
 ): RelativeTargetChoice {
   if (relation === 'spouse') {
     return direct({ kind: 'new-union', anchorPersonId: personId });
@@ -160,7 +160,7 @@ export function resolveRelativeTarget(
  * at least one partner; a spouse only completes a single-partner family that
  * already has a child. A parentless union offers neither.
  */
-export function unionAddRelations(family: FamilyRecord): RelativeRelation[] {
+export function unionAddRelations(family: NewRecord<FamilyRecord>): RelativeRelation[] {
   const relations: RelativeRelation[] = [];
   if (family.partners.length > 0) {
     relations.push('child');

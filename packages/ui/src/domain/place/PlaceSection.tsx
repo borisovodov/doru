@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PlaceRecord } from '@doru/domain';
+import type { NewRecord, PlaceRecord } from '@doru/domain';
 import { placeName } from '@doru/domain';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
@@ -13,7 +13,7 @@ import styles from './PlaceSection.module.css';
 
 /** The place operations a draft editor needs. */
 export interface PlaceSectionApi {
-  addPlace(place: PlaceRecord): Promise<void>;
+  addPlace(place: NewRecord<PlaceRecord>): Promise<void>;
 }
 
 /**
@@ -37,7 +37,7 @@ export function PlaceSection({
 }: {
   label: string;
   placeId?: string | undefined;
-  places: PlaceRecord[];
+  places: NewRecord<PlaceRecord>[];
   api: PlaceSectionApi;
   /** False while the owner is still loading the place list. */
   placesLoaded?: boolean | undefined;
@@ -45,13 +45,13 @@ export function PlaceSection({
   placesError?: boolean | undefined;
   onRetryPlaces?: (() => void) | undefined;
   /** Stages a new place in a draft instead of committing it immediately. */
-  onCreatePlace?: ((place: PlaceRecord) => void) | undefined;
+  onCreatePlace?: ((place: NewRecord<PlaceRecord>) => void) | undefined;
   onSelect: (placeId: string | undefined) => void;
-  onCreated?: ((place: PlaceRecord) => void) | undefined;
+  onCreated?: ((place: NewRecord<PlaceRecord>) => void) | undefined;
   onOpenPlace?: ((placeId: string) => void) | undefined;
 }) {
   const [name, setName] = useState('');
-  const [createdPlace, setCreatedPlace] = useState<PlaceRecord | undefined>(undefined);
+  const [createdPlace, setCreatedPlace] = useState<NewRecord<PlaceRecord> | undefined>(undefined);
   const [error, setError] = useState(false);
   const [pending, setPending] = useState(false);
   const placeIdRef = useRef(placeId);
@@ -76,7 +76,7 @@ export function PlaceSection({
     }
     setError(false);
     setPending(true);
-    const place: PlaceRecord = {
+    const place: NewRecord<PlaceRecord> = {
       id: crypto.randomUUID(),
       place: trimmed,
     };

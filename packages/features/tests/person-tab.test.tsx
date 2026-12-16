@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { PersonTab } from '@doru/features/person';
-import type { FactRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, PersonRecord, NewRecord } from '@doru/domain';
 import type { MediaTargetApi, PersonEditorApi } from '@doru/features/person';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -9,15 +9,17 @@ import { renderUi, stubApi } from '../../../test/ui/harness';
 function renderTab(
   overrides: {
     entityId?: string;
-    persons?: PersonRecord[];
+    persons?: NewRecord<PersonRecord>[];
     photo?: string;
     onClose?: () => void;
     onCreated?: (realId: string) => void;
-    updatePerson?: (before: PersonRecord, after: PersonRecord) => Promise<void>;
+    updatePerson?: (before: NewRecord<PersonRecord>, after: NewRecord<PersonRecord>) => Promise<void>;
   } = {},
 ) {
-  const addPerson = vi.fn(async (_person: PersonRecord) => {});
-  const updatePerson = vi.fn(overrides.updatePerson ?? (async (_before: PersonRecord, _after: PersonRecord) => {}));
+  const addPerson = vi.fn(async (_person: NewRecord<PersonRecord>) => {});
+  const updatePerson = vi.fn(
+    overrides.updatePerson ?? (async (_before: NewRecord<PersonRecord>, _after: NewRecord<PersonRecord>) => {}),
+  );
   const api = stubApi<PersonEditorApi>({
     addPerson,
     updatePerson,
@@ -40,7 +42,7 @@ function renderTab(
     getAllMedia: async () => [],
   });
 
-  const render = (persons: PersonRecord[]) => (
+  const render = (persons: NewRecord<PersonRecord>[]) => (
     <PersonTab
       entityId={overrides.entityId ?? 'new:1'}
       persons={persons}
@@ -62,7 +64,7 @@ function renderTab(
     addPerson,
     updatePerson,
     container: result.container,
-    rerender: (persons: PersonRecord[]) => result.rerender(render(persons)),
+    rerender: (persons: NewRecord<PersonRecord>[]) => result.rerender(render(persons)),
   };
 }
 
@@ -92,7 +94,7 @@ describe('PersonTab', () => {
   });
 
   it('shows a save failure and retries it without dropping the draft', async () => {
-    const person: PersonRecord = {
+    const person: NewRecord<PersonRecord> = {
       id: 'P1',
       names: [
         {
@@ -129,7 +131,7 @@ describe('PersonTab', () => {
   });
 
   it('autosaves an existing person when a field loses focus', async () => {
-    const person: PersonRecord = {
+    const person: NewRecord<PersonRecord> = {
       id: 'P1',
       names: [
         {
@@ -172,7 +174,7 @@ describe('PersonTab', () => {
         date: { kind: 'exact' as const, component: { year: 1990 } },
       },
     ];
-    const person: PersonRecord = {
+    const person: NewRecord<PersonRecord> = {
       id: 'P1',
       names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
       sex: 'M',
@@ -189,7 +191,7 @@ describe('PersonTab', () => {
   });
 
   it('forwards the main photo to the editor header', () => {
-    const person: PersonRecord = {
+    const person: NewRecord<PersonRecord> = {
       id: 'P1',
       names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
       sex: 'M',
@@ -205,7 +207,7 @@ describe('PersonTab', () => {
   it('acknowledges a save when canonical name order differs from the draft order', async () => {
     const anna = { id: 'N1', givenName: 'Anna' };
     const maria = { id: 'N2', givenName: 'Maria' };
-    const person: PersonRecord = {
+    const person: NewRecord<PersonRecord> = {
       id: 'P1',
       names: [anna, maria],
       sex: 'U',
@@ -218,7 +220,7 @@ describe('PersonTab', () => {
     await waitFor(() => expect(updatePerson).toHaveBeenCalledTimes(1));
 
     // The store reads names back canonically: untyped Zoe now sorts after Maria.
-    const saved: PersonRecord = { ...person, names: [maria, { ...anna, givenName: 'Zoe' }] };
+    const saved: NewRecord<PersonRecord> = { ...person, names: [maria, { ...anna, givenName: 'Zoe' }] };
     rerender([saved]);
     await waitFor(() => expect(screen.getByDisplayValue('Zoe')).toBeInTheDocument());
 
@@ -229,7 +231,7 @@ describe('PersonTab', () => {
   });
 
   it('keeps a just-added empty name when the tree refreshes', async () => {
-    const person: PersonRecord = {
+    const person: NewRecord<PersonRecord> = {
       id: 'P1',
       names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
       sex: 'M',
@@ -246,7 +248,7 @@ describe('PersonTab', () => {
   });
 
   it('keeps a name added while a save is in flight', async () => {
-    const person: PersonRecord = {
+    const person: NewRecord<PersonRecord> = {
       id: 'P1',
       names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
       sex: 'M',

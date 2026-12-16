@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ContactRecord } from '@doru/domain';
+import { stampStoredRecord, type ContactRecord, type NewRecord } from '@doru/domain';
 
 interface ContactRow {
   id: string;
@@ -7,6 +7,8 @@ interface ContactRow {
   target_id: string;
   kind: string;
   value: string;
+  created_at: number;
+  updated_at: number;
 }
 
 function mapContact(row: ContactRow): ContactRecord {
@@ -16,6 +18,8 @@ function mapContact(row: ContactRow): ContactRecord {
     targetId: row.target_id,
     kind: row.kind,
     value: row.value,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -28,26 +32,57 @@ export class AttachmentRepo {
 
   // contacts ----------------------------------------------------------------
 
-  insertContact(contact: ContactRecord): void {
+  insertContact(contact: NewRecord<ContactRecord>): void {
+    const stamped = stampStoredRecord<ContactRecord>(contact);
     this.db
-      .prepare('INSERT INTO contact (id, target_type, target_id, kind, value) VALUES (?, ?, ?, ?, ?)')
-      .run(contact.id, contact.targetType, contact.targetId, contact.kind, contact.value);
+      .prepare(
+        `INSERT INTO contact (id, target_type, target_id, kind, value, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        stamped.id,
+        stamped.targetType,
+        stamped.targetId,
+        stamped.kind,
+        stamped.value,
+        stamped.createdAt,
+        stamped.updatedAt,
+      );
   }
 
   deleteContact(id: string): boolean {
     return this.db.prepare('DELETE FROM contact WHERE id = ?').run(id).changes > 0;
   }
 
-  updateContact(contact: ContactRecord): void {
+  updateContact(contact: NewRecord<ContactRecord>): void {
+    const current = this.db.prepare('SELECT created_at, updated_at FROM contact WHERE id = ?').get(contact.id) as
+      | { created_at: number; updated_at: number }
+      | undefined;
+    const stamped = stampStoredRecord<ContactRecord>(
+      contact,
+      current === undefined ? undefined : { createdAt: current.created_at, updatedAt: current.updated_at },
+    );
     this.db
-      .prepare('UPDATE contact SET target_type = ?, target_id = ?, kind = ?, value = ? WHERE id = ?')
-      .run(contact.targetType, contact.targetId, contact.kind, contact.value, contact.id);
+      .prepare(
+        `UPDATE contact SET target_type = ?, target_id = ?, kind = ?, value = ?,
+           created_at = ?, updated_at = ? WHERE id = ?`,
+      )
+      .run(
+        stamped.targetType,
+        stamped.targetId,
+        stamped.kind,
+        stamped.value,
+        stamped.createdAt,
+        stamped.updatedAt,
+        stamped.id,
+      );
   }
 
   listContactsFor(targetType: string, targetId: string): ContactRecord[] {
     const rows = this.db
       .prepare(
-        'SELECT id, target_type, target_id, kind, value FROM contact WHERE target_type = ? AND target_id = ? ORDER BY id',
+        `SELECT id, target_type, target_id, kind, value, created_at, updated_at
+         FROM contact WHERE target_type = ? AND target_id = ? ORDER BY id`,
       )
       .all(targetType, targetId) as unknown as ContactRow[];
     return rows.map(mapContact);
@@ -56,7 +91,7 @@ export class AttachmentRepo {
   /** Every contact in the tree, for global badge counts. */
   listAllContacts(): ContactRecord[] {
     const rows = this.db
-      .prepare('SELECT id, target_type, target_id, kind, value FROM contact ORDER BY id')
+      .prepare('SELECT id, target_type, target_id, kind, value, created_at, updated_at FROM contact ORDER BY id')
       .all() as unknown as ContactRow[];
     return rows.map(mapContact);
   }

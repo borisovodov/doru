@@ -10,6 +10,7 @@ import type {
   PlaceRecord,
   RepositoryRecord,
   SourceRecord,
+  NewRecord,
 } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
@@ -18,7 +19,7 @@ const SECOND = new Date('2026-01-02T00:00:00Z').getTime();
 const THIRD = new Date('2026-01-03T00:00:00Z').getTime();
 const FOURTH = new Date('2026-01-04T00:00:00Z').getTime();
 
-const person = (id: string, overrides: Partial<PersonRecord> = {}): PersonRecord => ({
+const person = (id: string, overrides: Partial<PersonRecord> = {}): NewRecord<PersonRecord> => ({
   id,
   sex: 'U',
   names: [],
@@ -26,34 +27,34 @@ const person = (id: string, overrides: Partial<PersonRecord> = {}): PersonRecord
   ...overrides,
 });
 
-const family = (id: string, overrides: Partial<FamilyRecord> = {}): FamilyRecord => ({
+const family = (id: string, overrides: Partial<FamilyRecord> = {}): NewRecord<FamilyRecord> => ({
   id,
   partners: ['P1'],
   children: [],
   ...overrides,
 });
 
-const source = (id: string, overrides: Partial<SourceRecord> = {}): SourceRecord => ({
+const source = (id: string, overrides: Partial<SourceRecord> = {}): NewRecord<SourceRecord> => ({
   id,
   title: 'Source',
   ...overrides,
 });
 
-const media = (id: string, overrides: Partial<MediaRecord> = {}): MediaRecord => ({
+const media = (id: string, overrides: Partial<MediaRecord> = {}): NewRecord<MediaRecord> => ({
   id,
   path: 'media/photo.jpg',
   ...overrides,
 });
 
-const place = (id: string, overrides: Partial<PlaceRecord> = {}): PlaceRecord => ({
+const place = (id: string, overrides: Partial<PlaceRecord> = {}): NewRecord<PlaceRecord> => ({
   id,
   place: 'Moscow',
   ...overrides,
 });
 
-const repository = (id: string): RepositoryRecord => ({ id, name: 'Archive' });
+const repository = (id: string): NewRecord<RepositoryRecord> => ({ id, name: 'Archive' });
 
-const address = (id: string): AddressRecord => ({
+const address = (id: string): NewRecord<AddressRecord> => ({
   id,
   address: '12 Archive Lane',
 });

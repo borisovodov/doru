@@ -3,7 +3,8 @@ import type {
   CitationRecord,
   FactRecord,
   FamilyRecord,
-  MediaRecord,
+  NewMediaRecord,
+  NewRecord,
   PersonRecord,
   PlaceRecord,
   RepositoryRecord,
@@ -40,16 +41,16 @@ export function TasksView({
   onOpenTask,
   selectedId,
 }: {
-  tasks: TaskRecord[];
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  sources: SourceRecord[];
-  places: PlaceRecord[];
-  repositories: RepositoryRecord[];
+  tasks: NewRecord<TaskRecord>[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
+  sources: NewRecord<SourceRecord>[];
+  places: NewRecord<PlaceRecord>[];
+  repositories: NewRecord<RepositoryRecord>[];
   facts: FactRecord[];
-  citations: CitationRecord[];
-  media: MediaRecord[];
-  addresses: AddressRecord[];
+  citations: NewRecord<CitationRecord>[];
+  media: NewMediaRecord[];
+  addresses: NewRecord<AddressRecord>[];
   /** Task id → primary media URL, when the task has attached media. */
   photos?: ReadonlyMap<string, string> | undefined;
   onOpenTask: (taskId: string) => void;
@@ -69,7 +70,7 @@ export function TasksView({
     tasks,
   };
   const targetLabel = createTaskTargetLabeler(targetData);
-  const isClosed = (task: TaskRecord) => normalizeTaskStatus(task.status) === 'closed';
+  const isClosed = (task: NewRecord<TaskRecord>) => normalizeTaskStatus(task.status) === 'closed';
   const sorted = [...tasks].sort((a, b) => Number(isClosed(a)) - Number(isClosed(b)));
 
   return (

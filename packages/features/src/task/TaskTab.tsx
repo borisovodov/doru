@@ -8,7 +8,8 @@ import type {
   CitationRecord,
   FactRecord,
   FamilyRecord,
-  MediaRecord,
+  NewMediaRecord,
+  NewRecord,
   PersonRecord,
   PlaceRecord,
   RepositoryRecord,
@@ -53,16 +54,16 @@ export function TaskTab({
   onCreated,
 }: {
   entityId: string;
-  tasks: TaskRecord[];
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  sources: SourceRecord[];
-  places: PlaceRecord[];
-  repositories: RepositoryRecord[];
+  tasks: NewRecord<TaskRecord>[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
+  sources: NewRecord<SourceRecord>[];
+  places: NewRecord<PlaceRecord>[];
+  repositories: NewRecord<RepositoryRecord>[];
   facts: FactRecord[];
-  citations: CitationRecord[];
-  media: MediaRecord[];
-  addresses: AddressRecord[];
+  citations: NewRecord<CitationRecord>[];
+  media: NewMediaRecord[];
+  addresses: NewRecord<AddressRecord>[];
   api: TaskEditorApi;
   onClose: () => void;
   onOpenMedia: (mediaId: string) => void;
@@ -117,32 +118,32 @@ function TaskTabBody({
   onOpenSource,
   onCreated,
 }: {
-  record: TaskRecord | undefined;
+  record: NewRecord<TaskRecord> | undefined;
   isNew: boolean;
-  tasks: TaskRecord[];
-  persons: PersonRecord[];
-  families: FamilyRecord[];
-  sources: SourceRecord[];
-  places: PlaceRecord[];
-  repositories: RepositoryRecord[];
+  tasks: NewRecord<TaskRecord>[];
+  persons: NewRecord<PersonRecord>[];
+  families: NewRecord<FamilyRecord>[];
+  sources: NewRecord<SourceRecord>[];
+  places: NewRecord<PlaceRecord>[];
+  repositories: NewRecord<RepositoryRecord>[];
   facts: FactRecord[];
-  citations: CitationRecord[];
-  media: MediaRecord[];
-  addresses: AddressRecord[];
+  citations: NewRecord<CitationRecord>[];
+  media: NewMediaRecord[];
+  addresses: NewRecord<AddressRecord>[];
   api: TaskEditorApi;
   onClose: () => void;
   onOpenMedia: (mediaId: string) => void;
   onOpenSource?: ((sourceId: string) => void) | undefined;
   onCreated: (realId: string) => void;
 }) {
-  const base = record ?? { id: crypto.randomUUID(), text: '', targets: [] };
+  const base: NewRecord<TaskRecord> = record ?? { id: crypto.randomUUID(), text: '', targets: [] };
   const recordRef = useRef(record);
-  const savedRef = useRef<TaskRecord>(record ?? base);
+  const savedRef = useRef<NewRecord<TaskRecord>>(record ?? base);
   const submittedRef = useRef<TaskDraft | undefined>(undefined);
-  const submittedRecordRef = useRef<TaskRecord | undefined>(undefined);
+  const submittedRecordRef = useRef<NewRecord<TaskRecord> | undefined>(undefined);
   const submissionTokenRef = useRef<object | undefined>(undefined);
   const creatingRef = useRef(false);
-  const [lastSaved, setLastSaved] = useState<TaskRecord | undefined>(record);
+  const [lastSaved, setLastSaved] = useState<NewRecord<TaskRecord> | undefined>(record);
   const [saveError, setSaveError] = useState(false);
   const [targetError, setTargetError] = useState(false);
   const [draft, setDraft] = useState<TaskDraft>(() =>
@@ -298,7 +299,7 @@ function TaskTabBody({
               JSON.stringify(baselineDraft) === JSON.stringify(taskToDraft(before)) ||
               JSON.stringify(baselineDraft) === JSON.stringify(taskToDraft(after))
             ) {
-              const acknowledged: TaskRecord = { ...after, targets: currentBaseline.targets };
+              const acknowledged: NewRecord<TaskRecord> = { ...after, targets: currentBaseline.targets };
               savedRef.current = acknowledged;
               setLastSaved(acknowledged);
             }

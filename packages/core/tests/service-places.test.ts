@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { FactRecord, PlaceRecord } from '@doru/domain';
+import type { FactRecord, PlaceRecord, NewRecord } from '@doru/domain';
 import { addPlaceOp, deletePlaceOp, OpQueue, updatePlaceOp } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
 
-const moscow: PlaceRecord = {
+const moscow: NewRecord<PlaceRecord> = {
   id: 'PL1',
   place: 'Moscow',
 };
@@ -23,7 +23,7 @@ describe('place ops', () => {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addFact({ id: 'F1', personId: 'P1', type: 'BIRT' });
       const before = repo.getFact('F1')!;
-      const place: PlaceRecord = {
+      const place: NewRecord<PlaceRecord> = {
         id: 'PL2',
         place: 'Tula',
       };
@@ -50,9 +50,9 @@ describe('place ops', () => {
       const ctx = { repo: fixture.repo };
       const add = addPlaceOp(moscow);
       add.apply(ctx);
-      expect(fixture.repo.getPlace('PL1')).toEqual(moscow);
+      expect(fixture.repo.getPlace('PL1')).toMatchObject(moscow);
 
-      const renamed: PlaceRecord = {
+      const renamed: NewRecord<PlaceRecord> = {
         ...moscow,
         place: 'Москва',
       };
@@ -66,7 +66,7 @@ describe('place ops', () => {
       del.apply(ctx);
       expect(fixture.repo.getPlace('PL1')).toBeUndefined();
       del.inverse(ctx);
-      expect(fixture.repo.getPlace('PL1')).toEqual(moscow);
+      expect(fixture.repo.getPlace('PL1')).toMatchObject(moscow);
     } finally {
       cleanupRepo(fixture);
     }
@@ -91,7 +91,7 @@ describe('place ops', () => {
       expect(fixture.repo.listFactsForPlace('PL1')).toEqual([]);
 
       detach.inverse(ctx);
-      expect(fixture.repo.getPlace('PL1')).toEqual(moscow);
+      expect(fixture.repo.getPlace('PL1')).toMatchObject(moscow);
       expect(fixture.repo.listFactsForPerson('P1')[0]?.placeId).toBe('PL1');
     } finally {
       cleanupRepo(fixture);
@@ -285,7 +285,7 @@ describe('place ops', () => {
     const { fixture, service } = makeService();
     try {
       service.addPlace(moscow);
-      const renamed: PlaceRecord = { ...moscow, latitude: 55.7, longitude: 37.6 };
+      const renamed: NewRecord<PlaceRecord> = { ...moscow, latitude: 55.7, longitude: 37.6 };
       service.updatePlace(moscow, renamed);
       expect(fixture.repo.getPlace('PL1')?.latitude).toBe(55.7);
 

@@ -1,8 +1,8 @@
-import type { FactRecord, FamilyRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, NewRecord } from '@doru/domain';
 import type { MutationContext } from './op';
 
 /** The partner ids in the family's stored link set, independent of display order. */
-function familyPartnerIds(family: FamilyRecord): string[] {
+function familyPartnerIds(family: NewRecord<FamilyRecord>): string[] {
   return family.partnerLinks !== undefined ? family.partnerLinks.map((link) => link.personId) : family.partners;
 }
 

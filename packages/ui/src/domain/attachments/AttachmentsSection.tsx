@@ -7,7 +7,7 @@ import { AttachmentRow, RowList } from '../../patterns/row-list/RowList';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import type { ContactRecord } from '@doru/domain';
+import type { ContactRecord, NewRecord } from '@doru/domain';
 import { nls } from '../../nls';
 import './AttachmentsSection.css';
 
@@ -38,10 +38,10 @@ export function ContactsSection({
 }: {
   targetType: string;
   targetId: string;
-  contacts: ContactRecord[];
-  onAdd: (contact: ContactRecord) => Promise<void>;
-  onUpdate: (before: ContactRecord, after: ContactRecord) => Promise<void>;
-  onDelete: (contact: ContactRecord) => Promise<void>;
+  contacts: NewRecord<ContactRecord>[];
+  onAdd: (contact: NewRecord<ContactRecord>) => Promise<void>;
+  onUpdate: (before: NewRecord<ContactRecord>, after: NewRecord<ContactRecord>) => Promise<void>;
+  onDelete: (contact: NewRecord<ContactRecord>) => Promise<void>;
 }) {
   const [kind, setKind] = useState('email');
   const [value, setValue] = useState('');
@@ -58,13 +58,13 @@ export function ContactsSection({
     setValue('');
   };
 
-  const startEdit = (contact: ContactRecord) => {
+  const startEdit = (contact: NewRecord<ContactRecord>) => {
     setEditingId(contact.id);
     setEditKind(contact.kind === 'url' ? 'www' : contact.kind);
     setEditValue(contact.value);
   };
 
-  const saveEdit = async (contact: ContactRecord) => {
+  const saveEdit = async (contact: NewRecord<ContactRecord>) => {
     const trimmedValue = editValue.trim();
     if (trimmedValue !== '' && (editKind !== contact.kind || trimmedValue !== contact.value)) {
       await onUpdate(contact, { ...contact, kind: editKind, value: trimmedValue });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord, PlaceRecord, NewRecord } from '@doru/domain';
 import { EventsSection } from '../fact/EventsSection';
 import { FactsSection } from '../fact/FactsSection';
 import { FamilySection } from '../family/FamilySection';
@@ -18,7 +18,7 @@ type DemoCase = Demo;
 
 const noop = async () => undefined;
 
-const persons: PersonRecord[] = [
+const persons: NewRecord<PersonRecord>[] = [
   {
     id: 'P1',
     names: [
@@ -57,9 +57,9 @@ const persons: PersonRecord[] = [
   },
 ];
 
-const places: PlaceRecord[] = [{ id: 'PL1', place: 'Nikolskoye, Kostroma' }];
+const places: NewRecord<PlaceRecord>[] = [{ id: 'PL1', place: 'Nikolskoye, Kostroma' }];
 
-const family: FamilyRecord = { id: 'F1', partners: ['P1', 'P2'], children: ['P3'] };
+const family: NewRecord<FamilyRecord> = { id: 'F1', partners: ['P1', 'P2'], children: ['P3'] };
 
 const marriage: FactRecord = {
   id: 'M1',

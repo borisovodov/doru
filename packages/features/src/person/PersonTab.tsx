@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PersonRecord, PlaceRecord } from '@doru/domain';
+import type { NewRecord, PersonRecord, PlaceRecord } from '@doru/domain';
 import { PersonEditor } from './PersonEditor';
 import type { MediaTargetApi, PersonEditorApi } from './types';
 import { nls } from '../nls';
@@ -42,7 +42,10 @@ const sameNameDraftSet = (left: PersonDraft['names'], right: PersonDraft['names'
  * Facts are deliberately ignored because the editor never writes them; the
  * service merges the stored facts onto every person update.
  */
-const sameIdentity = (left: PersonRecord | undefined, right: PersonRecord | undefined): boolean => {
+const sameIdentity = (
+  left: NewRecord<PersonRecord> | undefined,
+  right: NewRecord<PersonRecord> | undefined,
+): boolean => {
   if (left === undefined || right === undefined) {
     return false;
   }
@@ -96,7 +99,7 @@ export function PersonTab({
   onDeletePerson,
 }: {
   entityId: string;
-  persons: PersonRecord[];
+  persons: NewRecord<PersonRecord>[];
   places: PlaceRecord[];
   factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   /** The person's main media photo, when one is linked. */
@@ -107,7 +110,7 @@ export function PersonTab({
   onOpenFact?: ((factId: string) => void) | undefined;
   onClose: () => void;
   onCreated: (realId: string) => void;
-  onDeletePerson: (person: PersonRecord) => Promise<void>;
+  onDeletePerson: (person: NewRecord<PersonRecord>) => Promise<void>;
 }) {
   const personId = entityId;
   const isNew = personId.startsWith('new:');
@@ -151,7 +154,7 @@ function PersonTabBody({
 }: {
   personId: string;
   isNew: boolean;
-  persons: PersonRecord[];
+  persons: NewRecord<PersonRecord>[];
   places: PlaceRecord[];
   factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   photo?: string | undefined;
@@ -161,17 +164,17 @@ function PersonTabBody({
   onOpenFact?: ((factId: string) => void) | undefined;
   onClose: () => void;
   onCreated: (realId: string) => void;
-  onDeletePerson: (person: PersonRecord) => Promise<void>;
+  onDeletePerson: (person: NewRecord<PersonRecord>) => Promise<void>;
 }) {
   const record = persons.find((person) => person.id === personId);
   const [draft, setDraft] = useState<PersonDraft>(() =>
     isNew ? newPersonDraft(nls.t('features.tree.person.newPerson')) : record ? personToDraft(record) : newPersonDraft(),
   );
   const personRef = useRef(record);
-  const committedRef = useRef<PersonRecord | undefined>(undefined);
+  const committedRef = useRef<NewRecord<PersonRecord> | undefined>(undefined);
   const submittedRef = useRef<PersonDraft | undefined>(undefined);
   const submittedBaselineRef = useRef<PersonDraft | undefined>(undefined);
-  const submittedRecordRef = useRef<PersonRecord | undefined>(undefined);
+  const submittedRecordRef = useRef<NewRecord<PersonRecord> | undefined>(undefined);
   const submissionTokenRef = useRef<object | undefined>(undefined);
   // Reset the draft only when it still equals the previously stored person
   // (no unsaved edits); unrelated tree reloads (a fact added elsewhere)

@@ -1,17 +1,17 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import type { NoteRecord } from '@doru/domain';
+import type { NoteRecord, NewRecord } from '@doru/domain';
 import { NotesSection } from './NotesSection';
 
 const noop = async () => undefined;
 
-const note: NoteRecord = {
+const note: NewRecord<NoteRecord> = {
   id: 'N1',
   text: 'The family moved to Tula around 1905.',
   targetType: 'person',
   targetId: 'P1',
 };
 
-const otherNote: NoteRecord = {
+const otherNote: NewRecord<NoteRecord> = {
   id: 'N2',
   text: 'The 1890 register is water-damaged; compare with the 1905 copy.',
   targetType: 'person',

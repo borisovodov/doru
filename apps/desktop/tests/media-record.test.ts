@@ -3,7 +3,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { MediaRecord } from '@doru/domain';
+import type { MediaRecord, NewRecord } from '@doru/domain';
 import { isProjectMediaPath } from '@doru/domain';
 import { addStoredMedia, isMediaPathPending, type MediaRecordService } from '../src/main/mediaRecord';
 
@@ -24,7 +24,7 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
-function serviceWith(records: MediaRecord[], fail: () => boolean): MediaRecordService {
+function serviceWith(records: NewRecord<MediaRecord>[], fail: () => boolean): MediaRecordService {
   return {
     addMedia: (media) => {
       if (fail()) {
@@ -39,7 +39,7 @@ function serviceWith(records: MediaRecord[], fail: () => boolean): MediaRecordSe
 describe('addStoredMedia', () => {
   it('stores the file and creates a media record with the target fields', async () => {
     const dir = await makeTempDir();
-    const records: MediaRecord[] = [];
+    const records: NewRecord<MediaRecord>[] = [];
     const media = await addStoredMedia(
       mediaDir(dir),
       ingested,
@@ -58,7 +58,7 @@ describe('addStoredMedia', () => {
 
   it('reuses one content-addressed file for identical media', async () => {
     const dir = await makeTempDir();
-    const records: MediaRecord[] = [];
+    const records: NewRecord<MediaRecord>[] = [];
     const service = serviceWith(records, () => false);
     const first = await addStoredMedia(mediaDir(dir), ingested, 'First', undefined, service);
     const second = await addStoredMedia(mediaDir(dir), ingested, 'Second', undefined, service);
@@ -84,7 +84,7 @@ describe('addStoredMedia', () => {
 
   it('keeps a shared file when a duplicate record cannot be added', async () => {
     const dir = await makeTempDir();
-    const records: MediaRecord[] = [];
+    const records: NewRecord<MediaRecord>[] = [];
     let fail = false;
     const service: MediaRecordService = {
       addMedia: (media) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import {
   displayName,
   factOwnerName,
@@ -12,7 +12,7 @@ import {
   years,
 } from '../src/domain/format/format';
 
-const person = (overrides: Partial<PersonRecord> = {}): PersonRecord => ({
+const person = (overrides: Partial<NewRecord<PersonRecord>> = {}): NewRecord<PersonRecord> => ({
   id: 'P1',
   sex: 'U',
   names: [],
@@ -186,7 +186,7 @@ describe('initials', () => {
 });
 
 describe('lifeSpan', () => {
-  const withFacts = (...facts: PersonRecord['facts']): PersonRecord =>
+  const withFacts = (...facts: NewRecord<PersonRecord>['facts']): NewRecord<PersonRecord> =>
     person({
       facts,
     });
@@ -234,7 +234,7 @@ describe('lifeSpan', () => {
 });
 
 describe('years', () => {
-  const withFacts = (...facts: PersonRecord['facts']): PersonRecord => person({ facts });
+  const withFacts = (...facts: NewRecord<PersonRecord>['facts']): NewRecord<PersonRecord> => person({ facts });
 
   it('is empty without birth or death', () => {
     expect(years(person())).toBe('');
@@ -272,11 +272,11 @@ describe('years', () => {
 });
 
 describe('familyLabel', () => {
-  const byId = (entries: PersonRecord[]): Map<string, PersonRecord> =>
+  const byId = (entries: NewRecord<PersonRecord>[]): Map<string, NewRecord<PersonRecord>> =>
     new Map(entries.map((entry) => [entry.id, entry]));
 
   it('joins partner names with "&"', () => {
-    const family: FamilyRecord = { id: 'F1', partners: ['P1', 'P2'], children: [] };
+    const family: NewRecord<FamilyRecord> = { id: 'F1', partners: ['P1', 'P2'], children: [] };
     expect(
       familyLabel(
         family,
@@ -289,7 +289,7 @@ describe('familyLabel', () => {
   });
 
   it('falls back to the first child when there are no partners', () => {
-    const family: FamilyRecord = { id: 'F1', partners: [], children: ['K1', 'K2'] };
+    const family: NewRecord<FamilyRecord> = { id: 'F1', partners: [], children: ['K1', 'K2'] };
     expect(
       familyLabel(family, byId([person({ id: 'K1', names: [name('N1', ['GIVN', 'Kolya'])] }), person({ id: 'K2' })])),
     ).toBe('Kolya …');
@@ -301,7 +301,7 @@ describe('familyLabel', () => {
 });
 
 describe('factOwnerName', () => {
-  const byId = (entries: PersonRecord[]): Map<string, PersonRecord> =>
+  const byId = (entries: NewRecord<PersonRecord>[]): Map<string, NewRecord<PersonRecord>> =>
     new Map(entries.map((entry) => [entry.id, entry]));
 
   it('names the owner person', () => {
@@ -311,7 +311,7 @@ describe('factOwnerName', () => {
 
   it('names the owner family or returns "?"', () => {
     const fact: FactRecord = { id: 'E1', familyId: 'F1', type: 'MARR' };
-    const family: FamilyRecord = { id: 'F1', partners: ['P1'], children: [] };
+    const family: NewRecord<FamilyRecord> = { id: 'F1', partners: ['P1'], children: [] };
     expect(
       factOwnerName(fact, byId([person({ names: [name('N1', ['GIVN', 'Ivan'])] })]), new Map([['F1', family]])),
     ).toBe('Ivan');

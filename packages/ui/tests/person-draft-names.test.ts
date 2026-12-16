@@ -12,7 +12,7 @@ import {
   personDraftMatches,
   personToDraft,
 } from '../src/domain/person/draft';
-import type { FactRecord, PersonName, PersonRecord } from '@doru/domain';
+import type { FactRecord, PersonName, PersonRecord, NewRecord } from '@doru/domain';
 import { namePayload } from '@doru/domain';
 
 const nameDraft = (overrides: Partial<NameDraft> = {}): NameDraft => ({
@@ -31,7 +31,7 @@ const draft = (overrides: Partial<PersonDraft> = {}): PersonDraft => ({
   ...overrides,
 });
 
-const person = (overrides: Partial<PersonRecord> = {}): PersonRecord => ({
+const person = (overrides: Partial<NewRecord<PersonRecord>> = {}): NewRecord<PersonRecord> => ({
   id: 'P1',
   sex: 'U',
   names: [],

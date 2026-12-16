@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { PlaceRecord } from '@doru/domain';
+import { stampStoredRecord, type NewRecord, type PlaceRecord } from '@doru/domain';
 import type { TransactionScope } from './transaction';
 
 interface PlaceRow {
@@ -11,8 +11,8 @@ interface PlaceRow {
   country: string | null;
   latitude: number | null;
   longitude: number | null;
-  created_at: number | null;
-  updated_at: number | null;
+  created_at: number;
+  updated_at: number;
 }
 
 /** The single writer of the flat place table. */
@@ -22,24 +22,26 @@ export class PlaceRepo {
     private readonly transactions: TransactionScope,
   ) {}
 
-  insertPlace(place: PlaceRecord): void {
+  insertPlace(place: NewRecord<PlaceRecord>): void {
+    const stamped = stampStoredRecord<PlaceRecord>(place);
     this.db
       .prepare(
         `INSERT INTO place (id, place, municipality, county, state, country,
           latitude, longitude, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(place.id, ...placeValues(place));
+      .run(place.id, ...placeValues(stamped));
   }
 
-  updatePlace(place: PlaceRecord): void {
+  updatePlace(place: NewRecord<PlaceRecord>): void {
+    const stamped = stampStoredRecord<PlaceRecord>(place, this.getPlace(place.id));
     const changed = this.db
       .prepare(
         `UPDATE place SET place = ?, municipality = ?, county = ?, state = ?, country = ?,
           latitude = ?, longitude = ?, created_at = ?, updated_at = ?
          WHERE id = ?`,
       )
-      .run(...placeValues(place), place.id).changes;
+      .run(...placeValues(stamped), place.id).changes;
     if (changed === 0) {
       throw new Error(`place ${place.id} no longer exists`);
     }
@@ -74,8 +76,8 @@ function placeValues(place: PlaceRecord): Array<string | number | null> {
     place.country ?? null,
     place.latitude ?? null,
     place.longitude ?? null,
-    place.createdAt ?? null,
-    place.updatedAt ?? null,
+    place.createdAt,
+    place.updatedAt,
   ];
 }
 
@@ -89,7 +91,7 @@ function hydrate(row: PlaceRow): PlaceRecord {
     ...(row.country !== null ? { country: row.country } : {}),
     ...(row.latitude !== null ? { latitude: row.latitude } : {}),
     ...(row.longitude !== null ? { longitude: row.longitude } : {}),
-    ...(row.created_at !== null ? { createdAt: row.created_at } : {}),
-    ...(row.updated_at !== null ? { updatedAt: row.updated_at } : {}),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }

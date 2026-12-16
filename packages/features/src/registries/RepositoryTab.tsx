@@ -3,7 +3,7 @@ import { Input, useAutoFocusSelect } from '@doru/ui';
 import { SectionCard } from '@doru/ui';
 import { Field } from '@doru/ui';
 import { Archive } from 'lucide-react';
-import type { AddressRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/domain';
+import type { AddressRecord, NewRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/domain';
 import { useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
@@ -33,10 +33,10 @@ export function RepositoryTab({
   onCreated,
 }: {
   entityId: string;
-  repositories: RepositoryRecord[];
-  addresses: AddressRecord[];
+  repositories: NewRecord<RepositoryRecord>[];
+  addresses: NewRecord<AddressRecord>[];
   api: RegistriesEditorApi;
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
@@ -68,17 +68,17 @@ function RepositoryTabBody({
   onClose,
   onCreated,
 }: {
-  record: RepositoryRecord | undefined;
-  addresses: AddressRecord[];
+  record: NewRecord<RepositoryRecord> | undefined;
+  addresses: NewRecord<AddressRecord>[];
   isNew: boolean;
   api: RegistriesEditorApi;
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   onClose: () => void;
   onCreated: (realId: string) => void;
 }) {
-  const base: RepositoryRecord = record ?? { id: crypto.randomUUID(), name: '' };
+  const base: NewRecord<RepositoryRecord> = record ?? { id: crypto.randomUUID(), name: '' };
   const nameRef = useAutoFocusSelect<HTMLInputElement>(isNew);
-  const [lastSaved, setLastSaved] = useState<RepositoryRecord | undefined>(record);
+  const [lastSaved, setLastSaved] = useState<NewRecord<RepositoryRecord> | undefined>(record);
   const [name, setName] = useState(isNew ? nls.t('features.tree.repository.newRepository') : base.name);
   const {
     address,
@@ -132,7 +132,7 @@ function RepositoryTabBody({
     }
     try {
       const addressWasLinked = addressBefore !== undefined;
-      const next: RepositoryRecord = { id: base.id, name: name.trim() };
+      const next: NewRecord<RepositoryRecord> = { id: base.id, name: name.trim() };
       const addressId = await saveAddress();
       next.addressId = addressId;
       if (creating) {

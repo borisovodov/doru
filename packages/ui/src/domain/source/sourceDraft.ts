@@ -1,4 +1,4 @@
-import type { SourceRecord } from '@doru/domain';
+import type { NewRecord, SourceRecord } from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, toDateDraft, type DateDraft } from '../person/draft';
 
 /** The editable form of a source record. */
@@ -30,7 +30,7 @@ export function emptySourceDraft(): SourceDraft {
   };
 }
 
-export function sourceToDraft(source: SourceRecord): SourceDraft {
+export function sourceToDraft(source: NewRecord<SourceRecord>): SourceDraft {
   return {
     id: source.id,
     title: source.title ?? '',
@@ -60,7 +60,7 @@ export function mergeSourceDraft(current: SourceDraft, base: SourceDraft, refres
 }
 
 /** Builds the source record for a save. */
-export function sourceDraftToRecord(draft: SourceDraft, existing?: SourceRecord): SourceRecord {
+export function sourceDraftToRecord(draft: SourceDraft, existing?: NewRecord<SourceRecord>): NewRecord<SourceRecord> {
   return {
     id: draft.id,
     title: draft.title.trim() || undefined,
@@ -93,7 +93,7 @@ export function sourceDraftEmpty(draft: SourceDraft): boolean {
 }
 
 /** True when the draft still equals the stored source (no external rewrite). */
-export function sourceDraftMatches(draft: SourceDraft, source: SourceRecord): boolean {
+export function sourceDraftMatches(draft: SourceDraft, source: NewRecord<SourceRecord>): boolean {
   const other = sourceToDraft(source);
   return (
     draft.id === other.id &&

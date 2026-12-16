@@ -19,7 +19,9 @@
  *   without CHECK constraints so that unknown future values never brick a
  *   file (the same forward-compatibility rule as the settings schema).
  *   Citation quality is the one ordered enum stored as INTEGER: it is a
- *   closed 0–3 scale, and non-standard values are dropped on import.
+ *   closed 0–3 scale with a CHECK constraint, and non-standard values are
+ *   dropped on import. Boolean-like INTEGER columns (`fact.negation`,
+ *   `media_link.primary_flag`) are NOT NULL with a 0/1 CHECK constraint.
  * - Every row that can be an attachment target, plus the `family_partner` /
  *   `family_child` link rows (which keep their UUID for link identity),
  *   carries its own UUID. Which types the polymorphic attachment tables may
@@ -32,10 +34,13 @@
  *   `ON DELETE RESTRICT`; the repositories delete the date rows together with
  *   their owner (there are no delete triggers). Ordering is derived in
  *   TypeScript from the date components. See `@doru/domain`.
- * - Top-level record roots carry Dóru-local `created_at`/`updated_at`
- *   epoch-millisecond instants. They are operational provenance, not
- *   genealogical dates and not a change log: child and link rows have no
- *   timestamps, and attachment changes do not move the root's edit instant.
+ * - Every table is STRICT: SQLite enforces the declared column storage
+ *   classes. Addressable records carry required `created_at`/`updated_at`
+ *   Dóru-local epoch-millisecond instants (person, family, place, source,
+ *   media, repository, address, note, task, citation, media_link, contact).
+ *   They are operational provenance, not genealogical dates and not a change
+ *   log: core child and link rows have no timestamps, and attachment changes
+ *   do not move the owner's edit instant.
  * - Names are stored as one `person_name` row per name with flat structured
  *   parts (NPFX, GIVN, the additional GIVN as `middle_name`, SPFX, SURN,
  *   NSFX, NICK). The vendor patronymic (`_PATN`/`_PATR`) is kept verbatim in
@@ -82,18 +87,18 @@ export const DORU_APPLICATION_ID = 0x444f5255;
  * `user_version` with this constant. Do not repeat the current number in
  * comments or docs: this constant is the only source of truth.
  */
-export const SCHEMA_VERSION = 53;
+export const SCHEMA_VERSION = 1;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS person (
-  id TEXT PRIMARY KEY,
-  sex TEXT,
-  created_at INTEGER,
-  updated_at INTEGER
-);
+  id TEXT PRIMARY KEY NOT NULL,
+  sex TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS person_name (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
   type TEXT,          -- birth | maiden | married | immigrant | aka |
                       -- professional | religious
@@ -105,23 +110,23 @@ CREATE TABLE IF NOT EXISTS person_name (
   name_suffix TEXT,    -- NSFX
   nickname TEXT,       -- NICK
   patronymic TEXT     -- vendor _PATN/_PATR
-);
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS family (
-  id TEXT PRIMARY KEY,
-  created_at INTEGER,
-  updated_at INTEGER
-);
+  id TEXT PRIMARY KEY NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS family_partner (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
   person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
   UNIQUE (family_id, person_id)
-);
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS family_child (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   family_id TEXT NOT NULL REFERENCES family(id) ON DELETE CASCADE,
   child_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
   -- Relations to the derived partner slots (slot 0 = parent1, slot 1 = parent2);
@@ -129,20 +134,20 @@ CREATE TABLE IF NOT EXISTS family_child (
   parent1_relation TEXT,   -- birth | adopted | foster | step; NULL = imported empty
   parent2_relation TEXT,   -- birth | adopted | foster | step; NULL = imported empty
   UNIQUE (family_id, child_id)
-);
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS date (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   kind TEXT NOT NULL,        -- exact | about | calculated | estimated |
                              -- before | after | range | period
   calendar TEXT,             -- NULL = gregorian; julian | french_republican | hebrew | ext
   year INTEGER, month TEXT, day INTEGER,
                              -- month: canonical GEDCOM code for the calendar
   end_year INTEGER, end_month TEXT, end_day INTEGER
-);
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS fact (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   person_id TEXT REFERENCES person(id) ON DELETE CASCADE,
   family_id TEXT REFERENCES family(id) ON DELETE CASCADE,
   -- The family an event belongs to (GEDCOM event-level FAMC: ADOP, BIRT, CHR).
@@ -152,7 +157,7 @@ CREATE TABLE IF NOT EXISTS fact (
   adoption_phrase TEXT,
   type TEXT NOT NULL,    -- a concrete GEDCOM 7 event/attribute tag
   value TEXT,
-  negation INTEGER NOT NULL DEFAULT 0,   -- non-events (GEDCOM NO)
+  negation INTEGER NOT NULL DEFAULT 0 CHECK (negation IN (0, 1)),   -- non-events (GEDCOM NO)
   place_id TEXT REFERENCES place(id) ON DELETE SET NULL,
   address_id TEXT REFERENCES address(id) ON DELETE SET NULL,
   agency TEXT,
@@ -160,36 +165,36 @@ CREATE TABLE IF NOT EXISTS fact (
   cause TEXT,
   date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
   CHECK ((person_id IS NULL) + (family_id IS NULL) = 1)
-);
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS place (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   place TEXT NOT NULL DEFAULT '',
   municipality TEXT,
   county TEXT,
   state TEXT,
   country TEXT,
   latitude REAL, longitude REAL,
-  created_at INTEGER,
-  updated_at INTEGER
-);
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
 
 -- Notes: a leaf annotation owned by exactly one target. Shared GEDCOM
 -- notes are copied per target on import, and export writes inline NOTE.
 
 CREATE TABLE IF NOT EXISTS note (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   text TEXT NOT NULL,
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
-  created_at INTEGER,
-  updated_at INTEGER
-);
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
 
 -- Sources: the source record and its single repository.
 
 CREATE TABLE IF NOT EXISTS source (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   title TEXT,
   abbreviation TEXT,
   author TEXT,
@@ -199,14 +204,16 @@ CREATE TABLE IF NOT EXISTS source (
   agency TEXT,
   repository_id TEXT REFERENCES repository(id) ON DELETE SET NULL,
   text TEXT,                -- GEDCOM TEXT; one text only
-  created_at INTEGER,
-  updated_at INTEGER
-);
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
 
--- Citations: a source cited at some target, with its details. A task and a
--- note are not citation targets: sources support genealogical assertions,
--- while a task is a work item and a note is a leaf annotation. A repository
--- is reached through SOUR.REPO, not by citing it.
+-- Citations: a source cited at some target, with its details. A source may
+-- be cited several times at the same target (for example different PAGE or
+-- TEXT extracts); there is no uniqueness constraint on (source_id, target,
+-- target_id). A task and a note are not citation targets: sources support
+-- genealogical assertions, while a task is a work item and a note is a leaf
+-- annotation. A repository is reached through SOUR.REPO, not by citing it.
 --
 -- This table stores the simplified citation core: the source pointer, the
 -- target, PAGE, one DATA.TEXT extract, QUAY and timestamps. QUAY is the closed
@@ -219,74 +226,81 @@ CREATE TABLE IF NOT EXISTS source (
 -- "Citation fields outside the simplified model".
 
 CREATE TABLE IF NOT EXISTS citation (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   source_id TEXT NOT NULL REFERENCES source(id) ON DELETE CASCADE,
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
   page TEXT,
   text TEXT,
-  quality INTEGER, -- GEDCOM QUAY 0–3; NULL = unset
-  created_at INTEGER,
-  updated_at INTEGER
-);
+  quality INTEGER CHECK (quality IS NULL OR (typeof(quality) = 'integer' AND quality BETWEEN 0 AND 3)),
+  -- GEDCOM QUAY 0–3; NULL = unset
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
 
 -- Media: one record, one file, many links. File bytes live in the media/
 -- folder next to the .doru file, never in the database. path is either a
 -- project-relative path under that folder or an external URL. A card stores
 -- its title, historical date and the links to its targets; other GEDCOM
--- metadata and file facts (MIME, size, dimensions) are not stored.
+-- metadata and file facts (MIME, size, dimensions) are not stored. A media
+-- record links to a target at most once, and a target has at most one
+-- primary link (enforced by unique constraints on media_link).
 
 CREATE TABLE IF NOT EXISTS media (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   title TEXT,
   path TEXT NOT NULL,     -- project-relative path or external URL
   date_id TEXT REFERENCES date(id) ON DELETE RESTRICT,
-  created_at INTEGER,
-  updated_at INTEGER
-);
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS media_link (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   media_id TEXT NOT NULL REFERENCES media(id) ON DELETE CASCADE,
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
   crop_top INTEGER, crop_left INTEGER, crop_height INTEGER, crop_width INTEGER,
-  primary_flag INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER,
-  updated_at INTEGER
-);
+  primary_flag INTEGER NOT NULL DEFAULT 0 CHECK (primary_flag IN (0, 1)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  UNIQUE (media_id, target_type, target_id)
+) STRICT;
 
 -- Repositories and addresses.
 
 CREATE TABLE IF NOT EXISTS repository (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL,
   address_id TEXT REFERENCES address(id) ON DELETE SET NULL,
-  created_at INTEGER,
-  updated_at INTEGER
-);
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
 
 CREATE TABLE IF NOT EXISTS address (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   address TEXT,
   city TEXT, state TEXT, postal_code TEXT, country TEXT,
-  created_at INTEGER,
-  updated_at INTEGER
-);
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
 
 -- Contacts: the universal polymorphic attachment table.
 
 -- Contacts target only person, fact and repository. GEDCOM keeps
 -- PHON/EMAIL/FAX/WWW on event details and the REPO record in 7.0; 5.5.x
 -- address contacts are hoisted onto the owning record. The rule lives in
--- TreeService because target_type is polymorphic.
+-- TreeService because target_type is polymorphic. Duplicate contact rows
+-- (same target, kind and value) are allowed, like notes.
 CREATE TABLE IF NOT EXISTS contact (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
   kind TEXT NOT NULL,        -- email | phone | fax | www | skype | jabber (url = legacy alias)
-  value TEXT NOT NULL
-);
+  value TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) STRICT;
 
 -- The research layer.
 
@@ -297,23 +311,24 @@ CREATE TABLE IF NOT EXISTS contact (
 -- Task lifecycle times are epoch-millisecond instants, not genealogical
 -- dates; they do not use the date table.
 CREATE TABLE IF NOT EXISTS task (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   text TEXT NOT NULL,
-  priority TEXT, status TEXT,
-  created_at INTEGER,
-  updated_at INTEGER,
+  priority TEXT NOT NULL DEFAULT 'medium',
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
   remind_at INTEGER
-);
+) STRICT;
 
 -- A task can relate to any number of records. The task row survives when a
 -- target is deleted; only its link rows are removed.
 CREATE TABLE IF NOT EXISTS task_link (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY NOT NULL,
   task_id TEXT NOT NULL REFERENCES task(id) ON DELETE CASCADE,
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
   UNIQUE (task_id, target_type, target_id)
-);
+) STRICT;
 
 -- Regular lookup indexes only; search indexes are not part of the schema yet.
 
@@ -328,8 +343,9 @@ CREATE INDEX IF NOT EXISTS idx_fact_address ON fact(address_id);
 CREATE INDEX IF NOT EXISTS idx_note_target ON note(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_citation_source ON citation(source_id);
 CREATE INDEX IF NOT EXISTS idx_citation_target ON citation(target_type, target_id);
-CREATE INDEX IF NOT EXISTS idx_media_link_media ON media_link(media_id);
 CREATE INDEX IF NOT EXISTS idx_media_link_target ON media_link(target_type, target_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_media_link_primary ON media_link(target_type, target_id)
+  WHERE primary_flag = 1;
 CREATE INDEX IF NOT EXISTS idx_contact_target ON contact(target_type, target_id);
 CREATE INDEX IF NOT EXISTS idx_task_link_target ON task_link(target_type, target_id);
 

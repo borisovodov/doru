@@ -1,9 +1,9 @@
-import type { AttachmentsSnapshot, MediaRecord } from '@doru/domain';
+import type { AttachmentsSnapshot, NewMediaRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import type { Op } from './op';
 import { attachmentsMatch, restoreMedia, sameRecord } from './restore';
 
-export function addMediaOp(media: MediaRecord): Op {
+export function addMediaOp(media: NewMediaRecord): Op {
   return {
     id: crypto.randomUUID(),
     kind: 'media.add',
@@ -20,7 +20,7 @@ export function addMediaOp(media: MediaRecord): Op {
   };
 }
 
-export function updateMediaOp(before: MediaRecord, after: MediaRecord): Op {
+export function updateMediaOp(before: NewMediaRecord, after: NewMediaRecord): Op {
   let baseline = before;
   return {
     id: crypto.randomUUID(),
@@ -41,7 +41,7 @@ export function updateMediaOp(before: MediaRecord, after: MediaRecord): Op {
   };
 }
 
-export function deleteMediaOp(media: MediaRecord, attachments: AttachmentsSnapshot = emptyAttachments()): Op {
+export function deleteMediaOp(media: NewMediaRecord, attachments: AttachmentsSnapshot = emptyAttachments()): Op {
   let baseline = media;
   let attachmentBaseline = attachments;
   return {

@@ -1,9 +1,9 @@
-import type { AttachmentsSnapshot, FactRecord, PlaceRecord } from '@doru/domain';
+import type { AttachmentsSnapshot, FactRecord, PlaceRecord, NewRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import type { Op } from './op';
 import { attachmentsMatch, restorePlace, sameRecord } from './restore';
 
-export function addPlaceOp(place: PlaceRecord): Op {
+export function addPlaceOp(place: NewRecord<PlaceRecord>): Op {
   return {
     id: crypto.randomUUID(),
     kind: 'place.add',
@@ -18,7 +18,7 @@ export function addPlaceOp(place: PlaceRecord): Op {
   };
 }
 
-export function updatePlaceOp(before: PlaceRecord, after: PlaceRecord): Op {
+export function updatePlaceOp(before: NewRecord<PlaceRecord>, after: NewRecord<PlaceRecord>): Op {
   return {
     id: crypto.randomUUID(),
     kind: 'place.update',
@@ -43,7 +43,7 @@ export function updatePlaceOp(before: PlaceRecord, after: PlaceRecord): Op {
  * step.
  */
 export function deletePlaceOp(
-  place: PlaceRecord,
+  place: NewRecord<PlaceRecord>,
   facts: Array<{ before: FactRecord; after: FactRecord }>,
   attachments: AttachmentsSnapshot = emptyAttachments(),
 ): Op {

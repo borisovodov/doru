@@ -1,4 +1,4 @@
-import type { FactRecord, FamilyChildLink, PersonName, PersonRecord, Sex } from '@doru/domain';
+import type { FactRecord, FamilyChildLink, NewRecord, PersonName, PersonRecord, Sex } from '@doru/domain';
 import { defaultName, factYear, namePayload } from '@doru/domain';
 import { formatAgentDate } from './dates';
 
@@ -21,7 +21,7 @@ export interface FactView {
   cause?: string;
 }
 
-function displayNameOf(person: PersonRecord | undefined): string {
+function displayNameOf(person: NewRecord<PersonRecord> | undefined): string {
   if (person === undefined) {
     return '?';
   }
@@ -33,7 +33,7 @@ function displayNameOf(person: PersonRecord | undefined): string {
   return payload !== '' ? payload : person.id;
 }
 
-export function personSummary(person: PersonRecord | undefined, fallbackId: string): PersonSummary {
+export function personSummary(person: NewRecord<PersonRecord> | undefined, fallbackId: string): PersonSummary {
   if (person === undefined) {
     return { id: fallbackId, name: fallbackId, sex: 'U' };
   }

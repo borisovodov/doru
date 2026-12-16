@@ -1,5 +1,5 @@
 import { inputToTimestamp, timestampToInput } from '@doru/date-text';
-import type { TaskPriority, TaskRecord, TaskStatus } from '@doru/domain';
+import type { NewRecord, TaskPriority, TaskRecord, TaskStatus } from '@doru/domain';
 import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
 
 /** The editable form of a task; empty strings mean "not set". */
@@ -20,7 +20,7 @@ export function emptyTaskDraft(): TaskDraft {
   };
 }
 
-export function taskToDraft(task: TaskRecord): TaskDraft {
+export function taskToDraft(task: NewRecord<TaskRecord>): TaskDraft {
   return {
     text: task.text,
     priority: normalizeTaskPriority(task.priority),
@@ -34,8 +34,8 @@ export function taskDraftHasInvalidTimestamp(draft: TaskDraft): boolean {
   return draft.remindAt.trim() !== '' && inputToTimestamp(draft.remindAt) === undefined;
 }
 
-export function taskDraftToRecord(task: TaskRecord, draft: TaskDraft): TaskRecord {
-  const next: TaskRecord = { ...task };
+export function taskDraftToRecord<T extends NewRecord<TaskRecord>>(task: T, draft: TaskDraft): T {
+  const next: T = { ...task };
   next.text = draft.text.trim();
   next.priority = normalizeTaskPriority(draft.priority);
   next.status = normalizeTaskStatus(draft.status);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AddressRecord, NoteRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
+import type { AddressRecord, NoteRecord, PersonRecord, PlaceRecord, SourceRecord, NewRecord } from '@doru/domain';
 import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
 import { cleanupRepo, makeRepo } from './helpers';
@@ -10,7 +10,7 @@ function makeService() {
   return { fixture, service };
 }
 
-const person = (id: string, overrides: Partial<PersonRecord> = {}): PersonRecord => ({
+const person = (id: string, overrides: Partial<PersonRecord> = {}): NewRecord<PersonRecord> => ({
   id,
   names: [],
   sex: 'U',
@@ -18,7 +18,7 @@ const person = (id: string, overrides: Partial<PersonRecord> = {}): PersonRecord
   ...overrides,
 });
 
-const note = (id: string, targetType: string, targetId: string): NoteRecord => ({
+const note = (id: string, targetType: string, targetId: string): NewRecord<NoteRecord> => ({
   id,
   text: `note on ${targetId}`,
   targetType,
@@ -30,10 +30,10 @@ describe('TreeService CRUD integrity', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
-      const parent: PlaceRecord = { id: 'PL1', place: 'Parent' };
-      const child: PlaceRecord = { id: 'PL2', place: 'Child' };
-      const other: PlaceRecord = { id: 'PL3', place: 'Other' };
-      const source: SourceRecord = {
+      const parent: NewRecord<PlaceRecord> = { id: 'PL1', place: 'Parent' };
+      const child: NewRecord<PlaceRecord> = { id: 'PL2', place: 'Child' };
+      const other: NewRecord<PlaceRecord> = { id: 'PL3', place: 'Other' };
+      const source: NewRecord<SourceRecord> = {
         id: 'S1',
         title: 'Register',
       };
@@ -94,7 +94,7 @@ describe('TreeService CRUD integrity', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
-      const address: AddressRecord = {
+      const address: NewRecord<AddressRecord> = {
         id: 'AD1',
         address: '12 Archive Lane\nBuilding 3',
         city: 'Moscow',
@@ -1367,7 +1367,7 @@ describe('TreeService CRUD integrity', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
-      const source: SourceRecord = { id: 'S1', title: 'Old title' };
+      const source: NewRecord<SourceRecord> = { id: 'S1', title: 'Old title' };
       service.addSource(source);
       const stale = repo.getSource('S1')!;
       repo.updateSource({ ...stale, title: 'New title' });

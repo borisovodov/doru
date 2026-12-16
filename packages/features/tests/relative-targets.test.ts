@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { resolveRelativeTarget, unionAddRelations } from '../src/tree/relativeTargets';
 import { nls } from '../src/nls';
 
-function person(id: string, given: string, surname = 'Person'): PersonRecord {
+function person(id: string, given: string, surname = 'Person'): NewRecord<PersonRecord> {
   return {
     id,
     sex: 'U',
@@ -18,7 +18,7 @@ function person(id: string, given: string, surname = 'Person'): PersonRecord {
   };
 }
 
-function family(id: string, partners: string[], children: string[] = []): FamilyRecord {
+function family(id: string, partners: string[], children: string[] = []): NewRecord<FamilyRecord> {
   return { id, partners, children };
 }
 

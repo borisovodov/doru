@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { FamilyTab } from '@doru/features/family';
 import { emptyChildLinkDraft, emptyFamilyDraft } from '@doru/ui/domain';
 import { mergeFamilyDraft } from '../src/family/FamilyTab';
@@ -25,9 +25,9 @@ function apiStub(overrides: Partial<FamilyEditorApi> = {}): FamilyEditorApi {
   });
 }
 
-const base: FamilyRecord = { id: 'F1', partners: [], children: [] };
+const base: NewRecord<FamilyRecord> = { id: 'F1', partners: [], children: [] };
 
-const child: PersonRecord = {
+const child: NewRecord<PersonRecord> = {
   id: 'P1',
   sex: 'F',
   names: [
@@ -128,10 +128,10 @@ describe('FamilyTab reconciliation', () => {
   });
 
   it('saves a child removal without waiting for a blur', async () => {
-    const updateFamily = vi.fn(async (_before: FamilyRecord, _after: FamilyRecord) => undefined);
+    const updateFamily = vi.fn(async (_before: NewRecord<FamilyRecord>, _after: NewRecord<FamilyRecord>) => undefined);
     const api = apiStub({ updateFamily });
     const mediaApi = stubApi<MediaTargetApi>({});
-    const record: FamilyRecord = {
+    const record: NewRecord<FamilyRecord> = {
       ...base,
       children: ['P1'],
       childLinks: [{ id: 'C1', childId: 'P1' }],

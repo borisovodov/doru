@@ -9,6 +9,7 @@ import {
 import type {
   FactRecord,
   FamilyTarget,
+  NewRecord,
   PersonCounts,
   PersonRecord,
   RelativeIntent,
@@ -315,7 +316,7 @@ function TreeCanvasInner({
   );
 
   const handleDraftSave = useCallback(
-    async (draft: DraftCard, person: PersonRecord) => {
+    async (draft: DraftCard, person: NewRecord<PersonRecord>) => {
       if (draft.saving) {
         return;
       }
@@ -895,7 +896,7 @@ function DraftPersonCard({
   x: number;
   y: number;
   onStartEditing(): void;
-  onSave(person: PersonRecord): void;
+  onSave(person: NewRecord<PersonRecord>): void;
   onCancel(): void;
 }) {
   const label = draftLabel(draft.relation);

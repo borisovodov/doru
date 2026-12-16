@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { disambiguateLabels, familyLabel } from '../src/domain/format/format';
 
-function person(id: string, given: string, surname: string): PersonRecord {
+function person(id: string, given: string, surname: string): NewRecord<PersonRecord> {
   return {
     id,
     sex: 'F',
@@ -24,7 +24,7 @@ const graceJunior = person('grace-junior', 'Grace', 'Hopper Jr.');
 
 const personById = new Map([ada, grace, adaJunior, graceJunior].map((person) => [person.id, person]));
 
-function union(id: string, children: string[] = []): FamilyRecord {
+function union(id: string, children: string[] = []): NewRecord<FamilyRecord> {
   return { id, partners: [ada.id, grace.id], children };
 }
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 import { TreeMcpBackend } from '../src';
 import { cleanupAiFixture, makeAiFixture } from './helpers';
 
-const ivan: PersonRecord = {
+const ivan: NewRecord<PersonRecord> = {
   id: '@I1@',
   names: [
     {

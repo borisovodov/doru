@@ -4,7 +4,7 @@ import {
   isExternalMediaPath,
   isImagePath,
   mediaDisplayName,
-  type MediaRecord,
+  type NewRecord,
   type SourceRecord,
   type TargetRef,
   MEDIA_LINK_TARGET_TYPES,
@@ -52,7 +52,7 @@ export function MediaTab({
   media: MediaWithPath[];
   api: MediaAdminApi;
   attachmentsApi: AttachmentsPanelApi;
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   onClose: () => void;
 }) {
   const mediaId = entityId;
@@ -82,7 +82,7 @@ function MediaTabBody({
   record: MediaWithPath;
   api: MediaAdminApi;
   attachmentsApi: AttachmentsPanelApi;
-  sources: SourceRecord[];
+  sources: NewRecord<SourceRecord>[];
   onClose: () => void;
 }) {
   const [title, setTitle] = useState(record.title ?? '');
@@ -91,7 +91,7 @@ function MediaTabBody({
   const [linkPending, setLinkPending] = useState(false);
   const [committedTargets, setCommittedTargets] = useState<{
     targets: TargetRef[];
-    record: MediaRecord;
+    record: MediaWithPath;
   } | null>(null);
   const attachMediaToTargets = api.attachMediaToTargets;
   const recordTargets: TargetRef[] = (record.links ?? []).map((link) => ({
@@ -101,14 +101,14 @@ function MediaTabBody({
   const relatedTargets =
     committedTargets !== null && committedTargets.record === record ? committedTargets.targets : recordTargets;
   const recordRef = useRef(record);
-  const baselineRef = useRef<MediaRecord>(record);
-  const savedRef = useRef<MediaRecord>(record);
-  const savedMetadataRef = useRef<MediaRecord>(record);
+  const baselineRef = useRef<MediaWithPath>(record);
+  const savedRef = useRef<MediaWithPath>(record);
+  const savedMetadataRef = useRef<MediaWithPath>(record);
   const submittedRef = useRef<MediaDraftSnapshot | undefined>(undefined);
   const submissionTokenRef = useRef<object | undefined>(undefined);
   const submittedDirtyRef = useRef<MediaDirtyFields | undefined>(undefined);
   const saveChainRef = useRef<Promise<void>>(Promise.resolve());
-  const queuedRecordRef = useRef<MediaRecord>(record);
+  const queuedRecordRef = useRef<MediaWithPath>(record);
   const pendingSavesRef = useRef(0);
   const metadataRef = useRef({ title, date });
 
@@ -149,7 +149,7 @@ function MediaTabBody({
         title: baselineRef.current.title ?? '',
         date: toDateDraft(baselineRef.current.date),
       } as const);
-    const refreshed: MediaRecord = { ...record };
+    const refreshed: MediaWithPath = { ...record };
     if (draft.title.trim() === base.title.trim()) {
       refreshed.title = record.title;
       setTitle(record.title ?? '');
@@ -168,12 +168,12 @@ function MediaTabBody({
    * still sends the user's change.
    */
   const reconcileAfterRefresh = (
-    latest: MediaRecord,
-    base: MediaRecord,
+    latest: MediaWithPath,
+    base: MediaWithPath,
     dirty: MediaDirtyFields,
     submitted: MediaDraftSnapshot,
-  ): MediaRecord => {
-    const refreshed: MediaRecord = { ...latest };
+  ): MediaWithPath => {
+    const refreshed: MediaWithPath = { ...latest };
     const draft = metadataRef.current;
     if (!dirty.title) {
       if (draft.title === submitted.title) {
@@ -195,7 +195,7 @@ function MediaTabBody({
 
   const performSave = async (
     submission: MediaDraftSnapshot,
-    base: MediaRecord,
+    base: MediaWithPath,
     baseDraft: MediaDraftSnapshot,
   ): Promise<void> => {
     const token = {};
@@ -208,7 +208,7 @@ function MediaTabBody({
     submittedDirtyRef.current = dirty;
     // Use the latest saved state even while the refreshed prop is pending.
     const current = savedRef.current;
-    const next: MediaRecord = { ...current };
+    const next: MediaWithPath = { ...current };
     if (submission.title.trim() !== baseDraft.title) {
       next.title = submission.title.trim() || undefined;
     }
@@ -267,7 +267,7 @@ function MediaTabBody({
       title: base.title ?? '',
       date: toDateDraft(base.date),
     };
-    const desired: MediaRecord = { ...base };
+    const desired: MediaWithPath = { ...base };
     if (submission.title.trim() !== baseDraft.title) {
       desired.title = submission.title.trim() || undefined;
     }
@@ -453,7 +453,7 @@ function mediaMetadataMatches(
     title: string;
     date: ReturnType<typeof toDateDraft>;
   },
-  record: MediaRecord,
+  record: MediaWithPath,
 ): boolean {
   return values.title.trim() === (record.title ?? '') && mediaDateDraftEqual(values.date, record.date);
 }

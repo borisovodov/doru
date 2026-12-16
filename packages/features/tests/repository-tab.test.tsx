@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { RepositoryTab } from '@doru/features/registries';
-import type { AddressRecord, SourceRecord } from '@doru/domain';
+import type { AddressRecord, SourceRecord, NewRecord } from '@doru/domain';
 import type { RegistriesEditorApi } from '../src/person';
 import type { TaskTargetData } from '@doru/ui/domain';
 import { TargetDirectoryProvider } from '@doru/ui/domain';
@@ -98,7 +98,7 @@ describe('RepositoryTab', () => {
   });
 
   it('moves a source into the repository from Related to', async () => {
-    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => undefined);
+    const updateSource = vi.fn(async (_before: NewRecord<SourceRecord>, _after: NewRecord<SourceRecord>) => undefined);
     renderUi(
       <TargetDirectoryProvider data={targetData}>
         <RepositoryTab
@@ -124,7 +124,9 @@ describe('RepositoryTab', () => {
 
   it('edits the private address in place without a delete button', async () => {
     const deleteAddress = vi.fn(async () => undefined);
-    const updateAddress = vi.fn(async (_before: AddressRecord, _after: AddressRecord) => undefined);
+    const updateAddress = vi.fn(
+      async (_before: NewRecord<AddressRecord>, _after: NewRecord<AddressRecord>) => undefined,
+    );
     renderUi(
       <TargetDirectoryProvider data={targetData}>
         <RepositoryTab
@@ -152,7 +154,7 @@ describe('RepositoryTab', () => {
   });
 
   it('deletes the private address when all its fields are cleared', async () => {
-    const deleteAddress = vi.fn(async (_address: AddressRecord) => undefined);
+    const deleteAddress = vi.fn(async (_address: NewRecord<AddressRecord>) => undefined);
     renderUi(
       <TargetDirectoryProvider data={targetData}>
         <RepositoryTab
@@ -178,8 +180,8 @@ describe('RepositoryTab', () => {
   });
 
   it('rolls back a new address when creating the repository fails', async () => {
-    const addAddress = vi.fn(async (_address: AddressRecord) => undefined);
-    const getAddress = vi.fn(async (id: string): Promise<AddressRecord> => ({
+    const addAddress = vi.fn(async (_address: NewRecord<AddressRecord>) => undefined);
+    const getAddress = vi.fn(async (id: string): Promise<NewRecord<AddressRecord>> => ({
       id,
       address: 'Moscow',
     }));
@@ -211,7 +213,7 @@ describe('RepositoryTab', () => {
   });
 
   it('does not clear a source that was moved to another repository meanwhile', async () => {
-    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => undefined);
+    const updateSource = vi.fn(async (_before: NewRecord<SourceRecord>, _after: NewRecord<SourceRecord>) => undefined);
     const getSources = vi.fn(async () => [{ id: 'S1', title: 'Book', repositoryId: 'R2' }]);
     renderUi(
       <TargetDirectoryProvider data={targetData}>
@@ -233,7 +235,7 @@ describe('RepositoryTab', () => {
   });
 
   it('clears the repository when the source is removed from Related to', async () => {
-    const updateSource = vi.fn(async (_before: SourceRecord, _after: SourceRecord) => undefined);
+    const updateSource = vi.fn(async (_before: NewRecord<SourceRecord>, _after: NewRecord<SourceRecord>) => undefined);
     renderUi(
       <TargetDirectoryProvider data={targetData}>
         <RepositoryTab

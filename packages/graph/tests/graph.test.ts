@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { buildTreeGraph } from '../src';
 
-const person = (id: string, sex: PersonRecord['sex'] = 'U', birthYear?: number): PersonRecord => ({
+const person = (
+  id: string,
+  sex: NewRecord<PersonRecord>['sex'] = 'U',
+  birthYear?: number,
+): NewRecord<PersonRecord> => ({
   id,
   sex,
   names: [],
@@ -17,7 +21,7 @@ const family = (
   partners: string[],
   children: string[],
   extra: Partial<FamilyRecord> = {},
-): FamilyRecord => ({
+): NewRecord<FamilyRecord> => ({
   id,
   partners,
   children,

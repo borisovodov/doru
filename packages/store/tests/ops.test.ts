@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 import { addPersonOp } from '../src/ops/addPerson';
 import { OpQueue } from '../src/ops/op';
 import { addRelativeOp, deletePersonOp, updatePersonOp } from '../src/ops/person';
 import { cleanupRepo, flatPerson, makeRepo } from './helpers';
 
-const person: PersonRecord = {
+const person: NewRecord<PersonRecord> = {
   id: 'P1',
   names: [
     {
@@ -18,7 +18,7 @@ const person: PersonRecord = {
   facts: [],
 };
 
-const emptyPerson = (id: string, sex: PersonRecord['sex'] = 'U'): PersonRecord => ({
+const emptyPerson = (id: string, sex: NewRecord<PersonRecord>['sex'] = 'U'): NewRecord<PersonRecord> => ({
   id,
   names: [],
   sex,
@@ -106,7 +106,7 @@ describe('OpQueue', () => {
       const ctx = { repo: fixture.repo };
 
       queue.apply(addPersonOp(person), ctx);
-      const renamed: PersonRecord = {
+      const renamed: NewRecord<PersonRecord> = {
         ...person,
         names: [
           {

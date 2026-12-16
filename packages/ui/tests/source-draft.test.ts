@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SourceRecord } from '@doru/domain';
+import type { SourceRecord, NewRecord } from '@doru/domain';
 import { emptyDate } from '../src/domain/person/draft';
 import {
   emptySourceDraft,
@@ -9,7 +9,7 @@ import {
   sourceToDraft,
 } from '../src/domain/source/sourceDraft';
 
-const source = (overrides: Partial<SourceRecord> = {}): SourceRecord => ({
+const source = (overrides: Partial<SourceRecord> = {}): NewRecord<SourceRecord> => ({
   id: 'S1',
   title: 'Metric book',
   ...overrides,
@@ -41,7 +41,7 @@ describe('emptySourceDraft', () => {
 
 describe('sourceToDraft / sourceDraftToRecord', () => {
   it('round-trips every field', () => {
-    const stored: SourceRecord = {
+    const stored: NewRecord<SourceRecord> = {
       id: 'S1',
       title: 'Metric book, 1923',
       abbreviation: 'MB23',

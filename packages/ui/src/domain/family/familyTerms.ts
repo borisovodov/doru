@@ -1,4 +1,4 @@
-import type { PersonRecord } from '@doru/domain';
+import type { NewRecord, PersonRecord } from '@doru/domain';
 import { defaultName, namePayload } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 
@@ -17,7 +17,7 @@ export type ParentRelationLabel = {
 
 export function familyPartnerKind(
   partnerIds: readonly string[],
-  personById: ReadonlyMap<string, PersonRecord>,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
 ): FamilyPartnerKind {
   if (partnerIds.length === 1) {
     const sex = personById.get(partnerIds[0] ?? '')?.sex ?? 'U';
@@ -74,7 +74,7 @@ export function familyAddPartnerKey(kind: FamilyPartnerKind): MessageKey {
 export function parentRelationLabel(
   slot: 0 | 1,
   partnerId: string | undefined,
-  personById: ReadonlyMap<string, PersonRecord>,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
   familyKind: FamilyPartnerKind,
 ): ParentRelationLabel {
   const person = partnerId === undefined ? undefined : personById.get(partnerId);

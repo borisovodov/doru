@@ -1,4 +1,4 @@
-import type { AttachmentsSnapshot, FamilyRecord, PersonRecord } from '@doru/domain';
+import type { AttachmentsSnapshot, FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import {
   adoptionIdentitiesForFamilies,
@@ -16,8 +16,8 @@ import type { AttachmentTransfer, MutationContext, NestedAttachments, Op } from 
 import { attachmentTargetExists, attachmentsMatch, restorePerson, sameFamilyRecord, sameRecord } from './restore';
 
 export function updatePersonOp(
-  before: PersonRecord,
-  after: PersonRecord,
+  before: NewRecord<PersonRecord>,
+  after: NewRecord<PersonRecord>,
   removedAttachments: NestedAttachments[] = [],
   transfers: AttachmentTransfer[] = [],
 ): Op {
@@ -116,8 +116,8 @@ export function updatePersonOp(
  * rows are captured.
  */
 export function deletePersonOp(
-  person: PersonRecord,
-  familyLinks: Array<{ before: FamilyRecord; after: FamilyRecord }>,
+  person: NewRecord<PersonRecord>,
+  familyLinks: Array<{ before: NewRecord<FamilyRecord>; after: NewRecord<FamilyRecord> }>,
   attachments: AttachmentsSnapshot = emptyAttachments(),
   nestedAttachments: NestedAttachments[] = [],
 ): Op {
@@ -221,7 +221,7 @@ export function deletePersonOp(
   };
 }
 
-function personIdentityFamilyIds(ctx: MutationContext, ...persons: PersonRecord[]): string[] {
+function personIdentityFamilyIds(ctx: MutationContext, ...persons: NewRecord<PersonRecord>[]): string[] {
   const ids = new Set<string>();
   for (const person of persons) {
     for (const familyId of partnerFamilyIdsForPerson(ctx, person.id)) {
@@ -242,9 +242,9 @@ function personIdentityFamilyIds(ctx: MutationContext, ...persons: PersonRecord[
  * the person and the link.
  */
 export function addRelativeOp(
-  person: PersonRecord,
-  familyLinks: Array<{ before: FamilyRecord; after: FamilyRecord }>,
-  created: FamilyRecord | undefined,
+  person: NewRecord<PersonRecord>,
+  familyLinks: Array<{ before: NewRecord<FamilyRecord>; after: NewRecord<FamilyRecord> }>,
+  created: NewRecord<FamilyRecord> | undefined,
 ): Op {
   let adoptionIdentities: AdoptionIdentity[] = [];
   return {

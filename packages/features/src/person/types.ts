@@ -8,7 +8,9 @@ import type {
   FactRecord,
   FamilyRecord,
   MediaLinkRecord,
-  MediaRecord,
+  NewMediaLinkRecord,
+  NewMediaRecord,
+  NewRecord,
   NoteRecord,
   PersonRecord,
   PlaceRecord,
@@ -27,11 +29,11 @@ export interface MediaTargetApi {
   getAllMedia(): Promise<MediaWithPath[]>;
   addMediaToTarget(targetType: string, targetId: string): Promise<void>;
   addMediaUrlToTarget(targetType: string, targetId: string, url: string): Promise<void>;
-  attachMedia(link: MediaLinkRecord): Promise<void>;
+  attachMedia(link: NewMediaLinkRecord): Promise<void>;
   attachMediaToTargets?(mediaId: string, targets: TargetRef[]): Promise<void>;
-  updateMediaLink(before: MediaLinkRecord, after: MediaLinkRecord): Promise<void>;
-  detachMedia(link: MediaLinkRecord): Promise<void>;
-  deleteMedia(media: MediaRecord): Promise<void>;
+  updateMediaLink(before: NewRecord<MediaLinkRecord>, after: NewRecord<MediaLinkRecord>): Promise<void>;
+  detachMedia(link: NewMediaLinkRecord): Promise<void>;
+  deleteMedia(media: NewMediaRecord): Promise<void>;
 }
 
 /** Media operations used by the media editor. */
@@ -39,27 +41,32 @@ export interface MediaAdminApi extends MediaTargetApi {
   getMedia(id: string): Promise<MediaWithPath | undefined>;
   /** Opens a source from a media attachment link. */
   openSource?: ((sourceId: string) => void) | undefined;
-  updateMedia(before: MediaRecord, after: MediaRecord): Promise<void>;
+  updateMedia(before: NewMediaRecord, after: NewMediaRecord): Promise<void>;
 }
 
 export interface AttachmentsApi extends AttachmentApi, MediaTargetApi {
-  addNote(note: NoteRecord): Promise<void>;
-  updateNote(before: NoteRecord, after: NoteRecord): Promise<void>;
-  deleteNote(note: NoteRecord): Promise<void>;
-  updateCitation(before: CitationRecord, after: CitationRecord): Promise<void>;
-  getSources(): Promise<SourceRecord[]>;
-  addSource(source: SourceRecord, targetType?: string, targetId?: string, citation?: CitationDetails): Promise<void>;
+  addNote(note: NewRecord<NoteRecord>): Promise<void>;
+  updateNote(before: NewRecord<NoteRecord>, after: NewRecord<NoteRecord>): Promise<void>;
+  deleteNote(note: NewRecord<NoteRecord>): Promise<void>;
+  updateCitation(before: NewRecord<CitationRecord>, after: NewRecord<CitationRecord>): Promise<void>;
+  getSources(): Promise<NewRecord<SourceRecord>[]>;
+  addSource(
+    source: NewRecord<SourceRecord>,
+    targetType?: string,
+    targetId?: string,
+    citation?: CitationDetails,
+  ): Promise<void>;
   attachSource(sourceId: string, targetType: string, targetId: string, citation?: CitationDetails): Promise<void>;
   attachSourceToTargets?(sourceId: string, targets: TargetRef[]): Promise<void>;
   detachCitation(citationId: string): Promise<void>;
-  addContact(contact: ContactRecord): Promise<void>;
-  updateContact(before: ContactRecord, after: ContactRecord): Promise<void>;
-  deleteContact(contact: ContactRecord): Promise<void>;
-  getTasksFor(targetType: string, targetId: string): Promise<TaskRecord[]>;
-  getAllTasks(): Promise<TaskRecord[]>;
-  addTask(task: TaskRecord): Promise<void>;
-  updateTask(before: TaskRecord, after: TaskRecord): Promise<void>;
-  deleteTask(task: TaskRecord): Promise<void>;
+  addContact(contact: NewRecord<ContactRecord>): Promise<void>;
+  updateContact(before: NewRecord<ContactRecord>, after: NewRecord<ContactRecord>): Promise<void>;
+  deleteContact(contact: NewRecord<ContactRecord>): Promise<void>;
+  getTasksFor(targetType: string, targetId: string): Promise<NewRecord<TaskRecord>[]>;
+  getAllTasks(): Promise<NewRecord<TaskRecord>[]>;
+  addTask(task: NewRecord<TaskRecord>): Promise<void>;
+  updateTask(before: NewRecord<TaskRecord>, after: NewRecord<TaskRecord>): Promise<void>;
+  deleteTask(task: NewRecord<TaskRecord>): Promise<void>;
   addTaskLink(link: TaskTargetLink): Promise<void>;
   deleteTaskLink(link: TaskTargetLink): Promise<void>;
   /** Opens the task tab of the app (host-level navigation). */
@@ -72,60 +79,60 @@ export interface AttachmentsApi extends AttachmentApi, MediaTargetApi {
  * makes the wiring explicit in the app layer.
  */
 export interface PersonEditorApi extends AttachmentsApi {
-  addPerson(person: PersonRecord): Promise<void>;
-  updatePerson(before: PersonRecord, after: PersonRecord): Promise<void>;
-  getFamilies(): Promise<FamilyRecord[]>;
-  addFamily(family: FamilyRecord): Promise<void>;
-  updateFamily(before: FamilyRecord, after: FamilyRecord): Promise<void>;
-  deleteFamily(family: FamilyRecord): Promise<void>;
+  addPerson(person: NewRecord<PersonRecord>): Promise<void>;
+  updatePerson(before: NewRecord<PersonRecord>, after: NewRecord<PersonRecord>): Promise<void>;
+  getFamilies(): Promise<NewRecord<FamilyRecord>[]>;
+  addFamily(family: NewRecord<FamilyRecord>): Promise<void>;
+  updateFamily(before: NewRecord<FamilyRecord>, after: NewRecord<FamilyRecord>): Promise<void>;
+  deleteFamily(family: NewRecord<FamilyRecord>): Promise<void>;
   /** Opens the source tab of the app (host-level navigation). */
   openSource?: ((sourceId: string) => void) | undefined;
   getFacts(personId?: string, familyId?: string): Promise<FactRecord[]>;
   addFact(fact: FactRecord): Promise<void>;
   updateFact(before: FactRecord, after: FactRecord): Promise<void>;
-  updateFactWithPlace(before: FactRecord, after: FactRecord, place: PlaceRecord): Promise<void>;
+  updateFactWithPlace(before: FactRecord, after: FactRecord, place: NewRecord<PlaceRecord>): Promise<void>;
   deleteFact(fact: FactRecord): Promise<void>;
   getMedia(personId: string): Promise<MediaWithPath[]>;
   addMedia(personId: string): Promise<void>;
-  deleteMedia(media: MediaRecord): Promise<void>;
-  getPlaces(): Promise<PlaceRecord[]>;
-  addPlace(place: PlaceRecord): Promise<void>;
-  getAddresses(): Promise<AddressRecord[]>;
-  getAddress(id: string): Promise<AddressRecord | undefined>;
-  addAddress(address: AddressRecord): Promise<AddressRecord>;
-  updateAddress(before: AddressRecord, after: AddressRecord): Promise<AddressRecord>;
-  deleteAddress(address: AddressRecord): Promise<void>;
+  deleteMedia(media: NewMediaRecord): Promise<void>;
+  getPlaces(): Promise<NewRecord<PlaceRecord>[]>;
+  addPlace(place: NewRecord<PlaceRecord>): Promise<void>;
+  getAddresses(): Promise<NewRecord<AddressRecord>[]>;
+  getAddress(id: string): Promise<NewRecord<AddressRecord> | undefined>;
+  addAddress(address: NewRecord<AddressRecord>): Promise<NewRecord<AddressRecord>>;
+  updateAddress(before: NewRecord<AddressRecord>, after: NewRecord<AddressRecord>): Promise<NewRecord<AddressRecord>>;
+  deleteAddress(address: NewRecord<AddressRecord>): Promise<void>;
 }
 
 /** The service surface the source tab needs from its host application. */
 export interface SourceEditorApi extends AttachmentsApi {
-  updateSource(before: SourceRecord, after: SourceRecord): Promise<void>;
-  deleteSource(source: SourceRecord): Promise<void>;
-  getRepositories(): Promise<RepositoryRecord[]>;
-  addRepository(repository: RepositoryRecord): Promise<void>;
+  updateSource(before: NewRecord<SourceRecord>, after: NewRecord<SourceRecord>): Promise<void>;
+  deleteSource(source: NewRecord<SourceRecord>): Promise<void>;
+  getRepositories(): Promise<NewRecord<RepositoryRecord>[]>;
+  addRepository(repository: NewRecord<RepositoryRecord>): Promise<void>;
 }
 
 /** The service surface the place tab needs from its host application. */
 export interface PlaceEditorApi extends AttachmentsApi {
-  getPlaces(): Promise<PlaceRecord[]>;
-  addPlace(place: PlaceRecord): Promise<void>;
-  updatePlace(before: PlaceRecord, after: PlaceRecord): Promise<void>;
-  deletePlace(place: PlaceRecord): Promise<void>;
+  getPlaces(): Promise<NewRecord<PlaceRecord>[]>;
+  addPlace(place: NewRecord<PlaceRecord>): Promise<void>;
+  updatePlace(before: NewRecord<PlaceRecord>, after: NewRecord<PlaceRecord>): Promise<void>;
+  deletePlace(place: NewRecord<PlaceRecord>): Promise<void>;
   /** Changes only the fact's place link; resolves to the stored place id. */
   setFactPlace(factId: string, placeId?: string, expectedPlaceId?: string): Promise<string | undefined>;
 }
 
 /** The service surface the registries view needs from its host application. */
 export interface RegistriesEditorApi extends AttachmentsApi {
-  getRepositories(): Promise<RepositoryRecord[]>;
-  addRepository(repository: RepositoryRecord): Promise<void>;
-  updateRepository(before: RepositoryRecord, after: RepositoryRecord): Promise<void>;
-  deleteRepository(repository: RepositoryRecord): Promise<void>;
-  updateSource(before: SourceRecord, after: SourceRecord): Promise<void>;
-  addAddress(address: AddressRecord): Promise<void>;
-  updateAddress(before: AddressRecord, after: AddressRecord): Promise<void>;
-  deleteAddress(address: AddressRecord): Promise<void>;
-  getAddress(id: string): Promise<AddressRecord | undefined>;
+  getRepositories(): Promise<NewRecord<RepositoryRecord>[]>;
+  addRepository(repository: NewRecord<RepositoryRecord>): Promise<void>;
+  updateRepository(before: NewRecord<RepositoryRecord>, after: NewRecord<RepositoryRecord>): Promise<void>;
+  deleteRepository(repository: NewRecord<RepositoryRecord>): Promise<void>;
+  updateSource(before: NewRecord<SourceRecord>, after: NewRecord<SourceRecord>): Promise<void>;
+  addAddress(address: NewRecord<AddressRecord>): Promise<void>;
+  updateAddress(before: NewRecord<AddressRecord>, after: NewRecord<AddressRecord>): Promise<void>;
+  deleteAddress(address: NewRecord<AddressRecord>): Promise<void>;
+  getAddress(id: string): Promise<NewRecord<AddressRecord> | undefined>;
 }
 
 /** The service surface the task tab needs from its host application. */
@@ -136,14 +143,14 @@ export interface FamilyEditorApi extends AttachmentsApi {
   getFacts(personId?: string, familyId?: string): Promise<FactRecord[]>;
   addFact(fact: FactRecord): Promise<void>;
   updateFact(before: FactRecord, after: FactRecord): Promise<void>;
-  updateFactWithPlace(before: FactRecord, after: FactRecord, place: PlaceRecord): Promise<void>;
+  updateFactWithPlace(before: FactRecord, after: FactRecord, place: NewRecord<PlaceRecord>): Promise<void>;
   deleteFact(fact: FactRecord): Promise<void>;
-  getPlaces(): Promise<PlaceRecord[]>;
-  addPlace(place: PlaceRecord): Promise<void>;
-  getAddresses(): Promise<AddressRecord[]>;
-  addAddress(address: AddressRecord): Promise<AddressRecord>;
-  updateAddress(before: AddressRecord, after: AddressRecord): Promise<AddressRecord>;
-  deleteAddress(address: AddressRecord): Promise<void>;
-  updateFamily(before: FamilyRecord, after: FamilyRecord): Promise<void>;
-  deleteFamily(family: FamilyRecord): Promise<void>;
+  getPlaces(): Promise<NewRecord<PlaceRecord>[]>;
+  addPlace(place: NewRecord<PlaceRecord>): Promise<void>;
+  getAddresses(): Promise<NewRecord<AddressRecord>[]>;
+  addAddress(address: NewRecord<AddressRecord>): Promise<NewRecord<AddressRecord>>;
+  updateAddress(before: NewRecord<AddressRecord>, after: NewRecord<AddressRecord>): Promise<NewRecord<AddressRecord>>;
+  deleteAddress(address: NewRecord<AddressRecord>): Promise<void>;
+  updateFamily(before: NewRecord<FamilyRecord>, after: NewRecord<FamilyRecord>): Promise<void>;
+  deleteFamily(family: NewRecord<FamilyRecord>): Promise<void>;
 }

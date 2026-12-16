@@ -7,6 +7,7 @@ import type {
   PersonRecord,
   RepositoryRecord,
   SourceRecord,
+  NewRecord,
 } from '@doru/domain';
 import { OpQueue } from '@doru/store';
 import { TreeService } from '../src/service/tree';
@@ -18,7 +19,7 @@ function makeService() {
   return { fixture, service };
 }
 
-const note = (overrides: Partial<NoteRecord> = {}): NoteRecord => ({
+const note = (overrides: Partial<NoteRecord> = {}): NewRecord<NoteRecord> => ({
   id: 'N1',
   text: 'Look for the marriage record',
   targetType: 'person',
@@ -26,13 +27,13 @@ const note = (overrides: Partial<NoteRecord> = {}): NoteRecord => ({
   ...overrides,
 });
 
-const source = (overrides: Partial<SourceRecord> = {}): SourceRecord => ({
+const source = (overrides: Partial<SourceRecord> = {}): NewRecord<SourceRecord> => ({
   id: 'S1',
   title: 'Parish register',
   ...overrides,
 });
 
-const mediaLink = (overrides: Partial<MediaLinkRecord> = {}): MediaLinkRecord => ({
+const mediaLink = (overrides: Partial<MediaLinkRecord> = {}): NewRecord<MediaLinkRecord> => ({
   id: 'ML1',
   mediaId: 'M1',
   targetType: 'person',
@@ -40,7 +41,7 @@ const mediaLink = (overrides: Partial<MediaLinkRecord> = {}): MediaLinkRecord =>
   ...overrides,
 });
 
-const contact = (overrides: Partial<ContactRecord> = {}): ContactRecord => ({
+const contact = (overrides: Partial<ContactRecord> = {}): NewRecord<ContactRecord> => ({
   id: 'CT1',
   targetType: 'person',
   targetId: 'P1',
@@ -49,13 +50,13 @@ const contact = (overrides: Partial<ContactRecord> = {}): ContactRecord => ({
   ...overrides,
 });
 
-const repository = (overrides: Partial<RepositoryRecord> = {}): RepositoryRecord => ({
+const repository = (overrides: Partial<RepositoryRecord> = {}): NewRecord<RepositoryRecord> => ({
   id: 'RP1',
   name: 'State Archive',
   ...overrides,
 });
 
-const address = (overrides: Partial<AddressRecord> = {}): AddressRecord => ({
+const address = (overrides: Partial<AddressRecord> = {}): NewRecord<AddressRecord> => ({
   id: 'AD1',
   address: '12 Archive Lane',
   city: 'Moscow',
@@ -193,7 +194,7 @@ describe('TreeService attachments', () => {
   it('restores attachments on facts when a person is deleted', () => {
     const { fixture, service } = makeService();
     try {
-      const person: PersonRecord = {
+      const person: NewRecord<PersonRecord> = {
         id: 'P1',
         sex: 'U' as const,
         names: [
@@ -514,7 +515,7 @@ describe('TreeService attachments', () => {
       service.updateCitation(created!, after);
       const [updated] = fixture.repo.listCitationRecordsFor('person', 'P2');
       expect(updated).toMatchObject({ id: created!.id, targetId: 'P2', createdAt: created!.createdAt });
-      expect(updated!.updatedAt).toBeGreaterThanOrEqual(created!.updatedAt!);
+      expect(updated!.updatedAt).toBeGreaterThanOrEqual(created!.updatedAt);
 
       service.detachCitation(created!.id);
       expect(fixture.repo.listCitationRecordsFor('person', 'P2')).toEqual([]);
@@ -525,14 +526,21 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('does not duplicate an existing source citation or media link', () => {
+  it('allows several citations from one source on one target but does not duplicate a media link', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       fixture.repo.insertSource(source());
-      service.attachSource('S1', 'person', 'P1');
-      service.attachSource('S1', 'person', 'P1');
-      expect(fixture.repo.listCitationRecordsFor('person', 'P1')).toHaveLength(1);
+      service.attachSource('S1', 'person', 'P1', { page: 'p. 1' });
+      service.attachSource('S1', 'person', 'P1', { page: 'p. 2', text: 'other extract' });
+      expect(
+        fixture.repo
+          .listCitationRecordsFor('person', 'P1')
+          .map((citation) => citation.page)
+          .sort(),
+      ).toEqual(['p. 1', 'p. 2']);
+      service.attachSourceToTargets('S1', [{ targetType: 'person', targetId: 'P1' }]);
+      expect(fixture.repo.listCitationRecordsFor('person', 'P1')).toHaveLength(3);
 
       service.addMedia({ id: 'M1', path: 'media/photo.jpg', title: 'Portrait', targetType: 'person', targetId: 'P1' });
       service.attachMedia(mediaLink({ mediaId: 'M1' }));
@@ -758,19 +766,23 @@ describe('TreeService attachments', () => {
     try {
       fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addContact(contact());
-      expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([contact()]);
-      expect(service.listAllContacts()).toEqual([contact()]);
+      expect(fixture.repo.listContactsFor('person', 'P1')).toMatchObject([contact()]);
+      expect(service.listAllContacts()).toMatchObject([contact()]);
+      expect(fixture.repo.listContactsFor('person', 'P1')[0]).toMatchObject({
+        createdAt: expect.any(Number),
+        updatedAt: expect.any(Number),
+      });
       const editedContact = contact({ kind: 'phone', value: '+7 495 000-00-00' });
       service.updateContact(contact(), editedContact);
-      expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([editedContact]);
-      expect(service.listAllContacts()).toEqual([editedContact]);
+      expect(fixture.repo.listContactsFor('person', 'P1')).toMatchObject([editedContact]);
+      expect(service.listAllContacts()).toMatchObject([editedContact]);
       service.undo();
-      expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([contact()]);
+      expect(fixture.repo.listContactsFor('person', 'P1')).toMatchObject([contact()]);
       service.deleteContact(contact());
       expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([]);
       expect(service.listAllContacts()).toEqual([]);
       service.undo();
-      expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([contact()]);
+      expect(fixture.repo.listContactsFor('person', 'P1')).toMatchObject([contact()]);
     } finally {
       cleanupRepo(fixture);
     }

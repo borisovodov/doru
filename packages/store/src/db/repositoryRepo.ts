@@ -1,32 +1,22 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { RepositoryRecord } from '@doru/domain';
+import { stampStoredRecord, type NewRecord, type RepositoryRecord } from '@doru/domain';
 
 /** Repositories (GEDCOM REPO): a name plus an optional address. */
 export class RepositoryRepo {
   constructor(private readonly db: DatabaseSync) {}
 
-  insertRepository(repository: RepositoryRecord): void {
+  insertRepository(repository: NewRecord<RepositoryRecord>): void {
+    const stamped = stampStoredRecord<RepositoryRecord>(repository);
     this.db
       .prepare('INSERT INTO repository (id, name, address_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
-      .run(
-        repository.id,
-        repository.name,
-        repository.addressId ?? null,
-        repository.createdAt ?? null,
-        repository.updatedAt ?? null,
-      );
+      .run(stamped.id, stamped.name, stamped.addressId ?? null, stamped.createdAt, stamped.updatedAt);
   }
 
-  updateRepository(repository: RepositoryRecord): void {
+  updateRepository(repository: NewRecord<RepositoryRecord>): void {
+    const stamped = stampStoredRecord<RepositoryRecord>(repository, this.getRepository(repository.id));
     this.db
       .prepare('UPDATE repository SET name = ?, address_id = ?, created_at = ?, updated_at = ? WHERE id = ?')
-      .run(
-        repository.name,
-        repository.addressId ?? null,
-        repository.createdAt ?? null,
-        repository.updatedAt ?? null,
-        repository.id,
-      );
+      .run(stamped.name, stamped.addressId ?? null, stamped.createdAt, stamped.updatedAt, stamped.id);
   }
 
   setAddressId(id: string, addressId: string | undefined): void {
@@ -43,8 +33,8 @@ export class RepositoryRepo {
           id: string;
           name: string;
           address_id: string | null;
-          created_at: number | null;
-          updated_at: number | null;
+          created_at: number;
+          updated_at: number;
         }
       | undefined;
     return row
@@ -52,8 +42,8 @@ export class RepositoryRepo {
           id: row.id,
           name: row.name,
           addressId: row.address_id ?? undefined,
-          createdAt: row.created_at ?? undefined,
-          updatedAt: row.updated_at ?? undefined,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
         }
       : undefined;
   }
@@ -65,15 +55,15 @@ export class RepositoryRepo {
       id: string;
       name: string;
       address_id: string | null;
-      created_at: number | null;
-      updated_at: number | null;
+      created_at: number;
+      updated_at: number;
     }[];
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
       addressId: row.address_id ?? undefined,
-      createdAt: row.created_at ?? undefined,
-      updatedAt: row.updated_at ?? undefined,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
     }));
   }
 

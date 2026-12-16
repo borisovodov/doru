@@ -1,4 +1,4 @@
-import type { AttachmentsSnapshot, TaskRecord, TaskTargetLink } from '@doru/domain';
+import type { AttachmentsSnapshot, TaskRecord, TaskTargetLink, NewRecord } from '@doru/domain';
 import { emptyAttachments } from '@doru/domain';
 import type { Op } from './op';
 import { attachmentsMatch, restoreTask, sameRecord } from './restore';
@@ -24,7 +24,7 @@ function op(
   };
 }
 
-export function addTaskOp(task: TaskRecord): Op {
+export function addTaskOp(task: NewRecord<TaskRecord>): Op {
   return op(
     crypto.randomUUID(),
     'task.add',
@@ -63,7 +63,7 @@ export function deleteTaskLinkOp(link: TaskTargetLink): Op {
   );
 }
 
-export function updateTaskOp(before: TaskRecord, after: TaskRecord): Op {
+export function updateTaskOp(before: NewRecord<TaskRecord>, after: NewRecord<TaskRecord>): Op {
   return op(
     crypto.randomUUID(),
     'task.update',
@@ -73,7 +73,7 @@ export function updateTaskOp(before: TaskRecord, after: TaskRecord): Op {
   );
 }
 
-export function deleteTaskOp(task: TaskRecord, attachments: AttachmentsSnapshot = emptyAttachments()): Op {
+export function deleteTaskOp(task: NewRecord<TaskRecord>, attachments: AttachmentsSnapshot = emptyAttachments()): Op {
   let baseline = task;
   return op(
     crypto.randomUUID(),

@@ -15,34 +15,52 @@ export type Sex = 'M' | 'F' | 'X' | 'U';
 // ---------------------------------------------------------------------------
 
 /**
- * Operational timestamps shared by the top-level record roots. They are
- * Dóru-local epoch-millisecond instants, not genealogical dates and not a
- * change log: `createdAt` records the first write (the GEDCOM creation date
- * when import can parse one, otherwise the import instant), and `updatedAt`
- * the last content edit of the aggregate, including a nested fact.
- * status. Attachment changes do not update it.
+ * Operational timestamps shared by every addressable record that carries
+ * them. They are Dóru-local epoch-millisecond instants, not genealogical
+ * dates and not a change log: `createdAt` records the first write (the
+ * GEDCOM creation date when import can parse one, otherwise the import
+ * instant), and `updatedAt` the last content edit of the aggregate,
+ * including a nested fact. Attachment changes do not update it.
  */
 export interface RecordTimestamps {
   /** Creation instant, epoch milliseconds. */
-  createdAt?: number | undefined;
+  createdAt: number;
   /** Last content edit instant, epoch milliseconds. */
+  updatedAt: number;
+}
+
+/** A new record as callers supply it: timestamps are optional until stamped. */
+export type NewRecord<T extends RecordTimestamps> = Omit<T, keyof RecordTimestamps> & {
+  createdAt?: number | undefined;
   updatedAt?: number | undefined;
+};
+
+/** Fills missing timestamps for a record entering storage. */
+export function stampStoredRecord<T extends RecordTimestamps>(
+  record: NewRecord<T>,
+  existing?: Partial<RecordTimestamps>,
+  now = Date.now(),
+): T {
+  const createdAt = record.createdAt ?? existing?.createdAt ?? now;
+  const updatedAt = record.updatedAt ?? existing?.updatedAt ?? createdAt;
+  return { ...record, createdAt, updatedAt } as T;
 }
 
 /**
  * Stamps a new record. An explicit `createdAt` is kept (GEDCOM import and
  * undo restore pass one); `updatedAt` always starts at `now`.
  */
-export function stampNewRecord<T extends RecordTimestamps>(record: T, now: number): T {
-  return { ...record, createdAt: record.createdAt ?? now, updatedAt: now };
+export function stampNewRecord<T extends object>(record: T, now: number): T & RecordTimestamps {
+  const timestamps = record as Partial<RecordTimestamps>;
+  return { ...record, createdAt: timestamps.createdAt ?? now, updatedAt: now };
 }
 
 /**
  * Stamps an edit: the stored creation instant survives, the edit instant is
  * always the application's clock rather than a caller-supplied value.
  */
-export function stampRecordEdit<T extends RecordTimestamps>(before: T, after: T, now: number): T {
-  return { ...after, createdAt: before.createdAt, updatedAt: now };
+export function stampRecordEdit<T extends RecordTimestamps>(before: T, after: NewRecord<T>, now: number): T {
+  return { ...after, createdAt: before.createdAt, updatedAt: now } as T;
 }
 
 // ---------------------------------------------------------------------------
@@ -466,7 +484,7 @@ export interface PersonRecord extends RecordTimestamps {
 export type DeathStatus = 'alive' | 'dead';
 
 /** The summary life status of a person (see `DeathStatus`). */
-export function deathStatusOf(person: PersonRecord): DeathStatus | undefined {
+export function deathStatusOf(person: NewRecord<PersonRecord>): DeathStatus | undefined {
   if (person.facts.some((fact) => fact.type === 'DEAT' && fact.negation !== true)) {
     return 'dead';
   }
@@ -481,17 +499,17 @@ export function deathStatusOf(person: PersonRecord): DeathStatus | undefined {
  * Negated facts (`NO DEAT` and other `NO` claims) are skipped; use
  * `negatedFactOf` to find those.
  */
-export function factOf(person: PersonRecord, type: FactType): FactRecord | undefined {
+export function factOf(person: NewRecord<PersonRecord>, type: FactType): FactRecord | undefined {
   return person.facts.find((fact) => fact.type === type && fact.negation !== true);
 }
 
 /** The person's negated fact with the given type, if any. */
-export function negatedFactOf(person: PersonRecord, type: FactType): FactRecord | undefined {
+export function negatedFactOf(person: NewRecord<PersonRecord>, type: FactType): FactRecord | undefined {
   return person.facts.find((fact) => fact.type === type && fact.negation === true);
 }
 
 /** The year of the person's asserting fact with the given type, if known. */
-export function factYear(person: PersonRecord | undefined, type: FactType): number | undefined {
+export function factYear(person: NewRecord<PersonRecord> | undefined, type: FactType): number | undefined {
   return person ? dateYear(factOf(person, type)?.date?.component) : undefined;
 }
 
@@ -548,14 +566,14 @@ export interface PlaceRecord extends RecordTimestamps {
 }
 
 /** The non-empty place fields in export order. */
-export function placeLines(place: PlaceRecord): string[] {
+export function placeLines(place: NewRecord<PlaceRecord>): string[] {
   return [place.place, place.municipality, place.county, place.state, place.country]
     .map((value) => value?.trim() ?? '')
     .filter((value) => value !== '');
 }
 
 /** The field labels matching the non-empty place fields, in the same order. */
-export function placeFieldLabels(place: PlaceRecord): string[] {
+export function placeFieldLabels(place: NewRecord<PlaceRecord>): string[] {
   return [
     ['Place', place.place],
     ['Municipality', place.municipality],
@@ -577,7 +595,7 @@ export function foldCase(value: string): string {
 }
 
 /** The joined display form of a place: non-empty fields smallest first. */
-export function placeName(place: PlaceRecord | undefined): string {
+export function placeName(place: NewRecord<PlaceRecord> | undefined): string {
   return place ? placeLines(place).join(', ') : '';
 }
 
@@ -646,16 +664,12 @@ export type CitationDetails = Pick<CitationRecord, 'page' | 'text' | 'quality'>;
  * are deliberately not stored. Shared GEDCOM notes are copied per target on
  * import, and export writes every note as an inline NOTE.
  */
-export interface NoteRecord {
+export interface NoteRecord extends RecordTimestamps {
   id: string;
   text: string;
   /** The record this note annotates. */
   targetType: string;
   targetId: string;
-  /** Creation instant, epoch milliseconds. */
-  createdAt?: number | undefined;
-  /** Last text edit instant, epoch milliseconds. */
-  updatedAt?: number | undefined;
 }
 
 /** A media record attached to some target, with the link's usage details. */
@@ -667,6 +681,8 @@ export interface MediaLinkRecord extends RecordTimestamps {
   crop?: { top?: number; left?: number; height?: number; width?: number } | undefined;
   primary?: boolean | undefined;
 }
+
+export type NewMediaLinkRecord = NewRecord<MediaLinkRecord>;
 
 /**
  * A media record: exactly one file plus zero or more target links. A record
@@ -685,6 +701,10 @@ export interface MediaRecord extends RecordTimestamps {
   targetId?: string | undefined;
   links?: MediaLinkRecord[] | undefined;
 }
+
+export type NewMediaRecord = Omit<NewRecord<MediaRecord>, 'links'> & {
+  links?: NewMediaLinkRecord[] | undefined;
+};
 
 /**
  * Media extensions the renderer can display directly. This is a capability
@@ -872,7 +892,7 @@ export interface RepositoryRecord extends RecordTimestamps {
  * every kind is offered on every supported target, and unknown values survive
  * a round trip. `www` is the canonical website kind; `url` is a legacy alias.
  */
-export interface ContactRecord {
+export interface ContactRecord extends RecordTimestamps {
   id: string;
   targetType: string;
   targetId: string;
@@ -1030,7 +1050,7 @@ export interface TaskTargetLink extends TargetRef {
  * `TYPE`, and `DATA`) are also parsed but ignored by the import/export
  * boundary.
  */
-export interface TaskRecord {
+export interface TaskRecord extends RecordTimestamps {
   id: string;
   text: string;
   /** The records this task relates to; empty for a free-standing task. */
@@ -1039,10 +1059,6 @@ export interface TaskRecord {
   priority?: string | undefined;
   /** Canonical statuses; unknown, empty, and missing values mean open. */
   status?: string | undefined;
-  /** Creation instant, epoch milliseconds. Set once when the task is created. */
-  createdAt?: number | undefined;
-  /** Last content edit instant, epoch milliseconds. */
-  updatedAt?: number | undefined;
   /** The user-chosen reminder instant, epoch milliseconds. */
   remindAt?: number | undefined;
 }

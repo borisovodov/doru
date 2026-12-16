@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import type { PersonRecord, RelativeIntent } from '@doru/domain';
+import type { NewRecord, PersonRecord, RelativeIntent } from '@doru/domain';
 import type { RefreshTree } from './types';
 
 export function usePeopleActions(projectPath: string | null | undefined, refreshTree: RefreshTree) {
@@ -14,7 +14,7 @@ export function usePeopleActions(projectPath: string | null | undefined, refresh
   const addRelative = useCallback(
     async (
       intent: RelativeIntent,
-      person: PersonRecord,
+      person: NewRecord<PersonRecord>,
     ): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }> => {
       if (!projectPath) {
         return { refreshFailed: false, isLatestWrite: true };
@@ -67,7 +67,7 @@ export function usePeopleActions(projectPath: string | null | undefined, refresh
    * compound op, so one undo restores everything).
    */
   const deletePerson = useCallback(
-    async (person: PersonRecord) => {
+    async (person: NewRecord<PersonRecord>) => {
       if (!projectPath) {
         return;
       }

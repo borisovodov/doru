@@ -1,7 +1,7 @@
-import type { PersonRecord } from '@doru/domain';
+import type { PersonRecord, NewRecord } from '@doru/domain';
 import type { Op } from './op';
 
-export function addPersonOp(person: PersonRecord): Op {
+export function addPersonOp(person: NewRecord<PersonRecord>): Op {
   return {
     id: crypto.randomUUID(),
     kind: 'person.add',
