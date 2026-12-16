@@ -195,6 +195,20 @@ const factAddSchema = z.object({
   agency: z.string().optional().describe('Responsible agency or office'),
   religiousAffiliation: z.string().optional().describe('Religious affiliation'),
   cause: z.string().optional().describe('Cause or reason, such as a cause of death'),
+  eventFamilyId: z
+    .string()
+    .optional()
+    .describe(
+      'Existing family id (from family_get or tree_get) that a person ADOP, BIRT or CHR event belongs to (GEDCOM event-level FAMC); omit for other facts or family facts',
+    ),
+  adoptedBy: z
+    .enum(['HUSB', 'WIFE', 'BOTH'])
+    .optional()
+    .describe('Who adopted the person; only for a person ADOP fact with eventFamilyId set'),
+  adoptionPhrase: z
+    .string()
+    .optional()
+    .describe('Adoption phrase (ADOP.FAMC.PHRASE); only for a person ADOP fact with eventFamilyId set'),
 });
 
 const factUpdateSchema = z.object({
@@ -216,6 +230,23 @@ const factUpdateSchema = z.object({
     .optional()
     .describe('Replacement religious affiliation; null or empty clears it'),
   cause: z.string().nullable().optional().describe('Replacement cause; null or empty clears it'),
+  eventFamilyId: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      'Family id for a person ADOP, BIRT or CHR event (GEDCOM event-level FAMC); null or empty clears it; omit to keep the current value',
+    ),
+  adoptedBy: z
+    .enum(['HUSB', 'WIFE', 'BOTH'])
+    .nullable()
+    .optional()
+    .describe('Replacement adopter choice for a person ADOP fact with eventFamilyId; null clears it'),
+  adoptionPhrase: z
+    .string()
+    .nullable()
+    .optional()
+    .describe('Replacement ADOP.FAMC phrase for a person ADOP fact with eventFamilyId; null or empty clears it'),
 });
 
 const factDeleteSchema = z.object({
@@ -297,13 +328,13 @@ export const doruTools: readonly ToolDefinition[] = [
   {
     name: 'fact_add',
     description:
-      'Add a life event or attribute to a person or family (for example BIRT, DEAT, MARR, OCCU, RESI). Accepts friendly date text.',
+      'Add a life event or attribute to a person or family (for example BIRT, DEAT, MARR, OCCU, RESI). Accepts friendly date text. Person ADOP, BIRT and CHR facts may set eventFamilyId; person ADOP also accepts adoptedBy and adoptionPhrase.',
     schema: factAddSchema,
   },
   {
     name: 'fact_update',
     description:
-      'Edit an existing fact (from tree_get or family_get). Omitted fields keep their current values; null or an empty string clears an optional field.',
+      'Edit an existing fact (from tree_get or family_get). Omitted fields keep their current values; null or an empty string clears an optional field. Adoption/event-family fields follow the person ADOP/BIRT/CHR rule of fact_add.',
     schema: factUpdateSchema,
   },
   {

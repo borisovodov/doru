@@ -1,5 +1,5 @@
 import type { FactRecord } from '@doru/domain';
-import { parseAgentDate } from '../dates';
+import { parseDateValueText } from '@doru/domain';
 import { factView, normalizeText } from '../present';
 import type { Handler } from './types';
 
@@ -24,11 +24,19 @@ export const factAdd: Handler<'fact_add'> = (service, args) => {
     throw new Error('fact_add requires a non-empty "type"');
   }
   const dateText = normalizeText(args.date);
-  const date = dateText !== undefined ? parseAgentDate(dateText) : undefined;
+  const date = dateText !== undefined ? parseDateValueText(dateText) : undefined;
   const value = normalizeText(args.value);
   const agency = normalizeText(args.agency);
   const religiousAffiliation = normalizeText(args.religiousAffiliation);
   const cause = normalizeText(args.cause);
+  const eventFamilyId = normalizeText(args.eventFamilyId);
+  if (args.eventFamilyId !== undefined && eventFamilyId === undefined) {
+    throw new Error('fact_add "eventFamilyId" must not be empty');
+  }
+  if (eventFamilyId !== undefined && service.getFamily(eventFamilyId) === undefined) {
+    throw new Error(`Family not found: ${eventFamilyId}`);
+  }
+  const adoptionPhrase = normalizeText(args.adoptionPhrase);
   const fact: FactRecord = {
     id: crypto.randomUUID(),
     ...(args.ownerType === 'person' ? { personId: args.ownerId } : { familyId: args.ownerId }),
@@ -39,6 +47,9 @@ export const factAdd: Handler<'fact_add'> = (service, args) => {
     ...(agency !== undefined ? { agency } : {}),
     ...(religiousAffiliation !== undefined ? { religiousAffiliation } : {}),
     ...(cause !== undefined ? { cause } : {}),
+    ...(eventFamilyId !== undefined ? { eventFamilyId } : {}),
+    ...(args.adoptedBy !== undefined ? { adoptedBy: args.adoptedBy } : {}),
+    ...(adoptionPhrase !== undefined ? { adoptionPhrase } : {}),
   };
   service.addFact(fact);
   const stored = service.getFact(fact.id) ?? fact;
@@ -62,7 +73,7 @@ export const factUpdate: Handler<'fact_update'> = (service, args) => {
     if (args.date === null || normalizeText(args.date) === undefined) {
       delete next.date;
     } else {
-      next.date = parseAgentDate(args.date);
+      next.date = parseDateValueText(args.date);
     }
   }
   if (args.value !== undefined) {
@@ -102,6 +113,32 @@ export const factUpdate: Handler<'fact_update'> = (service, args) => {
       delete next.cause;
     } else {
       next.cause = value;
+    }
+  }
+  if (args.eventFamilyId !== undefined) {
+    const value = normalizeText(args.eventFamilyId);
+    if (value === undefined) {
+      delete next.eventFamilyId;
+    } else {
+      if (service.getFamily(value) === undefined) {
+        throw new Error(`Family not found: ${value}`);
+      }
+      next.eventFamilyId = value;
+    }
+  }
+  if (args.adoptedBy !== undefined) {
+    if (args.adoptedBy === null) {
+      delete next.adoptedBy;
+    } else {
+      next.adoptedBy = args.adoptedBy;
+    }
+  }
+  if (args.adoptionPhrase !== undefined) {
+    const value = normalizeText(args.adoptionPhrase);
+    if (value === undefined) {
+      delete next.adoptionPhrase;
+    } else {
+      next.adoptionPhrase = value;
     }
   }
   service.updateFact(current, next);

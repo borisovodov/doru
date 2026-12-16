@@ -565,15 +565,16 @@ describe('agent boundary invariants', () => {
       expect(cleared.adoptedBy).toBeUndefined();
       expect(cleared.adoptionPhrase).toBeUndefined();
 
-      service.addFact({
-        id: 'ADOP2',
-        personId: 'P1',
-        type: 'ADOP',
-        adoptedBy: 'HUSB',
-        adoptionPhrase: 'orphan marker',
-      });
-      expect(service.getFact('ADOP2')?.adoptedBy).toBeUndefined();
-      expect(service.getFact('ADOP2')?.adoptionPhrase).toBeUndefined();
+      expect(() =>
+        service.addFact({
+          id: 'ADOP2',
+          personId: 'P1',
+          type: 'ADOP',
+          adoptedBy: 'HUSB',
+          adoptionPhrase: 'orphan marker',
+        }),
+      ).toThrow('adoptedBy is only valid for a person ADOP fact with an eventFamilyId');
+      expect(service.getFact('ADOP2')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }

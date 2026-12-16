@@ -1,5 +1,5 @@
 ---
-source-hash: b9891332cbc5
+source-hash: 3eba926191ab
 ---
 
 # AI 与智能体
@@ -49,6 +49,197 @@ Claude Desktop 配置示例（`Claude → Settings → Developer → Edit Config
 Linux AppImage：指向 AppImage 文件的路径。Windows：`"command": "C:\\Program Files\\Doru\\doru.exe"`。无论 UI 语言如何，工具名称始终保持英文。
 
 服务器是**无界面且无状态的**：没有窗口、没有程序坞图标、没有聊天会话——它直接读取和编辑家谱文件，并在客户端断开连接时退出。任意数量的客户端可以同时指向同一个文件（Claude Desktop、Cursor、多个编程智能体）；并发写入会安全排队。如果客户端无法启动服务器，请在终端中运行该命令——辅助程序会将问题记录到 stderr，其临时配置文件会在退出时丢弃。
+
+## 工具参考
+
+应用内聊天、ACP 智能体和 MCP 服务器从共享的 `doruTools` 定义注册同样的 11 个工具；每次调用前都会校验参数模式，并执行与界面相同的领域规则。
+
+### 通用规则
+
+- 工具名、参数名、ID 和事实标签无论界面语言为何都保持英文。
+- 使用先前工具返回的精确 ID；在需要 ID 的地方不要传入姓名。
+- 修改是可撤销的原子步骤；工具出错会拒绝调用并保持谱系不变。
+- 正向事实类型必须适用于其所有者；只有事件类型可以取反。家庭最多有两个伴侣，亲子循环会被拒绝。
+- 新人物需要至少一个非空姓名；现有人物必须保留至少一个非空姓名。
+
+### 日期输入
+
+日期支持结构化形式，如 `1890`、`MAR 1890`、`12 MAR 1890`、`1890-03-12`、`12.03.1890`、`ABT 1923`、`BEF 1850`、`AFT 1850`、`BET 1890 AND 1900`、`FROM 1890 TO 1900` 和 `TO 1900`，可加可选前缀 `[julian]`、`[hebrew]` 或 `[french_republican]`。支持英文和俄文月份名及限定词。保存前会校验：年份 1–9999、月份符合该历法、日期符合该月天数。
+
+### 工具
+
+#### `tree_query`
+
+按姓名、性别、事实和日期搜索人物。返回带分页的简洁摘要；事实筛选会包含匹配的事实。
+
+```text
+Arguments:
+  query?       string            Free-text name search.
+  sex?         "M" | "F" | "X" | "U"
+  factType?    string            Person fact tag (BIRT, DEAT, OCCU, RESI, ...).
+  factValue?   string            Words in a fact value (case-insensitive).
+  dateBefore?  date text         Facts dated before this date.
+  dateAfter?   date text         Facts dated after this date.
+  limit?       integer 1..100    Page size (default 20).
+  offset?      integer >= 0      Results to skip (default 0).
+Returns: { items, offset, limit, hasMore }; every item has id, name, sex, birthYear?, deathYear?; with fact filters also matchedFacts.
+Example: {"query":"Petrov","factType":"BIRT","dateAfter":"1850","limit":20,"offset":0}
+```
+
+#### `tree_get`
+
+读取一个人物及其姓名、事实和家庭（含亲属姓名、关联 ID 和关系）。
+
+```text
+Arguments:
+  personId   string   Exact person id from tree_query, tree_get or family_get.
+Returns: { person: { id, sex, names, facts }, families: [...] }; families include partners/children with linkId and relations, plus family facts.
+Example: {"personId":"<person-id>"}
+```
+
+#### `tree_stats`
+
+返回谱系中的人物数和家庭数。
+
+```text
+Arguments: none.
+Returns: { persons, families }.
+Example: {}
+```
+
+#### `person_add`
+
+添加没有家庭关联的独立人物。服务器生成 ID 并返回。
+
+```text
+Arguments:
+  names        array, min 1   Name objects; at least one name must have content.
+  sex          "M" | "F" | "X" | "U"   Required.
+Name fields: id (ignored here), type? (birth | maiden | married | immigrant | aka | professional | religious),
+  namePrefix?, givenName?, middleName?, patronymic?, surnamePrefix?, surname?, nameSuffix?, nickname?.
+Returns: { ok, id, person }.
+Example: {"names":[{"givenName":"Alexey","surname":"Petrov"}],"sex":"M"}
+```
+
+#### `person_update`
+
+修改性别、编辑或添加姓名，或按 ID 删除姓名。空字符串会清除可选的姓名字段。
+
+```text
+Arguments:
+  personId       string             Id of the person to edit.
+  sex?           "M" | "F" | "X" | "U"
+  names?         array, min 1       Entries with id edit that name; entries without id add names. Omitted fields keep values; "" clears an optional field.
+  removeNameIds? array, min 1       Existing name ids to delete.
+Rules: at least one change; ids must belong to the person; an id cannot be edited and removed in one call; the person must keep at least one non-empty name.
+Returns: { ok, id, person }.
+Example: {"personId":"<person-id>","names":[{"id":"<name-id>","nickname":"Anya"}],"removeNameIds":["<name-id>"]}
+```
+
+#### `tree_add_relative`
+
+创建新亲属，或将已有人物关联为子女、配偶、父母或兄弟姐妹。relation 是该亲属相对于 anchorId 的角色。
+
+```text
+Arguments:
+  relation     "child" | "spouse" | "parent" | "sibling"   Role of the relative toward anchorId: parent = relative is anchor's parent; child = relative is anchor's child; spouse = anchor's spouse; sibling = anchor's sibling.
+  anchorId     string             Existing anchor person id.
+  person?      { names, sex }     New relative (name fields as in person_add); omit when linking relativeId.
+  relativeId?  string             Existing person; omit when creating person.
+  familyId?    string             Existing family id to use; omit for a safe default.
+Rules: exactly one of person/relativeId; anchorId must exist; self-link, duplicate spouse pair and duplicate membership are rejected; partner limit is 2; parent cycles are rejected.
+Returns: { ok, personId | relativeId, familyId?, person }.
+Example: {"relation":"child","anchorId":"<person-id>","person":{"names":[{"givenName":"Alexey","surname":"Petrov"}],"sex":"M"}}
+```
+
+#### `family_get`
+
+读取一个家庭，包含具名伴侣和子女、成员关系 linkId、子女与父母关系及家庭事实。
+
+```text
+Arguments:
+  familyId   string   Exact family id from tree_get or family_get.
+Returns: { family: { id, partners, children, facts } }; partners/children carry person summaries and membership linkId; children carry parent1Relation/parent2Relation.
+Example: {"familyId":"<family-id>"}
+```
+
+#### `family_update`
+
+按精确的成员关系 linkId 移除伴侣或子女，或按子女和父母 ID 设置/清除子女与父母关系。
+
+```text
+Arguments:
+  familyId         string
+  removePartners?  array, min 1   { personId, linkId }   Exact values from family_get.
+  removeChildren?  array, min 1   { childId, linkId }    Exact values from family_get.
+  childRelations?  array, min 1   { childId, parentId, relation: "birth" | "adopted" | "foster" | "step" | null }
+Rules: at least one list; stale linkId is rejected; cannot edit and remove the same member; parentId must be a partner in a parent slot; null clears a relation; a family cannot lose all partners and children.
+Returns: { ok, family } (same shape as family_get).
+Example: {"familyId":"<family-id>","removeChildren":[{"childId":"<person-id>","linkId":"<link-id>"}],"childRelations":[{"childId":"<person-id>","parentId":"<person-id>","relation":"adopted"}]}
+```
+
+#### `fact_add`
+
+为人物或家庭添加生活事件或属性。人物的 ADOP、BIRT 和 CHR 事件可引用事件家庭；ADOP 还接受 adoptedBy 和 adoptionPhrase。
+
+```text
+Arguments:
+  ownerType              "person" | "family"
+  ownerId                string          Existing person or family id.
+  type                   string          GEDCOM fact tag valid for the owner (BIRT, DEAT, MARR, OCCU, RESI, ...); non-empty.
+  date?                  date text
+  value?                 string
+  negation?              boolean         Only event types can be negated.
+  agency?                string
+  religiousAffiliation?  string
+  cause?                 string
+  eventFamilyId?         string          Person ADOP, BIRT or CHR only; existing family id.
+  adoptedBy?             "HUSB" | "WIFE" | "BOTH"   Person ADOP with eventFamilyId only.
+  adoptionPhrase?        string          Person ADOP with eventFamilyId only.
+Returns: { ok, fact } with id, type, value?, negation?, date?, agency?, religiousAffiliation?, cause?, eventFamilyId?, adoptedBy?, adoptionPhrase?.
+Example: {"ownerType":"person","ownerId":"<person-id>","type":"ADOP","eventFamilyId":"<family-id>","adoptedBy":"HUSB"}
+```
+
+#### `fact_update`
+
+编辑现有事实。省略的字段保留原值；null 或空字符串清除可选字段。
+
+```text
+Arguments:
+  factId                 string
+  type?                  string             Replacement GEDCOM fact tag.
+  date?                  date text | null   null clears.
+  value?                 string | null      null or "" clears.
+  negation?              boolean            false clears.
+  agency?                string | null      null or "" clears.
+  religiousAffiliation?  string | null      null or "" clears.
+  cause?                 string | null      null or "" clears.
+  eventFamilyId?         string | null      Person ADOP, BIRT or CHR; null or "" clears.
+  adoptedBy?             "HUSB" | "WIFE" | "BOTH" | null   Person ADOP with eventFamilyId; null clears.
+  adoptionPhrase?        string | null      Person ADOP with eventFamilyId; null or "" clears.
+Rules: omitted fields keep their values; clearing eventFamilyId or changing the type away from ADOP/BIRT/CHR clears incompatible adoption fields.
+Returns: { ok, fact }.
+Example: {"factId":"<fact-id>","date":"12 MAR 1890","agency":"Parish archive"}
+```
+
+#### `fact_delete`
+
+按精确 ID 删除事实。
+
+```text
+Arguments:
+  factId   string   Exact fact id from tree_get or family_get.
+Returns: { ok, id }.
+Example: {"factId":"<fact-id>"}
+```
+
+### 工具不能做什么
+
+- 工具不会删除人物或家庭。
+- 没有针对来源、引用、资料库、备注、媒体、任务、联系人、地址或地点的工具操作。
+- 事实不能通过工具设置 `placeId` 或 `addressId`；地点和地址在界面中编辑或从 GEDCOM 导入。
+- 撤销/重做、GEDCOM 导入/导出和应用设置不是工具。应用内聊天的修改仍可通过窗口历史撤销。
+- 查询只覆盖人物摘要和事实筛选；没有祖先/后代遍历或来源搜索工具。
 
 ## 示例提示
 

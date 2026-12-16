@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { formatDateText, monthNumber, parseDateText, type DateFormatStyle } from '@doru/date-text';
+import { formatDateText, monthNumber, parseDateText, type DateFormatStyle } from '@doru/domain';
 import type { DateKind } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { nls } from '../../nls';

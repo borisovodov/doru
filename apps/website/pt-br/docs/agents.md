@@ -1,5 +1,5 @@
 ---
-source-hash: b9891332cbc5
+source-hash: 3eba926191ab
 ---
 
 # IA e agentes
@@ -89,6 +89,197 @@ arquivo ao mesmo tempo (Claude Desktop, Cursor, vários agentes de programação
 gravações concorrentes entram na fila com segurança. Se um cliente não conseguir
 iniciar o servidor, execute o comando em um terminal — o programa auxiliar
 registra problemas em stderr e seu perfil temporário é descartado ao sair.
+
+## Referência das ferramentas
+
+O chat integrado, os agentes ACP e o servidor MCP registram as mesmas 11 ferramentas a partir das definições compartilhadas `doruTools`; os esquemas são validados antes de cada chamada e valem as mesmas regras de domínio da interface.
+
+### Regras comuns
+
+- Nomes de ferramentas, parâmetros, ids e tags de fatos permanecem em inglês independentemente do idioma da interface.
+- Use ids exatos retornados por ferramentas anteriores; nunca passe nomes onde um id é esperado.
+- As alterações são etapas atômicas reversíveis; um erro de ferramenta rejeita a chamada e deixa a árvore inalterada.
+- Tipos positivos de fato devem ser válidos para o proprietário; apenas eventos podem ser negados. Famílias têm no máximo dois parceiros e ciclos de parentesco são rejeitados.
+- Uma pessoa nova precisa de pelo menos um nome não vazio; uma pessoa existente deve manter pelo menos um nome não vazio.
+
+### Entrada de datas
+
+Datas aceitam formas estruturadas como `1890`, `MAR 1890`, `12 MAR 1890`, `1890-03-12`, `12.03.1890`, `ABT 1923`, `BEF 1850`, `AFT 1850`, `BET 1890 AND 1900`, `FROM 1890 TO 1900` e `TO 1900`, com prefixo opcional `[julian]`, `[hebrew]` ou `[french_republican]`. Nomes de meses e qualificadores em inglês e russo são aceitos. As datas são validadas antes de salvar: ano 1–9999, mês válido para o calendário e dia válido para o mês.
+
+### Ferramentas
+
+#### `tree_query`
+
+Pesquisa pessoas por nome, sexo, fatos e datas. Retorna resumos compactos com paginação; filtros de fato incluem os fatos correspondentes.
+
+```text
+Arguments:
+  query?       string            Free-text name search.
+  sex?         "M" | "F" | "X" | "U"
+  factType?    string            Person fact tag (BIRT, DEAT, OCCU, RESI, ...).
+  factValue?   string            Words in a fact value (case-insensitive).
+  dateBefore?  date text         Facts dated before this date.
+  dateAfter?   date text         Facts dated after this date.
+  limit?       integer 1..100    Page size (default 20).
+  offset?      integer >= 0      Results to skip (default 0).
+Returns: { items, offset, limit, hasMore }; every item has id, name, sex, birthYear?, deathYear?; with fact filters also matchedFacts.
+Example: {"query":"Petrov","factType":"BIRT","dateAfter":"1850","limit":20,"offset":0}
+```
+
+#### `tree_get`
+
+Lê uma pessoa com nomes, fatos e famílias com nomes de parentes, ids de vínculo e relações.
+
+```text
+Arguments:
+  personId   string   Exact person id from tree_query, tree_get or family_get.
+Returns: { person: { id, sex, names, facts }, families: [...] }; families include partners/children with linkId and relations, plus family facts.
+Example: {"personId":"<person-id>"}
+```
+
+#### `tree_stats`
+
+Retorna o número de pessoas e famílias da árvore.
+
+```text
+Arguments: none.
+Returns: { persons, families }.
+Example: {}
+```
+
+#### `person_add`
+
+Adiciona uma pessoa avulsa sem vínculos familiares. O servidor gera o id e o retorna.
+
+```text
+Arguments:
+  names        array, min 1   Name objects; at least one name must have content.
+  sex          "M" | "F" | "X" | "U"   Required.
+Name fields: id (ignored here), type? (birth | maiden | married | immigrant | aka | professional | religious),
+  namePrefix?, givenName?, middleName?, patronymic?, surnamePrefix?, surname?, nameSuffix?, nickname?.
+Returns: { ok, id, person }.
+Example: {"names":[{"givenName":"Alexey","surname":"Petrov"}],"sex":"M"}
+```
+
+#### `person_update`
+
+Altera o sexo, edita ou adiciona nomes ou remove nomes por id. Strings vazias limpam campos opcionais do nome.
+
+```text
+Arguments:
+  personId       string             Id of the person to edit.
+  sex?           "M" | "F" | "X" | "U"
+  names?         array, min 1       Entries with id edit that name; entries without id add names. Omitted fields keep values; "" clears an optional field.
+  removeNameIds? array, min 1       Existing name ids to delete.
+Rules: at least one change; ids must belong to the person; an id cannot be edited and removed in one call; the person must keep at least one non-empty name.
+Returns: { ok, id, person }.
+Example: {"personId":"<person-id>","names":[{"id":"<name-id>","nickname":"Anya"}],"removeNameIds":["<name-id>"]}
+```
+
+#### `tree_add_relative`
+
+Cria um novo parente ou vincula uma pessoa existente como filho, cônjuge, pai/mãe ou irmão. Relation é o papel do parente em relação a anchorId.
+
+```text
+Arguments:
+  relation     "child" | "spouse" | "parent" | "sibling"   Role of the relative toward anchorId: parent = relative is anchor's parent; child = relative is anchor's child; spouse = anchor's spouse; sibling = anchor's sibling.
+  anchorId     string             Existing anchor person id.
+  person?      { names, sex }     New relative (name fields as in person_add); omit when linking relativeId.
+  relativeId?  string             Existing person; omit when creating person.
+  familyId?    string             Existing family id to use; omit for a safe default.
+Rules: exactly one of person/relativeId; anchorId must exist; self-link, duplicate spouse pair and duplicate membership are rejected; partner limit is 2; parent cycles are rejected.
+Returns: { ok, personId | relativeId, familyId?, person }.
+Example: {"relation":"child","anchorId":"<person-id>","person":{"names":[{"givenName":"Alexey","surname":"Petrov"}],"sex":"M"}}
+```
+
+#### `family_get`
+
+Lê uma família com parceiros e filhos nomeados, ids de participação, relações filho-pai e fatos familiares.
+
+```text
+Arguments:
+  familyId   string   Exact family id from tree_get or family_get.
+Returns: { family: { id, partners, children, facts } }; partners/children carry person summaries and membership linkId; children carry parent1Relation/parent2Relation.
+Example: {"familyId":"<family-id>"}
+```
+
+#### `family_update`
+
+Remove parceiros ou filhos por ids exatos de participação ou define/limpa relações filho-pai por ids de filho e pai.
+
+```text
+Arguments:
+  familyId         string
+  removePartners?  array, min 1   { personId, linkId }   Exact values from family_get.
+  removeChildren?  array, min 1   { childId, linkId }    Exact values from family_get.
+  childRelations?  array, min 1   { childId, parentId, relation: "birth" | "adopted" | "foster" | "step" | null }
+Rules: at least one list; stale linkId is rejected; cannot edit and remove the same member; parentId must be a partner in a parent slot; null clears a relation; a family cannot lose all partners and children.
+Returns: { ok, family } (same shape as family_get).
+Example: {"familyId":"<family-id>","removeChildren":[{"childId":"<person-id>","linkId":"<link-id>"}],"childRelations":[{"childId":"<person-id>","parentId":"<person-id>","relation":"adopted"}]}
+```
+
+#### `fact_add`
+
+Adiciona um evento de vida ou atributo a uma pessoa ou família. Eventos ADOP, BIRT e CHR de pessoa podem referenciar uma família de evento; ADOP também aceita adoptedBy e adoptionPhrase.
+
+```text
+Arguments:
+  ownerType              "person" | "family"
+  ownerId                string          Existing person or family id.
+  type                   string          GEDCOM fact tag valid for the owner (BIRT, DEAT, MARR, OCCU, RESI, ...); non-empty.
+  date?                  date text
+  value?                 string
+  negation?              boolean         Only event types can be negated.
+  agency?                string
+  religiousAffiliation?  string
+  cause?                 string
+  eventFamilyId?         string          Person ADOP, BIRT or CHR only; existing family id.
+  adoptedBy?             "HUSB" | "WIFE" | "BOTH"   Person ADOP with eventFamilyId only.
+  adoptionPhrase?        string          Person ADOP with eventFamilyId only.
+Returns: { ok, fact } with id, type, value?, negation?, date?, agency?, religiousAffiliation?, cause?, eventFamilyId?, adoptedBy?, adoptionPhrase?.
+Example: {"ownerType":"person","ownerId":"<person-id>","type":"ADOP","eventFamilyId":"<family-id>","adoptedBy":"HUSB"}
+```
+
+#### `fact_update`
+
+Edita um fato existente. Campos omitidos mantêm seus valores; null ou string vazia limpa um campo opcional.
+
+```text
+Arguments:
+  factId                 string
+  type?                  string             Replacement GEDCOM fact tag.
+  date?                  date text | null   null clears.
+  value?                 string | null      null or "" clears.
+  negation?              boolean            false clears.
+  agency?                string | null      null or "" clears.
+  religiousAffiliation?  string | null      null or "" clears.
+  cause?                 string | null      null or "" clears.
+  eventFamilyId?         string | null      Person ADOP, BIRT or CHR; null or "" clears.
+  adoptedBy?             "HUSB" | "WIFE" | "BOTH" | null   Person ADOP with eventFamilyId; null clears.
+  adoptionPhrase?        string | null      Person ADOP with eventFamilyId; null or "" clears.
+Rules: omitted fields keep their values; clearing eventFamilyId or changing the type away from ADOP/BIRT/CHR clears incompatible adoption fields.
+Returns: { ok, fact }.
+Example: {"factId":"<fact-id>","date":"12 MAR 1890","agency":"Parish archive"}
+```
+
+#### `fact_delete`
+
+Exclui um fato pelo id exato.
+
+```text
+Arguments:
+  factId   string   Exact fact id from tree_get or family_get.
+Returns: { ok, id }.
+Example: {"factId":"<fact-id>"}
+```
+
+### O que as ferramentas não fazem
+
+- As ferramentas não excluem pessoas nem famílias.
+- Não há operações de ferramenta para fontes, citações, repositórios, notas, mídia, tarefas, contatos, endereços ou lugares.
+- Fatos não podem definir `placeId` ou `addressId` via ferramentas; lugares e endereços são editados na interface ou importados do GEDCOM.
+- Desfazer/refazer, importação/exportação GEDCOM e configurações do aplicativo não são ferramentas. Edições do chat integrado ainda podem ser desfeitas pelo histórico da janela.
+- As consultas cobrem resumos de pessoas e filtros de fatos; não há ferramenta de navegação de ancestrais/descendentes nem de busca em fontes.
 
 ## Exemplos de prompts
 

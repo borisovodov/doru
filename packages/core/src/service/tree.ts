@@ -32,6 +32,7 @@ import type {
 } from '@doru/domain';
 import {
   FAMILY_RELATION_TYPES,
+  assertValidDateValue,
   compareDateSortKeys,
   dateSortKey,
   foldCase,
@@ -1424,6 +1425,7 @@ export class TreeService {
   // --- sources and citations ------------------------------------------------
 
   addSource(source: SourceRecord, targetType?: string, targetId?: string, details?: CitationDetails): UndoRedoState {
+    assertValidDateValue(source.publicationDate);
     return this.applyAfterCommit(() => {
       if ((targetType === undefined) !== (targetId === undefined)) {
         throw new Error('A citation needs both targetType and targetId.');
@@ -1453,6 +1455,7 @@ export class TreeService {
   }
 
   updateSource(before: SourceRecord, after: SourceRecord): UndoRedoState {
+    assertValidDateValue(after.publicationDate);
     return this.applyAfterCommit(() => {
       const current = this.repo.getSource(before.id) ?? before;
       // Merge only the fields this caller changed. A relation-only edit from
@@ -1467,6 +1470,7 @@ export class TreeService {
           (merged as unknown as Record<string, unknown>)[key] = after[key];
         }
       }
+      assertValidDateValue(merged.publicationDate);
       if (sameRecordContent(current, merged)) {
         return undefined;
       }
@@ -1583,9 +1587,12 @@ export class TreeService {
   addFact(fact: FactRecord): UndoRedoState {
     this.assertFactType(fact);
     this.assertFactOwnerExists(fact);
+    assertValidDateValue(fact.date);
+    this.assertFactAdoptionInput(fact);
     return this.applyAfterCommit(() => {
       const now = Date.now();
       const next = this.withExistingEventFamily(this.normalizedFactMetadata(fact));
+      assertValidDateValue(next.date);
       return addFactOp(next, this.factOwnerStamps([next], now));
     });
   }
@@ -1596,6 +1603,8 @@ export class TreeService {
     }
     this.assertFactType(after);
     this.assertFactOwnerExists(after);
+    assertValidDateValue(after.date);
+    this.assertFactAdoptionInput(after, before);
     return this.applyAfterCommit(() => {
       const stored = this.repo.getFact(before.id) ?? before;
       const current = this.withExistingEventFamily(this.normalizedFactMetadata(stored));
@@ -1603,9 +1612,12 @@ export class TreeService {
       // the draft before merging would turn a stale reference into an explicit
       // clear and overwrite a concurrent retarget (F1 -> F2) on an unrelated edit.
       const merged = this.mergeFactEdit(before, after, stored);
+      assertValidDateValue(merged.date);
+      this.assertFactAdoptionInput(merged, stored);
       const next = this.withExistingEventFamily(this.normalizedFactMetadata(merged));
       this.assertFactType(next);
       this.assertFactOwnerExists(next);
+      assertValidDateValue(next.date);
       if (sameRecord(current, next)) {
         return undefined;
       }
@@ -1628,13 +1640,18 @@ export class TreeService {
   updateFactWithPlace(before: FactRecord, after: FactRecord, place: PlaceRecord): UndoRedoState {
     this.assertFactType(after);
     this.assertFactOwnerExists(after);
+    assertValidDateValue(after.date);
+    this.assertFactAdoptionInput(after, before);
     return this.applyAfterCommit(() => {
       const stored = this.repo.getFact(before.id) ?? before;
       const current = this.withExistingEventFamily(this.normalizedFactMetadata(stored));
       const merged = this.mergeFactEdit(before, { ...after, placeId: place.id }, stored);
+      assertValidDateValue(merged.date);
+      this.assertFactAdoptionInput(merged, stored);
       const next = this.withExistingEventFamily(this.normalizedFactMetadata(merged));
       this.assertFactType(next);
       this.assertFactOwnerExists(next);
+      assertValidDateValue(next.date);
       if (sameRecord(current, next)) {
         return undefined;
       }
@@ -1666,14 +1683,48 @@ export class TreeService {
 
   private normalizedFactMetadata(fact: FactRecord): FactRecord {
     const next: FactRecord = { ...fact };
-    if (next.type !== 'ADOP' || next.eventFamilyId === undefined) {
+    if (next.personId === undefined || (next.type !== 'ADOP' && next.type !== 'BIRT' && next.type !== 'CHR')) {
+      delete next.eventFamilyId;
+    }
+    if (next.personId === undefined || next.type !== 'ADOP' || next.eventFamilyId === undefined) {
       delete next.adoptedBy;
       delete next.adoptionPhrase;
     }
-    if (next.type !== 'ADOP' && next.type !== 'BIRT' && next.type !== 'CHR') {
-      delete next.eventFamilyId;
-    }
     return next;
+  }
+
+  /**
+   * Rejects newly supplied adoption/event-family metadata that does not fit a
+   * person ADOP/BIRT/CHR event (or an ADOP fact for adoptedBy/adoptionPhrase).
+   * Fields carried unchanged from the stored baseline are left to
+   * `normalizedFactMetadata`, which strips them when a draft changes type or
+   * clears the event family.
+   */
+  private assertFactAdoptionInput(fact: FactRecord, previous?: FactRecord): void {
+    const unchanged = (key: 'eventFamilyId' | 'adoptedBy' | 'adoptionPhrase'): boolean =>
+      previous !== undefined && previous[key] === fact[key];
+    if (fact.eventFamilyId !== undefined) {
+      const allowed =
+        fact.personId !== undefined && (fact.type === 'ADOP' || fact.type === 'BIRT' || fact.type === 'CHR');
+      if (!allowed) {
+        if (!unchanged('eventFamilyId')) {
+          throw new Error('eventFamilyId is only valid for a person ADOP, BIRT or CHR fact');
+        }
+      }
+    }
+    const adoptionOnly = fact.personId !== undefined && fact.type === 'ADOP' && fact.eventFamilyId !== undefined;
+    if (fact.adoptedBy !== undefined) {
+      if (!adoptionOnly) {
+        if (!unchanged('adoptedBy')) {
+          throw new Error('adoptedBy is only valid for a person ADOP fact with an eventFamilyId');
+        }
+      } else if (!['HUSB', 'WIFE', 'BOTH'].includes(fact.adoptedBy)) {
+        throw new Error(`Invalid adoptedBy value: ${fact.adoptedBy}`);
+      }
+    }
+    if (fact.adoptionPhrase !== undefined && !adoptionOnly && !unchanged('adoptionPhrase')) {
+      throw new Error('adoptionPhrase is only valid for a person ADOP fact with an eventFamilyId');
+    }
   }
 
   private mergeFactEdit(before: FactRecord, after: FactRecord, current: FactRecord): FactRecord {
@@ -1722,6 +1773,7 @@ export class TreeService {
         throw new Error(`Fact ${fact.id} must belong to person ${person.id}.`);
       }
       this.assertFactType(fact);
+      assertValidDateValue(fact.date);
     }
   }
 
@@ -1829,6 +1881,7 @@ export class TreeService {
   }
 
   addMedia(media: MediaRecord): UndoRedoState {
+    assertValidDateValue(media.date);
     return this.applyAfterCommit(() => {
       if ((media.targetType === undefined) !== (media.targetId === undefined)) {
         throw new Error('A media target needs both targetType and targetId.');
@@ -1855,6 +1908,7 @@ export class TreeService {
   updateMedia(before: MediaRecord, after: MediaRecord): UndoRedoState {
     // Links are not persisted by this update path: attach, detach and relink
     // operations own the media_link rows and enforce the target policy there.
+    assertValidDateValue(after.date);
     return this.applyAfterCommit(() => {
       const now = Date.now();
       const current = this.repo.getMedia(before.id) ?? before;
@@ -1864,6 +1918,7 @@ export class TreeService {
           (merged as unknown as Record<string, unknown>)[key] = after[key];
         }
       }
+      assertValidDateValue(merged.date);
       if (sameRecordContent(current, merged)) {
         return undefined;
       }
