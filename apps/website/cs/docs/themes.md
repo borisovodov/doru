@@ -1,74 +1,86 @@
 ---
-source-hash: 85c6a6b9acc6
+source-hash: 06873577631b
 ---
 
 # Motivy
 
-Rozhraní je stylováno výhradně pomocí vlastních vlastností CSS, aplikovaných na
-úrovni aplikace — nikdy pro jednotlivé projekty.
+Rozhraní je stylováno pomocí vlastních vlastností CSS aplikovaných na úrovni aplikace — motiv nikdy není pro jednotlivý projekt. Motiv vyberte v **Nastavení → Motiv** nebo nastavte `"theme"` v `settings.json` (viz [Konfigurační soubory](configuration.md)). Vzhled operačního systému je jedinou autoritou pro tmavou nebo světlou variantu: jeden soubor motivu obsahuje obě palety a Dóru se okamžitě přepne, když OS změní vzhled.
 
-- **Vestavěný motiv** — `doru`, jediný soubor palety JSON ve složce `themes/`
-  aplikace: jeden soubor na motiv, žádné CSS. Soubor obsahuje tmavou (`dark`) i
-  světlou (`light`) paletu; o tom, která platí, rozhoduje vzhled operačního
-  systému — přepněte OS do světlého režimu a Dóru ho okamžitě následuje. Název
-  souboru je ID motivu (`doru.json`); pole `name` uvnitř je zobrazovaný název.
-- Motiv vyberte v `settings.json` (viz [Nastavení](settings.md)) jediným
-  řetězcem, nebo na stránce **Nastavení** v aplikaci (rozbalovací nabídka
-  Motiv); volba se v obou případech uloží do `settings.json`.
-- `colors` aktivní palety se při spuštění přeloží na vlastní vlastnosti CSS
-  `--doru-*`.
+## Vestavěné motivy
+
+Každý dodávaný motiv má tmavou a světlou paletu:
+
+| ID motivu    | Zobrazovaný název |
+| ------------ | ----------------- |
+| `doru`       | Dóru (výchozí) |
+| `one-dark`   | One Dark          |
+| `github`     | GitHub            |
+| `solarized`  | Solarized         |
+| `gruvbox`    | Gruvbox           |
+| `catppuccin` | Catppuccin        |
+| `ayu`        | Ayu               |
+| `rose-pine`  | Rosé Pine         |
+| `everforest` | Everforest        |
+
+Výchozí paleta Dóru sleduje ikonu aplikace: hluboká lesní zelená s teplými papírovými tóny. Tmavá paleta vrství povrchy od téměř černého plátna se zeleným nádechem po světlejší prvky rozhraní a popovery; světlá paleta používá teplý papír a krém.
 
 ## Uživatelské motivy
 
-Vložte soubor `<id>.json` s paletami `dark` a `light` do složky `themes` ve
-složce s daty aplikace (stejné místo, kde žije `settings.json` — viz
-[Nastavení](settings.md)), poté ho vyberte pomocí `"theme": "<id>"` v
-`settings.json`. Po přidání souboru aplikaci restartujte, aby se načetl. Složka
-se vytvoří při prvním spuštění; uživatelský motiv, jehož ID odpovídá
-vestavěnému, ho přepíše. Soubor motivu, který je poškozený nebo neodpovídá
-schématu, se přeskočí (zaznamená se varování), stejně jako chybějící, a v
-seznamu motivů se neobjeví. Vestavěné motivy nesou odkaz `$schema`
-(`https://doru.family/theme.json`) — přidejte stejný řádek do svého souboru,
-abyste získali automatické doplňování a validaci v editorech, které rozumí JSON
-Schema.
+Vložte soubor `<id>.json` do složky `themes` ve složce s daty aplikace (stejné místo jako `settings.json`; složku otevřete pomocí **Otevřít složku motivů** v Nastavení). Poté ho vyberte v **Nastavení → Motiv** nebo napište `"theme": "<id>"` do `settings.json`. Uživatelský motiv se stejným ID jako vestavěný motiv ho přepíše.
 
-Vestavěné motivy, každý s tmavou a světlou paletou:
+Soubory motivů se sledují: přidání, úprava nebo odebrání souboru se projeví bez restartování aplikace a seznam motivů v Nastavení se obnoví. Soubor, který je poškozený nebo neodpovídá schématu, se přeskočí a skryje ze seznamu, přičemž se do protokolu zapíše varování.
 
-| ID motivu | Zobrazovaný název |
-|---|---|
-| `doru` (výchozí) | Dóru |
-| `one-dark` | One Dark |
-| `github` | GitHub |
-| `solarized` | Solarized |
-| `gruvbox` | Gruvbox |
-| `catppuccin` | Catppuccin |
-| `ayu` | Ayu |
-| `rose-pine` | Rosé Pine |
-| `everforest` | Everforest |
+Soubor motivu je prostý JSON (bez komentářů):
 
-Výchozí paleta Dóru sleduje ikonu aplikace: hluboká lesní zelená s teplými
-papírovými tóny. Tmavá paleta vrství povrchy od téměř černého plátna se zeleným
-nádechem po světlejší prvky rozhraní a popovery; světlá paleta používá teplý
-papír a krém.
+```json
+{
+  "$schema": "https://doru.family/theme.json",
+  "name": "My theme",
+  "dark": {
+    "bg-canvas": "#0f1311",
+    "bg-chrome": "#161a17",
+    "fg": "#c7cdc8",
+    "accent": "#63a37f",
+    "ring": "0 0 0 0.5px rgba(255, 255, 255, 0.14)"
+  },
+  "light": {
+    "bg-canvas": "#fdfcf9",
+    "bg-chrome": "#f2efe7",
+    "fg": "#1f2621",
+    "accent": "#3f7355",
+    "ring": "0 0 0 0.5px rgba(0, 0, 0, 0.12)"
+  }
+}
+```
 
-Dostupné proměnné:
+Název souboru (bez `.json`) je ID motivu; `name` je zobrazovaný název a při chybějící hodnotě se použije ID. `dark` a `light` jsou objekty mapující klíč palety na libovolnou hodnotu CSS; každý klíč se stane vlastní vlastností `--doru-<key>`. Vynechané klíče si ponechají výchozí hodnotu. Přidejte řádek `$schema`, abyste získali automatické doplňování a validaci v editorech, které rozumí JSON Schema. Vestavěné motivy jsou jen pro čtení a žijí v prostředcích aplikace.
 
-| Proměnná | Význam |
-|---|---|
-| `--doru-bg-canvas` | pozadí editoru a pruh karet |
-| `--doru-bg-chrome` | panel aktivit, postranní panely, povrch plovoucích panelů |
-| `--doru-bg-raised` | karty, chipy, vstup chatu |
-| `--doru-bg-popover` | nabídky a výběry |
-| `--doru-bg-input` | tlačítka, vstupy, selecty |
-| `--doru-fg` / `--doru-fg-muted` / `--doru-fg-faint` | hlavní, tlumený a slabý text |
-| `--doru-border` / `--doru-border-strong` | tenké linky a silnější ohraničení |
-| `--doru-accent` / `--doru-accent-hover` / `--doru-accent-active` | akcent (lesní/šalvějová zelená) |
-| `--doru-on-accent` | text na akcentním pozadí |
-| `--doru-accent-alpha` | průsvitný akcent (chipy, bubliny chatu) |
-| `--doru-focus` | barva kruhu fokusu |
-| `--doru-overlay-hover` / `--doru-overlay-pressed` | překryvy při najetí/stisknutí |
-| `--doru-success` / `--doru-warning` / `--doru-danger` / `--doru-info` | barvy stavů |
-| `--doru-radius-sm` / `--doru-radius-md` / `--doru-radius-lg` | poloměry 4 / 6 / 8 px |
-| `--doru-control-height` | výška ovládacích prvků (28px) |
-| `--doru-panel-gutter` | mezera mezi plovoucími panely a okrajem okna (4px) |
-| `--doru-panel-radius` | poloměr rohů plovoucího panelu (8px) |
+## Proměnné palety
+
+| Proměnná                  | Význam                                               |
+| ------------------------- | ---------------------------------------------------- |
+| `bg-canvas`               | pozadí editoru a pruh karet                          |
+| `bg-chrome`               | panel aktivit, postranní panely, povrch plovoucích panelů |
+| `bg-chrome-active`        | aktivní karta a aktivní povrchy prvků rozhraní       |
+| `bg-raised`               | karty, chipy, vstup chatu                            |
+| `bg-popover`              | nabídky a výběry                                     |
+| `bg-input`                | tlačítka, vstupy, selecty                            |
+| `fg`                      | hlavní text                                          |
+| `fg-muted`                | tlumený text                                         |
+| `fg-faint`                | slabý text                                           |
+| `border`                  | tenké linky                                          |
+| `border-strong`           | silnější ohraničení                                  |
+| `accent`                  | akcentní barva (lesní/šalvějová zelená)              |
+| `accent-hover`            | akcent při najetí                                    |
+| `accent-active`           | akcent při stisknutí                                 |
+| `on-accent`               | text na akcentním pozadí                             |
+| `accent-alpha`            | průsvitný akcent (chipy, bubliny chatu)              |
+| `overlay-hover`           | překryv při najetí                                   |
+| `overlay-pressed`         | překryv při stisknutí                                |
+| `success`                 | barva stavu úspěchu                                  |
+| `warning`                 | barva stavu varování                                 |
+| `danger`                  | barva stavu nebezpečí                                |
+| `info`                    | barva stavu informace                                |
+| `ring`                    | vynášecí prstenec 0.5px (hodnota box-shadow)         |
+
+Stejné pojmenování klíčů může přepsat i další tokeny `--doru-*` s vestavěnými výchozími hodnotami: geometrie (`radius-sm` / `radius-md` / `radius-lg` = 4 / 6 / 8 px, `control-height` = 28 px, `panel-gutter` = 4 px, `panel-radius` = 8 px), tokeny odsazení, `focus` (výchozí `accent`) a odstíny linií rodokmenu `line-paternal` a `line-maternal`.

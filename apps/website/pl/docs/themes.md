@@ -1,43 +1,23 @@
 ---
-source-hash: 85c6a6b9acc6
+source-hash: 06873577631b
 ---
 
 # Motywy
 
-Interfejs jest w całości stylizowany przez niestandardowe właściwości CSS,
-stosowane na poziomie aplikacji — nigdy per projekt.
+Interfejs jest stylizowany przez niestandardowe właściwości CSS stosowane na
+poziomie aplikacji — motyw nigdy nie jest przypisany do projektu. Wybierz motyw w
+**Ustawienia → Motyw** lub ustaw `"theme"` w `settings.json` (zobacz
+[Pliki konfiguracyjne](configuration.md)). Wygląd systemu operacyjnego jest
+jedynym autorytetem dla trybu ciemnego lub jasnego: jeden plik motywu zawiera
+obie palety, a Dóru przełącza się natychmiast, gdy system zmienia wygląd.
 
-- **Motyw wbudowany** — `doru`, pojedynczy plik palety JSON w folderze
-  `themes/` aplikacji: jeden plik na motyw, bez CSS. Plik zawiera zarówno paletę
-  `dark`, jak i `light`; o tym, która obowiązuje, decyduje wygląd systemu
-  operacyjnego — przełącz system na tryb jasny, a Dóru od razu za nim podąży.
-  Nazwa pliku to identyfikator motywu (`doru.json`); pole `name` w środku to
-  nazwa wyświetlana.
-- Wybierz motyw w `settings.json` (zobacz [Ustawienia](settings.md)) pojedynczym
-  ciągiem znaków albo na stronie **Ustawienia** w aplikacji (lista rozwijana
-  Motyw); wybór i tak jest zapisywany w `settings.json`.
-- `colors` aktywnej palety są przy uruchomieniu rozwiązywane na niestandardowe
-  właściwości CSS `--doru-*`.
+## Wbudowane motywy
 
-## Motywy użytkownika
-
-Umieść plik `<id>.json` z paletami `dark` i `light` w folderze `themes` w
-folderze danych aplikacji (tym samym, w którym żyje `settings.json` — zobacz
-[Ustawienia](settings.md)), a następnie wybierz go przez `"theme": "<id>"` w
-`settings.json`. Po dodaniu pliku uruchom aplikację ponownie, aby został
-wczytany. Folder jest tworzony przy pierwszym uruchomieniu; motyw użytkownika,
-którego identyfikator odpowiada wbudowanemu, zastępuje go. Plik motywu, który
-jest uszkodzony lub nie pasuje do schematu, jest pomijany (zostaje zapisane
-ostrzeżenie), podobnie jak brakujący, i nie pojawia się na liście motywów.
-Wbudowane motywy zawierają odwołanie `$schema`
-(`https://doru.family/theme.json`) — dodaj ten sam wiersz do własnego pliku, aby
-uzyskać autouzupełnianie i walidację w edytorach rozumiejących JSON Schema.
-
-Wbudowane motywy, każdy z ciemną i jasną paletą:
+Każdy dołączony motyw ma ciemną i jasną paletę:
 
 | Identyfikator motywu | Nazwa wyświetlana |
-|---|---|
-| `doru` (domyślny) | Dóru |
+| --- | --- |
+| `doru` | Dóru (domyślny) |
 | `one-dark` | One Dark |
 | `github` | GitHub |
 | `solarized` | Solarized |
@@ -52,24 +32,80 @@ tonami papieru. Ciemna paleta układa powierzchnie od niemal czarnego płótna o
 zielonym odcieniu po jaśniejsze elementy interfejsu i popovery; jasna paleta
 używa ciepłego papieru i kremu.
 
-Dostępne zmienne:
+## Motywy użytkownika
+
+Umieść plik `<id>.json` w folderze `themes` w katalogu danych aplikacji (tym
+samym miejscu co `settings.json`; użyj **Otwórz folder motywów** w Ustawieniach,
+aby go otworzyć). Następnie wybierz go w **Ustawienia → Motyw** lub wpisz
+`"theme": "<id>"` w `settings.json`. Motyw użytkownika o tym samym
+identyfikatorze co motyw wbudowany zastępuje go.
+
+Pliki motywów są obserwowane: dodanie, edycja lub usunięcie pliku działa bez
+ponownego uruchamiania aplikacji, a lista motywów w Ustawieniach się odświeża.
+Plik, który jest uszkodzony lub nie pasuje do schematu, jest pomijany i ukrywany
+na liście, a ostrzeżenie trafia do dziennika.
+
+Plik motywu to zwykły JSON (bez komentarzy):
+
+```json
+{
+  "$schema": "https://doru.family/theme.json",
+  "name": "My theme",
+  "dark": {
+    "bg-canvas": "#0f1311",
+    "bg-chrome": "#161a17",
+    "fg": "#c7cdc8",
+    "accent": "#63a37f",
+    "ring": "0 0 0 0.5px rgba(255, 255, 255, 0.14)"
+  },
+  "light": {
+    "bg-canvas": "#fdfcf9",
+    "bg-chrome": "#f2efe7",
+    "fg": "#1f2621",
+    "accent": "#3f7355",
+    "ring": "0 0 0 0.5px rgba(0, 0, 0, 0.12)"
+  }
+}
+```
+
+Nazwa pliku (bez `.json`) to identyfikator motywu; `name` to nazwa wyświetlana,
+która domyślnie przyjmuje identyfikator. `dark` i `light` to obiekty mapujące
+klucz palety na dowolną wartość CSS; każdy klucz staje się niestandardową
+właściwością `--doru-<key>`. Pominięte klucze zachowują swoją wartość bazową.
+Dodaj linię `$schema`, aby uzyskać autouzupełnianie i walidację w edytorach
+rozumiejących JSON Schema. Wbudowane motywy są tylko do odczytu i żyją w
+zasobach aplikacji.
+
+## Zmienne palety
 
 | Zmienna | Znaczenie |
-|---|---|
-| `--doru-bg-canvas` | tło edytora i pasek kart |
-| `--doru-bg-chrome` | pasek aktywności, paski boczne, powierzchnia pływających paneli |
-| `--doru-bg-raised` | karty, chipy, pole czatu |
-| `--doru-bg-popover` | menu i selektory |
-| `--doru-bg-input` | przyciski, pola wejściowe, listy wyboru |
-| `--doru-fg` / `--doru-fg-muted` / `--doru-fg-faint` | tekst główny, przygaszony i słaby |
-| `--doru-border` / `--doru-border-strong` | cienkie linie i mocniejsze obramowania |
-| `--doru-accent` / `--doru-accent-hover` / `--doru-accent-active` | akcent (leśna/szałwiowa zieleń) |
-| `--doru-on-accent` | tekst na tle akcentu |
-| `--doru-accent-alpha` | półprzezroczysty akcent (chipy, dymki czatu) |
-| `--doru-focus` | kolor pierścienia fokusu |
-| `--doru-overlay-hover` / `--doru-overlay-pressed` | nakładki po najechaniu/wciśnięciu |
-| `--doru-success` / `--doru-warning` / `--doru-danger` / `--doru-info` | kolory stanów |
-| `--doru-radius-sm` / `--doru-radius-md` / `--doru-radius-lg` | promienie 4 / 6 / 8 px |
-| `--doru-control-height` | wysokość kontrolek (28px) |
-| `--doru-panel-gutter` | odstęp między pływającymi panelami a krawędzią okna (4px) |
-| `--doru-panel-radius` | promień narożników pływającego panelu (8px) |
+| --- | --- |
+| `bg-canvas` | tło edytora i pasek kart |
+| `bg-chrome` | pasek aktywności, paski boczne, powierzchnia pływającego panelu |
+| `bg-chrome-active` | aktywna karta i aktywne powierzchnie elementów interfejsu |
+| `bg-raised` | karty, chipy, pole czatu |
+| `bg-popover` | menu i selektory |
+| `bg-input` | przyciski, pola wejściowe, listy wyboru |
+| `fg` | tekst główny |
+| `fg-muted` | przygaszony tekst |
+| `fg-faint` | słaby tekst |
+| `border` | cienkie linie |
+| `border-strong` | mocniejsze obramowania |
+| `accent` | kolor akcentu (leśna/szałwiowa zieleń) |
+| `accent-hover` | akcent po najechaniu |
+| `accent-active` | akcent wciśnięty |
+| `on-accent` | tekst na tle akcentu |
+| `accent-alpha` | półprzezroczysty akcent (chipy, dymki czatu) |
+| `overlay-hover` | nakładka po najechaniu |
+| `overlay-pressed` | nakładka po wciśnięciu |
+| `success` | kolor stanu sukcesu |
+| `warning` | kolor stanu ostrzeżenia |
+| `danger` | kolor stanu zagrożenia |
+| `info` | kolor stanu informacji |
+| `ring` | pierścień uniesienia 0.5px (wartość box-shadow) |
+
+Ta sama konwencja nazw może nadpisywać inne tokeny `--doru-*` z wbudowanymi
+wartościami domyślnymi: geometrię (`radius-sm` / `radius-md` / `radius-lg` = 4 /
+6 / 8 px, `control-height` = 28 px, `panel-gutter` = 4 px, `panel-radius` = 8 px),
+tokeny odstępów, `focus` (domyślnie `accent`) oraz odcienie linii rodowodu
+`line-paternal` i `line-maternal`.

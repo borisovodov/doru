@@ -11,13 +11,13 @@ features:
     details: "A project is a single .doru file (SQLite); photos live in a media folder next to it. Nothing is hidden, and Dóru has no cloud service. Back up by copying a folder."
   - icon: 🤖
     title: AI-native
-    details: "The whole app is AI-native. Dóru AI, the built-in assistant, runs locally and offline — no account needed. Or connect any provider you like — Ollama, LM Studio, a cloud API, an ACP agent."
+    details: "The whole app is AI-native. Dóru AI, the built-in assistant, runs locally and offline — no account needed. Or connect Ollama, LM Studio, an OpenAI-compatible endpoint, or an ACP agent."
   - icon: 🌳
     title: The whole tree, one canvas
     details: "Ancestors above and descendants below the focus on one zoomable canvas. Add people in place and open full editors for dates, sources, and notes."
-  - icon: 💾
-    title: GEDCOM import & export
-    details: "Import GEDCOM 5.5 and 5.5.1, export GEDCOM 7.0 — .gdz archives included. Hundreds of vendor tags from real-world software are recognized and mapped into Dóru's model."
+  - icon: 📚
+    title: Records and evidence
+    details: "People and families, events and facts, dates with calendars, places, sources and citations, repositories, contacts, tasks, and media — all edited in the app."
   - icon: 🔒
     title: Private by design
     details: "No accounts, no cloud, no telemetry. Nothing leaves your machine unless you say so."

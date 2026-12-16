@@ -1,5 +1,5 @@
 ---
-source-hash: d012277cf0bf
+source-hash: f0a44d3bc08a
 layout: home
 
 hero:
@@ -12,13 +12,13 @@ features:
     details: "Ein Projekt ist eine einzelne .doru-Datei (SQLite); Fotos liegen in einem media-Ordner daneben. Nichts ist versteckt, und Dóru hat keinen Cloud-Dienst. Backup durch Kopieren eines Ordners."
   - icon: 🤖
     title: KI-nativ
-    details: "Die ganze App ist KI-nativ. Dóru AI, der eingebaute Assistent, läuft lokal und offline — ohne Konto. Oder verbinden Sie einen beliebigen Anbieter — Ollama, LM Studio, eine Cloud-API, einen ACP-Agenten."
+    details: "Die ganze App ist KI-nativ. Dóru AI, der eingebaute Assistent, läuft lokal und offline — ohne Konto. Oder verbinden Sie Ollama, LM Studio, einen OpenAI-kompatiblen Endpunkt oder einen ACP-Agenten."
   - icon: 🌳
-    title: Der ganze Baum, eine Leinwand
+    title: Der ganze Stammbaum, eine Leinwand
     details: "Vorfahren oben, Nachkommen unten um den Fokus auf einer zoombaren Leinwand. Fügen Sie Personen direkt hinzu und öffnen Sie vollständige Editoren für Daten, Quellen und Notizen."
-  - icon: 💾
-    title: GEDCOM-Import und -Export
-    details: "Import von GEDCOM 5.5 und 5.5.1, Export von GEDCOM 7.0 — inklusive .gdz-Archive. Hunderte Hersteller-Tags aus realer Software werden erkannt und in das Dóru-Modell abgebildet."
+  - icon: 📚
+    title: Datensätze und Belege
+    details: "Personen und Familien, Ereignisse und Fakten, Daten mit Kalendern, Orte, Quellen und Zitate, Archive, Kontakte, Aufgaben und Medien — alles in der App bearbeitbar."
   - icon: 🔒
     title: Privat per Design
     details: "Keine Konten, keine Cloud, keine Telemetrie. Nichts verlässt Ihren Rechner, solange Sie es nicht selbst sagen."

@@ -1,5 +1,5 @@
 ---
-source-hash: a749debbbccf
+source-hash: c1efc890deae
 ---
 
 # Atajos de teclado
@@ -13,78 +13,81 @@ atajo.
 ## Proyectos
 
 | Acción | macOS | Linux / Windows |
-|---|---|---|
+| --- | --- | --- |
 | Nuevo proyecto… | `⌘N` | `Ctrl+N` |
 | Nueva ventana | `⌘⇧N` | `Ctrl+Shift+N` |
-| Abrir proyecto o importar GEDCOM… | `⌘O` | `Ctrl+O` |
-| Guardar | `⌘S` | `Ctrl+S` |
-| Exportar GEDCOM… | `⌘⇧E` | `Ctrl+Shift+E` |
+| Abrir proyecto… | `⌘O` | `Ctrl+O` |
+| Guardar (importaciones sin guardar) | `⌘S` | `Ctrl+S` |
 | Abrir ajustes | `⌘,` | `Ctrl+,` |
 
-## Vistas
+## Navegación
 
 | Acción | macOS | Linux / Windows |
-|---|---|---|
-| Abrir la barra lateral de búsqueda | `⌘⇧F` | `Ctrl+Shift+F` |
+| --- | --- | --- |
+| Atrás | `⌘[` | `Alt+←` |
+| Adelante | `⌘]` | `Alt+→` |
+| Alternar chat con el agente de IA | `⌘⌥B` | `Ctrl+Alt+B` |
 
-El atajo abre la barra lateral de búsqueda y coloca el cursor en el campo de
-consulta, listo para escribir.
+Atrás y Adelante recorren el historial de navegación de la ventana: la pestaña
+activa más, en la pestaña del árbol, la persona enfocada.
 
 ## Pestañas
 
 | Acción | macOS | Linux / Windows |
-|---|---|---|
+| --- | --- | --- |
 | Cerrar pestaña | `⌘W` | `Ctrl+W` |
-| Pestaña siguiente | `⌘⇧]` | `Ctrl+Tab` |
-| Pestaña anterior | `⌘⇧[` | `Ctrl+Shift+Tab` |
+| Pestaña siguiente | `⌘⇧]` / `Ctrl+Tab` | `Ctrl+Tab` / `⌘⇧]` |
+| Pestaña anterior | `⌘⇧[` / `Ctrl+Shift+Tab` | `Ctrl+Shift+Tab` / `⌘⇧[` |
 | Ir a la pestaña 1–9 | `⌘1`…`⌘9` | `Ctrl+1`…`Ctrl+9` |
 
-El cambio de pestaña da la vuelta en los extremos. `⌘9` (`Ctrl+9`) siempre salta a
-la última pestaña, incluso cuando hay menos de nueve abiertas.
+Los atajos de siguiente y anterior funcionan en todas las plataformas: se acepta
+tanto el par `Ctrl+Tab` como el par `⌘⇧]` / `⌘⇧[`. El cambio de pestaña da la
+vuelta en los extremos. `⌘9` (`Ctrl+9`) salta a la última pestaña, incluso
+cuando hay menos de nueve abiertas; un número más allá de la última pestaña
+también aterriza en la última pestaña.
 
 ## Edición
 
 | Acción | macOS | Linux / Windows |
-|---|---|---|
+| --- | --- | --- |
 | Deshacer | `⌘Z` | `Ctrl+Z` |
 | Rehacer | `⌘⇧Z` | `Ctrl+Shift+Z` |
 
-Cada acción del lienzo — incluida la de añadir una persona junto con su vínculo
-familiar — es un paso que se puede deshacer; las ediciones hechas por agentes de
-IA también se pueden deshacer.
+Cada cambio del árbol hecho en la ventana — incluidas las ediciones del chat
+integrado con un proveedor local o compatible con OpenAI — es un paso que se
+puede deshacer. Las ediciones hechas por un chat de agente ACP o un cliente MCP
+externo se ejecutan en un proceso auxiliar separado y no se restauran con
+deshacer/rehacer de la ventana. El historial de deshacer está en memoria y se
+pierde cuando el proyecto se cierra o la app se reinicia.
 
-## Paneles
+## Lienzo y menús
 
-| Acción | macOS | Linux / Windows |
-|---|---|---|
-| Mostrar/ocultar el panel de chat | `⌘⌥B` | `Ctrl+Alt+B` |
+- En el lienzo, `Enter` o `Space` selecciona una tarjeta o línea de familia
+  enfocada, y `Escape` borra la selección. En una tarjeta de borrador, `Enter` o
+  `Space` inicia la edición y `Escape` la cancela.
+- Los menús admiten las teclas de flecha, `Home`/`End`, `Enter`/`Space`,
+  `ArrowRight` para abrir un submenú, y `ArrowLeft`/`Escape` para cerrarlo.
+- Los paneles emergentes de calendario se cierran con `Escape`; el menú del
+  sistema de calendario admite navegación con flechas.
+- El arrastre de pestañas se cancela con `Escape`.
 
 ## Mientras escribes
 
-Algunas teclas se comportan de forma especial dentro de los campos de entrada:
+- **Chat**: `Enter` envía el mensaje; `Shift+Enter` inserta un salto de línea.
+- **Notas**: pulsa **Añadir nota** para añadir una nota; `Enter` en el cuadro de
+  notas no la envía.
 
-- **Chat**: `Enter` envía el mensaje.
-- **Búsqueda en el árbol**: `Esc` borra el cuadro de búsqueda.
-- **Editor de persona**: `Enter` en el cuadro de notas añade la nota que
-  escribiste.
+## Elementos de menú estándar
 
-## Atajos de menú estándar
+En macOS, los menús nativos **Archivo**, **Edición**, **Ver**, **App** y
+**Ventana** proporcionan los elementos y aceleradores estándar de la plataforma
+para acciones de edición, ventana y app (copiar, cortar, pegar, seleccionar
+todo, zoom, pantalla completa, recargar, herramientas de desarrollo, minimizar,
+cerrar ventana, salir). En Linux y Windows los mismos comandos aparecen en el
+botón **Menú** de la ventana; copiar, cortar, pegar y seleccionar todo también
+funcionan mediante los atajos habituales de edición de texto, mientras que las
+ventanas mismas se cierran con los controles de ventana del sistema operativo.
 
-Los menús Archivo/Edición/Ver/Ventana incluyen los aceleradores estándar de la
-plataforma: copiar, cortar, pegar y seleccionar todo; acercar, alejar y restablecer
-el zoom; pantalla completa; recargar y herramientas de desarrollo; minimizar,
-cerrar ventana y salir. Siguen las convenciones de tu sistema operativo y no se
-enumeran aquí.
-
-## Guía rápida
-
-Con todas las pestañas cerradas, el editor vacío muestra una selección rotativa de
-cinco atajos como recordatorio; abre y cierra una pestaña para ver otro
-conjunto.
-
-## Notas
-
-Abrir un archivo `.ged`/`.gdz` mediante **Abrir proyecto o importar GEDCOM…**
-importa el árbol a un proyecto nuevo aún no guardado. La exportación se hace en la
-pestaña **Exportar**, que ofrece GEDCOM 7.0 y GEDZIP (ver
-[inicio rápido](getting-started.md)).
+La página de editor vacía (que se muestra cuando todas las pestañas están
+cerradas) muestra una selección rotativa de cinco atajos como recordatorio; abre
+y cierra una pestaña para ver otro conjunto.

@@ -1,72 +1,91 @@
 ---
-source-hash: a749debbbccf
+source-hash: c1efc890deae
 ---
 
 # Klavye kısayolları
 
-Dóru, olağan düzenleyici kurallarını izler: macOS'te kısayollar ⌘, Linux ve Windows'ta Ctrl kullanır; Shift ve Alt/Option (⌥) her yerde aynıdır. Kısayol bileşimleri (⌘/Ctrl/Alt ile) metin alanları ve sohbet girişi dahil her yerden çalışır; düz yazma asla bir kısayolu tetiklemez.
+Dóru, olağan düzenleyici kurallarını izler: macOS'te kısayollar ⌘, Linux ve
+Windows'ta Ctrl kullanır; Shift ve Alt/Option (⌥) her yerde aynıdır. Kısayol
+bileşimleri (⌘/Ctrl/Alt ile) metin alanları ve sohbet girişi dahil her yerden
+çalışır; düz yazma asla bir kısayolu tetiklemez.
 
 ## Projeler
 
-| Eylem | macOS | Linux / Windows |
-|---|---|---|
-| Yeni proje… | `⌘N` | `Ctrl+N` |
-| Yeni pencere | `⌘⇧N` | `Ctrl+Shift+N` |
-| Proje aç veya GEDCOM içe aktar… | `⌘O` | `Ctrl+O` |
-| Kaydet | `⌘S` | `Ctrl+S` |
-| GEDCOM dışa aktar… | `⌘⇧E` | `Ctrl+Shift+E` |
-| Ayarları aç | `⌘,` | `Ctrl+,` |
+| Eylem                         | macOS  | Linux / Windows |
+| ----------------------------- | ------ | --------------- |
+| Yeni proje…                   | `⌘N`   | `Ctrl+N`        |
+| Yeni pencere                  | `⌘⇧N`  | `Ctrl+Shift+N`  |
+| Proje aç…                     | `⌘O`   | `Ctrl+O`        |
+| Kaydet (adsız içe aktarımlar) | `⌘S`   | `Ctrl+S`        |
+| Ayarları aç                   | `⌘,`   | `Ctrl+,`        |
 
-## Görünümler
+## Gezinme
 
-| Eylem | macOS | Linux / Windows |
-|---|---|---|
-| Arama kenar çubuğunu aç | `⌘⇧F` | `Ctrl+Shift+F` |
+| Eylem                  | macOS  | Linux / Windows |
+| ---------------------- | ------ | --------------- |
+| Geri                   | `⌘[`   | `Alt+←`         |
+| İleri                  | `⌘]`   | `Alt+→`         |
+| Ajan Sohbetini aç/kapat | `⌘⌥B`  | `Ctrl+Alt+B`    |
 
-Kısayol, Arama kenar çubuğunu açar ve imleci sorgu alanına yazmaya hazır şekilde yerleştirir.
+Geri ve İleri pencerenin gezinme geçmişinde hareket eder: etkin sekme ve ağaç
+sekmesinde odaklanan kişi.
 
 ## Sekmeler
 
-| Eylem | macOS | Linux / Windows |
-|---|---|---|
-| Sekmeyi kapat | `⌘W` | `Ctrl+W` |
-| Sonraki sekme | `⌘⇧]` | `Ctrl+Tab` |
-| Önceki sekme | `⌘⇧[` | `Ctrl+Shift+Tab` |
-| 1–9. sekmeye geç | `⌘1`…`⌘9` | `Ctrl+1`…`Ctrl+9` |
+| Eylem                | macOS                   | Linux / Windows               |
+| -------------------- | ----------------------- | ----------------------------- |
+| Sekmeyi kapat        | `⌘W`                    | `Ctrl+W`                      |
+| Sonraki sekme        | `⌘⇧]` / `Ctrl+Tab`      | `Ctrl+Tab` / `⌘⇧]`            |
+| Önceki sekme         | `⌘⇧[` / `Ctrl+Shift+Tab` | `Ctrl+Shift+Tab` / `⌘⇧[`     |
+| 1–9. sekmeye geç     | `⌘1`…`⌘9`               | `Ctrl+1`…`Ctrl+9`             |
 
-Sekme değiştirme uçlarda başa döner. `⌘9` (`Ctrl+9`) dokuzdan az sekme açık olsa bile her zaman son sekmeye gider.
+Sonraki ve önceki kısayollar her platformda çalışır: hem `Ctrl+Tab` çifti hem de
+`⌘⇧]` / `⌘⇧[` çifti kabul edilir. Sekme değiştirme uçlarda başa döner. `⌘9`
+(`Ctrl+9`) dokuzdan az sekme açık olsa bile son sekmeye atlar; son sekmeden öte
+bir sayı da son sekmeye gider.
 
 ## Düzenleme
 
-| Eylem | macOS | Linux / Windows |
-|---|---|---|
-| Geri al | `⌘Z` | `Ctrl+Z` |
-| Yinele | `⌘⇧Z` | `Ctrl+Shift+Z` |
+| Eylem   | macOS  | Linux / Windows |
+| ------- | ------ | --------------- |
+| Geri al | `⌘Z`   | `Ctrl+Z`        |
+| Yinele  | `⌘⇧Z`  | `Ctrl+Shift+Z`  |
 
-Tuvaldeki her eylem — bir kişinin aile bağlantısıyla birlikte eklenmesi dahil — tek bir geri alınabilir adımdır; yapay zekâ ajanlarının yaptığı düzenlemeler de geri alınabilir.
+Pencerede yapılan her ağaç değişikliği — yerel veya OpenAI uyumlu bir sağlayıcıyla
+uygulama içi sohbette yapılan düzenlemeler dahil — tek bir geri alınabilir
+adımdır. Bir ACP ajanı sohbeti veya harici bir MCP istemcisi tarafından yapılan
+düzenlemeler ayrı bir yardımcı işlemde çalışır ve pencerenin geri
+alma/yineleme işlemiyle geri yüklenmez. Geri alma geçmişi bellekte tutulur ve
+proje kapatıldığında veya uygulama yeniden başlatıldığında kaybolur.
 
-## Paneller
+## Tuval ve menüler
 
-| Eylem | macOS | Linux / Windows |
-|---|---|---|
-| Sohbet panelini aç/kapat | `⌘⌥B` | `Ctrl+Alt+B` |
+- Tuvalde `Enter` veya `Space` odaklanan bir kartı ya da aile çizgisini seçer ve
+  `Escape` seçimi temizler. Taslak bir kartta `Enter` veya `Space` düzenlemeyi
+  başlatır ve `Escape` onu iptal eder.
+- Menüler ok tuşlarını, `Home`/`End`, `Enter`/`Space`, alt menü açmak için
+  `ArrowRight` ve kapatmak için `ArrowLeft`/`Escape` destekler.
+- Takvim açılır pencereleri `Escape` ile kapanır; takvim sistemi menüsü ok
+  gezinmesini destekler.
+- Sekme sürüklemeleri `Escape` ile iptal edilir.
 
 ## Yazarken
 
-Giriş alanlarında birkaç tuş özel davranır:
+- **Sohbet**: `Enter` mesajı gönderir; `Shift+Enter` yeni satır ekler.
+- **Notlar**: bir not eklemek için **Not ekle** düğmesine basın; notlar
+  kutusunda `Enter` onu göndermez.
 
-- **Sohbet**: `Enter` mesajı gönderir.
-- **Ağaç araması**: `Esc` arama kutusunu temizler.
-- **Kişi düzenleyici**: notlar kutusunda `Enter`, yazdığınız notu ekler.
+## Standart menü öğeleri
 
-## Standart menü kısayolları
+macOS'te yerel **Dosya**, **Düzenle**, **Görünüm**, **Uygulama** ve **Pencere**
+menüleri düzenleme, pencere ve uygulama eylemleri (kopyala, kes, yapıştır,
+tümünü seç, yakınlaştır, tam ekran, yeniden yükle, geliştirici araçları, küçült,
+pencereyi kapat, çık) için platformun standart öğelerini ve hızlandırıcılarını
+sağlar. Linux ve Windows'ta aynı komutlar penceredeki **Menü** düğmesinde
+görünür; kopyala, kes, yapıştır ve tümünü seç olağan metin düzenleme
+kısayollarıyla da çalışır, pencereler ise işletim sisteminin pencere
+denetimleriyle kapanır.
 
-Dosya/Düzenle/Görünüm/Pencere menüleri platformun standart hızlandırıcılarını içerir: kopyala, kes, yapıştır ve tümünü seç; yakınlaştır, uzaklaştır ve yakınlaştırmayı sıfırla; tam ekran; yeniden yükle ve geliştirici araçları; küçült, pencereyi kapat ve çık. Bunlar işletim sisteminizin kurallarını izler ve burada listelenmez.
-
-## Kısa başvuru
-
-Tüm sekmeler kapalıyken boş düzenleyici, hatırlatıcı olarak dönen beş kısayol örneği gösterir; başka bir küme görmek için bir sekmeyi açıp kapatın.
-
-## Notlar
-
-Bir `.ged`/`.gdz` dosyasını **Proje aç veya GEDCOM içe aktar…** ile açmak, ağacı yeni ve henüz kaydedilmemiş bir projeye aktarır. Dışa aktarma, GEDCOM 7.0 ve GEDZIP sunan **Dışa aktar** sekmesinde yapılır (bkz. [Hızlı başlangıç](getting-started.md)).
+Boş düzenleyici sayfası (tüm sekmeler kapalıyken gösterilir) hatırlatıcı olarak
+dönen beş kısayol örneği gösterir; başka bir kümeyi görmek için bir sekmeyi açıp
+kapatın.

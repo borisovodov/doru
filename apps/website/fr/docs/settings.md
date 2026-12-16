@@ -1,75 +1,51 @@
 ---
-source-hash: ecff58fa2a2c
+source-hash: 8b74e0c82d63
 ---
 
 # Paramètres
 
-Les paramètres globaux se trouvent dans `settings.json` dans le répertoire de
-données de l'application :
+Ouvrez **Paramètres** avec l'icône d'engrenage en bas de la barre d'activité ou
+avec `⌘,` (`Ctrl+,` sous Linux et Windows). Il s'ouvre comme un onglet avec
+quatre sections sur une seule page défilante.
 
-| Système | Chemin |
-|---|---|
-| macOS | `~/Library/Application Support/Doru/settings.json` |
-| Linux | `~/.config/Doru/settings.json` |
-| Windows | `%APPDATA%\Doru\settings.json` |
+## Fournisseur d'IA
 
-**Les valeurs par défaut sont intégrées à l'application ; le fichier n'enregistre
-que les remplacements explicites.** Au premier lancement, l'application crée le
-fichier avec seulement la référence `$schema` — tout le reste retombe sur les
-valeurs par défaut intégrées, de sorte que les nouvelles valeurs par défaut
-arrivent aux utilisateurs existants avec les mises à jour. La référence `$schema`
-est l'unique source de documentation : les éditeurs prenant en charge JSON Schema
-(VS Code, Zed, JetBrains) offrent l'autocomplétion, la validation et les
-descriptions de champs. L'application n'écrit des entrées dans le fichier que
-lorsque vous modifiez un paramètre dans **Paramètres** ; tout le reste reste
-intact. Le fichier est du JSON simple avec commentaires autorisés — modifiez-le
-avec n'importe quel éditeur ; les modifications sont prises en compte à chaud
-pendant que l'application tourne. L'application valide le fichier par rapport au
-schéma au chargement ; s'il ne s'analyse pas ou ne correspond pas au schéma, il
-est remplacé par le modèle vide (un avertissement est journalisé). Le fournisseur
-d'IA se configure dans la section `ai` de ce fichier — voir
-[IA et agents](agents.md).
+Choisissez le **Fournisseur** actif et configurez-le. Les fournisseurs
+disponibles sont Dóru AI, Ollama, LM Studio, Personnalisé (compatible OpenAI) et
+Agent ACP. La section change selon le fournisseur sélectionné — par exemple,
+Dóru AI affiche les contrôles de téléchargement du modèle, les fournisseurs
+locaux affichent le point de terminaison, la clé, la liste des modèles, le
+raisonnement et le test de connexion, et ACP affiche la commande et les
+arguments. Voir [Fournisseurs et modèles d'IA](ai-providers.md) pour le parcours
+de configuration de chaque fournisseur.
 
-Référence complète :
+## Thème
 
-```jsonc
-{
-  "$schema": "https://doru.family/settings.json",
+La liste déroulante **Thème** liste les thèmes intégrés et les thèmes
+personnels. En choisir un l'applique immédiatement et l'écrit dans
+`settings.json` ; l'apparence du système d'exploitation décide entre la palette
+sombre et la palette claire. **Ouvrir le dossier des thèmes** ouvre le dossier
+où vivent les fichiers de thème personnels. Voir [Thèmes](themes.md).
 
-  // AI providers — set from Settings (gear icon) or here directly.
-  "ai": {
-    // The active provider: ollama | lmstudio | custom | acp
-    // (cloud presets return one by one).
-    "provider": "ollama",
+## Diagnostics
 
-    // Per-provider settings, keyed by provider id. Only the entry of the
-    // active provider is used; the others keep their values and are
-    // restored when you switch back.
-    "providers": {
-      "ollama": {
-        "baseUrl": "", // optional override of the provider's default endpoint
-        "model": ""
-      }
-      // For "acp" only: the agent binary to spawn. Add a comma after the
-      // "ollama" object above when you enable it.
-      // "acp": { "command": "my-agent", "args": [] }
-    }
-  },
+**Ouvrir le fichier journal** ouvre `doru.log` dans le répertoire de données de
+l'application (en le créant si rien n'a encore été journalisé). Le journal est
+renouvelé à 5 Mo sous `doru.old.log`. Voir
+[Fichiers de configuration](configuration.md) pour les niveaux de journal et les
+variables d'environnement.
 
-  // Theme: one palette file with a dark and a light section. The OS
-  // appearance decides which palette applies.
-  "theme": "doru"
-}
-```
+## À propos
 
-## Journaux
+Affiche la version de l'application et un bouton **Mentions tierces**, qui ouvre
+un onglet avec les licences des paquets open source fournis.
 
-L'application ajoute des diagnostics à `doru.log` dans le répertoire de données (à
-côté de `settings.json`). Le fichier est renouvelé à 5 Mo — le fichier précédent
-est conservé sous `doru.old.log`. La verbosité par défaut est `warn` (les builds
-de développement journalisent en `debug`) ; définissez
-`DORU_LOG_LEVEL=trace|debug|info|warn|error` pour la remplacer. Les avertissements
-de validation de schéma (un fichier de paramètres ou de thème qui ne correspond
-pas à son schéma) sont journalisés ici. Le bouton **Ouvrir le fichier journal**
-dans les paramètres crée le fichier à la demande si rien n'a encore été
-journalisé.
+## Autres paramètres
+
+Il n'y a pas de réglage dans l'application pour la langue (l'interface suit le
+système d'exploitation), l'apparence sombre/claire (l'apparence du système
+décide) ou les mises à jour (les mises à jour viennent de votre gestionnaire de
+paquets). Les modifications faites dans Paramètres sont écrites dans
+`settings.json` ; le fichier peut aussi être modifié à la main et est pris en
+compte à chaud. Voir [Fichiers de configuration](configuration.md) pour la
+référence complète.

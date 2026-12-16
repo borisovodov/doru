@@ -1,51 +1,27 @@
 ---
-source-hash: ecff58fa2a2c
+source-hash: 8b74e0c82d63
 ---
 
 # 设置
 
-全局设置位于应用数据目录中的 `settings.json`：
+使用活动栏底部的齿轮图标或 `⌘,`（Linux 和 Windows 上为 `Ctrl+,`）打开 **设置**。它会作为标签页打开，在同一个可滚动页面上有四个部分。
 
-| 操作系统 | 路径 |
-|---|---|
-| macOS | `~/Library/Application Support/Doru/settings.json` |
-| Linux | `~/.config/Doru/settings.json` |
-| Windows | `%APPDATA%\Doru\settings.json` |
+## AI 提供商
 
-**默认值位于应用中；文件只记录显式覆盖项。** 首次运行时，应用会创建一个仅包含 `$schema` 引用的文件——其他所有内容都回退到内置默认值，因此新的默认值会随应用更新提供给现有用户。`$schema` 引用是唯一的文档来源：支持 JSON Schema 的编辑器（VS Code、Zed、JetBrains）可从中获得自动补全、验证和字段说明。应用仅在您在 **设置** 中更改某项设置时才将条目写入文件；其他内容保持不变。该文件是允许注释的纯 JSON——可用任何编辑器编辑；应用运行期间更改会实时生效。应用在加载时会根据架构验证文件；如果无法解析或与架构不匹配，则会替换为空模板（并记录警告）。AI 提供商在此文件的 `ai` 部分配置——见 [AI 与智能体](agents.md)。
+选择当前 **提供商** 并进行配置。可用的提供商有 Dóru AI、Ollama、LM Studio、自定义（OpenAI 兼容）和 ACP 智能体。该部分会随所选提供商而变化——例如 Dóru AI 显示模型下载控件，本地提供商显示端点、密钥、模型列表、推理和连接测试，ACP 显示命令和参数。各提供商的设置流程见 [AI 提供商与模型](ai-providers.md)。
 
-完整参考：
+## 主题
 
-```jsonc
-{
-  "$schema": "https://doru.family/settings.json",
+**主题** 下拉列表列出内置主题和用户主题。选择主题会立即应用并写入 `settings.json`；操作系统外观决定使用深色还是浅色调色板。**打开主题文件夹** 会打开用户主题文件所在的文件夹。见 [主题](themes.md)。
 
-  // AI providers — set from Settings (gear icon) or here directly.
-  "ai": {
-    // The active provider: ollama | lmstudio | custom | acp
-    // (cloud presets return one by one).
-    "provider": "ollama",
+## 诊断
 
-    // Per-provider settings, keyed by provider id. Only the entry of the
-    // active provider is used; the others keep their values and are
-    // restored when you switch back.
-    "providers": {
-      "ollama": {
-        "baseUrl": "", // optional override of the provider's default endpoint
-        "model": ""
-      }
-      // For "acp" only: the agent binary to spawn. Add a comma after the
-      // "ollama" object above when you enable it.
-      // "acp": { "command": "my-agent", "args": [] }
-    }
-  },
+**打开日志文件** 打开应用数据目录中的 `doru.log`（如果尚未记录任何内容则创建它）。日志在 5 MB 时轮换为 `doru.old.log`。日志级别和环境变量见 [配置文件](configuration.md)。
 
-  // Theme: one palette file with a dark and a light section. The OS
-  // appearance decides which palette applies.
-  "theme": "doru"
-}
-```
+## 关于
 
-## 日志
+显示应用版本和一个 **第三方声明** 按钮，该按钮会打开一个标签页，列出捆绑的开源软件包的许可证。
 
-应用将诊断信息追加到数据目录中的 `doru.log`（与 `settings.json` 相邻）。文件在 5 MB 时轮换——旧文件保留为 `doru.old.log`。默认详细程度为 `warn`（开发版本以 `debug` 记录）；设置 `DORU_LOG_LEVEL=trace|debug|info|warn|error` 可覆盖。架构验证警告（与架构不匹配的设置或主题文件）会记录在这里。设置中的 **打开日志文件** 按钮会在尚未记录任何内容时按需创建文件。
+## 其他设置
+
+没有应用内设置用于语言（界面跟随操作系统）、深色/浅色外观（由操作系统外观决定）或更新（更新来自您的包管理器）。在设置中所做的更改会写入 `settings.json`；该文件也可以手动编辑并会实时生效。完整参考见 [配置文件](configuration.md)。

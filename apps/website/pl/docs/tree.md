@@ -1,72 +1,84 @@
 ---
-source-hash: 078f78efa64f
+source-hash: f6787f70d73a
 ---
 
-# Praca z drzewem
+# Płótno drzewa genealogicznego
 
-Drzewo otwiera się jako interaktywne płótno. Wszystko poniżej dzieje się na
-samym płótnie; lista osób znajduje się w widoku **Osoby** na lewym pasku
-aktywności.
+Drzewo otwiera się jako interaktywne płótno na karcie **Drzewo genealogiczne**.
+Lewy pasek aktywności zawiera listy rekordów; płótno pokazuje krewnych
+wyśrodkowanej osoby wokół niej.
 
-## Nawigacja
+## Poruszanie się po płótnie
 
-- **Przesuwaj** przeciągając tło, **powiększaj** kółkiem myszy lub trackpadem;
-  przyciski powiększenia znajdują się w rogu płótna.
-- **Wyśrodkuj** osobę dwukrotnym kliknięciem jej karty. Przyciski Wstecz/Dalej w oknie wracają do poprzednich kart i pozycji w drzewie.
-- **Przodkowie i potomkowie** są zawsze pokazywani razem: cztery pokolenia rodziców i dziadków nad fokusem, cztery pokolenia dzieci pod nim.
-- **Rodzeństwo i małżonkowie** każdej bezpośredniej osoby pojawiają się obok jej karty. Mała wskazówka na bocznej karcie oznacza, że są tam kolejni, nierozwinięci krewni.
-- **Wyszukiwanie**: wpisz imię w polu wyszukiwania na pasku narzędzi i wybierz
-  wynik, aby przejść do tej osoby.
+- **Przesuwaj** przeciągając tło lub przewijaj kółkiem albo dwupalcowym gestem
+  trackpada. **Powiększaj** za pomocą `Ctrl`+przewijanie (`Cmd`+przewijanie na
+  macOS) lub gestem szczypania. Trzy przyciski w lewym dolnym rogu pomniejszają,
+  powiększają i **Dopasowują do ekranu**.
+- **Ustaw fokus** na osobie, dwukrotnie klikając jej kartę. Widok **Osoby**
+  otwiera kartę edytora osoby i również ustawia fokus na tej osobie na płótnie.
+- **Wstecz** i **Dalej** na pasku tytułu wracają do poprzednich kart i lokalizacji
+  w drzewie.
+
+## Co pokazuje wykres
+
+- **Przodkowie i potomkowie** są pokazywani razem: cztery pokolenia nad fokusem i
+  cztery pod nim.
+- **Rodzeństwo i małżonkowie** każdej bezpośredniej osoby pojawiają się obok jej
+  karty, jeden poziom w głąb. Znak `···` na karcie oznacza, że ma więcej
+  nierozwiniętych krewnych.
+- Osoba z kilkoma związkami lub kilkoma rodzinami rodziców pojawia się z
+  osobnymi liniami rodziny; każdy związek i każda rodzina rodziców są rysowane
+  jawnie.
+- Kliknięcie pustego fragmentu płótna czyści zaznaczenie. Karty są układane
+  automatycznie i nie można ich przeciągać; nie ma ustawienia zwijania/rozwijania.
 
 ## Karty
 
-Każda karta pokazuje awatar z inicjałami, imię i nazwisko, lata życia (z † przy
-osobach zmarłych) oraz małe plakietki z liczbą notatek, źródeł i multimediów.
-Lewa krawędź oznacza linię ojca (niebieską) i matki (różową) na wykresach
-przodków; ramka wyróżnienia oznacza osobę w centrum.
+Każda karta pokazuje główne zdjęcie osoby (lub awatar z inicjałami, gdy nie ma
+zdjęcia), jej imię, lata życia (z `†`, gdy osoba zmarła) i małe plakietki liczące
+notatki, cytowane źródła i multimedia. Lewa krawędź oznacza linię ojca na
+niebiesko i linię matki na różowo. Ramka akcentu oznacza wybraną kartę i osobę w
+centrum.
 
-## Edycja
+## Dodawanie krewnych
 
-Wybierz kartę, aby pokazać pasek narzędzi akcji:
+Wybierz kartę, aby pokazać jej pasek narzędzi:
 
-- **Dodaj krewnego** — otwiera menu z **Dzieckiem**, **Małżonkiem**, **Rodzicem** i **Rodzeństwem**. Obok osoby pojawia się nowa pusta karta; wpisz imię bezpośrednio w karcie i zatwierdź je znacznikiem wyboru (krzyżyk ją odrzuca). Gdy pasuje kilka związków lub rodzin pochodzenia, menu pokazuje podmenu z konkretną rodziną. **Małżonek** zawsze tworzy nowy związek.
-- **Edytuj** — otwiera pełny edytor osoby jako kartę: imiona, płeć, wydarzenia i fakty (urodzenie, śmierć, zawód, miejsce zamieszkania itd.) z datami, miejscami i źródłami, notatki i multimedia.
-- **Usunąć osobę** można w edytorze osoby, a nie na pasku karty.
+- **Dodaj krewnego** otwiera menu z **Dzieckiem**, **Małżonkiem**, **Rodzicem** i
+  **Rodzeństwem**. Obok osoby pojawia się nowa karta szkicu; wpisz imię i
+  nazwisko, wybierz Żeńska lub Męska, jeśli chcesz, i potwierdź znacznikiem
+  wyboru. Krzyżyk odrzuca szkic. **Małżonek** zawsze tworzy nową rodzinę. Gdy
+  kilka rodzin pasuje do dziecka, rodzica lub rodzeństwa, menu pokazuje podmenu z
+  konkretną rodziną oraz opcję nowej rodziny, gdzie ma zastosowanie.
+- **Edytuj** otwiera pełny edytor osoby jako kartę.
+- Usuwanie osoby odbywa się w edytorze osoby, a nie na płótnie.
 
-Kliknij linię związku, aby otworzyć jej pasek narzędzi. Związek bez partnerów pokazuje tylko **Edytuj rodzinę**. **Dodaj do rodziny** otwiera menu: **Dziecko** dodaje dziecko, gdy związek ma partnera, a **Małżonek** dodaje brakującego małżonka, gdy rodzina niepełna ma już dziecko. **Edytuj rodzinę** otwiera kartę edytora rodziny.
+Nowe (puste) drzewo pokazuje jedną kartę szkicu z etykietą **Dodaj pierwszą
+osobę**. Kliknij ją (lub naciśnij `Enter` albo `Space`), aby otworzyć ten sam
+mały formularz; zapisanie go tworzy pierwszą osobę.
 
-Nowe (puste) drzewo pokazuje jedną pustą kartę: kliknij ją, wpisz imię i
-nazwisko, zatwierdź znacznikiem wyboru, a pierwsza osoba pojawi się na płótnie.
-Potem rozwijaj drzewo z samych kart.
+Jeśli zapis się nie powiedzie, płótno pokazuje powiadomienie w prawym dolnym
+rogu. Gdy zmiana została zapisana, ale widok nie mógł się odświeżyć,
+powiadomienie oferuje **Ponów**.
 
-## Rodziny
+## Linie rodzin
 
-Widok **Rodziny** na lewym pasku aktywności wymienia wszystkie rodziny.
-Kliknij rodzinę na liście albo linię związku na płótnie i wybierz
-**Edytuj rodzinę**, aby otworzyć edytor rodziny: dodaj istniejącą osobę jako
-partnera lub dziecko, usuń członka i usuń rodzinę.
+Kliknij linię rodziny, aby ją wybrać. Jej pasek narzędzi oferuje **Dodaj do
+rodziny** i **Edytuj rodzinę**:
 
-## Źródła i notatki
+- **Dodaj do rodziny** dodaje dziecko, gdy rodzina ma co najmniej jednego
+  partnera, i dodaje brakującego małżonka, gdy rodzina ma jednego partnera i co
+  najmniej jedno dziecko.
+- **Edytuj rodzinę** otwiera kartę edytora rodziny. Rodzina bez partnerów
+  pokazuje tylko **Edytuj rodzinę**.
 
-- **Cytowania źródeł**: dołącz źródło do osoby (z tytułem i autorem) lub użyj ponownie istniejącego źródła. Każde dołączenie to cytowanie z własną stroną, jakością i tekstem; edytuj je lub usuń z listy.
-- **Notatki**: swobodne notatki badawcze dołączone do osoby. Każda notatka należy do jednego rekordu: dodaj ją, edytuj lub usuń w sekcji Notatki tego rekordu. Współdzielona notatka z zaimportowanego pliku GEDCOM jest kopiowana do każdego rekordu, który ją odwołuje.
+Zobacz [Rodziny](families.md), aby poznać edytor rodziny.
 
-## Adresy
+## Klawiatura
 
-Każdy fakt i repozytorium ma jeden prywatny adres. Adres osoby to fakt zamieszkania, więc może mieć datę i źródła jak każdy inny fakt. Edytuj go bezpośrednio w sekcji Adres rekordu; wyczyszczenie wszystkich pól adresu usuwa adres. Nie ma osobnej listy ani karty adresów.
-
-## Zadania
-
-Zadania mają datę utworzenia i datę przypomnienia. Zamknięcie zadania zmienia tylko jego status; osobna data ukończenia nie jest zapisywana. Większość edytorów ma sekcję **Zadania**: dodaj tam zadanie, a zostanie automatycznie powiązane z tym rekordem. Wyjątkiem jest edytor zadania: karta zadania zachowuje Notatki i Multimedia, a powiązanie multimedialne nie jest celem zadań. Wydarzenia mają własną sekcję Zadania w swoim panelu załączników. Cytat ma tylko Notatki, więc zadania dotyczące dowodów dołączaj do jego źródła. **Powiązane z** łączy zadanie z jednym lub kilkoma rekordami w drzewie — osobą, rodziną, wydarzeniem, źródłem, multimediami, miejscem, repozytorium lub dziełem, ale nie z innym zadaniem, cytatem ani powiązaniem multimedialnym; pozostaw puste dla samodzielnego zadania. Zadanie jest współdzielone: edycja w dowolnym miejscu aktualizuje ten sam rekord, a usunięcie powiązanego rekordu pozostawia zadanie na miejscu. Użyj **Dołącz istniejące zadanie**, aby ponownie wykorzystać współdzielone zadanie zamiast tworzyć nowe.
-
-Dzieła, adresy i relacje partner/dziecko w rodzinach mają te same sekcje Notatki, Źródła i Zadania co karty głównych encji. Kontakty należą do osoby, faktu lub repozytorium, które opisują, a nie do adresu. Zadania zachowują Notatki i Multimedia, ale nie mają Źródeł, Kontaktów ani Zadań. Powiązanie multimedialne nie jest celem załączników.
-
-## Multimedia
-
-Zdjęcia to zwykłe pliki w folderze `media/` obok projektu. Dodawaj je z osoby, rodziny, źródła, miejsca, archiwum, dzieła, zadania lub adresu; sekcja **Powiązane z** na karcie multimediów zarządza rekordami, do których to multimedia jest dołączone. Każda karta multimediów zawiera dokładnie jeden plik. Kliknij podgląd, aby otworzyć kartę multimediów, gdzie możesz edytować tytuł i datę. Użyj gwiazdki w sekcji Multimedia na karcie celu, aby wybrać jego główne zdjęcie.
-
-Rekord multimediów można powiązać z kilkoma celami albo z żadnym. **Odłącz od tego rekordu** usuwa jedno powiązanie i jest dostępne dla każdego powiązania, także ostatniego; multimedia pozostają w bibliotece. **Usuń multimedia** usuwa rekord i kopię jego pliku. Usunięcie rekordu docelowego usuwa tylko jego powiązania, więc rekord multimediów może pozostać bez powiązań. Multimedia zaimportowane z GEDCOM `OBJE` z kilkoma plikami stają się osobną kartą dla każdego pliku; alternatywne formaty `TRAN` nie są importowane.
-
-## Kolejność
-
-Partnerzy i dzieci w rodzinie są wyświetlani w porządku pochodnym: partnerzy według płci, daty urodzenia, nazwy i identyfikatora; dzieci według daty urodzenia (w zastępstwie chrztu), nazwy i identyfikatora. Nazwy zachowują swój kanoniczny porządek. Kolejność nie jest zapisywana i nie można jej przeciągać; może się zmienić po edycji nazw, dat lub płci.
+Karty można aktywować fokusem klawiatury. `Enter` lub `Space` wybiera kartę z
+fokusem, `Escape` czyści zaznaczenie, a dwukrotne kliknięcie ponownie ustawia
+fokus na karcie wskaźnikiem. Linie rodzin to przyciski z możliwością fokusu z
+własną aktywacją `Enter`/`Space`. Na karcie szkicu `Enter` lub `Space`
+rozpoczyna edycję, a `Escape` ją anuluje. Delete i Backspace nie są przypisane na
+płótnie.

@@ -1,74 +1,47 @@
 ---
-source-hash: ecff58fa2a2c
+source-hash: 8b74e0c82d63
 ---
 
 # Configurações
 
-As configurações globais ficam em `settings.json` na pasta de dados do
-aplicativo:
+Abra **Configurações** com o ícone de engrenagem na parte inferior da barra de
+atividades ou com `⌘,` (`Ctrl+,` no Linux e no Windows). Ela abre como uma aba
+com quatro seções em uma única página rolável.
 
-| Sistema operacional | Caminho |
-|---|---|
-| macOS | `~/Library/Application Support/Doru/settings.json` |
-| Linux | `~/.config/Doru/settings.json` |
-| Windows | `%APPDATA%\Doru\settings.json` |
+## Provedor de IA
 
-**Os padrões ficam no aplicativo; o arquivo registra apenas substituições
-explícitas.** Na primeira execução, o aplicativo cria o arquivo apenas com a
-referência `$schema` — todo o resto recorre aos padrões integrados, então novos
-padrões chegam aos usuários existentes com atualizações do aplicativo. A
-referência `$schema` é a única fonte de documentação: editores com suporte a
-JSON Schema (VS Code, Zed, JetBrains) oferecem preenchimento automático,
-validação e descrições de campos a partir dela. O aplicativo grava entradas no
-arquivo apenas quando você altera uma configuração em **Configurações**; todo o
-resto permanece intacto.
-O arquivo é JSON simples com comentários permitidos — edite-o com qualquer
-editor; as alterações são detectadas ao vivo enquanto o aplicativo está em
-execução. O aplicativo valida o arquivo em relação ao esquema ao carregar; se
-ele não for analisado ou não corresponder ao esquema, é substituído pelo modelo
-vazio (um aviso é registrado). O provedor de IA é configurado na seção `ai`
-deste arquivo — veja [IA e agentes](agents.md).
+Escolha o **Provedor** ativo e configure-o. Os provedores disponíveis são Dóru
+AI, Ollama, LM Studio, Personalizado (compatível com OpenAI) e Agente ACP. A seção
+muda com o provedor selecionado — por exemplo, Dóru AI mostra os controles de
+download do modelo, provedores locais mostram o endpoint, a chave, a lista de
+modelos, o raciocínio e o teste de conexão, e ACP mostra o comando e os
+argumentos. Veja [Provedores e modelos de IA](ai-providers.md) para o fluxo de
+configuração de cada provedor.
 
-Referência completa:
+## Tema
 
-```jsonc
-{
-  "$schema": "https://doru.family/settings.json",
+O menu suspenso **Tema** lista os temas integrados e do usuário. Escolher um o
+aplica imediatamente e o grava em `settings.json`; a aparência do sistema
+operacional decide entre a paleta escura e a clara. **Abrir pasta de temas** abre
+a pasta onde vivem os arquivos de tema do usuário. Veja [Temas](themes.md).
 
-  // AI providers — set from Settings (gear icon) or here directly.
-  "ai": {
-    // The active provider: ollama | lmstudio | custom | acp
-    // (cloud presets return one by one).
-    "provider": "ollama",
+## Diagnóstico
 
-    // Per-provider settings, keyed by provider id. Only the entry of the
-    // active provider is used; the others keep their values and are
-    // restored when you switch back.
-    "providers": {
-      "ollama": {
-        "baseUrl": "", // optional override of the provider's default endpoint
-        "model": ""
-      }
-      // For "acp" only: the agent binary to spawn. Add a comma after the
-      // "ollama" object above when you enable it.
-      // "acp": { "command": "my-agent", "args": [] }
-    }
-  },
+**Abrir arquivo de log** abre `doru.log` do diretório de dados do aplicativo
+(criando-o se nada tiver sido registrado ainda). O log é rotacionado em 5 MB para
+`doru.old.log`. Veja [Arquivos de configuração](configuration.md) para níveis de
+log e variáveis de ambiente.
 
-  // Theme: one palette file with a dark and a light section. The OS
-  // appearance decides which palette applies.
-  "theme": "doru"
-}
-```
+## Sobre
 
-## Logs
+Mostra a versão do aplicativo e um botão **Avisos de terceiros**, que abre uma aba
+com as licenças dos pacotes de código aberto incluídos.
 
-O aplicativo acrescenta diagnósticos a `doru.log` na pasta de dados (ao lado de
-`settings.json`). O arquivo é rotacionado em 5 MB — o arquivo anterior é
-mantido como `doru.old.log`. O nível de detalhe padrão é `warn` (builds de
-desenvolvimento registram em `debug`); defina
-`DORU_LOG_LEVEL=trace|debug|info|warn|error` para substituí-lo. Avisos de
-validação de esquema (um arquivo de configurações ou de tema que não
-corresponde ao seu esquema) são registrados aqui. O botão **Abrir arquivo de
-log** em Configurações cria o arquivo sob demanda se nada tiver sido registrado
-ainda.
+## Outras configurações
+
+Não há configuração dentro do aplicativo para idioma (a interface segue o sistema
+operacional), aparência escura/clara (a aparência do sistema operacional decide)
+ou atualizações (as atualizações vêm do seu gerenciador de pacotes). As alterações
+feitas em Configurações são gravadas em `settings.json`; o arquivo também pode
+ser editado à mão e é detectado ao vivo. Veja
+[Arquivos de configuração](configuration.md) para a referência completa.

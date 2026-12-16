@@ -1,52 +1,48 @@
 ---
-source-hash: ecff58fa2a2c
+source-hash: 8b74e0c82d63
 ---
 
 # Beállítások
 
-A globális beállítások az alkalmazás adatkönyvtárában lévő `settings.json` fájlban találhatók:
+Nyissa meg a **Beállításokat** a tevékenységsáv alján lévő fogaskerék ikonnal vagy
+a `⌘,` (`Ctrl+,` Linuxon és Windowson) billentyűkombinációval. Egy lapként nyílik
+meg, négy szakasszal egyetlen görgethető oldalon.
 
-| Operációs rendszer | Útvonal |
-|---|---|
-| macOS | `~/Library/Application Support/Doru/settings.json` |
-| Linux | `~/.config/Doru/settings.json` |
-| Windows | `%APPDATA%\Doru\settings.json` |
+## AI-szolgáltató
 
-**Az alapértelmezések az alkalmazásban élnek; a fájl csak a kifejezett felülírásokat rögzíti.** Első indításkor az alkalmazás csak a `$schema` hivatkozással hozza létre a fájlt — minden más a beépített alapértelmezésekre esik vissza, így az új alapértelmezések alkalmazásfrissítésekkel jutnak el a meglévő felhasználókhoz. A `$schema` hivatkozás az egyetlen dokumentációs forrás: a JSON Schema-t támogató szerkesztők (VS Code, Zed, JetBrains) automatikus kiegészítést, ellenőrzést és mezőleírásokat kínálnak belőle. Az alkalmazás csak akkor ír bejegyzéseket a fájlba, amikor a **Beállítások** alatt módosít egy beállítást; minden más érintetlen marad.
-A fájl egyszerű JSON, megjegyzésekkel — szerkessze bármelyik szerkesztővel; a változtatásokat az alkalmazás futása közben azonnal felismeri. Az alkalmazás betöltéskor ellenőrzi a fájlt a séma alapján; ha nem értelmezhető vagy nem felel meg a sémának, az üres sablonnal helyettesíti (figyelmeztetés kerül a naplóba). Az MI-szolgáltató e fájl `ai` szakaszában konfigurálható — lásd [MI és ügynökök](agents.md).
+Válassza ki az aktív **Szolgáltatót**, és állítsa be. Az elérhető szolgáltatók:
+Dóru AI, Ollama, LM Studio, Egyéni (OpenAI-kompatibilis) és ACP-ügynök. A szakasz a
+kiválasztott szolgáltatóval változik — például a Dóru AI a modell letöltési
+vezérlőit mutatja, a helyi szolgáltatók a végpontot, a kulcsot, a modelllistát, a
+következtetést és a kapcsolattesztet, az ACP pedig a parancsot és az
+argumentumokat. Az egyes szolgáltatók beállítási folyamatához lásd
+[MI-szolgáltatók és modellek](ai-providers.md).
 
-Teljes referencia:
+## Téma
 
-```jsonc
-{
-  "$schema": "https://doru.family/settings.json",
+A **Téma** legördülő menü a beépített és a felhasználói témákat listázza. Egy téma
+kiválasztása azonnal alkalmazza, és kiírja a `settings.json`-ba; az operációs
+rendszer megjelenése dönt a sötét és a világos paletta között. A **Témák
+mappájának megnyitása** megnyitja a mappát, ahol a felhasználói témáfájljai élnek.
+Lásd [Témák](themes.md).
 
-  // AI providers — set from Settings (gear icon) or here directly.
-  "ai": {
-    // The active provider: ollama | lmstudio | custom | acp
-    // (cloud presets return one by one).
-    "provider": "ollama",
+## Diagnosztika
 
-    // Per-provider settings, keyed by provider id. Only the entry of the
-    // active provider is used; the others keep their values and are
-    // restored when you switch back.
-    "providers": {
-      "ollama": {
-        "baseUrl": "", // optional override of the provider's default endpoint
-        "model": ""
-      }
-      // For "acp" only: the agent binary to spawn. Add a comma after the
-      // "ollama" object above when you enable it.
-      // "acp": { "command": "my-agent", "args": [] }
-    }
-  },
+A **Naplófájl megnyitása** megnyitja a `doru.log` fájlt az alkalmazás
+adatkönyvtárából (létrehozza, ha még semmit nem naplóztak). A napló 5 MB-nál
+`doru.old.log` fájlra váltódik. A naplószintekről és környezeti változókról lásd
+[Konfigurációs fájlok](configuration.md).
 
-  // Theme: one palette file with a dark and a light section. The OS
-  // appearance decides which palette applies.
-  "theme": "doru"
-}
-```
+## Névjegy
 
-## Naplók
+Az alkalmazás verzióját és a **Harmadik féltől származó megjegyzések** gombot
+mutatja, amely egy lapot nyit a csomagolt nyílt forráskódú csomagok licencével.
 
-Az alkalmazás diagnosztikai bejegyzéseket fűz az adatkönyvtárban lévő `doru.log` fájlhoz (a `settings.json` mellett). A fájl 5 MB-nál váltódik — az előző fájl `doru.old.log` néven marad meg. Az alapértelmezett részletesség `warn` (a fejlesztői buildek `debug` szinten naplóznak); a felülíráshoz állítsa be a `DORU_LOG_LEVEL=trace|debug|info|warn|error` értéket. A sémaérvényesítési figyelmeztetések (egy beállítás- vagy témafájl, amely nem felel meg a sémájának) ide kerülnek. A Beállítások **Naplófájl megnyitása** gombja igény szerint létrehozza a fájlt, ha még semmit nem naplóztak.
+## Egyéb beállítások
+
+Nincs alkalmazáson belüli beállítás a nyelvhez (a felület az operációs rendszert
+követi), a sötét/világos megjelenéshez (az operációs rendszer megjelenése dönt) vagy
+a frissítésekhez (a frissítések a csomagkezelőtől érkeznek). A Beállításokban
+végzett módosítások a `settings.json`-ba íródnak; a fájl kézzel is szerkeszthető, és
+az alkalmazás élőben felismeri a változásokat. A teljes referenciáért lásd
+[Konfigurációs fájlok](configuration.md).

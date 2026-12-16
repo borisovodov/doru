@@ -1,5 +1,5 @@
 ---
-source-hash: d012277cf0bf
+source-hash: f0a44d3bc08a
 layout: home
 
 hero:
@@ -8,17 +8,17 @@ hero:
   tagline: "Soy ağaçları için bir masaüstü uygulaması. Soy ağacınız diskinizde sıradan bir klasörde yaşar, tamamen çevrimdışı çalışır ve yapay zekâ ajanları tarafından yönlendirilir — yerleşik sohbet veya herhangi bir MCP/ACP istemcisi aracılığıyla."
 features:
   - icon: 🗂️
-    title: Yerel veriler
+    title: Yerel öncelikli
     details: "Bir proje tek bir .doru dosyasıdır (SQLite); fotoğraflar yanındaki media klasöründe yaşar. Hiçbir şey gizli değildir ve Dóru'nun bulut hizmeti yoktur. Bir klasörü kopyalayarak yedekleyin."
   - icon: 🤖
     title: YZ-yerel
-    details: "Uygulamanın tamamı YZ-yerel. Yerleşik asistan Dóru AI, yerelde ve çevrimdışı çalışır — hesap gerekmez. Veya istediğiniz herhangi bir sağlayıcıyı bağlayın — Ollama, LM Studio, bir bulut API'si, bir ACP ajanı."
+    details: "Uygulamanın tamamı YZ-yereldir. Yerleşik asistan Dóru AI yerelde ve çevrimdışı çalışır — hesap gerekmez. Veya Ollama, LM Studio, OpenAI uyumlu bir uç nokta ya da bir ACP ajanı bağlayın."
   - icon: 🌳
-    title: Tüm ağaç, tek bir tuval
-    details: "Odağın üstünde atalar, altında torunlar tek bir yakınlaştırılabilir tuvalde. Kişileri yerinde ekleyin, tarihler, kaynaklar ve notlar için tam editörler açın."
-  - icon: 💾
-    title: GEDCOM içe ve dışa aktarma
-    details: "GEDCOM 5.5 ve 5.5.1 içe aktarma, GEDCOM 7.0 dışa aktarma — .gdz arşivleri dahil. Gerçek yazılımlardan yüzlerce satıcı etiketi tanınır ve Dóru modeline eşlenir."
+    title: Tüm ağaç, tek tuval
+    details: "Odağın üstünde atalar, altında torunlar tek bir yakınlaştırılabilir tuvalde. Kişileri yerinde ekleyin, tarihler, kaynaklar ve notlar için tam düzenleyiciler açın."
+  - icon: 📚
+    title: Kayıtlar ve kanıtlar
+    details: "Kişiler ve aileler, olaylar ve bilgiler, takvimli tarihler, yerler, kaynaklar ve atıflar, depolar, iletişim bilgileri, görevler ve medya — hepsi uygulamada düzenlenir."
   - icon: 🔒
     title: Tasarım gereği gizli
     details: "Hesap yok, bulut yok, telemetri yok. Siz söylemedikçe hiçbir şey makinenizden ayrılmaz."
@@ -27,9 +27,9 @@ features:
     details: "One Dark'tan Rosé Pine'a dokuz yerleşik tema — her biri, işletim sisteminizin görünümünü izleyen koyu ve açık paletlerle."
   - icon: 🌍
     title: Çok platformlu ve 17 dil
-    details: "macOS, Linux ve Windows'ta çalışır. Arayüz tamamen yerelleştirildi — Türkçe ve İngilizceden Japoncaya ve basitleştirilmiş Çinceye kadar."
+    details: "macOS, Linux ve Windows'ta çalışır. Arayüz tamamen yerelleştirildi — İngilizce ve Rusçadan Japoncaya ve basitleştirilmiş Çinceye kadar."
   - icon: 🐙
-    title: Gerçek açık kaynak
+    title: Açık kaynak
     details: "Uygulamanın tamamı MIT lisansı altındadır: her türlü kullanım, değişiklik ve yeniden dağıtım için özgürdür. Kaynak kodu tamamen açıktır — özel mülk parçalar yok, hiçbir şey saklanmaz."
 ---
 

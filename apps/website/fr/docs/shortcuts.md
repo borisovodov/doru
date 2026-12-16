@@ -1,5 +1,5 @@
 ---
-source-hash: a749debbbccf
+source-hash: c1efc890deae
 ---
 
 # Raccourcis clavier
@@ -13,77 +13,83 @@ raccourci.
 ## Projets
 
 | Action | macOS | Linux / Windows |
-|---|---|---|
+| --- | --- | --- |
 | Nouveau projet… | `⌘N` | `Ctrl+N` |
 | Nouvelle fenêtre | `⌘⇧N` | `Ctrl+Shift+N` |
-| Ouvrir un projet ou importer un GEDCOM… | `⌘O` | `Ctrl+O` |
-| Enregistrer | `⌘S` | `Ctrl+S` |
-| Exporter en GEDCOM… | `⌘⇧E` | `Ctrl+Shift+E` |
+| Ouvrir un projet… | `⌘O` | `Ctrl+O` |
+| Enregistrer (importations non enregistrées) | `⌘S` | `Ctrl+S` |
 | Ouvrir les paramètres | `⌘,` | `Ctrl+,` |
 
-## Vues
+## Navigation
 
 | Action | macOS | Linux / Windows |
-|---|---|---|
-| Ouvrir la barre latérale de recherche | `⌘⇧F` | `Ctrl+Shift+F` |
+| --- | --- | --- |
+| Précédent | `⌘[` | `Alt+←` |
+| Suivant | `⌘]` | `Alt+→` |
+| Afficher/masquer le chat avec l'agent IA | `⌘⌥B` | `Ctrl+Alt+B` |
 
-Le raccourci ouvre la barre latérale de recherche et place le curseur dans le
-champ de requête, prêt à saisir.
+Précédent et Suivant parcourent l'historique de navigation de la fenêtre :
+l'onglet actif plus, sur l'onglet arbre, la personne ciblée.
 
 ## Onglets
 
 | Action | macOS | Linux / Windows |
-|---|---|---|
+| --- | --- | --- |
 | Fermer l'onglet | `⌘W` | `Ctrl+W` |
-| Onglet suivant | `⌘⇧]` | `Ctrl+Tab` |
-| Onglet précédent | `⌘⇧[` | `Ctrl+Shift+Tab` |
+| Onglet suivant | `⌘⇧]` / `Ctrl+Tab` | `Ctrl+Tab` / `⌘⇧]` |
+| Onglet précédent | `⌘⇧[` / `Ctrl+Shift+Tab` | `Ctrl+Shift+Tab` / `⌘⇧[` |
 | Aller à l'onglet 1–9 | `⌘1`…`⌘9` | `Ctrl+1`…`Ctrl+9` |
 
-Le changement d'onglet boucle aux extrémités. `⌘9` (`Ctrl+9`) saute toujours au
-dernier onglet, même lorsque moins de neuf sont ouverts.
+Les raccourcis suivant et précédent fonctionnent sur toutes les plateformes :
+la paire `Ctrl+Tab` et la paire `⌘⇧]` / `⌘⇧[` sont toutes deux acceptées. Le
+changement d'onglet boucle aux extrémités. `⌘9` (`Ctrl+9`) saute au dernier
+onglet, même lorsque moins de neuf onglets sont ouverts ; un numéro au-delà du
+dernier onglet atterrit aussi sur le dernier onglet.
 
 ## Édition
 
 | Action | macOS | Linux / Windows |
-|---|---|---|
+| --- | --- | --- |
 | Annuler | `⌘Z` | `Ctrl+Z` |
 | Rétablir | `⌘⇧Z` | `Ctrl+Shift+Z` |
 
-Chaque action sur le canevas — y compris l'ajout d'une personne avec son lien
-familial — est une étape annulable ; les modifications faites par les agents IA
-peuvent aussi être annulées.
+Chaque modification de l'arbre faite dans la fenêtre — y compris les
+modifications du chat intégré avec un fournisseur local ou compatible OpenAI —
+est une étape annulable. Les modifications faites par un chat d'agent ACP ou un
+client MCP externe s'exécutent dans un processus auxiliaire séparé et ne sont pas
+restaurées par l'annulation/rétablissement de la fenêtre. L'historique
+d'annulation est en mémoire et est perdu lorsque le projet se ferme ou que
+l'application redémarre.
 
-## Panneaux
+## Canevas et menus
 
-| Action | macOS | Linux / Windows |
-|---|---|---|
-| Afficher/masquer le panneau de chat | `⌘⌥B` | `Ctrl+Alt+B` |
+- Sur le canevas, `Enter` ou `Space` sélectionne une carte ou une ligne familiale
+  ciblée, et `Escape` efface la sélection. Dans une carte brouillon, `Enter` ou
+  `Space` démarre l'édition et `Escape` l'annule.
+- Les menus prennent en charge les flèches, `Home`/`End`, `Enter`/`Space`,
+  `ArrowRight` pour ouvrir un sous-menu, et `ArrowLeft`/`Escape` pour fermer.
+- Les infobulles de calendrier se ferment avec `Escape` ; le menu du système de
+  calendrier prend en charge la navigation par flèches.
+- Le glisser-déposer des onglets s'annule avec `Escape`.
 
 ## Pendant la saisie
 
-Quelques touches se comportent différemment dans les champs de saisie :
+- **Chat** : `Enter` envoie le message ; `Shift+Enter` insère un saut de ligne.
+- **Notes** : appuyez sur **Ajouter une note** pour ajouter une note ; `Enter`
+  dans le champ des notes ne l'envoie pas.
 
-- **Chat** : `Enter` envoie le message.
-- **Recherche dans l'arbre** : `Esc` vide le champ de recherche.
-- **Éditeur de personne** : `Enter` dans la zone de notes ajoute la note saisie.
+## Éléments de menu standard
 
-## Raccourcis de menu standard
+Sous macOS, les menus natifs **Fichier**, **Édition**, **Affichage**,
+**Application** et **Fenêtre** fournissent les éléments et accélérateurs standard
+de la plateforme pour les actions d'édition, de fenêtre et d'application
+(copier, couper, coller, tout sélectionner, zoom, plein écran, recharger, outils
+de développement, réduire, fermer la fenêtre, quitter). Sous Linux et Windows,
+les mêmes commandes figurent dans le bouton **Menu** de la fenêtre ; copier,
+couper, coller et tout sélectionner fonctionnent aussi avec les raccourcis
+habituels d'édition de texte, tandis que les fenêtres elles-mêmes se ferment avec
+les contrôles de fenêtre du système d'exploitation.
 
-Les menus Fichier/Édition/Affichage/Fenêtre utilisent les accélérateurs standard de
-la plateforme : copier, couper, coller et tout sélectionner ; zoom avant, zoom
-arrière et réinitialiser le zoom ; plein écran ; recharger et outils de
-développement ; réduire, fermer la fenêtre et quitter. Ils suivent les conventions
-de votre système d'exploitation et ne sont pas listés ici.
-
-## Aide-mémoire
-
-Lorsque tous les onglets sont fermés, l'éditeur vide affiche un échantillon rotatif
-de cinq raccourcis en guise de rappel ; ouvrez puis fermez un onglet pour en voir un
-autre ensemble.
-
-## Remarques
-
-Ouvrir un fichier `.ged`/`.gdz` via **Ouvrir un projet ou importer un GEDCOM…**
-importe l'arbre dans un nouveau projet pas encore enregistré. L'export se fait dans
-l'onglet **Exporter**, qui propose GEDCOM 7.0 et GEDZIP (voir
-[Démarrage rapide](getting-started.md)).
+La page d'éditeur vide (affichée lorsque tous les onglets sont fermés) présente
+un échantillon rotatif de cinq raccourcis en guise de rappel ; ouvrez puis fermez
+un onglet pour en voir un autre ensemble.

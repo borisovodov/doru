@@ -1,51 +1,27 @@
 ---
-source-hash: ecff58fa2a2c
+source-hash: 8b74e0c82d63
 ---
 
 # 설정
 
-전역 설정은 앱의 데이터 디렉터리에 있는 `settings.json`에 저장됩니다:
+활동 표시줄 하단의 톱니바퀴 아이콘 또는 `⌘,`(Linux 및 Windows에서는 `Ctrl+,`)로 **설정**을 엽니다. 하나의 스크롤 페이지에 네 섹션이 있는 탭으로 열립니다.
 
-| OS | 경로 |
-|---|---|
-| macOS | `~/Library/Application Support/Doru/settings.json` |
-| Linux | `~/.config/Doru/settings.json` |
-| Windows | `%APPDATA%\Doru\settings.json` |
+## AI 제공자
 
-**기본값은 앱에 있으며, 파일에는 명시적인 재정의만 기록됩니다.** 첫 실행 시 앱은 `$schema` 참조만 포함된 파일을 만듭니다——나머지는 모두 내장 기본값으로 대체되므로 새로운 기본값은 앱 업데이트와 함께 기존 사용자에게 적용됩니다. `$schema` 참조가 유일한 문서 소스입니다: JSON Schema를 지원하는 편집기(VS Code, Zed, JetBrains)는 여기서 자동 완성, 유효성 검사, 필드 설명을 제공합니다. 앱이 파일에 항목을 쓰는 것은 **설정**에서 항목을 변경할 때뿐이며, 나머지는 그대로 유지됩니다. 파일은 주석을 허용하는 일반 JSON이므로 아무 편집기로나 편집할 수 있고, 변경 사항은 앱이 실행되는 동안 실시간으로 반영됩니다. 앱은 로드 시 파일을 스키마에 대해 검증합니다. 구문 분석이 안 되거나 스키마와 일치하지 않으면 빈 템플릿으로 대체됩니다(경고가 기록됩니다). AI 제공자는 이 파일의 `ai` 섹션에서 구성합니다——[AI와 에이전트](agents.md)를 참조하세요.
+활성 **제공자**를 선택하고 구성합니다. 사용 가능한 제공자는 Dóru AI, Ollama, LM Studio, 사용자 지정(OpenAI 호환), ACP 에이전트입니다. 섹션은 선택한 제공자에 따라 바뀝니다. 예를 들어 Dóru AI는 모델 다운로드 컨트롤을, 로컬 제공자는 엔드포인트, 키, 모델 목록, 추론, 연결 테스트를, ACP는 명령과 인수를 표시합니다. 각 제공자의 설정 절차는 [AI 제공자와 모델](ai-providers.md)을 참조하세요.
 
-전체 참조:
+## 테마
 
-```jsonc
-{
-  "$schema": "https://doru.family/settings.json",
+**테마** 드롭다운은 번들 테마와 사용자 테마를 나열합니다. 하나를 선택하면 즉시 적용되고 `settings.json`에 기록됩니다. 다크와 라이트 팔레트 중 무엇을 쓸지는 운영 체제 외관이 결정합니다. **테마 폴더 열기**는 사용자 테마 파일이 있는 폴더를 엽니다. [테마](themes.md)를 참조하세요.
 
-  // AI providers — set from Settings (gear icon) or here directly.
-  "ai": {
-    // The active provider: ollama | lmstudio | custom | acp
-    // (cloud presets return one by one).
-    "provider": "ollama",
+## 진단
 
-    // Per-provider settings, keyed by provider id. Only the entry of the
-    // active provider is used; the others keep their values and are
-    // restored when you switch back.
-    "providers": {
-      "ollama": {
-        "baseUrl": "", // optional override of the provider's default endpoint
-        "model": ""
-      }
-      // For "acp" only: the agent binary to spawn. Add a comma after the
-      // "ollama" object above when you enable it.
-      // "acp": { "command": "my-agent", "args": [] }
-    }
-  },
+**로그 파일 열기**는 앱 데이터 디렉터리의 `doru.log`를 엽니다(아직 기록된 내용이 없으면 만듭니다). 로그는 5MB에서 `doru.old.log`로 순환합니다. 로그 수준과 환경 변수는 [설정 파일](configuration.md)을 참조하세요.
 
-  // Theme: one palette file with a dark and a light section. The OS
-  // appearance decides which palette applies.
-  "theme": "doru"
-}
-```
+## 정보
 
-## 로그
+앱 버전과 **타사 고지 사항** 버튼을 표시합니다. 버튼은 번들로 포함된 오픈소스 패키지의 라이선스를 보여 주는 탭을 엽니다.
 
-앱은 진단 정보를 데이터 디렉터리(`settings.json` 옆)의 `doru.log`에 추가합니다. 파일은 5 MB에서 순환하며 이전 파일은 `doru.old.log`로 유지됩니다. 기본 상세 수준은 `warn`이며(개발 빌드는 `debug`로 기록), `DORU_LOG_LEVEL=trace|debug|info|warn|error`로 재정의할 수 있습니다. 스키마 유효성 검사 경고(스키마와 일치하지 않는 설정 또는 테마 파일)가 여기에 기록됩니다. 설정의 **로그 파일 열기** 버튼은 아직 기록된 내용이 없으면 필요할 때 파일을 만듭니다.
+## 기타 설정
+
+언어(인터페이스는 운영 체제를 따릅니다), 다크/라이트 외관(OS 외관이 결정합니다), 업데이트(업데이트는 패키지 관리자에서 제공됩니다)에 대한 앱 내 설정은 없습니다. 설정에서 변경한 내용은 `settings.json`에 기록됩니다. 파일을 직접 편집할 수도 있고 변경 사항은 실시간으로 반영됩니다. 전체 참조는 [설정 파일](configuration.md)을 참조하세요.

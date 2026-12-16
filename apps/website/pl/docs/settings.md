@@ -1,72 +1,47 @@
 ---
-source-hash: ecff58fa2a2c
+source-hash: 8b74e0c82d63
 ---
 
 # Ustawienia
 
-Ustawienia globalne są przechowywane w `settings.json` w folderze danych
-aplikacji:
+Otwórz **Ustawienia** ikoną koła zębatego na dole paska aktywności lub za pomocą
+`⌘,` (`Ctrl+,` na Linuksie i Windowsie). Otwierają się jako karta z czterema
+sekcjami na jednej przewijanej stronie.
 
-| System operacyjny | Ścieżka |
-|---|---|
-| macOS | `~/Library/Application Support/Doru/settings.json` |
-| Linux | `~/.config/Doru/settings.json` |
-| Windows | `%APPDATA%\Doru\settings.json` |
+## Dostawca AI
 
-**Wartości domyślne są w aplikacji; plik zapisuje tylko jawne nadpisania.** Przy
-pierwszym uruchomieniu aplikacja tworzy plik tylko z odwołaniem `$schema` —
-wszystko inne korzysta z wbudowanych wartości domyślnych, więc nowe wartości
-domyślne trafiają do istniejących użytkowników wraz z aktualizacjami aplikacji.
-Odwołanie `$schema` to jedyne źródło dokumentacji: edytory obsługujące JSON
-Schema (VS Code, Zed, JetBrains) oferują z niego autouzupełnianie, walidację i
-opisy pól. Aplikacja zapisuje wpisy w pliku tylko wtedy, gdy zmienisz ustawienie
-w **Ustawieniach**; wszystko inne pozostaje nietknięte.
-Plik to zwykły JSON z dozwolonymi komentarzami — edytuj go dowolnym edytorem;
-zmiany są przechwytywane na bieżąco, gdy aplikacja działa. Aplikacja waliduje
-plik względem schematu przy ładowaniu; jeśli nie da się go przeanalizować lub
-nie pasuje do schematu, zostaje zastąpiony pustym szablonem (zostaje zapisane
-ostrzeżenie). Dostawca AI jest konfigurowany w sekcji `ai` tego pliku — zobacz
-[AI i agenci](agents.md).
+Wybierz aktywnego **Dostawcę** i skonfiguruj go. Dostępni dostawcy to Dóru AI,
+Ollama, LM Studio, Własny (zgodny z OpenAI) i Agent ACP. Sekcja zmienia się wraz
+z wybranym dostawcą — na przykład Dóru AI pokazuje elementy sterujące pobieraniem
+modelu, lokalni dostawcy pokazują punkt końcowy, klucz, listę modeli,
+rozumowanie i test połączenia, a ACP pokazuje polecenie i argumenty. Zobacz
+[Dostawcy AI i modele](ai-providers.md), aby poznać przebieg konfiguracji
+każdego dostawcy.
 
-Pełna dokumentacja:
+## Motyw
 
-```jsonc
-{
-  "$schema": "https://doru.family/settings.json",
+Lista rozwijana **Motyw** wymienia wbudowane i użytkownika motywy. Wybranie
+motywu stosuje go natychmiast i zapisuje w `settings.json`; wygląd systemu
+operacyjnego decyduje między ciemną i jasną paletą. **Otwórz folder motywów**
+otwiera folder, w którym żyją pliki motywów użytkownika. Zobacz [Motywy](themes.md).
 
-  // AI providers — set from Settings (gear icon) or here directly.
-  "ai": {
-    // The active provider: ollama | lmstudio | custom | acp
-    // (cloud presets return one by one).
-    "provider": "ollama",
+## Diagnostyka
 
-    // Per-provider settings, keyed by provider id. Only the entry of the
-    // active provider is used; the others keep their values and are
-    // restored when you switch back.
-    "providers": {
-      "ollama": {
-        "baseUrl": "", // optional override of the provider's default endpoint
-        "model": ""
-      }
-      // For "acp" only: the agent binary to spawn. Add a comma after the
-      // "ollama" object above when you enable it.
-      // "acp": { "command": "my-agent", "args": [] }
-    }
-  },
+**Otwórz plik dziennika** otwiera `doru.log` z katalogu danych aplikacji
+(tworząc go, jeśli nic jeszcze nie zostało zapisane). Dziennik jest rotowany przy
+5 MB do `doru.old.log`. Zobacz [Pliki konfiguracyjne](configuration.md), aby
+poznać poziomy dzienników i zmienne środowiskowe.
 
-  // Theme: one palette file with a dark and a light section. The OS
-  // appearance decides which palette applies.
-  "theme": "doru"
-}
-```
+## Informacje
 
-## Dzienniki
+Pokazuje wersję aplikacji i przycisk **Informacje o oprogramowaniu stron
+trzecich**, który otwiera kartę z licencjami dołączonych pakietów open source.
 
-Aplikacja dopisuje diagnostykę do `doru.log` w folderze danych (obok
-`settings.json`). Plik jest rotowany przy 5 MB — poprzedni plik jest zachowywany
-jako `doru.old.log`. Domyślny poziom szczegółowości to `warn` (kompilacje
-deweloperskie logują na `debug`); ustaw
-`DORU_LOG_LEVEL=trace|debug|info|warn|error`, aby go nadpisać. Ostrzeżenia
-walidacji schematu (plik ustawień lub motywu niezgodny ze swoim schematem) są tu
-zapisywane. Przycisk **Otwórz plik dziennika** w Ustawieniach tworzy plik na
-żądanie, jeśli nic jeszcze nie zostało zapisane.
+## Inne ustawienia
+
+Nie ma ustawienia języka w aplikacji (interfejs podąża za systemem
+operacyjnym), ciemnego/jasnego wyglądu (decyduje wygląd systemu) ani aktualizacji
+(aktualizacje przychodzą z menedżera pakietów). Zmiany wykonane w Ustawieniach są
+zapisywane w `settings.json`; plik można też edytować ręcznie, a zmiany są
+przechwytywane na bieżąco. Zobacz [Pliki konfiguracyjne](configuration.md), aby
+poznać pełną dokumentację.

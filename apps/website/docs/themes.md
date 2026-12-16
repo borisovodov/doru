@@ -1,71 +1,106 @@
 # Themes
 
-The interface is styled entirely through CSS custom properties, applied at the
-app level — never per project.
+The interface is styled through CSS custom properties applied at the app
+level — a theme is never per project. Pick a theme in **Settings → Theme** or
+set `"theme"` in `settings.json` (see [Configuration files](configuration.md)).
+The operating system appearance is the only authority for dark or light: one
+theme file holds both palettes, and Dóru switches instantly when the OS
+switches appearance.
 
-- **Built-in theme** — `doru`, a single JSON palette file in the app's
-  `themes/` directory: one file per theme, no CSS. The file holds both the
-  `dark` and the `light` palette; the operating system appearance decides
-  which one applies — switch your OS to light mode and Dóru follows
-  instantly. The file name is the theme id (`doru.json`); the `name` field
-  inside is the display name.
-- Pick the theme in `settings.json` (see [Settings](settings.md)) with
-  a single string, or from the in-app **Settings** page (Theme dropdown);
-  the choice is stored in `settings.json` either way.
-- The `colors` of the active palette are resolved to `--doru-*` CSS custom
-  properties at startup.
+## Built-in themes
 
-## User themes
+Each bundled theme has a dark and a light palette:
 
-Drop a `<id>.json` file with `dark` and `light` palettes into the `themes`
-directory inside the app's data directory (the same place where `settings.json`
-lives — see [Settings](settings.md)), then pick it with
-`"theme": "<id>"` in `settings.json`. Restart the app after adding a file so it
-is picked up. The directory is created on first run; a user theme whose id
-matches a bundled one overrides it. A theme file that is malformed or does not
-match the schema is skipped (a warning is logged), like a missing one, and does
-not appear in the theme list. Bundled themes carry a `$schema` reference
-(`https://doru.family/theme.json`) — add the same line to your own
-file to get autocompletion and validation in editors that understand JSON
-Schema.
-
-Bundled themes, each with a dark and a light palette:
-
-| Theme id | Display name |
-|---|---|
-| `doru` (default) | Dóru |
-| `one-dark` | One Dark |
-| `github` | GitHub |
-| `solarized` | Solarized |
-| `gruvbox` | Gruvbox |
-| `catppuccin` | Catppuccin |
-| `ayu` | Ayu |
-| `rose-pine` | Rosé Pine |
-| `everforest` | Everforest |
+| Theme id     | Display name |
+| ------------ | ------------ |
+| `doru`       | Dóru (default) |
+| `one-dark`   | One Dark     |
+| `github`     | GitHub       |
+| `solarized`  | Solarized    |
+| `gruvbox`    | Gruvbox      |
+| `catppuccin` | Catppuccin   |
+| `ayu`        | Ayu          |
+| `rose-pine`  | Rosé Pine    |
+| `everforest` | Everforest   |
 
 The default Dóru palette follows the app icon: a deep forest green with warm
 paper tones. The dark palette layers surfaces from a near-black green-tinted
 canvas to lighter chrome and popovers; the light palette uses warm paper and
 cream.
 
-Available variables:
+## User themes
 
-| Variable | Meaning |
-|---|---|
-| `--doru-bg-canvas` | editor background and tab strip |
-| `--doru-bg-chrome` | activity bar, sidebars, floating-panel surface |
-| `--doru-bg-raised` | cards, chips, the chat input |
-| `--doru-bg-popover` | menus and pickers |
-| `--doru-bg-input` | buttons, inputs, selects |
-| `--doru-fg` / `--doru-fg-muted` / `--doru-fg-faint` | main, muted and faint text |
-| `--doru-border` / `--doru-border-strong` | hairlines and stronger borders |
-| `--doru-accent` / `--doru-accent-hover` / `--doru-accent-active` | accent (forest/sage green) |
-| `--doru-on-accent` | text on the accent background |
-| `--doru-accent-alpha` | translucent accent (chips, chat bubbles) |
-| `--doru-focus` | focus ring color |
-| `--doru-overlay-hover` / `--doru-overlay-pressed` | hover/pressed overlays |
-| `--doru-success` / `--doru-warning` / `--doru-danger` / `--doru-info` | state colors |
-| `--doru-radius-sm` / `--doru-radius-md` / `--doru-radius-lg` | 4 / 6 / 8 px radii |
-| `--doru-control-height` | control height (28px) |
-| `--doru-panel-gutter` | gap between the floating panels and the window edge (4px) |
-| `--doru-panel-radius` | floating-panel corner radius (8px) |
+Put a `<id>.json` file in the `themes` folder inside the app data directory
+(the same place as `settings.json`; use **Open themes folder** in Settings to
+open it). Then select it in **Settings → Theme** or write `"theme": "<id>"`
+in `settings.json`. A user theme with the same id as a bundled theme
+overrides it.
+
+Theme files are watched: adding, editing, or removing a file applies without
+restarting the app, and the theme list in Settings refreshes. A file that is
+malformed or does not match the schema is skipped and hidden from the list,
+with a warning written to the log.
+
+A theme file is plain JSON (no comments):
+
+```json
+{
+  "$schema": "https://doru.family/theme.json",
+  "name": "My theme",
+  "dark": {
+    "bg-canvas": "#0f1311",
+    "bg-chrome": "#161a17",
+    "fg": "#c7cdc8",
+    "accent": "#63a37f",
+    "ring": "0 0 0 0.5px rgba(255, 255, 255, 0.14)"
+  },
+  "light": {
+    "bg-canvas": "#fdfcf9",
+    "bg-chrome": "#f2efe7",
+    "fg": "#1f2621",
+    "accent": "#3f7355",
+    "ring": "0 0 0 0.5px rgba(0, 0, 0, 0.12)"
+  }
+}
+```
+
+The file name (without `.json`) is the theme id; `name` is the display name
+and falls back to the id. `dark` and `light` are objects mapping a palette
+key to any CSS value; every key becomes a `--doru-<key>` custom property.
+Keys you omit keep their baseline value. Add the `$schema` line to get
+autocompletion and validation in editors that understand JSON Schema. Bundled
+themes are read-only and live in the app's resources.
+
+## Palette variables
+
+| Variable                  | Meaning                                              |
+| ------------------------- | ---------------------------------------------------- |
+| `bg-canvas`               | editor background and tab strip                    |
+| `bg-chrome`               | activity bar, sidebars, floating-panel surface     |
+| `bg-chrome-active`        | active tab and active chrome surfaces              |
+| `bg-raised`               | cards, chips, the chat input                       |
+| `bg-popover`              | menus and pickers                                  |
+| `bg-input`                | buttons, inputs, selects                           |
+| `fg`                      | main text                                          |
+| `fg-muted`                | muted text                                         |
+| `fg-faint`                | faint text                                         |
+| `border`                  | hairline borders                                   |
+| `border-strong`           | stronger borders                                   |
+| `accent`                  | accent colour (forest/sage green)                  |
+| `accent-hover`            | hovered accent                                     |
+| `accent-active`           | pressed accent                                     |
+| `on-accent`               | text on the accent background                      |
+| `accent-alpha`            | translucent accent (chips, chat bubbles)           |
+| `overlay-hover`           | hover overlay                                      |
+| `overlay-pressed`         | pressed overlay                                    |
+| `success`                 | success state colour                               |
+| `warning`                 | warning state colour                               |
+| `danger`                  | danger state colour                                |
+| `info`                    | info state colour                                  |
+| `ring`                    | 0.5px elevation ring (a box-shadow value)          |
+
+The same key naming can override other `--doru-*` tokens that have built-in
+defaults: geometry (`radius-sm` / `radius-md` / `radius-lg` = 4 / 6 / 8 px,
+`control-height` = 28 px, `panel-gutter` = 4 px, `panel-radius` = 8 px),
+spacing tokens, `focus` (defaults to `accent`), and the pedigree line tints
+`line-paternal` and `line-maternal`.

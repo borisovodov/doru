@@ -1,52 +1,46 @@
 ---
-source-hash: ecff58fa2a2c
+source-hash: 8b74e0c82d63
 ---
 
 # Ayarlar
 
-Genel ayarlar, uygulamanın veri dizinindeki `settings.json` dosyasında bulunur:
+**Ayarlar** bölümünü etkinlik çubuğunun altındaki dişli simgesiyle veya `⌘,`
+(`Linux ve Windows'ta Ctrl+,`) ile açın. Tek bir kaydırmalı sayfada dört
+bölümlü bir sekme olarak açılır.
 
-| İşletim sistemi | Yol |
-|---|---|
-| macOS | `~/Library/Application Support/Doru/settings.json` |
-| Linux | `~/.config/Doru/settings.json` |
-| Windows | `%APPDATA%\Doru\settings.json` |
+## Yapay zekâ sağlayıcısı
 
-**Varsayılanlar uygulamada yaşar; dosya yalnızca açık geçersiz kılmaları kaydeder.** İlk çalıştırmada uygulama dosyayı yalnızca `$schema` referansıyla oluşturur — diğer her şey yerleşik varsayılanlara düşer, böylece yeni varsayılanlar uygulama güncellemeleriyle mevcut kullanıcılara ulaşır. `$schema` referansı tek dokümantasyon kaynağıdır: JSON Schema desteği olan düzenleyiciler (VS Code, Zed, JetBrains) ondan otomatik tamamlama, doğrulama ve alan açıklamaları sunar. Uygulama dosyaya yalnızca **Ayarlar**'da bir ayarı değiştirdiğinizde kayıt yazar; diğer her şey olduğu gibi kalır.
-Dosya, yorumlara izin verilen düz JSON'dur — herhangi bir düzenleyiciyle düzenleyin; değişiklikler uygulama çalışırken canlı olarak alınır. Uygulama, yükleme sırasında dosyayı şemaya göre doğrular; ayrıştırılamazsa veya şemayla eşleşmezse boş şablonla değiştirilir (bir uyarı günlüğe yazılır). YZ sağlayıcısı bu dosyanın `ai` bölümünde yapılandırılır — bkz. [YZ ve ajanlar](agents.md).
+Etkin **Sağlayıcı**'yı seçin ve yapılandırın. Kullanılabilir sağlayıcılar Dóru
+AI, Ollama, LM Studio, Özel (OpenAI uyumlu) ve ACP ajanıdır. Bölüm seçilen
+sağlayıcıyla değişir — örneğin Dóru AI model indirme denetimlerini gösterir,
+yerel sağlayıcılar uç noktayı, anahtarı, model listesini, akıl yürütmeyi ve
+bağlantı testini gösterir, ACP ise komutu ve bağımsız değişkenleri gösterir. Her
+sağlayıcının kurulum akışı için bkz.
+[YZ sağlayıcıları ve modelleri](ai-providers.md).
 
-Tam başvuru:
+## Tema
 
-```jsonc
-{
-  "$schema": "https://doru.family/settings.json",
+**Tema** açılır listesi paketlenmiş ve kullanıcı temalarını listeler. Birini
+seçmek onu hemen uygular ve `settings.json` içine yazar; koyu ve açık palet
+arasında işletim sistemi görünümü karar verir. **Temalar klasörünü aç** kullanıcı
+tema dosyalarının yaşadığı klasörü açar. Bkz. [Temalar](themes.md).
 
-  // AI providers — set from Settings (gear icon) or here directly.
-  "ai": {
-    // The active provider: ollama | lmstudio | custom | acp
-    // (cloud presets return one by one).
-    "provider": "ollama",
+## Tanılama
 
-    // Per-provider settings, keyed by provider id. Only the entry of the
-    // active provider is used; the others keep their values and are
-    // restored when you switch back.
-    "providers": {
-      "ollama": {
-        "baseUrl": "", // optional override of the provider's default endpoint
-        "model": ""
-      }
-      // For "acp" only: the agent binary to spawn. Add a comma after the
-      // "ollama" object above when you enable it.
-      // "acp": { "command": "my-agent", "args": [] }
-    }
-  },
+**Günlük dosyasını aç** uygulama veri dizinindeki `doru.log` dosyasını açar
+(henüz hiçbir şey günlüğe yazılmadıysa oluşturur). Günlük 5 MB'ta
+`doru.old.log` olarak döner. Günlük düzeyleri ve ortam değişkenleri için bkz.
+[Yapılandırma dosyaları](configuration.md).
 
-  // Theme: one palette file with a dark and a light section. The OS
-  // appearance decides which palette applies.
-  "theme": "doru"
-}
-```
+## Hakkında
 
-## Günlükler
+Uygulama sürümünü ve paketlenmiş açık kaynak paketlerin lisanslarını içeren bir
+sekme açan bir **Üçüncü taraf bildirimleri** düğmesini gösterir.
 
-Uygulama, veri dizinindeki (`settings.json` yanındaki) `doru.log` dosyasına tanılama ekler. Dosya 5 MB'ta döner — önceki dosya `doru.old.log` olarak saklanır. Varsayılan ayrıntı düzeyi `warn`'dır (geliştirme derlemeleri `debug` düzeyinde günlükler); geçersiz kılmak için `DORU_LOG_LEVEL=trace|debug|info|warn|error` ayarlayın. Şema doğrulama uyarıları (şemasıyla eşleşmeyen bir ayar veya tema dosyası) buraya kaydedilir. Ayarlar'daki **Günlük dosyasını aç** düğmesi, henüz hiçbir şey günlüğe yazılmadıysa dosyayı gerektiğinde oluşturur.
+## Diğer ayarlar
+
+Dil (arayüz işletim sistemini izler), koyu/açık görünüm (işletim sistemi görünümü
+karar verir) veya güncellemeler (güncellemeler paket yöneticinizden gelir) için
+uygulama içi bir ayar yoktur. Ayarlar'da yapılan değişiklikler `settings.json`
+içine yazılır; dosya elle de düzenlenebilir ve canlı olarak alınır. Tam başvuru
+için bkz. [Yapılandırma dosyaları](configuration.md).

@@ -1,73 +1,88 @@
 ---
-source-hash: 078f78efa64f
+source-hash: f6787f70d73a
 ---
 
-# Trabajar con el árbol
+# Lienzo del árbol genealógico
 
-El árbol se abre como un lienzo interactivo. Todo lo siguiente ocurre en el propio
-lienzo; la lista de personas está en la vista **Personas** de la barra de
-actividad izquierda.
+El árbol se abre como un lienzo interactivo en la pestaña **Árbol genealógico**.
+La barra de actividades izquierda contiene las listas de registros; el lienzo
+muestra los familiares de la persona enfocada a su alrededor.
 
-## Navegación
+## Moverse por el lienzo
 
-- **Desplazamiento** arrastrando el fondo, **zoom** con la rueda del ratón o el
-  trackpad; los botones de zoom están en la esquina del lienzo.
-- **Recentrar** en una persona haciendo doble clic en su tarjeta. Los botones Atrás/Adelante de la ventana vuelven a pestañas y posiciones anteriores del árbol.
-- **Antepasados y descendientes** se muestran siempre juntos: cuatro generaciones de padres y abuelos encima del foco, cuatro generaciones de hijos debajo.
-- **Hermanos y cónyuges** de cada persona directa aparecen junto a su tarjeta. Una pequeña pista en una tarjeta lateral indica que hay más familiares sin expandir.
-- **Buscar**: escribe un nombre en el cuadro de búsqueda de la barra de
-  herramientas y elige un resultado para saltar a esa persona.
+- **Desplazamiento** arrastrando el fondo, o desplázate con la rueda del ratón o
+  el gesto de dos dedos del trackpad. **Zoom** con `Ctrl`+desplazamiento
+  (`Cmd`+desplazamiento en macOS) o un gesto de pellizco. Los tres botones de la
+  esquina inferior izquierda alejan, acercan y **Ajustan a pantalla**.
+- **Recentrar** en una persona haciendo doble clic en su tarjeta. La vista
+  **Personas** abre una pestaña del editor de la persona y también la enfoca en
+  el lienzo.
+- **Atrás** y **Adelante** en la barra de título vuelven a las pestañas y
+  ubicaciones anteriores del árbol.
+
+## Qué muestra el gráfico
+
+- **Antepasados y descendientes** se muestran juntos: cuatro generaciones
+  encima del foco y cuatro debajo.
+- **Hermanos y cónyuges** de cada persona directa aparecen junto a su tarjeta,
+  un nivel de profundidad. Una marca `···` en una tarjeta significa que tiene
+  más familiares sin expandir.
+- Una persona con varias uniones o varias familias de progenitores aparece con
+  líneas de familia separadas; cada unión y cada familia de progenitores se
+  dibuja explícitamente.
+- Hacer clic en una parte vacía del lienzo borra la selección. Las tarjetas se
+  disponen automáticamente y no se pueden arrastrar; no hay un ajuste de
+  plegar/desplegar.
 
 ## Tarjetas
 
-Cada tarjeta muestra un avatar con las iniciales, el nombre, los años de vida (con
-† para las personas fallecidas) e insignias pequeñas que muestran el número de
-notas, fuentes y elementos multimedia. El borde izquierdo marca la línea paterna (azul) y materna
-(rosa) en los gráficos de antepasados; el marco de acento marca a la persona
-central.
+Cada tarjeta muestra la foto principal de la persona (o un avatar con las
+iniciales cuando no hay foto), su nombre, los años de vida (con `†` cuando la
+persona está fallecida) e insignias pequeñas que cuentan notas, fuentes citadas
+y multimedia. El borde izquierdo marca la línea paterna en azul y la línea
+materna en rosa. El marco de acento marca la tarjeta seleccionada y la persona
+enfocada.
 
-## Edición
+## Añadir familiares
 
-Selecciona una tarjeta para mostrar la barra de acciones:
+Selecciona una tarjeta para mostrar su barra de herramientas:
 
-- **Añadir familiar** — abre un menú con **Hijo**, **Cónyuge**, **Progenitor** y **Hermano**. Aparece una nueva tarjeta vacía junto a la persona; escribe el nombre directamente en la tarjeta y confírmalo con la marca de verificación (la cruz la descarta). Cuando encajan varias uniones o familias de origen, el menú muestra un submenú con la familia concreta. **Cónyuge** siempre crea una unión nueva.
-- **Editar** — abre el editor completo de la persona como pestaña: nombres, sexo, eventos y hechos (nacimiento, fallecimiento, profesión, residencia, etc.) con sus fechas, lugares y fuentes, notas y multimedia.
-- **Eliminar a la persona** se hace en el editor de persona, no en la barra de la tarjeta.
+- **Añadir familiar** abre un menú con **Hijo**, **Cónyuge**, **Progenitor** y
+  **Hermano**. Aparece una nueva tarjeta de borrador junto a la persona; escribe
+  el nombre y el apellido, elige Femenino o Masculino si quieres y confirma con
+  la marca de verificación. La cruz descarta el borrador. **Cónyuge** siempre
+  crea una familia nueva. Cuando varias familias encajan con un hijo, progenitor
+  o hermano, el menú muestra un submenú con la familia concreta, más una opción
+  de familia nueva cuando corresponde.
+- **Editar** abre el editor completo de la persona como pestaña.
+- Eliminar a una persona se hace en el editor de persona, no desde el lienzo.
 
-Haz clic en una línea de unión para abrir su barra de herramientas. Una unión sin pareja solo muestra **Editar familia**. **Añadir a la familia** abre un menú: **Hijo** añade un hijo cuando la unión tiene pareja, y **Cónyuge** añade el cónyuge que falta cuando la familia monoparental ya tiene un hijo. **Editar familia** abre la pestaña del editor de familias.
+Un árbol nuevo (vacío) muestra una tarjeta de borrador con la etiqueta **Añadir
+la primera persona**. Haz clic en ella (o pulsa `Enter` o `Space`) para abrir el
+mismo formulario pequeño; al guardarlo se crea la primera persona.
 
-Un árbol nuevo (vacío) muestra una tarjeta vacía: haz clic en ella, escribe el
-nombre, confirma con la marca de verificación y la primera persona aparece en el
-lienzo. Después, haz crecer el árbol desde las propias tarjetas.
+Si un guardado falla, el lienzo muestra un aviso en la parte inferior derecha.
+Cuando un cambio se guardó pero la vista no se pudo actualizar, el aviso ofrece
+**Reintentar**.
 
-## Familias
+## Líneas de familia
 
-La vista **Familias** de la barra de actividad izquierda enumera todas las
-familias. Haz clic en una familia allí o en una línea de unión del lienzo y
-elige **Editar familia** para abrir el editor de familias: añade una persona
-existente como pareja o hijo, quita a un miembro y elimina la familia.
+Haz clic en una línea de familia para seleccionarla. Su barra de herramientas
+ofrece **Añadir a la familia** y **Editar familia**:
 
-## Fuentes y notas
+- **Añadir a la familia** añade un hijo cuando la familia tiene al menos una
+  pareja, y añade la pareja que falta cuando la familia tiene una pareja y al
+  menos un hijo.
+- **Editar familia** abre la pestaña del editor de familia. Una familia sin
+  parejas solo muestra **Editar familia**.
 
-- **Citas de fuentes**: adjunta una fuente a una persona (con un título y un autor) o reutiliza una fuente existente. Cada vínculo es una cita con su propia página, calidad y texto; edítala o elimínala de la lista.
-- **Notas**: notas de investigación de formato libre adjuntas a una persona. Cada nota pertenece a un solo registro: añádela, edítala o elimínala en la sección Notas de ese registro. Una nota compartida de un archivo GEDCOM importado se copia a cada registro que la referencia.
+Ver [Familias](families.md) para el editor de familia.
 
-## Direcciones
+## Teclado
 
-Cada hecho y repositorio tiene una dirección privada. La dirección de una persona es un hecho de residencia, así que puede tener fecha y fuentes como cualquier otro hecho. Edítala directamente en la sección Dirección de ese registro; si borras todos los campos de la dirección, la dirección se elimina. No hay una lista ni una pestaña de direcciones separada.
-
-## Tareas
-
-Las tareas tienen una fecha de creación y una fecha de recordatorio. Cerrar una tarea solo cambia su estado; no se guarda una fecha de finalización aparte. La mayoría de los editores tiene una sección **Tareas**: añade allí una tarea y se vincula automáticamente a ese registro. La excepción es el editor de tareas: la tarjeta de una tarea conserva Notas y Multimedia, y un vínculo multimedia no es destino de tareas. Los hechos llevan su propia sección Tareas en su panel de elementos adjuntos. Una cita solo tiene Notas, así que adjunta las tareas sobre pruebas a su fuente. **Relacionado con** vincula una tarea con uno o varios registros del árbol — una persona, familia, evento, fuente, multimedia, lugar, repositorio u obra, pero no con otra tarea, una cita o un vínculo multimedia; déjalo vacío para una tarea independiente. Una tarea es compartida: editarla en cualquier lugar actualiza el mismo registro y eliminar un registro relacionado deja la tarea en su sitio. Usa **Adjuntar una tarea existente** para reutilizar una tarea compartida en lugar de crear una nueva.
-
-Las obras, direcciones y enlaces de pareja/hijo de una familia tienen las mismas secciones Notas, Fuentes y Tareas que las pestañas de la entidad principal. Los contactos pertenecen a la persona, el hecho o el repositorio que describen, no a una dirección. Las tareas conservan Notas y Multimedia, pero no tienen Fuentes, Contactos ni Tareas. Un vínculo multimedia no es un destino de adjuntos.
-
-## Multimedia
-
-Las fotos son archivos normales en la carpeta `media/` junto al proyecto. Añádelas desde una persona, familia, fuente, lugar, repositorio, obra, tarea o dirección; la sección **Relacionado con** de la pestaña multimedia gestiona los registros a los que está vinculado este multimedia. Cada tarjeta multimedia contiene exactamente un archivo. Haz clic en una vista previa para abrir la pestaña multimedia, donde puedes editar el título y la fecha. Usa la estrella en la sección Multimedia de un destino para elegir su foto principal.
-
-Un registro multimedia puede estar vinculado a varios destinos o a ninguno. **Desvincular de este registro** elimina un vínculo y está disponible para cada vínculo, incluido el último; el multimedia permanece en la biblioteca. **Eliminar multimedia** elimina el registro y la copia de su archivo. Eliminar un registro de destino solo elimina sus vínculos, por lo que un registro multimedia puede quedar sin vínculos. Un multimedia importado desde un `OBJE` GEDCOM con varios archivos se convierte en una tarjeta por archivo; los formatos alternativos `TRAN` no se importan.
-
-## Orden
-
-Los socios e hijos de una familia se muestran en un orden derivado: los socios por sexo, fecha de nacimiento, nombre e id; los hijos por fecha de nacimiento (bautismo como alternativa), nombre e id. Los nombres siguen su orden canónico. El orden no se guarda ni se puede arrastrar; puede cambiar al editar nombres, fechas o sexos.
+Las tarjetas se pueden enfocar con el teclado. `Enter` o `Space` selecciona una
+tarjeta enfocada, `Escape` borra la selección, y el doble clic vuelve a enfocar
+una tarjeta con el puntero. Las líneas de familia son botones enfocables con su
+propia activación `Enter`/`Space`. En una tarjeta de borrador, `Enter` o `Space`
+inicia la edición y `Escape` la cancela. Las teclas Suprimir y Retroceso no están
+asociadas en el lienzo.

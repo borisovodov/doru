@@ -1,6 +1,7 @@
 # Installation and updates
 
-Dóru is installed from your platform's app store or package manager.
+Dóru is installed from your platform's package manager. It has no built-in
+updater: updates arrive through the package manager you installed it with.
 
 ## macOS {#macos}
 
@@ -31,9 +32,9 @@ Dóru now appears in your Applications. To update it later, run
 ## Linux {#linux}
 
 Dóru on Linux runs on x86-64 and arm64 machines. It requires
-**Ubuntu 22.04 LTS** or later, or **Fedora 41** or later; it is tested on
-the latest releases of both. Other distributions will most likely work too,
-but are not verified. Pick either method below — both install the same app.
+**Ubuntu 22.04 LTS** or later, or **Fedora 41** or later. Other distributions
+will most likely work too, but are not verified. Pick either method below —
+both install the same app.
 
 ### Flatpak
 
@@ -53,7 +54,7 @@ flatpak remote-add borisovodov https://borisovodov.github.io/flatpak/borisovodov
 ```
 
 ```sh
-flatpak install borisovodov doru
+flatpak install borisovodov org.doru.doru
 ```
 
 Dóru now appears in your applications menu. To update it later, let your
