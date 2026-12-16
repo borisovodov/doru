@@ -9,6 +9,8 @@ import {
 import { basename, dirname, join } from 'node:path';
 import { MEDIA_DIR_NAME, TREE_FILE_EXTENSION, type ProjectBinding, type ProjectSummary } from '@doru/project';
 import { GEDCOM_INTEROP_VISIBLE } from '@doru/platform';
+import { TreeStore } from '@doru/store';
+import { atomicReplaceFile, stageDirectoryCopy, type StagedDirectory } from './atomicFile';
 import { createBookmark, releaseBookmarkAccess, startAccessing } from './bookmarks';
 import { requestRendererAutosaves } from './closeGuard';
 import { NodeFileSystem } from './filesystem';
@@ -305,13 +307,21 @@ export async function createProject(senderId?: number): Promise<ProjectSummary |
     } else {
       closeProjectRuntime(filePath);
     }
-    if (await fs.exists(filePath)) {
-      await fs.remove(filePath);
-    }
+    // Build the new empty project in a sibling temp file and rename it over
+    // the destination, so a failure leaves the old file untouched.
+    await fs.mkdir(dirname(filePath));
+    await atomicReplaceFile(filePath, async (tempPath) => {
+      const store = TreeStore.open(tempPath);
+      store.close();
+    });
     // Hand the reservation to openProject, which checks and re-claims it
     // synchronously before its first await.
     openingDestinations.delete(filePath);
-    return await openProject({ path: filePath, fromPicker: true }, senderId);
+    const summary = await openProject({ path: filePath, fromPicker: true }, senderId);
+    if (summary !== null) {
+      summary.created = true;
+    }
+    return summary;
   } finally {
     openingDestinations.delete(filePath);
   }
@@ -393,18 +403,29 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
     // Flush and detach the temporary store before moving its files. The
     // temporary files are kept: they are moved below.
     closeProjectRuntime(projectKey, { removeUntitledFiles: false });
+    let stagedMedia: StagedDirectory | undefined;
+    let committedMediaDir: string | undefined;
     try {
       await fs.mkdir(dirname(filePath));
-      await fs.copyFile(untitled.tempPath, filePath);
       const tempMediaDir = join(untitled.tempDir, MEDIA_DIR_NAME);
       if (await fs.exists(tempMediaDir)) {
         const mediaDir = join(dirname(filePath), MEDIA_DIR_NAME);
-        await fs.mkdir(mediaDir);
-        for (const entry of await fs.readdir(tempMediaDir)) {
-          await fs.copyFile(join(tempMediaDir, entry), join(mediaDir, entry));
+        if (await fs.exists(mediaDir)) {
+          throw new Error('The destination folder already contains a media folder');
         }
+        stagedMedia = await stageDirectoryCopy(tempMediaDir, mediaDir);
+        await stagedMedia.commit(mediaDir);
+        committedMediaDir = mediaDir;
       }
+      // Replace the database last: it is the commit point of the transfer.
+      await atomicReplaceFile(filePath, (tempPath) => fs.copyFile(untitled.tempPath, tempPath));
     } catch (error) {
+      if (stagedMedia) {
+        await stagedMedia.discard();
+      }
+      if (committedMediaDir) {
+        await fs.remove(committedMediaDir);
+      }
       // The temporary files stay where they were; reopen the store so the
       // window keeps working and the project can be saved again.
       setTransfer(false);

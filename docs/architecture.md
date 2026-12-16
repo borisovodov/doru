@@ -17,17 +17,40 @@ decisions about what we deliberately do **not** build, see
   - `application_id = 0x444F5255` ("DORU") — brands the file so it is
     recognizable even in a generic SQLite browser;
   - `user_version` — the schema migration counter;
+  - `foreign_keys=ON`, `trusted_schema=OFF` and SQLite defensive mode on every
+    connection — the file can come from outside, and the schema needs neither
+    triggers nor views nor extensions;
   - concurrent opens — the GUI, MCP server helpers and ACP agents can hold
     the file open at once. Open-time writes (`application_id`,
-    `journal_mode`) run only when they differ, and a SQLite busy timeout
-    makes a burst of concurrent openers queue briefly instead of failing
-    with `SQLITE_BUSY`.
+    `journal_mode`) run only when they differ and only after the file's
+    identity is validated, and a SQLite busy timeout makes a burst of
+    concurrent openers queue briefly instead of failing with `SQLITE_BUSY`.
+- **Identity is checked before any write.** A file is branded as Dóru only when
+  it is a new/empty database (`application_id = 0`, `user_version = 0`,
+  `page_count = 0`); a Dóru file with `user_version = 0` is an interrupted
+  creation and gets its schema. A foreign SQLite database, an unbranded
+  non-empty database and a non-SQLite file are refused with a clear error and
+  left byte-for-byte untouched — Dóru never writes to a file it does not own.
 - Opening a project is **idempotent**: an existing file opens as-is, a new one
   is created with the latest schema. Two cases fail loudly instead of being
   silently "healed": a corrupted database, and a file whose `user_version`
   differs from the build's schema version (there are no migrations before
   1.0.0, and `CREATE TABLE IF NOT EXISTS` never adds missing columns to an
   old file — the store refuses it with a clear error).
+- **Crash recovery is verified automatically.** If a rollback journal
+  (`<file>-journal`) was present before opening and SQLite removed it during
+  the first read, it was a hot journal from an unclean shutdown; after the
+  rollback the store runs `PRAGMA quick_check` and refuses to open the project
+  if it reports damage. An active journal (another writer) is left alone; a
+  healthy open does not pay for a full check, and there is no user-invoked
+  verification command or automatic repair.
+- **Creating and Save As replace the `.doru` file atomically.** The new file
+  (or the saved copy of an untitled project) is staged next to the
+  destination, `fsync`ed and renamed over it, then the directory is synced
+  best-effort; a failure leaves the old file intact. On Save As, a `media/`
+  folder is staged first and renamed into place before the database becomes
+  the commit point (an existing destination `media/` fails the save before
+  anything is replaced).
 - **Creating** a project is the one deliberate exception to idempotency: the
   Save dialog asks about replacing an existing file (every OS does this), and
   the confirmed choice replaces the file with a new, empty project — like any
