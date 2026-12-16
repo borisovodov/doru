@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CITATION_TARGET_TYPES, NAME_TYPES, NOTE_TARGET_TYPES } from '@doru/domain';
+import { FAMILY_RELATION_TYPES, NAME_TYPES } from '@doru/domain';
 
 export interface ToolDefinition {
   name: string;
@@ -41,6 +41,24 @@ const newPersonSchema = z.object({
 const treeQuerySchema = z.object({
   query: z.string().optional().describe('Free-text search query, matched against names'),
   sex: sexSchema.optional().describe('Only persons with this sex; omit to include every sex'),
+  factType: z
+    .string()
+    .optional()
+    .describe(
+      'Only persons with a person fact of this GEDCOM type: BIRT, DEAT, OCCU, RESI, EDUC, CENS, BAPM, BURI, IMMI, EMIG, WILL, or another valid tag',
+    ),
+  factValue: z
+    .string()
+    .optional()
+    .describe('Only persons with a matching fact whose value contains these words (case-insensitive)'),
+  dateBefore: z
+    .string()
+    .optional()
+    .describe('Only persons with a matching fact dated before this date, e.g. "1850" or "12 MAR 1890"'),
+  dateAfter: z
+    .string()
+    .optional()
+    .describe('Only persons with a matching fact dated after this date, e.g. "1850" or "12 MAR 1890"'),
   limit: z.number().int().min(1).max(100).optional().describe('Maximum number of results (default 20, max 100)'),
   offset: z.number().int().min(0).optional().describe('Number of results to skip for paging (default 0)'),
 });
@@ -64,7 +82,14 @@ const personUpdateSchema = z.object({
     .min(1)
     .optional()
     .describe(
-      'Names to change or add. Include an existing name id to edit that name (omitted fields keep their values; an empty string clears a field). Entries without id add new names. Names not listed are kept, never deleted.',
+      'Names to change or add. Include an existing name id to edit that name (omitted fields keep their values; an empty string clears a field). Entries without id add new names. Names not listed are kept unless removed through removeNameIds.',
+    ),
+  removeNameIds: z
+    .array(z.string().min(1))
+    .min(1)
+    .optional()
+    .describe(
+      'Existing name ids to delete. A person must keep at least one name, so add a replacement through names in the same call if removing the last name.',
     ),
 });
 
@@ -92,6 +117,39 @@ const familyGetSchema = z.object({
   familyId: z.string().describe('Family id from tree_get or a person result'),
 });
 
+const relationTypeSchema = z.enum(FAMILY_RELATION_TYPES);
+
+const familyUpdateSchema = z.object({
+  familyId: z.string().describe('Id of the family to edit, from tree_get or family_get'),
+  removePartnerIds: z
+    .array(z.string().min(1))
+    .min(1)
+    .optional()
+    .describe('Person ids to remove from the family partners'),
+  removeChildIds: z
+    .array(z.string().min(1))
+    .min(1)
+    .optional()
+    .describe('Person ids to remove from the family children'),
+  childRelations: z
+    .array(
+      z.object({
+        childId: z.string().describe('Existing child id in the family'),
+        parent1Relation: relationTypeSchema
+          .nullable()
+          .optional()
+          .describe('Relation to the first partner in family_get partners order; null clears it; omit to keep it'),
+        parent2Relation: relationTypeSchema
+          .nullable()
+          .optional()
+          .describe('Relation to the second partner in family_get partners order; null clears it; omit to keep it'),
+      }),
+    )
+    .min(1)
+    .optional()
+    .describe('Change child-to-parent relation types (birth, adopted, foster, step)'),
+});
+
 const factAddSchema = z.object({
   ownerType: z.enum(['person', 'family']).describe('Whether the fact belongs to a person or a family'),
   ownerId: z.string().describe('Id of the person or family that owns the fact'),
@@ -106,10 +164,6 @@ const factAddSchema = z.object({
     .describe(
       'Date text: "1890", "MAR 1890", "12 MAR 1890", "ABT 1923", "BEF 1850", "AFT 1850", "BET 1890 AND 1900", "FROM 1890 TO 1900"',
     ),
-  place: z
-    .string()
-    .optional()
-    .describe('Place name; an existing place with this name is reused, otherwise a new place is created'),
   value: z.string().optional().describe('Attribute value or short description (for example an occupation)'),
   negation: z.boolean().optional().describe('True for a negated event claim (NO DEAT, NO MARR)'),
   agency: z.string().optional().describe('Responsible agency or office'),
@@ -125,11 +179,6 @@ const factUpdateSchema = z.object({
     .nullable()
     .optional()
     .describe('Replacement date text; null clears the date; omit to keep the current date'),
-  place: z
-    .string()
-    .nullable()
-    .optional()
-    .describe('Replacement place name; null clears the place; omit to keep the current place'),
   value: z.string().nullable().optional().describe('Replacement value; null or empty clears it'),
   negation: z.boolean().optional().describe('Replacement negation flag (false clears it)'),
   agency: z.string().nullable().optional().describe('Replacement agency; null or empty clears it'),
@@ -145,33 +194,6 @@ const factDeleteSchema = z.object({
   factId: z.string().describe('Fact id from tree_get or family_get'),
 });
 
-const placesQuerySchema = z.object({
-  query: z.string().optional().describe('Free-text search over place names'),
-  limit: z.number().int().min(1).max(100).optional().describe('Maximum number of places (default 20, max 100)'),
-});
-
-const sourcesAddSchema = z.object({
-  title: z.string().describe('Source title'),
-  author: z.string().optional().describe('Author or creator'),
-  publication: z.string().optional().describe('Publication details'),
-  targetType: z
-    .enum(CITATION_TARGET_TYPES)
-    .optional()
-    .describe('Optional cited record type: person, family, fact, media or place; requires targetId'),
-  targetId: z.string().optional().describe('Id of the cited record; requires targetType'),
-  page: z.string().optional().describe('Page or location within the source'),
-  text: z.string().optional().describe('Relevant source extract'),
-  quality: z.number().int().min(0).max(3).optional().describe('Citation reliability 0–3 (0 unreliable … 3 proven)'),
-});
-
-const notesWriteSchema = z.object({
-  text: z.string().describe('Note text'),
-  targetType: z
-    .enum(NOTE_TARGET_TYPES)
-    .describe('Target record type: person, family, fact, source, citation, media, place, repository or task'),
-  targetId: z.string().describe('Id of the annotated record'),
-});
-
 export type ToolInputs = {
   tree_query: z.infer<typeof treeQuerySchema>;
   tree_get: z.infer<typeof treeGetSchema>;
@@ -180,12 +202,10 @@ export type ToolInputs = {
   person_update: z.infer<typeof personUpdateSchema>;
   tree_add_relative: z.infer<typeof treeAddRelativeSchema>;
   family_get: z.infer<typeof familyGetSchema>;
+  family_update: z.infer<typeof familyUpdateSchema>;
   fact_add: z.infer<typeof factAddSchema>;
   fact_update: z.infer<typeof factUpdateSchema>;
   fact_delete: z.infer<typeof factDeleteSchema>;
-  places_query: z.infer<typeof placesQuerySchema>;
-  sources_add: z.infer<typeof sourcesAddSchema>;
-  notes_write: z.infer<typeof notesWriteSchema>;
 };
 
 export type ToolName = keyof ToolInputs;
@@ -202,13 +222,13 @@ export const doruTools: readonly ToolDefinition[] = [
   {
     name: 'tree_query',
     description:
-      'Search persons in the tree by name, optionally filtered by sex. Returns compact person summaries with paging; use tree_get for full details. An empty query lists persons without filtering.',
+      'Search persons by name, sex, facts and dates. factType/factValue/dateBefore/dateAfter filter persons by a person fact; matched facts are included in each result. Returns compact summaries with paging; use tree_get for full details.',
     schema: treeQuerySchema,
   },
   {
     name: 'tree_get',
     description:
-      'Read one person with their names, facts (with resolved place names), families with relative names, notes, citations, media titles and tasks.',
+      'Read one person with their names, facts (type, date, value) and families with relative names, child relations and family facts.',
     schema: treeGetSchema,
   },
   {
@@ -224,7 +244,7 @@ export const doruTools: readonly ToolDefinition[] = [
   {
     name: 'person_update',
     description:
-      'Edit a person: change sex and/or edit or add names. Read the person with tree_get first and include existing name ids to edit them; omitted names are kept.',
+      'Edit a person: change sex, edit or add names, or delete names by id with removeNameIds. Read the person with tree_get first; omitted names are kept.',
     schema: personUpdateSchema,
   },
   {
@@ -239,9 +259,15 @@ export const doruTools: readonly ToolDefinition[] = [
     schema: familyGetSchema,
   },
   {
+    name: 'family_update',
+    description:
+      'Edit one family: remove existing partners or children, or change/clear a child relation type (birth, adopted, foster, step). Read the family with family_get first for ids and partner order.',
+    schema: familyUpdateSchema,
+  },
+  {
     name: 'fact_add',
     description:
-      'Add a life event or attribute to a person or family (for example BIRT, DEAT, MARR, OCCU, RESI). Accepts friendly date text and a place name; creates or reuses the place automatically.',
+      'Add a life event or attribute to a person or family (for example BIRT, DEAT, MARR, OCCU, RESI). Accepts friendly date text.',
     schema: factAddSchema,
   },
   {
@@ -254,22 +280,5 @@ export const doruTools: readonly ToolDefinition[] = [
     name: 'fact_delete',
     description: 'Delete a fact from its person or family. Use the exact fact id from tree_get or family_get.',
     schema: factDeleteSchema,
-  },
-  {
-    name: 'places_query',
-    description: 'Search stored places by name.',
-    schema: placesQuerySchema,
-  },
-  {
-    name: 'sources_add',
-    description:
-      'Add a source with an optional citation attached to a record (person, family, fact, media or place). Include targetType and targetId together to cite the source; page, text and quality describe that citation.',
-    schema: sourcesAddSchema,
-  },
-  {
-    name: 'notes_write',
-    description:
-      'Write a research note attached to a person, family, fact, source, citation, media, place, repository or task.',
-    schema: notesWriteSchema,
   },
 ];

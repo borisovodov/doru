@@ -137,29 +137,126 @@ describe('agent boundary invariants', () => {
     }
   });
 
-  it('adds a fact with a new place atomically', () => {
+  it('searches persons by facts, values and date bounds', () => {
     const { fixture, service } = makeService();
     try {
-      service.addPerson(person('P1'));
-      service.addFactWithPlace(
-        { id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' },
-        { id: 'PL1', place: 'Tula' },
+      service.addPerson(
+        person('P1', {
+          sex: 'M',
+          facts: [
+            {
+              id: 'F1',
+              personId: 'P1',
+              type: 'BIRT',
+              date: { kind: 'about', component: { year: 1840 } },
+            },
+            { id: 'F2', personId: 'P1', type: 'OCCU', value: 'School teacher' },
+          ],
+        }),
       );
-      expect(fixture.repo.getFact('F1')?.placeId).toBe('PL1');
-      expect(fixture.repo.getPlace('PL1')).toMatchObject({ place: 'Tula' });
+      service.addPerson(
+        person('P2', {
+          sex: 'F',
+          facts: [
+            {
+              id: 'F3',
+              personId: 'P2',
+              type: 'BIRT',
+              date: { kind: 'exact', component: { year: 1850, month: 'JUN', day: 15 } },
+            },
+            {
+              id: 'F4',
+              personId: 'P2',
+              type: 'DEAT',
+              date: { kind: 'exact', component: { year: 1900 } },
+            },
+          ],
+        }),
+      );
+      service.addPerson(
+        person('P3', {
+          sex: 'M',
+          facts: [
+            {
+              id: 'F5',
+              personId: 'P3',
+              type: 'BIRT',
+              date: {
+                kind: 'range',
+                component: { year: 1830 },
+                end: { year: 1845 },
+              },
+            },
+            { id: 'F6', personId: 'P3', type: 'OCCU', value: 'Farmer' },
+          ],
+        }),
+      );
+      service.addPerson(
+        person('P4', {
+          sex: 'F',
+          facts: [
+            {
+              id: 'F7',
+              personId: 'P4',
+              type: 'BIRT',
+              date: { kind: 'exact', component: { year: 1870 } },
+            },
+            { id: 'F8', personId: 'P4', type: 'DEAT', negation: true },
+          ],
+        }),
+      );
 
-      service.undo();
-      expect(fixture.repo.getFact('F1')).toBeUndefined();
-      expect(fixture.repo.getPlace('PL1')).toBeUndefined();
+      const before1850 = service.searchPersons({
+        factType: 'BIRT',
+        dateBefore: { kind: 'exact', component: { year: 1850 } },
+      });
+      expect(before1850.matches.map((match) => match.person.id)).toEqual(['P3', 'P1']);
+      expect(before1850.matches.map((match) => match.facts.map((fact) => fact.id))).toEqual([['F5'], ['F1']]);
+      expect(before1850.hasMore).toBe(false);
 
-      expect(() =>
-        service.addFactWithPlace(
-          { id: 'F2', personId: 'P1', type: 'NOT_A_TAG' as never },
-          { id: 'PL2', place: 'Nowhere' },
-        ),
-      ).toThrow('fact type NOT_A_TAG is not valid for person facts');
-      expect(fixture.repo.getPlace('PL2')).toBeUndefined();
-      expect(fixture.repo.getFact('F2')).toBeUndefined();
+      const after1850 = service.searchPersons({
+        factType: 'BIRT',
+        dateAfter: { kind: 'exact', component: { year: 1850 } },
+      });
+      expect(after1850.matches.map((match) => match.person.id)).toEqual(['P4']);
+
+      const beforeFullDate = service.searchPersons({
+        factType: 'BIRT',
+        dateBefore: { kind: 'exact', component: { year: 1850, month: 'JUN', day: 15 } },
+      });
+      expect(beforeFullDate.matches.map((match) => match.person.id)).toEqual(['P3', 'P1']);
+
+      const teachers = service.searchPersons({ factType: 'OCCU', factValue: 'teacher' });
+      expect(teachers.matches.map((match) => match.person.id)).toEqual(['P1']);
+
+      const maleBirths = service.searchPersons({
+        sex: 'M',
+        factType: 'BIRT',
+        dateBefore: { kind: 'exact', component: { year: 1850 } },
+      });
+      expect(maleBirths.matches.map((match) => match.person.id)).toEqual(['P3', 'P1']);
+
+      const named = service.searchPersons({
+        search: 'p3',
+        factType: 'BIRT',
+      });
+      expect(named.matches.map((match) => match.person.id)).toEqual(['P3']);
+
+      // Negated facts are not matched as positive evidence.
+      const deaths = service.searchPersons({ factType: 'DEAT' });
+      expect(deaths.matches.map((match) => match.person.id)).toEqual(['P2']);
+
+      const page = service.searchPersons({
+        factType: 'BIRT',
+        dateBefore: { kind: 'exact', component: { year: 1850 } },
+        limit: 1,
+      });
+      expect(page.matches.map((match) => match.person.id)).toEqual(['P3']);
+      expect(page.hasMore).toBe(true);
+
+      const plain = service.searchPersons({ limit: 2 });
+      expect(plain.matches.every((match) => match.facts.length === 0)).toBe(true);
+      expect(plain.hasMore).toBe(true);
     } finally {
       cleanupRepo(fixture);
     }

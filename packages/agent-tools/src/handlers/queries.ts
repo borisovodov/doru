@@ -1,6 +1,8 @@
-import { foldCase, mediaDisplayName, placeName } from '@doru/domain';
-import type { PlaceRecord } from '@doru/domain';
-import { childSummary, citationView, factView, personSummary, type FamilyView } from '../present';
+import type { FactType } from '@doru/domain';
+import { isFactType } from '@doru/domain';
+import { parseAgentDate } from '../dates';
+import { childSummary, factView, personSummary, type FamilyView } from '../present';
+import { familyView } from './family';
 import type { Handler } from './types';
 
 function normalizeSearch(query: string | undefined): string | undefined {
@@ -14,26 +16,51 @@ function normalizeSearch(query: string | undefined): string | undefined {
   return trimmed.replace(/[*?%]/g, ' ').trim() || undefined;
 }
 
-function placesById(service: { listPlaces(): PlaceRecord[] }): Map<string, PlaceRecord> {
-  return new Map(service.listPlaces().map((place) => [place.id, place]));
+function normalizedFactType(value: string | undefined): FactType | undefined {
+  const trimmed = value?.trim();
+  if (trimmed === undefined || trimmed === '') {
+    return undefined;
+  }
+  const upper = trimmed.toUpperCase();
+  if (!isFactType(upper)) {
+    throw new Error(`Unknown fact type: ${trimmed}`);
+  }
+  return upper;
 }
 
 export const treeQuery: Handler<'tree_query'> = (service, args) => {
   const search = normalizeSearch(args.query);
   const limit = args.limit ?? 20;
   const offset = args.offset ?? 0;
-  const persons = service.listPersons({
+  const factType = normalizedFactType(args.factType);
+  const factValue = args.factValue?.trim();
+  const dateBeforeText = args.dateBefore?.trim();
+  const dateAfterText = args.dateAfter?.trim();
+  const dateBefore = dateBeforeText ? parseAgentDate(dateBeforeText) : undefined;
+  const dateAfter = dateAfterText ? parseAgentDate(dateAfterText) : undefined;
+  const hasFactFilters =
+    factType !== undefined ||
+    (factValue !== undefined && factValue !== '') ||
+    dateBefore !== undefined ||
+    dateAfter !== undefined;
+  const result = service.searchPersons({
     ...(search !== undefined ? { search } : {}),
     ...(args.sex !== undefined ? { sex: args.sex } : {}),
-    limit: limit + 1,
+    ...(factType !== undefined ? { factType } : {}),
+    ...(factValue !== undefined && factValue !== '' ? { factValue } : {}),
+    ...(dateBefore !== undefined ? { dateBefore } : {}),
+    ...(dateAfter !== undefined ? { dateAfter } : {}),
+    limit,
     offset,
   });
-  const hasMore = persons.length > limit;
   return {
-    items: persons.slice(0, limit).map((person) => personSummary(person, person.id)),
+    items: result.matches.map(({ person, facts }) => ({
+      ...personSummary(person, person.id),
+      ...(hasFactFilters ? { matchedFacts: facts.map((fact) => factView(fact)) } : {}),
+    })),
     offset,
     limit,
-    hasMore,
+    hasMore: result.hasMore,
   };
 };
 
@@ -42,7 +69,6 @@ export const treeGet: Handler<'tree_get'> = (service, args) => {
   if (person === undefined) {
     throw new Error(`Person not found: ${args.personId}`);
   }
-  const places = placesById(service);
   const families: FamilyView[] = service.listFamiliesForPerson(person.id).map((family) => {
     const childLinks = new Map((family.childLinks ?? []).map((link) => [link.childId, link]));
     return {
@@ -51,36 +77,17 @@ export const treeGet: Handler<'tree_get'> = (service, args) => {
       children: family.children.map((childId) =>
         childSummary(service.getPerson(childId), childLinks.get(childId), childId),
       ),
-      facts: service.listFactsFor(undefined, family.id).map((fact) => factView(fact, places)),
+      facts: service.listFactsFor(undefined, family.id).map((fact) => factView(fact)),
     };
   });
-  const sourceTitles = new Map(service.listSources().map((source) => [source.id, source.title]));
-  const citations = service
-    .listCitationRecordsFor('person', person.id)
-    .map((citation) => citationView(citation, sourceTitles.get(citation.sourceId)));
-  const notes = service.listNotesFor('person', person.id).map((note) => ({ id: note.id, text: note.text }));
-  const media = service.listMediaFor('person', person.id).map((entry) => ({
-    id: entry.id,
-    title: mediaDisplayName(entry) ?? entry.id,
-  }));
-  const tasks = service.listTasksFor('person', person.id).map((task) => ({
-    id: task.id,
-    text: task.text,
-    status: task.status,
-    priority: task.priority,
-  }));
   return {
     person: {
       id: person.id,
       sex: person.sex,
       names: person.names,
-      facts: person.facts.map((fact) => factView(fact, places)),
+      facts: person.facts.map((fact) => factView(fact)),
     },
     families,
-    notes,
-    citations,
-    media,
-    tasks,
   };
 };
 
@@ -91,36 +98,5 @@ export const familyGet: Handler<'family_get'> = (service, args) => {
   if (family === undefined) {
     throw new Error(`Family not found: ${args.familyId}`);
   }
-  const places = placesById(service);
-  const childLinks = new Map((family.childLinks ?? []).map((link) => [link.childId, link]));
-  return {
-    family: {
-      id: family.id,
-      partners: family.partners.map((id) => personSummary(service.getPerson(id), id)),
-      children: family.children.map((childId) =>
-        childSummary(service.getPerson(childId), childLinks.get(childId), childId),
-      ),
-      facts: service.listFactsFor(undefined, family.id).map((fact) => factView(fact, places)),
-    },
-  };
-};
-
-export const placesQuery: Handler<'places_query'> = (service, args) => {
-  const terms = (args.query ?? '')
-    .trim()
-    .split(/\s+/)
-    .filter((term) => term !== '')
-    .map((term) => foldCase(term));
-  const limit = args.limit ?? 20;
-  const matches = service.listPlaces().filter((place) => {
-    if (terms.length === 0) {
-      return true;
-    }
-    const haystack = foldCase(placeName(place));
-    return terms.every((term) => haystack.includes(term));
-  });
-  return {
-    items: matches.slice(0, limit).map((place) => ({ id: place.id, name: placeName(place) })),
-    hasMore: matches.length > limit,
-  };
+  return { family: familyView(service, family) };
 };

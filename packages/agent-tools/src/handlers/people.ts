@@ -31,17 +31,30 @@ export const personUpdate: Handler<'person_update'> = (service, args) => {
   if (current === undefined) {
     throw new Error(`Person not found: ${args.personId}`);
   }
-  if (args.sex === undefined && args.names === undefined) {
-    throw new Error('person_update requires "sex" or "names" to change');
+  if (args.sex === undefined && args.names === undefined && args.removeNameIds === undefined) {
+    throw new Error('person_update requires "sex", "names" or "removeNameIds" to change');
   }
   let names = current.names;
-  if (args.names !== undefined) {
+  if (args.names !== undefined || args.removeNameIds !== undefined) {
     const existingById = new Map(current.names.map((name) => [name.id, name]));
+    const removeIds = new Set<string>();
+    for (const id of args.removeNameIds ?? []) {
+      if (removeIds.has(id)) {
+        throw new Error(`Duplicate name id in removeNameIds: ${id}`);
+      }
+      if (!existingById.has(id)) {
+        throw new Error(`Unknown name id "${id}" for person ${current.id}`);
+      }
+      removeIds.add(id);
+    }
     const edited = new Map<string, PersonName>();
     const added: PersonName[] = [];
     const seenIds = new Set<string>();
-    for (const input of args.names) {
+    for (const input of args.names ?? []) {
       if (input.id !== undefined && input.id !== '') {
+        if (removeIds.has(input.id)) {
+          throw new Error(`Name id "${input.id}" cannot be edited and removed in the same call`);
+        }
         if (seenIds.has(input.id)) {
           throw new Error(`Duplicate name id in person_update: ${input.id}`);
         }
@@ -59,7 +72,13 @@ export const personUpdate: Handler<'person_update'> = (service, args) => {
         added.push(created);
       }
     }
-    names = [...current.names.map((name) => edited.get(name.id) ?? name), ...added];
+    names = [
+      ...current.names.map((name) => edited.get(name.id) ?? name).filter((name) => !removeIds.has(name.id)),
+      ...added,
+    ];
+    if (names.length === 0 || !names.some((name) => nameHasContent(name))) {
+      throw new Error('A person must keep at least one name; add a replacement name in the same call');
+    }
   }
   service.updatePerson(current, { ...current, sex: args.sex ?? current.sex, names });
   return {

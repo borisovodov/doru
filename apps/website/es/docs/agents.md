@@ -1,5 +1,5 @@
 ---
-source-hash: 061e06bc3f82
+source-hash: 748755b9f3f0
 ---
 
 # IA y agentes
@@ -7,7 +7,7 @@ source-hash: 061e06bc3f82
 ## El chat de la app
 
 El panel de chat está en la parte inferior de la ventana. Escribe una pregunta y
-el agente podrá leer y editar el árbol con herramientas integradas: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
+el agente podrá leer y editar el árbol con herramientas integradas: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Las conversaciones se guardan como **sesiones de chat**: el encabezado del panel
 de chat enumera tus sesiones, y puedes cambiar entre ellas, iniciar un chat nuevo

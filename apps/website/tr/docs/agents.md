@@ -1,12 +1,12 @@
 ---
-source-hash: 061e06bc3f82
+source-hash: 748755b9f3f0
 ---
 
 # YZ ve ajanlar
 
 ## Uygulama içi sohbet
 
-Sohbet paneli pencerenin alt kısmındadır. Bir soru yazın; ajan yerleşik araçlarla ağacı okuyabilir ve düzenleyebilir: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
+Sohbet paneli pencerenin alt kısmındadır. Bir soru yazın; ajan yerleşik araçlarla ağacı okuyabilir ve düzenleyebilir: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Konuşmalar **sohbet oturumları** olarak kaydedilir: sohbet panelinin başlığı oturumlarınızı listeler; aralarında geçiş yapabilir, yeni sohbet başlatabilir veya onları silebilirsiniz. Oturumlar proje başına uygulamanın veri dizininde (`.doru` dosyasının içinde değil) saklanır, başlık ilk mesajınızdan gelir ve her şey uygulama yeniden başlatmalarında korunur. Her yanıtta, ham markdown'ını sistem panosuna koyan bir kopyalama düğmesi vardır.
 

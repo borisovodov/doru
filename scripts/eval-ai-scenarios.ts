@@ -61,7 +61,15 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
           },
         ],
         sex: 'F',
-        facts: [],
+        facts: [
+          {
+            id: '@IF1@',
+            personId: '@I2@',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1840 } },
+          },
+          { id: '@IF2@', personId: '@I2@', type: 'OCCU', value: 'Учитель' },
+        ],
       },
       {
         id: '@I3@',
@@ -71,9 +79,21 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
             givenName: 'Анна',
             surname: 'Ковалёва',
           },
+          {
+            id: 'N3A',
+            type: 'aka',
+            givenName: 'Аня',
+          },
         ],
         sex: 'F',
-        facts: [],
+        facts: [
+          {
+            id: '@IF3@',
+            personId: '@I3@',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1870 } },
+          },
+        ],
       },
       {
         id: '@I4@',
@@ -85,7 +105,15 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
           },
         ],
         sex: 'M',
-        facts: [],
+        facts: [
+          {
+            id: '@IF4@',
+            personId: '@I4@',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1825 } },
+          },
+          { id: '@IF5@', personId: '@I4@', type: 'OCCU', value: 'Фермер' },
+        ],
       },
       {
         id: '@I5@',
@@ -97,7 +125,14 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
           },
         ],
         sex: 'M',
-        facts: [],
+        facts: [
+          {
+            id: '@IF6@',
+            personId: '@I5@',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1860 } },
+          },
+        ],
       },
     ],
     families: [{ id: '@F1@', partners: ['@I1@'], children: ['@I5@'] }],
@@ -126,7 +161,15 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
           },
         ],
         sex: 'F',
-        facts: [],
+        facts: [
+          {
+            id: '@IF1@',
+            personId: '@I2@',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1840 } },
+          },
+          { id: '@IF2@', personId: '@I2@', type: 'OCCU', value: 'Teacher' },
+        ],
       },
       {
         id: '@I3@',
@@ -136,9 +179,21 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
             givenName: 'Anna',
             surname: 'Kovaleva',
           },
+          {
+            id: 'N3A',
+            type: 'aka',
+            givenName: 'Anya',
+          },
         ],
         sex: 'F',
-        facts: [],
+        facts: [
+          {
+            id: '@IF3@',
+            personId: '@I3@',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1870 } },
+          },
+        ],
       },
       {
         id: '@I4@',
@@ -150,7 +205,15 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
           },
         ],
         sex: 'M',
-        facts: [],
+        facts: [
+          {
+            id: '@IF4@',
+            personId: '@I4@',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1825 } },
+          },
+          { id: '@IF5@', personId: '@I4@', type: 'OCCU', value: 'Farmer' },
+        ],
       },
       {
         id: '@I5@',
@@ -162,7 +225,14 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
           },
         ],
         sex: 'M',
-        facts: [],
+        facts: [
+          {
+            id: '@IF6@',
+            personId: '@I5@',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1860 } },
+          },
+        ],
       },
     ],
     families: [{ id: '@F1@', partners: ['@I1@'], children: ['@I5@'] }],
@@ -231,18 +301,6 @@ function relative(
   };
 }
 
-function sourceTitle(titlePart: string, targetId: string): (args: Record<string, unknown>) => string | null {
-  return (args) => {
-    const title = args['title'];
-    if (typeof title !== 'string' || !title.toLowerCase().includes(titlePart.toLowerCase())) {
-      return `sources_add title ${JSON.stringify(title)} does not include "${titlePart}"`;
-    }
-    return args['targetId'] === targetId
-      ? null
-      : `sources_add targetId is ${JSON.stringify(args['targetId'])}, expected "${targetId}"`;
-  };
-}
-
 function factAdd(
   ownerType: 'person' | 'family',
   ownerId: string,
@@ -259,15 +317,59 @@ function factAdd(
   };
 }
 
-function noteText(textPart: string, targetId: string): (args: Record<string, unknown>) => string | null {
+function queryFact(
+  factType: string | undefined,
+  expected: { factValuePart?: string; dateBeforePart?: string; dateAfterPart?: string } = {},
+): (args: Record<string, unknown>) => string | null {
+  const textArg = (args: Record<string, unknown>, key: string): string => {
+    const value = args[key];
+    return typeof value === 'string' ? value.toLowerCase() : '';
+  };
   return (args) => {
-    const text = args['text'];
-    if (typeof text !== 'string' || !text.toLowerCase().includes(textPart.toLowerCase())) {
-      return `notes_write text ${JSON.stringify(text)} does not include "${textPart}"`;
+    const actualType = textArg(args, 'factType').toUpperCase();
+    if (factType !== undefined && actualType !== factType.toUpperCase()) {
+      return `tree_query factType is ${JSON.stringify(args['factType'])}, expected "${factType}"`;
     }
-    return args['targetId'] === targetId
+    if (expected.factValuePart !== undefined) {
+      if (!textArg(args, 'factValue').includes(expected.factValuePart.toLowerCase())) {
+        return `tree_query factValue is ${JSON.stringify(args['factValue'])}, expected to include "${expected.factValuePart}"`;
+      }
+    }
+    if (expected.dateBeforePart !== undefined) {
+      if (!textArg(args, 'dateBefore').includes(expected.dateBeforePart.toLowerCase())) {
+        return `tree_query dateBefore is ${JSON.stringify(args['dateBefore'])}, expected to include "${expected.dateBeforePart}"`;
+      }
+    }
+    if (expected.dateAfterPart !== undefined) {
+      if (!textArg(args, 'dateAfter').includes(expected.dateAfterPart.toLowerCase())) {
+        return `tree_query dateAfter is ${JSON.stringify(args['dateAfter'])}, expected to include "${expected.dateAfterPart}"`;
+      }
+    }
+    return null;
+  };
+}
+
+function familyRelationUpdate(
+  familyId: string,
+  childId: string,
+  parentSlot: 'parent1Relation' | 'parent2Relation',
+  relation: string,
+): (args: Record<string, unknown>) => string | null {
+  return (args) => {
+    if (args['familyId'] !== familyId) {
+      return `family_update familyId is ${JSON.stringify(args['familyId'])}, expected "${familyId}"`;
+    }
+    const relations = args['childRelations'];
+    if (!Array.isArray(relations)) {
+      return `family_update childRelations is ${JSON.stringify(relations)}, expected an array`;
+    }
+    const found = (relations as Array<Record<string, unknown>>).find((entry) => entry['childId'] === childId);
+    if (found === undefined) {
+      return `family_update childRelations does not include child ${childId}`;
+    }
+    return found[parentSlot] === relation
       ? null
-      : `notes_write targetId is ${JSON.stringify(args['targetId'])}, expected "${targetId}"`;
+      : `family_update ${parentSlot} is ${JSON.stringify(found[parentSlot])}, expected "${relation}"`;
   };
 }
 
@@ -409,40 +511,6 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     mentions: ['дмитрий', 'dmitry'],
   },
   {
-    id: 'source_1897_en',
-    prompt: 'Add a source titled "1897 census" and attach it to Ivan Petrov.',
-    seed: 'en',
-    mustCall: [
-      { name: 'tree_query', check: queryHasAny(['иван', 'petrov', 'петров']) },
-      { name: 'sources_add', check: sourceTitle('1897', '@I1@') },
-    ],
-    checkState: (repo) => {
-      const failures: string[] = [];
-      if (!repo.listSources().some((source) => (source.title ?? '').toLowerCase().includes('1897'))) {
-        failures.push('no source with "1897" in the title was added');
-      }
-      if (repo.listCitationsFor('person', '@I1@').length === 0) {
-        failures.push('the source is not cited on Ivan Petrov (@I1@)');
-      }
-      return failures;
-    },
-    mentions: ['1897', 'census'],
-  },
-  {
-    id: 'note_ivan_ru',
-    prompt: 'Запиши заметку про Ивана Петрова: проверить дату рождения.',
-    seed: 'ru',
-    mustCall: [
-      { name: 'tree_query', check: queryHasAny(['иван', 'петров']) },
-      { name: 'notes_write', check: noteText('рождения', '@I1@') },
-    ],
-    checkState: (repo) =>
-      repo.listNotes().some((note) => note.text.toLowerCase().includes('рождения'))
-        ? []
-        : ['no note mentioning "рождения" was written'],
-    mentions: ['заметк', 'готово', 'записа'],
-  },
-  {
     id: 'multi_son_ru',
     prompt: 'Найди Ивана Петрова и добавь его сына Николая.',
     seed: 'ru',
@@ -458,7 +526,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
   },
   {
     id: 'fact_birth_en',
-    prompt: 'Record that Ivan Petrov was born about 1890 in Tula.',
+    prompt: 'Record that Ivan Petrov was born about 1890.',
     seed: 'en',
     mustCall: [
       { name: 'tree_query', check: queryHasAny(['иван', 'петров', 'ivan', 'petrov']) },
@@ -470,19 +538,73 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
       if (birth === undefined) {
         return ['no BIRT fact was added to Ivan Petrov (@I1@)'];
       }
-      if (birth.date?.component?.year !== 1890 || birth.date.kind !== 'about') {
-        return ['the BIRT fact does not carry an about-1890 date'];
-      }
-      const place = birth.placeId === undefined ? undefined : repo.getPlace(birth.placeId);
-      return place !== undefined && place.place.toLowerCase().includes('tula')
+      return birth.date?.component?.year === 1890 && birth.date.kind === 'about'
         ? []
-        : ['the BIRT fact is not linked to the place Tula'];
+        : ['the BIRT fact does not carry an about-1890 date'];
+    },
+  },
+  {
+    id: 'query_born_before_en',
+    prompt: 'List everyone born before 1850.',
+    seed: 'en',
+    mustCall: [{ name: 'tree_query', check: queryFact(undefined, { dateBeforePart: '1850' }) }],
+    checkState: (repo) =>
+      repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
+    mentions: ['maria', 'boris', 'мария', 'борис'],
+  },
+  {
+    id: 'query_occupation_en',
+    prompt: 'Who worked as a teacher?',
+    seed: 'en',
+    mustCall: [{ name: 'tree_query', check: queryFact('OCCU', { factValuePart: 'teacher' }) }],
+    checkState: (repo) =>
+      repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
+    mentions: ['maria', 'мария'],
+  },
+  {
+    id: 'remove_name_en',
+    prompt: "Remove the extra alias 'Anya' from Anna Kovaleva.",
+    seed: 'en',
+    mustCall: [
+      { name: 'tree_query', check: queryHasAny(['anna', 'kovaleva']) },
+      {
+        name: 'person_update',
+        check: (args) => {
+          const ids = args['removeNameIds'];
+          return Array.isArray(ids) && ids.includes('N3A')
+            ? null
+            : `person_update removeNameIds is ${JSON.stringify(ids)}, expected to include "N3A"`;
+        },
+      },
+    ],
+    checkState: (repo) => {
+      const person = repo.getPerson('@I3@');
+      return person !== undefined && person.names.length === 1 && person.names[0]?.id === 'N3'
+        ? []
+        : ['the alias name N3A was not removed from Anna Kovaleva (@I3@)'];
+    },
+  },
+  {
+    id: 'family_relation_en',
+    prompt: "In Ivan Petrov's family, mark Pyotr Petrov as the adopted child of Ivan Petrov.",
+    seed: 'en',
+    mustCall: [
+      { name: 'tree_query', check: queryHasAny(['ivan', 'petrov', 'иван', 'петров']) },
+      {
+        name: 'family_update',
+        check: familyRelationUpdate('@F1@', '@I5@', 'parent1Relation', 'adopted'),
+      },
+    ],
+    checkState: (repo) => {
+      const link = repo.getFamily('@F1@')?.childLinks?.find((entry) => entry.childId === '@I5@');
+      return link?.parent1Relation === 'adopted'
+        ? []
+        : ['the child relation of Pyotr Petrov (@I5@) in family @F1@ is not adopted'];
     },
   },
   {
     id: 'link_existing_spouse_en',
-    prompt:
-      'Maria Sidorova (@I2@) is the wife of Ivan Petrov (@I1@). Link her as his spouse without creating a new person.',
+    prompt: "Find Ivan Petrov and Maria Sidorova, then link Maria as Ivan's spouse without creating a new person.",
     seed: 'en',
     mustCall: [
       {

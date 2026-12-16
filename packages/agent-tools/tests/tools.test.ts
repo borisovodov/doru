@@ -14,12 +14,10 @@ describe('doruTools', () => {
       'person_update',
       'tree_add_relative',
       'family_get',
+      'family_update',
       'fact_add',
       'fact_update',
       'fact_delete',
-      'places_query',
-      'sources_add',
-      'notes_write',
     ]);
     for (const definition of doruTools) {
       expect(definition.description.length).toBeGreaterThan(20);

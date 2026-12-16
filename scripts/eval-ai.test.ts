@@ -20,7 +20,7 @@
 // ("thinking,plain"), DORU_EVAL_SCENARIOS ("stats_en,query_men_en"),
 // DORU_EVAL_REPEATS (runs per scenario, default 1; use >= 3 for small models).
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, it } from 'vitest';
@@ -41,6 +41,7 @@ interface EvalConfig {
   gpuLayers: number;
   maxTokens: number;
   maxSteps: number;
+  scenarioTimeoutMs: number;
 }
 
 function csvFilter(value: string | undefined): string[] | undefined {
@@ -76,6 +77,7 @@ function loadConfig(): EvalConfig {
     gpuLayers: 99,
     maxTokens: 4096,
     maxSteps: 8,
+    scenarioTimeoutMs: Number.parseInt(process.env['DORU_EVAL_SCENARIO_TIMEOUT_MS'] ?? '240000', 10) || 240_000,
   };
 }
 
@@ -129,6 +131,7 @@ interface ChatOptions {
   maxTokens: number;
   messages: WireMessage[];
   tools: WireTool[];
+  timeoutMs: number;
 }
 
 /**
@@ -156,7 +159,7 @@ async function chatTurn(baseUrl: string, options: ChatOptions): Promise<ChatTurn
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(600_000),
+    signal: AbortSignal.timeout(options.timeoutMs),
   });
   if (!response.ok) {
     const text = await response.text();
@@ -305,7 +308,7 @@ function checkMustCall(scenario: EvalScenario, calls: ScenarioCallRecord[]): str
     let matched = false;
     for (let index = cursor; index < calls.length; index += 1) {
       const call = calls[index]!;
-      if (call.name !== expected.name) {
+      if (call.name !== expected.name || !call.ok) {
         continue;
       }
       if (expected.check === undefined) {
@@ -359,9 +362,29 @@ async function runScenario(
     let durationMs = 0;
     let reasoningChars = 0;
     let steps = 0;
+    let aborted: string | undefined;
+    const deadline = Date.now() + config.scenarioTimeoutMs;
     for (let step = 0; step < config.maxSteps; step += 1) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        aborted = `scenario timed out after ${config.scenarioTimeoutMs}ms`;
+        break;
+      }
       steps = step + 1;
-      const turn = await chatTurn(baseUrl, { mode, maxTokens: config.maxTokens, messages, tools });
+      let turn: ChatTurnResult;
+      try {
+        turn = await chatTurn(baseUrl, {
+          mode,
+          maxTokens: config.maxTokens,
+          messages,
+          tools,
+          timeoutMs: Math.max(1_000, remaining),
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        aborted = `scenario timed out after ${config.scenarioTimeoutMs}ms: ${message}`;
+        break;
+      }
       ttftMs = turn.ttftMs;
       firstTextMs = turn.firstTextMs;
       durationMs += turn.durationMs;
@@ -407,13 +430,19 @@ async function runScenario(
         messages.push({ role: 'tool', tool_call_id: call.id, content: resultText });
       }
     }
-    const failures = [...checkMustCall(scenario, calls), ...scenario.checkState(fixture.repo)];
+    const failures = [
+      ...(aborted !== undefined ? [aborted] : []),
+      ...checkMustCall(scenario, calls),
+      ...scenario.checkState(fixture.repo),
+    ];
     const mentionsOk =
       scenario.mentions === undefined ||
       scenario.mentions.some((mention) => finalText.toLowerCase().includes(mention.toLowerCase()));
     return {
       scenario: scenario.id,
-      ok: failures.length === 0 && toolErrors.length === 0,
+      // A recovered tool error is tracked by the clean-tool-calls metric;
+      // the scenario passes when the required calls and final state are right.
+      ok: failures.length === 0,
       failures,
       toolErrors,
       calls,
@@ -510,6 +539,12 @@ describe('Dóru AI local model eval', () => {
           results: [],
         };
         beforeAll(async () => {
+          if (!existsSync(config.binary)) {
+            throw new Error(`llama-server not found at ${config.binary}; set DORU_EVAL_BINARY to a downloaded build`);
+          }
+          if (!existsSync(modelPath)) {
+            throw new Error(`model file not found at ${modelPath}; set the matching DORU_EVAL_MODEL_* variable`);
+          }
           if (llamaVersion === '') {
             const version = spawnSync(config.binary, ['--version'], { encoding: 'utf8' });
             // llama-server prints its version banner to stderr.
@@ -558,7 +593,7 @@ describe('Dóru AI local model eval', () => {
                 throw new Error(`failed in ${repeatFailures.length}/${repeats} repeats:\n${repeatFailures.join('\n')}`);
               }
             },
-            repeats * 900_000,
+            repeats * (config.scenarioTimeoutMs + 60_000),
           );
         }
       });

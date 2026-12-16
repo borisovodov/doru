@@ -1,12 +1,12 @@
 ---
-source-hash: 061e06bc3f82
+source-hash: 748755b9f3f0
 ---
 
 # MI és ügynökök
 
 ## A beépített csevegés
 
-A csevegőpanel az ablak alján található. Írjon be egy kérdést, és az ügynök beépített eszközökkel olvashatja és szerkesztheti a fát: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
+A csevegőpanel az ablak alján található. Írjon be egy kérdést, és az ügynök beépített eszközökkel olvashatja és szerkesztheti a fát: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 A beszélgetések **csevegési munkamenetekként** mentődnek: a csevegőpanel fejléce listázza a munkameneteit, és válthat közöttük, új csevegést indíthat vagy törölheti őket. A munkamenetek projektenként az alkalmazás adatkönyvtárában tárolódnak (nem a `.doru` fájlon belül), a címet az első üzenete adja, és minden túléli az alkalmazás újraindítását. Minden válasznak van egy másológombja, amely a nyers markdownt a rendszer vágólapjára teszi.
 

@@ -50,6 +50,7 @@ describe('TreeMcpBackend', () => {
       });
       expect(first.items[0]).not.toHaveProperty('names');
       expect(first.items[0]).not.toHaveProperty('facts');
+      expect(first.items[0]).not.toHaveProperty('matchedFacts');
 
       const page = (await backend.invoke('tree_query', { query: 'ivan', limit: 1, offset: 0 })) as {
         items: Array<{ id: string }>;
@@ -112,7 +113,141 @@ describe('TreeMcpBackend', () => {
     }
   });
 
-  it('tree_get returns names, resolved facts, named relatives and evidence', async () => {
+  it('tree_query filters persons by facts, values and dates', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const { service } = fixture;
+      service.addPerson({
+        id: 'P1',
+        names: [{ id: 'N1', givenName: 'Ivan', surname: 'Petrov' }],
+        sex: 'M',
+        facts: [
+          {
+            id: 'F1',
+            personId: 'P1',
+            type: 'BIRT',
+            date: { kind: 'about', component: { year: 1840 } },
+          },
+          { id: 'F2', personId: 'P1', type: 'OCCU', value: 'School teacher' },
+        ],
+      });
+      service.addPerson({
+        id: 'P2',
+        names: [{ id: 'N2', givenName: 'Maria' }],
+        sex: 'F',
+        facts: [
+          {
+            id: 'F3',
+            personId: 'P2',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1850, month: 'JUN', day: 15 } },
+          },
+          {
+            id: 'F4',
+            personId: 'P2',
+            type: 'DEAT',
+            date: { kind: 'exact', component: { year: 1900 } },
+          },
+        ],
+      });
+      service.addPerson({
+        id: 'P3',
+        names: [{ id: 'N3', givenName: 'Peter' }],
+        sex: 'M',
+        facts: [
+          {
+            id: 'F5',
+            personId: 'P3',
+            type: 'BIRT',
+            date: { kind: 'range', component: { year: 1830 }, end: { year: 1845 } },
+          },
+          { id: 'F6', personId: 'P3', type: 'OCCU', value: 'Farmer' },
+        ],
+      });
+      service.addPerson({
+        id: 'P4',
+        names: [{ id: 'N4', givenName: 'Anna' }],
+        sex: 'F',
+        facts: [
+          {
+            id: 'F7',
+            personId: 'P4',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1870 } },
+          },
+          { id: 'F8', personId: 'P4', type: 'DEAT', negation: true },
+        ],
+      });
+      const backend = new TreeMcpBackend(service);
+      type Result = {
+        items: Array<{
+          id: string;
+          name: string;
+          matchedFacts?: Array<{ id: string; type: string; date?: string; value?: string }>;
+        }>;
+        hasMore: boolean;
+        offset: number;
+      };
+
+      const before1850 = (await backend.invoke('tree_query', {
+        factType: 'birt',
+        dateBefore: '1850',
+      })) as Result;
+      expect(before1850.items.map((item) => item.id)).toEqual(['P3', 'P1']);
+      expect(before1850.items.map((item) => item.matchedFacts)).toEqual([
+        [{ id: 'F5', type: 'BIRT', date: 'BET 1830 AND 1845' }],
+        [{ id: 'F1', type: 'BIRT', date: 'ABT 1840' }],
+      ]);
+      expect(before1850.items[0]).not.toHaveProperty('place');
+      expect(before1850.hasMore).toBe(false);
+
+      const after1850 = (await backend.invoke('tree_query', {
+        factType: 'BIRT',
+        dateAfter: '1850',
+      })) as Result;
+      expect(after1850.items.map((item) => item.id)).toEqual(['P4']);
+
+      const teacher = (await backend.invoke('tree_query', {
+        factType: 'OCCU',
+        factValue: 'TEACHER',
+      })) as Result;
+      expect(teacher.items.map((item) => item.id)).toEqual(['P1']);
+      expect(teacher.items[0]?.matchedFacts).toEqual([{ id: 'F2', type: 'OCCU', value: 'School teacher' }]);
+
+      const deaths = (await backend.invoke('tree_query', { factType: 'DEAT' })) as Result;
+      expect(deaths.items.map((item) => item.id)).toEqual(['P2']);
+
+      const named = (await backend.invoke('tree_query', {
+        query: 'peter',
+        factType: 'BIRT',
+      })) as Result;
+      expect(named.items.map((item) => item.id)).toEqual(['P3']);
+
+      const femaleBefore = (await backend.invoke('tree_query', {
+        sex: 'F',
+        factType: 'BIRT',
+        dateBefore: '1850',
+      })) as Result;
+      expect(femaleBefore.items).toEqual([]);
+
+      const page = (await backend.invoke('tree_query', {
+        factType: 'BIRT',
+        dateBefore: '1850',
+        limit: 1,
+      })) as Result;
+      expect(page.items.map((item) => item.id)).toEqual(['P3']);
+      expect(page.hasMore).toBe(true);
+
+      await expect(backend.invoke('tree_query', { factType: 'NOT_A_TAG' })).rejects.toThrow(
+        'Unknown fact type: NOT_A_TAG',
+      );
+      await expect(backend.invoke('tree_query', { dateBefore: 'not a date' })).rejects.toThrow('Invalid date');
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
+  it('tree_get returns names, facts and named relatives without removed areas', async () => {
     const fixture = makeAiFixture();
     try {
       const { service, repo } = fixture;
@@ -132,6 +267,9 @@ describe('TreeMcpBackend', () => {
         type: 'BIRT',
         date: { kind: 'about', component: { year: 1890 } },
         placeId: 'PL1',
+        value: 'village',
+        agency: 'Parish',
+        cause: 'birth',
       });
       service.addFact({
         id: 'FACT2',
@@ -140,22 +278,7 @@ describe('TreeMcpBackend', () => {
         date: { kind: 'exact', component: { year: 1912 } },
       });
       service.addNote({ id: 'NOTE1', text: 'Check the archive', targetType: 'person', targetId: 'P1' });
-      service.addSource({ id: 'S1', title: '1897 census', author: 'Archive' }, 'person', 'P1', {
-        page: 'p. 5',
-        quality: 2,
-      });
-      service.addMedia({
-        id: 'M1',
-        title: 'Portrait',
-        path: 'media/portrait.jpg',
-        targetType: 'person',
-        targetId: 'P1',
-      });
-      service.addTask({
-        id: 'T1',
-        text: 'Order the birth record',
-        targets: [{ id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' }],
-      });
+      service.addSource({ id: 'S1', title: '1897 census' }, 'person', 'P1');
       const backend = new TreeMcpBackend(service);
 
       const result = (await backend.invoke('tree_get', { personId: 'P1' })) as {
@@ -163,7 +286,7 @@ describe('TreeMcpBackend', () => {
           id: string;
           sex: string;
           names: Array<{ id: string; surname?: string }>;
-          facts: Array<{ id: string; type: string; date?: string; place?: string }>;
+          facts: Array<{ id: string; type: string; date?: string; value?: string; agency?: string }>;
         };
         families: Array<{
           id: string;
@@ -171,10 +294,6 @@ describe('TreeMcpBackend', () => {
           children: Array<{ id: string; name: string }>;
           facts: Array<{ id: string; type: string; date?: string }>;
         }>;
-        notes: Array<{ id: string; text: string }>;
-        citations: Array<{ sourceId: string; sourceTitle?: string; page?: string; quality?: number }>;
-        media: Array<{ id: string; title: string }>;
-        tasks: Array<{ id: string; text: string }>;
       };
       expect(result.person).toMatchObject({ id: 'P1', sex: 'M' });
       expect(result.person.names[0]).toMatchObject({ id: 'N1', surname: 'Petrov' });
@@ -182,8 +301,10 @@ describe('TreeMcpBackend', () => {
         id: 'FACT1',
         type: 'BIRT',
         date: 'ABT 1890',
-        place: 'Tula',
+        value: 'village',
+        agency: 'Parish',
       });
+      expect(result.person.facts[0]).not.toHaveProperty('place');
       expect(result.families).toHaveLength(1);
       expect(result.families[0]).toMatchObject({
         id: 'F1',
@@ -194,15 +315,11 @@ describe('TreeMcpBackend', () => {
         children: [{ id: 'P3', name: 'Peter' }],
         facts: [{ id: 'FACT2', type: 'MARR', date: '1912' }],
       });
-      expect(result.notes).toEqual([{ id: 'NOTE1', text: 'Check the archive' }]);
-      expect(result.citations[0]).toMatchObject({
-        sourceId: 'S1',
-        sourceTitle: '1897 census',
-        page: 'p. 5',
-        quality: 2,
-      });
-      expect(result.media).toEqual([{ id: 'M1', title: 'Portrait' }]);
-      expect(result.tasks[0]).toMatchObject({ id: 'T1', text: 'Order the birth record' });
+      expect(result).not.toHaveProperty('notes');
+      expect(result).not.toHaveProperty('citations');
+      expect(result).not.toHaveProperty('media');
+      expect(result).not.toHaveProperty('tasks');
+      expect(Object.keys(result)).toEqual(['person', 'families']);
 
       await expect(backend.invoke('tree_get', { personId: 'missing' })).rejects.toThrow('Person not found: missing');
       expect(repo.getPerson('P1')).toBeDefined();
@@ -245,7 +362,7 @@ describe('TreeMcpBackend', () => {
     }
   });
 
-  it('person_update patches names safely and rejects invalid values', async () => {
+  it('person_update edits names, removes names by id and validates changes', async () => {
     const fixture = makeAiFixture();
     try {
       fixture.repo.insertPerson({
@@ -269,16 +386,51 @@ describe('TreeMcpBackend', () => {
         personId: 'P1',
         names: [{ type: 'aka', givenName: 'Vanya' }],
       });
-      const withAlias = fixture.repo.getPerson('P1')!;
+      let withAlias = fixture.repo.getPerson('P1')!;
       expect(withAlias.names).toHaveLength(2);
       expect(withAlias.names.find((name) => name.id === 'N1')).toMatchObject({ surname: 'Sidorov' });
-      expect(withAlias.names.find((name) => name.type === 'aka')).toMatchObject({ givenName: 'Vanya' });
+      const alias = withAlias.names.find((name) => name.type === 'aka');
+      expect(alias).toMatchObject({ givenName: 'Vanya' });
 
       await backend.invoke('person_update', {
         personId: 'P1',
         names: [{ id: 'N1', surname: '' }],
       });
       expect(fixture.repo.getPerson('P1')?.names.find((name) => name.id === 'N1')?.surname).toBeUndefined();
+
+      // Delete one name by id; other names stay untouched.
+      await backend.invoke('person_update', { personId: 'P1', removeNameIds: [alias!.id] });
+      expect(fixture.repo.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N1']);
+
+      await expect(backend.invoke('person_update', { personId: 'P1', removeNameIds: ['N1'] })).rejects.toThrow(
+        'must keep at least one name',
+      );
+      expect(fixture.repo.getPerson('P1')?.names).toHaveLength(1);
+
+      await expect(backend.invoke('person_update', { personId: 'P1', removeNameIds: ['missing'] })).rejects.toThrow(
+        'Unknown name id "missing"',
+      );
+      await expect(backend.invoke('person_update', { personId: 'P1', removeNameIds: ['N1', 'N1'] })).rejects.toThrow(
+        'Duplicate name id in removeNameIds: N1',
+      );
+      await expect(
+        backend.invoke('person_update', {
+          personId: 'P1',
+          names: [{ id: 'N1', givenName: 'Changed' }],
+          removeNameIds: ['N1'],
+        }),
+      ).rejects.toThrow('cannot be edited and removed');
+
+      // Replacing the last name in one call is allowed.
+      await backend.invoke('person_update', {
+        personId: 'P1',
+        names: [{ givenName: 'Ivan', surname: 'New' }],
+        removeNameIds: ['N1'],
+      });
+      withAlias = fixture.repo.getPerson('P1')!;
+      expect(withAlias.names).toHaveLength(1);
+      expect(withAlias.names[0]).toMatchObject({ givenName: 'Ivan', surname: 'New' });
+      expect(withAlias.names[0]?.id).not.toBe('N1');
 
       await expect(backend.invoke('person_update', { personId: 'P1', sex: 'male' })).rejects.toThrow(
         'Invalid arguments for person_update (sex)',
@@ -288,7 +440,9 @@ describe('TreeMcpBackend', () => {
       await expect(
         backend.invoke('person_update', { personId: 'P1', names: [{ id: 'missing', givenName: 'X' }] }),
       ).rejects.toThrow('Unknown name id "missing"');
-      await expect(backend.invoke('person_update', { personId: 'P1' })).rejects.toThrow('requires "sex" or "names"');
+      await expect(backend.invoke('person_update', { personId: 'P1' })).rejects.toThrow(
+        'requires "sex", "names" or "removeNameIds"',
+      );
       await expect(backend.invoke('person_update', { personId: 'missing', sex: 'F' })).rejects.toThrow(
         'Person not found: missing',
       );
@@ -435,21 +589,19 @@ describe('TreeMcpBackend', () => {
         children: ['P3'],
         childLinks: [{ id: 'CL1', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'step' }],
       });
-      service.addPlace({ id: 'PL1', place: 'Moscow' });
       service.addFact({
         id: 'FM1',
         familyId: 'F1',
         type: 'MARR',
         date: { kind: 'exact', component: { year: 1910, month: 'MAY', day: 3 } },
-        placeId: 'PL1',
       });
       const backend = new TreeMcpBackend(service);
       const result = (await backend.invoke('family_get', { familyId: 'F1' })) as {
         family: {
           id: string;
-          partners: Array<{ id: string; name: string }>;
+          partners: Array<{ id: string; name: string; sex: string }>;
           children: Array<{ id: string; name: string; parent1Relation?: string; parent2Relation?: string }>;
-          facts: Array<{ type: string; date?: string; place?: string }>;
+          facts: Array<{ type: string; date?: string }>;
         };
       };
       expect(result.family.partners).toEqual([
@@ -462,7 +614,7 @@ describe('TreeMcpBackend', () => {
         parent1Relation: 'birth',
         parent2Relation: 'step',
       });
-      expect(result.family.facts[0]).toMatchObject({ type: 'MARR', date: '3 MAY 1910', place: 'Moscow' });
+      expect(result.family.facts[0]).toMatchObject({ type: 'MARR', date: '3 MAY 1910' });
 
       await expect(backend.invoke('family_get', { familyId: 'missing' })).rejects.toThrow('Family not found: missing');
     } finally {
@@ -470,11 +622,126 @@ describe('TreeMcpBackend', () => {
     }
   });
 
-  it('validates tool arguments and unknown tools through one schema layer', async () => {
+  it('family_update removes members, updates child relations and validates input', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const { repo, service } = fixture;
+      for (const [id, name, sex] of [
+        ['P1', 'Ivan', 'M'],
+        ['P2', 'Maria', 'F'],
+        ['P3', 'Peter', 'M'],
+        ['P4', 'Anna', 'F'],
+        ['P5', 'Nina', 'F'],
+      ] as const) {
+        service.addPerson({ id, names: [{ id: `N${id}`, givenName: name }], sex, facts: [] });
+      }
+      service.addFamily({
+        id: 'F1',
+        partners: ['P1', 'P2'],
+        children: ['P3', 'P4'],
+        childLinks: [
+          { id: 'CL3', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'step' },
+          { id: 'CL4', childId: 'P4', parent1Relation: 'birth', parent2Relation: 'birth' },
+        ],
+      });
+      service.addFamily({ id: 'F2', partners: [], children: ['P5'] });
+      const backend = new TreeMcpBackend(service);
+
+      const updated = (await backend.invoke('family_update', {
+        familyId: 'F1',
+        removePartnerIds: ['P2'],
+        removeChildIds: ['P4'],
+        childRelations: [{ childId: 'P3', parent1Relation: 'adopted', parent2Relation: null }],
+      })) as {
+        ok: boolean;
+        family: {
+          id: string;
+          partners: Array<{ id: string }>;
+          children: Array<{ id: string; parent1Relation?: string; parent2Relation?: string }>;
+        };
+      };
+      expect(updated.ok).toBe(true);
+      expect(updated.family.partners.map((person) => person.id)).toEqual(['P1']);
+      expect(updated.family.children).toHaveLength(1);
+      expect(updated.family.children[0]).toMatchObject({
+        id: 'P3',
+        parent1Relation: 'adopted',
+      });
+      expect(updated.family.children[0]).not.toHaveProperty('parent2Relation');
+
+      const stored = repo.getFamily('F1')!;
+      expect(stored.partners).toEqual(['P1']);
+      expect(stored.partnerLinks?.map((link) => link.personId)).toEqual(['P1']);
+      expect(stored.children).toEqual(['P3']);
+      expect(stored.childLinks).toEqual([
+        expect.objectContaining({ id: 'CL3', childId: 'P3', parent1Relation: 'adopted' }),
+      ]);
+      expect(stored.childLinks?.[0]?.parent2Relation).toBeUndefined();
+
+      service.undo();
+      const restored = repo.getFamily('F1')!;
+      expect(restored.partners).toEqual(['P1', 'P2']);
+      expect(restored.children).toEqual(expect.arrayContaining(['P3', 'P4']));
+      expect(restored.childLinks?.find((link) => link.childId === 'P3')).toMatchObject({
+        parent1Relation: 'birth',
+        parent2Relation: 'step',
+      });
+
+      await expect(backend.invoke('family_update', { familyId: 'F1' })).rejects.toThrow(
+        'requires "removePartnerIds", "removeChildIds" or "childRelations"',
+      );
+      await expect(backend.invoke('family_update', { familyId: 'F1', removePartnerIds: ['unknown'] })).rejects.toThrow(
+        'Person unknown is not a partner in family F1',
+      );
+      await expect(backend.invoke('family_update', { familyId: 'F1', removePartnerIds: ['P1', 'P1'] })).rejects.toThrow(
+        'Duplicate person id in removePartnerIds: P1',
+      );
+      await expect(backend.invoke('family_update', { familyId: 'F1', removeChildIds: ['P1'] })).rejects.toThrow(
+        'Person P1 is not a child in family F1',
+      );
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'F1',
+          childRelations: [{ childId: 'P1', parent1Relation: 'birth' }],
+        }),
+      ).rejects.toThrow('Person P1 is not a child in family F1');
+      await expect(
+        backend.invoke('family_update', { familyId: 'F1', childRelations: [{ childId: 'P3' }] }),
+      ).rejects.toThrow('must set parent1Relation or parent2Relation');
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'F1',
+          childRelations: [{ childId: 'P3', parent1Relation: 'unknown' }],
+        }),
+      ).rejects.toThrow('Invalid arguments for family_update (childRelations.0.parent1Relation)');
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'F1',
+          removeChildIds: ['P3'],
+          childRelations: [{ childId: 'P3', parent1Relation: 'adopted' }],
+        }),
+      ).rejects.toThrow('cannot be updated and removed');
+      await expect(backend.invoke('family_update', { familyId: 'F2', removeChildIds: ['P5'] })).rejects.toThrow(
+        'cannot leave a family with no partners or children',
+      );
+      await expect(backend.invoke('family_update', { familyId: 'missing', removePartnerIds: ['P1'] })).rejects.toThrow(
+        'Family not found: missing',
+      );
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
+  it('validates tool arguments, removes retired tools and rejects unknown tools', async () => {
     const fixture = makeAiFixture();
     try {
       const backend = new TreeMcpBackend(fixture.service);
       await expect(backend.invoke('nope', {})).rejects.toThrow('Unknown tool: nope');
+      await expect(backend.invoke('sources_add', { title: 'x' })).rejects.toThrow('Unknown tool: sources_add');
+      await expect(backend.invoke('notes_write', { text: 'x', targetType: 'person', targetId: 'P1' })).rejects.toThrow(
+        'Unknown tool: notes_write',
+      );
+      await expect(backend.invoke('places_query', {})).rejects.toThrow('Unknown tool: places_query');
       await expect(backend.invoke('tree_query', { limit: 0 })).rejects.toThrow('Invalid arguments for tree_query');
       await expect(backend.invoke('tree_query', { limit: 101 })).rejects.toThrow('Invalid arguments for tree_query');
       await expect(backend.invoke('tree_query', { limit: 1.5 })).rejects.toThrow('Invalid arguments for tree_query');

@@ -3,7 +3,10 @@ import type {
   CitationDetails,
   CitationRecord,
   ContactRecord,
+  DateSortKey,
+  DateValue,
   FactRecord,
+  FactType,
   FamilyChildLink,
   FamilyPartnerLink,
   FamilyRecord,
@@ -18,6 +21,7 @@ import type {
   RelativeIntent,
   RelativeRelation,
   RepositoryRecord,
+  Sex,
   SourceRecord,
   TargetRef,
   TaskRecord,
@@ -26,6 +30,9 @@ import type {
   UndoRedoState,
 } from '@doru/domain';
 import {
+  compareDateSortKeys,
+  dateSortKey,
+  foldCase,
   isCitationQuality,
   isEventFactType,
   isFactTypeForOwner,
@@ -165,6 +172,60 @@ function samePersonContent(left: PersonRecord, right: PersonRecord): boolean {
   });
 }
 
+export interface PersonFactQuery {
+  search?: string | undefined;
+  sex?: Sex | undefined;
+  factType?: FactType | undefined;
+  factValue?: string | undefined;
+  dateBefore?: DateValue | undefined;
+  dateAfter?: DateValue | undefined;
+  limit?: number | undefined;
+  offset?: number | undefined;
+}
+
+interface PersonFactMatch {
+  person: PersonRecord;
+  /** Matching person facts in storage order (empty when no fact filters were applied). */
+  facts: FactRecord[];
+}
+
+export interface PersonFactSearchResult {
+  matches: PersonFactMatch[];
+  hasMore: boolean;
+}
+
+function factDateRange(date: DateValue | undefined): { start?: DateSortKey; end?: DateSortKey } {
+  if (date === undefined) {
+    return {};
+  }
+  const start = dateSortKey(date);
+  let end = start;
+  if (date.end !== undefined) {
+    const endKey = dateSortKey({ kind: 'exact', component: date.end });
+    if (endKey !== undefined) {
+      end = endKey;
+    }
+  }
+  return {
+    ...(start !== undefined ? { start } : {}),
+    ...(end !== undefined ? { end } : {}),
+  };
+}
+
+/** A bare-year filter bound covers the whole year: start for "before", end for "after". */
+function dateFilterBound(date: DateValue, side: 'before' | 'after'): DateSortKey | undefined {
+  const component = date.component ?? date.end;
+  if (component === undefined || component.year === undefined) {
+    return undefined;
+  }
+  if (component.month === undefined) {
+    return side === 'before'
+      ? { year: component.year, month: 1, day: 1, bound: 1 }
+      : { year: component.year, month: 12, day: 31, bound: 1 };
+  }
+  return dateSortKey(date);
+}
+
 /**
  * The tree domain service: every mutation of the tree flows through here as
  * an op on the project's queue (one undo step per call), and every read goes
@@ -182,6 +243,107 @@ export class TreeService {
 
   listPersons(options: PersonQuery = {}): PersonRecord[] {
     return this.repo.listPersons(options);
+  }
+
+  /**
+   * Searches persons by name/sex and optionally by their person facts: type,
+   * value text and date bounds. Fact filters are inclusive of the date text;
+   * a bare year bound means before the start of that year for dateBefore and
+   * after the end of that year for dateAfter. Negated facts are not matched.
+   */
+  searchPersons(options: PersonFactQuery = {}): PersonFactSearchResult {
+    const limit = options.limit ?? 20;
+    const offset = options.offset ?? 0;
+    const valueTerms = (options.factValue ?? '')
+      .trim()
+      .split(/\s+/)
+      .filter((term) => term !== '')
+      .map((term) => foldCase(term));
+    const hasFactFilters =
+      options.factType !== undefined ||
+      valueTerms.length > 0 ||
+      options.dateBefore !== undefined ||
+      options.dateAfter !== undefined;
+    if (!hasFactFilters) {
+      const persons = this.listPersons({
+        ...(options.search !== undefined ? { search: options.search } : {}),
+        ...(options.sex !== undefined ? { sex: options.sex } : {}),
+        limit: limit + 1,
+        offset,
+      });
+      return {
+        matches: persons.slice(0, limit).map((person) => ({ person, facts: [] })),
+        hasMore: persons.length > limit,
+      };
+    }
+
+    const beforeKey = options.dateBefore !== undefined ? dateFilterBound(options.dateBefore, 'before') : undefined;
+    if (options.dateBefore !== undefined && beforeKey === undefined) {
+      throw new Error('dateBefore needs a date with a year');
+    }
+    const afterKey = options.dateAfter !== undefined ? dateFilterBound(options.dateAfter, 'after') : undefined;
+    if (options.dateAfter !== undefined && afterKey === undefined) {
+      throw new Error('dateAfter needs a date with a year');
+    }
+    const matchedFacts = new Map<string, FactRecord[]>();
+    for (const fact of this.repo.listAllFacts()) {
+      if (fact.personId === undefined || fact.negation === true) {
+        continue;
+      }
+      if (options.factType !== undefined && fact.type !== options.factType) {
+        continue;
+      }
+      if (valueTerms.length > 0) {
+        const haystack = fact.value !== undefined ? foldCase(fact.value) : '';
+        if (!valueTerms.every((term) => haystack.includes(term))) {
+          continue;
+        }
+      }
+      if (beforeKey !== undefined || afterKey !== undefined) {
+        const { start, end } = factDateRange(fact.date);
+        if (beforeKey !== undefined && (start === undefined || compareDateSortKeys(start, beforeKey) >= 0)) {
+          continue;
+        }
+        if (afterKey !== undefined && (end === undefined || compareDateSortKeys(end, afterKey) <= 0)) {
+          continue;
+        }
+      }
+      const list = matchedFacts.get(fact.personId) ?? [];
+      list.push(fact);
+      matchedFacts.set(fact.personId, list);
+    }
+    if (matchedFacts.size === 0) {
+      return { matches: [], hasMore: false };
+    }
+    const persons = this.listPersons({
+      ...(options.search !== undefined ? { search: options.search } : {}),
+      ...(options.sex !== undefined ? { sex: options.sex } : {}),
+      limit: Number.MAX_SAFE_INTEGER,
+      offset: 0,
+    });
+    const candidates: Array<{ person: PersonRecord; facts: FactRecord[]; dateKey: DateSortKey | undefined }> = [];
+    for (const person of persons) {
+      const facts = matchedFacts.get(person.id);
+      if (facts === undefined) {
+        continue;
+      }
+      let dateKey: DateSortKey | undefined;
+      for (const fact of facts) {
+        const { start } = factDateRange(fact.date);
+        if (start !== undefined && (dateKey === undefined || compareDateSortKeys(start, dateKey) < 0)) {
+          dateKey = start;
+        }
+      }
+      candidates.push({ person, facts, dateKey });
+    }
+    candidates.sort((left, right) => {
+      const byDate = compareDateSortKeys(left.dateKey, right.dateKey);
+      return byDate !== 0 ? byDate : left.person.id.localeCompare(right.person.id);
+    });
+    return {
+      matches: candidates.slice(offset, offset + limit).map(({ person, facts }) => ({ person, facts })),
+      hasMore: candidates.length > offset + limit,
+    };
   }
 
   listAllPersons(): PersonRecord[] {
@@ -1058,23 +1220,6 @@ export class TreeService {
       const now = Date.now();
       const next = this.withExistingEventFamily(fact);
       return addFactOp(next, this.factOwnerStamps([next], now));
-    });
-  }
-
-  /**
-   * Adds a fact together with a newly created place in one undo step, so a
-   * failed fact write cannot leave an orphaned place behind.
-   */
-  addFactWithPlace(fact: FactRecord, place: PlaceRecord): UndoRedoState {
-    this.assertFactType(fact);
-    this.assertFactOwnerExists(fact);
-    if (this.repo.getPlace(place.id) !== undefined) {
-      throw new Error(`place ${place.id} already exists`);
-    }
-    return this.applyAfterCommit(() => {
-      const now = Date.now();
-      const next = this.withExistingEventFamily({ ...fact, placeId: place.id });
-      return composeOps([addPlaceOp(stampNewRecord(place, now)), addFactOp(next, this.factOwnerStamps([next], now))]);
     });
   }
 

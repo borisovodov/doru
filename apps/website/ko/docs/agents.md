@@ -1,12 +1,12 @@
 ---
-source-hash: 061e06bc3f82
+source-hash: 748755b9f3f0
 ---
 
 # AI와 에이전트
 
 ## 앱 내 채팅
 
-채팅 패널은 창 하단에 있습니다. 질문을 입력하면 에이전트가 내장 도구를 사용해 가계도를 읽고 편집할 수 있습니다: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
+채팅 패널은 창 하단에 있습니다. 질문을 입력하면 에이전트가 내장 도구를 사용해 가계도를 읽고 편집할 수 있습니다: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 대화는 **채팅 세션**으로 저장됩니다. 채팅 패널 헤더에 세션이 나열되며, 전환하거나 새 채팅을 시작하거나 삭제할 수 있습니다. 세션은 프로젝트별로 앱 데이터 디렉터리에 저장되고(`.doru` 파일 안이 아님), 제목은 첫 메시지에서 만들어지며, 모든 것이 앱을 다시 시작해도 유지됩니다. 모든 답변에는 원본 마크다운을 시스템 클립보드에 복사하는 복사 버튼이 있습니다.
 

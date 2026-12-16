@@ -20,8 +20,9 @@ from the same list, so schemas, descriptions and names cannot drift apart.
 
 ## Output
 
-- `TreeMcpBackend.invoke(name, args)` — tree queries, person edits, relative
-  linking, family reads, facts, places, sources and notes shaped for a model;
+- `TreeMcpBackend.invoke(name, args)` — tree queries (including fact/date
+  filters), person edits and name removal, relative linking, family reads and
+  edits, and facts shaped for a model;
 - `DoruMcpServer` — the same tools registered on an MCP server for stdio
   clients and ACP agents;
 - `SYSTEM_PROMPT` — shared instructions for the in-app agent, ACP agents and

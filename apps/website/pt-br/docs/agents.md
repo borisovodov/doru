@@ -1,5 +1,5 @@
 ---
-source-hash: 061e06bc3f82
+source-hash: 748755b9f3f0
 ---
 
 # IA e agentes
@@ -7,7 +7,7 @@ source-hash: 061e06bc3f82
 ## O chat integrado
 
 O painel de chat fica na parte inferior da janela. Digite uma pergunta e o
-agente pode ler e editar a árvore usando ferramentas integradas: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
+agente pode ler e editar a árvore usando ferramentas integradas: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 As conversas são salvas como **sessões de chat**: o cabeçalho do painel de chat
 lista suas sessões, e você pode alternar entre elas, iniciar um novo chat ou

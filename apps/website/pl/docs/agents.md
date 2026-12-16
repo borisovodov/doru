@@ -1,5 +1,5 @@
 ---
-source-hash: 061e06bc3f82
+source-hash: 748755b9f3f0
 ---
 
 # AI i agenci
@@ -7,7 +7,7 @@ source-hash: 061e06bc3f82
 ## Czat w aplikacji
 
 Panel czatu znajduje się na dole okna. Wpisz pytanie, a agent może czytać i
-edytować drzewo za pomocą wbudowanych narzędzi: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
+edytować drzewo za pomocą wbudowanych narzędzi: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Rozmowy są zapisywane jako **sesje czatu**: nagłówek panelu czatu wymienia Twoje
 sesje, a Ty możesz przełączać się między nimi, rozpocząć nowy czat lub je

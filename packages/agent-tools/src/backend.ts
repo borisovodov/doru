@@ -1,10 +1,10 @@
 import type { TreeService } from '@doru/core';
 import { doruTools, type ToolName } from './tools';
 import type { Handler } from './handlers/types';
-import { sourcesAdd, notesWrite } from './handlers/evidence';
+import { familyUpdate } from './handlers/family';
 import { factAdd, factDelete, factUpdate } from './handlers/facts';
 import { personAdd, personUpdate, treeAddRelative } from './handlers/people';
-import { familyGet, placesQuery, treeGet, treeQuery, treeStats } from './handlers/queries';
+import { familyGet, treeGet, treeQuery, treeStats } from './handlers/queries';
 
 const handlers: { [K in ToolName]: Handler<K> } = {
   tree_query: treeQuery,
@@ -14,12 +14,10 @@ const handlers: { [K in ToolName]: Handler<K> } = {
   person_update: personUpdate,
   tree_add_relative: treeAddRelative,
   family_get: familyGet,
+  family_update: familyUpdate,
   fact_add: factAdd,
   fact_update: factUpdate,
   fact_delete: factDelete,
-  places_query: placesQuery,
-  sources_add: sourcesAdd,
-  notes_write: notesWrite,
 };
 
 const definitions = new Map(doruTools.map((definition) => [definition.name, definition]));

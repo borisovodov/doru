@@ -1,23 +1,7 @@
-import type { FactRecord, PlaceRecord } from '@doru/domain';
-import { foldCase, placeName } from '@doru/domain';
+import type { FactRecord } from '@doru/domain';
 import { parseAgentDate } from '../dates';
 import { factView, normalizeText } from '../present';
 import type { Handler } from './types';
-
-function placesById(service: { listPlaces(): PlaceRecord[] }): Map<string, PlaceRecord> {
-  return new Map(service.listPlaces().map((place) => [place.id, place]));
-}
-
-function findPlace(service: { listPlaces(): PlaceRecord[] }, text: string): PlaceRecord | undefined {
-  const needle = foldCase(text.replace(/\s+/g, ' ').trim());
-  return service
-    .listPlaces()
-    .find(
-      (place) =>
-        foldCase(place.place.replace(/\s+/g, ' ').trim()) === needle ||
-        foldCase(placeName(place).replace(/\s+/g, ' ').trim()) === needle,
-    );
-}
 
 function assertOwner(
   service: { getPerson(id: string): unknown; getFamily(id: string): unknown },
@@ -45,7 +29,6 @@ export const factAdd: Handler<'fact_add'> = (service, args) => {
   const agency = normalizeText(args.agency);
   const religiousAffiliation = normalizeText(args.religiousAffiliation);
   const cause = normalizeText(args.cause);
-  const placeText = normalizeText(args.place);
   const fact: FactRecord = {
     id: crypto.randomUUID(),
     ...(args.ownerType === 'person' ? { personId: args.ownerId } : { familyId: args.ownerId }),
@@ -57,21 +40,9 @@ export const factAdd: Handler<'fact_add'> = (service, args) => {
     ...(religiousAffiliation !== undefined ? { religiousAffiliation } : {}),
     ...(cause !== undefined ? { cause } : {}),
   };
-  if (placeText !== undefined) {
-    const existing = findPlace(service, placeText);
-    if (existing !== undefined) {
-      fact.placeId = existing.id;
-      service.addFact(fact);
-    } else {
-      const place: PlaceRecord = { id: crypto.randomUUID(), place: placeText };
-      fact.placeId = place.id;
-      service.addFactWithPlace(fact, place);
-    }
-  } else {
-    service.addFact(fact);
-  }
+  service.addFact(fact);
   const stored = service.getFact(fact.id) ?? fact;
-  return { ok: true, fact: factView(stored, placesById(service)) };
+  return { ok: true, fact: factView(stored) };
 };
 
 export const factUpdate: Handler<'fact_update'> = (service, args) => {
@@ -133,27 +104,9 @@ export const factUpdate: Handler<'fact_update'> = (service, args) => {
       next.cause = value;
     }
   }
-  if (args.place !== undefined) {
-    const placeText = normalizeText(args.place);
-    if (placeText === undefined) {
-      delete next.placeId;
-      service.updateFact(current, next);
-    } else {
-      const existing = findPlace(service, placeText);
-      if (existing !== undefined) {
-        next.placeId = existing.id;
-        service.updateFact(current, next);
-      } else {
-        const place: PlaceRecord = { id: crypto.randomUUID(), place: placeText };
-        next.placeId = place.id;
-        service.updateFactWithPlace(current, next, place);
-      }
-    }
-  } else {
-    service.updateFact(current, next);
-  }
+  service.updateFact(current, next);
   const stored = service.getFact(current.id) ?? next;
-  return { ok: true, fact: factView(stored, placesById(service)) };
+  return { ok: true, fact: factView(stored) };
 };
 
 export const factDelete: Handler<'fact_delete'> = (service, args) => {

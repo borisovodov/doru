@@ -1,5 +1,5 @@
 ---
-source-hash: 061e06bc3f82
+source-hash: 748755b9f3f0
 ---
 
 # AI a agenti
@@ -7,7 +7,7 @@ source-hash: 061e06bc3f82
 ## Chat v aplikaci
 
 Panel chatu je ve spodní části okna. Napište otázku a agent může číst a
-upravovat strom pomocí vestavěných nástrojů: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
+upravovat strom pomocí vestavěných nástrojů: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Konverzace se ukládají jako **chatové relace**: záhlaví panelu chatu uvádí vaše
 relace a můžete mezi nimi přepínat, zahájit nový chat nebo je smazat. Relace se

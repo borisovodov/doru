@@ -1,13 +1,5 @@
-import type {
-  CitationRecord,
-  FactRecord,
-  FamilyChildLink,
-  PersonName,
-  PersonRecord,
-  PlaceRecord,
-  Sex,
-} from '@doru/domain';
-import { defaultName, factYear, namePayload, placeName } from '@doru/domain';
+import type { FactRecord, FamilyChildLink, PersonName, PersonRecord, Sex } from '@doru/domain';
+import { defaultName, factYear, namePayload } from '@doru/domain';
 import { formatAgentDate } from './dates';
 
 export interface PersonSummary {
@@ -24,7 +16,6 @@ export interface FactView {
   value?: string;
   negation?: boolean;
   date?: string;
-  place?: string;
   agency?: string;
   religiousAffiliation?: string;
   cause?: string;
@@ -57,16 +48,14 @@ export function personSummary(person: PersonRecord | undefined, fallbackId: stri
   };
 }
 
-export function factView(fact: FactRecord, placeById: ReadonlyMap<string, PlaceRecord>): FactView {
+export function factView(fact: FactRecord): FactView {
   const date = formatAgentDate(fact.date);
-  const place = fact.placeId !== undefined ? placeName(placeById.get(fact.placeId)) : '';
   return {
     id: fact.id,
     type: fact.type,
     ...(fact.value !== undefined ? { value: fact.value } : {}),
     ...(fact.negation === true ? { negation: true } : {}),
     ...(date !== undefined ? { date } : {}),
-    ...(place !== '' ? { place } : {}),
     ...(fact.agency !== undefined ? { agency: fact.agency } : {}),
     ...(fact.religiousAffiliation !== undefined ? { religiousAffiliation: fact.religiousAffiliation } : {}),
     ...(fact.cause !== undefined ? { cause: fact.cause } : {}),
@@ -83,26 +72,6 @@ export interface FamilyView {
   partners: PersonSummary[];
   children: ChildSummary[];
   facts: FactView[];
-}
-
-export interface CitationView {
-  id: string;
-  sourceId: string;
-  sourceTitle?: string;
-  page?: string;
-  text?: string;
-  quality?: number;
-}
-
-export function citationView(citation: CitationRecord, sourceTitle: string | undefined): CitationView {
-  return {
-    id: citation.id,
-    sourceId: citation.sourceId,
-    ...(sourceTitle !== undefined ? { sourceTitle } : {}),
-    ...(citation.page !== undefined ? { page: citation.page } : {}),
-    ...(citation.text !== undefined ? { text: citation.text } : {}),
-    ...(citation.quality !== undefined ? { quality: citation.quality } : {}),
-  };
 }
 
 export function childSummary(
