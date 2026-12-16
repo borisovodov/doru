@@ -666,12 +666,13 @@ All date input paths share one canonical date module in `@doru/domain`:
 calendar-month tables, leap rules, component validation and `DateValue`
 validation live there. The UI editor and the agent tool parser are syntax
 front-ends over that module, and the GEDCOM mapping layer validates every
-mapped value with it; `TreeService` validates every date written to a fact,
-source or media record. A stored date
-uses year 1–9999, a canonical month for its calendar and a valid day for that
-month, and an empty value has no `component`/`end`. GEDCOM import keeps its
-wire parser lenient, but the mapping layer drops a date that fails the shared
-validator while keeping the undated fact, matching the BCE/empty-date policy.
+mapped value with it; `TreeService` validates every new or changed date on a
+fact, source or media record, while an unchanged legacy date on an existing
+record does not block unrelated edits. A stored date uses year 1–9999, a
+canonical month for its calendar and a valid day for that month, and an empty
+value has no `component`/`end`. GEDCOM import keeps its wire parser lenient,
+but the mapping layer drops a date that fails the shared validator while
+keeping the undated fact, matching the BCE/empty-date policy.
 
 The numeric order and separator come from the OS regional locale, not from
 the reduced UI bundle language: month and weekday names stay in the UI

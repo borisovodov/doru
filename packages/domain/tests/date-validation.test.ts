@@ -13,7 +13,13 @@ describe('date validation', () => {
       date({ kind: 'exact', calendar: 'french_republican', component: { year: 12, month: 'VEND', day: 30 } }),
     ).toBeUndefined();
     expect(
-      date({ kind: 'exact', calendar: 'french_republican', component: { year: 12, month: 'COMP', day: 6 } }),
+      date({ kind: 'exact', calendar: 'french_republican', component: { year: 11, month: 'COMP', day: 6 } }),
+    ).toBeUndefined();
+    expect(
+      date({ kind: 'exact', calendar: 'hebrew', component: { year: 5783, month: 'IYR', day: 29 } }),
+    ).toBeUndefined();
+    expect(
+      date({ kind: 'exact', calendar: 'hebrew', component: { year: 5783, month: 'TSH', day: 30 } }),
     ).toBeUndefined();
     expect(
       date({ kind: 'exact', calendar: '_FOO', component: { year: 1234, month: '_BAR', day: 36 } }),
@@ -37,5 +43,11 @@ describe('date validation', () => {
     );
     expect(date({ kind: 'exact' })).toContain('no component');
     expect(date({ kind: 'exact', calendar: 'julian' })).toContain('no component');
+    expect(
+      date({ kind: 'exact', calendar: 'french_republican', component: { year: 12, month: 'COMP', day: 6 } }),
+    ).toContain('does not exist');
+    expect(date({ kind: 'exact', calendar: 'hebrew', component: { year: 5783, month: 'IYR', day: 30 } })).toContain(
+      'does not exist',
+    );
   });
 });

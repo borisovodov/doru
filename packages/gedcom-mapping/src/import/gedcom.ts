@@ -868,8 +868,8 @@ function mapFact(
         ? undefined
         : checkedDate(
             mergeDateBounds(
-              mapDate(detail?.date),
-              mapDate(detail?.endDate),
+              mapDateUnchecked(detail?.date),
+              mapDateUnchecked(detail?.endDate),
               'range',
               calendarHintOfStructures(detail?.date, detail?.endDate),
             ),
@@ -2413,6 +2413,16 @@ function importContacts(
 
 function mapDate(structure: DateStructure | undefined): DateValue | undefined {
   return structure === undefined ? undefined : mapDateStructure(structure.value);
+}
+
+/**
+ * Maps a date bound without validating it. Used only for the split `DATE` /
+ * `_DATE2` merge, where validation must run on the combined range so an
+ * invalid endpoint cannot look like a missing endpoint and leave the start
+ * as an exact date.
+ */
+function mapDateUnchecked(structure?: DateStructure): DateValue | undefined {
+  return structure?.value === undefined ? undefined : mapDateValue(structure.value);
 }
 
 /** BCE and other epoch markers are not represented in the tree model. */

@@ -141,6 +141,69 @@ export function isLeapYear(year: number, calendar: string | undefined): boolean 
     : year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
 }
 
+/** Days from the Hebrew epoch to the start of `year` (before the postponements). */
+function hebrewElapsedDays(year: number): number {
+  const months = Math.floor((235 * year - 234) / 19);
+  const parts = 12084 + 13753 * months;
+  let days = months * 29 + Math.floor(parts / 25920);
+  if ((3 * (days + 1)) % 7 < 3) {
+    days += 1;
+  }
+  return days;
+}
+
+/** The JDN-relative start of Hebrew `year`, with the Hillel II postponements. */
+function hebrewNewYear(year: number): number {
+  const elapsed = hebrewElapsedDays(year);
+  const next = hebrewElapsedDays(year + 1);
+  const after = hebrewElapsedDays(year + 2);
+  if (next - elapsed === 356) {
+    return elapsed + 2;
+  }
+  if (after - next === 382) {
+    return elapsed + 1;
+  }
+  return elapsed;
+}
+
+/** Hebrew month lengths by Tishri-first position for a known year. */
+function hebrewMonthLengths(year: number): readonly number[] {
+  const yearLength = hebrewNewYear(year + 1) - hebrewNewYear(year);
+  const longHeshvan = yearLength % 10 === 5;
+  const shortKislev = yearLength % 10 === 3;
+  return isHebrewLeapYear(year)
+    ? [30, longHeshvan ? 30 : 29, shortKislev ? 29 : 30, 29, 30, 30, 29, 30, 29, 30, 29, 30, 29]
+    : [30, longHeshvan ? 30 : 29, shortKislev ? 29 : 30, 29, 30, 29, 30, 29, 30, 29, 30, 29];
+}
+
+const HEBREW_MAX_DAYS: Readonly<Record<string, number>> = {
+  TSH: 30,
+  CSH: 30,
+  KSL: 30,
+  TVT: 29,
+  SHV: 30,
+  ADR: 30,
+  ADS: 29,
+  NSN: 30,
+  IYR: 29,
+  SVN: 30,
+  TMZ: 29,
+  AAV: 30,
+  ELL: 29,
+};
+
+/** Maximum day for a Hebrew month, year-aware when the year is present. */
+function hebrewMaxDayInMonth(month: string, year?: number): number {
+  if (year !== undefined) {
+    const order = isHebrewLeapYear(year) ? HEBREW_LEAP_MONTH_CODES : HEBREW_COMMON_MONTH_CODES;
+    const position = (order as readonly string[]).indexOf(month);
+    if (position !== -1) {
+      return hebrewMonthLengths(year)[position] ?? 30;
+    }
+  }
+  return HEBREW_MAX_DAYS[month] ?? 30;
+}
+
 /** Days in a numeric Gregorian/Julian month (1-based), for date ordering. */
 export function daysInGregorianMonth(year: number, monthNumber: number, calendar: string | undefined): number {
   const leap = isLeapYear(year, calendar);
@@ -155,10 +218,15 @@ export function daysInGregorianMonth(year: number, monthNumber: number, calendar
 export function maxDayInMonth(calendar: string | undefined, month: string, year?: number): number {
   const kind = dateCalendarKind(calendar);
   if (kind === 'french_republican') {
-    return month === 'COMP' ? 6 : 30;
+    if (month !== 'COMP') {
+      return 30;
+    }
+    // Complementary days are five in a common year and six in a leap year
+    // (An III, VII and XI). A year-less date keeps the larger possible limit.
+    return year === undefined || year % 4 === 3 ? 6 : 5;
   }
   if (kind === 'hebrew') {
-    return 30;
+    return hebrewMaxDayInMonth(month, year);
   }
   if (kind === 'extension') {
     return 36;

@@ -48,10 +48,9 @@ export const factAdd: Handler<'fact_add'> = (service, args) => {
     ...(religiousAffiliation !== undefined ? { religiousAffiliation } : {}),
     ...(cause !== undefined ? { cause } : {}),
     ...(eventFamilyId !== undefined ? { eventFamilyId } : {}),
-    ...(args.adoptedBy !== undefined ? { adoptedBy: args.adoptedBy } : {}),
     ...(adoptionPhrase !== undefined ? { adoptionPhrase } : {}),
   };
-  service.addFact(fact);
+  service.addFact(fact, args.adoptedByPersonIds !== undefined ? { adopterIds: args.adoptedByPersonIds } : undefined);
   const stored = service.getFact(fact.id) ?? fact;
   return { ok: true, fact: factView(stored) };
 };
@@ -126,12 +125,8 @@ export const factUpdate: Handler<'fact_update'> = (service, args) => {
       next.eventFamilyId = value;
     }
   }
-  if (args.adoptedBy !== undefined) {
-    if (args.adoptedBy === null) {
-      delete next.adoptedBy;
-    } else {
-      next.adoptedBy = args.adoptedBy;
-    }
+  if (args.adoptedByPersonIds === null) {
+    delete next.adoptedBy;
   }
   if (args.adoptionPhrase !== undefined) {
     const value = normalizeText(args.adoptionPhrase);
@@ -141,7 +136,13 @@ export const factUpdate: Handler<'fact_update'> = (service, args) => {
       next.adoptionPhrase = value;
     }
   }
-  service.updateFact(current, next);
+  service.updateFact(
+    current,
+    next,
+    args.adoptedByPersonIds !== undefined && args.adoptedByPersonIds !== null
+      ? { adopterIds: args.adoptedByPersonIds }
+      : undefined,
+  );
   const stored = service.getFact(current.id) ?? next;
   return { ok: true, fact: factView(stored) };
 };

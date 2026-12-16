@@ -101,6 +101,53 @@ describe('TreeService date validation', () => {
     }
   });
 
+  it('lets unrelated edits retain legacy invalid dates without accepting new ones', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      repo.insertPerson({
+        id: 'P1',
+        names: [{ id: 'N1', givenName: 'Ivan' }],
+        sex: 'U',
+        facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', date: invalidDate }],
+      });
+      const personBefore = repo.getPerson('P1')!;
+      service.updatePerson(personBefore, { ...personBefore, sex: 'M' });
+      expect(repo.getPerson('P1')?.sex).toBe('M');
+      expect(repo.getPerson('P1')?.facts[0]?.date).toMatchObject({ component: { year: 1900, month: 'FEB', day: 30 } });
+
+      const factBefore = repo.getFact('F1')!;
+      service.updateFact(factBefore, { ...factBefore, value: 'edited' });
+      expect(repo.getFact('F1')).toMatchObject({ value: 'edited' });
+      expect(repo.getFact('F1')?.date).toMatchObject({ component: { year: 1900, month: 'FEB', day: 30 } });
+      expect(() =>
+        service.updateFact(factBefore, {
+          ...factBefore,
+          date: { kind: 'exact', component: { year: 1901, month: 'FEB', day: 30 } },
+        }),
+      ).toThrow('Invalid date');
+      service.updateFact(factBefore, {
+        ...factBefore,
+        date: { kind: 'exact', component: { year: 1900, month: 'FEB', day: 28 } },
+      });
+      expect(repo.getFact('F1')?.date).toMatchObject({ component: { year: 1900, month: 'FEB', day: 28 } });
+
+      repo.insertSource({ id: 'S1', title: 'Book', publicationDate: invalidDate });
+      const source = repo.getSource('S1')!;
+      service.updateSource(source, { ...source, title: 'Edited book' });
+      expect(repo.getSource('S1')).toMatchObject({ title: 'Edited book' });
+      expect(repo.getSource('S1')?.publicationDate).toMatchObject({ component: { day: 30 } });
+
+      repo.insertMedia({ id: 'M1', path: 'media/a.jpg', date: invalidDate });
+      const media = repo.getMedia('M1')!;
+      service.updateMedia(media, { ...media, title: 'Photo' });
+      expect(repo.getMedia('M1')).toMatchObject({ title: 'Photo' });
+      expect(repo.getMedia('M1')?.date).toMatchObject({ component: { day: 30 } });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('rejects invalid dates on source and media writes', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

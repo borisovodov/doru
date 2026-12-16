@@ -1,5 +1,5 @@
 ---
-source-hash: 3eba926191ab
+source-hash: 7d967c5dfa45
 ---
 
 # IA et agents
@@ -220,7 +220,7 @@ Example: {"familyId":"<family-id>","removeChildren":[{"childId":"<person-id>","l
 
 #### `fact_add`
 
-Ajoute un événement de vie ou attribut à une personne ou famille. Les événements personnels ADOP, BIRT et CHR peuvent référencer une famille d’événement ; ADOP accepte aussi adoptedBy et adoptionPhrase.
+Ajoute un événement de vie ou attribut à une personne ou famille. Les événements personnels ADOP, BIRT et CHR peuvent référencer une famille d’événement ; ADOP accepte aussi adoptedByPersonIds et adoptionPhrase.
 
 ```text
 Arguments:
@@ -234,10 +234,10 @@ Arguments:
   religiousAffiliation?  string
   cause?                 string
   eventFamilyId?         string          Person ADOP, BIRT or CHR only; existing family id.
-  adoptedBy?             "HUSB" | "WIFE" | "BOTH"   Person ADOP with eventFamilyId only.
+  adoptedByPersonIds?    array, 1..2 ids   Person ADOP with eventFamilyId only; current partner person ids from family_get.
   adoptionPhrase?        string          Person ADOP with eventFamilyId only.
 Returns: { ok, fact } with id, type, value?, negation?, date?, agency?, religiousAffiliation?, cause?, eventFamilyId?, adoptedBy?, adoptionPhrase?.
-Example: {"ownerType":"person","ownerId":"<person-id>","type":"ADOP","eventFamilyId":"<family-id>","adoptedBy":"HUSB"}
+Example: {"ownerType":"person","ownerId":"<person-id>","type":"ADOP","eventFamilyId":"<family-id>","adoptedByPersonIds":["<person-id>"]}
 ```
 
 #### `fact_update`
@@ -255,7 +255,7 @@ Arguments:
   religiousAffiliation?  string | null      null or "" clears.
   cause?                 string | null      null or "" clears.
   eventFamilyId?         string | null      Person ADOP, BIRT or CHR; null or "" clears.
-  adoptedBy?             "HUSB" | "WIFE" | "BOTH" | null   Person ADOP with eventFamilyId; null clears.
+  adoptedByPersonIds?    array, 1..2 ids | null   Person ADOP with eventFamilyId; null clears; current partner ids from family_get.
   adoptionPhrase?        string | null      Person ADOP with eventFamilyId; null or "" clears.
 Rules: omitted fields keep their values; clearing eventFamilyId or changing the type away from ADOP/BIRT/CHR clears incompatible adoption fields.
 Returns: { ok, fact }.
