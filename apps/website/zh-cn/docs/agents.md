@@ -1,12 +1,12 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: b9891332cbc5
 ---
 
 # AI 与智能体
 
 ## 应用内聊天
 
-聊天面板位于窗口底部。输入问题后，智能体可以使用内置工具读取和编辑家谱：`tree_query`、`tree_get`、`tree_stats`、`tree_edit`、`tree_add_relative`、`sources_add`、`notes_write`。
+聊天面板位于窗口底部。输入问题后，智能体可以使用内置工具读取和编辑家谱：`tree_query`、`tree_get`、`tree_stats`、`person_add`、`person_update`、`tree_add_relative`、`family_get`、`family_update`、`fact_add`、`fact_update`、`fact_delete`。
 
 对话保存为 **聊天会话**：聊天面板的标题栏会列出您的会话，您可以切换会话、开始新聊天或删除会话。会话按项目存储在应用数据目录中（不在 `.doru` 文件内），标题来自您的第一条消息，所有内容在应用重启后仍然保留。每条回复都有一个复制按钮，可将其原始 Markdown 放入系统剪贴板。
 
@@ -52,7 +52,7 @@ Linux AppImage：指向 AppImage 文件的路径。Windows：`"command": "C:\\Pr
 
 ## 示例提示
 
-- *“找出所有 1850 年之前出生的人，并列出他们的来源。”*
-- *“将大约生于 1923 年的 Ivan Ivanov 添加为 Petr 和 Maria 的子女。”*
-- *“为 Anna 写一条关于 1901 年人口普查的研究笔记。”*
-- *“检查我的家谱中是否有在父母去世后出生的人。”*
+- *“找出所有在 1850 年之前出生的人。”*
+- *“给伊万·彼得罗夫添加一个名叫阿列克谢的孩子，大约出生于 1923 年。”*
+- *“删除安娜·科瓦廖娃多余的别名阿尼亚。”*
+- *“在伊万·彼得罗夫的家庭中将彼得·彼得罗夫标记为收养的孩子。”*

@@ -5,6 +5,7 @@ import type {
   CitationRecord,
   ContactRecord,
   FactRecord,
+  FactType,
   FamilyRecord,
   MediaLinkRecord,
   MediaRecord,
@@ -41,6 +42,9 @@ export interface TreeRepository {
   getPerson(id: string): PersonRecord | undefined;
   deletePerson(id: string): boolean;
   listPersons(query?: PersonQuery): PersonRecord[];
+  listPersonsByIds(ids: readonly string[]): PersonRecord[];
+  /** Filter candidate person ids by sex and name search without hydrating them. */
+  filterPersonIds(ids: readonly string[], query?: PersonQuery): string[];
   listAllPersons(): PersonRecord[];
   countPersons(): number;
   countFamilies(): number;
@@ -101,6 +105,8 @@ export interface TreeRepository {
   listFactIdsForAddress(addressId: string): string[];
   /** Every fact in the tree, ordered by date. */
   listAllFacts(): FactRecord[];
+  /** Positive person facts (optionally one type), ordered by date, for fact search. */
+  listPersonFactsForSearch(factType?: FactType): FactRecord[];
   /** Facts that happened at the given place. */
   listFactsForPlace(placeId: string): FactRecord[];
   insertPlace(place: PlaceRecord): void;
@@ -324,6 +330,14 @@ export class SqliteTreeRepository implements TreeRepository {
     return this.withAggregates(bases);
   }
 
+  listPersonsByIds(ids: readonly string[]): PersonRecord[] {
+    return this.withAggregates(this.persons.listByIds(ids));
+  }
+
+  filterPersonIds(ids: readonly string[], query?: PersonQuery): string[] {
+    return this.persons.filterIds(ids, query);
+  }
+
   listAllPersons(): PersonRecord[] {
     return this.withAggregates(this.persons.listAllPersons());
   }
@@ -538,6 +552,10 @@ export class SqliteTreeRepository implements TreeRepository {
 
   listAllFacts(): FactRecord[] {
     return this.facts.listAllFacts();
+  }
+
+  listPersonFactsForSearch(factType?: FactType): FactRecord[] {
+    return this.facts.listPersonFactsForSearch(factType);
   }
 
   listFactsForPlace(placeId: string): FactRecord[] {

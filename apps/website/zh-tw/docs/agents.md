@@ -1,12 +1,12 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: b9891332cbc5
 ---
 
 # AI 與代理人
 
 ## 應用程式內聊天
 
-聊天面板位於視窗底部。輸入問題後，代理人可以使用內建工具讀取和編輯家譜：`tree_query`、`tree_get`、`tree_stats`、`tree_edit`、`tree_add_relative`、`sources_add`、`notes_write`。
+聊天面板位於視窗底部。輸入問題後，代理人可以使用內建工具讀取和編輯家譜：`tree_query`、`tree_get`、`tree_stats`、`person_add`、`person_update`、`tree_add_relative`、`family_get`、`family_update`、`fact_add`、`fact_update`、`fact_delete`。
 
 對話儲存為 **聊天工作階段**：聊天面板的標題列會列出您的工作階段，您可以切換工作階段、開始新聊天或刪除工作階段。工作階段依專案儲存在應用程式資料目錄中（不在 `.doru` 檔案內），標題來自您的第一則訊息，所有內容在應用程式重新啟動後仍然保留。每則回覆都有一個複製按鈕，可將其原始 Markdown 放入系統剪貼簿。
 
@@ -52,7 +52,7 @@ Linux AppImage：指向 AppImage 檔案的路徑。Windows：`"command": "C:\\Pr
 
 ## 範例提示
 
-- *「找出所有 1850 年之前出生的人，並列出他們的來源。」*
-- *「將大約生於 1923 年的 Ivan Ivanov 新增為 Petr 和 Maria 的子女。」*
-- *「為 Anna 寫一則關於 1901 年人口普查的研究筆記。」*
-- *「檢查我的家譜中是否有在父母去世後出生的人。」*
+- *「找出所有在 1850 年之前出生的人。」*
+- *「為伊萬·彼得羅夫新增一個名叫阿列克謝的孩子，大約出生於 1923 年。」*
+- *「移除安娜·科瓦廖娃多餘的別名阿尼亞。」*
+- *「在伊萬·彼得羅夫的家庭中將彼得·彼得羅夫標記為收養的孩子。」*

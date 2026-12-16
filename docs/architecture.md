@@ -208,6 +208,13 @@ decisions about what we deliberately do **not** build, see
   instance of the bundle, so the helper forwards activations, file opens and
   `doru://` links to a fresh GUI instance (which owns the single-instance
   lock) instead of swallowing them.
+- **Undo scope**: undo/redo history is an in-memory `OpQueue` owned by one
+  runtime process. In-process chat tools share the desktop runtime and their
+  edits can be undone from the window. ACP-backed chat and external MCP/ACP
+  agents run through a separate `--mcp-server` helper process with its own
+  queue, so their committed edits are visible to the desktop through the file
+  watcher but are not restored by desktop undo/redo. The process-local undo
+  limitation is tracked in issue #312.
 - **ACP** (Agent Client Protocol): Dóru passes its own MCP server — a
   `doru --mcp-server` subprocess — to the agent in `session/new`, so agents
   get the full tool set without a separate protocol for tree access; the

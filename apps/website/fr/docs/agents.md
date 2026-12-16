@@ -1,5 +1,5 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: b9891332cbc5
 ---
 
 # IA et agents
@@ -7,9 +7,7 @@ source-hash: b3dd07f80d43
 ## Le chat intégré
 
 Le panneau de chat se trouve en bas de la fenêtre. Saisissez une question et
-l'agent peut lire et modifier l'arbre à l'aide d'outils intégrés : `tree_query`,
-`tree_get`, `tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`,
-`notes_write`.
+l'agent peut lire et modifier l'arbre à l'aide d'outils intégrés : `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Les conversations sont enregistrées sous forme de **sessions de discussion** :
 l'en-tête du panneau de chat liste vos sessions, et vous pouvez passer de l'une à
@@ -94,7 +92,7 @@ problèmes sur stderr et son profil temporaire est supprimé à la sortie.
 
 ## Exemples de prompts
 
-- *« Trouve toutes les personnes nées avant 1850 et liste leurs sources. »*
-- *« Ajoute Ivan Ivanov, né vers 1923, comme enfant de Petr et Maria. »*
-- *« Rédige une note de recherche sur Anna à propos du recensement de 1901. »*
-- *« Vérifie mon arbre pour les personnes nées après la mort de leurs parents. »*
+- *« Trouve toutes les personnes nées avant 1850. »*
+- *« Ajoute à Ivan Petrov un enfant nommé Alexeï, né vers 1923. »*
+- *« Supprime l'alias supplémentaire Anya d'Anna Kovaleva. »*
+- *« Marque Piotr Petrov comme enfant adopté dans la famille d'Ivan Petrov. »*

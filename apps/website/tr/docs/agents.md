@@ -1,12 +1,12 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: b9891332cbc5
 ---
 
 # YZ ve ajanlar
 
 ## Uygulama içi sohbet
 
-Sohbet paneli pencerenin alt kısmındadır. Bir soru yazın; ajan yerleşik araçlarla ağacı okuyabilir ve düzenleyebilir: `tree_query`, `tree_get`, `tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`, `notes_write`.
+Sohbet paneli pencerenin alt kısmındadır. Bir soru yazın; ajan yerleşik araçlarla ağacı okuyabilir ve düzenleyebilir: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Konuşmalar **sohbet oturumları** olarak kaydedilir: sohbet panelinin başlığı oturumlarınızı listeler; aralarında geçiş yapabilir, yeni sohbet başlatabilir veya onları silebilirsiniz. Oturumlar proje başına uygulamanın veri dizininde (`.doru` dosyasının içinde değil) saklanır, başlık ilk mesajınızdan gelir ve her şey uygulama yeniden başlatmalarında korunur. Her yanıtta, ham markdown'ını sistem panosuna koyan bir kopyalama düğmesi vardır.
 
@@ -52,7 +52,7 @@ Sunucu **başsız ve durumsuzdur**: pencere yok, dock simgesi yok, sohbet oturum
 
 ## Örnek istemler
 
-- *“1850'den önce doğan herkesi bul ve kaynaklarını listele.”*
-- *“Petr ve Maria'nın çocuğu olarak, yaklaşık 1923 doğumlu Ivan Ivanov'u ekle.”*
-- *“Anna hakkında 1901 nüfus sayımıyla ilgili bir araştırma notu yaz.”*
-- *“Ağacımı, ebeveynleri öldükten sonra doğan kişiler için kontrol et.”*
+- *“1850'den önce doğan herkesi bul.”*
+- *“Ivan Petrov'a 1923 civarında doğan Alexey adında bir çocuk ekle.”*
+- *“Anna Kovaleva'dan fazladan Anya takma adını kaldır.”*
+- *“Ivan Petrov'un ailesinde Pyotr Petrov'u evlat edinilmiş çocuk olarak işaretle.”*

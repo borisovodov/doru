@@ -75,6 +75,29 @@ function identityFamilyIds(ctx: MutationContext, facts: readonly FactRecord[]): 
   return [...ids];
 }
 
+/**
+ * Reverts only the fact fields changed by this operation onto the live row,
+ * keeping later edits to unrelated fields made by another writer.
+ */
+function factWithUndoDelta(before: FactRecord, after: FactRecord, current: FactRecord): FactRecord {
+  const restored: FactRecord = { ...current };
+  const keys = new Set<keyof FactRecord>([
+    ...(Object.keys(before) as Array<keyof FactRecord>),
+    ...(Object.keys(after) as Array<keyof FactRecord>),
+  ]);
+  for (const key of keys) {
+    if (key === 'id' || JSON.stringify(before[key]) === JSON.stringify(after[key])) {
+      continue;
+    }
+    if (before[key] === undefined) {
+      Reflect.deleteProperty(restored, key);
+    } else {
+      (restored as unknown as Record<string, unknown>)[key] = before[key];
+    }
+  }
+  return restored;
+}
+
 export function addFactOp(fact: FactRecord, ownerStamps: readonly FactOwnerStamp[] = []): Op {
   let adoptionIdentities: AdoptionIdentity[] = [];
   let addedIdentity: AdoptionIdentity | undefined;
@@ -158,7 +181,7 @@ export function updateFactOp(before: FactRecord, after: FactRecord, ownerStamps:
       if (identityToRestore !== undefined) {
         identityToRestore.guard = false;
       }
-      ctx.repo.updateFact(before);
+      ctx.repo.updateFact(factWithUndoDelta(before, after, currentFact ?? before));
       restoreOwnerStamps(ctx, ownerStamps);
       restoreAdoptionIdentities(ctx, adoptionIdentities);
       restoreAdoptionIdentities(ctx, currentIdentities);

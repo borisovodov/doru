@@ -326,6 +326,41 @@ describe('record timestamps', () => {
     }
   });
 
+  it('preserves a later edit instant when family undo keeps an intervening member', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FIRST);
+    const { fixture, service } = makeService();
+    try {
+      for (const id of ['P1', 'P2', 'P3', 'P4']) {
+        service.addPerson(person(id));
+      }
+      service.addFamily(
+        family('F1', {
+          partners: ['P1'],
+          children: ['P2', 'P3'],
+          partnerLinks: [{ id: 'PL1', personId: 'P1' }],
+          childLinks: [
+            { id: 'CL2', childId: 'P2', parent1Relation: 'birth', parent2Relation: 'birth' },
+            { id: 'CL3', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'birth' },
+          ],
+        }),
+      );
+      vi.setSystemTime(SECOND);
+      service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'P3', linkId: 'CL3' }] });
+      vi.setSystemTime(THIRD);
+      const other = new TreeService(fixture.repo, new OpQueue());
+      other.linkRelative('child', 'P1', 'P4');
+      expect(fixture.repo.getFamily('F1')?.updatedAt).toBe(THIRD);
+
+      service.undo();
+      const restored = fixture.repo.getFamily('F1')!;
+      expect(restored.children).toEqual(expect.arrayContaining(['P2', 'P3', 'P4']));
+      expect(restored.updatedAt).toBe(THIRD);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('stamps citations on create and edit, and restores timestamps on undo', () => {
     vi.useFakeTimers();
     vi.setSystemTime(FIRST);

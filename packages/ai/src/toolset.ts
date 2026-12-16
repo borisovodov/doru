@@ -9,7 +9,7 @@ export function doruToolSet(backend: TreeMcpBackend): ToolSet {
       definition.name,
       tool({
         description: definition.description,
-        inputSchema: jsonSchema(z.toJSONSchema(z.object(definition.inputSchema)) as unknown as JSONSchema7),
+        inputSchema: jsonSchema(z.toJSONSchema(definition.schema) as unknown as JSONSchema7),
         execute: async (args) => backend.invoke(definition.name, (args as Record<string, unknown> | undefined) ?? {}),
       }),
     ]),

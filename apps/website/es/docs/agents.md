@@ -1,5 +1,5 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: b9891332cbc5
 ---
 
 # IA y agentes
@@ -7,9 +7,7 @@ source-hash: b3dd07f80d43
 ## El chat de la app
 
 El panel de chat está en la parte inferior de la ventana. Escribe una pregunta y
-el agente podrá leer y editar el árbol con herramientas integradas: `tree_query`,
-`tree_get`, `tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`,
-`notes_write`.
+el agente podrá leer y editar el árbol con herramientas integradas: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Las conversaciones se guardan como **sesiones de chat**: el encabezado del panel
 de chat enumera tus sesiones, y puedes cambiar entre ellas, iniciar un chat nuevo
@@ -91,8 +89,7 @@ registra los problemas en stderr y su perfil temporal se descarta al salir.
 
 ## Prompts de ejemplo
 
-- *«Busca a todos los nacidos antes de 1850 y enumera sus fuentes.»*
-- *«Añade a Ivan Ivanov, nacido hacia 1923, como hijo de Petr y Maria.»*
-- *«Escribe una nota de investigación sobre Anna acerca del censo de 1901.»*
-- *«Revisa mi árbol en busca de personas nacidas después de la muerte de sus
-  padres.»*
+- *«Encuentra a todos los nacidos antes de 1850.»*
+- *«Añade a Iván Petrov un hijo llamado Alexéi, nacido alrededor de 1923.»*
+- *«Elimina el alias adicional Anya de Anna Kovaleva.»*
+- *«Marca a Piotr Petrov como hijo adoptado en la familia de Iván Petrov.»*

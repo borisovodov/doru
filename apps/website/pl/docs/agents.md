@@ -1,5 +1,5 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: b9891332cbc5
 ---
 
 # AI i agenci
@@ -7,8 +7,7 @@ source-hash: b3dd07f80d43
 ## Czat w aplikacji
 
 Panel czatu znajduje się na dole okna. Wpisz pytanie, a agent może czytać i
-edytować drzewo za pomocą wbudowanych narzędzi: `tree_query`, `tree_get`,
-`tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`, `notes_write`.
+edytować drzewo za pomocą wbudowanych narzędzi: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Rozmowy są zapisywane jako **sesje czatu**: nagłówek panelu czatu wymienia Twoje
 sesje, a Ty możesz przełączać się między nimi, rozpocząć nowy czat lub je
@@ -89,8 +88,7 @@ profil jest odrzucany przy wyjściu.
 
 ## Przykładowe prompty
 
-- *„Znajdź wszystkich urodzonych przed 1850 rokiem i wypisz ich źródła.”*
-- *„Dodaj Iwana Iwanowa, urodzonego około 1923 roku, jako dziecko Petra i
-  Marii.”*
-- *„Napisz notatkę badawczą o Annie dotyczącą spisu ludności z 1901 roku.”*
-- *„Sprawdź moje drzewo pod kątem osób urodzonych po śmierci ich rodziców.”*
+- *„Znajdź wszystkich urodzonych przed 1850 rokiem.”*
+- *„Dodaj Iwanowi Pietrowowi dziecko o imieniu Aleksiej, urodzone około 1923 roku.”*
+- *„Usuń dodatkowy alias Anya od Anny Kowalowej.”*
+- *„Oznacz Piotra Pietrowa jako adoptowane dziecko w rodzinie Iwana Pietrowa.”*

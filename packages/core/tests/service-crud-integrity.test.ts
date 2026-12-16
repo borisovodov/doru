@@ -633,6 +633,7 @@ describe('TreeService CRUD integrity', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
+      repo.insertPerson(person('P1'));
       service.addNote(note('N1', 'person', 'P1'));
       service.deleteNote(repo.getNote('N1')!);
       service.undo();
@@ -1328,6 +1329,7 @@ describe('TreeService CRUD integrity', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
+      repo.insertPerson(person('P1'));
       service.addNote(note('N1', 'person', 'P1'));
       service.addPerson(person('P2'));
       service.updateNote(repo.getNote('N1')!, { ...repo.getNote('N1')!, text: 'edited' });

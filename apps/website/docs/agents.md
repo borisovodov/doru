@@ -3,8 +3,7 @@
 ## The in-app chat
 
 The chat panel sits at the bottom of the window. Type a question and the agent
-can read and edit the tree using built-in tools: `tree_query`, `tree_get`,
-`tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`, `notes_write`.
+can read and edit the tree using built-in tools: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Conversations are saved as **chat sessions**: the header of the chat panel
 lists your sessions, and you can switch between them, start a new chat or
@@ -84,7 +83,7 @@ exit.
 
 ## Example prompts
 
-- *“Find everyone born before 1850 and list their sources.”*
-- *“Add Ivan Ivanov, born about 1923, as a child of Petr and Maria.”*
-- *“Write a research note on Anna about the 1901 census.”*
-- *“Check my tree for people born after their parents died.”*
+- *“Find everyone born before 1850.”*
+- *“Add a child named Alexey to Ivan Petrov, born about 1923.”*
+- *“Remove the extra alias Anya from Anna Kovaleva.”*
+- *“Mark Pyotr Petrov as an adopted child in Ivan Petrov's family.”*

@@ -1,5 +1,5 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: b9891332cbc5
 ---
 
 # AI a agenti
@@ -7,8 +7,7 @@ source-hash: b3dd07f80d43
 ## Chat v aplikaci
 
 Panel chatu je ve spodní části okna. Napište otázku a agent může číst a
-upravovat strom pomocí vestavěných nástrojů: `tree_query`, `tree_get`,
-`tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`, `notes_write`.
+upravovat strom pomocí vestavěných nástrojů: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Konverzace se ukládají jako **chatové relace**: záhlaví panelu chatu uvádí vaše
 relace a můžete mezi nimi přepínat, zahájit nový chat nebo je smazat. Relace se
@@ -87,8 +86,7 @@ ukončení zahodí.
 
 ## Příklady promptů
 
-- *„Najdi všechny narozené před rokem 1850 a vypiš jejich prameny.“*
-- *„Přidej Ivana Ivanova, narozeného kolem roku 1923, jako dítě Petra a
-  Marie.“*
-- *„Napiš výzkumnou poznámku o Anně k sčítání lidu z roku 1901.“*
-- *„Zkontroluj můj strom na osoby narozené po smrti jejich rodičů.“*
+- *„Najdi všechny narozené před rokem 1850.“*
+- *„Přidej Ivanu Petrovovi dítě jménem Alexej, narozené kolem roku 1923.“*
+- *„Odstraň nadbytečný alias Anya od Anny Kovalevové.“*
+- *„Označ Petra Petrova jako adoptované dítě v rodině Ivana Petrova.“*

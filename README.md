@@ -35,9 +35,10 @@ The name comes from Proto-Indo-European _\*dóru_ — “tree”.
 - **AI-native.** Dóru AI, the built-in assistant, runs entirely on your
   machine — no account, no internet. Dóru is also an MCP server — run
   `doru --mcp-server <project>` and any MCP client (Claude Desktop, Cursor)
-  can query and edit your tree through `tree_query`, `tree_get`,
-  `tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`,
-  `notes_write` — and an agent chat built into the UI: a step-by-step wizard
+  can query and edit your tree through `tree_query`, `tree_get`, `tree_stats`,
+  `person_add`, `person_update`, `tree_add_relative`, `family_get`,
+  `family_update`, `fact_add`, `fact_update`, `fact_delete` — and an agent
+  chat built into the UI: a step-by-step wizard
   sets up the provider (Ollama and LM Studio locally, custom
   OpenAI-compatible endpoints, or ACP agents; cloud presets return one by
   one), and keys are stored in the OS keychain.
@@ -64,8 +65,12 @@ The name comes from Proto-Indo-European _\*dóru_ — “tree”.
   or children, remove members, or delete the family.
 - **Sources and notes** — attach a source (title and author) as a citation or
   reuse an existing one; keep free-form research notes on any person.
-- **Undo/redo** — every change, including whole GEDCOM imports and edits made
-  by agents, can be undone (`Cmd+Z` / `Shift+Cmd+Z`, Ctrl on Linux/Windows).
+- **Undo/redo** — every change made in the app, including whole GEDCOM imports
+  and edits made by in-process chat tools, can be undone (`Cmd+Z` /
+  `Shift+Cmd+Z`, Ctrl on Linux/Windows). External MCP helpers and ACP-backed
+  chat or agent runs write through a separate `--mcp-server` helper process,
+  so their edits have their own history and are not restored by desktop
+  undo/redo.
 
 ### Import and export
 
@@ -84,8 +89,9 @@ The name comes from Proto-Indo-European _\*dóru_ — “tree”.
   once, no account, no internet needed. It is the default provider on a fresh
   install.
 - **In-app chat** — the agent reads and edits the tree with built-in tools:
-  `tree_query`, `tree_get`, `tree_stats`, `tree_edit`, `tree_add_relative`,
-  `sources_add`, `notes_write`.
+  `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`,
+  `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`,
+  `fact_delete`.
 - **Any provider** — presets for Ollama, LM Studio, custom
   OpenAI-compatible endpoints, and ACP agents; a step-by-step wizard walks
   through the setup and fetches the model list for local providers; API keys

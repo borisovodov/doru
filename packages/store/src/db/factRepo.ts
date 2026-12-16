@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { TransactionScope } from './transaction';
-import { compareDateSortKeys, dateSortKey, type DateValue, type FactRecord } from '@doru/domain';
+import { compareDateSortKeys, dateSortKey, type DateValue, type FactRecord, type FactType } from '@doru/domain';
 import { dateOwnerKey, type DateRepo, type DateReservations, type DateSlotReservation } from './dateRepo';
 
 interface FactRow {
@@ -223,6 +223,18 @@ export class FactRepo {
   /** Every fact in the tree, ordered by date. */
   listAllFacts(): FactRecord[] {
     const rows = this.db.prepare(`SELECT ${FACT_COLUMNS} FROM fact`).all() as unknown as FactRow[];
+    return this.hydrate(rows);
+  }
+
+  /** Positive person facts (optionally one type), ordered by date, for fact search. */
+  listPersonFactsForSearch(factType?: FactType): FactRecord[] {
+    const params: string[] = [];
+    let sql = `SELECT ${FACT_COLUMNS} FROM fact WHERE person_id IS NOT NULL AND negation = 0`;
+    if (factType !== undefined) {
+      sql += ' AND type = ?';
+      params.push(factType);
+    }
+    const rows = this.db.prepare(sql).all(...params) as unknown as FactRow[];
     return this.hydrate(rows);
   }
 

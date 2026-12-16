@@ -1,4 +1,4 @@
-export { TreeMcpBackend, type TreeEditOp } from './backend';
+export { TreeMcpBackend } from './backend';
 export { DoruMcpServer } from './server';
-export { doruTools, type ToolDefinition } from './tools';
+export { doruTools, type ToolDefinition, type ToolInputs, type ToolName } from './tools';
 export { SYSTEM_PROMPT } from './prompt';

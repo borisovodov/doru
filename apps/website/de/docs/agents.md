@@ -1,5 +1,5 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: b9891332cbc5
 ---
 
 # KI und Agenten
@@ -7,9 +7,7 @@ source-hash: b3dd07f80d43
 ## Der Chat in der App
 
 Das Chat-Panel sitzt unten im Fenster. Geben Sie eine Frage ein, und der Agent
-kann den Stammbaum mit eingebauten Werkzeugen lesen und bearbeiten: `tree_query`,
-`tree_get`, `tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`,
-`notes_write`.
+kann den Stammbaum mit eingebauten Werkzeugen lesen und bearbeiten: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 Unterhaltungen werden als **Chat-Sitzungen** gespeichert: Der Kopf des
 Chat-Panels listet Ihre Sitzungen auf, und Sie können zwischen ihnen wechseln,
@@ -95,8 +93,7 @@ temporäres Profil wird beim Beenden verworfen.
 
 ## Beispiel-Prompts
 
-- *„Finde alle, die vor 1850 geboren wurden, und liste ihre Quellen auf.“*
-- *„Füge Ivan Ivanov, geboren um 1923, als Kind von Petr und Maria hinzu.“*
-- *„Schreibe eine Forschungsnotiz über Anna zur Volkszählung von 1901.“*
-- *„Prüfe meinen Stammbaum auf Personen, die nach dem Tod ihrer Eltern geboren
-  wurden.“*
+- *„Finde alle, die vor 1850 geboren wurden.“*
+- *„Füge Iwan Petrow ein Kind namens Alexey hinzu, geboren um 1923.“*
+- *„Entferne den zusätzlichen Alias Anya von Anna Kowalewa.“*
+- *„Markiere Pjotr Petrow als adoptiertes Kind in Iwans Familie.“*

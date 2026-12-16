@@ -1,5 +1,5 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: b9891332cbc5
 ---
 
 # IA e agentes
@@ -7,9 +7,7 @@ source-hash: b3dd07f80d43
 ## O chat integrado
 
 O painel de chat fica na parte inferior da janela. Digite uma pergunta e o
-agente pode ler e editar a árvore usando ferramentas integradas: `tree_query`,
-`tree_get`, `tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`,
-`notes_write`.
+agente pode ler e editar a árvore usando ferramentas integradas: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `family_update`, `fact_add`, `fact_update`, `fact_delete`.
 
 As conversas são salvas como **sessões de chat**: o cabeçalho do painel de chat
 lista suas sessões, e você pode alternar entre elas, iniciar um novo chat ou
@@ -94,9 +92,7 @@ registra problemas em stderr e seu perfil temporário é descartado ao sair.
 
 ## Exemplos de prompts
 
-- *“Encontre todos os nascidos antes de 1850 e liste suas fontes.”*
-- *“Adicione Ivan Ivanov, nascido por volta de 1923, como filho de Petr e
-  Maria.”*
-- *“Escreva uma nota de pesquisa sobre Anna a respeito do censo de 1901.”*
-- *“Verifique minha árvore em busca de pessoas nascidas depois da morte dos
-  pais.”*
+- *“Encontre todos os nascidos antes de 1850.”*
+- *“Adicione a Ivan Petrov um filho chamado Alexey, nascido por volta de 1923.”*
+- *“Remova o alias extra Anya de Anna Kovaleva.”*
+- *“Marque Pyotr Petrov como filho adotivo na família de Ivan Petrov.”*
