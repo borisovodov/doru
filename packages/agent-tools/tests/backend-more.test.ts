@@ -289,3 +289,177 @@ describe('TreeMcpBackend facts', () => {
     }
   });
 });
+
+describe('TreeMcpBackend adoption metadata', () => {
+  it('sets, reads and clears adoption/event-family fields on fact tools', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const { repo, service } = fixture;
+      repo.insertPerson({ id: 'P1', names: [{ id: 'N1', givenName: 'Ivan' }], sex: 'M', facts: [] });
+      repo.insertPerson({ id: 'P2', names: [{ id: 'N2', givenName: 'Maria' }], sex: 'F', facts: [] });
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: [] });
+      const family = service.getFamily('F1')!;
+      const [first, second] = family.partners;
+      expect(first).toBeDefined();
+      expect(second).toBeDefined();
+      const firstLink = family.partnerLinks!.find((link) => link.personId === first)!.id;
+      const backend = new TreeMcpBackend(service);
+
+      const added = (await backend.invoke('fact_add', {
+        ownerType: 'person',
+        ownerId: 'P1',
+        type: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedByPersonIds: [first],
+        adoptionPhrase: 'raised by',
+      })) as { fact: { id: string; eventFamilyId?: string; adoptedBy?: string; adoptionPhrase?: string } };
+      expect(added.fact).toMatchObject({
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+        adoptionPhrase: 'raised by',
+      });
+      expect(repo.getFact(added.fact.id)).toMatchObject({
+        personId: 'P1',
+        type: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+        adoptionPhrase: 'raised by',
+      });
+      const read = (await backend.invoke('tree_get', { personId: 'P1' })) as {
+        person: { facts: Array<{ id: string; eventFamilyId?: string; adoptedBy?: string; adoptionPhrase?: string }> };
+      };
+      expect(read.person.facts.find((fact) => fact.id === added.fact.id)).toMatchObject({
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+        adoptionPhrase: 'raised by',
+      });
+
+      const birth = (await backend.invoke('fact_add', {
+        ownerType: 'person',
+        ownerId: 'P1',
+        type: 'BIRT',
+        eventFamilyId: 'F1',
+      })) as { fact: { id: string; eventFamilyId?: string } };
+      expect(repo.getFact(birth.fact.id)).toMatchObject({ type: 'BIRT', eventFamilyId: 'F1' });
+
+      const wife = (await backend.invoke('fact_update', {
+        factId: added.fact.id,
+        adoptedByPersonIds: [second],
+      })) as { fact: { adoptedBy?: string } };
+      expect(wife.fact.adoptedBy).toBe('WIFE');
+
+      const updated = (await backend.invoke('fact_update', {
+        factId: added.fact.id,
+        adoptedByPersonIds: [first, second],
+        adoptionPhrase: 'both parents',
+      })) as { fact: { adoptedBy?: string; adoptionPhrase?: string } };
+      expect(updated.fact).toMatchObject({ adoptedBy: 'BOTH', adoptionPhrase: 'both parents' });
+
+      await backend.invoke('fact_update', { factId: added.fact.id, adoptedByPersonIds: null, adoptionPhrase: '' });
+      expect(repo.getFact(added.fact.id)).toMatchObject({ eventFamilyId: 'F1' });
+      expect(repo.getFact(added.fact.id)?.adoptedBy).toBeUndefined();
+      expect(repo.getFact(added.fact.id)?.adoptionPhrase).toBeUndefined();
+
+      await expect(
+        backend.invoke('fact_add', {
+          ownerType: 'person',
+          ownerId: 'P1',
+          type: 'ADOP',
+          adoptedByPersonIds: [first],
+        }),
+      ).rejects.toThrow('adoptedByPersonIds requires an eventFamilyId');
+      await expect(
+        backend.invoke('fact_add', {
+          ownerType: 'person',
+          ownerId: 'P1',
+          type: 'ADOP',
+          eventFamilyId: 'F1',
+          adoptedByPersonIds: ['missing-person'],
+        }),
+      ).rejects.toThrow('Adopter is not a current partner of family F1');
+      await expect(
+        backend.invoke('fact_add', { ownerType: 'person', ownerId: 'P1', type: 'OCCU', eventFamilyId: 'F1' }),
+      ).rejects.toThrow('eventFamilyId is only valid for a person ADOP, BIRT or CHR fact');
+      await expect(
+        backend.invoke('fact_add', { ownerType: 'family', ownerId: 'F1', type: 'MARR', eventFamilyId: 'F1' }),
+      ).rejects.toThrow('eventFamilyId is only valid for a person ADOP, BIRT or CHR fact');
+      await expect(
+        backend.invoke('fact_add', { ownerType: 'person', ownerId: 'P1', type: 'BIRT', eventFamilyId: 'missing' }),
+      ).rejects.toThrow('Family not found: missing');
+      await expect(
+        backend.invoke('fact_add', {
+          ownerType: 'person',
+          ownerId: 'P1',
+          type: 'BIRT',
+          eventFamilyId: 'F1',
+          adoptedByPersonIds: [first],
+        }),
+      ).rejects.toThrow('adoptedByPersonIds is only valid for a person ADOP fact');
+      await expect(backend.invoke('fact_update', { factId: birth.fact.id, eventFamilyId: 'missing' })).rejects.toThrow(
+        'Family not found: missing',
+      );
+      await expect(
+        backend.invoke('fact_update', { factId: birth.fact.id, adoptedByPersonIds: [first] }),
+      ).rejects.toThrow('adoptedByPersonIds is only valid for a person ADOP fact');
+
+      await backend.invoke('fact_update', { factId: added.fact.id, eventFamilyId: null });
+      expect(repo.getFact(added.fact.id)?.eventFamilyId).toBeUndefined();
+
+      await backend.invoke('fact_update', {
+        factId: birth.fact.id,
+        type: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedByPersonIds: [first],
+      });
+      expect(repo.getFact(birth.fact.id)).toMatchObject({ adoptedBy: 'HUSB' });
+
+      service.updateFamilyMembers('F1', {
+        removePartners: [{ personId: first!, linkId: firstLink }],
+      });
+      await expect(
+        backend.invoke('fact_add', {
+          ownerType: 'person',
+          ownerId: 'P2',
+          type: 'ADOP',
+          eventFamilyId: 'F1',
+          adoptedByPersonIds: [first],
+        }),
+      ).rejects.toThrow('Adopter is not a current partner of family F1');
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
+  it('clears a family-scoped adoption phrase when retargeting and explicitly clearing the adopter', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const { repo, service } = fixture;
+      repo.insertPerson({ id: 'C', names: [{ id: 'NC', givenName: 'Child' }], sex: 'U', facts: [] });
+      repo.insertPerson({ id: 'A', names: [{ id: 'NA', givenName: 'Anna' }], sex: 'U', facts: [] });
+      repo.insertPerson({ id: 'B', names: [{ id: 'NB', givenName: 'Boris' }], sex: 'U', facts: [] });
+      service.addFamily({ id: 'F1', partners: ['A', 'B'], children: [] });
+      service.addFamily({ id: 'F2', partners: ['A', 'B'], children: [] });
+      const backend = new TreeMcpBackend(service);
+      const added = (await backend.invoke('fact_add', {
+        ownerType: 'person',
+        ownerId: 'C',
+        type: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedByPersonIds: ['A'],
+        adoptionPhrase: 'old phrase',
+      })) as { fact: { id: string } };
+      expect(repo.getFact(added.fact.id)).toMatchObject({ adoptedBy: 'HUSB', adoptionPhrase: 'old phrase' });
+
+      await backend.invoke('fact_update', {
+        factId: added.fact.id,
+        eventFamilyId: 'F2',
+        adoptedByPersonIds: null,
+      });
+      expect(repo.getFact(added.fact.id)).toMatchObject({ eventFamilyId: 'F2' });
+      expect(repo.getFact(added.fact.id)?.adoptedBy).toBeUndefined();
+      expect(repo.getFact(added.fact.id)?.adoptionPhrase).toBeUndefined();
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+});

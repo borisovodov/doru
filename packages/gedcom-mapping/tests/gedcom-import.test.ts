@@ -498,6 +498,29 @@ describe('vendor TITL records', () => {
 });
 
 describe('importGedcomDataset validation', () => {
+  it('drops an impossible imported date but keeps the fact', () => {
+    const fixture = makeRepo();
+    try {
+      const text = [
+        '0 HEAD',
+        '1 GEDC',
+        '2 VERS 7.0',
+        '0 @I1@ INDI',
+        '1 NAME Ivan /Petrov/',
+        '1 BIRT',
+        '2 DATE 31 NOV 1900',
+        '0 TRLR',
+      ].join('\n');
+      importGedcomDataset(parseDataset(text), fixture.repo);
+      const person = fixture.repo.listPersons()[0]!;
+      expect(person.facts).toHaveLength(1);
+      expect(person.facts[0]).toMatchObject({ type: 'BIRT' });
+      expect(person.facts[0]?.date).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('rolls the whole import back when the file contains a parent cycle', () => {
     const fixture = makeRepo();
     try {

@@ -1,12 +1,12 @@
 /**
  * The platform wrapper for the numeric date style.
  *
- * `@doru/date-text` owns formatting, parsing and calendar arithmetic; this
+ * `@doru/domain` owns formatting and parsing; this
  * module reads the operating system's regional settings from
  * `@doru/platform` and feeds them to the package.
  */
 
-import { dateFormatStyle, type DateFormatStyle } from '@doru/date-text';
+import { dateFormatStyle, type DateFormatStyle } from '@doru/domain';
 import { getSystemLocale, normalizeSystemLocale } from '@doru/platform';
 
 /** The region of a locale tag, including the macOS `@rg=XX` override. */

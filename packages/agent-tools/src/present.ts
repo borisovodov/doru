@@ -1,6 +1,5 @@
-import type { FactRecord, FamilyChildLink, PersonName, PersonRecord, Sex } from '@doru/domain';
-import { defaultName, factYear, namePayload } from '@doru/domain';
-import { formatAgentDate } from './dates';
+import type { FactAdoptedBy, FactRecord, FamilyChildLink, PersonName, PersonRecord, Sex } from '@doru/domain';
+import { defaultName, factYear, formatDateValueText, namePayload } from '@doru/domain';
 
 export interface PersonSummary {
   id: string;
@@ -19,6 +18,9 @@ export interface FactView {
   agency?: string;
   religiousAffiliation?: string;
   cause?: string;
+  eventFamilyId?: string;
+  adoptedBy?: FactAdoptedBy;
+  adoptionPhrase?: string;
 }
 
 function displayNameOf(person: PersonRecord | undefined): string {
@@ -49,7 +51,7 @@ export function personSummary(person: PersonRecord | undefined, fallbackId: stri
 }
 
 export function factView(fact: FactRecord): FactView {
-  const date = formatAgentDate(fact.date);
+  const date = formatDateValueText(fact.date);
   return {
     id: fact.id,
     type: fact.type,
@@ -59,6 +61,9 @@ export function factView(fact: FactRecord): FactView {
     ...(fact.agency !== undefined ? { agency: fact.agency } : {}),
     ...(fact.religiousAffiliation !== undefined ? { religiousAffiliation: fact.religiousAffiliation } : {}),
     ...(fact.cause !== undefined ? { cause: fact.cause } : {}),
+    ...(fact.eventFamilyId !== undefined ? { eventFamilyId: fact.eventFamilyId } : {}),
+    ...(fact.adoptedBy !== undefined ? { adoptedBy: fact.adoptedBy } : {}),
+    ...(fact.adoptionPhrase !== undefined ? { adoptionPhrase: fact.adoptionPhrase } : {}),
   };
 }
 

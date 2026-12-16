@@ -43,6 +43,7 @@ import {
   namePayload,
   normalizeTaskPriority,
   normalizeTaskStatus,
+  validateDateValue,
 } from '@doru/domain';
 import type {
   CitationQuality,
@@ -865,11 +866,13 @@ function mapFact(
     date:
       dateStructureHasEpoch(detail?.date) || dateStructureHasEpoch(detail?.endDate)
         ? undefined
-        : mergeDateBounds(
-            mapDate(detail?.date),
-            mapDate(detail?.endDate),
-            'range',
-            calendarHintOfStructures(detail?.date, detail?.endDate),
+        : checkedDate(
+            mergeDateBounds(
+              mapDateUnchecked(detail?.date),
+              mapDateUnchecked(detail?.endDate),
+              'range',
+              calendarHintOfStructures(detail?.date, detail?.endDate),
+            ),
           ),
     placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
     addressId: detail?.address
@@ -2412,6 +2415,16 @@ function mapDate(structure: DateStructure | undefined): DateValue | undefined {
   return structure === undefined ? undefined : mapDateStructure(structure.value);
 }
 
+/**
+ * Maps a date bound without validating it. Used only for the split `DATE` /
+ * `_DATE2` merge, where validation must run on the combined range so an
+ * invalid endpoint cannot look like a missing endpoint and leave the start
+ * as an exact date.
+ */
+function mapDateUnchecked(structure?: DateStructure): DateValue | undefined {
+  return structure?.value === undefined ? undefined : mapDateValue(structure.value);
+}
+
 /** BCE and other epoch markers are not represented in the tree model. */
 function fieldsHaveEpoch(fields: DateFields | undefined): boolean {
   return fields?.epoch !== undefined;
@@ -2443,11 +2456,18 @@ function dateStructureHasEpoch(structure: DateStructure | undefined): boolean {
  * stripping the marker would turn a BCE year into a CE year. GEDCOM phrase
  * text (PHRASE, INT, dual years) is deliberately not part of the tree model.
  */
+function checkedDate(value: DateValue | undefined): DateValue | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  return validateDateValue(value) === undefined ? value : undefined;
+}
+
 function mapDateStructure(value: GedcomDateValue | undefined): DateValue | undefined {
   if (value === undefined || valueHasEpoch(value)) {
     return undefined;
   }
-  const date = mapDateValue(value);
+  const date = checkedDate(mapDateValue(value));
   if (date === undefined || (date.component === undefined && date.end === undefined)) {
     return undefined;
   }
@@ -2465,12 +2485,12 @@ function mapDatePeriod(structure: DatePeriodStructure | undefined): DateValue | 
     return undefined;
   }
   const calendar = calendarOfBounds(value.from, value.to).calendar;
-  return {
+  return checkedDate({
     kind: 'period',
     ...(calendar !== undefined ? { calendar } : {}),
     ...(component !== undefined ? { component } : {}),
     ...(end !== undefined ? { end } : {}),
-  };
+  });
 }
 
 function mapDateExact(structure: DateExactStructure | undefined): DateValue | undefined {
@@ -2483,7 +2503,7 @@ function mapDateExact(structure: DateExactStructure | undefined): DateValue | un
     ...(structure.value.day !== undefined ? { day: structure.value.day } : {}),
   };
   const component = mapDateFields(fields);
-  return component === undefined ? undefined : { kind: 'exact', component };
+  return component === undefined ? undefined : checkedDate({ kind: 'exact', component });
 }
 
 function mapDateValue(value: GedcomDateValue): DateValue | undefined {

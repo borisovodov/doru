@@ -226,6 +226,10 @@ describe('fromDateDraft', () => {
     expect(fromDateDraft(emptyDate())).toBeUndefined();
   });
 
+  it('does not create a date from a calendar alone', () => {
+    expect(fromDateDraft(dateDraft({ calendar: 'julian' }))).toBeUndefined();
+  });
+
   it('parses the component fields and normalizes a numeric Gregorian month', () => {
     expect(fromDateDraft(dateDraft({ year: '1923', month: '6', day: '1' }))).toEqual({
       kind: 'exact',

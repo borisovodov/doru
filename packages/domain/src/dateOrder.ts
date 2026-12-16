@@ -1,3 +1,11 @@
+import {
+  FRENCH_REPUBLICAN_MONTH_CODES,
+  GREGORIAN_MONTH_CODES,
+  HEBREW_COMMON_MONTH_CODES,
+  HEBREW_LEAP_MONTH_CODES,
+  daysInGregorianMonth,
+  isHebrewLeapYear,
+} from './dateCalendar';
 import type { DateValue } from './types';
 import { dateYear } from './types';
 
@@ -8,25 +16,6 @@ export interface DateSortKey {
   day: number;
   bound: number;
 }
-
-const GREGORIAN_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const FRENCH_MONTHS = [
-  'VEND',
-  'BRUM',
-  'FRIM',
-  'NIVO',
-  'PLUV',
-  'VENT',
-  'GERM',
-  'FLOR',
-  'PRAI',
-  'MESS',
-  'THER',
-  'FRUC',
-  'COMP',
-];
-const HEBREW_COMMON_MONTHS = ['TSH', 'CSH', 'KSL', 'TVT', 'SHV', 'ADS', 'NSN', 'IYR', 'SVN', 'TMZ', 'AAV', 'ELL'];
-const HEBREW_LEAP_MONTHS = ['TSH', 'CSH', 'KSL', 'TVT', 'SHV', 'ADR', 'ADS', 'NSN', 'IYR', 'SVN', 'TMZ', 'AAV', 'ELL'];
 
 /** Extension calendars are opaque; their SDATE cannot position a date. */
 export function hasRecognisedCalendar(date: DateValue): boolean {
@@ -89,7 +78,7 @@ export function dateSortKey(date: DateValue | undefined, hint = false): DateSort
     hasExactDay = true;
   } else if (date.kind === 'after' && component.day === undefined) {
     const gregorian = date.calendar === undefined || date.calendar === 'julian';
-    day = gregorian ? daysInMonth(year, month, date.calendar) : 30;
+    day = gregorian ? daysInGregorianMonth(year, month, date.calendar) : 30;
     hasExactDay = true;
   }
   // Full Julian dates (including computed AFT boundaries) compare on the
@@ -136,11 +125,13 @@ function monthPosition(
   }
   const code = month.toUpperCase();
   if (calendar === 'french_republican') {
-    const index = FRENCH_MONTHS.indexOf(code);
+    const index = (FRENCH_REPUBLICAN_MONTH_CODES as readonly string[]).indexOf(code);
     return index === -1 ? (hint ? undefined : 1) : index + 1;
   }
   if (calendar === 'hebrew') {
-    const index = (hebrewIsLeap(year) ? HEBREW_LEAP_MONTHS : HEBREW_COMMON_MONTHS).indexOf(code);
+    const index = (
+      (isHebrewLeapYear(year) ? HEBREW_LEAP_MONTH_CODES : HEBREW_COMMON_MONTH_CODES) as readonly string[]
+    ).indexOf(code);
     return index === -1 ? (hint ? undefined : 1) : index + 1;
   }
   if (calendar !== undefined && calendar !== 'julian') {
@@ -148,12 +139,8 @@ function monthPosition(
     // with an unresolved month cannot position the fact.
     return hint ? undefined : 1;
   }
-  const index = GREGORIAN_MONTHS.indexOf(code);
+  const index = (GREGORIAN_MONTH_CODES as readonly string[]).indexOf(code);
   return index === -1 ? (hint ? undefined : 1) : index + 1;
-}
-
-function hebrewIsLeap(year: number): boolean {
-  return (7 * year + 1) % 19 < 7;
 }
 
 /** The final sortable month/day of a calendar year. */
@@ -162,12 +149,7 @@ function yearEndBoundary(calendar: string | undefined, year: number): { month: n
     return { month: 13, day: 31 };
   }
   if (calendar === 'hebrew') {
-    return { month: hebrewIsLeap(year) ? 13 : 12, day: 30 };
+    return { month: isHebrewLeapYear(year) ? 13 : 12, day: 30 };
   }
   return { month: 12, day: 31 };
-}
-
-function daysInMonth(year: number, month: number, calendar: string | undefined): number {
-  const leap = calendar === 'julian' ? year % 4 === 0 : year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  return [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ?? 31;
 }

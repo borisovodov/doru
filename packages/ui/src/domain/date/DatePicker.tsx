@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { MONTH_CODES, localDay, monthNumber } from '@doru/date-text';
+import { MONTH_CODES, monthNumber } from '@doru/domain';
+import { localDay } from '@doru/date-text';
 import { CalendarPopover, type CalendarPopoverLabels } from '../../atoms/calendar-popover/CalendarPopover';
 
 /** The start of the bound the picker edits. */

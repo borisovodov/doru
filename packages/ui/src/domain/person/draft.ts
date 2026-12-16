@@ -157,7 +157,7 @@ function dateValueFromDraft(draft: DateDraft): DateValue | undefined {
   const end = componentOf(draft.endYear, draft.endMonth, draft.endDay, draft.calendar);
   const withEnd = draft.kind === 'range' || draft.kind === 'period';
   const usedEnd = withEnd ? end : undefined;
-  if (!component && !usedEnd && draft.calendar === '') {
+  if (!component && !usedEnd) {
     return undefined;
   }
   return {

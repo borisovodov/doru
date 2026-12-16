@@ -1,53 +1,16 @@
-import type { DateComponent, DateKind, DateValue } from '@doru/domain';
+import {
+  FRENCH_REPUBLICAN_MONTH_CODES,
+  GREGORIAN_MONTH_CODES,
+  HEBREW_LEAP_MONTH_CODES,
+  dateCalendarKind,
+  isExtensionMonthTag,
+  maxDayInMonth,
+  monthCodesForCalendar,
+} from './dateCalendar';
+import { validateDateValue } from './dateValidation';
+import type { DateComponent, DateKind, DateValue } from './types';
 
-const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const;
-const FRENCH_MONTH_CODES = [
-  'VEND',
-  'BRUM',
-  'FRIM',
-  'NIVO',
-  'PLUV',
-  'VENT',
-  'GERM',
-  'FLOR',
-  'PRAI',
-  'MESS',
-  'THER',
-  'FRUC',
-  'COMP',
-] as const;
-const HEBREW_COMMON_MONTH_CODES = [
-  'TSH',
-  'CSH',
-  'KSL',
-  'TVT',
-  'SHV',
-  'ADS',
-  'NSN',
-  'IYR',
-  'SVN',
-  'TMZ',
-  'AAV',
-  'ELL',
-] as const;
-const HEBREW_LEAP_MONTH_CODES = [
-  'TSH',
-  'CSH',
-  'KSL',
-  'TVT',
-  'SHV',
-  'ADR',
-  'ADS',
-  'NSN',
-  'IYR',
-  'SVN',
-  'TMZ',
-  'AAV',
-  'ELL',
-] as const;
-const HEBREW_MONTH_CODES = HEBREW_LEAP_MONTH_CODES;
-
-/** Month tokens accepted in agent-supplied date text, mapped to GEDCOM codes. */
+/** Month tokens accepted in friendly date text, mapped to GEDCOM codes. */
 const MONTH_ALIASES: Readonly<Record<string, string>> = {
   jan: 'JAN',
   january: 'JAN',
@@ -111,25 +74,8 @@ const MONTH_ALIASES: Readonly<Record<string, string>> = {
   декабря: 'DEC',
 };
 
-function hebrewIsLeapYear(year: number): boolean {
-  return (7 * year + 1) % 19 < 7;
-}
-
 function monthList(calendar: string | undefined, year: number): readonly string[] | undefined {
-  if (calendar === 'french_republican') {
-    return FRENCH_MONTH_CODES;
-  }
-  if (calendar === 'hebrew') {
-    return hebrewIsLeapYear(year) ? HEBREW_LEAP_MONTH_CODES : HEBREW_COMMON_MONTH_CODES;
-  }
-  if (calendar === undefined || calendar === '' || calendar === 'julian') {
-    return MONTH_CODES;
-  }
-  return undefined;
-}
-
-function isExtensionMonthTag(token: string): boolean {
-  return /^_[A-Za-z0-9_]+$/.test(token);
+  return monthCodesForCalendar(calendar, year);
 }
 
 function monthCode(token: string, calendar: string | undefined): string | undefined {
@@ -139,43 +85,21 @@ function monthCode(token: string, calendar: string | undefined): string | undefi
   if (isExtensionMonthTag(token)) {
     return token;
   }
-  if (calendar === 'french_republican') {
-    return (FRENCH_MONTH_CODES as readonly string[]).includes(upper) ? upper : undefined;
+  switch (dateCalendarKind(calendar)) {
+    case 'french_republican':
+      return (FRENCH_REPUBLICAN_MONTH_CODES as readonly string[]).includes(upper) ? upper : undefined;
+    case 'hebrew':
+      return (HEBREW_LEAP_MONTH_CODES as readonly string[]).includes(upper) ? upper : undefined;
+    case 'gregorian':
+    case 'julian':
+      if ((GREGORIAN_MONTH_CODES as readonly string[]).includes(upper)) {
+        return upper;
+      }
+      return MONTH_ALIASES[key];
+    case 'extension':
+      // Extension calendars use opaque month tags; accept a tagged token verbatim.
+      return MONTH_ALIASES[key] ?? (/^[A-Za-z]{2,}$/.test(token) ? upper : undefined);
   }
-  if (calendar === 'hebrew') {
-    return (HEBREW_MONTH_CODES as readonly string[]).includes(upper) ? upper : undefined;
-  }
-  if (calendar === undefined || calendar === '' || calendar === 'julian') {
-    if ((MONTH_CODES as readonly string[]).includes(upper)) {
-      return upper;
-    }
-    return MONTH_ALIASES[key];
-  }
-  // Extension calendars use opaque month tags; accept a tagged token verbatim.
-  return MONTH_ALIASES[key] ?? (/^[A-Za-z]{2,}$/.test(token) ? upper : undefined);
-}
-
-function daysInMonth(year: number, month: string, calendar: string | undefined): number {
-  if (calendar === 'french_republican') {
-    return month === 'COMP' ? 6 : 30;
-  }
-  if (calendar === 'hebrew') {
-    return 30;
-  }
-  if (calendar !== undefined && calendar !== '' && calendar !== 'gregorian' && calendar !== 'julian') {
-    // Extension calendars define their own month lengths; GEDCOM's largest
-    // known maximum is 36 (the same limit the importer accepts).
-    return 36;
-  }
-  const index = (MONTH_CODES as readonly string[]).indexOf(month);
-  if (index === -1) {
-    return 31;
-  }
-  if (index === 1) {
-    const leap = calendar === 'julian' ? year % 4 === 0 : year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-    return leap ? 29 : 28;
-  }
-  return [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][index] ?? 31;
 }
 
 function makeComponent(
@@ -207,7 +131,7 @@ function makeComponent(
     if (month === undefined) {
       throw new Error(`Invalid date "${original}": a day needs a month`);
     }
-    if (day > daysInMonth(year, month, calendar)) {
+    if (day > maxDayInMonth(calendar, month, year)) {
       throw new Error(`Invalid date "${original}": day ${day} does not exist in ${month} ${year}`);
     }
   }
@@ -231,7 +155,7 @@ function parseDateBound(input: string, calendar?: string): DateComponent {
 
   const numericMonth = (inputMonth: string, yearText: string): string => {
     const index = Number(inputMonth);
-    const list = monthList(calendar, Number(yearText)) ?? MONTH_CODES;
+    const list = monthList(calendar, Number(yearText)) ?? GREGORIAN_MONTH_CODES;
     const code = Number.isInteger(index) && index >= 1 && index <= list.length ? list[index - 1] : undefined;
     if (code === undefined) {
       throw new Error(`Invalid date "${original}": invalid month ${inputMonth}`);
@@ -307,7 +231,7 @@ const QUALIFIERS: ReadonlyArray<[string[], DateKind]> = [
   [['aft', 'after', 'после'], 'after'],
 ];
 
-function parseAgentDateBody(body: string, original: string, calendar: string | undefined): DateValue {
+function parseDateValueBody(body: string, original: string, calendar: string | undefined): DateValue {
   if (body.startsWith('~')) {
     const rest = body.slice(1).trim();
     if (rest === '') {
@@ -363,7 +287,7 @@ function parseAgentDateBody(body: string, original: string, calendar: string | u
  * marker (for example `[julian] 12 MAR 1890` or `[hebrew] 12 TSH 5780`) that
  * preserves non-Gregorian calendars across read/edit round trips.
  */
-export function parseAgentDate(input: string): DateValue {
+export function parseDateValueText(input: string): DateValue {
   const original = input.trim();
   let body = original.replace(/\s+/g, ' ').trim();
   if (body === '') {
@@ -380,8 +304,13 @@ export function parseAgentDate(input: string): DateValue {
     calendar = rawCalendar.toLowerCase() === 'gregorian' ? undefined : rawCalendar;
     body = rest;
   }
-  const parsed = parseAgentDateBody(body, original, calendar);
-  return calendar !== undefined ? { ...parsed, calendar } : parsed;
+  const parsed = parseDateValueBody(body, original, calendar);
+  const value: DateValue = calendar !== undefined ? { ...parsed, calendar } : parsed;
+  const issue = validateDateValue(value);
+  if (issue !== undefined) {
+    throw new Error(`Invalid date "${original}": ${issue}`);
+  }
+  return value;
 }
 
 function formatComponent(component: DateComponent): string {
@@ -390,7 +319,7 @@ function formatComponent(component: DateComponent): string {
     .join(' ');
 }
 
-function formatAgentDateBody(date: DateValue): string | undefined {
+function formatDateValueBody(date: DateValue): string | undefined {
   const component = date.component;
   const end = date.end;
   switch (date.kind) {
@@ -424,11 +353,11 @@ function formatAgentDateBody(date: DateValue): string | undefined {
 }
 
 /** Formats a stored DateValue as compact GEDCOM-style text for tool replies. */
-export function formatAgentDate(date: DateValue | undefined): string | undefined {
+export function formatDateValueText(date: DateValue | undefined): string | undefined {
   if (date === undefined) {
     return undefined;
   }
-  const body = formatAgentDateBody(date);
+  const body = formatDateValueBody(date);
   if (body === undefined) {
     return undefined;
   }
