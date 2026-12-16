@@ -1080,10 +1080,10 @@ export class SqliteTreeRepository implements TreeRepository {
         this.media.insertMedia({ ...entry.media, links: [] });
         restoredMedia.add(entry.media.id);
       }
-      const identityExists = this.media
-        .listLinksFor(entry.link.targetType, entry.link.targetId)
-        .some((existing) => existing.media.id === entry.media.id);
-      if (!this.media.hasLink(entry.link.id) && !identityExists) {
+      if (
+        !this.media.hasLink(entry.link.id) &&
+        !this.media.hasLinkIdentity(entry.media.id, entry.link.targetType, entry.link.targetId)
+      ) {
         this.media.addMediaLink(entry.media.id, entry.link);
       }
     }

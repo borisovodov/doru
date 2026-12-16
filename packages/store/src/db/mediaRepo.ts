@@ -323,6 +323,14 @@ export class MediaRepo {
     return this.db.prepare('SELECT 1 FROM media_link WHERE id = ?').get(id) !== undefined;
   }
 
+  hasLinkIdentity(mediaId: string, targetType: string, targetId: string): boolean {
+    return (
+      this.db
+        .prepare('SELECT 1 FROM media_link WHERE media_id = ? AND target_type = ? AND target_id = ?')
+        .get(mediaId, targetType, targetId) !== undefined
+    );
+  }
+
   private hydrate(row: MediaRow): MediaRecord {
     const links = this.db
       .prepare(

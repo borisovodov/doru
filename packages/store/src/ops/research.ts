@@ -1,5 +1,5 @@
 import type { AttachmentsSnapshot, TaskRecord, TaskTargetLink, NewRecord } from '@doru/domain';
-import { emptyAttachments } from '@doru/domain';
+import { emptyAttachments, stampStoredRecord } from '@doru/domain';
 import type { Op } from './op';
 import { attachmentsMatch, restoreTask, sameRecord } from './restore';
 
@@ -25,12 +25,13 @@ function op(
 }
 
 export function addTaskOp(task: NewRecord<TaskRecord>): Op {
+  const stored = stampStoredRecord<TaskRecord>(task);
   return op(
     crypto.randomUUID(),
     'task.add',
-    (ctx) => ctx.repo.insertTask(task),
-    (ctx) => ctx.repo.deleteTask(task.id),
-    { targetType: 'task', targetId: task.id, kind: 'created' },
+    (ctx) => ctx.repo.insertTask(stored),
+    (ctx) => ctx.repo.deleteTask(stored.id),
+    { targetType: 'task', targetId: stored.id, kind: 'created' },
   );
 }
 
@@ -74,21 +75,22 @@ export function updateTaskOp(before: NewRecord<TaskRecord>, after: NewRecord<Tas
 }
 
 export function deleteTaskOp(task: NewRecord<TaskRecord>, attachments: AttachmentsSnapshot = emptyAttachments()): Op {
-  let baseline = task;
+  const stored = stampStoredRecord<TaskRecord>(task);
+  let baseline = stored;
   return op(
     crypto.randomUUID(),
     'task.delete',
-    (ctx) => ctx.repo.deleteTask(task.id),
+    (ctx) => ctx.repo.deleteTask(stored.id),
     (ctx) => {
-      restoreTask(ctx, task);
-      baseline = ctx.repo.getTask(task.id) ?? task;
+      restoreTask(ctx, stored);
+      baseline = ctx.repo.getTask(stored.id) ?? stored;
       ctx.repo.restoreAttachments(attachments);
     },
-    { targetType: 'task', targetId: task.id, kind: 'changed' },
+    { targetType: 'task', targetId: stored.id, kind: 'changed' },
     (ctx) =>
-      ctx.repo.getTask(task.id) !== undefined &&
-      sameRecord(ctx.repo.getTask(task.id), baseline) &&
-      attachmentsMatch(ctx, 'task', task.id, attachments),
+      ctx.repo.getTask(stored.id) !== undefined &&
+      sameRecord(ctx.repo.getTask(stored.id), baseline) &&
+      attachmentsMatch(ctx, 'task', stored.id, attachments),
     [attachments],
   );
 }

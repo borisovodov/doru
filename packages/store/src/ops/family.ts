@@ -18,7 +18,7 @@ import {
   sameAdopterIds,
   type AdoptionIdentity,
 } from './adoption';
-import { compareFamilyPartners, emptyAttachments } from '@doru/domain';
+import { compareFamilyPartners, emptyAttachments, stampStoredRecord } from '@doru/domain';
 import type { MutationContext, NestedAttachments, Op } from './op';
 import {
   attachmentTargetExists,
@@ -30,21 +30,22 @@ import {
 } from './restore';
 
 export function addFamilyOp(family: NewRecord<FamilyRecord>, redoSafe?: NonNullable<Op['redoSafe']>): Op {
+  const stored = stampStoredRecord<FamilyRecord>(family);
   return {
     ...(redoSafe ? { redoSafe } : {}),
     id: crypto.randomUUID(),
     kind: 'family.add',
     timestamp: new Date().toISOString(),
-    change: { targetType: 'family', targetId: family.id, kind: 'created' },
+    change: { targetType: 'family', targetId: stored.id, kind: 'created' },
     apply(ctx) {
-      ctx.repo.insertFamily(family);
+      ctx.repo.insertFamily(stored);
     },
     inverse(ctx) {
-      const live = ctx.repo.getFamily(family.id);
-      if (live !== undefined && !sameFamilyMembership(live, family)) {
-        throw undoConflict(family.id, 'membership changed after the family was created');
+      const live = ctx.repo.getFamily(stored.id);
+      if (live !== undefined && !sameFamilyMembership(live, stored)) {
+        throw undoConflict(stored.id, 'membership changed after the family was created');
       }
-      ctx.repo.deleteFamily(family.id);
+      ctx.repo.deleteFamily(stored.id);
     },
   };
 }
@@ -644,7 +645,8 @@ export function deleteFamilyOp(
   facts: FactRecord[] = [],
   linkedFacts: FactRecord[] = [],
 ): Op {
-  let baselineFamily = family;
+  const stored = stampStoredRecord<FamilyRecord>(family);
+  let baselineFamily = stored;
   let baselineFacts = facts;
   let baselineLinkedFacts = linkedFacts;
   let baselineNestedAttachments = nestedAttachments;
@@ -653,21 +655,21 @@ export function deleteFamilyOp(
     id: crypto.randomUUID(),
     kind: 'family.delete',
     timestamp: new Date().toISOString(),
-    change: { targetType: 'family', targetId: family.id, kind: 'changed' },
+    change: { targetType: 'family', targetId: stored.id, kind: 'changed' },
     snapshots: [attachments, ...nestedAttachments.map((nested) => nested.attachments)],
     apply(ctx) {
-      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [family.id]);
+      adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [stored.id]);
       recordAdoptionExpectations(ctx, adoptionIdentities);
-      ctx.repo.deleteFamily(family.id);
+      ctx.repo.deleteFamily(stored.id);
     },
     redoSafe(ctx) {
-      const current = ctx.repo.getFamily(family.id);
+      const current = ctx.repo.getFamily(stored.id);
       if (current === undefined || !sameFamilyRecord(current, baselineFamily)) {
         return false;
       }
       // New facts pointing at the family since the undo would disappear with
       // the redo and are missing from the snapshot.
-      if (!attachmentsMatch(ctx, 'family', family.id, attachments)) {
+      if (!attachmentsMatch(ctx, 'family', stored.id, attachments)) {
         return false;
       }
       for (const nested of baselineNestedAttachments) {
@@ -680,7 +682,7 @@ export function deleteFamilyOp(
         }
       }
       const capturedFactById = new Map(baselineFacts.map((fact) => [fact.id, fact]));
-      for (const fact of ctx.repo.listFactsForFamily(family.id)) {
+      for (const fact of ctx.repo.listFactsForFamily(stored.id)) {
         const captured = capturedFactById.get(fact.id);
         if (captured === undefined || !sameRecord(captured, fact)) {
           return false;
@@ -691,7 +693,7 @@ export function deleteFamilyOp(
         return false;
       }
       const capturedLinked = new Map(baselineLinkedFacts.map((fact) => [fact.id, fact]));
-      for (const fact of ctx.repo.listFactsLinkedToFamily(family.id)) {
+      for (const fact of ctx.repo.listFactsLinkedToFamily(stored.id)) {
         const captured = capturedLinked.get(fact.id);
         if (captured === undefined) {
           return false;
@@ -705,9 +707,9 @@ export function deleteFamilyOp(
     },
     inverse(ctx) {
       const snapshotOrders = new Map([
-        [family.id, family.partnerLinks?.map((link) => link.personId) ?? family.partners],
+        [stored.id, stored.partnerLinks?.map((link) => link.personId) ?? stored.partners],
       ]);
-      restoreFamily(ctx, family);
+      restoreFamily(ctx, stored);
       for (const fact of facts) {
         restoreFact(ctx, fact);
       }
@@ -724,18 +726,18 @@ export function deleteFamilyOp(
           continue;
         }
         ctx.repo.setFactEventFamily(fact.id, {
-          eventFamilyId: family.id,
+          eventFamilyId: stored.id,
           adoptedBy: fact.adoptedBy,
           adoptionPhrase: fact.adoptionPhrase,
         });
       }
       restoreAdoptionIdentities(ctx, adoptionIdentities);
-      remapChildRelationsForFamilies(ctx, [family.id], snapshotOrders);
+      remapChildRelationsForFamilies(ctx, [stored.id], snapshotOrders);
       ctx.repo.restoreAttachments(attachments);
       for (const nested of nestedAttachments) {
         ctx.repo.restoreAttachments(nested.attachments);
       }
-      baselineFamily = ctx.repo.getFamily(family.id) ?? family;
+      baselineFamily = ctx.repo.getFamily(stored.id) ?? stored;
       baselineFacts = ctx.repo.listFactsForFamily(family.id);
       baselineLinkedFacts = ctx.repo.listFactsLinkedToFamily(family.id);
       baselineNestedAttachments = nestedAttachments

@@ -706,7 +706,7 @@ describe('TreeService attachments', () => {
     }
   });
 
-  it('keeps a concurrent primary link when a primary switch is undone', () => {
+  it('preserves a concurrent primary link when a primary switch is undone', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
@@ -726,7 +726,74 @@ describe('TreeService attachments', () => {
       expect(() => service.undo()).not.toThrow();
 
       const restored = fixture.repo.listAttachmentsFor('person', 'P1').mediaLinks;
-      expect(restored.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M1']);
+      expect(restored.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M3']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps the primary link when a crop-only edit updates an earlier non-primary link', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' });
+      service.addMedia({ id: 'M2', path: 'media/b.jpg', targetType: 'person', targetId: 'P1' });
+      const second = fixture.repo
+        .listAttachmentsFor('person', 'P1')
+        .mediaLinks.find((entry) => entry.media.id === 'M2')!.link;
+      service.updateMediaLink(second, { ...second, primary: true });
+      const first = fixture.repo
+        .listAttachmentsFor('person', 'P1')
+        .mediaLinks.find((entry) => entry.media.id === 'M1')!.link;
+      expect(first.primary).toBeUndefined();
+
+      service.updateMediaLink(first, { ...first, crop: { top: 1 } });
+
+      const afterEdit = fixture.repo.listAttachmentsFor('person', 'P1').mediaLinks;
+      expect(afterEdit.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M2']);
+      service.undo();
+      const restored = fixture.repo.listAttachmentsFor('person', 'P1').mediaLinks;
+      expect(restored.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M2']);
+      expect(restored.find((entry) => entry.media.id === 'M1')?.link.crop).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('preserves a concurrent primary selection when a media attach is undone', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' });
+      service.addMedia({ id: 'M2', path: 'media/b.jpg', targetType: 'person', targetId: 'P1' });
+      service.addMedia({ id: 'M3', path: 'media/c.jpg' });
+      service.addMedia({ id: 'M4', path: 'media/d.jpg' });
+      service.attachMedia({
+        id: 'L3',
+        mediaId: 'M3',
+        targetType: 'person',
+        targetId: 'P1',
+        primary: true,
+      });
+      const primaryBefore = fixture.repo
+        .listAttachmentsFor('person', 'P1')
+        .mediaLinks.find((entry) => entry.media.id === 'M1')!.link;
+      // Another writer removes the original primary and selects a newly linked
+      // item, leaving the captured non-primary sibling in place.
+      fixture.repo.removeMediaLink(primaryBefore.id);
+      fixture.repo.addMediaLink('M4', {
+        id: 'L4',
+        mediaId: 'M4',
+        targetType: 'person',
+        targetId: 'P1',
+        primary: true,
+      });
+
+      service.undo();
+
+      const restored = fixture.repo.listAttachmentsFor('person', 'P1').mediaLinks;
+      expect(restored.filter((entry) => entry.link.primary === true).map((entry) => entry.media.id)).toEqual(['M4']);
+      expect(restored.find((entry) => entry.media.id === 'M3')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
