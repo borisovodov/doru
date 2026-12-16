@@ -309,11 +309,17 @@ export async function createProject(senderId?: number): Promise<ProjectSummary |
     }
     // Build the new empty project in a sibling temp file and rename it over
     // the destination, so a failure leaves the old file untouched.
-    await fs.mkdir(dirname(filePath));
-    await atomicReplaceFile(filePath, async (tempPath) => {
-      const store = TreeStore.open(tempPath);
-      store.close();
-    });
+    try {
+      await fs.mkdir(dirname(filePath));
+      await atomicReplaceFile(filePath, async (tempPath) => {
+        const store = TreeStore.open(tempPath);
+        store.close();
+      });
+    } catch (error) {
+      log.error('failed to create project', filePath, error);
+      await showOpenProjectError(filePath, error, senderId);
+      return null;
+    }
     // Hand the reservation to openProject, which checks and re-claims it
     // synchronously before its first await.
     openingDestinations.delete(filePath);

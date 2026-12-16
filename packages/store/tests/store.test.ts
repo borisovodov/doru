@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -140,6 +140,38 @@ describe('TreeStore', () => {
 
       expect(() => TreeStore.open(path)).toThrow(/not a SQLite database/);
       expect(readFileSync(path)).toEqual(before);
+    });
+  });
+
+  it('does not recover a hot journal in a foreign database', () => {
+    withTempDir((dir) => {
+      const source = join(dir, 'source.doru');
+      const foreignDir = join(dir, 'foreign');
+      mkdirSync(foreignDir);
+      const path = join(foreignDir, 'foreign.doru');
+
+      const db = new DatabaseSync(source);
+      db.exec('PRAGMA application_id = 12345');
+      db.exec("CREATE TABLE t (id INTEGER PRIMARY KEY, body TEXT); INSERT INTO t (body) VALUES ('committed')");
+      db.exec('PRAGMA cache_size = 2');
+      db.exec('BEGIN IMMEDIATE');
+      const insert = db.prepare('INSERT INTO t (body) VALUES (?)');
+      for (let index = 0; index < 500; index += 1) {
+        insert.run('x'.repeat(1000));
+      }
+      copyFileSync(source, path);
+      copyFileSync(`${source}-journal`, `${path}-journal`);
+      db.exec('ROLLBACK');
+      db.close();
+
+      const before = readFileSync(path);
+      const journalBefore = readFileSync(`${path}-journal`);
+      expect(existsSync(`${path}-journal`)).toBe(true);
+
+      expect(() => TreeStore.open(path)).toThrow(/Not a Dóru project/);
+      expect(readFileSync(path)).toEqual(before);
+      expect(existsSync(`${path}-journal`)).toBe(true);
+      expect(readFileSync(`${path}-journal`)).toEqual(journalBefore);
     });
   });
 

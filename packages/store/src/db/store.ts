@@ -1,6 +1,77 @@
-import { existsSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readSync, statSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { DORU_APPLICATION_ID, SCHEMA_SQL, SCHEMA_VERSION } from './schema';
+
+const SQLITE_HEADER = Buffer.from('SQLite format 3\0', 'latin1');
+const SQLITE_HEADER_SIZE = 100;
+const SQLITE_USER_VERSION_OFFSET = 60;
+const SQLITE_APPLICATION_ID_OFFSET = 68;
+
+/** Reads the fixed SQLite header fields without letting SQLite touch the file. */
+function readHeaderIdentity(path: string): { applicationId: number; version: number } | undefined {
+  let size: number;
+  try {
+    size = statSync(path).size;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return undefined;
+    }
+    throw error;
+  }
+  if (size === 0) {
+    return undefined;
+  }
+  if (size < SQLITE_HEADER_SIZE) {
+    throw new Error('Not a Dóru project: the file is not a SQLite database');
+  }
+  const header = Buffer.alloc(SQLITE_HEADER_SIZE);
+  const fd = openSync(path, 'r');
+  try {
+    let offset = 0;
+    while (offset < SQLITE_HEADER_SIZE) {
+      const bytesRead = readSync(fd, header, offset, SQLITE_HEADER_SIZE - offset, offset);
+      if (bytesRead === 0) {
+        break;
+      }
+      offset += bytesRead;
+    }
+    if (offset < SQLITE_HEADER_SIZE) {
+      throw new Error('Not a Dóru project: the file is not a SQLite database');
+    }
+  } finally {
+    closeSync(fd);
+  }
+  if (!header.subarray(0, SQLITE_HEADER.length).equals(SQLITE_HEADER)) {
+    throw new Error('Not a Dóru project: the file is not a SQLite database');
+  }
+  return {
+    applicationId: header.readInt32BE(SQLITE_APPLICATION_ID_OFFSET),
+    version: header.readInt32BE(SQLITE_USER_VERSION_OFFSET),
+  };
+}
+
+/**
+ * Validates an existing non-empty file from its raw SQLite header before
+ * opening a read-write connection. Opening a foreign database with SQLite
+ * first could recover its hot journal and modify a file that is not ours;
+ * new/empty files (no header yet) are initialized after opening.
+ */
+function validateExistingFile(path: string): void {
+  const identity = readHeaderIdentity(path);
+  if (identity === undefined) {
+    return;
+  }
+  if (identity.applicationId === DORU_APPLICATION_ID) {
+    if (identity.version !== 0 && identity.version !== SCHEMA_VERSION) {
+      throw new Error(
+        `Unsupported .doru file: schema version ${identity.version}, this build writes ${SCHEMA_VERSION}. ` +
+          'Files written by other builds are not supported yet.',
+      );
+    }
+    return;
+  }
+  throw new Error(`Not a Dóru project: application_id ${identity.applicationId}, schema version ${identity.version}`);
+}
 
 export interface ITreeStore {
   readonly path: string;
@@ -56,6 +127,7 @@ export class TreeStore implements ITreeStore {
   }
 
   static open(path: string): TreeStore {
+    validateExistingFile(path);
     const journalPath = `${path}-journal`;
     const journalBefore = existsSync(journalPath);
     const db = new DatabaseSync(path);
@@ -92,6 +164,8 @@ export class TreeStore implements ITreeStore {
         // No migrations before 1.0.0: a file written by an older or newer
         // build is refused loudly instead of being half-understood (the
         // CREATE TABLE IF NOT EXISTS statements never add missing columns).
+        // A hot journal may have changed the version back during recovery,
+        // so this check is repeated after SQLite opened the validated file.
         throw new Error(
           `Unsupported .doru file: schema version ${version}, this build writes ${SCHEMA_VERSION}. ` +
             'Files written by other builds are not supported yet.',
