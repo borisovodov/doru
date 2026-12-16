@@ -7,9 +7,9 @@ interface ChatBody {
 
 /**
  * A scripted OpenAI-compatible provider on an ephemeral port. Call 1 returns
- * a tree_query tool call, call 2 a tree_edit tool call (which triggers the
- * permission card), later calls a plain text reply. Slow mode streams one
- * chunk and stalls, for the Stop-button test.
+ * a tree_query tool call, call 2 a person_add tool call, later calls a plain
+ * text reply. Slow mode streams one chunk and stalls, for the Stop-button
+ * test.
  */
 export function startMockProvider() {
   let slow = false;
@@ -87,19 +87,6 @@ export function startMockProvider() {
         }
 
         if (toolResultCount === 1) {
-          const op = {
-            kind: 'person.add',
-            person: {
-              id: 'E2EM1',
-              names: [
-                {
-                  givenName: 'Mock',
-                  surname: 'Person',
-                },
-              ],
-              sex: 'U',
-            },
-          };
           sse({
             ...base,
             choices: [
@@ -112,7 +99,13 @@ export function startMockProvider() {
                       index: 0,
                       id: 'call-2',
                       type: 'function',
-                      function: { name: 'tree_edit', arguments: JSON.stringify({ op }) },
+                      function: {
+                        name: 'person_add',
+                        arguments: JSON.stringify({
+                          names: [{ givenName: 'Mock', surname: 'Person' }],
+                          sex: 'U',
+                        }),
+                      },
                     },
                   ],
                 },
