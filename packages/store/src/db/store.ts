@@ -1,4 +1,4 @@
-import { closeSync, existsSync, openSync, readSync, statSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { DORU_APPLICATION_ID, SCHEMA_SQL, SCHEMA_VERSION } from './schema';
 
@@ -130,6 +130,8 @@ export class TreeStore implements ITreeStore {
     validateExistingFile(path);
     const journalPath = `${path}-journal`;
     const journalBefore = existsSync(journalPath);
+    const integrityMarkerPath = `${path}-integrity-failed`;
+    const integrityMarkerBefore = existsSync(integrityMarkerPath);
     const db = new DatabaseSync(path);
     try {
       // These are connection-local settings and never write to the file, so
@@ -204,10 +206,29 @@ export class TreeStore implements ITreeStore {
         }
       }
 
-      if (shouldVerifyAfterOpen(journalBefore, existsSync(journalPath))) {
+      if (shouldVerifyAfterOpen(journalBefore, existsSync(journalPath)) || integrityMarkerBefore) {
         const check = quickCheck(db);
         if (!check.ok) {
-          throw new Error(`Project database integrity check failed after recovery: ${check.messages.join('; ')}`);
+          // Keep the failure authoritative across openers: the journal was
+          // already consumed by recovery, so a marker makes later opens
+          // re-verify until a check passes or the file is replaced.
+          let markerError: string | undefined;
+          try {
+            writeFileSync(integrityMarkerPath, `Dóru integrity check failed: ${check.messages.join('; ')}\n`, 'utf8');
+          } catch (error) {
+            markerError = error instanceof Error ? error.message : String(error);
+          }
+          const reason = check.messages.join('; ');
+          const markerSuffix =
+            markerError === undefined ? '' : ` (could not persist the failure marker: ${markerError})`;
+          throw new Error(`Project database integrity check failed after recovery: ${reason}${markerSuffix}`);
+        }
+        if (integrityMarkerBefore) {
+          try {
+            rmSync(integrityMarkerPath, { force: true });
+          } catch {
+            // A stale marker only means the next open will check again.
+          }
         }
       }
       return new TreeStore(db, path);

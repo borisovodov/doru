@@ -2,7 +2,14 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { atomicReplaceFile, copyFileAtomic, siblingTempPath, stageDirectoryCopy } from '../src/main/atomicFile';
+import {
+  assertNoSqliteSidecars,
+  atomicReplaceFile,
+  copyFileAtomic,
+  removePublishedDirectoryIfOwned,
+  siblingTempPath,
+  stageDirectoryCopy,
+} from '../src/main/atomicFile';
 
 async function withTempDir(run: (dir: string) => Promise<void>): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), 'doru-atomic-'));
@@ -64,6 +71,56 @@ describe('copyFileAtomic', () => {
 
       expect(await readFile(destination, 'utf8')).toBe('source bytes');
       expect(await readFile(source, 'utf8')).toBe('source bytes');
+    });
+  });
+});
+
+describe('assertNoSqliteSidecars', () => {
+  it('refuses to replace a database with a recovery sidecar', async () => {
+    await withTempDir(async (dir) => {
+      const database = join(dir, 'family.doru');
+      await writeFile(database, 'database');
+      await writeFile(`${database}-journal`, 'hot journal');
+
+      expect(() => assertNoSqliteSidecars(database)).toThrow(/SQLite recovery files/);
+      expect(await readFile(database, 'utf8')).toBe('database');
+      expect(await readFile(`${database}-journal`, 'utf8')).toBe('hot journal');
+    });
+  });
+
+  it('allows a destination without sidecars', async () => {
+    await withTempDir(async (dir) => {
+      const database = join(dir, 'family.doru');
+      await writeFile(database, 'database');
+
+      expect(() => assertNoSqliteSidecars(database)).not.toThrow();
+    });
+  });
+});
+
+describe('removePublishedDirectoryIfOwned', () => {
+  it('removes a directory containing only the staged entries', async () => {
+    await withTempDir(async (dir) => {
+      const published = join(dir, 'media');
+      await mkdir(published);
+      await writeFile(join(published, 'one.jpg'), 'one');
+      await writeFile(join(published, 'two.jpg'), 'two');
+
+      expect(await removePublishedDirectoryIfOwned(published, ['one.jpg', 'two.jpg'])).toBe(true);
+      expect(await readdir(dir)).toEqual([]);
+    });
+  });
+
+  it('leaves the directory alone when another project added entries', async () => {
+    await withTempDir(async (dir) => {
+      const published = join(dir, 'media');
+      await mkdir(published);
+      await writeFile(join(published, 'one.jpg'), 'one');
+      await writeFile(join(published, 'other-project.jpg'), 'other');
+
+      expect(await removePublishedDirectoryIfOwned(published, ['one.jpg'])).toBe(false);
+      expect(await readFile(join(published, 'one.jpg'), 'utf8')).toBe('one');
+      expect(await readFile(join(published, 'other-project.jpg'), 'utf8')).toBe('other');
     });
   });
 });

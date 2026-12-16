@@ -10,7 +10,13 @@ import { basename, dirname, join } from 'node:path';
 import { MEDIA_DIR_NAME, TREE_FILE_EXTENSION, type ProjectBinding, type ProjectSummary } from '@doru/project';
 import { GEDCOM_INTEROP_VISIBLE } from '@doru/platform';
 import { TreeStore } from '@doru/store';
-import { atomicReplaceFile, stageDirectoryCopy, type StagedDirectory } from './atomicFile';
+import {
+  assertNoSqliteSidecars,
+  atomicReplaceFile,
+  removePublishedDirectoryIfOwned,
+  stageDirectoryCopy,
+  type StagedDirectory,
+} from './atomicFile';
 import { createBookmark, releaseBookmarkAccess, startAccessing } from './bookmarks';
 import { requestRendererAutosaves } from './closeGuard';
 import { NodeFileSystem } from './filesystem';
@@ -310,6 +316,7 @@ export async function createProject(senderId?: number): Promise<ProjectSummary |
     // Build the new empty project in a sibling temp file and rename it over
     // the destination, so a failure leaves the old file untouched.
     try {
+      assertNoSqliteSidecars(filePath);
       await fs.mkdir(dirname(filePath));
       await atomicReplaceFile(filePath, async (tempPath) => {
         const store = TreeStore.open(tempPath);
@@ -412,25 +419,40 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
     let stagedMedia: StagedDirectory | undefined;
     let committedMediaDir: string | undefined;
     try {
+      assertNoSqliteSidecars(filePath);
       await fs.mkdir(dirname(filePath));
       const tempMediaDir = join(untitled.tempDir, MEDIA_DIR_NAME);
       if (await fs.exists(tempMediaDir)) {
-        const mediaDir = join(dirname(filePath), MEDIA_DIR_NAME);
-        if (await fs.exists(mediaDir)) {
-          throw new Error('The destination folder already contains a media folder');
+        const mediaEntries = await fs.readdir(tempMediaDir);
+        if (mediaEntries.length > 0) {
+          const mediaDir = join(dirname(filePath), MEDIA_DIR_NAME);
+          if (await fs.exists(mediaDir)) {
+            throw new Error('The destination folder already contains a media folder');
+          }
+          stagedMedia = await stageDirectoryCopy(tempMediaDir, mediaDir);
+          await stagedMedia.commit(mediaDir);
+          committedMediaDir = mediaDir;
         }
-        stagedMedia = await stageDirectoryCopy(tempMediaDir, mediaDir);
-        await stagedMedia.commit(mediaDir);
-        committedMediaDir = mediaDir;
       }
       // Replace the database last: it is the commit point of the transfer.
       await atomicReplaceFile(filePath, (tempPath) => fs.copyFile(untitled.tempPath, tempPath));
     } catch (error) {
       if (stagedMedia) {
-        await stagedMedia.discard();
+        try {
+          await stagedMedia.discard();
+        } catch (cleanupError) {
+          log.warn('could not discard the staged media folder', cleanupError);
+        }
       }
-      if (committedMediaDir) {
-        await fs.remove(committedMediaDir);
+      if (committedMediaDir && stagedMedia) {
+        try {
+          const removed = await removePublishedDirectoryIfOwned(committedMediaDir, stagedMedia.entries);
+          if (!removed) {
+            log.warn('left published media folder in place; it contains files from another project', committedMediaDir);
+          }
+        } catch (cleanupError) {
+          log.warn('could not remove the committed media folder', committedMediaDir, cleanupError);
+        }
       }
       // The temporary files stay where they were; reopen the store so the
       // window keeps working and the project can be saved again.

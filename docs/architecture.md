@@ -41,16 +41,23 @@ decisions about what we deliberately do **not** build, see
   (`<file>-journal`) was present before opening and SQLite removed it during
   the first read, it was a hot journal from an unclean shutdown; after the
   rollback the store runs `PRAGMA quick_check` and refuses to open the project
-  if it reports damage. An active journal (another writer) is left alone; a
-  healthy open does not pay for a full check, and there is no user-invoked
-  verification command or automatic repair.
+  if it reports damage. A failed check leaves a `<file>-integrity-failed`
+  marker next to the file so subsequent openers re-run `quick_check` until it
+  passes (the marker is removed) or the file is replaced. An active journal
+  (another writer) is left alone; a healthy open does not pay for a full
+  check, and there is no user-invoked verification command or automatic
+  repair. Replacing a database that still has SQLite recovery sidecars
+  (`-journal`, `-wal`, `-shm`) is refused until they are recovered.
 - **Creating and Save As replace the `.doru` file atomically.** The new file
   (or the saved copy of an untitled project) is staged next to the
   destination, `fsync`ed and renamed over it, then the directory is synced
   best-effort; a failure leaves the old file intact. On Save As, a `media/`
-  folder is staged first and renamed into place before the database becomes
-  the commit point (an existing destination `media/` fails the save before
-  anything is replaced).
+  folder is staged first, its directory entries are synced, and it is renamed
+  into place before the database becomes the commit point (an existing
+  destination `media/` fails the save before anything is replaced). If the
+  save fails after media was published, rollback removes it only when it
+  still contains just the entries this save staged, so files another project
+  added to the shared `media/` folder are never deleted.
 - **Creating** a project is the one deliberate exception to idempotency: the
   Save dialog asks about replacing an existing file (every OS does this), and
   the confirmed choice replaces the file with a new, empty project — like any

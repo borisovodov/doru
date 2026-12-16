@@ -219,4 +219,33 @@ describe('TreeStore', () => {
     expect(shouldVerifyAfterOpen(false, false)).toBe(false);
     expect(shouldVerifyAfterOpen(false, true)).toBe(false);
   });
+
+  it('keeps a failed integrity check authoritative until reverified', () => {
+    withTempDir((dir) => {
+      const path = join(dir, 'damaged.doru');
+      const markerPath = `${path}-integrity-failed`;
+      const store = TreeStore.open(path);
+      store.db.exec('CREATE TABLE data (id INTEGER PRIMARY KEY, body TEXT)');
+      for (let index = 0; index < 200; index += 1) {
+        store.db.prepare('INSERT INTO data (body) VALUES (?)').run(`row ${index}`.repeat(20));
+      }
+      store.close();
+
+      const healthy = readFileSync(path);
+      const damaged = Buffer.from(healthy);
+      const pageSize = 4096;
+      const lastPage = Math.floor((damaged.length - 1) / pageSize) * pageSize;
+      damaged.fill(0, lastPage, lastPage + 16);
+      writeFileSync(path, damaged);
+      writeFileSync(markerPath, 'failed earlier open\n');
+
+      expect(() => TreeStore.open(path)).toThrow(/integrity check failed/);
+      expect(existsSync(markerPath)).toBe(true);
+
+      writeFileSync(path, healthy);
+      const reopened = TreeStore.open(path);
+      expect(existsSync(markerPath)).toBe(false);
+      reopened.close();
+    });
+  });
 });
