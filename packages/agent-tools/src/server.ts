@@ -26,10 +26,9 @@ export class DoruMcpServer {
         definition.name,
         {
           description: definition.description,
-          // The MCP SDK takes the zod raw shape directly.
-          inputSchema: definition.inputSchema,
+          inputSchema: definition.schema,
         },
-        async (args) => asText(await backend.invoke(definition.name, args)),
+        async (args) => asText(await backend.invoke(definition.name, args as Record<string, unknown>)),
       );
     }
   }

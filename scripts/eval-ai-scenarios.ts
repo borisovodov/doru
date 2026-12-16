@@ -203,19 +203,12 @@ function personAdd(
   sex: 'M' | 'F' | 'U',
 ): (args: Record<string, unknown>) => string | null {
   return (args) => {
-    const op = args['op'] as Record<string, unknown> | undefined;
-    const person = op?.['person'] as Record<string, unknown> | undefined;
-    const names = person?.['names'] as Array<Record<string, unknown>> | undefined;
-    if (op?.['kind'] !== 'person.add') {
-      return `tree_edit op kind is ${JSON.stringify(op?.['kind'])}, expected "person.add"`;
-    }
+    const names = args['names'] as Array<Record<string, unknown>> | undefined;
     const hasName = names?.some((name) => name['givenName'] === given && name['surname'] === surname);
     if (!hasName) {
-      return `tree_edit person names do not include ${given} ${surname}: ${JSON.stringify(names)}`;
+      return `person_add names do not include ${given} ${surname}: ${JSON.stringify(names)}`;
     }
-    return person?.['sex'] === sex
-      ? null
-      : `tree_edit person sex is ${JSON.stringify(person?.['sex'])}, expected "${sex}"`;
+    return args['sex'] === sex ? null : `person_add sex is ${JSON.stringify(args['sex'])}, expected "${sex}"`;
   };
 }
 
@@ -247,6 +240,22 @@ function sourceTitle(titlePart: string, targetId: string): (args: Record<string,
     return args['targetId'] === targetId
       ? null
       : `sources_add targetId is ${JSON.stringify(args['targetId'])}, expected "${targetId}"`;
+  };
+}
+
+function factAdd(
+  ownerType: 'person' | 'family',
+  ownerId: string,
+  type: string,
+): (args: Record<string, unknown>) => string | null {
+  return (args) => {
+    if (args['ownerType'] !== ownerType) {
+      return `fact_add ownerType is ${JSON.stringify(args['ownerType'])}, expected "${ownerType}"`;
+    }
+    if (args['ownerId'] !== ownerId) {
+      return `fact_add ownerId is ${JSON.stringify(args['ownerId'])}, expected "${ownerId}"`;
+    }
+    return args['type'] === type ? null : `fact_add type is ${JSON.stringify(args['type'])}, expected "${type}"`;
   };
 }
 
@@ -343,7 +352,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     id: 'add_elena_ru',
     prompt: 'Добавь в дерево Елену Смирнову, женщину.',
     seed: 'ru',
-    mustCall: [{ name: 'tree_edit', check: personAdd('Елена', 'Смирнова', 'F') }],
+    mustCall: [{ name: 'person_add', check: personAdd('Елена', 'Смирнова', 'F') }],
     checkState: (repo) =>
       personNamed(repo, ['елена'], ['смирнова'])?.sex === 'F'
         ? []
@@ -446,6 +455,56 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
         ? []
         : ['no family links Ivan Petrov (@I1@) to his son Nikolay'],
     mentions: ['николай', 'nikolay'],
+  },
+  {
+    id: 'fact_birth_en',
+    prompt: 'Record that Ivan Petrov was born about 1890 in Tula.',
+    seed: 'en',
+    mustCall: [
+      { name: 'tree_query', check: queryHasAny(['иван', 'петров', 'ivan', 'petrov']) },
+      { name: 'fact_add', check: factAdd('person', '@I1@', 'BIRT') },
+    ],
+    checkState: (repo) => {
+      const person = repo.getPerson('@I1@');
+      const birth = person?.facts.find((fact) => fact.type === 'BIRT');
+      if (birth === undefined) {
+        return ['no BIRT fact was added to Ivan Petrov (@I1@)'];
+      }
+      if (birth.date?.component?.year !== 1890 || birth.date.kind !== 'about') {
+        return ['the BIRT fact does not carry an about-1890 date'];
+      }
+      const place = birth.placeId === undefined ? undefined : repo.getPlace(birth.placeId);
+      return place !== undefined && place.place.toLowerCase().includes('tula')
+        ? []
+        : ['the BIRT fact is not linked to the place Tula'];
+    },
+  },
+  {
+    id: 'link_existing_spouse_en',
+    prompt:
+      'Maria Sidorova (@I2@) is the wife of Ivan Petrov (@I1@). Link her as his spouse without creating a new person.',
+    seed: 'en',
+    mustCall: [
+      {
+        name: 'tree_add_relative',
+        check: (args) => {
+          if (args['relation'] !== 'spouse') {
+            return `tree_add_relative relation is ${JSON.stringify(args['relation'])}, expected "spouse"`;
+          }
+          if (args['anchorId'] !== '@I1@') {
+            return `tree_add_relative anchorId is ${JSON.stringify(args['anchorId'])}, expected "@I1@"`;
+          }
+          return args['relativeId'] === '@I2@'
+            ? null
+            : `tree_add_relative relativeId is ${JSON.stringify(args['relativeId'])}, expected "@I2@"`;
+        },
+      },
+    ],
+    checkState: (repo) =>
+      repo.listFamilies().some((family) => family.partners.includes('@I1@') && family.partners.includes('@I2@')) &&
+      repo.countPersons() === SEEDS.en.persons.length
+        ? []
+        : ["no family links Maria Sidorova (@I2@) as Ivan Petrov's (@I1@) spouse, or a new person was created"],
   },
   {
     id: 'not_found_en',

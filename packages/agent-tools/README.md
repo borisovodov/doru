@@ -11,21 +11,22 @@ from the same list, so schemas, descriptions and names cannot drift apart.
 
 ## Input
 
-- `doruTools` — name, description and zod raw shape per tool;
+- `doruTools` — name, description and zod object schema per tool;
 - a `TreeService` for `TreeMcpBackend`;
 - MCP tool calls with model-generated arguments, which the backend validates
-  as untrusted input before touching the service;
+  centrally through the tool schemas as untrusted input before touching the
+  service;
 - an MCP `Transport` and the app version for `DoruMcpServer`.
 
 ## Output
 
-- `TreeMcpBackend.invoke(name, args)` — tree queries, edits, relative adds,
-  sources and notes shaped for a model;
+- `TreeMcpBackend.invoke(name, args)` — tree queries, person edits, relative
+  linking, family reads, facts, places, sources and notes shaped for a model;
 - `DoruMcpServer` — the same tools registered on an MCP server for stdio
   clients and ACP agents;
 - `SYSTEM_PROMPT` — shared instructions for the in-app agent, ACP agents and
   the local-model eval suite;
-- `ToolDefinition` and `TreeEditOp` types.
+- `ToolDefinition`, `ToolInputs` and `ToolName` types.
 
 ## Boundaries
 

@@ -1,5 +1,5 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: 061e06bc3f82
 ---
 
 # IA e agenti
@@ -8,8 +8,7 @@ source-hash: b3dd07f80d43
 
 Il pannello della chat si trova in fondo alla finestra. Digita una domanda e
 l'agente può leggere e modificare l'albero usando gli strumenti integrati:
-`tree_query`, `tree_get`, `tree_stats`, `tree_edit`, `tree_add_relative`,
-`sources_add`, `notes_write`.
+`tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
 
 Le conversazioni vengono salvate come **sessioni di chat**: l'intestazione del
 pannello della chat elenca le tue sessioni e puoi passare dall'una all'altra,

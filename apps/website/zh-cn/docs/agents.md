@@ -1,12 +1,12 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: 061e06bc3f82
 ---
 
 # AI 与智能体
 
 ## 应用内聊天
 
-聊天面板位于窗口底部。输入问题后，智能体可以使用内置工具读取和编辑家谱：`tree_query`、`tree_get`、`tree_stats`、`tree_edit`、`tree_add_relative`、`sources_add`、`notes_write`。
+聊天面板位于窗口底部。输入问题后，智能体可以使用内置工具读取和编辑家谱：`tree_query`、`tree_get`、`tree_stats`、`person_add`、`person_update`、`tree_add_relative`、`family_get`、`fact_add`、`fact_update`、`fact_delete`、`places_query`、`sources_add`、`notes_write`。
 
 对话保存为 **聊天会话**：聊天面板的标题栏会列出您的会话，您可以切换会话、开始新聊天或删除会话。会话按项目存储在应用数据目录中（不在 `.doru` 文件内），标题来自您的第一条消息，所有内容在应用重启后仍然保留。每条回复都有一个复制按钮，可将其原始 Markdown 放入系统剪贴板。
 

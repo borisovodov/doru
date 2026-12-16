@@ -1,12 +1,12 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: 061e06bc3f82
 ---
 
 # AI とエージェント
 
 ## アプリ内チャット
 
-チャットパネルはウィンドウの下部にあります。質問を入力すると、エージェントは組み込みツールを使って家系図を読み取り、編集できます：`tree_query`、`tree_get`、`tree_stats`、`tree_edit`、`tree_add_relative`、`sources_add`、`notes_write`。
+チャットパネルはウィンドウの下部にあります。質問を入力すると、エージェントは組み込みツールを使って家系図を読み取り、編集できます：`tree_query`、`tree_get`、`tree_stats`、`person_add`、`person_update`、`tree_add_relative`、`family_get`、`fact_add`、`fact_update`、`fact_delete`、`places_query`、`sources_add`、`notes_write`。
 
 会話は **チャットセッション** として保存されます。チャットパネルのヘッダーにセッションが一覧表示され、切り替え、新しいチャットの開始、削除ができます。セッションはプロジェクトごとにアプリのデータディレクトリに保存され（`.doru` ファイル内ではありません）、タイトルは最初のメッセージから作られ、すべてアプリの再起動後も残ります。各返信にはコピーボタンがあり、生の Markdown をシステムのクリップボードにコピーします。
 

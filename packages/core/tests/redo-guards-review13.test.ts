@@ -55,6 +55,7 @@ describe('redo guards for nested attachment targets', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
+      repo.insertPerson(person('P1'));
       service.addNote({ id: 'N1', text: 'A', targetType: 'person', targetId: 'P1' });
       service.updateNote(repo.getNote('N1')!, { ...repo.getNote('N1')!, text: 'B' });
       service.undo();

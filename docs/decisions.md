@@ -356,7 +356,7 @@ Patronymic, Surname prefix, Surname, Name suffix, Nickname). A new name's type
 is chosen when it is added; existing name types are not edited in place. The
 editor always shows an untyped default name: the draft adds an empty untyped
 row when the person has none, and that row cannot be removed. Empty rows are
-never stored. The agent tool payloads (`tree_edit` `person.add` and
+never stored. The agent tool payloads (`person_add`, `person_update` and
 `tree_add_relative`) take the same flat fields; this replaces the former
 GEDCOM `pieces` payload as a deliberate pre-1.0 API break, with no
 compatibility shim.

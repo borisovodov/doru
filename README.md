@@ -35,9 +35,10 @@ The name comes from Proto-Indo-European _\*dóru_ — “tree”.
 - **AI-native.** Dóru AI, the built-in assistant, runs entirely on your
   machine — no account, no internet. Dóru is also an MCP server — run
   `doru --mcp-server <project>` and any MCP client (Claude Desktop, Cursor)
-  can query and edit your tree through `tree_query`, `tree_get`,
-  `tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`,
-  `notes_write` — and an agent chat built into the UI: a step-by-step wizard
+  can query and edit your tree through `tree_query`, `tree_get`, `tree_stats`,
+  `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`,
+  `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write` —
+  and an agent chat built into the UI: a step-by-step wizard
   sets up the provider (Ollama and LM Studio locally, custom
   OpenAI-compatible endpoints, or ACP agents; cloud presets return one by
   one), and keys are stored in the OS keychain.
@@ -84,8 +85,9 @@ The name comes from Proto-Indo-European _\*dóru_ — “tree”.
   once, no account, no internet needed. It is the default provider on a fresh
   install.
 - **In-app chat** — the agent reads and edits the tree with built-in tools:
-  `tree_query`, `tree_get`, `tree_stats`, `tree_edit`, `tree_add_relative`,
-  `sources_add`, `notes_write`.
+  `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`,
+  `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`,
+  `places_query`, `sources_add`, `notes_write`.
 - **Any provider** — presets for Ollama, LM Studio, custom
   OpenAI-compatible endpoints, and ACP agents; a step-by-step wizard walks
   through the setup and fetches the model list for local providers; API keys

@@ -1,5 +1,5 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: 061e06bc3f82
 ---
 
 # ИИ и агенты
@@ -7,8 +7,7 @@ source-hash: b3dd07f80d43
 ## Чат в приложении
 
 Панель чата находится внизу окна. Введите вопрос, и агент сможет читать и
-редактировать древо с помощью встроенных инструментов: `tree_query`, `tree_get`,
-`tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`, `notes_write`.
+редактировать древо с помощью встроенных инструментов: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
 
 Разговоры сохраняются как **сессии чата**: в заголовке панели чата перечислены
 ваши сессии, между ними можно переключаться, начинать новый чат или удалять их.

@@ -1,5 +1,5 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: 061e06bc3f82
 ---
 
 # KI und Agenten
@@ -7,9 +7,7 @@ source-hash: b3dd07f80d43
 ## Der Chat in der App
 
 Das Chat-Panel sitzt unten im Fenster. Geben Sie eine Frage ein, und der Agent
-kann den Stammbaum mit eingebauten Werkzeugen lesen und bearbeiten: `tree_query`,
-`tree_get`, `tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`,
-`notes_write`.
+kann den Stammbaum mit eingebauten Werkzeugen lesen und bearbeiten: `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
 
 Unterhaltungen werden als **Chat-Sitzungen** gespeichert: Der Kopf des
 Chat-Panels listet Ihre Sitzungen auf, und Sie können zwischen ihnen wechseln,

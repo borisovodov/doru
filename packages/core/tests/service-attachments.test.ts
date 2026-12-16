@@ -66,6 +66,7 @@ describe('TreeService attachments', () => {
   it('adds, updates and deletes notes with undo', () => {
     const { fixture, service } = makeService();
     try {
+      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addNote(note());
       expect(fixture.repo.listNotes().map((entry) => entry.id)).toEqual(['N1']);
       expect(fixture.repo.listNotesFor('person', 'P1').map((entry) => entry.id)).toEqual(['N1']);
@@ -86,6 +87,7 @@ describe('TreeService attachments', () => {
   it('ignores a stale note update after the note is deleted', () => {
     const { fixture, service } = makeService();
     try {
+      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addNote(note());
       const stored = fixture.repo.getNote('N1')!;
       service.deleteNote(stored);
@@ -100,6 +102,7 @@ describe('TreeService attachments', () => {
   it('stamps note creation and edits, and keeps the owning target', () => {
     const { fixture, service } = makeService();
     try {
+      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       vi.useFakeTimers();
       vi.setSystemTime(1_700_000_000_000);
       service.addNote(note());
@@ -279,6 +282,7 @@ describe('TreeService attachments', () => {
       expect(fixture.repo.listTaskLinksFor('media_link', 'ML1')).toEqual([]);
       expect(fixture.repo.listTaskLinksFor('name', 'N1')).toEqual([]);
 
+      service.addSource({ id: 'S1', title: 'Source' });
       service.addTaskLink({ id: 'TL4', taskId: 'T1', targetType: 'person', targetId: 'P1' });
       service.addTaskLink({ id: 'TL5', taskId: 'T1', targetType: 'source', targetId: 'S1' });
       const stored = fixture.repo.getTask('T1')!;
@@ -338,6 +342,7 @@ describe('TreeService attachments', () => {
   it('enforces note and media link target policies', () => {
     const { fixture, service } = makeService();
     try {
+      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       expect(() => service.addNote(note({ targetType: 'media_link', targetId: 'ML1' }))).toThrow(
         'A note cannot target a media_link.',
       );
@@ -372,6 +377,7 @@ describe('TreeService attachments', () => {
   it('refuses citations and every other target link on a note', () => {
     const { fixture, service } = makeService();
     try {
+      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addNote(note());
       service.addSource(source());
 
@@ -382,7 +388,6 @@ describe('TreeService attachments', () => {
       );
       expect(fixture.repo.listCitationRecordsFor('note', 'N1')).toEqual([]);
 
-      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.attachSource('S1', 'person', 'P1');
       const [citation] = fixture.repo.listCitationRecordsFor('person', 'P1');
       expect(() => service.updateCitation(citation!, { ...citation!, targetType: 'note', targetId: 'N1' })).toThrow(
@@ -573,6 +578,7 @@ describe('TreeService attachments', () => {
   it('updates media records and link metadata with undo', () => {
     const { fixture, service } = makeService();
     try {
+      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addMedia({ id: 'M1', path: 'media/photo.jpg', title: 'Portrait', targetType: 'person', targetId: 'P1' });
       const before = fixture.repo.getMedia('M1')!;
       const after = { ...before, title: 'Wedding portrait' };
@@ -630,6 +636,7 @@ describe('TreeService attachments', () => {
   it('restores the previous primary link when a primary attach is undone', () => {
     const { fixture, service } = makeService();
     try {
+      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' });
       service.addMedia({ id: 'M2', path: 'media/b.jpg' });
       const first = fixture.repo
@@ -749,6 +756,7 @@ describe('TreeService attachments', () => {
   it('manages contacts', () => {
     const { fixture, service } = makeService();
     try {
+      fixture.repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addContact(contact());
       expect(fixture.repo.listContactsFor('person', 'P1')).toEqual([contact()]);
       expect(service.listAllContacts()).toEqual([contact()]);

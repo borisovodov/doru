@@ -1,5 +1,5 @@
 ---
-source-hash: b3dd07f80d43
+source-hash: 061e06bc3f82
 ---
 
 # IA et agents
@@ -7,9 +7,7 @@ source-hash: b3dd07f80d43
 ## Le chat intégré
 
 Le panneau de chat se trouve en bas de la fenêtre. Saisissez une question et
-l'agent peut lire et modifier l'arbre à l'aide d'outils intégrés : `tree_query`,
-`tree_get`, `tree_stats`, `tree_edit`, `tree_add_relative`, `sources_add`,
-`notes_write`.
+l'agent peut lire et modifier l'arbre à l'aide d'outils intégrés : `tree_query`, `tree_get`, `tree_stats`, `person_add`, `person_update`, `tree_add_relative`, `family_get`, `fact_add`, `fact_update`, `fact_delete`, `places_query`, `sources_add`, `notes_write`.
 
 Les conversations sont enregistrées sous forme de **sessions de discussion** :
 l'en-tête du panneau de chat liste vos sessions, et vous pouvez passer de l'une à

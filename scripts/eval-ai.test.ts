@@ -115,7 +115,7 @@ interface WireTool {
 /** The shared toolset, converted to the OpenAI wire format llama-server speaks. */
 function wireTools(): WireTool[] {
   return doruTools.map((definition) => {
-    const raw = z.toJSONSchema(z.object(definition.inputSchema)) as unknown as Record<string, unknown>;
+    const raw = z.toJSONSchema(definition.schema) as unknown as Record<string, unknown>;
     delete raw['$schema'];
     return {
       type: 'function',
