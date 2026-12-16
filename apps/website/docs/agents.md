@@ -83,7 +83,7 @@ exit.
 
 ## Example prompts
 
-- *“Find everyone born before 1850 and list their sources.”*
-- *“Add Ivan Ivanov, born about 1923, as a child of Petr and Maria.”*
-- *“Write a research note on Anna about the 1901 census.”*
-- *“Check my tree for people born after their parents died.”*
+- *“Find everyone born before 1850.”*
+- *“Add a child named Alexey to Ivan Petrov, born about 1923.”*
+- *“Remove the extra alias Anya from Anna Kovaleva.”*
+- *“Mark Pyotr Petrov as an adopted child in Ivan Petrov's family.”*

@@ -637,6 +637,14 @@ export class TreeService {
     if (this.repo.getPerson(relativeId) === undefined) {
       throw new Error(`Cannot link a relative: person ${relativeId} does not exist`);
     }
+    if (relation === 'spouse') {
+      const existing = this.repo
+        .listFamiliesForPerson(anchorId)
+        .find((family) => family.partners.includes(anchorId) && family.partners.includes(relativeId));
+      if (existing !== undefined) {
+        throw new Error(`Persons ${anchorId} and ${relativeId} are already partners in family ${existing.id}`);
+      }
+    }
     const resolved = target ?? this.defaultFamilyTarget(relation, anchorId);
     if (resolved.kind === 'family') {
       const family = this.repo.getFamily(resolved.familyId);

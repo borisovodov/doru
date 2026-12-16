@@ -1,5 +1,5 @@
 ---
-source-hash: 748755b9f3f0
+source-hash: b9891332cbc5
 ---
 
 # IA e agenti
@@ -93,7 +93,7 @@ all'uscita.
 
 ## Esempi di prompt
 
-- *«Trova tutti i nati prima del 1850 ed elenca le loro fonti.»*
-- *«Aggiungi Ivan Ivanov, nato circa nel 1923, come figlio di Petr e Maria.»*
-- *«Scrivi una nota di ricerca su Anna riguardo al censimento del 1901.»*
-- *«Controlla il mio albero per persone nate dopo la morte dei loro genitori.»*
+- *«Trova tutti i nati prima del 1850.»*
+- *«Aggiungi a Ivan Petrov un figlio di nome Alexey, nato intorno al 1923.»*
+- *«Rimuovi l'alias aggiuntivo Anya da Anna Kovaleva.»*
+- *«Segna Pëtr Petrov come figlio adottivo nella famiglia di Ivan Petrov.»*

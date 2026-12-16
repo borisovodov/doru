@@ -65,6 +65,17 @@ export const familyUpdate: Handler<'family_update'> = (service, args) => {
     if (entry.parent1Relation === undefined && entry.parent2Relation === undefined) {
       throw new Error(`childRelations for ${entry.childId} must set parent1Relation or parent2Relation`);
     }
+    for (const [slot, provided] of [
+      [0, entry.parent1Relation !== undefined && entry.parent1Relation !== null],
+      [1, entry.parent2Relation !== undefined && entry.parent2Relation !== null],
+    ] as const) {
+      const partner = before.partners[slot];
+      if (provided && partner !== undefined && removePartners.has(partner)) {
+        throw new Error(
+          `Child ${entry.childId} relation to removed partner ${partner} cannot be updated in the same call`,
+        );
+      }
+    }
     relationUpdates.set(entry.childId, entry);
   }
 
@@ -75,31 +86,44 @@ export const familyUpdate: Handler<'family_update'> = (service, args) => {
   }
 
   const partnerLinks = before.partnerLinks?.filter((link) => !removePartners.has(link.personId));
+  const beforeLinks = new Map((before.childLinks ?? []).map((link) => [link.childId, link]));
   let childLinks: FamilyChildLink[] | undefined;
   if (before.childLinks !== undefined) {
     childLinks = before.childLinks.filter((link) => !removeChildren.has(link.childId)).map((link) => ({ ...link }));
   } else if (relationUpdates.size > 0) {
-    childLinks = before.children.map((childId) => ({ id: crypto.randomUUID(), childId }));
+    childLinks = children.map((childId) => ({ id: crypto.randomUUID(), childId }));
   }
   if (childLinks !== undefined) {
     for (const link of childLinks) {
       const update = relationUpdates.get(link.childId);
-      if (update === undefined) {
-        continue;
-      }
-      if (update.parent1Relation !== undefined) {
-        if (update.parent1Relation === null) {
-          delete link.parent1Relation;
-        } else {
-          link.parent1Relation = update.parent1Relation;
+      const beforeLink = beforeLinks.get(link.childId);
+      const mapped: [string | undefined, string | undefined] = [undefined, undefined];
+      for (const slot of [0, 1] as const) {
+        const partnerId = before.partners[slot];
+        const requested = slot === 0 ? update?.parent1Relation : update?.parent2Relation;
+        const original = slot === 0 ? beforeLink?.parent1Relation : beforeLink?.parent2Relation;
+        const relation = requested === undefined ? original : requested === null ? undefined : requested;
+        if (partnerId === undefined) {
+          // Keep a relation attached to an unassigned slot when it is still unassigned after removal.
+          if (partners.length <= slot) {
+            mapped[slot] = relation;
+          }
+          continue;
+        }
+        const newSlot = partners.indexOf(partnerId);
+        if (newSlot !== -1) {
+          mapped[newSlot] = relation;
         }
       }
-      if (update.parent2Relation !== undefined) {
-        if (update.parent2Relation === null) {
-          delete link.parent2Relation;
-        } else {
-          link.parent2Relation = update.parent2Relation;
-        }
+      if (mapped[0] !== undefined) {
+        link.parent1Relation = mapped[0];
+      } else {
+        delete link.parent1Relation;
+      }
+      if (mapped[1] !== undefined) {
+        link.parent2Relation = mapped[1];
+      } else {
+        delete link.parent2Relation;
       }
     }
   }

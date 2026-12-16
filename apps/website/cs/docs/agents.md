@@ -1,5 +1,5 @@
 ---
-source-hash: 748755b9f3f0
+source-hash: b9891332cbc5
 ---
 
 # AI a agenti
@@ -86,8 +86,7 @@ ukončení zahodí.
 
 ## Příklady promptů
 
-- *„Najdi všechny narozené před rokem 1850 a vypiš jejich prameny.“*
-- *„Přidej Ivana Ivanova, narozeného kolem roku 1923, jako dítě Petra a
-  Marie.“*
-- *„Napiš výzkumnou poznámku o Anně k sčítání lidu z roku 1901.“*
-- *„Zkontroluj můj strom na osoby narozené po smrti jejich rodičů.“*
+- *„Najdi všechny narozené před rokem 1850.“*
+- *„Přidej Ivanu Petrovovi dítě jménem Alexej, narozené kolem roku 1923.“*
+- *„Odstraň nadbytečný alias Anya od Anny Kovalevové.“*
+- *„Označ Petra Petrova jako adoptované dítě v rodině Ivana Petrova.“*

@@ -1,5 +1,5 @@
 ---
-source-hash: 748755b9f3f0
+source-hash: b9891332cbc5
 ---
 
 # KI und Agenten
@@ -93,8 +93,7 @@ temporäres Profil wird beim Beenden verworfen.
 
 ## Beispiel-Prompts
 
-- *„Finde alle, die vor 1850 geboren wurden, und liste ihre Quellen auf.“*
-- *„Füge Ivan Ivanov, geboren um 1923, als Kind von Petr und Maria hinzu.“*
-- *„Schreibe eine Forschungsnotiz über Anna zur Volkszählung von 1901.“*
-- *„Prüfe meinen Stammbaum auf Personen, die nach dem Tod ihrer Eltern geboren
-  wurden.“*
+- *„Finde alle, die vor 1850 geboren wurden.“*
+- *„Füge Iwan Petrow ein Kind namens Alexey hinzu, geboren um 1923.“*
+- *„Entferne den zusätzlichen Alias Anya von Anna Kowalewa.“*
+- *„Markiere Pjotr Petrow als adoptiertes Kind in Iwans Familie.“*

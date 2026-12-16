@@ -1,5 +1,5 @@
 ---
-source-hash: 748755b9f3f0
+source-hash: b9891332cbc5
 ---
 
 # MI és ügynökök
@@ -52,7 +52,7 @@ A kiszolgáló **fej nélküli és állapotmentes**: nincs ablak, nincs dock iko
 
 ## Példakérdések
 
-- *„Keresse meg mindazokat, akik 1850 előtt születtek, és listázza a forrásaikat.”*
-- *„Adja hozzá Ivan Ivanovot, aki körülbelül 1923-ban született, Petr és Maria gyermekeként.”*
-- *„Írjon kutatási jegyzetet Annáról az 1901-es népszámlálással kapcsolatban.”*
-- *„Ellenőrizze a fámat, vannak-e olyan emberek, akik a szüleik halála után születtek.”*
+- *„Keresd meg mindazokat, akik 1850 előtt születtek.”*
+- *„Adj hozzá Ivan Petrovhoz egy Alexey nevű gyermeket, aki 1923 körül született.”*
+- *„Távolítsd el az Anya becenevet Anna Kovalevától.”*
+- *„Jelöld Pjotr Petrovot örökbefogadott gyermekként Ivan Petrov családjában.”*

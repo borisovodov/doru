@@ -1,5 +1,5 @@
 ---
-source-hash: 748755b9f3f0
+source-hash: b9891332cbc5
 ---
 
 # IA e agentes
@@ -92,9 +92,7 @@ registra problemas em stderr e seu perfil temporário é descartado ao sair.
 
 ## Exemplos de prompts
 
-- *“Encontre todos os nascidos antes de 1850 e liste suas fontes.”*
-- *“Adicione Ivan Ivanov, nascido por volta de 1923, como filho de Petr e
-  Maria.”*
-- *“Escreva uma nota de pesquisa sobre Anna a respeito do censo de 1901.”*
-- *“Verifique minha árvore em busca de pessoas nascidas depois da morte dos
-  pais.”*
+- *“Encontre todos os nascidos antes de 1850.”*
+- *“Adicione a Ivan Petrov um filho chamado Alexey, nascido por volta de 1923.”*
+- *“Remova o alias extra Anya de Anna Kovaleva.”*
+- *“Marque Pyotr Petrov como filho adotivo na família de Ivan Petrov.”*

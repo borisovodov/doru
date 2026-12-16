@@ -687,6 +687,35 @@ describe('TreeMcpBackend', () => {
         parent2Relation: 'step',
       });
 
+      const remapped = (await backend.invoke('family_update', {
+        familyId: 'F1',
+        removePartnerIds: ['P1'],
+        childRelations: [{ childId: 'P3', parent2Relation: 'adopted' }],
+      })) as {
+        family: {
+          partners: Array<{ id: string }>;
+          children: Array<{ id: string; parent1Relation?: string; parent2Relation?: string }>;
+        };
+      };
+      expect(remapped.family.partners.map((person) => person.id)).toEqual(['P2']);
+      const remappedChild = remapped.family.children.find((child) => child.id === 'P3');
+      expect(remappedChild).toMatchObject({ id: 'P3', parent1Relation: 'adopted' });
+      expect(remappedChild?.parent2Relation).toBeUndefined();
+      const remappedStored = repo.getFamily('F1')!;
+      expect(remappedStored.childLinks?.find((link) => link.childId === 'P3')).toMatchObject({
+        parent1Relation: 'adopted',
+      });
+      expect(remappedStored.childLinks?.find((link) => link.childId === 'P3')?.parent2Relation).toBeUndefined();
+      service.undo();
+
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'F1',
+          removePartnerIds: ['P2'],
+          childRelations: [{ childId: 'P3', parent2Relation: 'adopted' }],
+        }),
+      ).rejects.toThrow('relation to removed partner P2 cannot be updated in the same call');
+
       await expect(backend.invoke('family_update', { familyId: 'F1' })).rejects.toThrow(
         'requires "removePartnerIds", "removeChildIds" or "childRelations"',
       );

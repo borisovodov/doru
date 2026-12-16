@@ -1,5 +1,5 @@
 ---
-source-hash: 748755b9f3f0
+source-hash: b9891332cbc5
 ---
 
 # YZ ve ajanlar
@@ -52,7 +52,7 @@ Sunucu **başsız ve durumsuzdur**: pencere yok, dock simgesi yok, sohbet oturum
 
 ## Örnek istemler
 
-- *“1850'den önce doğan herkesi bul ve kaynaklarını listele.”*
-- *“Petr ve Maria'nın çocuğu olarak, yaklaşık 1923 doğumlu Ivan Ivanov'u ekle.”*
-- *“Anna hakkında 1901 nüfus sayımıyla ilgili bir araştırma notu yaz.”*
-- *“Ağacımı, ebeveynleri öldükten sonra doğan kişiler için kontrol et.”*
+- *“1850'den önce doğan herkesi bul.”*
+- *“Ivan Petrov'a 1923 civarında doğan Alexey adında bir çocuk ekle.”*
+- *“Anna Kovaleva'dan fazladan Anya takma adını kaldır.”*
+- *“Ivan Petrov'un ailesinde Pyotr Petrov'u evlat edinilmiş çocuk olarak işaretle.”*

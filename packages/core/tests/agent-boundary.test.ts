@@ -107,6 +107,7 @@ describe('agent boundary invariants', () => {
       const spouse = service.linkRelative('spouse', 'A', 'B');
       expect(spouse.familyId).toBeDefined();
       expect(fixture.repo.getFamily(spouse.familyId)?.partners).toEqual(expect.arrayContaining(['A', 'B']));
+      expect(() => service.linkRelative('spouse', 'A', 'B')).toThrow('already partners in family');
       const child = service.linkRelative('child', 'A', 'C');
       expect(child.familyId).toBe(spouse.familyId);
       expect(fixture.repo.getFamily(child.familyId)?.children).toContain('C');

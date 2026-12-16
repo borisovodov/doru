@@ -1,5 +1,5 @@
 ---
-source-hash: 748755b9f3f0
+source-hash: b9891332cbc5
 ---
 
 # AI i agenci
@@ -88,8 +88,7 @@ profil jest odrzucany przy wyjściu.
 
 ## Przykładowe prompty
 
-- *„Znajdź wszystkich urodzonych przed 1850 rokiem i wypisz ich źródła.”*
-- *„Dodaj Iwana Iwanowa, urodzonego około 1923 roku, jako dziecko Petra i
-  Marii.”*
-- *„Napisz notatkę badawczą o Annie dotyczącą spisu ludności z 1901 roku.”*
-- *„Sprawdź moje drzewo pod kątem osób urodzonych po śmierci ich rodziców.”*
+- *„Znajdź wszystkich urodzonych przed 1850 rokiem.”*
+- *„Dodaj Iwanowi Pietrowowi dziecko o imieniu Aleksiej, urodzone około 1923 roku.”*
+- *„Usuń dodatkowy alias Anya od Anny Kowalowej.”*
+- *„Oznacz Piotra Pietrowa jako adoptowane dziecko w rodzinie Iwana Pietrowa.”*
