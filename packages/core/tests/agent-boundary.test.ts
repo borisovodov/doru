@@ -258,6 +258,193 @@ describe('agent boundary invariants', () => {
       const plain = service.searchPersons({ limit: 2 });
       expect(plain.matches.every((match) => match.facts.length === 0)).toBe(true);
       expect(plain.hasMore).toBe(true);
+
+      service.addPerson(person('P5', { sex: 'M' }));
+      service.addFact({
+        id: 'JULIAN1',
+        personId: 'P5',
+        type: 'BIRT',
+        date: {
+          kind: 'range',
+          calendar: 'julian',
+          component: { year: 1850, month: 'JAN', day: 1 },
+          end: { year: 1850, month: 'JAN', day: 1 },
+        },
+      });
+      const julianAfter = service.searchPersons({
+        factType: 'BIRT',
+        dateAfter: { kind: 'exact', component: { year: 1850, month: 'JAN', day: 5 } },
+      });
+      expect(julianAfter.matches.map((match) => match.person.id)).toContain('P5');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('merges concurrent fact edits and clears metadata unsupported by the new type', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('P1'));
+      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
+      service.addFact({
+        id: 'FACT1',
+        personId: 'P1',
+        type: 'BIRT',
+        date: { kind: 'exact', component: { year: 1890 } },
+        agency: 'old',
+      });
+      const before = service.getFact('FACT1')!;
+      fixture.repo.updateFact({ ...before, date: { kind: 'exact', component: { year: 1891 } } });
+      service.updateFact(before, { ...before, agency: 'archive' });
+      expect(service.getFact('FACT1')).toMatchObject({
+        agency: 'archive',
+        date: { component: { year: 1891 } },
+      });
+
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'P1',
+        type: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+        adoptionPhrase: 'custom',
+      });
+      const adoption = service.getFact('ADOP1')!;
+      service.updateFact(adoption, {
+        ...adoption,
+        date: { kind: 'exact', component: { year: 1900 } },
+      });
+      expect(service.getFact('ADOP1')).toMatchObject({
+        adoptedBy: 'HUSB',
+        adoptionPhrase: 'custom',
+        eventFamilyId: 'F1',
+      });
+
+      const beforeTypeChange = service.getFact('ADOP1')!;
+      service.updateFact(beforeTypeChange, { ...beforeTypeChange, type: 'OCCU' });
+      const changed = service.getFact('ADOP1')!;
+      expect(changed.type).toBe('OCCU');
+      expect(changed.adoptedBy).toBeUndefined();
+      expect(changed.adoptionPhrase).toBeUndefined();
+      expect(changed.eventFamilyId).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('rejects a concurrent name removal that empties a person after merge', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(
+        person('P1', {
+          names: [
+            { id: 'N1', givenName: 'Ivan' },
+            { id: 'N2', givenName: 'Vanya' },
+          ],
+        }),
+      );
+      const before = service.getPerson('P1')!;
+      service.updatePerson(before, { ...before, names: [before.names[1]!] }, { requireName: true });
+      expect(service.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N2']);
+
+      expect(() =>
+        service.updatePerson(before, { ...before, names: [before.names[0]!] }, { requireName: true }),
+      ).toThrow('must keep at least one name');
+      expect(service.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N2']);
+
+      const stored = service.getPerson('P1')!;
+      service.updatePerson(
+        stored,
+        { ...stored, names: [{ id: 'N3', givenName: 'Replacement' }] },
+        { requireName: true },
+      );
+      expect(service.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N3']);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('restores family-link attachments on undo and blocks stale link redo', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('P1'));
+      service.addPerson(person('P2'));
+      service.addPerson(person('P3'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['P1', 'P2'],
+        children: ['P3'],
+        childLinks: [{ id: 'CL3', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'birth' }],
+      });
+      fixture.repo.insertNote({ id: 'LINKNOTE', text: 'evidence', targetType: 'family_child', targetId: 'CL3' });
+      service.updateFamilyMembers('F1', { removeChildIds: ['P3'] });
+      expect(fixture.repo.getNote('LINKNOTE')).toBeUndefined();
+      service.undo();
+      expect(service.getFamily('F1')?.children).toContain('P3');
+      expect(fixture.repo.getNote('LINKNOTE')?.text).toBe('evidence');
+
+      service.updateFamilyMembers('F1', { removeChildIds: ['P3'] });
+      service.undo();
+      fixture.repo.deletePerson('P3');
+      const redo = service.redo();
+      expect(redo.redoBlocked).toBe(true);
+      expect(service.getFamily('F1')?.children).not.toContain('P3');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('applies existing-family links to the live family and blocks redo when a person vanishes', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('A'));
+      service.addPerson(person('B'));
+      service.addPerson(person('C'));
+      service.addFamily({ id: 'F1', partners: ['A'], children: [] });
+      const linked = service.linkRelative('child', 'A', 'B');
+      expect(linked.familyId).toBe('F1');
+      expect(service.getFamily('F1')?.children).toEqual(['B']);
+      service.undo();
+      fixture.repo.deletePerson('B');
+      const redo = service.redo();
+      expect(redo.redoBlocked).toBe(true);
+      expect(service.getFamily('F1')?.children).toEqual([]);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps parent identity by id across reorder and preserves concurrent removals', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('A', { names: [{ id: 'NA', givenName: 'Ada' }], sex: 'F' }));
+      service.addPerson(person('B', { names: [{ id: 'NB', givenName: 'Bea' }], sex: 'F' }));
+      service.addPerson(person('C', { names: [{ id: 'NC', givenName: 'Child' }], sex: 'U' }));
+      service.addPerson(person('D', { names: [{ id: 'ND', givenName: 'Other' }], sex: 'U' }));
+      service.addPerson(person('E', { names: [{ id: 'NE', givenName: 'Extra' }], sex: 'U' }));
+      service.addFamily({
+        id: 'F1',
+        partners: ['A', 'B'],
+        children: ['C', 'D'],
+        childLinks: [
+          { id: 'CLC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'step' },
+          { id: 'CLD', childId: 'D', parent1Relation: 'birth', parent2Relation: 'birth' },
+        ],
+      });
+      service.updateFamilyMembers('F1', { removeChildIds: ['D'] });
+      const a = service.getPerson('A')!;
+      service.updatePerson(a, { ...a, names: [{ id: 'NA', givenName: 'Zoe' }] });
+      expect(service.getFamily('F1')?.partners).toEqual(['B', 'A']);
+      service.updateFamilyMembers('F1', {
+        childRelations: [
+          { childId: 'C', parentId: 'A', relation: 'adopted' },
+          { childId: 'C', parentId: 'B', relation: 'birth' },
+        ],
+      });
+      const link = service.getFamily('F1')?.childLinks?.find((entry) => entry.childId === 'C');
+      expect(service.getFamily('F1')?.partners).toEqual(['B', 'A']);
+      expect(link).toMatchObject({ parent1Relation: 'birth', parent2Relation: 'adopted' });
+      expect(service.getFamily('F1')?.children).toEqual(['C']);
     } finally {
       cleanupRepo(fixture);
     }

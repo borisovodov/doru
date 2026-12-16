@@ -1,6 +1,6 @@
 export { addPersonOp } from './addPerson';
 export { addRelativeOp, deletePersonOp, updatePersonOp } from './person';
-export { addFamilyOp, deleteFamilyOp, updateFamilyOp } from './family';
+export { addFamilyOp, deleteFamilyOp, updateFamilyOp, type FamilyChildRelationEdit } from './family';
 export { addFactOp, deleteFactOp, updateFactOp, type FactOwnerStamp } from './fact';
 export { addMediaOp, deleteMediaOp, updateMediaOp } from './media';
 export { addPlaceOp, deletePlaceOp, updatePlaceOp } from './place';

@@ -305,6 +305,7 @@ describe('TreeMcpBackend', () => {
         agency: 'Parish',
       });
       expect(result.person.facts[0]).not.toHaveProperty('place');
+      expect(result.person.facts[0]).not.toHaveProperty('placeId');
       expect(result.families).toHaveLength(1);
       expect(result.families[0]).toMatchObject({
         id: 'F1',
@@ -622,7 +623,7 @@ describe('TreeMcpBackend', () => {
     }
   });
 
-  it('family_update removes members, updates child relations and validates input', async () => {
+  it('family_update removes members, updates child relations by parent id and validates input', async () => {
     const fixture = makeAiFixture();
     try {
       const { repo, service } = fixture;
@@ -651,7 +652,7 @@ describe('TreeMcpBackend', () => {
         familyId: 'F1',
         removePartnerIds: ['P2'],
         removeChildIds: ['P4'],
-        childRelations: [{ childId: 'P3', parent1Relation: 'adopted', parent2Relation: null }],
+        childRelations: [{ childId: 'P3', parentId: 'P1', relation: 'adopted' }],
       })) as {
         ok: boolean;
         family: {
@@ -687,10 +688,12 @@ describe('TreeMcpBackend', () => {
         parent2Relation: 'step',
       });
 
+      // Removing the first partner whose old relation equals the requested
+      // relation for the surviving partner must still keep the explicit edit.
       const remapped = (await backend.invoke('family_update', {
         familyId: 'F1',
         removePartnerIds: ['P1'],
-        childRelations: [{ childId: 'P3', parent2Relation: 'adopted' }],
+        childRelations: [{ childId: 'P3', parentId: 'P2', relation: 'birth' }],
       })) as {
         family: {
           partners: Array<{ id: string }>;
@@ -699,11 +702,11 @@ describe('TreeMcpBackend', () => {
       };
       expect(remapped.family.partners.map((person) => person.id)).toEqual(['P2']);
       const remappedChild = remapped.family.children.find((child) => child.id === 'P3');
-      expect(remappedChild).toMatchObject({ id: 'P3', parent1Relation: 'adopted' });
+      expect(remappedChild).toMatchObject({ id: 'P3', parent1Relation: 'birth' });
       expect(remappedChild?.parent2Relation).toBeUndefined();
       const remappedStored = repo.getFamily('F1')!;
       expect(remappedStored.childLinks?.find((link) => link.childId === 'P3')).toMatchObject({
-        parent1Relation: 'adopted',
+        parent1Relation: 'birth',
       });
       expect(remappedStored.childLinks?.find((link) => link.childId === 'P3')?.parent2Relation).toBeUndefined();
       service.undo();
@@ -712,7 +715,7 @@ describe('TreeMcpBackend', () => {
         backend.invoke('family_update', {
           familyId: 'F1',
           removePartnerIds: ['P2'],
-          childRelations: [{ childId: 'P3', parent2Relation: 'adopted' }],
+          childRelations: [{ childId: 'P3', parentId: 'P2', relation: 'adopted' }],
         }),
       ).rejects.toThrow('relation to removed partner P2 cannot be updated in the same call');
 
@@ -731,23 +734,35 @@ describe('TreeMcpBackend', () => {
       await expect(
         backend.invoke('family_update', {
           familyId: 'F1',
-          childRelations: [{ childId: 'P1', parent1Relation: 'birth' }],
+          childRelations: [{ childId: 'P1', parentId: 'P1', relation: 'birth' }],
         }),
       ).rejects.toThrow('Person P1 is not a child in family F1');
       await expect(
-        backend.invoke('family_update', { familyId: 'F1', childRelations: [{ childId: 'P3' }] }),
-      ).rejects.toThrow('must set parent1Relation or parent2Relation');
+        backend.invoke('family_update', {
+          familyId: 'F1',
+          childRelations: [{ childId: 'P3', parentId: 'P5', relation: 'birth' }],
+        }),
+      ).rejects.toThrow('Person P5 is not a partner in family F1');
       await expect(
         backend.invoke('family_update', {
           familyId: 'F1',
-          childRelations: [{ childId: 'P3', parent1Relation: 'unknown' }],
+          childRelations: [
+            { childId: 'P3', parentId: 'P1', relation: 'adopted' },
+            { childId: 'P3', parentId: 'P1', relation: 'step' },
+          ],
         }),
-      ).rejects.toThrow('Invalid arguments for family_update (childRelations.0.parent1Relation)');
+      ).rejects.toThrow('Duplicate child relation for child P3 and parent P1');
+      await expect(
+        backend.invoke('family_update', {
+          familyId: 'F1',
+          childRelations: [{ childId: 'P3', parentId: 'P1', relation: 'unknown' }],
+        }),
+      ).rejects.toThrow('Invalid arguments for family_update (childRelations.0.relation)');
       await expect(
         backend.invoke('family_update', {
           familyId: 'F1',
           removeChildIds: ['P3'],
-          childRelations: [{ childId: 'P3', parent1Relation: 'adopted' }],
+          childRelations: [{ childId: 'P3', parentId: 'P1', relation: 'adopted' }],
         }),
       ).rejects.toThrow('cannot be updated and removed');
       await expect(backend.invoke('family_update', { familyId: 'F2', removeChildIds: ['P5'] })).rejects.toThrow(

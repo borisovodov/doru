@@ -80,7 +80,7 @@ export const personUpdate: Handler<'person_update'> = (service, args) => {
       throw new Error('A person must keep at least one name; add a replacement name in the same call');
     }
   }
-  service.updatePerson(current, { ...current, sex: args.sex ?? current.sex, names });
+  service.updatePerson(current, { ...current, sex: args.sex ?? current.sex, names }, { requireName: true });
   return {
     ok: true,
     id: current.id,

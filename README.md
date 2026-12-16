@@ -65,8 +65,10 @@ The name comes from Proto-Indo-European _\*dóru_ — “tree”.
   or children, remove members, or delete the family.
 - **Sources and notes** — attach a source (title and author) as a citation or
   reuse an existing one; keep free-form research notes on any person.
-- **Undo/redo** — every change, including whole GEDCOM imports and edits made
-  by agents, can be undone (`Cmd+Z` / `Shift+Cmd+Z`, Ctrl on Linux/Windows).
+- **Undo/redo** — every change made in the app, including whole GEDCOM imports
+  and edits made by the in-app chat, can be undone (`Cmd+Z` / `Shift+Cmd+Z`,
+  Ctrl on Linux/Windows). Edits written by external MCP/ACP helper processes
+  run in their own process and are not part of the desktop undo history.
 
 ### Import and export
 

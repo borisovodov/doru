@@ -1,7 +1,7 @@
 import type { FactType } from '@doru/domain';
 import { isFactType } from '@doru/domain';
 import { parseAgentDate } from '../dates';
-import { childSummary, factView, personSummary, type FamilyView } from '../present';
+import { factView, personSummary, type FamilyView } from '../present';
 import { familyView } from './family';
 import type { Handler } from './types';
 
@@ -69,17 +69,7 @@ export const treeGet: Handler<'tree_get'> = (service, args) => {
   if (person === undefined) {
     throw new Error(`Person not found: ${args.personId}`);
   }
-  const families: FamilyView[] = service.listFamiliesForPerson(person.id).map((family) => {
-    const childLinks = new Map((family.childLinks ?? []).map((link) => [link.childId, link]));
-    return {
-      id: family.id,
-      partners: family.partners.map((id) => personSummary(service.getPerson(id), id)),
-      children: family.children.map((childId) =>
-        childSummary(service.getPerson(childId), childLinks.get(childId), childId),
-      ),
-      facts: service.listFactsFor(undefined, family.id).map((fact) => factView(fact)),
-    };
-  });
+  const families: FamilyView[] = service.listFamiliesForPerson(person.id).map((family) => familyView(service, family));
   return {
     person: {
       id: person.id,

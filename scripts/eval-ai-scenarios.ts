@@ -327,8 +327,12 @@ function queryFact(
   };
   return (args) => {
     const actualType = textArg(args, 'factType').toUpperCase();
-    if (factType !== undefined && actualType !== factType.toUpperCase()) {
-      return `tree_query factType is ${JSON.stringify(args['factType'])}, expected "${factType}"`;
+    if (factType !== undefined) {
+      if (actualType !== factType.toUpperCase()) {
+        return `tree_query factType is ${JSON.stringify(args['factType'])}, expected "${factType}"`;
+      }
+    } else if (actualType !== '' && actualType !== 'BIRT') {
+      return `tree_query factType is ${JSON.stringify(args['factType'])}, expected "BIRT" or omitted`;
     }
     if (expected.factValuePart !== undefined) {
       if (!textArg(args, 'factValue').includes(expected.factValuePart.toLowerCase())) {
@@ -352,7 +356,7 @@ function queryFact(
 function familyRelationUpdate(
   familyId: string,
   childId: string,
-  parentSlot: 'parent1Relation' | 'parent2Relation',
+  parentId: string,
   relation: string,
 ): (args: Record<string, unknown>) => string | null {
   return (args) => {
@@ -363,13 +367,15 @@ function familyRelationUpdate(
     if (!Array.isArray(relations)) {
       return `family_update childRelations is ${JSON.stringify(relations)}, expected an array`;
     }
-    const found = (relations as Array<Record<string, unknown>>).find((entry) => entry['childId'] === childId);
+    const found = (relations as Array<Record<string, unknown>>).find(
+      (entry) => entry['childId'] === childId && entry['parentId'] === parentId,
+    );
     if (found === undefined) {
-      return `family_update childRelations does not include child ${childId}`;
+      return `family_update childRelations does not include child ${childId} and parent ${parentId}`;
     }
-    return found[parentSlot] === relation
+    return found['relation'] === relation
       ? null
-      : `family_update ${parentSlot} is ${JSON.stringify(found[parentSlot])}, expected "${relation}"`;
+      : `family_update relation is ${JSON.stringify(found['relation'])}, expected "${relation}"`;
   };
 }
 
@@ -592,7 +598,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
       { name: 'tree_query', check: queryHasAny(['ivan', 'petrov', 'иван', 'петров']) },
       {
         name: 'family_update',
-        check: familyRelationUpdate('@F1@', '@I5@', 'parent1Relation', 'adopted'),
+        check: familyRelationUpdate('@F1@', '@I5@', '@I1@', 'adopted'),
       },
     ],
     checkState: (repo) => {

@@ -183,6 +183,48 @@ describe('TreeMcpBackend facts', () => {
     }
   });
 
+  it('round-trips calendars and clears adoption metadata when the fact type changes', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const { repo, service } = fixture;
+      repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
+      service.addFact({
+        id: 'JUL1',
+        personId: 'P1',
+        type: 'BIRT',
+        date: { kind: 'exact', calendar: 'julian', component: { year: 1890, month: 'MAR', day: 12 } },
+      });
+      service.addFact({
+        id: 'ADOP1',
+        personId: 'P1',
+        type: 'ADOP',
+        eventFamilyId: 'F1',
+        adoptedBy: 'HUSB',
+        adoptionPhrase: 'custom',
+      });
+      const backend = new TreeMcpBackend(service);
+
+      const person = (await backend.invoke('tree_get', { personId: 'P1' })) as {
+        person: { facts: Array<{ id: string; date?: string }> };
+      };
+      expect(person.person.facts.find((fact) => fact.id === 'JUL1')?.date).toBe('[julian] 12 MAR 1890');
+      await backend.invoke('fact_update', { factId: 'JUL1', date: '[julian] 12 MAR 1890' });
+      expect(repo.getFact('JUL1')?.date).toMatchObject({
+        calendar: 'julian',
+        component: { year: 1890, month: 'MAR', day: 12 },
+      });
+
+      await backend.invoke('fact_update', { factId: 'ADOP1', type: 'OCCU', value: 'farmer' });
+      const changed = repo.getFact('ADOP1')!;
+      expect(changed).toMatchObject({ type: 'OCCU', value: 'farmer' });
+      expect(changed.adoptedBy).toBeUndefined();
+      expect(changed.adoptionPhrase).toBeUndefined();
+      expect(changed.eventFamilyId).toBeUndefined();
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
   it('fact_delete removes a fact and leaves undo to the service', async () => {
     const fixture = makeAiFixture();
     try {

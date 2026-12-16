@@ -30,6 +30,7 @@ import type {
   UndoRedoState,
 } from '@doru/domain';
 import {
+  FAMILY_RELATION_TYPES,
   compareDateSortKeys,
   dateSortKey,
   foldCase,
@@ -37,6 +38,7 @@ import {
   isEventFactType,
   isFactTypeForOwner,
   isVisibleMedia,
+  namePayload,
   normalizeTaskPriority,
   normalizeTaskStatus,
   sortFamilyLinks,
@@ -194,6 +196,18 @@ export interface PersonFactSearchResult {
   hasMore: boolean;
 }
 
+export interface FamilyChildRelationEditInput {
+  childId: string;
+  parentId: string;
+  relation: string | null;
+}
+
+export interface FamilyMembershipEdit {
+  removePartnerIds?: readonly string[] | undefined;
+  removeChildIds?: readonly string[] | undefined;
+  childRelations?: readonly FamilyChildRelationEditInput[] | undefined;
+}
+
 function factDateRange(date: DateValue | undefined): { start?: DateSortKey; end?: DateSortKey } {
   if (date === undefined) {
     return {};
@@ -201,7 +215,11 @@ function factDateRange(date: DateValue | undefined): { start?: DateSortKey; end?
   const start = dateSortKey(date);
   let end = start;
   if (date.end !== undefined) {
-    const endKey = dateSortKey({ kind: 'exact', component: date.end });
+    const endKey = dateSortKey({
+      kind: 'exact',
+      component: date.end,
+      ...(date.calendar !== undefined ? { calendar: date.calendar } : {}),
+    });
     if (endKey !== undefined) {
       end = endKey;
     }
@@ -526,13 +544,19 @@ export class TreeService {
     return this.apply(addPersonOp(stampNewRecord(person, Date.now())));
   }
 
-  updatePerson(before: PersonRecord, after: PersonRecord): UndoRedoState {
+  updatePerson(before: PersonRecord, after: PersonRecord, options: { requireName?: boolean } = {}): UndoRedoState {
     return this.applyAfterCommit(() => {
       const now = Date.now();
       // Snapshot the stored pre-write aggregate and merge only the edit onto
       // it, so facts/names added by another writer survive a stale draft.
       const current = this.repo.getPerson(before.id) ?? before;
       const merged = this.mergePersonEdit(before, after, current);
+      if (options.requireName) {
+        const hasName = merged.names.some((name) => namePayload(name) !== '' || (name.nickname ?? '').trim() !== '');
+        if (!hasName) {
+          throw new Error('A person must keep at least one name; add a replacement name in the same call');
+        }
+      }
       if (samePersonContent(current, merged)) {
         return undefined;
       }
@@ -646,32 +670,55 @@ export class TreeService {
       }
     }
     const resolved = target ?? this.defaultFamilyTarget(relation, anchorId);
-    if (resolved.kind === 'family') {
-      const family = this.repo.getFamily(resolved.familyId);
-      if (family === undefined) {
-        throw new Error(`Cannot add a relative: family ${resolved.familyId} does not exist`);
-      }
-      const linkedAsChild = family.children.includes(relativeId);
-      const linkedAsPartner = family.partners.includes(relativeId);
-      if ((relation === 'child' || relation === 'sibling') && linkedAsChild) {
-        throw new Error(`Person ${relativeId} is already a child in family ${family.id}`);
-      }
-      if ((relation === 'parent' || relation === 'spouse') && linkedAsPartner) {
-        throw new Error(`Person ${relativeId} is already a partner in family ${family.id}`);
-      }
-    }
     const now = Date.now();
+    if (resolved.kind === 'family') {
+      const familyId = resolved.familyId;
+      const state = this.applyAfterCommit(() => {
+        const family = this.repo.getFamily(familyId);
+        if (family === undefined) {
+          throw new Error(`Cannot add a relative: family ${familyId} does not exist`);
+        }
+        if (this.repo.getPerson(anchorId) === undefined) {
+          throw new Error(`Cannot add a relative: person ${anchorId} does not exist`);
+        }
+        if (this.repo.getPerson(relativeId) === undefined) {
+          throw new Error(`Cannot link a relative: person ${relativeId} does not exist`);
+        }
+        const linkedAsChild = family.children.includes(relativeId);
+        const linkedAsPartner = family.partners.includes(relativeId);
+        if ((relation === 'child' || relation === 'sibling') && linkedAsChild) {
+          throw new Error(`Person ${relativeId} is already a child in family ${family.id}`);
+        }
+        if ((relation === 'parent' || relation === 'spouse') && linkedAsPartner) {
+          throw new Error(`Person ${relativeId} is already a partner in family ${family.id}`);
+        }
+        if (relation === 'spouse') {
+          const existing = this.repo
+            .listFamiliesForPerson(anchorId)
+            .find((entry) => entry.partners.includes(anchorId) && entry.partners.includes(relativeId));
+          if (existing !== undefined) {
+            throw new Error(`Persons ${anchorId} and ${relativeId} are already partners in family ${existing.id}`);
+          }
+        }
+        const plan = this.planRelative(
+          { relation, anchorPersonId: anchorId, target: { kind: 'family', familyId } },
+          relativeId,
+          now,
+        );
+        const link = plan.links[0];
+        if (link === undefined) {
+          throw new Error(`Cannot link ${relativeId} to ${anchorId}: no family was resolved`);
+        }
+        return this.familyEditOp(family, link.after);
+      });
+      return { familyId, state };
+    }
     const plan = this.planRelative({ relation, anchorPersonId: anchorId, target: resolved }, relativeId, now);
     if (plan.created !== undefined) {
       const state = this.addFamily(stampNewRecord(plan.created, now));
       return { familyId: plan.created.id, state };
     }
-    const link = plan.links[0];
-    if (link === undefined) {
-      throw new Error(`Cannot link ${relativeId} to ${anchorId}: no family was resolved`);
-    }
-    const state = this.updateFamily(link.before, link.after);
-    return { familyId: link.before.id, state };
+    throw new Error(`Cannot link ${relativeId} to ${anchorId}: no family was resolved`);
   }
 
   private defaultFamilyTarget(relation: RelativeRelation, anchorId: string): FamilyTarget {
@@ -865,7 +912,7 @@ export class TreeService {
       // A caller that edits the flat partner/child lists while carrying the
       // old link rows unchanged means the flat list wins; rebuild the explicit
       // links so their metadata survives and concurrent additions are kept.
-      let candidate: FamilyRecord = { ...after };
+      const candidate: FamilyRecord = { ...after };
       if (
         after.partnerLinks !== undefined &&
         JSON.stringify(after.partnerLinks) === JSON.stringify(before.partnerLinks) &&
@@ -962,16 +1009,187 @@ export class TreeService {
           candidate.children = childLinks.map((link) => link.childId);
         }
       }
-      candidate = this.orderFamily(candidate);
-      // Validate against the graph inside the write transaction: another
-      // connection must not close a cycle between the check and the write.
-      this.assertPartnerUpdateLimit(current, candidate);
-      this.assertFamilyAcyclic(candidate);
-      if (sameRecordContent(current, candidate)) {
-        return undefined;
-      }
-      return updateFamilyOp(current, stampRecordEdit(current, candidate, Date.now()));
+      return this.familyEditOp(current, candidate);
     });
+  }
+
+  /**
+   * Applies targeted family membership and child-relation edits to the live
+   * family inside one transaction, preserving concurrent additions and
+   * identifying parents by their person id rather than by derived slot.
+   */
+  updateFamilyMembers(familyId: string, edit: FamilyMembershipEdit): UndoRedoState {
+    return this.applyAfterCommit(() => {
+      const current = this.repo.getFamily(familyId);
+      if (current === undefined) {
+        throw new Error(`Family not found: ${familyId}`);
+      }
+      const removePartnerIds = edit.removePartnerIds ?? [];
+      const removeChildIds = edit.removeChildIds ?? [];
+      const childRelations = edit.childRelations ?? [];
+      if (removePartnerIds.length === 0 && removeChildIds.length === 0 && childRelations.length === 0) {
+        throw new Error('family_update requires "removePartnerIds", "removeChildIds" or "childRelations"');
+      }
+      const removePartners = new Set<string>();
+      for (const id of removePartnerIds) {
+        if (removePartners.has(id)) {
+          throw new Error(`Duplicate person id in removePartnerIds: ${id}`);
+        }
+        if (!current.partners.includes(id)) {
+          throw new Error(`Person ${id} is not a partner in family ${current.id}`);
+        }
+        removePartners.add(id);
+      }
+      const removeChildren = new Set<string>();
+      for (const id of removeChildIds) {
+        if (removeChildren.has(id)) {
+          throw new Error(`Duplicate person id in removeChildIds: ${id}`);
+        }
+        if (!current.children.includes(id)) {
+          throw new Error(`Person ${id} is not a child in family ${current.id}`);
+        }
+        removeChildren.add(id);
+      }
+      const relationByParent = new Map<string, Map<string, string | null>>();
+      for (const entry of childRelations) {
+        if (!current.children.includes(entry.childId)) {
+          throw new Error(`Person ${entry.childId} is not a child in family ${current.id}`);
+        }
+        if (removeChildren.has(entry.childId)) {
+          throw new Error(`Child ${entry.childId} cannot be updated and removed in the same call`);
+        }
+        if (!current.partners.includes(entry.parentId)) {
+          throw new Error(`Person ${entry.parentId} is not a partner in family ${current.id}`);
+        }
+        if (removePartners.has(entry.parentId)) {
+          throw new Error(
+            `Child ${entry.childId} relation to removed partner ${entry.parentId} cannot be updated in the same call`,
+          );
+        }
+        if (entry.relation !== null && !(FAMILY_RELATION_TYPES as readonly string[]).includes(entry.relation)) {
+          throw new Error(`Invalid child relation: ${entry.relation}`);
+        }
+        const byParent = relationByParent.get(entry.childId) ?? new Map<string, string | null>();
+        if (byParent.has(entry.parentId)) {
+          throw new Error(`Duplicate child relation for child ${entry.childId} and parent ${entry.parentId}`);
+        }
+        byParent.set(entry.parentId, entry.relation);
+        relationByParent.set(entry.childId, byParent);
+      }
+      const partners = current.partners.filter((id) => !removePartners.has(id));
+      const children = current.children.filter((id) => !removeChildren.has(id));
+      if (partners.length === 0 && children.length === 0) {
+        throw new Error('family_update cannot leave a family with no partners or children');
+      }
+      const partnerLinks = current.partnerLinks?.filter((link) => !removePartners.has(link.personId));
+      const beforeLinks = new Map((current.childLinks ?? []).map((link) => [link.childId, link]));
+      let childLinks: FamilyChildLink[] | undefined;
+      if (current.childLinks !== undefined) {
+        childLinks = children.map((childId) =>
+          this.remappedChildLink(current, beforeLinks.get(childId), childId, partners, relationByParent.get(childId)),
+        );
+      } else if (childRelations.length > 0) {
+        childLinks = children.map((childId) =>
+          this.remappedChildLink(current, undefined, childId, partners, relationByParent.get(childId)),
+        );
+      }
+      const candidate: FamilyRecord = {
+        ...current,
+        partners,
+        children,
+        ...(partnerLinks !== undefined ? { partnerLinks } : {}),
+        ...(childLinks !== undefined ? { childLinks } : {}),
+      };
+      const relationEdits = childRelations.map((entry) => ({
+        childId: entry.childId,
+        parentId: entry.parentId,
+        relation: entry.relation,
+      }));
+      return this.familyEditOp(current, candidate, relationEdits);
+    });
+  }
+
+  private remappedChildLink(
+    current: FamilyRecord,
+    previous: FamilyChildLink | undefined,
+    childId: string,
+    partners: readonly string[],
+    relationUpdates: ReadonlyMap<string, string | null> | undefined,
+  ): FamilyChildLink {
+    const relationFor = (partnerId: string): string | undefined => {
+      const oldSlot = current.partners.indexOf(partnerId);
+      const original =
+        oldSlot === 0 ? previous?.parent1Relation : oldSlot === 1 ? previous?.parent2Relation : undefined;
+      const update = relationUpdates?.get(partnerId);
+      if (update !== undefined) {
+        return update === null ? undefined : update;
+      }
+      return original;
+    };
+    const parent1Relation =
+      partners[0] !== undefined
+        ? relationFor(partners[0])
+        : current.partners[0] === undefined
+          ? previous?.parent1Relation
+          : undefined;
+    const parent2Relation =
+      partners[1] !== undefined
+        ? relationFor(partners[1])
+        : current.partners[1] === undefined
+          ? previous?.parent2Relation
+          : undefined;
+    return {
+      id: previous?.id ?? crypto.randomUUID(),
+      childId,
+      ...(parent1Relation !== undefined ? { parent1Relation } : {}),
+      ...(parent2Relation !== undefined ? { parent2Relation } : {}),
+    };
+  }
+
+  private removedFamilyLinkAttachments(before: FamilyRecord, after: FamilyRecord): NestedAttachments[] {
+    const removed: NestedAttachments[] = [];
+    const afterPartnerLinks = new Set((after.partnerLinks ?? []).map((link) => link.id));
+    for (const link of before.partnerLinks ?? []) {
+      if (!afterPartnerLinks.has(link.id)) {
+        removed.push({
+          targetType: 'family_partner',
+          targetId: link.id,
+          attachments: this.repo.listAttachmentsFor('family_partner', link.id),
+        });
+      }
+    }
+    const afterChildLinks = new Set((after.childLinks ?? []).map((link) => link.id));
+    for (const link of before.childLinks ?? []) {
+      if (!afterChildLinks.has(link.id)) {
+        removed.push({
+          targetType: 'family_child',
+          targetId: link.id,
+          attachments: this.repo.listAttachmentsFor('family_child', link.id),
+        });
+      }
+    }
+    return removed;
+  }
+
+  private familyEditOp(
+    current: FamilyRecord,
+    candidateInput: FamilyRecord,
+    relationEdits: readonly FamilyChildRelationEditInput[] = [],
+  ): Op | undefined {
+    const candidate = this.orderFamily(candidateInput);
+    // Validate against the graph inside the write transaction: another
+    // connection must not close a cycle between the check and the write.
+    this.assertPartnerUpdateLimit(current, candidate);
+    this.assertFamilyAcyclic(candidate);
+    if (sameRecordContent(current, candidate)) {
+      return undefined;
+    }
+    return updateFamilyOp(
+      current,
+      stampRecordEdit(current, candidate, Date.now()),
+      this.removedFamilyLinkAttachments(current, candidate),
+      relationEdits,
+    );
   }
 
   deleteFamily(family: FamilyRecord): UndoRedoState {
@@ -1226,7 +1444,7 @@ export class TreeService {
     this.assertFactOwnerExists(fact);
     return this.applyAfterCommit(() => {
       const now = Date.now();
-      const next = this.withExistingEventFamily(fact);
+      const next = this.withExistingEventFamily(this.normalizedFactMetadata(fact));
       return addFactOp(next, this.factOwnerStamps([next], now));
     });
   }
@@ -1239,8 +1457,13 @@ export class TreeService {
     this.assertFactOwnerExists(after);
     return this.applyAfterCommit(() => {
       const stored = this.repo.getFact(before.id);
-      const current = this.withExistingEventFamily(stored ?? before);
-      const next = this.withExistingEventFamily(after);
+      const current = this.withExistingEventFamily(this.normalizedFactMetadata(stored ?? before));
+      const requested = this.withExistingEventFamily(this.normalizedFactMetadata(after));
+      const next = this.withExistingEventFamily(
+        this.normalizedFactMetadata(this.mergeFactEdit(before, requested, current)),
+      );
+      this.assertFactType(next);
+      this.assertFactOwnerExists(next);
       if (sameRecord(current, next)) {
         return undefined;
       }
@@ -1265,8 +1488,16 @@ export class TreeService {
     this.assertFactOwnerExists(after);
     return this.applyAfterCommit(() => {
       const stored = this.repo.getFact(before.id);
-      const current = this.withExistingEventFamily(stored ?? before);
-      const next = { ...this.withExistingEventFamily(after), placeId: place.id };
+      const current = this.withExistingEventFamily(this.normalizedFactMetadata(stored ?? before));
+      const requested = this.withExistingEventFamily(this.normalizedFactMetadata({ ...after, placeId: place.id }));
+      const next = this.withExistingEventFamily(
+        this.normalizedFactMetadata(this.mergeFactEdit(before, requested, current)),
+      );
+      this.assertFactType(next);
+      this.assertFactOwnerExists(next);
+      if (sameRecord(current, next)) {
+        return undefined;
+      }
       if (next.addressId !== undefined && this.repo.getAddress(next.addressId) === undefined) {
         throw new Error(`address ${next.addressId} no longer exists`);
       }
@@ -1291,6 +1522,40 @@ export class TreeService {
         ...this.addressDeletionOps([current.addressId]),
       ]);
     });
+  }
+
+  private normalizedFactMetadata(fact: FactRecord): FactRecord {
+    const next: FactRecord = { ...fact };
+    if (next.type !== 'ADOP') {
+      delete next.adoptedBy;
+      delete next.adoptionPhrase;
+    }
+    if (next.type !== 'ADOP' && next.type !== 'BIRT' && next.type !== 'CHR') {
+      delete next.eventFamilyId;
+    }
+    return next;
+  }
+
+  private mergeFactEdit(before: FactRecord, after: FactRecord, current: FactRecord): FactRecord {
+    const merged: FactRecord = { ...current };
+    const keys = new Set<keyof FactRecord>([
+      ...(Object.keys(before) as Array<keyof FactRecord>),
+      ...(Object.keys(after) as Array<keyof FactRecord>),
+    ]);
+    for (const key of keys) {
+      if (key === 'id') {
+        continue;
+      }
+      if (JSON.stringify(before[key]) === JSON.stringify(after[key])) {
+        continue;
+      }
+      if (after[key] === undefined) {
+        Reflect.deleteProperty(merged, key);
+      } else {
+        (merged as unknown as Record<string, unknown>)[key] = after[key];
+      }
+    }
+    return merged;
   }
 
   private assertFactOwnerExists(fact: FactRecord): void {

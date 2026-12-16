@@ -8,7 +8,7 @@ import {
   type AdoptionIdentity,
 } from './adoption';
 import { emptyAttachments } from '@doru/domain';
-import type { NestedAttachments, Op } from './op';
+import type { MutationContext, NestedAttachments, Op } from './op';
 import {
   attachmentTargetExists,
   attachmentsMatch,
@@ -34,7 +34,31 @@ export function addFamilyOp(family: FamilyRecord, redoSafe?: NonNullable<Op['red
   };
 }
 
-export function updateFamilyOp(before: FamilyRecord, after: FamilyRecord): Op {
+export interface FamilyChildRelationEdit {
+  childId: string;
+  parentId: string;
+  relation: string | null;
+}
+
+function familyMembersExist(ctx: MutationContext, family: FamilyRecord): boolean {
+  const memberIds = new Set([
+    ...partnerIds(family),
+    ...(family.childLinks?.map((link) => link.childId) ?? family.children),
+  ]);
+  for (const personId of memberIds) {
+    if (ctx.repo.getPerson(personId) === undefined) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function updateFamilyOp(
+  before: FamilyRecord,
+  after: FamilyRecord,
+  removedAttachments: NestedAttachments[] = [],
+  relationEdits: readonly FamilyChildRelationEdit[] = [],
+): Op {
   let adoptionIdentities: AdoptionIdentity[] = [];
   const fromPartners = partnerIds(before);
   const toPartners = partnerIds(after);
@@ -90,11 +114,18 @@ export function updateFamilyOp(before: FamilyRecord, after: FamilyRecord): Op {
       unassignedEdits,
     });
   }
+  for (const edit of relationEdits) {
+    const state = childRelations.get(edit.childId);
+    if (state !== undefined && toPartners.includes(edit.parentId)) {
+      state.byPerson.set(edit.parentId, edit.relation);
+    }
+  }
   return {
     id: crypto.randomUUID(),
     kind: 'family.update',
     timestamp: new Date().toISOString(),
     change: { targetType: 'family', targetId: before.id, kind: 'changed' },
+    snapshots: removedAttachments.map((nested) => nested.attachments),
     apply(ctx) {
       const liveFromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
@@ -109,6 +140,14 @@ export function updateFamilyOp(before: FamilyRecord, after: FamilyRecord): Op {
       if (current === undefined || !sameFamilyRecord(current, before)) {
         return false;
       }
+      if (!familyMembersExist(ctx, after)) {
+        return false;
+      }
+      for (const nested of removedAttachments) {
+        if (!attachmentsMatch(ctx, nested.targetType, nested.targetId, nested.attachments)) {
+          return false;
+        }
+      }
       const graph = [...ctx.repo.listFamiliesForGraph().filter((entry) => entry.id !== after.id), after];
       return !familyHasCycle(after, graph);
     },
@@ -119,6 +158,9 @@ export function updateFamilyOp(before: FamilyRecord, after: FamilyRecord): Op {
       ctx.repo.updateFamily(before);
       restoreAdoptionIdentities(ctx, adoptionIdentities);
       remapChildRelationsForFamilies(ctx, [before.id], snapshotOrders);
+      for (const nested of removedAttachments) {
+        ctx.repo.restoreAttachments(nested.attachments);
+      }
     },
   };
 }

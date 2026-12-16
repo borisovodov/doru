@@ -69,7 +69,7 @@ const treeQuerySchema = z.object({
 });
 
 const treeGetSchema = z.object({
-  personId: z.string().describe('Person id from a search result'),
+  personId: z.string().describe('Person id from tree_query, tree_get or family_get'),
 });
 
 const treeStatsSchema = z.object({});
@@ -110,7 +110,7 @@ const treeAddRelativeSchema = z.object({
   anchorId: z
     .string()
     .describe(
-      'Exact id of the existing anchor person from tree_query or tree_get (not a name); the reference person the relation points from',
+      'Exact id of the existing anchor person from tree_query, tree_get or family_get (not a name); the reference person the relation points from',
     ),
   person: newPersonSchema
     .optional()
@@ -121,7 +121,7 @@ const treeAddRelativeSchema = z.object({
     .string()
     .optional()
     .describe(
-      'Exact id of an EXISTING person from tree_query or tree_get (not a name); omit when creating a new person with person',
+      'Exact id of an EXISTING person from tree_query, tree_get or family_get (not a name); omit when creating a new person with person',
     ),
   familyId: z
     .string()
@@ -153,24 +153,22 @@ const familyUpdateSchema = z.object({
     .array(
       z.object({
         childId: z.string().describe('Existing child id in the family'),
-        parent1Relation: relationTypeSchema
+        parentId: z
+          .string()
+          .describe('Existing partner person id from family_get; identifies the parent by id, never by slot or name'),
+        relation: relationTypeSchema
           .nullable()
-          .optional()
-          .describe('Relation to the first partner in family_get partners order; null clears it; omit to keep it'),
-        parent2Relation: relationTypeSchema
-          .nullable()
-          .optional()
-          .describe('Relation to the second partner in family_get partners order; null clears it; omit to keep it'),
+          .describe('New child-to-parent relation type (birth, adopted, foster, step); null clears it'),
       }),
     )
     .min(1)
     .optional()
-    .describe('Change child-to-parent relation types (birth, adopted, foster, step)'),
+    .describe('Change child-to-parent relation types, one entry per child and parent id'),
 });
 
 const factAddSchema = z.object({
   ownerType: z.enum(['person', 'family']).describe('Whether the fact belongs to a person or a family'),
-  ownerId: z.string().describe('Id of the person or family that owns the fact'),
+  ownerId: z.string().describe('Id of the person or family that owns the fact, from a tree tool result'),
   type: z
     .string()
     .describe(
@@ -180,7 +178,7 @@ const factAddSchema = z.object({
     .string()
     .optional()
     .describe(
-      'Date text: "1890", "MAR 1890", "12 MAR 1890", "ABT 1923", "BEF 1850", "AFT 1850", "BET 1890 AND 1900", "FROM 1890 TO 1900"',
+      'Date text: "1890", "MAR 1890", "12 MAR 1890", "ABT 1923", "BEF 1850", "AFT 1850", "BET 1890 AND 1900", "FROM 1890 TO 1900". Prefix non-Gregorian dates with [julian], [hebrew] or [french_republican], e.g. "[julian] 12 MAR 1890".',
     ),
   value: z.string().optional().describe('Attribute value or short description (for example an occupation)'),
   negation: z.boolean().optional().describe('True for a negated event claim (NO DEAT, NO MARR)'),
@@ -196,7 +194,9 @@ const factUpdateSchema = z.object({
     .string()
     .nullable()
     .optional()
-    .describe('Replacement date text; null clears the date; omit to keep the current date'),
+    .describe(
+      'Replacement date text (prefix non-Gregorian dates with [julian]/[hebrew]/[french_republican]); null clears the date; omit to keep the current date',
+    ),
   value: z.string().nullable().optional().describe('Replacement value; null or empty clears it'),
   negation: z.boolean().optional().describe('Replacement negation flag (false clears it)'),
   agency: z.string().nullable().optional().describe('Replacement agency; null or empty clears it'),
@@ -280,7 +280,7 @@ export const doruTools: readonly ToolDefinition[] = [
   {
     name: 'family_update',
     description:
-      'Edit one family: remove existing partners or children, or change/clear a child relation type (birth, adopted, foster, step). Read the family with family_get first for ids and partner order.',
+      'Edit one family: remove existing partners or children, or change/clear a child relation type (birth, adopted, foster, step) by child and parent ids. Read the family with family_get first for exact ids.',
     schema: familyUpdateSchema,
   },
   {
