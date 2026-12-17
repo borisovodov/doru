@@ -229,26 +229,15 @@ The name comes from Proto-Indo-European _\*dóru_ — “tree”.
 
 ## Installation
 
-Dóru is distributed through platform package managers; it has no built-in
-updater, so updates arrive through the package manager you installed it with.
-See the [installation guide](https://doru.family/docs/installation) for
-step-by-step instructions.
-
-- **macOS** (13 or later, Apple silicon): Homebrew —
-  `brew tap borisovodov/taps`, `brew trust borisovodov/taps`,
-  `brew install --cask doru`.
-- **Linux** (x86-64 and arm64, Ubuntu 22.04+ or Fedora 41+): Flatpak from the
-  `borisovodov` remote (`org.doru.doru`), or the same Homebrew cask.
-- **Windows** (11, experimental): Scoop — add the `borisovodov/bucket` bucket
-  and install `doru`.
+Dóru is installed through the app stores and package managers of your
+platform. See the [installation guide](https://doru.family/docs/installation)
+for step-by-step instructions.
 
 ## Documentation
 
 See the [user documentation](https://doru.family/docs/) for tree editing,
 records and evidence, AI providers and chat, MCP/ACP setup, configuration,
-backups, and troubleshooting. Design rationale lives in
-[docs/architecture.md](docs/architecture.md); deliberate non-goals are in
-[docs/decisions.md](docs/decisions.md).
+backups, and troubleshooting.
 
 ## Development
 
@@ -258,35 +247,19 @@ Node 24 or later.
 
 ```sh
 npm install
-npm run dev           # run the desktop app in dev mode
-npm test              # unit tests (vitest)
-npm run typecheck     # strict TypeScript across all workspaces
-npm run lint          # Oxlint (type-aware, zero warnings)
-npm run format:check  # Oxfmt formatting check
-npm run lint:css      # Stylelint for app and website CSS
-npm run build         # production build (electron-vite)
-npm run e2e           # Playwright end-to-end suite against the built app
-npm run gallery       # component gallery for the shared UI library
-npm run site:dev      # the VitePress website
-```
-
-CI also runs the localization guard (`npm run check:nls`), schema drift check
-(`npm run check:schemas`), third-party notices check
-(`npm run check:notices`), unused-code guard (`npm run check:unused`), and
-website i18n check (`npm run check:site-i18n`).
-
-### Component gallery
-
-`npm run gallery` starts the component gallery at
-[http://localhost:6006](http://localhost:6006). Demos live next to their
-components in `packages/ui/src` (`*.demo.tsx`): atoms, patterns, and domain
-components. Every shared component should have a demo that shows its relevant
-sizes, variants, and states.
-
-The gallery toolbar switches between bundled themes, dark/light mode, and all
-17 UI locales. To preview themes from a running app profile as well, point
-`DORU_USER_DATA` at that profile:
-
-```sh
-DORU_USER_DATA="<app user-data directory>" npm run gallery
+npm run dev              # run the desktop app in dev mode
+npm test                 # unit tests (vitest)
+npm run typecheck        # strict TypeScript across all workspaces
+npm run lint             # Oxlint (type-aware, zero warnings)
+npm run format:check     # Oxfmt formatting check
+npm run lint:css         # Stylelint for app and website CSS
+npm run build            # production build (electron-vite)
+npm run e2e              # Playwright end-to-end suite against the built app
+npm run gallery          # component gallery for the shared UI library
+npm run site:dev         # the VitePress website
+npm run check:nls        # localization guard
+npm run check:schemas    # schema drift check
+npm run check:notices    # third-party notices check
+npm run check:unused     # unused-code guard
+npm run check:site-i18n  # website i18n check
 ```
