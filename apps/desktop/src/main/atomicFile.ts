@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, open, readdir, rename, rm, rmdir } from 'node:fs/promises';
+import { copyFile, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 const SQLITE_SIDECAR_SUFFIXES = ['-journal', '-wal', '-shm'] as const;
@@ -69,6 +69,9 @@ export async function atomicReplaceFile(
   try {
     await prepare(tempPath);
     await syncFile(tempPath);
+    // Re-check after the awaited work so a journal created by another writer
+    // during staging cannot be left beside the replacement database.
+    assertNoSqliteSidecars(destination);
     await rename(tempPath, destination);
   } catch (error) {
     await rm(tempPath, { force: true }).catch(() => undefined);
@@ -86,7 +89,6 @@ export function copyFileAtomic(source: string, destination: string): Promise<voi
 
 export interface StagedDirectory {
   readonly path: string;
-  readonly entries: readonly string[];
   commit(destination: string): Promise<void>;
   discard(): Promise<void>;
 }
@@ -115,7 +117,6 @@ export async function stageDirectoryCopy(sourceDir: string, destinationDir: stri
   let active = true;
   return {
     path: staging,
-    entries,
     async commit(destination) {
       if (!active) {
         throw new Error('Staged directory is no longer active');
@@ -132,40 +133,4 @@ export async function stageDirectoryCopy(sourceDir: string, destinationDir: stri
       await rm(staging, { recursive: true, force: true }).catch(() => undefined);
     },
   };
-}
-
-/**
- * Removes a published media directory only if it still contains just the
- * entries this save staged. If another project sharing the folder added
- * files, leave everything in place instead of deleting files we do not own.
- */
-export async function removePublishedDirectoryIfOwned(
-  directory: string,
-  ownedEntries: readonly string[],
-): Promise<boolean> {
-  let present: string[];
-  try {
-    present = await readdir(directory);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return true;
-    }
-    throw error;
-  }
-  const owned = new Set(ownedEntries);
-  if (present.some((entry) => !owned.has(entry))) {
-    return false;
-  }
-  for (const entry of present) {
-    await rm(join(directory, entry), { recursive: true, force: true });
-  }
-  try {
-    await rmdir(directory);
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code !== 'ENOENT' && code !== 'ENOTEMPTY' && code !== 'EEXIST') {
-      throw error;
-    }
-  }
-  return true;
 }

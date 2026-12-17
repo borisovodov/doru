@@ -1,4 +1,13 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -13,6 +22,23 @@ function withTempDir(run: (dir: string) => void): void {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+function createDamagedProject(path: string): Buffer {
+  const store = TreeStore.open(path);
+  store.db.exec('CREATE TABLE data (id INTEGER PRIMARY KEY, body TEXT)');
+  for (let index = 0; index < 200; index += 1) {
+    store.db.prepare('INSERT INTO data (body) VALUES (?)').run(`row ${index}`.repeat(20));
+  }
+  store.close();
+
+  const healthy = readFileSync(path);
+  const damaged = Buffer.from(healthy);
+  const pageSize = 4096;
+  const lastPage = Math.floor((damaged.length - 1) / pageSize) * pageSize;
+  damaged.fill(0, lastPage, lastPage + 16);
+  writeFileSync(path, damaged);
+  return healthy;
 }
 
 describe('TreeStore', () => {
@@ -224,19 +250,7 @@ describe('TreeStore', () => {
     withTempDir((dir) => {
       const path = join(dir, 'damaged.doru');
       const markerPath = `${path}-integrity-failed`;
-      const store = TreeStore.open(path);
-      store.db.exec('CREATE TABLE data (id INTEGER PRIMARY KEY, body TEXT)');
-      for (let index = 0; index < 200; index += 1) {
-        store.db.prepare('INSERT INTO data (body) VALUES (?)').run(`row ${index}`.repeat(20));
-      }
-      store.close();
-
-      const healthy = readFileSync(path);
-      const damaged = Buffer.from(healthy);
-      const pageSize = 4096;
-      const lastPage = Math.floor((damaged.length - 1) / pageSize) * pageSize;
-      damaged.fill(0, lastPage, lastPage + 16);
-      writeFileSync(path, damaged);
+      const healthy = createDamagedProject(path);
       writeFileSync(markerPath, 'failed earlier open\n');
 
       expect(() => TreeStore.open(path)).toThrow(/integrity check failed/);
@@ -246,6 +260,19 @@ describe('TreeStore', () => {
       const reopened = TreeStore.open(path);
       expect(existsSync(markerPath)).toBe(false);
       reopened.close();
+    });
+  });
+
+  it.skipIf(process.platform === 'win32')('does not write through a symlinked integrity marker', () => {
+    withTempDir((dir) => {
+      const path = join(dir, 'damaged.doru');
+      createDamagedProject(path);
+      const target = join(dir, 'target.txt');
+      writeFileSync(target, 'keep me');
+      symlinkSync(target, `${path}-integrity-failed`);
+
+      expect(() => TreeStore.open(path)).toThrow(/integrity check failed/);
+      expect(readFileSync(target, 'utf8')).toBe('keep me');
     });
   });
 });

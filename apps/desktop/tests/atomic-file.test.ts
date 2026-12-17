@@ -6,7 +6,6 @@ import {
   assertNoSqliteSidecars,
   atomicReplaceFile,
   copyFileAtomic,
-  removePublishedDirectoryIfOwned,
   siblingTempPath,
   stageDirectoryCopy,
 } from '../src/main/atomicFile';
@@ -52,6 +51,23 @@ describe('atomicReplaceFile', () => {
     });
   });
 
+  it('refuses the rename when a recovery sidecar appears during preparation', async () => {
+    await withTempDir(async (dir) => {
+      const destination = join(dir, 'family.doru');
+      await writeFile(destination, 'old');
+
+      await expect(
+        atomicReplaceFile(destination, async (tempPath) => {
+          await writeFile(tempPath, 'new');
+          await writeFile(`${destination}-journal`, 'external writer');
+        }),
+      ).rejects.toThrow(/SQLite recovery files/);
+
+      expect(await readFile(destination, 'utf8')).toBe('old');
+      expect(await readdir(dir)).toEqual(['family.doru', 'family.doru-journal']);
+    });
+  });
+
   it('uses a temp name that is not a .doru file', () => {
     const temp = siblingTempPath('/projects/family.doru');
     expect(temp.endsWith('.tmp')).toBe(true);
@@ -94,33 +110,6 @@ describe('assertNoSqliteSidecars', () => {
       await writeFile(database, 'database');
 
       expect(() => assertNoSqliteSidecars(database)).not.toThrow();
-    });
-  });
-});
-
-describe('removePublishedDirectoryIfOwned', () => {
-  it('removes a directory containing only the staged entries', async () => {
-    await withTempDir(async (dir) => {
-      const published = join(dir, 'media');
-      await mkdir(published);
-      await writeFile(join(published, 'one.jpg'), 'one');
-      await writeFile(join(published, 'two.jpg'), 'two');
-
-      expect(await removePublishedDirectoryIfOwned(published, ['one.jpg', 'two.jpg'])).toBe(true);
-      expect(await readdir(dir)).toEqual([]);
-    });
-  });
-
-  it('leaves the directory alone when another project added entries', async () => {
-    await withTempDir(async (dir) => {
-      const published = join(dir, 'media');
-      await mkdir(published);
-      await writeFile(join(published, 'one.jpg'), 'one');
-      await writeFile(join(published, 'other-project.jpg'), 'other');
-
-      expect(await removePublishedDirectoryIfOwned(published, ['one.jpg'])).toBe(false);
-      expect(await readFile(join(published, 'one.jpg'), 'utf8')).toBe('one');
-      expect(await readFile(join(published, 'other-project.jpg'), 'utf8')).toBe('other');
     });
   });
 });

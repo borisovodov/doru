@@ -38,16 +38,20 @@ decisions about what we deliberately do **not** build, see
   1.0.0, and `CREATE TABLE IF NOT EXISTS` never adds missing columns to an
   old file — the store refuses it with a clear error).
 - **Crash recovery is verified automatically.** If a rollback journal
-  (`<file>-journal`) was present before opening and SQLite removed it during
-  the first read, it was a hot journal from an unclean shutdown; after the
-  rollback the store runs `PRAGMA quick_check` and refuses to open the project
-  if it reports damage. A failed check leaves a `<file>-integrity-failed`
-  marker next to the file so subsequent openers re-run `quick_check` until it
-  passes (the marker is removed) or the file is replaced. An active journal
-  (another writer) is left alone; a healthy open does not pay for a full
-  check, and there is no user-invoked verification command or automatic
+  (`<file>-journal`) exists before opening, the store first creates a pending
+  `<file>-integrity-failed` marker (exclusively and without following
+  symlinks; if that cannot be recorded, opening aborts before SQLite can
+  consume the journal). If SQLite removes the journal during the first read,
+  it was a hot journal from an unclean shutdown; after the rollback the store
+  runs `PRAGMA quick_check` and refuses to open the project if it reports
+  damage. A failed check leaves the marker in place so subsequent openers
+  re-run `quick_check` until it passes (the marker is removed) or the file is
+  replaced. An active journal (another writer) is left alone and its pending
+  marker is dropped if no recovery happened; a healthy open does not pay for
+  a full check, and there is no user-invoked verification command or automatic
   repair. Replacing a database that still has SQLite recovery sidecars
-  (`-journal`, `-wal`, `-shm`) is refused until they are recovered.
+  (`-journal`, `-wal`, `-shm`) is refused until they are recovered; the check
+  runs again immediately before the rename.
 - **Creating and Save As replace the `.doru` file atomically.** The new file
   (or the saved copy of an untitled project) is staged next to the
   destination, `fsync`ed and renamed over it, then the directory is synced
@@ -55,9 +59,12 @@ decisions about what we deliberately do **not** build, see
   folder is staged first, its directory entries are synced, and it is renamed
   into place before the database becomes the commit point (an existing
   destination `media/` fails the save before anything is replaced). If the
-  save fails after media was published, rollback removes it only when it
-  still contains just the entries this save staged, so files another project
-  added to the shared `media/` folder are never deleted.
+  save fails or is interrupted after media was published, the media folder is
+  left in place rather than deleted: another project in the same folder may
+  have reused its content-addressed files, so retry with a fresh folder.
+  An already-running MCP or ACP helper keeps its connection to the replaced
+  database's old inode after an atomic replace; stop external helpers before
+  overwriting a project path and let them reopen the new file.
 - **Creating** a project is the one deliberate exception to idempotency: the
   Save dialog asks about replacing an existing file (every OS does this), and
   the confirmed choice replaces the file with a new, empty project — like any

@@ -10,13 +10,7 @@ import { basename, dirname, join } from 'node:path';
 import { MEDIA_DIR_NAME, TREE_FILE_EXTENSION, type ProjectBinding, type ProjectSummary } from '@doru/project';
 import { GEDCOM_INTEROP_VISIBLE } from '@doru/platform';
 import { TreeStore } from '@doru/store';
-import {
-  assertNoSqliteSidecars,
-  atomicReplaceFile,
-  removePublishedDirectoryIfOwned,
-  stageDirectoryCopy,
-  type StagedDirectory,
-} from './atomicFile';
+import { assertNoSqliteSidecars, atomicReplaceFile, stageDirectoryCopy, type StagedDirectory } from './atomicFile';
 import { createBookmark, releaseBookmarkAccess, startAccessing } from './bookmarks';
 import { requestRendererAutosaves } from './closeGuard';
 import { NodeFileSystem } from './filesystem';
@@ -417,7 +411,7 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
     // temporary files are kept: they are moved below.
     closeProjectRuntime(projectKey, { removeUntitledFiles: false });
     let stagedMedia: StagedDirectory | undefined;
-    let committedMediaDir: string | undefined;
+    let publishedMediaDir: string | undefined;
     try {
       assertNoSqliteSidecars(filePath);
       await fs.mkdir(dirname(filePath));
@@ -431,7 +425,7 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
           }
           stagedMedia = await stageDirectoryCopy(tempMediaDir, mediaDir);
           await stagedMedia.commit(mediaDir);
-          committedMediaDir = mediaDir;
+          publishedMediaDir = mediaDir;
         }
       }
       // Replace the database last: it is the commit point of the transfer.
@@ -444,15 +438,10 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
           log.warn('could not discard the staged media folder', cleanupError);
         }
       }
-      if (committedMediaDir && stagedMedia) {
-        try {
-          const removed = await removePublishedDirectoryIfOwned(committedMediaDir, stagedMedia.entries);
-          if (!removed) {
-            log.warn('left published media folder in place; it contains files from another project', committedMediaDir);
-          }
-        } catch (cleanupError) {
-          log.warn('could not remove the committed media folder', committedMediaDir, cleanupError);
-        }
+      if (publishedMediaDir) {
+        // Never delete published media on rollback: another project in the
+        // same folder may have reused the content-addressed files.
+        log.warn('left published media folder in place after failed save', publishedMediaDir);
       }
       // The temporary files stay where they were; reopen the store so the
       // window keeps working and the project can be saved again.

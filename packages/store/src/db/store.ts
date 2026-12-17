@@ -1,4 +1,4 @@
-import { closeSync, existsSync, openSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, openSync, readSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { DORU_APPLICATION_ID, SCHEMA_SQL, SCHEMA_VERSION } from './schema';
 
@@ -85,6 +85,28 @@ export interface IntegrityCheckResult {
   messages: string[];
 }
 
+/** Checks for a path entry without following a symlink at that path. */
+function pathEntryExists(path: string): boolean {
+  try {
+    lstatSync(path);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/** Unlinks only the marker entry itself; a symlink's target is never touched. */
+function removeIntegrityMarker(path: string): void {
+  try {
+    unlinkSync(path);
+  } catch {
+    // A stale marker only means the next open will check again.
+  }
+}
+
 function readIntegerPragma(db: DatabaseSync, pragma: string): number {
   return (db.prepare(`PRAGMA ${pragma}`).get() as Record<string, number>)[pragma] as number;
 }
@@ -131,7 +153,29 @@ export class TreeStore implements ITreeStore {
     const journalPath = `${path}-journal`;
     const journalBefore = existsSync(journalPath);
     const integrityMarkerPath = `${path}-integrity-failed`;
-    const integrityMarkerBefore = existsSync(integrityMarkerPath);
+    const integrityMarkerBefore = pathEntryExists(integrityMarkerPath);
+    let createdPendingMarker = false;
+    if (journalBefore && !integrityMarkerBefore) {
+      // Persist the obligation to verify before SQLite's first read can
+      // consume the hot journal. Exclusive creation never follows a symlink
+      // at the marker path and leaves an existing entry untouched.
+      try {
+        writeFileSync(integrityMarkerPath, 'pending integrity verification after rollback journal recovery\n', {
+          encoding: 'utf8',
+          flag: 'wx',
+          mode: 0o600,
+        });
+        createdPendingMarker = true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+          throw new Error(
+            'Cannot open project safely: could not record pending integrity verification ' +
+              `(${error instanceof Error ? error.message : String(error)})`,
+            { cause: error },
+          );
+        }
+      }
+    }
     const db = new DatabaseSync(path);
     try {
       // These are connection-local settings and never write to the file, so
@@ -206,30 +250,19 @@ export class TreeStore implements ITreeStore {
         }
       }
 
-      if (shouldVerifyAfterOpen(journalBefore, existsSync(journalPath)) || integrityMarkerBefore) {
+      const recovered = shouldVerifyAfterOpen(journalBefore, existsSync(journalPath));
+      if (recovered || integrityMarkerBefore) {
         const check = quickCheck(db);
         if (!check.ok) {
-          // Keep the failure authoritative across openers: the journal was
-          // already consumed by recovery, so a marker makes later opens
-          // re-verify until a check passes or the file is replaced.
-          let markerError: string | undefined;
-          try {
-            writeFileSync(integrityMarkerPath, `Dóru integrity check failed: ${check.messages.join('; ')}\n`, 'utf8');
-          } catch (error) {
-            markerError = error instanceof Error ? error.message : String(error);
-          }
-          const reason = check.messages.join('; ');
-          const markerSuffix =
-            markerError === undefined ? '' : ` (could not persist the failure marker: ${markerError})`;
-          throw new Error(`Project database integrity check failed after recovery: ${reason}${markerSuffix}`);
+          // The pending marker was persisted before recovery, or a previous
+          // failed check left it behind; keep it untouched for later openers.
+          throw new Error(`Project database integrity check failed after recovery: ${check.messages.join('; ')}`);
         }
-        if (integrityMarkerBefore) {
-          try {
-            rmSync(integrityMarkerPath, { force: true });
-          } catch {
-            // A stale marker only means the next open will check again.
-          }
-        }
+        removeIntegrityMarker(integrityMarkerPath);
+      } else if (createdPendingMarker) {
+        // Another writer's journal was active, so no recovery happened here;
+        // drop the pending marker we created for this open.
+        removeIntegrityMarker(integrityMarkerPath);
       }
       return new TreeStore(db, path);
     } catch (error) {
