@@ -72,7 +72,10 @@ const sam: NewRecord<PersonRecord> = {
   facts: [],
 };
 
-async function renderEditor(draft = emptyFamilyDraft()) {
+async function renderEditor(
+  draft = emptyFamilyDraft(),
+  options: { onOpenPerson?: ((personId: string) => void) | undefined } = {},
+) {
   const onChange = vi.fn();
   const api = stubApi<FamilyEditorApi>({
     getFacts: async () => [],
@@ -86,6 +89,7 @@ async function renderEditor(draft = emptyFamilyDraft()) {
       persons={[ada, grace, katherine, alan, sam]}
       factCounts={new Map()}
       api={api}
+      onOpenPerson={options.onOpenPerson}
     />
   );
 
@@ -131,6 +135,38 @@ describe('FamilyEditor', () => {
     expect(
       within(children).getByLabelText(nls.t('features.tree.family.parentRelation', 'Ada Lovelace')),
     ).toBeInTheDocument();
+  });
+
+  it('opens person tabs from partner and child names', async () => {
+    const draft = {
+      ...emptyFamilyDraft(),
+      partnerLinks: [emptyPartnerLinkDraft(ada.id), emptyPartnerLinkDraft(katherine.id)],
+      childLinks: [emptyChildLinkDraft(grace.id)],
+    };
+    const onOpenPerson = vi.fn();
+    await renderEditor(draft, { onOpenPerson });
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.open', 'Ada Lovelace') }));
+    expect(onOpenPerson).toHaveBeenCalledWith(ada.id);
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.open', 'Grace Hopper') }));
+    expect(onOpenPerson).toHaveBeenCalledWith(grace.id);
+  });
+
+  it('keeps person names as plain text without a navigation callback', async () => {
+    const draft = {
+      ...emptyFamilyDraft(),
+      partnerLinks: [emptyPartnerLinkDraft(ada.id)],
+      childLinks: [emptyChildLinkDraft(grace.id)],
+    };
+    await renderEditor(draft);
+
+    const partners = screen.getByRole('region', { name: nls.t('features.tree.families.wife') });
+    const children = screen.getByRole('region', { name: nls.t('features.tree.families.children') });
+    expect(within(partners).getByText('Ada Lovelace')).toBeInTheDocument();
+    expect(within(children).getByText('Grace Hopper')).toBeInTheDocument();
+    expect(within(partners).queryByRole('button', { name: nls.t('features.targets.open', 'Ada Lovelace') })).toBeNull();
+    expect(within(children).queryByRole('button', { name: nls.t('features.targets.open', 'Grace Hopper') })).toBeNull();
   });
 
   it('adds a partner and a child from the candidate lists', async () => {

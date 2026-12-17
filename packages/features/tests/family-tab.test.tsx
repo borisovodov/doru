@@ -157,6 +157,36 @@ describe('FamilyTab reconciliation', () => {
     const after = updateFamily.mock.calls[0]?.[1];
     expect(after?.childLinks).toEqual([]);
   });
+
+  it('opens the person tab from a family member row', () => {
+    const onOpenPerson = vi.fn();
+    const mediaApi = stubApi<MediaTargetApi>({});
+    const record: NewRecord<FamilyRecord> = {
+      ...base,
+      children: ['P1'],
+      childLinks: [{ id: 'C1', childId: 'P1' }],
+    };
+    renderUi(
+      <FamilyTab
+        entityId="F1"
+        families={[record]}
+        api={apiStub()}
+        persons={[child]}
+        factCounts={new Map()}
+        sources={[]}
+        media={[]}
+        mediaApi={mediaApi}
+        onOpenMedia={vi.fn()}
+        onOpenSource={vi.fn()}
+        onOpenPerson={onOpenPerson}
+        onClose={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.targets.open', 'Ada') }));
+
+    expect(onOpenPerson).toHaveBeenCalledWith(child.id);
+  });
   it('keeps a local edit made after an unrelated submission', () => {
     const baseDraft = emptyFamilyDraft();
     baseDraft.childLinks = [{ ...emptyChildLinkDraft('P1'), id: 'C1' }];

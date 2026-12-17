@@ -35,6 +35,7 @@ export const familyTab: TabDescriptor = {
         onOpenMedia={context.tabs.open.media}
         onOpenSource={context.tabs.open.source}
         onOpenFact={context.tabs.open.fact}
+        onOpenPerson={context.tabs.open.person}
         onClose={() => context.tabs.closeTab(id)}
       />
     );

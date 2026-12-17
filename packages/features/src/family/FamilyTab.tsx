@@ -169,6 +169,7 @@ export function FamilyTab({
   onOpenMedia,
   onOpenSource,
   onOpenFact,
+  onOpenPerson,
   onClose,
 }: {
   entityId: string;
@@ -182,6 +183,7 @@ export function FamilyTab({
   onOpenMedia: (mediaId: string) => void;
   onOpenSource: (sourceId: string) => void;
   onOpenFact?: ((factId: string) => void) | undefined;
+  onOpenPerson?: ((personId: string) => void) | undefined;
   onClose: () => void;
 }) {
   const familyId = entityId;
@@ -201,6 +203,7 @@ export function FamilyTab({
       onOpenMedia={onOpenMedia}
       onOpenSource={onOpenSource}
       onOpenFact={onOpenFact}
+      onOpenPerson={onOpenPerson}
       onClose={onClose}
     />
   );
@@ -217,6 +220,7 @@ function FamilyTabBody({
   onOpenMedia,
   onOpenSource,
   onOpenFact,
+  onOpenPerson,
   onClose,
 }: {
   record: NewRecord<FamilyRecord>;
@@ -229,6 +233,7 @@ function FamilyTabBody({
   onOpenMedia: (mediaId: string) => void;
   onOpenSource: (sourceId: string) => void;
   onOpenFact?: ((factId: string) => void) | undefined;
+  onOpenPerson?: ((personId: string) => void) | undefined;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<FamilyDraft>(() => familyToDraft(record));
@@ -325,6 +330,7 @@ function FamilyTabBody({
         factCounts={factCounts}
         api={api}
         onOpenFact={onOpenFact}
+        onOpenPerson={onOpenPerson}
       />
       <SourcesSection
         targetType="family"
