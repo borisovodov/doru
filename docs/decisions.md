@@ -1031,7 +1031,7 @@ here:
 - **WAL mode for the `.doru` file** — sidecar files next to a "document" and a
   bigger live-sync corruption risk; `journal_mode=DELETE` wins.
 - **better-sqlite3** — native-module rebuild pain; `node:sqlite` ships with
-  Node ≥ 22.13 and Electron 37.
+  Node ≥ 24.21 and Electron 44.
 - **In-memory document as the source of truth** — two competing sources of
   truth; SQLite is authoritative and ops mutate it directly.
 - **Full IDE-style platform with an extension host in v1** — scope;

@@ -65,9 +65,8 @@ backups, and troubleshooting.
 
 ## Development
 
-Requirements: Node.js >= 22.13 (Dóru uses the built-in `node:sqlite`) and npm.
-The TypeScript dev helper scripts run through Node's type stripping and need
-Node 24 or later.
+Requirements: Node.js >= 24.21 (the Node.js version bundled with Electron
+44.7.2, including `node:sqlite` defensive mode) and npm.
 
 ```sh
 npm install
