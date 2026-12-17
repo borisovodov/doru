@@ -47,7 +47,10 @@ GitHub APIs):
 - `distribution/metadata/` holds `summary.md`, `description.md`, the
   AppStream metainfo, and the screenshots. Regenerate screenshots after UI
   changes with `node scripts/capture-screenshots.ts` (built app, seeded tree,
-  forced English locale).
+  forced English locale, fixed themes). The same script refreshes the
+  README/website screenshot; rerun `npm run og-images -w @doru/website` to
+  update the GitHub social preview card (`assets/social-preview.png`) that
+  embeds it.
 - The metainfo is shared by the flatpak build and future store listings; its
   screenshots reference `raw.githubusercontent.com` URLs — update them if the
   paths move.
