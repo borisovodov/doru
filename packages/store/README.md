@@ -18,8 +18,8 @@ to the tree through IPC instead.
 
 - `TreeStore` — opens the SQLite database, validates its identity/schema
   version before writing, brands only empty files with the Dóru application
-  id, creates the schema, enables connection hardening and automatically runs
-  `quick_check` after recovering a crashed rollback journal;
+  id, creates the schema, enables connection hardening and runs `quick_check`
+  on every open;
 - `SqliteTreeRepository` and `TreeRepository` — the hydrated record read and
   write surface over the normalized tables;
 - `OpQueue`, `Op` and every mutation op — the command pattern with inverses

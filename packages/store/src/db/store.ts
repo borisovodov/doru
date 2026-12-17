@@ -1,15 +1,4 @@
-import {
-  closeSync,
-  existsSync,
-  lstatSync,
-  openSync,
-  readSync,
-  realpathSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import { resolve } from 'node:path';
+import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { DORU_APPLICATION_ID, SCHEMA_SQL, SCHEMA_VERSION } from './schema';
 
@@ -96,56 +85,8 @@ export interface IntegrityCheckResult {
   messages: string[];
 }
 
-/** Checks for a path entry without following a symlink at that path. */
-function pathEntryExists(path: string): boolean {
-  try {
-    lstatSync(path);
-    return true;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return false;
-    }
-    throw error;
-  }
-}
-
-/** Unlinks only the marker entry itself; a symlink's target is never touched. */
-function removeIntegrityMarker(path: string): void {
-  try {
-    unlinkSync(path);
-  } catch {
-    // A stale marker only means the next open will check again.
-  }
-}
-
-/**
- * The marker lives next to the resolved database file so every alias path
- * (relative path, symlink) observes the same verification state.
- */
-function integrityMarkerPathFor(path: string): string {
-  let canonical = resolve(path);
-  try {
-    canonical = realpathSync(path);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-      throw error;
-    }
-  }
-  return `${canonical}-integrity-failed`;
-}
-
 function readIntegerPragma(db: DatabaseSync, pragma: string): number {
   return (db.prepare(`PRAGMA ${pragma}`).get() as Record<string, number>)[pragma] as number;
-}
-
-/**
- * A rollback journal exists only while SQLite is writing or after a crash.
- * When a journal was present before we opened the file and SQLite removed it
- * during the first read, it was a hot journal and SQLite rolled it back; the
- * database is then worth checking before trusting it.
- */
-export function shouldVerifyAfterOpen(journalBefore: boolean, journalAfter: boolean): boolean {
-  return journalBefore && !journalAfter;
 }
 
 /**
@@ -177,30 +118,6 @@ export class TreeStore implements ITreeStore {
 
   static open(path: string): TreeStore {
     validateExistingFile(path);
-    const journalPath = `${path}-journal`;
-    const journalBefore = existsSync(journalPath);
-    const integrityMarkerPath = integrityMarkerPathFor(path);
-    const integrityMarkerBefore = pathEntryExists(integrityMarkerPath);
-    if (journalBefore && !integrityMarkerBefore) {
-      // Persist the obligation to verify before SQLite's first read can
-      // consume the hot journal. Exclusive creation never follows a symlink
-      // at the marker path and leaves an existing entry untouched.
-      try {
-        writeFileSync(integrityMarkerPath, 'pending integrity verification after rollback journal recovery\n', {
-          encoding: 'utf8',
-          flag: 'wx',
-          mode: 0o600,
-        });
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
-          throw new Error(
-            'Cannot open project safely: could not record pending integrity verification ' +
-              `(${error instanceof Error ? error.message : String(error)})`,
-            { cause: error },
-          );
-        }
-      }
-    }
     const db = new DatabaseSync(path);
     try {
       // These are connection-local settings and never write to the file, so
@@ -275,20 +192,12 @@ export class TreeStore implements ITreeStore {
         }
       }
 
-      const recovered = shouldVerifyAfterOpen(journalBefore, existsSync(journalPath));
-      if (recovered || integrityMarkerBefore) {
-        const check = quickCheck(db);
-        if (!check.ok) {
-          // The pending marker was persisted before recovery, or a previous
-          // failed check left it behind; keep it untouched for later openers.
-          throw new Error(`Project database integrity check failed after recovery: ${check.messages.join('; ')}`);
-        }
-        // A live writer's journal may still be present here; keep the pending
-        // marker so a concurrent opener that recovers/fails it cannot lose
-        // the obligation. A later open without the journal clears it.
-        if (recovered || !journalBefore) {
-          removeIntegrityMarker(integrityMarkerPath);
-        }
+      // Every open verifies the database itself after SQLite has applied any
+      // hot journal recovery. This has no cross-process marker state that an
+      // overlapping opener could miss or clear too early.
+      const check = quickCheck(db);
+      if (!check.ok) {
+        throw new Error(`Project database integrity check failed: ${check.messages.join('; ')}`);
       }
       return new TreeStore(db, path);
     } catch (error) {

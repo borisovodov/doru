@@ -4,7 +4,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -14,7 +13,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { DORU_APPLICATION_ID, SCHEMA_VERSION } from '../src/db/schema';
-import { quickCheck, shouldVerifyAfterOpen, TreeStore } from '../src/db/store';
+import { quickCheck, TreeStore } from '../src/db/store';
 
 function withTempDir(run: (dir: string) => void): void {
   const dir = mkdtempSync(join(tmpdir(), 'doru-store-'));
@@ -240,72 +239,61 @@ describe('TreeStore', () => {
     });
   });
 
-  it('verifies only after a journal that was present disappeared', () => {
-    expect(shouldVerifyAfterOpen(true, false)).toBe(true);
-    expect(shouldVerifyAfterOpen(true, true)).toBe(false);
-    expect(shouldVerifyAfterOpen(false, false)).toBe(false);
-    expect(shouldVerifyAfterOpen(false, true)).toBe(false);
-  });
-
-  it('keeps a failed integrity check authoritative until reverified', () => {
+  it('rejects a damaged database on an ordinary reopen', () => {
     withTempDir((dir) => {
       const path = join(dir, 'damaged.doru');
       const healthy = createDamagedProject(path);
-      const markerPath = `${realpathSync(path)}-integrity-failed`;
-      writeFileSync(markerPath, 'failed earlier open\n');
 
       expect(() => TreeStore.open(path)).toThrow(/integrity check failed/);
-      expect(existsSync(markerPath)).toBe(true);
 
       writeFileSync(path, healthy);
       const reopened = TreeStore.open(path);
-      expect(existsSync(markerPath)).toBe(false);
       reopened.close();
     });
   });
 
-  it('keeps a pending marker while an observed journal is still present', () => {
+  it.skipIf(process.platform === 'win32')('verifies recovery through a symlink alias with a hot journal', () => {
     withTempDir((dir) => {
-      const path = join(dir, 'live.doru');
-      const store = TreeStore.open(path);
+      const source = join(dir, 'source.doru');
+      let corruptRootPage = 0;
+      const store = TreeStore.open(source);
+      store.db.exec('CREATE TABLE corrupt_me (id INTEGER PRIMARY KEY, body TEXT)');
+      const insertCorrupt = store.db.prepare('INSERT INTO corrupt_me (body) VALUES (?)');
+      for (let index = 0; index < 50; index += 1) {
+        insertCorrupt.run('y'.repeat(100));
+      }
+      store.db.exec(
+        "CREATE TABLE writer (id INTEGER PRIMARY KEY, body TEXT); INSERT INTO writer (body) VALUES ('committed')",
+      );
+      corruptRootPage = (
+        store.db.prepare("SELECT rootpage FROM sqlite_master WHERE name = 'corrupt_me'").get() as { rootpage: number }
+      ).rootpage;
       store.close();
-      const journalPath = `${path}-journal`;
-      const markerPath = `${realpathSync(path)}-integrity-failed`;
-      writeFileSync(journalPath, '');
 
-      const first = TreeStore.open(path);
-      expect(existsSync(markerPath)).toBe(true);
-      first.close();
+      const real = join(dir, 'real.doru');
+      const db = new DatabaseSync(source);
+      db.exec('PRAGMA cache_size = 2');
+      db.exec('BEGIN IMMEDIATE');
+      const insertWriter = db.prepare('INSERT INTO writer (body) VALUES (?)');
+      for (let index = 0; index < 500; index += 1) {
+        insertWriter.run('x'.repeat(1000));
+      }
+      copyFileSync(source, real);
+      copyFileSync(`${source}-journal`, `${real}-journal`);
+      db.exec('ROLLBACK');
+      db.close();
 
-      rmSync(journalPath);
-      const second = TreeStore.open(path);
-      expect(existsSync(markerPath)).toBe(false);
-      second.close();
-    });
-  });
+      const bytes = readFileSync(real);
+      const pageSize = 4096;
+      const pageOffset = (corruptRootPage - 1) * pageSize;
+      bytes.fill(0, pageOffset, pageOffset + 16);
+      writeFileSync(real, bytes);
 
-  it.skipIf(process.platform === 'win32')('does not write through a symlinked integrity marker', () => {
-    withTempDir((dir) => {
-      const path = join(dir, 'damaged.doru');
-      createDamagedProject(path);
-      const target = join(dir, 'target.txt');
-      writeFileSync(target, 'keep me');
-      symlinkSync(target, `${realpathSync(path)}-integrity-failed`);
-
-      expect(() => TreeStore.open(path)).toThrow(/integrity check failed/);
-      expect(readFileSync(target, 'utf8')).toBe('keep me');
-    });
-  });
-
-  it.skipIf(process.platform === 'win32')('shares the integrity marker across symlink aliases', () => {
-    withTempDir((dir) => {
-      const path = join(dir, 'damaged.doru');
-      createDamagedProject(path);
       const alias = join(dir, 'alias.doru');
-      symlinkSync(path, alias);
-      writeFileSync(`${realpathSync(path)}-integrity-failed`, 'failed earlier open\n');
+      symlinkSync(real, alias);
 
       expect(() => TreeStore.open(alias)).toThrow(/integrity check failed/);
+      expect(existsSync(`${real}-journal`)).toBe(false);
     });
   });
 });
