@@ -36,8 +36,13 @@ files in `metadata/`.
 - **Screenshots** — regenerate after any notable UI change:
   `npm run build && node scripts/capture-screenshots.ts`. The script runs the
   built app against throwaway temp dirs (isolated `DORU_USER_DATA`, a seeded
-  tree file) and forces the English locale with `--lang=en-US`, so output is
-  deterministic and contains no user data.
+  tree file), forces the English locale with `--lang=en-US` and explicit dark
+  and light themes, and renders at 2x, so output is deterministic and contains
+  no user data. It writes the store screenshots here and refreshes the
+  README/website screenshot (`assets/screenshot.png`, copied to
+  `apps/website/public/screenshot.png`); after that run
+  `npm run og-images -w @doru/website` to regenerate the OpenGraph and GitHub
+  social preview cards that embed it.
 - **Text** — `summary.md` and `description.md` are the source of truth;
   after editing them, mirror the changes into
   `org.doru.doru.metainfo.xml` and the channel manifests.
