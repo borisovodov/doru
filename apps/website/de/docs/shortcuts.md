@@ -1,5 +1,5 @@
 ---
-source-hash: a749debbbccf
+source-hash: 2940599328bc
 ---
 
 # Tastenkürzel
@@ -11,78 +11,87 @@ und der Chat-Eingabe; normales Tippen löst niemals ein Tastenkürzel aus.
 
 ## Projekte
 
-| Aktion | macOS | Linux / Windows |
-|---|---|---|
-| Neues Projekt… | `⌘N` | `Ctrl+N` |
-| Neues Fenster | `⌘⇧N` | `Ctrl+Shift+N` |
-| Projekt öffnen oder GEDCOM importieren… | `⌘O` | `Ctrl+O` |
-| Speichern | `⌘S` | `Ctrl+S` |
-| GEDCOM exportieren… | `⌘⇧E` | `Ctrl+Shift+E` |
-| Einstellungen öffnen | `⌘,` | `Ctrl+,` |
+| Aktion                    | macOS   | Linux / Windows   |
+| ------------------------- | ------- | ----------------- |
+| Neues Projekt…            | `⌘N`    | `Ctrl+N`          |
+| Neues Fenster             | `⌘⇧N`   | `Ctrl+Shift+N`    |
+| Projekt öffnen…           | `⌘O`    | `Ctrl+O`          |
+| Speichern (ungespeicherter Import) | `⌘S` | `Ctrl+S`       |
+| Einstellungen öffnen      | `⌘,`    | `Ctrl+,`          |
 
-## Ansichten
+## Navigation
 
-| Aktion | macOS | Linux / Windows |
-|---|---|---|
-| Suchseitenleiste öffnen | `⌘⇧F` | `Ctrl+Shift+F` |
+| Aktion           | macOS   | Linux / Windows |
+| ---------------- | ------- | --------------- |
+| Zurück           | `⌘[`    | `Alt+←`         |
+| Vorwärts         | `⌘]`    | `Alt+→`         |
+| Chat mit dem KI-Agenten umschalten | `⌘⌥B`  | `Ctrl+Alt+B`    |
 
-Das Kürzel öffnet die Suchseitenleiste und setzt den Cursor in das Abfragefeld,
-bereit zum Tippen.
+Zurück und Vorwärts bewegen sich durch den Navigationsverlauf des Fensters: den
+aktiven Tab plus, beim Stammbaum-Tab, die Person im Fokus.
 
 ## Tabs
 
-| Aktion | macOS | Linux / Windows |
-|---|---|---|
-| Tab schließen | `⌘W` | `Ctrl+W` |
-| Nächster Tab | `⌘⇧]` | `Ctrl+Tab` |
-| Vorheriger Tab | `⌘⇧[` | `Ctrl+Shift+Tab` |
-| Zu Tab 1–9 wechseln | `⌘1`…`⌘9` | `Ctrl+1`…`Ctrl+9` |
+| Aktion              | macOS      | Linux / Windows         |
+| ------------------- | ---------- | ----------------------- |
+| Tab schließen       | `⌘W`       | `Ctrl+W`                |
+| Nächster Tab        | `⌘⇧]` / `Ctrl+Tab` | `Ctrl+Tab` / `⌘⇧]` |
+| Vorheriger Tab      | `⌘⇧[` / `Ctrl+Shift+Tab` | `Ctrl+Shift+Tab` / `⌘⇧[` |
+| Zu Tab 1–9 wechseln | `⌘1`…`⌘9`  | `Ctrl+1`…`Ctrl+9`       |
 
-Das Wechseln von Tabs läuft an den Enden um. `⌘9` (`Ctrl+9`) springt immer zum
-letzten Tab, auch wenn weniger als neun geöffnet sind.
+Die Kürzel für nächsten und vorherigen Tab funktionieren auf jeder Plattform:
+Sowohl das Paar `Ctrl+Tab` als auch das Paar `⌘⇧]` / `⌘⇧[` werden akzeptiert.
+Das Wechseln von Tabs läuft an den Enden um. `⌘9` (`Ctrl+9`) springt zum letzten
+Tab, selbst wenn weniger als neun Tabs geöffnet sind; eine Nummer hinter dem
+letzten Tab landet ebenfalls auf dem letzten Tab.
 
 ## Bearbeiten
 
-| Aktion | macOS | Linux / Windows |
-|---|---|---|
-| Rückgängig | `⌘Z` | `Ctrl+Z` |
-| Wiederholen | `⌘⇧Z` | `Ctrl+Shift+Z` |
+| Aktion      | macOS   | Linux / Windows |
+| ----------- | ------- | --------------- |
+| Rückgängig  | `⌘Z`    | `Ctrl+Z`        |
+| Wiederholen | `⌘⇧Z`   | `Ctrl+Shift+Z`  |
 
-Jede Aktion auf der Leinwand — einschließlich des Hinzufügens einer Person
-zusammen mit ihrer Familienverknüpfung — ist ein rückgängig machbarer Schritt;
-auch Änderungen von KI-Agenten lassen sich rückgängig machen.
+Jede im Fenster vorgenommene Stammbaumänderung — einschließlich Bearbeitungen durch
+den Chat in der App mit einem lokalen oder OpenAI-kompatiblen Anbieter — ist ein
+rückgängig machbarer Schritt. Der Import einer GEDCOM-Datei und das Erstellen
+eines Projekts können nicht rückgängig gemacht werden, und das Speichern eines
+ungespeicherten Imports setzt den Verlauf zurück. Änderungen durch einen
+ACP-Agenten-Chat oder einen
+externen MCP-Client laufen in einem separaten Hilfsprozess und werden nicht durch
+Rückgängig/Wiederholen des Fensters wiederhergestellt. Der Rückgängig-Verlauf liegt
+im Speicher und geht verloren, wenn das Projekt geschlossen oder die App neu
+gestartet wird.
 
-## Panels
+## Leinwand und Menüs
 
-| Aktion | macOS | Linux / Windows |
-|---|---|---|
-| Chat-Panel ein-/ausblenden | `⌘⌥B` | `Ctrl+Alt+B` |
+- Auf der Leinwand wählt `Enter` oder `Space` eine fokussierte Karte oder
+  Familienlinie aus, und `Escape` hebt die Auswahl auf. In einer Entwurfskarte
+  startet `Enter` oder `Space` die Bearbeitung und `Escape` bricht sie ab.
+- Menüs unterstützen die Pfeiltasten, `Home`/`End`, `Enter`/`Space`, `ArrowRight`
+  zum Öffnen eines Untermenüs und `ArrowLeft`/`Escape` zum Schließen.
+- Kalender-Popovers schließen mit `Escape`; das Kalendersystem-Menü unterstützt
+  Pfeilnavigation.
+- Das Ziehen von Tabs wird mit `Escape` abgebrochen.
 
 ## Beim Tippen
 
-Einige Tasten verhalten sich in Eingabefeldern besonders:
+- **Chat**: `Enter` sendet die Nachricht; `Shift+Enter` fügt eine neue Zeile ein.
+- **Notizen**: Drücken Sie **Notiz hinzufügen**, um eine Notiz hinzuzufügen;
+  `Enter` im Notizfeld sendet sie nicht ab.
 
-- **Chat**: `Enter` sendet die Nachricht.
-- **Baumsuche**: `Esc` leert das Suchfeld.
-- **Personen-Editor**: `Enter` im Notizfeld fügt die getippte Notiz hinzu.
+## Standard-Menüpunkte
 
-## Standard-Menükürzel
+Unter macOS liefern die nativen Menüs **Datei**, **Bearbeiten**, **Ansicht**, **App**
+und **Fenster** die plattformüblichen Punkte und Tastenkombinationen für
+Bearbeitungs-, Fenster- und App-Aktionen (Kopieren, Ausschneiden, Einfügen, Alles
+auswählen, Zoom, Vollbild, Neu laden, Entwicklerwerkzeuge, Minimieren, Fenster
+schließen, Beenden). Unter Linux und Windows erscheinen dieselben Befehle in der
+Schaltfläche **Menü** im Fenster; Kopieren, Ausschneiden, Einfügen und Alles
+auswählen funktionieren außerdem über die üblichen Tastenkürzel zum Bearbeiten von
+Text, während die Fenster selbst mit den Fenstersteuerelementen des Betriebssystems
+geschlossen werden.
 
-Die Menüs Datei/Bearbeiten/Ansicht/Fenster verwenden die plattformüblichen
-Tastenkombinationen: Kopieren, Ausschneiden, Einfügen und Alles auswählen;
-Vergrößern, Verkleinern und Zoom zurücksetzen; Vollbild; Neu laden und
-Entwicklerwerkzeuge; Minimieren, Fenster schließen und Beenden. Sie folgen den
-Konventionen Ihres Betriebssystems und sind hier nicht aufgeführt.
-
-## Spickzettel
-
-Wenn alle Tabs geschlossen sind, zeigt der leere Editor eine rotierende Auswahl
-von fünf Tastenkürzeln als Erinnerung; öffnen und schließen Sie einen Tab, um
-einen anderen Satz zu sehen.
-
-## Hinweise
-
-Das Öffnen einer `.ged`/`.gdz`-Datei über **Projekt öffnen oder GEDCOM
-importieren…** importiert den Stammbaum in ein neues, noch nicht gespeichertes
-Projekt. Der Export erfolgt im Tab **Export**, der GEDCOM 7.0 und GEDZIP anbietet
-(siehe [Schnellstart](getting-started.md)).
+Die leere Editorseite (angezeigt, wenn alle Tabs geschlossen sind) zeigt eine
+rotierende Auswahl von fünf Tastenkürzeln als Erinnerung; öffnen und schließen Sie
+einen Tab, um einen anderen Satz zu sehen.

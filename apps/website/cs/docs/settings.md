@@ -1,70 +1,27 @@
 ---
-source-hash: ecff58fa2a2c
+source-hash: 8b74e0c82d63
 ---
 
 # Nastavení
 
-Globální nastavení jsou uložena v `settings.json` ve složce s daty aplikace:
+**Nastavení** otevřete ikonou ozubeného kola dole na panelu aktivit nebo pomocí `⌘,` (`Ctrl+,` na Linuxu a Windows). Otevře se jako karta se čtyřmi sekcemi na jedné rolovací stránce.
 
-| Operační systém | Cesta |
-|---|---|
-| macOS | `~/Library/Application Support/Doru/settings.json` |
-| Linux | `~/.config/Doru/settings.json` |
-| Windows | `%APPDATA%\Doru\settings.json` |
+## Poskytovatel AI
 
-**Výchozí hodnoty žijí v aplikaci; soubor zaznamenává jen explicitní změny.**
-Při prvním spuštění aplikace vytvoří soubor pouze s odkazem `$schema` — vše
-ostatní se vrací k vestavěným výchozím hodnotám, takže nové výchozí hodnoty se
-dostanou ke stávajícím uživatelům s aktualizacemi aplikace. Odkaz `$schema` je
-jediným zdrojem dokumentace: editory s podporou JSON Schema (VS Code, Zed,
-JetBrains) nabízejí automatické doplňování, validaci a popisy polí. Aplikace
-zapisuje položky do souboru jen tehdy, když změníte nastavení v **Nastavení**;
-vše ostatní zůstává nedotčeno.
-Soubor je prostý JSON s povolenými komentáři — upravujte ho libovolným editorem;
-změny se načítají za běhu aplikace. Aplikace soubor při načtení validuje proti
-schématu; pokud se jej nepodaří analyzovat nebo neodpovídá schématu, je
-nahrazen prázdnou šablonou (zaznamená se varování). Poskytovatel AI se
-konfiguruje v sekci `ai` tohoto souboru — viz [AI a agenti](agents.md).
+Zvolte aktivního **Poskytovatele** a nakonfigurujte ho. Dostupné poskytovatelé jsou Dóru AI, Ollama, LM Studio, Vlastní (kompatibilní s OpenAI) a Agent ACP. Sekce se mění podle zvoleného poskytovatele — například Dóru AI zobrazuje ovládací prvky pro stažení modelu, místní poskytovatelé zobrazují endpoint, klíč, seznam modelů, uvažování a test připojení a ACP zobrazuje příkaz a argumenty. Viz [Poskytovatelé AI a modely](ai-providers.md) pro postup nastavení jednotlivých poskytovatelů.
 
-Úplná reference:
+## Motiv
 
-```jsonc
-{
-  "$schema": "https://doru.family/settings.json",
+Rozbalovací nabídka **Motiv** uvádí vestavěné a uživatelské motivy. Volba motiv okamžitě použije a zapíše do `settings.json`; vzhled operačního systému rozhoduje mezi tmavou a světlou paletou. **Otevřít složku motivů** otevře složku, kde žijí soubory uživatelských motivů. Viz [Motivy](themes.md).
 
-  // AI providers — set from Settings (gear icon) or here directly.
-  "ai": {
-    // The active provider: ollama | lmstudio | custom | acp
-    // (cloud presets return one by one).
-    "provider": "ollama",
+## Diagnostika
 
-    // Per-provider settings, keyed by provider id. Only the entry of the
-    // active provider is used; the others keep their values and are
-    // restored when you switch back.
-    "providers": {
-      "ollama": {
-        "baseUrl": "", // optional override of the provider's default endpoint
-        "model": ""
-      }
-      // For "acp" only: the agent binary to spawn. Add a comma after the
-      // "ollama" object above when you enable it.
-      // "acp": { "command": "my-agent", "args": [] }
-    }
-  },
+**Otevřít soubor protokolu** otevře `doru.log` ze složky s daty aplikace (vytvoří ho, pokud se ještě nic nezaznamenalo). Protokol se otáčí při 5 MB na `doru.old.log`. Viz [Konfigurační soubory](configuration.md) pro úrovně protokolu a proměnné prostředí.
 
-  // Theme: one palette file with a dark and a light section. The OS
-  // appearance decides which palette applies.
-  "theme": "doru"
-}
-```
+## O aplikaci
 
-## Protokoly
+Zobrazuje verzi aplikace a tlačítko **Oznámení třetích stran**, které otevře kartu s licencemi dodávaných open-source balíčků.
 
-Aplikace připisuje diagnostiku do `doru.log` ve složce s daty (vedle
-`settings.json`). Soubor se otáčí při 5 MB — předchozí soubor zůstává jako
-`doru.old.log`. Výchozí úroveň podrobnosti je `warn` (vývojové buildy logují na
-`debug`); přepište ji nastavením
-`DORU_LOG_LEVEL=trace|debug|info|warn|error`. Varování z validace schématu
-(soubor nastavení nebo motivu, který neodpovídá svému schématu) se zaznamenávají
-sem. Tlačítko **Otevřít soubor protokolu** v Nastavení vytvoří soubor na
-vyžádání, pokud se ještě nic nezaznamenalo.
+## Další nastavení
+
+V aplikaci není nastavení jazyka (rozhraní se řídí operačním systémem), tmavého/světlého vzhledu (rozhoduje vzhled OS) ani aktualizací (aktualizace přicházejí ze správce balíčků). Změny provedené v Nastavení se zapisují do `settings.json`; soubor lze upravovat i ručně a změny se načítají za běhu. Viz [Konfigurační soubory](configuration.md) pro úplnou referenci.

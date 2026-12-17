@@ -1,35 +1,47 @@
 ---
-source-hash: 472083c37a73
+source-hash: c733d1f3303d
 ---
 
 # Gyors kezdés
 
-1. Indítsa el a Dóru-t, és a kezdőlapon kattintson az **Új projekt létrehozása…** (vagy a **Projekt megnyitása vagy GEDCOM importálása…**) gombra.
-2. A **Létrehozás** helyet és nevet kér, majd létrehoz egy `.doru` fájlt; a **Projekt megnyitása vagy GEDCOM importálása** megnyit egy meglévő `.doru` fájlt vagy egy `.ged`/`.gdz` GEDCOM fájlt — a GEDCOM fájl új, még nem mentett projektet indít az importált fával; utána mentse `.doru`-ként. A fájl *maga* a projekt — a neve a projekt neve:
+1. Indítsa el a Dóru-t, és a kezdőlapon kattintson az **Új projekt létrehozása…**
+   gombra — vagy a **Projekt megnyitása…** gombra meglévő `.doru` fájl
+   megnyitásához. Egy projekt létrehozása helyet és nevet kér, és ott létrehoz egy
+   `.doru` fájlt. A fájl *maga* a projekt — a neve a projekt neve:
 
 ```
-My Family.doru      maga a fa (SQLite, alkalmazás-azonosítóval megjelölve)
-media/              fényképek és szkennelések, igény szerint létrehozva (nem kötelező)
+My Family.doru      maga a fa (SQLite)
+media/              fényképek és szkennelések, igény szerint létrehozva (opcionális)
 ```
 
-3. Adatok bevitele: egy új fa egyetlen üres kártyát mutat — kattintson rá, írja be a nevet, erősítse meg a pipával, és az első személy megjelenik a vásznon; minden kártyáról ugyanígy adhat hozzá gyermekeket, házastársakat és szülőket. A GEDCOM fájlok a **Projekt megnyitása vagy GEDCOM importálása** paranccsal (2. lépés) kerülnek be. Exportáláshoz nyissa meg az **Exportálás** lapot, válassza a **GEDCOM 7.0** (`.ged`) vagy a **GEDZIP** (`.gdz`, a kezelt médiafájlokkal) lehetőséget, és erősítse meg a mentési helyet.
+2. Egy új fa egyetlen üres kártyát mutat **Első személy hozzáadása** címkével.
+   Kattintson rá, írja be az utónevet és a vezetéknevet, szükség esetén válassza a
+   Nő vagy Férfi lehetőséget (különben a nem Ismeretlen marad), és erősítse meg a
+   pipával. A személy megjelenik a vásznon. Válasszon ki bármely kártyát, és a
+   **Rokon hozzáadása** lehetőséggel adjon hozzá gyermeket, házastársat, szülőt
+   vagy testvért; a **Szerkesztés** gombbal nyissa meg a teljes személyszerkesztőt
+   nevekhez, eseményekhez, tényekhez, forrásokhoz, jegyzetekhez és médiához.
 
-Minden projekt a **saját ablakában** nyílik meg; a személyek, a faszerkesztő és a beállítások lapokként nyílnak meg benne. Az **Új ablak** (`⌘⇧N`, Linuxon és Windowson `Ctrl+Shift+N`) egy másik kezdőlapot nyit meg az aktuális projekt bezárása nélkül, így importálhat GEDCOM fájlt, vagy megnyithat egy második fát mellette. A legutóbb használt projektek a kezdőlapon jelennek meg, a nyitott projektablakok pedig a következő indításkor visszaállnak. Ha duplán kattint egy `*.doru` fájlra (vagy megnyit egy `doru://open?path=/…/family.doru` hivatkozást), az a futó alkalmazásban nyílik meg.
+3. A projekthez nincs Mentés gomb: a módosítások munka közben mentődnek. A
+   meglévő rekordok mentődnek, amikor egy mező elveszíti a fókuszt, az új rekordok
+   pedig a megerősítésükkor íródnak. A **Mentés** (`⌘S`, `Ctrl+S`) csak a
+   fájlkezelőből vagy hivatkozásról megnyitott GEDCOM-fájlhoz kell, amely még nem
+   mentett projektként indul.
 
-## Projektek megnyitása hivatkozásokból
-
-Az alkalmazás regisztrálja a `doru://` URL-sémát, így a `doru://open?path=…` hivatkozás megnyitja a projektet — vagy importálja a fájlt `.ged`/`.gdz` esetén —, még akkor is, ha az alkalmazás még nem fut:
-
-- Az útvonalnak **abszolútnak és URL-kódoltnak** kell lennie (szóközöknél `%20`, és így tovább), például `doru://open?path=%2FUsers%2Fyou%2FFamily.doru`.
-- Ha az alkalmazás nem fut, a hivatkozás elindítja, és azonnal megnyitja a projektet.
-- Ha az alkalmazás már fut, a projekt a futó példányban nyílik meg — soha nem indul második példány, a meglévő ablak kerül előtérbe.
-- A hivatkozások csak azokhoz a fájltípusokhoz működnek, amelyeket az alkalmazás közvetlenül megnyit: `.doru` projektek és `.ged`/`.gdz` GEDCOM fájlok.
-
-macOS-en az `open "doru://open?path=…"` parancs küldi a hivatkozást a terminálból vagy más alkalmazásokból; Linuxon az `xdg-open` teszi ugyanezt.
+Minden projekt a **saját ablakában** nyílik meg; a személyek, családok, tények,
+források, helyek, levéltárak, feladatok, média és beállítások lapokként nyílnak meg
+benne. Az **Új ablak** (`⌘⇧N`, Linuxon és Windowson `Ctrl+Shift+N`) egy másik
+kezdőlapot nyit meg az aktuális projekt bezárása nélkül. A legutóbb használt
+projektek a kezdőlapon jelennek meg, a nyitott projektablakok pedig a következő
+indításkor visszaállnak.
 
 ## További lépések
 
-- [A családfa használata](tree.md) — személyek, családok, források, jegyzetek.
-- [Beállítások](settings.md) — a `settings.json` referencia.
-- [MI és ügynökök](agents.md) — hagyja, hogy egy ügynök olvassa és szerkessze a fáját.
-- [Témák](themes.md) — egy téma sötét és világos palettával, az operációs rendszer megjelenése szerint választva.
+- [Az alkalmazás ablaka](interface.md) — a címsor, a tevékenységsáv, az
+  oldalsávok, a lapok és az Agent-csevegés panel.
+- [Projektek, ablakok és hivatkozások](projects.md) — mentés, ablakok,
+  fájltársítások és `doru://` hivatkozások.
+- [A családfa használata](tree.md) — a vászon, a kártyák és rokonok hozzáadása.
+- [Beállítások](settings.md) — MI-szolgáltatók, témák, diagnosztika és névjegy.
+- [MI és ügynökök](ai-providers.md) — állítsa be a Dóru AI-t vagy más szolgáltatót,
+  majd hagyja, hogy az [MI-csevegés](ai-chat.md) olvassa és szerkessze a fáját.

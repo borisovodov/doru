@@ -1,73 +1,91 @@
 ---
-source-hash: 078f78efa64f
+source-hash: f6787f70d73a
 ---
 
-# Arbeiten mit dem Stammbaum
+# Stammbaum-Leinwand
 
-Der Stammbaum öffnet sich als interaktive Leinwand. Alles Folgende geschieht auf
-der Leinwand selbst; die Personenliste befindet sich in der Ansicht **Personen**
-der linken Aktivitätsleiste.
+Der Stammbaum öffnet sich als interaktive Leinwand im Tab **Stammbaum**. Die
+linke Aktivitätsleiste enthält die Listen der Datensätze; die Leinwand zeigt die
+Verwandten der Person im Fokus um sie herum.
 
-## Navigation
+## Bewegung auf der Leinwand
 
-- **Schwenken** durch Ziehen des Hintergrunds, **Zoomen** mit dem Mausrad oder
-  Trackpad; die Zoom-Schaltflächen befinden sich in der Ecke der Leinwand.
-- **Neu zentrieren** auf eine Person durch Doppelklick auf ihre Karte. Die Schaltflächen Zurück/Vorwärts im Fenster führen zu vorherigen Tabs und Baumpositionen zurück.
-- **Vorfahren und Nachkommen** werden immer zusammen angezeigt: vier Generationen von Eltern und Großeltern über dem Fokus, vier Generationen von Kindern darunter.
-- **Geschwister und Ehepartner** jeder direkten Person erscheinen neben ihrer Karte. Ein kleiner Hinweis auf einer Seitenkarte bedeutet, dass dort weitere, nicht aufgeklappte Verwandte vorhanden sind.
-- **Suche**: Geben Sie einen Namen in das Suchfeld der Symbolleiste ein und
-  wählen Sie ein Ergebnis, um zu dieser Person zu springen.
+- **Schwenken** durch Ziehen des Hintergrunds oder Scrollen mit dem Mausrad bzw.
+  einer Zwei-Finger-Geste auf dem Trackpad. **Zoomen** mit `Ctrl`+Scrollen
+  (`Cmd`+Scrollen unter macOS) oder einer Pinch-Geste. Die drei Schaltflächen in
+  der linken unteren Ecke verkleinern, vergrößern und **passen an den Bildschirm
+  an**.
+- **Neu fokussieren** auf eine Person durch Doppelklick auf ihre Karte. Die
+  Ansicht **Personen** öffnet einen Tab mit dem Personen-Editor und fokussiert
+  diese Person auch auf der Leinwand.
+- **Zurück** und **Vorwärts** in der Titelleiste kehren zu vorherigen Tabs und
+  Stammbaumpositionen zurück.
+
+## Was das Diagramm zeigt
+
+- **Vorfahren und Nachkommen** werden zusammen angezeigt: vier Generationen über
+  dem Fokus und vier darunter.
+- **Geschwister und Ehepartner** jeder direkten Person erscheinen neben ihrer
+  Karte, eine Ebene tief. Eine Markierung `···` auf einer Karte bedeutet, dass
+  sie weitere nicht aufgeklappte Verwandte hat.
+- Eine Person mit mehreren Partnerschaften oder mehreren Herkunftsfamilien
+  erscheint mit getrennten Familienlinien; jede Partnerschaft und jede
+  Herkunftsfamilie wird ausdrücklich gezeichnet.
+- Ein Klick auf einen leeren Teil der Leinwand hebt die Auswahl auf. Karten
+  werden automatisch angeordnet und lassen sich nicht ziehen; es gibt keine
+  Einstellung zum Einklappen/Ausklappen.
 
 ## Karten
 
-Jede Karte zeigt einen Avatar mit Initialen, den Namen, die Lebensjahre (mit †
-für Verstorbene) und kleine Badges, die die Anzahl von Notizen, Quellen und
-Medien anzeigen. Der linke Rand markiert in Vorfahrendiagrammen die väterliche
-(blaue) und mütterliche (rosa) Linie; der Akzentrahmen markiert die Fokusperson.
+Jede Karte zeigt das Hauptfoto der Person (oder einen Avatar mit Initialen, wenn
+kein Foto vorhanden ist), ihren Namen, die Lebensjahre (mit `†`, wenn die Person
+verstorben ist) und kleine Badges, die Notizen, zitierte Quellen und Medien
+zählen. Der linke Rand markiert die väterliche Linie in Blau und die mütterliche
+Linie in Rosa. Der Akzentrahmen markiert die ausgewählte Karte und die Person im
+Fokus.
 
-## Bearbeiten
+## Verwandte hinzufügen
 
-Wählen Sie eine Karte aus, um die Aktionsleiste einzublenden:
+Wählen Sie eine Karte aus, um ihre Werkzeugleiste einzublenden:
 
-- **Verwandten hinzufügen** — öffnet ein Menü mit **Kind**, **Ehepartner**, **Elternteil** und **Geschwister**. Neben der Person erscheint eine neue leere Karte; geben Sie den Namen direkt in der Karte ein und bestätigen Sie mit dem Häkchen (das Kreuz verwirft sie). Wenn mehrere Partnerschaften oder Herkunftsfamilien passen, zeigt das Menü ein Untermenü mit der konkreten Familie. **Ehepartner** erstellt immer eine neue Partnerschaft.
-- **Bearbeiten** — öffnet den vollständigen Personen-Editor als Tab: Namen, Geschlecht, Ereignisse und Fakten (Geburt, Tod, Beruf, Wohnsitz usw.) mit ihren Daten, Orten und Quellen, Notizen und Medien.
-- **Die Person löschen** erfolgt im Personen-Editor, nicht in der Kartenleiste.
+- **Verwandten hinzufügen** öffnet ein Menü mit **Kind**, **Ehepartner**,
+  **Elternteil** und **Geschwister**. Neben der Person erscheint eine neue
+  Entwurfskarte; geben Sie Vorname und Nachname ein, wählen Sie bei Bedarf
+  Weiblich oder Männlich und bestätigen Sie mit dem Häkchen. Das Kreuz verwirft
+  den Entwurf. **Ehepartner** erstellt immer eine neue Familie. Wenn mehrere
+  Familien zu einem Kind, Elternteil oder Geschwister passen, zeigt das Menü ein
+  Untermenü mit der konkreten Familie sowie, wo es zutrifft, eine Option für eine
+  neue Familie.
+- **Bearbeiten** öffnet den vollständigen Personen-Editor als Tab.
+- Das Löschen einer Person erfolgt im Personen-Editor, nicht auf der Leinwand.
 
-Klicken Sie auf eine Verbindungslinie, um ihre Werkzeugleiste zu öffnen. Eine Partnerschaft ohne Partner zeigt nur **Familie bearbeiten**. **Zur Familie hinzufügen** öffnet ein Menü: **Kind** fügt ein Kind hinzu, wenn die Partnerschaft einen Partner hat, und **Ehepartner** fügt den fehlenden Ehepartner hinzu, wenn die Ein-Eltern-Familie bereits ein Kind hat. **Familie bearbeiten** öffnet den Tab des Familien-Editors.
+Ein neuer (leerer) Stammbaum zeigt eine Entwurfskarte mit der Beschriftung
+**Erste Person hinzufügen**. Klicken Sie darauf (oder drücken Sie `Enter` oder
+`Space`), um dasselbe kleine Formular zu öffnen; das Speichern legt die erste
+Person an.
 
-Ein neuer (leerer) Stammbaum zeigt eine leere Karte: Klicken Sie darauf, geben Sie
-den Namen ein, bestätigen Sie mit dem Häkchen, und die erste Person erscheint auf
-der Leinwand. Danach wächst der Stammbaum aus den Karten selbst.
+Wenn ein Speichern fehlschlägt, zeigt die Leinwand unten rechts einen Hinweis.
+Wenn eine Änderung gespeichert wurde, die Ansicht aber nicht aktualisiert werden
+konnte, bietet der Hinweis **Erneut versuchen** an.
 
-## Familien
+## Familienlinien
 
-Die Ansicht **Familien** in der linken Aktivitätsleiste listet alle Familien.
-Klicken Sie dort auf eine Familie oder auf eine Verbindungslinie auf der
-Leinwand und wählen Sie **Familie bearbeiten**, um den Familien-Editor zu
-öffnen: Fügen Sie eine vorhandene Person als Partner oder Kind hinzu,
-entfernen Sie ein Mitglied und löschen Sie die Familie.
+Klicken Sie auf eine Familienlinie, um sie auszuwählen. Ihre Werkzeugleiste
+bietet **Zur Familie hinzufügen** und **Familie bearbeiten**:
 
-## Quellen und Notizen
+- **Zur Familie hinzufügen** fügt ein Kind hinzu, wenn die Familie mindestens
+  einen Partner hat, und fügt den fehlenden Ehepartner hinzu, wenn die Familie
+  einen Partner und mindestens ein Kind hat.
+- **Familie bearbeiten** öffnet den Tab des Familien-Editors. Eine Familie ohne
+  Partner zeigt nur **Familie bearbeiten**.
 
-- **Quellenangaben**: Hängen Sie eine Quelle an eine Person an (mit Titel und Autor) oder verwenden Sie eine vorhandene Quelle. Jede Verknüpfung ist ein Zitat mit eigener Seite, Qualität und eigenem Text; bearbeiten oder entfernen Sie es in der Liste.
-- **Notizen**: Freie Forschungsnotizen, die an eine Person angehängt werden. Jede Notiz gehört zu genau einem Datensatz: Fügen Sie sie im Abschnitt Notizen dieses Datensatzes hinzu, bearbeiten oder löschen Sie sie dort. Eine geteilte Notiz aus einer importierten GEDCOM-Datei wird für jeden Datensatz kopiert, der darauf verweist.
+Siehe [Familien](families.md) für den Familien-Editor.
 
-## Adressen
+## Tastatur
 
-Jedes Ereignis und Repository hat eine private Adresse. Die Adresse einer Person ist ein Wohnsitz-Fakt und kann daher wie jeder andere Fakt ein Datum und Quellen tragen. Bearbeiten Sie sie direkt im Adressbereich des Datensatzes; wenn Sie alle Adressfelder leeren, wird die Adresse entfernt. Eine separate Adressliste oder Registerkarte gibt es nicht.
-
-## Aufgaben
-
-Aufgaben haben ein Erstellungsdatum und ein Erinnerungsdatum. Das Schließen einer Aufgabe ändert nur ihren Status; ein separates Abschlussdatum wird nicht gespeichert. Die meisten Editoren haben einen Abschnitt **Aufgaben**: Fügen Sie dort eine Aufgabe hinzu, wird sie automatisch mit diesem Datensatz verknüpft. Ausnahme ist der Aufgaben-Editor: Eine Aufgabenkarte behält Notizen und Medien, und eine Medienverknüpfung ist kein Ziel für Aufgaben. Fakten tragen ihren eigenen Abschnitt Aufgaben in ihrem Anhängebereich. Ein Zitat hat nur Notizen; evidenzbezogene Aufgaben gehören daher an seine Quelle. **Verknüpft mit** verbindet eine Aufgabe mit einem oder mehreren Datensätzen im Stammbaum — einer Person, Familie, einem Ereignis, einer Quelle, einem Medium, einem Ort, einem Archiv oder einem Werk, aber nicht mit einer anderen Aufgabe, einem Zitat oder einer Medienverknüpfung; lassen Sie es leer für eine freistehende Aufgabe. Eine Aufgabe ist geteilt: Eine Bearbeitung an beliebiger Stelle aktualisiert denselben Datensatz, und das Löschen eines verknüpften Datensatzes lässt die Aufgabe bestehen. Verwenden Sie **Bestehende Aufgabe anhängen**, um eine geteilte Aufgabe wiederzuverwenden, statt eine neue zu erstellen.
-
-Werke, Adressen und Partner-/Kind-Verknüpfungen von Familien haben dieselben Abschnitte Notizen, Quellen und Aufgaben wie die Tabs der Hauptentität. Kontakte gehören zu der Person, dem Fakt oder dem Archiv, den sie beschreiben, nicht zu einer Adresse. Aufgaben behalten Notizen und Medien, haben aber keine Quellen, Kontakte oder Aufgaben. Eine Medienverknüpfung ist kein Anhängeziel.
-
-## Medien
-
-Fotos sind gewöhnliche Dateien im Ordner `media/` neben dem Projekt. Fügen Sie sie von einer Person, Familie, Quelle, einem Ort, Archiv, Werk, einer Aufgabe oder Adresse hinzu; der Abschnitt **Verknüpft mit** des Medien-Tabs verwaltet die Datensätze, mit denen dieses Medium verknüpft ist. Jede Medienkarte enthält genau eine Datei. Klicken Sie auf eine Vorschau, um den Medien-Tab zu öffnen, in dem Sie den Titel und das Datum bearbeiten können. Verwenden Sie den Stern im Abschnitt Medien einer Zielkarte, um ihr Hauptfoto zu wählen.
-
-Ein Mediendatensatz kann mit mehreren Zielen oder keinem verknüpft werden. **Von diesem Datensatz lösen** entfernt eine Verknüpfung und ist für jede Verknüpfung verfügbar, auch für die letzte; das Medium bleibt in der Bibliothek. **Medien löschen** entfernt den Datensatz und seine Dateikopie. Das Löschen eines Ziel-Datensatzes entfernt nur seine Verknüpfungen, sodass ein Mediendatensatz ohne Verknüpfungen bestehen bleiben kann. Ein aus einem GEDCOM-`OBJE` mit mehreren Dateien importiertes Medium wird zu einer Karte pro Datei; alternative `TRAN`-Formate werden nicht importiert.
-
-## Reihenfolge
-
-Partner und Kinder einer Familie werden in einer abgeleiteten Reihenfolge angezeigt: Partner nach Geschlecht, Geburtsdatum, Name und Id; Kinder nach Geburtsdatum (ersatzweise Taufe), Name und Id. Namen folgen ihrer kanonischen Reihenfolge. Die Reihenfolge wird nicht gespeichert und lässt sich nicht ziehen; sie kann sich ändern, wenn Namen, Daten oder Geschlechter geändert werden.
+Karten sind per Tastatur fokussierbar. `Enter` oder `Space` wählt eine
+fokussierte Karte aus, `Escape` hebt die Auswahl auf, und ein Doppelklick mit dem
+Zeiger fokussiert eine Karte erneut. Familienlinien sind fokussierbare
+Schaltflächen mit eigener Aktivierung über `Enter`/`Space`. In einer Entwurfskarte
+startet `Enter` oder `Space` die Bearbeitung und `Escape` bricht sie ab. Delete und
+Backspace sind auf der Leinwand nicht belegt.

@@ -54,6 +54,8 @@ function localeTheme(code: LocaleCode, d: SiteLocale): DefaultTheme.Config {
           items: [
             { text: d.sidebar.installation, link: `${prefix}/docs/installation` },
             { text: d.sidebar.quickStart, link: `${prefix}/docs/getting-started` },
+            { text: d.sidebar.appWindow, link: `${prefix}/docs/interface` },
+            { text: d.sidebar.projects, link: `${prefix}/docs/projects` },
           ],
         },
         {
@@ -61,16 +63,32 @@ function localeTheme(code: LocaleCode, d: SiteLocale): DefaultTheme.Config {
           collapsed: false,
           items: [
             { text: d.sidebar.tree, link: `${prefix}/docs/tree` },
-            { text: d.sidebar.shortcuts, link: `${prefix}/docs/shortcuts` },
-            { text: d.sidebar.settings, link: `${prefix}/docs/settings` },
-            { text: d.sidebar.agents, link: `${prefix}/docs/agents` },
+            { text: d.sidebar.people, link: `${prefix}/docs/people` },
+            { text: d.sidebar.families, link: `${prefix}/docs/families` },
+            { text: d.sidebar.eventsDates, link: `${prefix}/docs/events-dates` },
+            { text: d.sidebar.places, link: `${prefix}/docs/places` },
+            { text: d.sidebar.sources, link: `${prefix}/docs/sources` },
+            { text: d.sidebar.tasks, link: `${prefix}/docs/tasks` },
+            { text: d.sidebar.media, link: `${prefix}/docs/media` },
             { text: d.sidebar.themes, link: `${prefix}/docs/themes` },
+            { text: d.sidebar.settings, link: `${prefix}/docs/settings` },
+          ],
+        },
+        {
+          text: d.sidebar.aiAgents,
+          collapsed: false,
+          items: [
+            { text: d.sidebar.aiChat, link: `${prefix}/docs/ai-chat` },
+            { text: d.sidebar.aiProviders, link: `${prefix}/docs/ai-providers` },
+            { text: d.sidebar.mcp, link: `${prefix}/docs/mcp` },
           ],
         },
         {
           text: d.sidebar.reference,
           collapsed: false,
           items: [
+            { text: d.sidebar.configuration, link: `${prefix}/docs/configuration` },
+            { text: d.sidebar.shortcuts, link: `${prefix}/docs/shortcuts` },
             { text: d.sidebar.dataBackups, link: `${prefix}/docs/data-backups` },
             { text: d.sidebar.troubleshooting, link: `${prefix}/docs/troubleshooting` },
           ],

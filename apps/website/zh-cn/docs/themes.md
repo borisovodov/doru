@@ -1,53 +1,86 @@
 ---
-source-hash: 85c6a6b9acc6
+source-hash: 06873577631b
 ---
 
 # 主题
 
-界面完全通过 CSS 自定义属性设置样式，在应用级别应用——绝不是按项目应用。
+界面通过应用在应用级别应用的 CSS 自定义属性设置样式——主题绝不是按项目应用的。在 **设置 → 主题** 中选择主题，或在 `settings.json` 中设置 `"theme"`（见 [配置文件](configuration.md)）。操作系统外观是深色或浅色的唯一决定因素：一个主题文件同时包含两种调色板，当操作系统切换外观时 Dóru 会立即切换。
 
-- **内置主题** — `doru`，应用 `themes/` 目录中的单个 JSON 调色板文件：每款主题一个文件，没有 CSS。文件同时包含 `dark` 和 `light` 调色板；操作系统外观决定应用哪一个——将操作系统切换到浅色模式，Dóru 会立即跟随。文件名就是主题 ID（`doru.json`）；内部的 `name` 字段是显示名称。
-- 在 `settings.json`（见[设置](settings.md)）中用单个字符串选择主题，或在应用内 **设置** 页面（主题下拉菜单）中选择；无论哪种方式，选择都会存储在 `settings.json` 中。
-- 活动调色板的 `colors` 会在启动时映射为 `--doru-*` CSS 自定义属性。
+## 内置主题
+
+每个捆绑主题都有深色和浅色调色板：
+
+| 主题 ID      | 显示名称     |
+| ------------ | ------------ |
+| `doru`       | Dóru（默认） |
+| `one-dark`   | One Dark     |
+| `github`     | GitHub       |
+| `solarized`  | Solarized    |
+| `gruvbox`    | Gruvbox      |
+| `catppuccin` | Catppuccin   |
+| `ayu`        | Ayu          |
+| `rose-pine`  | Rosé Pine    |
+| `everforest` | Everforest   |
+
+默认 Dóru 调色板跟随应用图标：深森林绿搭配温暖的纸张色调。深色调色板将表面从接近黑色的绿色调画布逐层过渡到更明亮的界面框架和弹出层；浅色调色板使用温暖的纸张和奶油色。
 
 ## 用户主题
 
-将包含 `dark` 和 `light` 调色板的 `<id>.json` 文件放入应用数据目录内的 `themes` 目录（`settings.json` 所在的位置——见[设置](settings.md)），然后在 `settings.json` 中用 `"theme": "<id>"` 选择它。添加文件后请重启应用以使其生效。该目录在首次运行时创建；ID 与内置主题匹配的用户主题会覆盖它。格式错误或与架构不匹配的主题文件会被跳过（并记录警告），就像文件不存在一样，不会出现在主题列表中。内置主题带有 `$schema` 引用（`https://doru.family/theme.json`）——将同一行添加到您自己的文件中，即可在支持 JSON Schema 的编辑器中获得自动补全和验证。
+将 `<id>.json` 文件放入应用数据目录内的 `themes` 文件夹（与 `settings.json` 相同的位置；使用设置中的 **打开主题文件夹** 打开它）。然后在 **设置 → 主题** 中选择它，或在 `settings.json` 中写入 `"theme": "<id>"`。ID 与内置主题相同的用户主题会覆盖它。
 
-内置主题，每款都有深色和浅色调色板：
+主题文件会被监视：添加、编辑或移除文件会在不重启应用的情况下生效，并且设置中的主题列表会刷新。格式错误或不符合架构的文件会被跳过并从列表中隐藏，同时在日志中写入警告。
 
-| 主题 ID | 显示名称 |
-|---|---|
-| `doru`（默认） | Dóru |
-| `one-dark` | One Dark |
-| `github` | GitHub |
-| `solarized` | Solarized |
-| `gruvbox` | Gruvbox |
-| `catppuccin` | Catppuccin |
-| `ayu` | Ayu |
-| `rose-pine` | Rosé Pine |
-| `everforest` | Everforest |
+主题文件是纯 JSON（不允许注释）：
 
-默认 Dóru 调色板跟随应用图标：深森林绿搭配温暖的纸张色调。深色调色板从接近黑色的绿色画布逐层过渡到更明亮的界面框架和弹出层；浅色调色板使用温暖的纸张和奶油色。
+```json
+{
+  "$schema": "https://doru.family/theme.json",
+  "name": "My theme",
+  "dark": {
+    "bg-canvas": "#0f1311",
+    "bg-chrome": "#161a17",
+    "fg": "#c7cdc8",
+    "accent": "#63a37f",
+    "ring": "0 0 0 0.5px rgba(255, 255, 255, 0.14)"
+  },
+  "light": {
+    "bg-canvas": "#fdfcf9",
+    "bg-chrome": "#f2efe7",
+    "fg": "#1f2621",
+    "accent": "#3f7355",
+    "ring": "0 0 0 0.5px rgba(0, 0, 0, 0.12)"
+  }
+}
+```
 
-可用变量：
+文件名（不含 `.json`）是主题 ID；`name` 是显示名称，回退到 ID。`dark` 和 `light` 是将调色板键映射到任意 CSS 值的对象；每个键都会成为 `--doru-<key>` 自定义属性。省略的键保留其基线值。添加 `$schema` 行可在支持 JSON Schema 的编辑器中获得自动补全和验证。捆绑主题是只读的，位于应用的资源中。
 
-| 变量 | 含义 |
-|---|---|
-| `--doru-bg-canvas` | 编辑器背景和标签条 |
-| `--doru-bg-chrome` | 活动栏、侧边栏、浮动面板表面 |
-| `--doru-bg-raised` | 卡片、标签、聊天输入框 |
-| `--doru-bg-popover` | 菜单和选择器 |
-| `--doru-bg-input` | 按钮、输入框、选择框 |
-| `--doru-fg` / `--doru-fg-muted` / `--doru-fg-faint` | 主要、柔和和淡色文本 |
-| `--doru-border` / `--doru-border-strong` | 细线和更粗的边框 |
-| `--doru-accent` / `--doru-accent-hover` / `--doru-accent-active` | 强调色（森林/鼠尾草绿） |
-| `--doru-on-accent` | 强调背景上的文本 |
-| `--doru-accent-alpha` | 半透明强调色（标签、聊天气泡） |
-| `--doru-focus` | 焦点环颜色 |
-| `--doru-overlay-hover` / `--doru-overlay-pressed` | 悬停/按下叠加层 |
-| `--doru-success` / `--doru-warning` / `--doru-danger` / `--doru-info` | 状态颜色 |
-| `--doru-radius-sm` / `--doru-radius-md` / `--doru-radius-lg` | 4 / 6 / 8 px 圆角 |
-| `--doru-control-height` | 控件高度（28px） |
-| `--doru-panel-gutter` | 浮动面板与窗口边缘之间的间距（4px） |
-| `--doru-panel-radius` | 浮动面板圆角半径（8px） |
+## 调色板变量
+
+| 变量                  | 含义                                              |
+| ------------------------- | ---------------------------------------------------- |
+| `bg-canvas`               | 编辑器背景和标签条                                |
+| `bg-chrome`               | 活动栏、侧边栏、浮动面板表面                      |
+| `bg-chrome-active`        | 当前标签页和当前界面框架表面                      |
+| `bg-raised`               | 卡片、标签、聊天输入框                            |
+| `bg-popover`              | 菜单和选择器                                      |
+| `bg-input`                | 按钮、输入框、选择框                              |
+| `fg`                      | 主要文本                                          |
+| `fg-muted`                | 柔和文本                                          |
+| `fg-faint`                | 淡色文本                                          |
+| `border`                  | 细线边框                                          |
+| `border-strong`           | 更强边框                                          |
+| `accent`                  | 强调色（森林/鼠尾草绿）                           |
+| `accent-hover`            | 悬停的强调色                                      |
+| `accent-active`           | 按下的强调色                                      |
+| `on-accent`               | 强调背景上的文本                                  |
+| `accent-alpha`            | 半透明强调色（标签、聊天气泡）                    |
+| `overlay-hover`           | 悬停叠加层                                        |
+| `overlay-pressed`         | 按下叠加层                                        |
+| `success`                 | 成功状态颜色                                      |
+| `warning`                 | 警告状态颜色                                      |
+| `danger`                  | 危险状态颜色                                      |
+| `info`                    | 信息状态颜色                                      |
+| `ring`                    | 0.5px 高度环（box-shadow 值）                     |
+
+相同的键命名可以覆盖其他具有内置默认值的 `--doru-*` 令牌：几何（`radius-sm` / `radius-md` / `radius-lg` = 4 / 6 / 8 px，`control-height` = 28 px，`panel-gutter` = 4 px，`panel-radius` = 8 px）、间距令牌、`focus`（默认为 `accent`），以及世系线色调 `line-paternal` 和 `line-maternal`。

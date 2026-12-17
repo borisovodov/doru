@@ -1,5 +1,5 @@
 ---
-source-hash: d012277cf0bf
+source-hash: f0a44d3bc08a
 layout: home
 
 hero:
@@ -12,13 +12,13 @@ features:
     details: "Projekt je jediný soubor .doru (SQLite); fotky žijí ve složce media vedle něj. Nic není skryté a Dóru nemá žádnou cloudovou službu. Zálohujte zkopírováním složky."
   - icon: 🤖
     title: Nativně AI
-    details: "Celá aplikace je nativně AI. Dóru AI, vestavěný asistent, běží lokálně a offline — bez účtu. Nebo připojte libovolného poskytovatele — Ollama, LM Studio, cloudové API, agenta ACP."
+    details: "Celá aplikace je nativně AI. Dóru AI, vestavěný asistent, běží lokálně a offline — bez účtu. Nebo připojte Ollamu, LM Studio, endpoint kompatibilní s OpenAI nebo agenta ACP."
   - icon: 🌳
     title: Celý strom na jednom plátně
     details: "Předci nahoře a potomci dole kolem fokusu na jednom přibližitelném plátně. Přidávejte lidi přímo na místě a otevírejte plné editory dat, zdrojů a poznámek."
-  - icon: 💾
-    title: Import a export GEDCOM
-    details: "Import GEDCOM 5.5 a 5.5.1, export GEDCOM 7.0 — včetně archivů .gdz. Rozpoznávány jsou stovky tagů výrobců z reálného softwaru a mapují se do modelu Dóru."
+  - icon: 📚
+    title: Záznamy a důkazy
+    details: "Osoby a rodiny, události a fakta, data s kalendáři, místa, prameny a citace, archivy, kontakty, úkoly a média — to vše se upravuje v aplikaci."
   - icon: 🔒
     title: Soukromí z podstaty
     details: "Žádné účty, žádný cloud, žádná telemetrie. Nic neopustí váš počítač, dokud to sami nepovolíte."
@@ -27,7 +27,7 @@ features:
     details: "Devět vestavěných motivů — od One Dark po Rosé Pine — každý s tmavou a světlou paletou, které se řídí vzhledem vašeho OS."
   - icon: 🌍
     title: Multiplatformní a 17 jazyků
-    details: "Běží na macOS, Linuxu a Windows. Rozhraní je plně lokalizováno — od češtiny a angličtiny po japonštinu a zjednodušenou čínštinu."
+    details: "Běží na macOS, Linuxu a Windows. Rozhraní je plně lokalizováno — od angličtiny a ruštiny po japonštinu a zjednodušenou čínštinu."
   - icon: 🐙
     title: Skutečný open source
     details: "Celá aplikace je pod licencí MIT: volná pro jakékoli použití, úpravy i šíření. Zdrojový kód je kompletně veřejný — bez proprietárních částí, nic nezadržujeme."

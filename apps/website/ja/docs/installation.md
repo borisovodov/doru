@@ -1,10 +1,10 @@
 ---
-source-hash: 762f7e504ddc
+source-hash: 9cab8c6cdfd8
 ---
 
 # インストールと更新
 
-Dóru は、お使いのプラットフォームのアプリストアまたはパッケージマネージャーからインストールします。
+Dóru はお使いのプラットフォームのパッケージマネージャーからインストールします。組み込みのアップデーターはありません。更新はインストールに使ったパッケージマネージャーを通じて届きます。
 
 ## macOS {#macos}
 
@@ -30,7 +30,7 @@ Dóru がアプリケーションフォルダーに表示されます。後で�
 
 ## Linux {#linux}
 
-Linux 版の Dóru は x86-64 と arm64 のマシンで動作します。**Ubuntu 22.04 LTS** 以降または **Fedora 41** 以降が必要で、両方の最新リリースでテストされています。他のディストリビューションでもおそらく動作しますが、検証はされていません。以下のいずれかの方法を選んでください——どちらも同じアプリをインストールします。
+Linux 版の Dóru は x86-64 と arm64 のマシンで動作します。**Ubuntu 22.04 LTS** 以降または **Fedora 41** 以降が必要です。他のディストリビューションでもおそらく動作しますが、検証はされていません。以下のいずれかの方法を選んでください——どちらも同じアプリをインストールします。
 
 ### Flatpak
 
@@ -47,7 +47,7 @@ flatpak remote-add borisovodov https://borisovodov.github.io/flatpak/borisovodov
 ```
 
 ```sh
-flatpak install borisovodov doru
+flatpak install borisovodov org.doru.doru
 ```
 
 Dóru がアプリケーションメニューに表示されます。後で更新するには、システムのソフトウェアアプリケーション（GNOME Software や Discover など）に Flatpak の更新を任せるか、ターミナルで `flatpak update` を実行してください。

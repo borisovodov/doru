@@ -1,11 +1,12 @@
 ---
-source-hash: 762f7e504ddc
+source-hash: 9cab8c6cdfd8
 ---
 
 # Instalación y actualizaciones
 
-Dóru se instala desde la tienda de aplicaciones o el gestor de paquetes de tu
-plataforma.
+Dóru se instala desde el gestor de paquetes de tu plataforma. No tiene
+actualizador integrado: las actualizaciones llegan a través del gestor de
+paquetes con el que lo instalaste.
 
 ## macOS {#macos}
 
@@ -36,10 +37,9 @@ vez en cuando `brew upgrade --cask doru` en Terminal.
 ## Linux {#linux}
 
 Dóru en Linux funciona en máquinas x86-64 y arm64. Requiere **Ubuntu 22.04 LTS**
-o posterior, o **Fedora 41** o posterior; se prueba en las últimas versiones de
-ambos. Otras distribuciones probablemente también funcionen, pero no están
-verificadas. Elige cualquiera de los dos métodos siguientes: ambos instalan la
-misma app.
+o posterior, o **Fedora 41** o posterior. Otras distribuciones probablemente
+también funcionen, pero no están verificadas. Elige cualquiera de los dos
+métodos siguientes: ambos instalan la misma app.
 
 ### Flatpak
 
@@ -59,7 +59,7 @@ flatpak remote-add borisovodov https://borisovodov.github.io/flatpak/borisovodov
 ```
 
 ```sh
-flatpak install borisovodov doru
+flatpak install borisovodov org.doru.doru
 ```
 
 Dóru aparece ahora en tu menú de aplicaciones. Para actualizarlo más adelante, deja

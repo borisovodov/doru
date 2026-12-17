@@ -1,75 +1,49 @@
 ---
-source-hash: 078f78efa64f
+source-hash: f6787f70d73a
 ---
 
-# Práce se stromem
+# Plátno rodokmenu
 
-Strom se otevírá jako interaktivní plátno. Vše níže se odehrává přímo na plátně;
-seznam osob žije v pohledu **Osoby** na levém panelu aktivit.
+Strom se otevírá jako interaktivní plátno na kartě **Rodokmen**. Levý panel aktivit obsahuje seznamy záznamů; plátno zobrazuje příbuzné osoby ve fokusu kolem ní.
 
-## Navigace
+## Pohyb po plátně
 
-- **Posouvejte** tažením pozadí, **přibližujte** kolečkem myši nebo
-  trackpadem; tlačítka přiblížení jsou v rohu plátna.
-- **Znovu zaostřete** na osobu dvojklikem na její kartu. Tlačítka Zpět/Vpřed v okně vás vrátí na předchozí karty a pozice ve stromu.
-- **Předci a potomci** se vždy zobrazují společně: čtyři generace rodičů a prarodičů nad fokusem, čtyři generace dětí pod ním.
-- **Sourozenci a manželé/manželky** každé přímé osoby se zobrazují vedle její karty. Malý náznak na boční kartě znamená, že existují další nerozbalení příbuzní.
-- **Hledání**: napište jméno do vyhledávacího pole na panelu nástrojů a
-  vyberte výsledek, abyste na danou osobu přeskočili.
+- **Posouváním** táhněte pozadí nebo otáčejte kolečkem či gestem dvou prstů na trackpadu. **Přibližujte** pomocí `Ctrl`+kolečko (`Cmd`+kolečko na macOS) nebo gesta špetky. Tři tlačítka v levém dolním rohu oddalují, přibližují a **Přizpůsobit obrazovce**.
+- **Znovu zaostřete** na osobu dvojklikem na její kartu. Pohled **Osoby** otevře kartu editoru osoby a také tuto osobu zaostří na plátně.
+- **Zpět** a **Vpřed** v záhlaví okna se vracejí na předchozí karty a pozice ve stromu.
+
+## Co graf zobrazuje
+
+- **Předci a potomci** se zobrazují společně: čtyři generace nad fokusem a čtyři pod ním.
+- **Sourozenci a manželé/manželky** každé přímé osoby se zobrazují vedle její karty, do jedné úrovně. Značka `···` na kartě znamená, že má další nerozbalené příbuzné.
+- Osoba s několika svazky nebo několika rodičovskými rodinami se zobrazuje s oddělenými rodinnými liniemi; každý svazek a každá rodičovská rodina se kreslí výslovně.
+- Kliknutím na prázdnou část plátna vymažete výběr. Karty se rozmísťují automaticky a nelze je přetahovat; neexistuje nastavení sbalení/rozbalení.
 
 ## Karty
 
-Každá karta zobrazuje avatar s iniciálami, jméno, roky života (s † u zemřelých
-osob) a malé odznaky s počtem poznámek, pramenů a médií. Levý okraj označuje
-otcovskou (modrou) a mateřskou (růžovou) linii v grafech předků; zvýrazněný
-rámeček označuje osobu ve fokusu.
+Každá karta zobrazuje hlavní fotografii osoby (nebo avatar s iniciálami, pokud fotografie není), její jméno, roky života (s `†`, když osoba zemřela) a malé odznaky s počtem poznámek, citovaných pramenů a médií. Levý okraj označuje otcovskou linii modře a mateřskou růžově. Akcentní rámeček označuje vybranou kartu a osobu ve fokusu.
 
-## Úpravy
+## Přidávání příbuzných
 
-Vyberte kartu a zobrazí se panel nástrojů akcí:
+Vyberte kartu a zobrazí se její panel nástrojů:
 
-- **Přidat příbuzného** — otevře nabídku: **Dítě**, **Manžel/ka**, **Rodič**, **Sourozenec**.
-  Vedle osoby se objeví nová prázdná karta; napište jméno přímo do karty a
-  potvrďte je zaškrtnutím (křížek ji zahodí). Když připadá v úvahu několik
-  svazků nebo rodin, z nichž osoba pochází, nabídka zobrazí podnabídku s
-  konkrétní rodinou. **Manžel/ka** vždy vytvoří nový svazek.
-- **Upravit** — otevře úplný editor osoby jako kartu: jména, pohlaví, události a fakta (narození, úmrtí, povolání, pobyt atd.) s daty, místy a prameny, poznámky a média.
-- **Smazat osobu** lze v editoru osoby, ne v liště karty.
+- **Přidat příbuzného** otevře nabídku s **Dítě**, **Manžel/ka**, **Rodič** a **Sourozenec**. Vedle osoby se objeví nová konceptová karta; napište jméno a příjmení, případně zvolte Žena nebo Muž, a potvrďte zaškrtnutím. Křížek koncept zahodí. **Manžel/ka** vždy vytvoří novou rodinu. Když dítěti, rodiči nebo sourozenci vyhovuje několik rodin, nabídka zobrazí podnabídku s konkrétní rodinou a navíc volbu nové rodiny, kde to má smysl.
+- **Upravit** otevře úplný editor osoby jako kartu.
+- Mazání osoby probíhá v editoru osoby, nikoli z plátna.
 
-Kliknutím na linii svazku otevřete jeho panel nástrojů. Svazek bez partnerů zobrazuje pouze **Upravit rodinu**. **Přidat do rodiny** otevře nabídku: **Dítě** přidá dítě, pokud má svazek partnera, a **Manžel/ka** přidá chybějícího manžela/manželku, pokud jednorodičovská rodina už má dítě. **Upravit rodinu** otevře kartu editoru rodiny.
+Nový (prázdný) strom zobrazuje jednu konceptovou kartu s popiskem **Přidat první osobu**. Klikněte na ni (nebo stiskněte `Enter` či `Space`) pro otevření stejného malého formuláře; jeho uložením se vytvoří první osoba.
 
-Nový (prázdný) strom zobrazuje jednu prázdnou kartu: klikněte na ni, napište
-jméno, potvrďte zaškrtnutím a na plátně se objeví první osoba. Poté nechte
-strom růst z karet samotných.
+Pokud se uložení nezdaří, plátno vpravo dole zobrazí oznámení. Když se změna uložila, ale pohled se nepodařilo aktualizovat, oznámení nabídne **Zkusit znovu**.
 
-## Rodiny
+## Rodinné linie
 
-Pohled **Rodiny** na levém panelu aktivit uvádí všechny rodiny. Klikněte tam
-na rodinu nebo na linii svazku na plátně a zvolte **Upravit rodinu**; otevře
-se editor rodiny, kde můžete přidat existující osobu jako partnera nebo dítě,
-odebrat člena a smazat rodinu.
+Kliknutím na rodinnou linii ji vyberete. Její panel nástrojů nabízí **Přidat do rodiny** a **Upravit rodinu**:
 
-## Prameny a poznámky
+- **Přidat do rodiny** přidá dítě, když má rodina alespoň jednoho partnera, a přidá chybějícího manžela/manželku, když má rodina jednoho partnera a alespoň jedno dítě.
+- **Upravit rodinu** otevře kartu editoru rodiny. Rodina bez partnerů zobrazuje pouze **Upravit rodinu**.
 
-- **Citace zdrojů**: připojte k osobě zdroj (s názvem a autorem) nebo znovu použijte existující zdroj. Každé připojení je citace s vlastní stránkou, kvalitou a textem; upravte ji nebo odeberte ze seznamu.
-- **Poznámky**: volné výzkumné poznámky připojené k osobě. Každá poznámka patří jednomu záznamu: přidejte, upravte nebo smažte ji v sekci Poznámky daného záznamu. Sdílená poznámka z importovaného souboru GEDCOM se zkopíruje ke každému záznamu, který na ni odkazuje.
+Viz [Rodiny](families.md) pro editor rodiny.
 
-## Adresy
+## Klávesnice
 
-Každý fakt a úložiště má jednu soukromou adresu. Adresa osoby je fakt o bydlišti, takže může mít datum a prameny jako každý jiný fakt. Upravte ji přímo v části Adresa daného záznamu; vymazání všech polí adresy adresu odstraní. Samostatný seznam ani karta adres neexistuje.
-
-## Úkoly
-
-Úkoly mají datum vytvoření a datum připomenutí. Uzavření úkolu mění pouze jeho stav; samostatné datum dokončení se neukládá. Většina editorů má sekci **Úkoly**: přidejte tam úkol a automaticky se propojí s daným záznamem. Výjimkou je editor úkolu: karta úkolu si ponechává Poznámky a Média a mediální vazba není cílem úkolů. Události mají vlastní sekci Úkoly ve svém panelu příloh. Citace má pouze Poznámky, proto úkoly týkající se důkazů připojujte k jejímu prameni. **Související s** propojí úkol s jedním nebo několika záznamy ve stromu — osobou, rodinou, událostí, zdrojem, médiem, místem, archivem nebo dílem, ale ne s dalším úkolem, citací nebo mediální vazbou; ponechte prázdné pro samostatný úkol. Úkol je sdílený: úprava kdekoli aktualizuje stejný záznam a smazání souvisejícího záznamu úkol ponechá na místě. Pomocí **Připojit existující úkol** můžete znovu použít sdílený úkol místo vytvoření nového.
-
-Díla, adresy a vazby partnera/dítěte v rodinách mají stejné sekce Poznámky, Prameny a Úkoly jako karty hlavních entit. Kontakty patří osobě, události nebo archivu, které je popisují, ne adrese. Úkoly si zachovávají Poznámky a Média, ale nemají Prameny, Kontakty ani Úkoly. Mediální vazba není cílem příloh.
-
-## Média
-
-Fotografie jsou obyčejné soubory ve složce `media/` vedle projektu. Přidejte je z osoby, rodiny, pramene, místa, archivu, díla, úkolu nebo adresy; sekce **Související s** na kartě médií spravuje záznamy, ke kterým je toto médium připojeno. Každá karta média obsahuje právě jeden soubor. Kliknutím na náhled otevřete kartu médií, kde můžete upravit název a datum. Hvězdičkou v sekci Média na kartě cíle zvolte jeho hlavní fotografii.
-
-Mediální záznam lze propojit s několika cíli nebo s žádným. **Odpojit od tohoto záznamu** odebere jedno propojení a je dostupné pro každé propojení, včetně posledního; médium zůstane v knihovně. **Smazat médium** odstraní záznam a kopii jeho souboru. Smazání cílového záznamu odstraní pouze jeho propojení, takže mediální záznam může zůstat bez propojení. Médium importované z GEDCOM `OBJE` s několika soubory se změní na kartu pro každý soubor; alternativní formáty `TRAN` se neimportují.
-
-## Řazení
-
-Partneři a děti rodiny se řadí odvozeně: partneři podle pohlaví, data narození, jména a id; děti podle data narození (náhradně křtu), jména a id. Jména mají svůj kanonický pořadí. Pořadí se neukládá a nelze je přetahovat; může se změnit při změně jmen, dat nebo pohlaví.
+Karty lze fokusovat klávesnicí. `Enter` nebo `Space` vybere kartu ve fokusu, `Escape` vymaže výběr a dvojklik myší kartu znovu zaostří. Rodinné linie jsou fokusovatelná tlačítka s vlastní aktivací `Enter`/`Space`. V konceptové kartě `Enter` nebo `Space` zahájí úpravy a `Escape` je zruší. Delete a Backspace na plátně nejsou vázány.

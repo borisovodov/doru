@@ -1,24 +1,23 @@
 ---
-source-hash: 85c6a6b9acc6
+source-hash: 06873577631b
 ---
 
 # Témák
 
-A felület teljes egészében CSS egyéni tulajdonságokkal van stilizálva, az alkalmazás szintjén alkalmazva — soha nem projektenként.
+A felület CSS egyéni tulajdonságokkal van stilizálva, amelyek alkalmazás szintjén
+érvényesülnek — egy téma soha nem projektenként. Válasszon témát a **Beállítások →
+Téma** helyen, vagy állítsa be a `"theme"` értékét a `settings.json`-ban (lásd
+[Konfigurációs fájlok](configuration.md)). A sötét vagy világos mód egyetlen
+illetékese az operációs rendszer megjelenése: egy témafájl mindkét palettát
+tartalmazza, és a Dóru azonnal vált, amikor az operációs rendszer vált.
 
-- **Beépített téma** — `doru`, egyetlen JSON-palettafájl az alkalmazás `themes/` könyvtárában: témánként egy fájl, CSS nélkül. A fájl a `dark` és a `light` palettát is tartalmazza; az operációs rendszer megjelenése dönti el, melyik érvényes — váltson az operációs rendszert világos módra, és a Dóru azonnal követi. A fájlnév a téma azonosítója (`doru.json`); a benne lévő `name` mező a megjelenített név.
-- Válassza ki a témát a `settings.json`-ban (lásd [Beállítások](settings.md)) egyetlen karakterlánccal, vagy az alkalmazás **Beállítások** oldalán (Téma legördülő menü); a választás mindkét esetben a `settings.json`-ban tárolódik.
-- Az aktív paletta `colors` értékei indításkor `--doru-*` CSS egyéni tulajdonságokra oldódnak fel.
+## Beépített témák
 
-## Felhasználói témák
-
-Helyezzen egy `<id>.json` fájlt `dark` és `light` palettákkal az alkalmazás adatkönyvtárán belüli `themes` könyvtárba (ugyanoda, ahol a `settings.json` él — lásd [Beállítások](settings.md)), majd válassza ki a `"theme": "<id>"` beállítással a `settings.json`-ban. Indítsa újra az alkalmazást egy fájl hozzáadása után, hogy az felismerésre kerüljön. A könyvtár az első indításkor jön létre; egy felhasználói téma, amelynek azonosítója egy beépítettel egyezik, felülírja azt. A hibás vagy a sémának nem megfelelő témafájl kimarad (figyelmeztetés kerül a naplóba), akárcsak egy hiányzó, és nem jelenik meg a témalistában. A beépített témák `$schema` hivatkozást tartalmaznak (`https://doru.family/theme.json`) — adja hozzá ugyanezt a sort a saját fájljához, hogy automatikus kiegészítést és ellenőrzést kapjon a JSON Schema-t értő szerkesztőkben.
-
-Beépített témák, mindegyik sötét és világos palettával:
+Minden beépített témának van sötét és világos palettája:
 
 | Téma azonosítója | Megjelenített név |
-|---|---|
-| `doru` (alapértelmezett) | Dóru |
+| --- | --- |
+| `doru` | Dóru (alapértelmezett) |
 | `one-dark` | One Dark |
 | `github` | GitHub |
 | `solarized` | Solarized |
@@ -28,26 +27,86 @@ Beépített témák, mindegyik sötét és világos palettával:
 | `rose-pine` | Rosé Pine |
 | `everforest` | Everforest |
 
-A beépített Dóru-paletta az alkalmazás ikonját követi: mély erdei zöld meleg papírtónusokkal. A sötét paletta a közel fekete, zöldes tónusú vászonról világosabb keretre és előbukkanó panelekre rétegezi a felületeket; a világos paletta meleg papírt és krémszínt használ.
+Az alapértelmezett Dóru-paletta az alkalmazás ikonját követi: mély erdei zöld meleg
+papírtónusokkal. A sötét paletta a közel fekete, zöldes tónusú vászonról világosabb
+keretre és előbukkanó panelekre rétegezi a felületeket; a világos paletta meleg
+papírt és krémszínt használ.
 
-Elérhető változók:
+## Felhasználói témák
+
+Helyezzen egy `<id>.json` fájlt az alkalmazás adatkönyvtárán belüli `themes`
+mappába (ugyanoda, ahol a `settings.json` él; használja a **Témák mappájának
+megnyitása** lehetőséget a Beállításokban a megnyitásához). Ezután válassza ki a
+**Beállítások → Téma** helyen, vagy írja be a `"theme": "<id>"` értéket a
+`settings.json`-ba. Egy felhasználói téma, amelynek azonosítója megegyezik egy
+beépítettével, felülírja azt.
+
+A témafájlokat az alkalmazás figyeli: fájl hozzáadása, szerkesztése vagy eltávolítása
+az alkalmazás újraindítása nélkül érvényesül, és a Beállítások témalistája
+frissül. Egy hibás vagy a sémának nem megfelelő fájl kimarad és elrejtőzik a
+listából, figyelmeztetés kerül a naplóba.
+
+A témafájl egyszerű JSON (kommentek nélkül):
+
+```json
+{
+  "$schema": "https://doru.family/theme.json",
+  "name": "My theme",
+  "dark": {
+    "bg-canvas": "#0f1311",
+    "bg-chrome": "#161a17",
+    "fg": "#c7cdc8",
+    "accent": "#63a37f",
+    "ring": "0 0 0 0.5px rgba(255, 255, 255, 0.14)"
+  },
+  "light": {
+    "bg-canvas": "#fdfcf9",
+    "bg-chrome": "#f2efe7",
+    "fg": "#1f2621",
+    "accent": "#3f7355",
+    "ring": "0 0 0 0.5px rgba(0, 0, 0, 0.12)"
+  }
+}
+```
+
+A fájlnév (`.json` nélkül) a téma azonosítója; a `name` a megjelenített név, amely
+az azonosítóra esik vissza. A `dark` és a `light` objektumok palettakulcsot
+képeznek le bármilyen CSS értékre; minden kulcs `--doru-<key>` egyéni tulajdonsággá
+válik. A kihagyott kulcsok megtartják alapértéküket. Adja hozzá a `$schema` sort,
+hogy automatikus kiegészítést és ellenőrzést kapjon a JSON Schemát értő
+szerkesztőkben. A beépített témák csak olvashatók, és az alkalmazás erőforrásaiban
+élnek.
+
+## Palettaváltozók
 
 | Változó | Jelentés |
-|---|---|
-| `--doru-bg-canvas` | szerkesztő háttér és lapsáv |
-| `--doru-bg-chrome` | tevékenységsáv, oldalsávok, lebegő panel felülete |
-| `--doru-bg-raised` | kártyák, chipek, a csevegésbevitel |
-| `--doru-bg-popover` | menük és választók |
-| `--doru-bg-input` | gombok, beviteli mezők, választómezők |
-| `--doru-fg` / `--doru-fg-muted` / `--doru-fg-faint` | fő, halvány és nagyon halvány szöveg |
-| `--doru-border` / `--doru-border-strong` | hajszálvonalak és erősebb szegélyek |
-| `--doru-accent` / `--doru-accent-hover` / `--doru-accent-active` | kiemelés (erdei/zsályazöld) |
-| `--doru-on-accent` | szöveg a kiemelő háttéren |
-| `--doru-accent-alpha` | áttetsző kiemelés (chipek, csevegőbuborékok) |
-| `--doru-focus` | fókuszgyűrű színe |
-| `--doru-overlay-hover` / `--doru-overlay-pressed` | rámutatás/lenyomás átfedései |
-| `--doru-success` / `--doru-warning` / `--doru-danger` / `--doru-info` | állapotszínek |
-| `--doru-radius-sm` / `--doru-radius-md` / `--doru-radius-lg` | 4 / 6 / 8 px sugarak |
-| `--doru-control-height` | vezérlő magassága (28px) |
-| `--doru-panel-gutter` | a lebegő panelek és az ablak széle közötti hézag (4px) |
-| `--doru-panel-radius` | lebegő panel saroklekerekítése (8px) |
+| --- | --- |
+| `bg-canvas` | szerkesztő háttér és lapsáv |
+| `bg-chrome` | tevékenységsáv, oldalsávok, lebegő panel felülete |
+| `bg-chrome-active` | aktív lap és aktív keretfelületek |
+| `bg-raised` | kártyák, chipek, a csevegésbevitel |
+| `bg-popover` | menük és választók |
+| `bg-input` | gombok, beviteli mezők, választómezők |
+| `fg` | fő szöveg |
+| `fg-muted` | halványított szöveg |
+| `fg-faint` | nagyon halvány szöveg |
+| `border` | hajszálvonalak |
+| `border-strong` | erősebb szegélyek |
+| `accent` | kiemelő szín (erdei/zsályazöld) |
+| `accent-hover` | rámutatott kiemelés |
+| `accent-active` | lenyomott kiemelés |
+| `on-accent` | szöveg a kiemelő háttéren |
+| `accent-alpha` | áttetsző kiemelés (chipek, csevegőbuborékok) |
+| `overlay-hover` | rámutatás átfedése |
+| `overlay-pressed` | lenyomás átfedése |
+| `success` | a siker állapot színe |
+| `warning` | a figyelmeztetés állapot színe |
+| `danger` | a veszély állapot színe |
+| `info` | az információ állapot színe |
+| `ring` | 0.5px emelési gyűrű (box-shadow érték) |
+
+Ugyanez a kulcsnévre adás felülírhat más, beépített alapértelmezéssel rendelkező
+`--doru-*` tokent is: a geometriát (`radius-sm` / `radius-md` / `radius-lg` = 4 / 6 /
+8 px, `control-height` = 28 px, `panel-gutter` = 4 px, `panel-radius` = 8 px), a
+térköz tokeneket, a `focus` értéket (alapértelmezés: `accent`), valamint a
+pedigrévonalak árnyalatait: `line-paternal` és `line-maternal`.

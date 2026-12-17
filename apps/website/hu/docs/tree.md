@@ -1,64 +1,83 @@
 ---
-source-hash: 078f78efa64f
+source-hash: f6787f70d73a
 ---
 
-# A családfa használata
+# A családfa vászna
 
-A fa interaktív vászonként nyílik meg. Az alábbiak mind a vásznon történnek; a személylista a bal oldali tevékenységsáv **Személyek** nézetében található.
+A fa interaktív vászonként nyílik meg a **Családfa** lapon. A bal oldali
+tevékenységsáv a rekordok listáit tartalmazza; a vászon a fókuszált személy
+rokonait mutatja körülötte.
 
-## Navigáció
+## Mozgás a vásznon
 
-- **Eltolás** a háttér húzásával, **nagyítás** a görgővel vagy az érintőpaddal; a nagyítás gombjai a vászon sarkában vannak.
-- **Fókuszálás** egy személyre a kártyájára való dupla kattintással. Az ablak Vissza/Előre gombjai visszavisznek a korábbi lapokhoz és fahelyzetekhez.
-- **Ősök és utódok** mindig együtt láthatók: négy generáció szülő és nagyszülő a fókusz felett, négy generáció gyermek alatta.
-- **Testvérek és házastársak** minden közvetlen személy kártyája mellett jelennek meg. Egy kis jelzés az oldalsó kártyán azt jelzi, hogy vannak még ki nem bontott rokonok.
-- **Keresés**: írjon be egy nevet az eszköztár keresőmezőjébe, és válasszon egy találatot az adott személyhez ugráshoz.
+- **Eltolás** a háttér húzásával, vagy görgetés egérgörgővel vagy kétujjas
+  érintőpad-mozdulattal. **Nagyítás** `Ctrl`+görgetéssel (`Cmd`+görgetés macOS-en)
+  vagy csippentő mozdulattal. A bal alsó sarok három gombja kicsinyít, nagyít és
+  **Képernyőhöz igazít**.
+- **Fókuszálás** egy személyre a kártyájára való dupla kattintással. A **Személyek**
+  nézet megnyitja egy személy szerkesztőlapját, és a vásznon is fókuszál rá.
+- **Vissza** és **Előre** a címsorban visszatér a korábbi lapokra és fahelyzetekre.
+
+## Mit mutat a diagram
+
+- **Ősök és utódok** együtt láthatók: négy generáció a fókusz felett és négy alatta.
+- **Testvérek és házastársak** minden közvetlen személy kártyája mellett jelennek
+  meg, egy szint mélységig. A `···` jel a kártyán azt jelzi, hogy vannak további,
+  ki nem bontott rokonai.
+- Egy személy, akinek több uniója vagy több szülői családja van, külön
+  családvonalakkal jelenik meg; minden unió és minden szülői család explicit
+  megrajzolódik.
+- A vászon üres részére kattintva törlődik a kijelölés. A kártyák automatikusan
+  rendeződnek, és nem húzhatók; nincs összecsukás/kinyitás beállítás.
 
 ## Kártyák
 
-Minden kártya egy monogram-avatart, a nevet, az élettartam éveit (elhunyt személyeknél † jellel) és kis jelvényeket mutat, amelyek a jegyzeteket, forrásokat és médiát számolják. A bal szél az apa (kék) és az anya (rózsaszín) vonalát jelöli az ősábrákon; a kiemelt keret a fókuszban lévő személyt jelöli.
+Minden kártya egy személy fő fotóját (vagy fotó hiányában monogram-avatart), nevét,
+élettartamának éveit (elhunyt személynél `†` jellel) és kis jelvényeket mutat, amelyek
+a jegyzeteket, hivatkozott forrásokat és médiát számlálják. A bal szél az apa
+vonalát kékkel, az anya vonalát rózsaszínnel jelöli. A kiemelő keret a kiválasztott
+kártyát és a fókuszban lévő személyt jelöli.
 
-## Szerkesztés
+## Rokonok hozzáadása
 
-Válasszon ki egy kártyát a műveleti eszköztár megjelenítéséhez:
+Válasszon ki egy kártyát az eszköztárának megjelenítéséhez:
 
-- **Rokon hozzáadása** — menüt nyit a **Gyermek**, **Házastárs**, **Szülő** és **Testvér** elemekkel. A személy mellett új üres kártya jelenik meg; írja be a nevet közvetlenül a kártyára, és erősítse meg a pipával (az X elveti). Ha több kapcsolat vagy származási család illik, a menü almenüben mutatja a konkrét családot. **Házastárs** mindig új kapcsolatot hoz létre.
-- **Szerkesztés** — megnyitja a teljes személyszerkesztőt lapként: nevek, nem, események és tények (születés, halálozás, foglalkozás, lakóhely stb.) dátumaikkal, helyeikkel és forrásaikkal, jegyzetek és média.
-- **A személy törlése** a személyszerkesztőben történik, nem a kártya eszköztárában.
+- A **Rokon hozzáadása** menüt nyit a **Gyermek**, **Házastárs**, **Szülő** és
+  **Testvér** elemekkel. A személy mellett új vázlatkártya jelenik meg; írja be az
+  utónevet és a vezetéknevet, szükség esetén válassza a Nő vagy Férfi lehetőséget,
+  és erősítse meg a pipával. Az X elveti a vázlatot. A **Házastárs** mindig új
+  családot hoz létre. Ha több család illik egy gyermekhez, szülőhöz vagy
+  testvérhez, a menü almenüt mutat a konkrét családdal, valamint új család
+  lehetőséggel, ahol alkalmazható.
+- A **Szerkesztés** a teljes személyszerkesztőt nyitja meg lapként.
+- Egy személy törlése a személyszerkesztőben történik, nem a vásznon.
 
-Kattintson egy kapcsolatvonalra az eszköztárának megnyitásához. A partners nélküli kapcsolat csak a **Család szerkesztése** lehetőséget mutatja. **Hozzáadás a családhoz** menüt nyit: a **Gyermek** gyermeket ad hozzá, ha a kapcsolatnak van partnere, a **Házastárs** pedig a hiányzó házastársat adja hozzá, ha az egyszülős családnak már van gyermeke. **Család szerkesztése** megnyitja a családszerkesztő lapját.
+Egy új (üres) fa egyetlen vázlatkártyát mutat **Első személy hozzáadása** címkével.
+Kattintson rá (vagy nyomja meg az `Enter` vagy a `Space` billentyűt) ugyanazon kis
+űrlap megnyitásához; mentése létrehozza az első személyt.
 
-Egy új (üres) fa egyetlen üres kártyát mutat: kattintson rá, írja be a nevet, erősítse meg a pipával, és az első személy megjelenik a vásznon. Ezután a fát magukról a kártyákról növesztheti.
+Ha egy mentés sikertelen, a vászon értesítést mutat a jobb alsó sarokban. Ha egy
+módosítás mentődött, de a nézet nem tudott frissülni, az értesítés **Újra**
+lehetőséget kínál.
 
-## Családok
+## Családvonalak
 
-A bal oldali tevékenységsáv **Családok** nézete felsorolja az összes családot.
-Kattintson ott egy családra, vagy kattintson egy kapcsolatvonalra a vásznon,
-és válassza a **Család szerkesztése** lehetőséget a családszerkesztő
-megnyitásához: adjon hozzá egy meglévő személyt partnerként vagy
-gyermekként, távolítson el egy tagot, és törölje a családot.
+Kattintson egy családvonalra a kiválasztásához. Az eszköztára **Hozzáadás a
+családhoz** és **Család szerkesztése** lehetőséget kínál:
 
-## Források és jegyzetek
+- A **Hozzáadás a családhoz** gyermeket ad hozzá, ha a családnak legalább egy
+  partnere van, és a hiányzó házastársat adja hozzá, ha a családnak egy partnere és
+  legalább egy gyermeke van.
+- A **Család szerkesztése** megnyitja a családszerkesztő lapot. A partner nélküli
+  család csak a **Család szerkesztése** lehetőséget mutatja.
 
-- **Forráshivatkozások**: csatoljon forrást egy személyhez (címmel és szerzővel), vagy használjon újra egy meglévő forrást. Minden csatolás saját oldallal, minőséggel és szöveggel rendelkező hivatkozás; szerkessze vagy távolítsa el a listából.
-- **Jegyzetek**: egy személyhez csatolt szabad formájú kutatási jegyzetek. Minden jegyzet egyetlen rekordhoz tartozik: a rekord Jegyzetek szakaszában adhatja hozzá, szerkesztheti vagy törölheti. Az importált GEDCOM-fájl megosztott jegyzetét minden hivatkozó rekordhoz átmásoljuk.
+Lásd [Családok](families.md) a családszerkesztőhöz.
 
-## Címek
+## Billentyűzet
 
-Minden eseménynek és levéltárnak egy privát címe van. A személy címe lakóhely-tény, ezért más tényekhez hasonlóan lehet dátuma és forrásai. Közvetlenül a rekord Cím szakaszában szerkeszthető; ha a cím összes mezőjét törli, a cím törlődik. Külön címlista vagy lap nincs.
-
-## Feladatok
-
-A feladatoknak létrehozási dátumuk és egy emlékeztető dátumuk van. A feladat lezárása csak az állapotát változtatja meg; külön befejezési dátum nem kerül mentésre. A legtöbb szerkesztőnek van **Feladatok** szakasza: adjon hozzá ott egy feladatot, és az automatikusan ahhoz a rekordhoz kapcsolódik. Kivétel a feladatszerkesztő: a feladatkártya megőrzi a Jegyzeteket és a Médiát, és a médiakapcsolat nem célja feladatoknak. A tények saját Feladatok szakasszal rendelkeznek a csatolási panelükön. A hivatkozásnak csak Jegyzetek szakasza van, ezért a bizonyítékokhoz kapcsolódó feladatokat a forrásához csatolja. A **Kapcsolódó** egy feladatot egy vagy több rekordhoz kapcsol a fában — személyhez, családhoz, eseményhez, forráshoz, médiához, helyhez, levéltárhoz vagy műhöz, de nem egy másik feladathoz, hivatkozáshoz vagy médiakapcsolathoz; hagyja üresen egy szabadon álló feladathoz. A feladat megosztott: bárhol szerkesztve ugyanazt a rekordot frissíti, és egy kapcsolódó rekord törlése helyben hagyja a feladatot. A **Meglévő feladat csatolása** lehetőséggel új feladat létrehozása helyett újra felhasználhat egy megosztott feladatot.
-
-A művek, címek és családi partner/gyermek kapcsolatok ugyanazokkal a Jegyzetek, Források és Feladatok szakaszokkal rendelkeznek, mint a fő entitáslapok. Az elérhetőségek ahhoz a személyhez, tényhez vagy levéltárhoz tartoznak, akit vagy amit leírnek, nem egy címhez. A feladatok megőrzik a Jegyzeteket és a Médiát, de nincs Forrásuk, Elérhetőségük vagy Feladatuk. A médiakapcsolat nem csatolási cél.
-
-## Média
-
-A fényképek közönséges fájlok a projekt melletti `media/` mappában. Adja hozzá őket egy személytől, családtól, forrástól, helytől, levéltártól, műtől, feladattól vagy címtől; a médialap **Kapcsolódó** szakasza kezeli azokat a rekordokat, amelyekhez ez a média kapcsolódik. Minden médiakártya pontosan egy fájlt tartalmaz. Kattintson egy előnézetre a média lap megnyitásához, ahol szerkesztheti a címet és a dátumot. A cél Médiája szakaszában lévő csillaggal válassza ki a fő fotót.
-
-Egy médiarekord több célhoz vagy egyhez sem kapcsolható. A **Leválasztás erről a rekordról** egy hivatkozást távolít el, és minden hivatkozásnál elérhető, beleértve az utolsót is; a média a könyvtárban marad. A **Média törlése** eltávolítja a rekordot és a fájlmásolatát. Egy célrekord törlése csak a hivatkozásait távolítja el, így egy médiarekord hivatkozások nélkül is megmaradhat. A több fájlt tartalmazó GEDCOM `OBJE` importja fájlonként egy kártyát hoz létre; az alternatív `TRAN` formátumok nem importálhatók.
-
-## Sorrendezés
-
-A család partnerei és gyermekei származtatott sorrendben jelennek meg: a partnerek nem, születési dátum, név és azonosító szerint; a gyermekek születési dátum (keresztelés helyette), név és azonosító szerint. A nevek a kanonikus sorrendjüket követik. A sorrend nem tárolódik és nem húzható; megváltozhat, ha a nevek, dátumok vagy nemek változnak.
+A kártyák billentyűzetről fókuszálhatók. Az `Enter` vagy a `Space` kiválaszt egy
+fókuszált kártyát, az `Escape` törli a kijelölést, a dupla kattintás pedig mutatóval
+újrafókuszál egy kártyát. A családvonalak külön `Enter`/`Space` aktiválással
+rendelkező fókuszálható gombok. Egy vázlatkártyában az `Enter` vagy a `Space`
+elindítja a szerkesztést, az `Escape` megszakítja. A Delete és a Backspace nincs
+hozzákapcsolva a vásznon.

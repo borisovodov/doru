@@ -1,56 +1,42 @@
 # Quick start
 
-1. Launch Dóru and click **Create New Project…** (or **Open Project or Import
-   GEDCOM…**) on the start page.
-2. **Create** asks for a location and a name and creates a `.doru` file there;
-   **Open Project or Import GEDCOM** opens an existing `.doru` file, or a
-   `.ged`/`.gdz` GEDCOM file — a GEDCOM file starts a new, not-yet-saved
-   project with the imported tree; save it to `.doru` afterwards. The file
-   *is* the project — its name is the project's name:
+1. Launch Dóru and click **Create New Project…** on the start page — or
+   **Open Project…** to open an existing `.doru` file. Creating a project asks
+   for a location and a name and creates a `.doru` file there. The file *is*
+   the project — its name is the project's name:
 
 ```
-My Family.doru      the tree itself (SQLite, branded with an app id)
+My Family.doru      the tree itself (SQLite)
 media/              photos and scans, created on demand (optional)
 ```
 
-3. Get data in: a new tree shows one empty card — click it, type the name,
-   confirm with the checkmark, and the first person appears on the canvas;
-   every card can add children, spouses and parents the same way. GEDCOM
-   files come in through **Open Project or Import GEDCOM** (step 2). To
-   export, open the **Export** tab, choose **GEDCOM 7.0** (`.ged`) or **GEDZIP**
-   (`.gdz`, with the managed media files), and confirm the save location.
+2. A new tree shows one empty card labelled **Add the first person**. Click
+   it, type the given name and surname, choose Female or Male if you want (the
+   sex stays Unknown otherwise), and confirm with the checkmark. The person
+   appears on the canvas. Select any card and use **Add relative** to add a
+   child, spouse, parent, or sibling; use **Edit** to open the full person
+   editor for names, events, facts, sources, notes, and media.
 
-Each project opens in its **own window**; persons, the tree editor and the
-settings open as tabs inside it. **New Window** (`⌘⇧N`, `Ctrl+Shift+N` on
-Linux and Windows) opens another start page without closing the current
-project, so you can import a GEDCOM file or open a second tree alongside it.
-Recently used projects are listed on the start page, and your open project
-windows are restored on the next launch.
-Double-clicking a `*.doru` file (or opening a
-`doru://open?path=/…/family.doru` link) opens it in the running app.
+3. There is no Save button for the project: changes are saved as you work.
+   Existing records save when a field loses focus, and new records are written
+   when you confirm them. **Save** (`⌘S`, `Ctrl+S`) is only needed for a
+   GEDCOM file opened from the file manager or a link, which starts as a
+   not-yet-saved project.
 
-## Opening projects from links
-
-The app registers the `doru://` URL scheme, so a `doru://open?path=…` link
-opens the project — or imports the file, for `.ged`/`.gdz` — even when the
-app is not running yet:
-
-- The path must be **absolute and URL-encoded** (`%20` for spaces, and so
-  on), e.g. `doru://open?path=%2FUsers%2Fyou%2FFamily.doru`.
-- If the app is not running, the link launches it and opens the project
-  right away.
-- If the app is already running, the project opens in the running instance
-  — a second instance is never started, the existing window is focused.
-- Links only work for the file types the app opens directly: `.doru`
-  projects and `.ged`/`.gdz` GEDCOM files.
-
-On macOS, `open "doru://open?path=…"` sends the link from the terminal or
-from other apps; on Linux, `xdg-open` does the same.
+Each project opens in its **own window**; people, families, facts, sources,
+places, repositories, tasks, media, and settings open as tabs inside it.
+**New Window** (`⌘⇧N`, `Ctrl+Shift+N` on Linux and Windows) opens another
+start page without closing the current project. Recently used projects are
+listed on the start page, and your open project windows are restored on the
+next launch.
 
 ## Next steps
 
-- [Working with the tree](tree.md) — persons, families, sources, notes.
-- [Settings](settings.md) — the `settings.json` reference.
-- [AI and agents](agents.md) — let an agent read and edit your tree.
-- [Themes](themes.md) — one theme with dark and light palettes, chosen per OS
-  appearance.
+- [The app window](interface.md) — the title bar, activity bar, sidebars,
+  tabs, and the Agent Chat panel.
+- [Projects, windows, and links](projects.md) — saving, windows, file
+  associations, and `doru://` links.
+- [Working with the tree](tree.md) — the canvas, cards, and adding relatives.
+- [Settings](settings.md) — AI providers, themes, diagnostics, and about.
+- [AI and agents](ai-providers.md) — set up Dóru AI or another provider, then
+  let the [AI chat](ai-chat.md) read and edit your tree.

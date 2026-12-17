@@ -1,5 +1,5 @@
 ---
-source-hash: a749debbbccf
+source-hash: 2940599328bc
 ---
 
 # Skróty klawiszowe
@@ -12,78 +12,81 @@ polu czatu; samo pisanie nigdy nie uruchamia skrótu.
 ## Projekty
 
 | Działanie | macOS | Linux / Windows |
-|---|---|---|
+| --- | --- | --- |
 | Nowy projekt… | `⌘N` | `Ctrl+N` |
 | Nowe okno | `⌘⇧N` | `Ctrl+Shift+N` |
-| Otwórz projekt lub zaimportuj GEDCOM… | `⌘O` | `Ctrl+O` |
-| Zapisz | `⌘S` | `Ctrl+S` |
-| Eksportuj GEDCOM… | `⌘⇧E` | `Ctrl+Shift+E` |
+| Otwórz projekt… | `⌘O` | `Ctrl+O` |
+| Zapisz (niezapisane importy) | `⌘S` | `Ctrl+S` |
 | Otwórz ustawienia | `⌘,` | `Ctrl+,` |
 
-## Widoki
+## Nawigacja
 
 | Działanie | macOS | Linux / Windows |
-|---|---|---|
-| Otwórz pasek boczny Szukaj | `⌘⇧F` | `Ctrl+Shift+F` |
+| --- | --- | --- |
+| Wstecz | `⌘[` | `Alt+←` |
+| Dalej | `⌘]` | `Alt+→` |
+| Przełącz czat z agentem | `⌘⌥B` | `Ctrl+Alt+B` |
 
-Skrót otwiera pasek boczny Szukaj i umieszcza kursor w polu wyszukiwania,
-gotowy do wpisania tekstu.
+Wstecz i Dalej poruszają się po historii nawigacji okna: aktywna karta plus, na
+karcie drzewa, wyśrodkowana osoba.
 
 ## Karty
 
 | Działanie | macOS | Linux / Windows |
-|---|---|---|
+| --- | --- | --- |
 | Zamknij kartę | `⌘W` | `Ctrl+W` |
-| Następna karta | `⌘⇧]` | `Ctrl+Tab` |
-| Poprzednia karta | `⌘⇧[` | `Ctrl+Shift+Tab` |
+| Następna karta | `⌘⇧]` / `Ctrl+Tab` | `Ctrl+Tab` / `⌘⇧]` |
+| Poprzednia karta | `⌘⇧[` / `Ctrl+Shift+Tab` | `Ctrl+Shift+Tab` / `⌘⇧[` |
 | Przełącz na kartę 1–9 | `⌘1`…`⌘9` | `Ctrl+1`…`Ctrl+9` |
 
-Przełączanie kart działa cyklicznie: po ostatniej karcie następuje pierwsza.
-`⌘9` (`Ctrl+9`) zawsze przeskakuje do ostatniej karty, nawet gdy otwartych jest
-mniej niż dziewięć.
+Skróty następnej i poprzedniej karty działają na każdej platformie: akceptowane
+są zarówno para `Ctrl+Tab`, jak i para `⌘⇧]` / `⌘⇧[`. Przełączanie kart zawija
+się na końcach. `⌘9` (`Ctrl+9`) przeskakuje do ostatniej karty, nawet gdy
+otwartych jest mniej niż dziewięć kart; numer za ostatnią kartą również ląduje
+na ostatniej karcie.
 
 ## Edycja
 
 | Działanie | macOS | Linux / Windows |
-|---|---|---|
+| --- | --- | --- |
 | Cofnij | `⌘Z` | `Ctrl+Z` |
 | Ponów | `⌘⇧Z` | `Ctrl+Shift+Z` |
 
-Każda akcja na płótnie — w tym dodanie osoby wraz z jej powiązaniem rodzinnym —
-to jeden krok możliwy do cofnięcia; zmiany dokonane przez agentów AI również
-można cofnąć.
+Każda zmiana drzewa wykonana w oknie — w tym edycje czatu w aplikacji z lokalnym
+dostawcą lub dostawcą zgodnym z OpenAI — to jeden krok możliwy do cofnięcia.
+Nie można cofnąć zaimportowania pliku GEDCOM ani utworzenia projektu, a zapisanie
+niezapisanego importu resetuje historię. Zmiany wykonane przez czat agenta ACP lub
+zewnętrznego klienta MCP działają w osobnym procesie pomocniczym i nie są
+przywracane przez cofanie/ponawianie okna. Historia cofania jest w pamięci i ginie
+po zamknięciu projektu lub ponownym uruchomieniu aplikacji.
 
-## Panele
+## Płótno i menu
 
-| Działanie | macOS | Linux / Windows |
-|---|---|---|
-| Przełącz panel czatu | `⌘⌥B` | `Ctrl+Alt+B` |
+- Na płótnie `Enter` lub `Space` wybiera kartę lub linię rodziny z fokusem, a
+  `Escape` czyści zaznaczenie. Na karcie szkicu `Enter` lub `Space` rozpoczyna
+  edycję, a `Escape` ją anuluje.
+- Menu obsługują klawisze strzałek, `Home`/`End`, `Enter`/`Space`, `ArrowRight`,
+  aby otworzyć podmenu, i `ArrowLeft`/`Escape`, aby zamknąć.
+- Panele kalendarza zamykają się `Escape`; menu systemu kalendarza obsługuje
+  nawigację strzałkami.
+- Przeciąganie kart jest anulowane `Escape`.
 
 ## Podczas pisania
 
-Niektóre klawisze zachowują się w polach wejściowych w specjalny sposób:
+- **Czat**: `Enter` wysyła wiadomość; `Shift+Enter` wstawia nowy wiersz.
+- **Notatki**: naciśnij **Dodaj notatkę**, aby dodać notatkę; `Enter` w polu
+  notatek nie wysyła jej.
 
-- **Czat**: `Enter` wysyła wiadomość.
-- **Wyszukiwanie w drzewie**: `Esc` czyści pole wyszukiwania.
-- **Edytor osoby**: `Enter` w polu notatek dodaje wpisaną notatkę.
+## Standardowe elementy menu
 
-## Standardowe skróty menu
+Na macOS natywne menu **Plik**, **Edycja**, **Widok**, **Aplikacja** i **Okno**
+zapewniają standardowe dla platformy elementy i akceleratory dla akcji edycji,
+okna i aplikacji (kopiuj, wytnij, wklej, zaznacz wszystko, powiększ, pełny
+ekran, odśwież, narzędzia programistyczne, minimalizuj, zamknij okno, zakończ).
+Na Linuksie i Windowsie te same polecenia pojawiają się w przycisku **Menu** w
+oknie; kopiuj, wytnij, wklej i zaznacz wszystko działają też przez zwykłe skróty
+edycji tekstu, a same okna zamykają się systemowymi kontrolkami okna.
 
-Menu Plik/Edycja/Widok/Okno zawierają standardowe akceleratory platformy:
-kopiuj, wytnij, wklej i zaznacz wszystko; powiększ, pomniejsz i resetuj
-powiększenie; pełny ekran; odśwież i narzędzia programistyczne; minimalizuj,
-zamknij okno i zakończ. Są one zgodne z konwencjami Twojego systemu
-operacyjnego i nie są tu wymienione.
-
-## Ściągawka
-
-Przy wszystkich zamkniętych kartach pusty edytor pokazuje rotacyjną próbkę
-pięciu skrótów jako przypomnienie; otwórz i zamknij kartę, aby
+Pusta strona edytora (pokazywana, gdy wszystkie karty są zamknięte) wyświetla
+rotującą próbkę pięciu skrótów jako przypomnienie; otwórz i zamknij kartę, aby
 zobaczyć inny zestaw.
-
-## Uwagi
-
-Otwarcie pliku `.ged`/`.gdz` przez **Otwórz projekt lub zaimportuj GEDCOM…**
-importuje drzewo do nowego, jeszcze niezapisanego projektu. Eksport odbywa się
-na karcie **Eksportuj GEDCOM**, która oferuje GEDCOM 7.0 i GEDZIP (zobacz
-[Szybki start](getting-started.md)).

@@ -1,35 +1,46 @@
 ---
-source-hash: 472083c37a73
+source-hash: c733d1f3303d
 ---
 
 # Hızlı başlangıç
 
-1. Dóru'yu başlatın ve başlangıç sayfasında **Yeni proje oluştur…** (veya **Proje aç veya GEDCOM içe aktar…**) düğmesine tıklayın.
-2. **Oluştur** bir konum ve ad ister ve orada bir `.doru` dosyası oluşturur; **Proje aç veya GEDCOM içe aktar** mevcut bir `.doru` dosyasını ya da bir `.ged`/`.gdz` GEDCOM dosyasını açar — GEDCOM dosyası, içe aktarılan ağaçla yeni ve henüz kaydedilmemiş bir proje başlatır; ardından `.doru` olarak kaydedin. Dosya *projenin kendisidir* — adı projenin adıdır:
+1. Dóru'yu başlatın ve başlangıç sayfasında **Yeni proje oluştur…** düğmesine
+   tıklayın — veya mevcut bir `.doru` dosyasını açmak için **Proje aç…**. Proje
+   oluşturmak bir konum ve ad ister ve orada bir `.doru` dosyası oluşturur.
+   Dosya *projenin kendisidir* — adı projenin adıdır:
 
 ```
-My Family.doru      ağacın kendisi (SQLite, bir uygulama kimliğiyle işaretlenmiş)
+My Family.doru      ağacın kendisi (SQLite)
 media/              fotoğraflar ve taramalar, gerektiğinde oluşturulur (isteğe bağlı)
 ```
 
-3. Verileri içeri alın: yeni bir ağaç tek bir boş kart gösterir — karta tıklayın, adı yazın, onay işaretiyle onaylayın ve ilk kişi tuvalde görünür; her kart aynı şekilde çocuk, eş ve ebeveyn ekleyebilir. GEDCOM dosyaları **Proje aç veya GEDCOM içe aktar** (2. adım) ile içeri alınır. Dışa aktarmak için **Dışa aktar** sekmesini açın, **GEDCOM 7.0** (`.ged`) veya **GEDZIP** (`.gdz`, yönetilen medya dosyalarıyla) seçin ve kaydetme konumunu onaylayın.
+2. Yeni bir ağaç, **İlk kişiyi ekle** etiketli boş bir kart gösterir. Karta
+   tıklayın, adı ve soyadı yazın, isterseniz Kadın veya Erkek seçin (aksi
+   takdirde cinsiyet Bilinmiyor olarak kalır) ve onay işaretiyle onaylayın. Kişi
+   tuvalde görünür. Herhangi bir kartı seçin ve bir çocuk, eş, ebeveyn veya
+   kardeş eklemek için **Akraba ekle** kullanın; adlar, olaylar, bilgiler,
+   kaynaklar, notlar ve medya için tam kişi düzenleyicisini açmak üzere
+   **Düzenle** kullanın.
 
-Her proje **kendi penceresinde** açılır; kişiler, ağaç düzenleyici ve ayarlar içinde sekme olarak açılır. **Yeni pencere** (`⌘⇧N`, Linux ve Windows'ta `Ctrl+Shift+N`) mevcut projeyi kapatmadan başka bir başlangıç sayfası açar; böylece bir GEDCOM dosyasını içe aktarabilir veya yanında ikinci bir ağaç açabilirsiniz. Son kullanılan projeler başlangıç sayfasında listelenir ve açık proje pencereleriniz bir sonraki başlatmada geri yüklenir. Bir `*.doru` dosyasına çift tıklamak (veya `doru://open?path=/…/family.doru` bağlantısını açmak) dosyayı çalışan uygulamada açar.
+3. Proje için Kaydet düğmesi yoktur: değişiklikler siz çalışırken kaydedilir.
+   Mevcut kayıtlar bir alan odak kaybettiğinde kaydedilir ve yeni kayıtlar
+   onayladığınızda yazılır. **Kaydet** (`⌘S`, `Ctrl+S`) yalnızca dosya
+   yöneticisinden veya bir bağlantıdan açılan bir GEDCOM dosyası için gerekir;
+   bu dosya henüz kaydedilmemiş bir proje olarak başlar.
 
-## Projeleri bağlantılardan açma
-
-Uygulama `doru://` URL şemasını kaydeder; böylece bir `doru://open?path=…` bağlantısı, uygulama henüz çalışmıyor olsa bile projeyi açar — veya `.ged`/`.gdz` için dosyayı içe aktarır:
-
-- Yol **mutlak ve URL ile kodlanmış** olmalıdır (boşluklar için `%20` vb.), ör. `doru://open?path=%2FUsers%2Fyou%2FFamily.doru`.
-- Uygulama çalışmıyorsa bağlantı onu başlatır ve projeyi hemen açar.
-- Uygulama zaten çalışıyorsa proje çalışan örnekte açılır — asla ikinci bir örnek başlatılmaz, mevcut pencere öne getirilir.
-- Bağlantılar yalnızca uygulamanın doğrudan açtığı dosya türleri için çalışır: `.doru` projeleri ve `.ged`/`.gdz` GEDCOM dosyaları.
-
-macOS'te `open "doru://open?path=…"` bağlantıyı terminalden veya diğer uygulamalardan gönderir; Linux'ta `xdg-open` aynısını yapar.
+Her proje **kendi penceresinde** açılır; kişiler, aileler, bilgiler, kaynaklar,
+yerler, depolar, görevler, medya ve ayarlar içinde sekme olarak açılır. **Yeni
+pencere** (`⌘⇧N`, Linux ve Windows'ta `Ctrl+Shift+N`) mevcut projeyi kapatmadan
+başka bir başlangıç sayfası açar. Son kullanılan projeler başlangıç sayfasında
+listelenir ve açık proje pencereleriniz bir sonraki başlatmada geri yüklenir.
 
 ## Sonraki adımlar
 
-- [Ağaçla çalışma](tree.md) — kişiler, aileler, kaynaklar, notlar.
-- [Ayarlar](settings.md) — `settings.json` başvurusu.
-- [YZ ve ajanlar](agents.md) — bir ajanın ağacınızı okumasına ve düzenlemesine izin verin.
-- [Temalar](themes.md) — işletim sistemi görünümüne göre seçilen, koyu ve açık paletli bir tema.
+- [Uygulama penceresi](interface.md) — başlık çubuğu, etkinlik çubuğu, kenar
+  çubukları, sekmeler ve Ajan Sohbeti paneli.
+- [Projeler, pencereler ve bağlantılar](projects.md) — kaydetme, pencereler,
+  dosya ilişkilendirmeleri ve `doru://` bağlantıları.
+- [Ağaçla çalışma](tree.md) — tuval, kartlar ve akraba ekleme.
+- [Ayarlar](settings.md) — YZ sağlayıcıları, temalar, tanılama ve hakkında.
+- [YZ ve ajanlar](ai-providers.md) — Dóru AI veya başka bir sağlayıcı kurun,
+  ardından [YZ sohbeti](ai-chat.md) ağacınızı okusun ve düzenlesin.

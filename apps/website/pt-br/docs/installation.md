@@ -1,11 +1,12 @@
 ---
-source-hash: 762f7e504ddc
+source-hash: 9cab8c6cdfd8
 ---
 
 # Instalação e atualizações
 
-O Dóru é instalado pela loja de aplicativos ou pelo gerenciador de pacotes da
-sua plataforma.
+O Dóru é instalado pelo gerenciador de pacotes da sua plataforma. Ele não tem um
+atualizador integrado: as atualizações chegam pelo gerenciador de pacotes com que
+você o instalou.
 
 ## macOS {#macos}
 
@@ -35,17 +36,16 @@ Dóru agora aparece nos seus Aplicativos. Para atualizá-lo depois, execute
 
 ## Linux {#linux}
 
-O Dóru no Linux roda em máquinas x86-64 e arm64. Ele requer **Ubuntu 22.04
-LTS** ou posterior, ou **Fedora 41** ou posterior; é testado nas versões mais
-recentes de ambos. Outras distribuições provavelmente também funcionarão, mas
-não são verificadas. Escolha qualquer um dos métodos abaixo — ambos instalam o
-mesmo aplicativo.
+O Dóru no Linux roda em máquinas x86-64 e arm64. Ele requer **Ubuntu 22.04 LTS**
+ou posterior, ou **Fedora 41** ou posterior. Outras distribuições provavelmente
+também funcionarão, mas não são verificadas. Escolha qualquer um dos métodos
+abaixo — ambos instalam o mesmo aplicativo.
 
 ### Flatpak
 
 O Dóru é distribuído pelo **Flatpak**, a forma padrão de instalar aplicativos na
-maioria das distribuições Linux. Se o Flatpak ainda não estiver instalado,
-siga as etapas de configuração para sua distribuição em
+maioria das distribuições Linux. Se o Flatpak ainda não estiver instalado, siga
+as etapas de configuração para sua distribuição em
 [flatpak.org/setup](https://flatpak.org/setup/).
 
 Para instalar o Dóru, abra um terminal e execute estes comandos:
@@ -59,7 +59,7 @@ flatpak remote-add borisovodov https://borisovodov.github.io/flatpak/borisovodov
 ```
 
 ```sh
-flatpak install borisovodov doru
+flatpak install borisovodov org.doru.doru
 ```
 
 Dóru agora aparece no seu menu de aplicativos. Para atualizá-lo depois, deixe o
@@ -91,9 +91,9 @@ Dóru agora aparece no seu menu de aplicativos. Para atualizá-lo depois, execut
 
 ## Windows (experimental) {#windows-experimental}
 
-O Dóru no Windows é distribuído pelo **Scoop**, um instalador de linha de
-comando que mantém os aplicativos atualizados. Se você ainda não tem o Scoop,
-instale-o primeiro em [scoop.sh](https://scoop.sh).
+O Dóru no Windows é distribuído pelo **Scoop**, um instalador de linha de comando
+que mantém os aplicativos atualizados. Se você ainda não tem o Scoop, instale-o
+primeiro em [scoop.sh](https://scoop.sh).
 
 O Dóru requer Windows 11 ou posterior.
 

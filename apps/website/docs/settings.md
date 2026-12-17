@@ -1,66 +1,42 @@
 # Settings
 
-Global settings live in `settings.json` in the app's data directory:
+Open **Settings** with the gear icon at the bottom of the activity bar or
+with `⌘,` (`Ctrl+,` on Linux and Windows). It opens as a tab with four
+sections on one scrolling page.
 
-| OS | Path |
-|---|---|
-| macOS | `~/Library/Application Support/Doru/settings.json` |
-| Linux | `~/.config/Doru/settings.json` |
-| Windows | `%APPDATA%\Doru\settings.json` |
+## AI Provider
 
-**Defaults live in the app; the file only records explicit overrides.** On
-first run the app creates the file with just the `$schema` reference —
-everything else falls back to built-in defaults, so new defaults ship to
-existing users with app updates. The `$schema` reference is the single source
-of documentation: editors with JSON Schema support (VS Code, Zed, JetBrains)
-offer autocompletion, validation and field descriptions from it. The app
-writes entries into the file only when you change a setting in **Settings**;
-everything else stays untouched.
-The file is plain JSON with comments allowed — edit it with any editor;
-changes are picked up live while the app is running. The app validates the
-file against the schema on load; if it does not parse or does not match the
-schema, it is replaced with the empty template (a warning is logged). The AI
-provider is configured in the `ai` section of this file — see
-[AI and agents](agents.md).
+Choose the active **Provider** and configure it. The available providers are
+Dóru AI, Ollama, LM Studio, Custom (OpenAI-compatible), and ACP agent. The
+section changes with the selected provider — for example, Dóru AI shows the
+model download controls, local providers show the endpoint, key, model list,
+reasoning, and connection test, and ACP shows the command and arguments. See
+[AI providers and models](ai-providers.md) for the setup flow of each
+provider.
 
-Full reference:
+## Theme
 
-```jsonc
-{
-  "$schema": "https://doru.family/settings.json",
+The **Theme** dropdown lists the bundled and user themes. Choosing one
+applies it immediately and writes it to `settings.json`; the operating system
+appearance decides between the dark and light palette. **Open themes folder**
+opens the folder where user theme files live. See [Themes](themes.md).
 
-  // AI providers — set from Settings (gear icon) or here directly.
-  "ai": {
-    // The active provider: ollama | lmstudio | custom | acp
-    // (cloud presets return one by one).
-    "provider": "ollama",
+## Diagnostics
 
-    // Per-provider settings, keyed by provider id. Only the entry of the
-    // active provider is used; the others keep their values and are
-    // restored when you switch back.
-    "providers": {
-      "ollama": {
-        "baseUrl": "", // optional override of the provider's default endpoint
-        "model": ""
-      }
-      // For "acp" only: the agent binary to spawn. Add a comma after the
-      // "ollama" object above when you enable it.
-      // "acp": { "command": "my-agent", "args": [] }
-    }
-  },
+**Open log file** opens `doru.log` from the app data directory (creating it
+if nothing has been logged yet). The log rotates at 5 MB to `doru.old.log`.
+See [Configuration files](configuration.md) for log levels and environment
+variables.
 
-  // Theme: one palette file with a dark and a light section. The OS
-  // appearance decides which palette applies.
-  "theme": "doru"
-}
-```
+## About
 
-## Logs
+Shows the app version and a **Third-party notices** button, which opens a tab
+with the licenses of the bundled open-source packages.
 
-The app appends diagnostics to `doru.log` in the data directory (next to
-`settings.json`). The file rotates at 5 MB — the previous file is kept as
-`doru.old.log`. The default verbosity is `warn` (development builds log at
-`debug`); set `DORU_LOG_LEVEL=trace|debug|info|warn|error` to override it.
-Schema-validation warnings (a settings or theme file that does not match its
-schema) are logged here. The **Open log file** button in Settings creates the
-file on demand if nothing has been logged yet.
+## Other settings
+
+There is no in-app setting for language (the interface follows the operating
+system), dark/light appearance (the OS appearance decides), or updates
+(updates come from your package manager). Changes made in Settings are written
+to `settings.json`; the file can also be edited by hand and is picked up live.
+See [Configuration files](configuration.md) for the full reference.

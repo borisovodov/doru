@@ -1,63 +1,80 @@
 ---
-source-hash: 078f78efa64f
+source-hash: f6787f70d73a
 ---
 
-# Ağaçla çalışma
+# Aile ağacı tuvali
 
-Ağaç, etkileşimli bir tuval olarak açılır. Aşağıdaki her şey tuvalin kendisinde gerçekleşir; kişi listesi, soldaki etkinlik çubuğunun **Kişiler** görünümünde bulunur.
+Ağaç, **Aile ağacı** sekmesinde etkileşimli bir tuval olarak açılır. Sol etkinlik
+çubuğu kayıt listelerini barındırır; tuval, odaklanan kişinin akrabalarını onun
+etrafında gösterir.
 
-## Gezinme
+## Tuvalde gezinme
 
-- Arka planı sürükleyerek **kaydırın**, fare tekerleği veya trackpad ile **yakınlaştırın**; yakınlaştırma düğmeleri tuvalin köşesindedir.
-- Bir kişinin kartına çift tıklayarak **yeniden odaklanın**. Penceredeki Geri/İleri düğmeleri önceki sekmelere ve ağaç konumlarına döndürür.
-- **Atalar ve torunlar** her zaman birlikte gösterilir: odak kişinin üstünde dört nesil ebeveyn ve büyükanne/büyükbaba, altında dört nesil çocuk.
-- **Kardeşler ve eşler** her doğrudan kişinin kartının yanında görünür. Yan karttaki küçük bir işaret, açılmamış daha fazla akraba olduğunu gösterir.
-- **Arama**: araç çubuğundaki arama kutusuna bir ad yazın ve o kişiye gitmek için bir sonuç seçin.
+- Arka planı sürükleyerek **kaydırın** veya tekerlek veya iki parmaklı trackpad
+  hareketiyle kaydırın. `Ctrl`+kaydırma (`macOS'te Cmd`+kaydırma) veya sıkıştırma
+  hareketiyle **yakınlaştırın**. Sol alt köşedeki üç düğme uzaklaştırır,
+  yakınlaştırır ve **Ekrana sığdırır**.
+- Bir kişiye kartına çift tıklayarak **yeniden odaklanın**. **Kişiler** görünümü
+  bir kişinin düzenleyici sekmesini açar ve o kişiye tuvalde de odaklanır.
+- Başlık çubuğundaki **Geri** ve **İleri** önceki sekmelere ve ağaç konumlarına
+  döner.
+
+## Grafiğin gösterdikleri
+
+- **Atalar ve torunlar** birlikte gösterilir: odak kişinin üstünde dört nesil ve
+  altında dört nesil.
+- Her doğrudan kişinin **kardeşleri ve eşleri** kartının yanında, bir seviye
+  derinlikte görünür. Bir karttaki `···` işareti, açılmamış daha fazla akrabası
+  olduğunu gösterir.
+- Birden çok birlikteliği veya birden çok ebeveyn ailesi olan bir kişi ayrı aile
+  çizgileriyle görünür; her birliktelik ve her ebeveyn ailesi açıkça çizilir.
+- Tuvalin boş bir kısmına tıklamak seçimi temizler. Kartlar otomatik olarak
+  yerleştirilir ve sürüklenemez; daraltma/genişletme ayarı yoktur.
 
 ## Kartlar
 
-Her kart bir baş harf avatarı, adı, yaşam yıllarını (ölmüş kişiler için † ile) ve notları, kaynakları ve medyayı sayan küçük rozetleri gösterir. Sol kenar, ata grafiklerinde babanın (mavi) ve annenin (pembe) hattını işaretler; vurgu çerçevesi odak kişiyi işaretler.
+Her kart kişinin ana fotoğrafını (veya fotoğraf yoksa baş harf avatarını), adını,
+yaşam yıllarını (kişi ölmüşse `†` ile) ve notları, alıntılanan kaynakları ve
+medyayı sayan küçük rozetleri gösterir. Sol kenar babanın hattını mavi ve
+annenin hattını pembe işaretler. Vurgu çerçevesi seçili kartı ve odak kişiyi
+işaretler.
 
-## Düzenleme
+## Akraba ekleme
 
-Eylem araç çubuğunu göstermek için bir kart seçin:
+Araç çubuğunu göstermek için bir kart seçin:
 
-- **Akraba ekle** — **Çocuk**, **Eş**, **Ebeveyn** ve **Kardeş** içeren bir menü açar. Kişinin yanında yeni boş bir kart belirir; adı doğrudan karta yazın ve onay işaretiyle onaylayın (çarpı onu atar). Birden çok birliktelik veya köken ailesi uyduğunda menü, ilgili aileyi içeren bir alt menü gösterir. **Eş** her zaman yeni bir birliktelik oluşturur.
-- **Düzenle** — tam kişi düzenleyicisini sekme olarak açar: adlar, cinsiyet, olaylar ve bilgiler (doğum, ölüm, meslek, ikamet vb.) tarihleri, yerleri ve kaynaklarıyla, notlar ve medya.
-- **Kişiyi silmek** kart araç çubuğunda değil, kişi düzenleyicisinde yapılır.
+- **Akraba ekle** bir menü açar: **Çocuk**, **Eş**, **Ebeveyn** ve **Kardeş**.
+  Kişinin yanında yeni bir taslak kart belirir; adı ve soyadı yazın, isterseniz
+  Kadın veya Erkek seçin ve onay işaretiyle onaylayın. Çarpı taslağı atar.
+  **Eş** her zaman yeni bir aile oluşturur. Bir çocuk, ebeveyn veya kardeş için
+  birden çok aile uyduğunda menü, ilgili aileyle bir alt menü ve
+  uygulanabildiğinde yeni aile seçeneği gösterir.
+- **Düzenle** tam kişi düzenleyicisini sekme olarak açar.
+- Bir kişiyi silmek tuvalden değil, kişi düzenleyicisinde yapılır.
 
-Bir birliktelik çizgisine tıklayarak araç çubuğunu açın. Ortağı olmayan bir birliktelik yalnızca **Aileyi düzenle** gösterir. **Aileye ekle** bir menü açar: **Çocuk**, birlikteliğin bir ortağı varsa çocuk ekler; **Eş** ise tek ebeveynli ailenin zaten bir çocuğu varsa eksik eşi ekler. **Aileyi düzenle** aile düzenleyicisi sekmesini açar.
+Yeni (boş) bir ağaç, **İlk kişiyi ekle** etiketli bir taslak kart gösterir. Aynı
+küçük formu açmak için karta tıklayın (veya `Enter` ya da `Space` tuşuna basın);
+kaydetmek ilk kişiyi oluşturur.
 
-Yeni (boş) bir ağaç tek bir boş kart gösterir: karta tıklayın, adı yazın, onay işaretiyle onaylayın ve ilk kişi tuvalde görünür. Ardından ağacı kartların kendisinden büyütün.
+Bir kayıt başarısız olursa tuval sağ altta bir bildirim gösterir. Bir değişiklik
+kaydedildiği halde görünüm yenilenemediğinde bildirim **Yeniden dene** sunar.
 
-## Aileler
+## Aile çizgileri
 
-Soldaki etkinlik çubuğunun **Aileler** görünümü tüm aileleri listeler. Aile
-düzenleyicisini açmak için oradaki bir aileye veya tuvaldeki bir birliktelik
-çizgisine tıklayıp **Aileyi düzenle** seçeneğini seçin: mevcut bir kişiyi
-partner veya çocuk olarak ekleyin, bir üyeyi çıkarın ve aileyi silin.
+Seçmek için bir aile çizgisine tıklayın. Araç çubuğu **Aileye ekle** ve **Aileyi
+düzenle** sunar:
 
-## Kaynaklar ve notlar
+- **Aileye ekle** ailenin en az bir eşi olduğunda bir çocuk ekler ve ailenin bir
+  eşi ve en az bir çocuğu olduğunda eksik eşi ekler.
+- **Aileyi düzenle** aile düzenleyicisi sekmesini açar. Eşi olmayan bir aile
+  yalnızca **Aileyi düzenle** gösterir.
 
-- **Kaynak atıfları**: bir kişiye kaynak ekleyin (başlık ve yazarla) veya mevcut bir kaynağı yeniden kullanın. Her ekleme kendi sayfası, kalitesi ve metni olan bir atıftır; listeden düzenleyin veya kaldırın.
-- **Notlar**: bir kişiye eklenen serbest biçimli araştırma notları. Her not tek bir kayda aittir: o kaydın Notlar bölümünde ekleyin, düzenleyin veya silin. İçe aktarılan bir GEDCOM dosyasındaki paylaşılan not, ona başvuran her kayda kopyalanır.
+Aile düzenleyicisi için bkz. [Aileler](families.md).
 
-## Adresler
+## Klavye
 
-Her olgu ve arşivin tek bir özel adresi vardır. Kişinin adresi bir ikamet olgusudur; bu nedenle diğer olgular gibi tarih ve kaynak taşıyabilir. Kaydın Adres bölümünde doğrudan düzenleyin; adresin tüm alanlarını temizlerseniz adres kaldırılır. Ayrı bir adres listesi veya sekmesi yok.
-
-## Görevler
-
-Görevlerin bir oluşturma tarihi ve bir hatırlatma tarihi vardır. Bir görevi kapatmak yalnızca durumunu değiştirir; ayrı bir tamamlanma tarihi saklanmaz. Çoğu düzenleyicide bir **Görevler** bölümü vardır: oraya bir görev ekleyin, otomatik olarak o kayda bağlanır. Görev düzenleyicisi istisnadır: görev kartı Notlar ve Medya'yı korur ve medya bağlantısı görevlerin hedefi değildir. Olgular, ekleme panellerinde kendi Görevler bölümlerine sahiptir. Atıf kartında yalnızca Notlar bulunur; kanıtlarla ilgili görevleri kaynağına ekleyin. **İlgili** bir görevi ağaçtaki bir veya daha fazla kayda bağlar — bir kişi, aile, olay, kaynak, medya, yer, depo veya eser, ancak başka bir görev, atıf veya medya bağlantısı değil; bağımsız bir görev için boş bırakın. Görev paylaşılır: herhangi bir yerde düzenlemek aynı kaydı günceller ve ilişkili bir kaydı silmek görevi yerinde bırakır. Yeni bir görev oluşturmak yerine paylaşılan bir görevi yeniden kullanmak için **Mevcut bir görevi ekle**'yi kullanın.
-
-Eserler, adresler ve aile partner/çocuk bağlantıları, ana varlık sekmeleriyle aynı Notlar, Kaynaklar ve Görevler bölümlerine sahiptir. İletişim bilgileri, tanımladıkları kişiye, olaya veya depoya aittir; bir adrese ait değildir. Görevler Notlar ve Medya'yı korur, ancak Kaynaklar, İletişim veya Görevler bölümleri yoktur. Bir medya bağlantısı ek hedefi değildir.
-
-## Medya
-
-Fotoğraflar, projenin yanındaki `media/` klasöründeki sıradan dosyalardır. Bunları bir kişi, aile, kaynak, yer, depo, eser, görev veya adresten ekleyin; medya sekmesindeki **İlgili** bölümü bu medyanın bağlı olduğu kayıtları yönetir. Her medya kartı tam olarak bir dosya içerir. Medya sekmesini açmak için bir önizlemeye tıklayın; burada başlığı ve tarihi düzenleyebilirsiniz. Bir hedefin Medya bölümündeki yıldızı kullanarak ana fotoğrafını seçin.
-
-Bir medya kaydı birkaç hedefe veya hiçbirine bağlanabilir. **Bu kayıttan ayır** bir bağlantıyı kaldırır ve son bağlantı dahil her bağlantı için kullanılabilir; medya kitaplıkta kalır. **Medyayı sil** kaydı ve dosya kopyasını kaldırır. Bir hedef kaydı silmek yalnızca bağlantılarını kaldırır, bu nedenle bir medya kaydı bağlantısız kalabilir. Birden çok dosyalı bir GEDCOM `OBJE` kaydından içe aktarılan medya, her dosya için bir kart olur; alternatif `TRAN` biçimleri içe aktarılmaz.
-
-## Sıralama
-
-Bir ailenin partnerleri ve çocukları türetilmiş bir sırayla gösterilir: partnerler cinsiyet, doğum tarihi, ad ve kimliğe göre; çocuklar doğum tarihi (vekil olarak vaftiz), ad ve kimliğe göre. Adlar kendi kanonik sıralarını izler. Sıra saklanmaz ve sürüklenemez; adlar, tarihler veya cinsiyetler değiştiğinde değişebilir.
+Kartlar klavye odağı alabilir. `Enter` veya `Space` odaklanan bir kartı seçer,
+`Escape` seçimi temizler ve çift tıklamak bir kartı işaretçiyle yeniden odaklar.
+Aile çizgileri kendi `Enter`/`Space` etkinleştirmelerine sahip odaklanabilir
+düğmelerdir. Taslak bir kartta `Enter` veya `Space` düzenlemeyi başlatır ve
+`Escape` onu iptal eder. Delete ve Backspace tuvalde atanmamıştır.

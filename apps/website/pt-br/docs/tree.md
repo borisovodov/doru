@@ -1,71 +1,84 @@
 ---
-source-hash: 078f78efa64f
+source-hash: f6787f70d73a
 ---
 
-# Trabalhando com a árvore
+# Tela da árvore genealógica
 
-A árvore abre como uma tela interativa. Tudo abaixo acontece na própria tela; a
-lista de pessoas fica na visão **Pessoas** da barra de atividades à esquerda.
+A árvore abre como uma tela interativa na aba **Árvore genealógica**. A barra de
+atividades à esquerda contém as listas de registros; a tela mostra os parentes da
+pessoa em foco ao redor dela.
 
-## Navegação
+## Navegando pela tela
 
-- **Desloque** arrastando o fundo, **aplique zoom** com a roda do mouse ou o
-  trackpad; os botões de zoom ficam no canto da tela.
-- **Recentralize** uma pessoa com um clique duplo no cartão dela. Os botões Voltar/Avançar da janela retornam às abas e posições anteriores da árvore.
-- **Ancestrais e descendentes** são sempre exibidos juntos: quatro gerações de pais e avós acima do foco, quatro gerações de filhos abaixo.
-- **Irmãos e cônjuges** de cada pessoa direta aparecem ao lado do cartão dela. Uma pequena dica em um cartão lateral indica que há mais parentes não expandidos.
-- **Pesquisa**: digite um nome na caixa de pesquisa da barra de ferramentas e
-  escolha um resultado para ir até essa pessoa.
+- **Desloque** arrastando o fundo, ou role com a roda do mouse ou o gesto de dois
+  dedos do trackpad. **Aplique zoom** com `Ctrl`+rolagem (`Cmd`+rolagem no macOS)
+  ou um gesto de pinça. Os três botões no canto inferior esquerdo diminuem o zoom,
+  aumentam o zoom e **Ajustam à tela**.
+- **Refocalize** uma pessoa com um clique duplo no cartão dela. A visão **Pessoas**
+  abre uma aba do editor de pessoa e também foca essa pessoa na tela.
+- **Voltar** e **Avançar** na barra de título retornam às abas e posições
+  anteriores da árvore.
+
+## O que o gráfico mostra
+
+- **Ancestrais e descendentes** são exibidos juntos: quatro gerações acima do foco
+  e quatro abaixo.
+- **Irmãos e cônjuges** de cada pessoa direta aparecem ao lado do cartão dela, um
+  nível de profundidade. Uma marca `···` em um cartão significa que ele tem mais
+  parentes não expandidos.
+- Uma pessoa com várias uniões ou várias famílias de origem aparece com linhas de
+  família separadas; cada união e cada família de origem é desenhada explicitamente.
+- Clicar em uma parte vazia da tela limpa a seleção. Os cartões são posicionados
+  automaticamente e não podem ser arrastados; não há configuração de
+  recolher/expandir.
 
 ## Cartões
 
-Cada cartão mostra um avatar com as iniciais, o nome, os anos de vida (com †
-para pessoas falecidas) e pequenos indicadores com a contagem de notas, fontes
-e mídia. A borda esquerda marca a linha do pai (azul) e da mãe (rosa) nos
-gráficos de antepassados; a moldura de destaque marca a pessoa em foco.
+Cada cartão mostra a foto principal da pessoa (ou um avatar com as iniciais quando
+não há foto), seu nome, os anos de vida (com `†` quando a pessoa é falecida) e
+pequenos indicadores contando notas, fontes citadas e mídia. A borda esquerda marca
+a linha do pai em azul e da mãe em rosa. A moldura de destaque marca o cartão
+selecionado e a pessoa em foco.
 
-## Edição
+## Adicionando parentes
 
-Selecione um cartão para revelar a barra de ferramentas de ações:
+Selecione um cartão para revelar sua barra de ferramentas:
 
-- **Adicionar parente** — abre um menu com **Filho**, **Cônjuge**, **Genitor** e **Irmão**. Um novo cartão vazio aparece ao lado da pessoa; digite o nome diretamente no cartão e confirme com a marca de seleção (o X descarta o cartão). Quando várias uniões ou famílias de origem se encaixam, o menu mostra um submenu com a família concreta. **Cônjuge** sempre cria uma nova união.
-- **Editar** — abre o editor completo da pessoa como uma aba: nomes, sexo, eventos e fatos (nascimento, morte, profissão, residência etc.) com suas datas, locais e fontes, notas e mídia.
-- **Excluir a pessoa** é feito no editor de pessoa, não na barra do cartão.
+- **Adicionar parente** abre um menu com **Filho**, **Cônjuge**, **Genitor** e
+  **Irmão**. Um novo cartão de rascunho aparece ao lado da pessoa; digite o nome e
+  o sobrenome, escolha Feminino ou Masculino se quiser e confirme com a marca de
+  seleção. O X descarta o rascunho. **Cônjuge** sempre cria uma nova família.
+  Quando várias famílias se encaixam para um filho, genitor ou irmão/irmã, o menu
+  mostra um submenu com a família concreta, além de uma opção de nova família
+  quando se aplica.
+- **Editar** abre o editor completo da pessoa como uma aba.
+- Excluir uma pessoa é feito no editor de pessoa, não pela tela.
 
-Clique em uma linha de união para abrir sua barra de ferramentas. Uma união sem parceiros mostra apenas **Editar família**. **Adicionar à família** abre um menu: **Filho** adiciona um filho quando a união tem um parceiro, e **Cônjuge** adiciona o cônjuge que falta quando a família monoparental já tem um filho. **Editar família** abre a aba do editor de família.
+Uma árvore nova (vazia) mostra um cartão de rascunho rotulado **Adicionar a
+primeira pessoa**. Clique nele (ou pressione `Enter` ou `Espaço`) para abrir o
+mesmo pequeno formulário; salvá-lo cria a primeira pessoa.
 
-Uma árvore nova (vazia) mostra um cartão vazio: clique nele, digite o nome,
-confirme com a marca de seleção e a primeira pessoa aparece na tela. Depois
-disso, faça a árvore crescer a partir dos próprios cartões.
+Se um salvamento falhar, a tela mostra um aviso no canto inferior direito. Quando
+uma alteração foi salva mas a visão não pôde ser atualizada, o aviso oferece
+**Tentar novamente**.
 
-## Famílias
+## Linhas de família
 
-A visão **Famílias** da barra de atividades à esquerda lista todas as famílias.
-Clique em uma família lá ou em uma linha de união na tela e escolha
-**Editar família** para abrir o editor de família: adicione uma pessoa existente
-como parceiro ou filho, remova um membro e exclua a família.
+Clique em uma linha de família para selecioná-la. Sua barra de ferramentas oferece
+**Adicionar à família** e **Editar família**:
 
-## Fontes e notas
+- **Adicionar à família** adiciona um filho quando a família tem pelo menos um
+  parceiro, e adiciona o cônjuge que falta quando a família tem um parceiro e pelo
+  menos um filho.
+- **Editar família** abre a aba do editor de família. Uma família sem parceiros
+  mostra apenas **Editar família**.
 
-- **Citações de fontes**: anexe uma fonte a uma pessoa (com título e autor) ou reutilize uma fonte existente. Cada anexo é uma citação com página, qualidade e texto próprios; edite-a ou remova-a da lista.
-- **Notas**: notas de pesquisa livres anexadas a uma pessoa. Cada nota pertence a um único registro: adicione, edite ou exclua-a na seção Notas desse registro. Uma nota compartilhada de um arquivo GEDCOM importado é copiada para cada registro que a referencia.
+Veja [Famílias](families.md) para o editor de família.
 
-## Endereços
+## Teclado
 
-Cada fato e repositório tem um endereço privado. O endereço de uma pessoa é um fato de residência, então pode ter data e fontes como qualquer outro fato. Edite-o diretamente na seção Endereço do registro; limpar todos os campos do endereço remove o endereço. Não há uma lista ou aba de endereços separada.
-
-## Tarefas
-
-As tarefas têm uma data de criação e uma data de lembrete. Concluir uma tarefa apenas altera seu status; nenhuma data de conclusão separada é armazenada. A maioria dos editores tem uma seção **Tarefas**: adicione uma tarefa ali e ela é vinculada automaticamente àquele registro. A exceção é o editor de tarefas: o cartão de uma tarefa mantém Notas e Mídia, e um vínculo de mídia não é alvo de tarefas. Eventos têm sua própria seção Tarefas no painel de anexos. Uma citação tem apenas Notas, então anexe tarefas relacionadas a evidências à sua fonte. **Relacionado a** vincula uma tarefa a um ou mais registros da árvore — uma pessoa, família, evento, fonte, mídia, lugar, repositório ou obra, mas não outra tarefa, uma citação ou um vínculo de mídia; deixe vazio para uma tarefa independente. Uma tarefa é compartilhada: editá-la em qualquer lugar atualiza o mesmo registro, e excluir um registro relacionado mantém a tarefa. Use **Anexar uma tarefa existente** para reutilizar uma tarefa compartilhada em vez de criar uma nova.
-
-Obras, endereços e vínculos de parceiro/filho das famílias têm as mesmas seções Notas, Fontes e Tarefas das abas das entidades principais. Os contatos pertencem à pessoa, ao evento ou ao repositório que descrevem, não a um endereço. As tarefas mantêm Notas e Mídia, mas não têm Fontes, Contatos nem Tarefas. Um vínculo de mídia não é um destino de anexos.
-
-## Mídia
-
-As fotos são arquivos comuns na pasta `media/` ao lado do projeto. Adicione-as a partir de uma pessoa, família, fonte, lugar, repositório, obra, tarefa ou endereço; a seção **Relacionado a** da aba de mídia gerencia os registros aos quais esta mídia está vinculada. Cada cartão de mídia contém exatamente um arquivo. Clique em uma prévia para abrir a aba de mídia, onde você pode editar o título e a data. Use a estrela na seção Mídia de um destino para escolher sua foto principal.
-
-Um registro de mídia pode ser vinculado a vários destinos ou a nenhum. **Desvincular deste registro** remove um vínculo e está disponível para cada vínculo, inclusive o último; a mídia permanece na biblioteca. **Excluir mídia** remove o registro e a cópia do seu arquivo. Excluir um registro de destino remove apenas seus vínculos, então um registro de mídia pode permanecer sem vínculos. Uma mídia importada de um `OBJE` GEDCOM com vários arquivos se torna um cartão por arquivo; formatos alternativos `TRAN` não são importados.
-
-## Ordenação
-
-Parceiros e filhos de uma família aparecem em uma ordem derivada: parceiros por sexo, data de nascimento, nome e id; filhos por data de nascimento (batismo como alternativa), nome e id. Os nomes seguem sua ordem canônica. A ordem não é armazenada e não pode ser arrastada; ela pode mudar quando nomes, datas ou sexos mudam.
+Os cartões são focalizáveis pelo teclado. `Enter` ou `Espaço` seleciona um cartão
+em foco, `Escape` limpa a seleção e o clique duplo refocaliza um cartão com o
+ponteiro. As linhas de família são botões focalizáveis com sua própria ativação
+`Enter`/`Espaço`. Em um cartão de rascunho, `Enter` ou `Espaço` inicia a edição e
+`Escape` a cancela. Delete e Backspace não são associados na tela.

@@ -1,5 +1,5 @@
 ---
-source-hash: 5471c61d8b86
+source-hash: 0000e85c9312
 ---
 
 # Introduzione
@@ -21,21 +21,64 @@ qualsiasi client MCP/ACP.
   tua macchina. La chat integrata legge e modifica l'albero, e strumenti
   esterni (Claude Desktop, Cursor, agenti di programmazione) ci lavorano
   tramite MCP/ACP.
-- **Temi.** Nove temi integrati, ognuno con palette chiara e scura che seguono
+- **Tutto l'albero in un'unica app.** Persone, famiglie, eventi e fatti, date
+  con calendari, luoghi, fonti e citazioni, archivi, contatti, attività e
+  media.
+- **Temi.** Nove temi integrati, ognuno con palette scura e chiara che seguono
   l'aspetto del sistema operativo.
+- **17 lingue.** L'interfaccia segue la lingua e le preferenze regionali del
+  sistema operativo.
 
-## Esplora la guida
+## Inizia da qui
 
-| Pagina | Cosa tratta |
-|---|---|
-| [Installazione e aggiornamenti](installation.md) | Installa Dóru dall'app store della tua piattaforma e mantienilo aggiornato. |
-| [Avvio rapido](getting-started.md) | Crea il tuo primo progetto, comprendi il file `.doru`, aggiungi le prime persone. |
-| [Lavorare con l'albero](tree.md) | La tela interattiva dell'albero: diagrammi, navigazione con focus, modifica, famiglie, fonti, note. |
-| [Scorciatoie da tastiera](shortcuts.md) | L'elenco completo delle scorciatoie da tastiera per macOS, Linux e Windows. |
-| [Impostazioni](settings.md) | Il riferimento completo di `settings.json` e le variabili d'ambiente. |
-| [IA e agenti](agents.md) | La chat integrata, gli agenti ACP, la modalità server MCP, esempi di prompt. |
-| [Temi](themes.md) | Nove temi integrati con palette chiara e scura per l'aspetto del sistema operativo — più i tuoi file di tema. |
-| [Dati e backup](data-backups.md) | Proprietà dei dati, privacy, backup e ripristino dei progetti. |
-| [Risoluzione dei problemi](troubleshooting.md) | Problemi comuni e come risolverli. |
+- [Installazione e aggiornamenti](installation.md) — installa Dóru con il
+  gestore di pacchetti della tua piattaforma e mantienilo aggiornato.
+- [Avvio rapido](getting-started.md) — crea il tuo primo progetto e aggiungi
+  la tua prima persona.
+- [La finestra dell'app](interface.md) — orientati tra barra delle attività,
+  barre laterali, schede e pannello della chat.
+- [Progetti, finestre e link](projects.md) — come vengono archiviati e salvati
+  i progetti, come funzionano le finestre e come aprire file e link.
+
+## Usare Dóru
+
+- [Tela dell'albero genealogico](tree.md) — panoramica, zoom, focus, schede e
+  aggiunta di parenti sulla tela.
+- [Persone](people.md) — nomi, sesso, eventi e fatti, allegati e contatti di
+  una persona.
+- [Famiglie](families.md) — partner, figli, tipi di relazione e l'ordine
+  derivato delle famiglie.
+- [Eventi, fatti e date](events-dates.md) — l'editor completo dei fatti, i
+  tipi di eventi e attributi e l'inserimento delle date con i calendari.
+- [Luoghi, indirizzi e contatti](places.md) — record dei luoghi, indirizzi
+  privati e dettagli di contatto.
+- [Fonti, citazioni e archivi](sources.md) — record delle fonti, citazioni sui
+  record e archivi.
+- [Attività](tasks.md) — priorità, stati, promemoria e condivisione delle
+  attività tra i record.
+- [Media](media.md) — la libreria dei media, foto da file e link, foto
+  principali ed eliminazione.
+- [Temi](themes.md) — temi integrati e i tuoi file di tema.
+- [Impostazioni](settings.md) — la pagina Impostazioni nell'app.
+
+## IA e agenti
+
+- [Chat IA](ai-chat.md) — il pannello Chat con l'agente, le sessioni e ciò che
+  l'agente può modificare.
+- [Provider e modelli IA](ai-providers.md) — Dóru AI, Ollama, LM Studio, un
+  endpoint personalizzato compatibile con OpenAI e agenti ACP.
+- [Server MCP e agenti esterni](mcp.md) — usa il tuo albero da client MCP
+  esterni e agenti ACP.
+
+## Riferimento
+
+- [File di configurazione](configuration.md) — `settings.json`,
+  `secrets.json`, log, variabili d'ambiente e posizioni dei dati.
+- [Scorciatoie da tastiera](shortcuts.md) — l'elenco completo delle scorciatoie
+  per macOS, Linux e Windows.
+- [Dati, privacy e backup](data-backups.md) — cosa resta sulla tua macchina,
+  cosa viene salvato e dove e come eseguire backup e sincronizzare i progetti.
+- [Risoluzione dei problemi](troubleshooting.md) — problemi comuni e come
+  risolverli.
 
 Prima volta qui? Inizia dall'[Avvio rapido](getting-started.md).
