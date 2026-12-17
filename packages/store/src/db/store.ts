@@ -1,4 +1,15 @@
-import { closeSync, existsSync, lstatSync, openSync, readSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  lstatSync,
+  openSync,
+  readSync,
+  realpathSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { DORU_APPLICATION_ID, SCHEMA_SQL, SCHEMA_VERSION } from './schema';
 
@@ -107,6 +118,22 @@ function removeIntegrityMarker(path: string): void {
   }
 }
 
+/**
+ * The marker lives next to the resolved database file so every alias path
+ * (relative path, symlink) observes the same verification state.
+ */
+function integrityMarkerPathFor(path: string): string {
+  let canonical = resolve(path);
+  try {
+    canonical = realpathSync(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
+  }
+  return `${canonical}-integrity-failed`;
+}
+
 function readIntegerPragma(db: DatabaseSync, pragma: string): number {
   return (db.prepare(`PRAGMA ${pragma}`).get() as Record<string, number>)[pragma] as number;
 }
@@ -152,9 +179,8 @@ export class TreeStore implements ITreeStore {
     validateExistingFile(path);
     const journalPath = `${path}-journal`;
     const journalBefore = existsSync(journalPath);
-    const integrityMarkerPath = `${path}-integrity-failed`;
+    const integrityMarkerPath = integrityMarkerPathFor(path);
     const integrityMarkerBefore = pathEntryExists(integrityMarkerPath);
-    let createdPendingMarker = false;
     if (journalBefore && !integrityMarkerBefore) {
       // Persist the obligation to verify before SQLite's first read can
       // consume the hot journal. Exclusive creation never follows a symlink
@@ -165,7 +191,6 @@ export class TreeStore implements ITreeStore {
           flag: 'wx',
           mode: 0o600,
         });
-        createdPendingMarker = true;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
           throw new Error(
@@ -258,11 +283,12 @@ export class TreeStore implements ITreeStore {
           // failed check left it behind; keep it untouched for later openers.
           throw new Error(`Project database integrity check failed after recovery: ${check.messages.join('; ')}`);
         }
-        removeIntegrityMarker(integrityMarkerPath);
-      } else if (createdPendingMarker) {
-        // Another writer's journal was active, so no recovery happened here;
-        // drop the pending marker we created for this open.
-        removeIntegrityMarker(integrityMarkerPath);
+        // A live writer's journal may still be present here; keep the pending
+        // marker so a concurrent opener that recovers/fails it cannot lose
+        // the obligation. A later open without the journal clears it.
+        if (recovered || !journalBefore) {
+          removeIntegrityMarker(integrityMarkerPath);
+        }
       }
       return new TreeStore(db, path);
     } catch (error) {

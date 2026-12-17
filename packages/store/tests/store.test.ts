@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -249,8 +250,8 @@ describe('TreeStore', () => {
   it('keeps a failed integrity check authoritative until reverified', () => {
     withTempDir((dir) => {
       const path = join(dir, 'damaged.doru');
-      const markerPath = `${path}-integrity-failed`;
       const healthy = createDamagedProject(path);
+      const markerPath = `${realpathSync(path)}-integrity-failed`;
       writeFileSync(markerPath, 'failed earlier open\n');
 
       expect(() => TreeStore.open(path)).toThrow(/integrity check failed/);
@@ -263,16 +264,48 @@ describe('TreeStore', () => {
     });
   });
 
+  it('keeps a pending marker while an observed journal is still present', () => {
+    withTempDir((dir) => {
+      const path = join(dir, 'live.doru');
+      const store = TreeStore.open(path);
+      store.close();
+      const journalPath = `${path}-journal`;
+      const markerPath = `${realpathSync(path)}-integrity-failed`;
+      writeFileSync(journalPath, '');
+
+      const first = TreeStore.open(path);
+      expect(existsSync(markerPath)).toBe(true);
+      first.close();
+
+      rmSync(journalPath);
+      const second = TreeStore.open(path);
+      expect(existsSync(markerPath)).toBe(false);
+      second.close();
+    });
+  });
+
   it.skipIf(process.platform === 'win32')('does not write through a symlinked integrity marker', () => {
     withTempDir((dir) => {
       const path = join(dir, 'damaged.doru');
       createDamagedProject(path);
       const target = join(dir, 'target.txt');
       writeFileSync(target, 'keep me');
-      symlinkSync(target, `${path}-integrity-failed`);
+      symlinkSync(target, `${realpathSync(path)}-integrity-failed`);
 
       expect(() => TreeStore.open(path)).toThrow(/integrity check failed/);
       expect(readFileSync(target, 'utf8')).toBe('keep me');
+    });
+  });
+
+  it.skipIf(process.platform === 'win32')('shares the integrity marker across symlink aliases', () => {
+    withTempDir((dir) => {
+      const path = join(dir, 'damaged.doru');
+      createDamagedProject(path);
+      const alias = join(dir, 'alias.doru');
+      symlinkSync(path, alias);
+      writeFileSync(`${realpathSync(path)}-integrity-failed`, 'failed earlier open\n');
+
+      expect(() => TreeStore.open(alias)).toThrow(/integrity check failed/);
     });
   });
 });

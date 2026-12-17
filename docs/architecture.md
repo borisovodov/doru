@@ -39,19 +39,22 @@ decisions about what we deliberately do **not** build, see
   old file — the store refuses it with a clear error).
 - **Crash recovery is verified automatically.** If a rollback journal
   (`<file>-journal`) exists before opening, the store first creates a pending
-  `<file>-integrity-failed` marker (exclusively and without following
-  symlinks; if that cannot be recorded, opening aborts before SQLite can
-  consume the journal). If SQLite removes the journal during the first read,
-  it was a hot journal from an unclean shutdown; after the rollback the store
-  runs `PRAGMA quick_check` and refuses to open the project if it reports
-  damage. A failed check leaves the marker in place so subsequent openers
-  re-run `quick_check` until it passes (the marker is removed) or the file is
-  replaced. An active journal (another writer) is left alone and its pending
-  marker is dropped if no recovery happened; a healthy open does not pay for
-  a full check, and there is no user-invoked verification command or automatic
-  repair. Replacing a database that still has SQLite recovery sidecars
-  (`-journal`, `-wal`, `-shm`) is refused until they are recovered; the check
-  runs again immediately before the rename.
+  `<file>-integrity-failed` marker (exclusively, next to the resolved database
+  file and without following symlinks; if that cannot be recorded, opening
+  aborts before SQLite can consume the journal). If SQLite removes the journal
+  during the first read, it was a hot journal from an unclean shutdown; after
+  the rollback the store runs `PRAGMA quick_check` and refuses to open the
+  project if it reports damage. A failed check leaves the marker in place so
+  subsequent openers re-run `quick_check` until it passes (the marker is
+  removed) or the file is replaced. An active journal (another writer) is left
+  alone, but its pending marker is kept until a later open without the journal
+  verifies once and clears it; a healthy open does not pay for a full check,
+  and there is no user-invoked verification command or automatic repair.
+  Replacing a database that still has SQLite recovery sidecars (`-journal`,
+  `-wal`, `-shm`) is refused until they are recovered; the check runs again
+  immediately before the rename. Recording the marker requires write
+  permission in the database folder, so opening while another writer's journal
+  exists fails closed if that permission is missing.
 - **Creating and Save As replace the `.doru` file atomically.** The new file
   (or the saved copy of an untitled project) is staged next to the
   destination, `fsync`ed and renamed over it, then the directory is synced
