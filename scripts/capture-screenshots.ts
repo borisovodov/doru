@@ -8,7 +8,7 @@
 
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +23,21 @@ const websiteShot = resolve(root, 'apps/website/public/screenshot.png');
 const STORE_SIZE = { width: 1600, height: 900 } as const;
 /** The README/website screenshot uses the app's default logical window size. */
 const SITE_SIZE = { width: 1280, height: 800 } as const;
+
+interface ThemeFile {
+  dark?: Record<string, string>;
+  light?: Record<string, string>;
+}
+
+const DEFAULT_THEME = JSON.parse(readFileSync(resolve(root, 'themes', 'doru.json'), 'utf8')) as ThemeFile;
+
+function themeCanvasColor(theme: 'dark' | 'light'): string {
+  const color = DEFAULT_THEME[theme]?.['bg-canvas'];
+  if (color === undefined) {
+    throw new Error(`default theme is missing ${theme}.bg-canvas`);
+  }
+  return color;
+}
 
 const DEMO_PROVIDER_SETTINGS = {
   ai: {
@@ -167,10 +182,9 @@ async function setTheme(app: ElectronApplication, page: Page, theme: 'dark' | 'l
     nativeTheme.themeSource = value;
   }, theme);
   // Wait until the renderer has applied the default Dóru palette for the mode.
-  const canvas = theme === 'dark' ? '#0f1311' : '#fdfcf9';
   await page.waitForFunction(
     (expected) => getComputedStyle(document.documentElement).getPropertyValue('--doru-bg-canvas').trim() === expected,
-    canvas,
+    themeCanvasColor(theme),
   );
 }
 

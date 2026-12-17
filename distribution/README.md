@@ -41,8 +41,8 @@ files in `metadata/`.
   no user data. It writes the store screenshots here and refreshes the
   README/website screenshot (`assets/screenshot.png`, copied to
   `apps/website/public/screenshot.png`); after that run
-  `npm run og-images -w @doru/website` to regenerate the OpenGraph and GitHub
-  social preview cards that embed it.
+  `npm run og-images -w @doru/website` to regenerate the GitHub social preview
+  card (`assets/social-preview.png`) that embeds it.
 - **Text** — `summary.md` and `description.md` are the source of truth;
   after editing them, mirror the changes into
   `org.doru.doru.metainfo.xml` and the channel manifests.
