@@ -59,6 +59,31 @@ function relationOptions(value: string): ReactNode {
   );
 }
 
+/** A person's name as a link opening their tab when navigation is wired. */
+function PersonNameLink({
+  personId,
+  name,
+  onOpenPerson,
+}: {
+  personId: string;
+  name: string;
+  onOpenPerson?: ((personId: string) => void) | undefined;
+}) {
+  if (onOpenPerson === undefined) {
+    return name;
+  }
+  return (
+    <Button
+      variant="link"
+      size="sm"
+      aria-label={nls.t('features.targets.open', name)}
+      onClick={() => onOpenPerson(personId)}
+    >
+      {name}
+    </Button>
+  );
+}
+
 /**
  * The full family form: partner and child slots with their relations to the
  * parents, plus the family's facts. One save on the card writes the whole
@@ -73,6 +98,7 @@ export function FamilyEditor({
   factCounts,
   notice,
   onOpenFact,
+  onOpenPerson,
   onRowsChanged,
 }: {
   draft: FamilyDraft;
@@ -83,6 +109,8 @@ export function FamilyEditor({
   /** Inline notice rendered under the header (autosave failure). */
   notice?: ReactNode;
   onOpenFact?: ((factId: string) => void) | undefined;
+  /** Opens the person tab of a family member; names stay plain text without it. */
+  onOpenPerson?: ((personId: string) => void) | undefined;
   /** Requests a save after a focused row-remove button disappears. */
   onRowsChanged?: (() => void) | undefined;
 }) {
@@ -230,7 +258,13 @@ export function FamilyEditor({
           {draft.partnerLinks.map((link, index) => (
             <AttachmentRow
               key={link.id}
-              value={displayName(personById.get(link.personId))}
+              value={
+                <PersonNameLink
+                  personId={link.personId}
+                  name={displayName(personById.get(link.personId))}
+                  onOpenPerson={onOpenPerson}
+                />
+              }
               actions={
                 <IconButton
                   size="sm"
@@ -272,7 +306,13 @@ export function FamilyEditor({
           {draft.childLinks.map((link, index) => (
             <AttachmentRow
               key={link.id}
-              value={displayName(personById.get(link.childId))}
+              value={
+                <PersonNameLink
+                  personId={link.childId}
+                  name={displayName(personById.get(link.childId))}
+                  onOpenPerson={onOpenPerson}
+                />
+              }
               actions={
                 <IconButton
                   size="sm"
