@@ -13,10 +13,6 @@ A desktop app for your family tree. Your tree lives in a single `.doru` file on
 your disk, works fully offline, and is driven by AI agents — through the
 built-in chat or any MCP/ACP client.
 
-Dóru is genuinely open source: the entire app is released under the
-[MIT license](LICENSE.md) — free for any use, modification, and
-redistribution, with no proprietary parts and nothing held back.
-
 The name comes from Proto-Indo-European _\*dóru_ — “tree”.
 
 ![Dóru screenshot](assets/screenshot.png)
