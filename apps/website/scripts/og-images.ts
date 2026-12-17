@@ -1,6 +1,6 @@
 // Renders the marketing preview images from og-image.html: the website's
-// OpenGraph cards (public/og-icon.png, public/og-shot.png) and the GitHub
-// social preview (assets/social-preview.png). The design is rendered at 2x
+// OpenGraph image (public/og-icon.png) and the GitHub social preview
+// (assets/social-preview.png). The design is rendered at 2x
 // for crisp text with the repo's Electron binary (offscreen), then
 // downscaled with sips (macOS). Run: npm run og-images -w @doru/website
 import { execFileSync, spawn } from 'node:child_process';
@@ -30,7 +30,6 @@ const template = readFileSync(join(scriptsDir, 'og-image.html'), 'utf8')
 // root, next to the README screenshot, instead of in the website's public dir.
 const targets = [
   { name: 'og-icon', variant: 'icon', width: 2400, height: 1260, outWidth: 1200, outDir: publicDir },
-  { name: 'og-shot', variant: 'shot', width: 2400, height: 1260, outWidth: 1200, outDir: publicDir },
   {
     name: 'social-preview',
     variant: 'social',
