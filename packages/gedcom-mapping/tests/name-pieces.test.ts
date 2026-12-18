@@ -402,6 +402,36 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it.each([
+    ['with explicit GIVN', '2 GIVN John'],
+    ['without explicit GIVN', undefined],
+  ])('strips a repeated patronymic containing a slash (%s)', (_, givnLine) => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME John Ali\u2215B /Doe/',
+        ...(givnLine === undefined ? [] : [givnLine]),
+        '2 _PATN Ali/B',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const name = fixture.repo.listAllPersons()[0]!.names[0]!;
+
+      expect(name).toMatchObject({
+        givenName: 'John',
+        patronymic: 'Ali/B',
+        surname: 'Doe',
+      });
+      expect(name.middleName).toBeUndefined();
+      expect(namePayload(name)).toBe('John Ali/B Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops removed vendor name fields but keeps middle and patronymic', () => {
     const fixture = makeRepo();
     try {

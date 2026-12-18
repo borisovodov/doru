@@ -1117,9 +1117,14 @@ function mergePayloadGroup(
   if (text === undefined || text === '') {
     return targetEntries.map((entry) => entry.value);
   }
+  // Export replaces slashes inside pieces with the delimiter-safe division
+  // slash in the payload; match against that spelling but keep the original
+  // piece values for storage and output.
+  const matchText = (value: string): string => value.replaceAll('/', '\u2215');
+  const ignoredTrailingText = ignoredTrailing === undefined ? undefined : matchText(ignoredTrailing);
   if (entries.length === 0) {
     const tokens = text.split(/\s+/).filter((token) => token !== '');
-    const start = ignoredTrailingStart(tokens, ignoredTrailing, 0);
+    const start = ignoredTrailingStart(tokens, ignoredTrailingText, 0);
     if (start === -1) {
       return [text];
     }
@@ -1127,10 +1132,6 @@ function mergePayloadGroup(
     return rest === '' ? [] : [rest];
   }
 
-  // Export replaces slashes inside pieces with the delimiter-safe division
-  // slash in the payload; match against that spelling but keep the original
-  // piece values for storage and output.
-  const matchText = (value: string): string => value.replaceAll('/', '\u2215');
   const payloadTokens = matchText(text)
     .split(/\s+/)
     .filter((token) => token !== '');
@@ -1178,7 +1179,7 @@ function mergePayloadGroup(
     }
   }
 
-  const trailingStart = ignoredTrailingStart(payloadTokens, ignoredTrailing, prefixTokenCount);
+  const trailingStart = ignoredTrailingStart(payloadTokens, ignoredTrailingText, prefixTokenCount);
   if (trailingStart !== -1) {
     for (let index = trailingStart; index < payloadTokens.length; index += 1) {
       covered[index] = true;
