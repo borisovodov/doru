@@ -246,6 +246,34 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it.each(['_PATR', '_PATN'])('strips a patronymic repeated in the NAME payload with explicit GIVN (%s)', (tag) => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_551,
+        '0 @I1@ INDI',
+        '1 NAME Иван Иванович /Иванов/',
+        '2 GIVN Иван',
+        '2 SURN Иванов',
+        `2 ${tag} Иванович`,
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const name = fixture.repo.listAllPersons()[0]!.names[0]!;
+
+      expect(name).toMatchObject({
+        givenName: 'Иван',
+        patronymic: 'Иванович',
+        surname: 'Иванов',
+      });
+      expect(name.middleName).toBeUndefined();
+      expect(namePayload(name)).toBe('Иван Иванович Иванов');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps a sole given name when the payload has a title prefix', () => {
     const fixture = makeRepo();
     try {

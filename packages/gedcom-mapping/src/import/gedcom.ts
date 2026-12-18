@@ -964,15 +964,17 @@ function nameFields(
 ): Partial<PersonName> {
   // The payload given includes NPFX, and the payload surname includes SPFX;
   // match those prefix pieces together with their target kind so a complete
-  // piece set never duplicates the payload tokens.
-  const hasExplicitGiven = (pieces?.givenNames ?? []).some((value) => value.trim() !== '');
+  // piece set never duplicates the payload tokens. Strip a repeated patronymic
+  // from the payload fallback even when explicit GIVN pieces exist: the
+  // patronymic is stored separately, so its payload copy must not become a
+  // middle name.
   const given = mergePayloadGroup(
     'GIVN',
     [
       ...(pieces?.namePrefixes ?? []).map((value) => ({ kind: 'NPFX' as const, value })),
       ...(pieces?.givenNames ?? []).map((value) => ({ kind: 'GIVN' as const, value })),
     ],
-    hasExplicitGiven ? payload.given : stripPayloadPatronymic(payload.given, pieces, structure.patronymic),
+    stripPayloadPatronymic(payload.given, pieces, structure.patronymic),
   );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
   // kinds: they become part of the middle name after the existing ones. A
