@@ -59,16 +59,7 @@ export function ExistingRelativePicker({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [linkError, setLinkError] = useState(false);
   const pendingRef = useRef(false);
-  const previousErrorRef = useRef(linkError);
   const repositionKey = `${viewport.x}:${viewport.y}:${viewport.zoom}`;
-
-  useLayoutEffect(() => {
-    if (previousErrorRef.current === linkError) {
-      return;
-    }
-    previousErrorRef.current = linkError;
-    onLayoutChange?.();
-  }, [linkError, onLayoutChange]);
 
   const linkCandidate = useCallback(
     async (relativeId: string) => {
@@ -132,6 +123,16 @@ export function ExistingRelativePicker({
         };
       });
   }, [anchorPerson, families, pendingId, personById, query, relation, target, linkCandidate]);
+
+  const layoutSignature = `${query}\u0000${pendingId ?? ''}\u0000${linkError ? '1' : '0'}\u0000${candidateEntries.length}`;
+  const previousLayoutSignatureRef = useRef(layoutSignature);
+  useLayoutEffect(() => {
+    if (previousLayoutSignatureRef.current === layoutSignature) {
+      return;
+    }
+    previousLayoutSignatureRef.current = layoutSignature;
+    onLayoutChange?.();
+  }, [layoutSignature, onLayoutChange]);
 
   return (
     <Menu

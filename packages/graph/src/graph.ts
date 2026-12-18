@@ -147,7 +147,22 @@ export function buildTreeGraph(
   };
 
   const buildAncestors = (node: PersonOccurrence, path: Set<string>): void => {
-    const parentFamilies = orderParentFamilies(index.byChild.get(node.personId) ?? [], node.personId, factsByFamily);
+    const allParentFamilies = orderParentFamilies(index.byChild.get(node.personId) ?? [], node.personId, factsByFamily);
+    const parentFamilies = uniqueParentFamilies(node.personId, allParentFamilies, personById);
+    const shownParentFamilies = new Set(parentFamilies);
+    const shownChildren = new Set(parentFamilies.flatMap((family) => family.children));
+    for (const family of allParentFamilies) {
+      if (
+        !shownParentFamilies.has(family) &&
+        family.children.some(
+          (childId) =>
+            childId !== node.personId && personById.has(childId) && !path.has(childId) && !shownChildren.has(childId),
+        )
+      ) {
+        node.hasHiddenRelatives = true;
+        break;
+      }
+    }
     if (node.generation <= -generations) {
       // The boundary card still shows the direct person's siblings, but the
       // next parent row is outside the chart.
@@ -502,6 +517,33 @@ function uniquePartnerFamilies(
       unique.push(family);
       continue;
     }
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    unique.push(family);
+  }
+  return unique;
+}
+
+/**
+ * Drops duplicate partner-pair parent-family records for one child. Single
+ * parent families are kept: they are not pair duplicates.
+ */
+function uniqueParentFamilies(
+  childId: string,
+  families: readonly NewRecord<FamilyRecord>[],
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
+): NewRecord<FamilyRecord>[] {
+  const seen = new Set<string>();
+  const unique: NewRecord<FamilyRecord>[] = [];
+  for (const family of families) {
+    const partnerIds = family.partners.filter((id) => id !== childId && personById.has(id));
+    if (partnerIds.length < 2) {
+      unique.push(family);
+      continue;
+    }
+    const key = [...partnerIds].sort().join('\u0000');
     if (seen.has(key)) {
       continue;
     }

@@ -4,6 +4,7 @@ import type { FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { CanvasProvider } from '@doru/canvas';
 import { TreeCanvas } from '@doru/features/tree';
 import type { TreeCanvasApi } from '../src/tree/TreeCanvas';
+import { ExistingRelativePicker } from '../src/tree/ExistingRelativePicker';
 import { PersonRelativeMenu } from '../src/tree/PersonRelativeMenu';
 import { UnionAddMenu } from '../src/tree/UnionAddMenu';
 import { nls } from '../src/nls';
@@ -196,6 +197,36 @@ describe('union toolbar', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Bert Two' }));
     expect(onLink).toHaveBeenCalledWith('spouse', { kind: 'family', familyId: family.id }, bert.id);
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('asks for an overlay remeasure when search results change', () => {
+    const ada = person('ada', 'Ada', 'One');
+    const bert = person('bert', 'Bert', 'Two');
+    const onLayoutChange = vi.fn();
+    renderUi(
+      <CanvasProvider>
+        <ExistingRelativePicker
+          anchorPerson={ada}
+          relation="child"
+          target={{ kind: 'new-union', anchorPersonId: ada.id }}
+          families={[]}
+          personById={new Map([ada, bert].map((entry) => [entry.id, entry]))}
+          subtitle="Child · Ada One"
+          onLink={vi.fn(async () => undefined)}
+          onClose={vi.fn()}
+          onBack={vi.fn()}
+          triggerId="picker-trigger"
+          onLayoutChange={onLayoutChange}
+        />
+      </CanvasProvider>,
+    );
+    expect(onLayoutChange).not.toHaveBeenCalled();
+
+    const search = screen.getByRole('textbox', { name: nls.t('tree.canvas.relative.search') });
+    fireEvent.change(search, { target: { value: 'bert' } });
+    expect(onLayoutChange).toHaveBeenCalledTimes(1);
+    fireEvent.change(search, { target: { value: 'nobody' } });
+    expect(onLayoutChange).toHaveBeenCalledTimes(2);
   });
 });
 
