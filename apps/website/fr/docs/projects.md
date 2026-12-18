@@ -1,5 +1,5 @@
 ---
-source-hash: 30a0e2c61a5a
+source-hash: 7fe9f6a06b54
 ---
 
 # Projets, fenêtres et liens
@@ -11,13 +11,7 @@ et les scans sont des fichiers ordinaires dans un dossier `media/` à côté, cr
 à la demande. Le nom du fichier est le nom du projet ; déplacer ou renommer le
 fichier déplace ou renomme le projet. Il y a un arbre par fichier de projet.
 
-**Créer un nouveau projet…** demande un emplacement et un nom (par défaut
-`Arbre généalogique.doru`) et crée un projet vide et neuf à cet endroit. Si vous
-choisissez un fichier existant, le système d'exploitation demande confirmation
-avant de le remplacer, et la confirmation crée un nouveau projet vide à sa
-place — le dossier `media/` voisin est laissé intact. **Ouvrir un projet…**
-ouvre un fichier `.doru` existant. Ouvrir un projet déjà ouvert dans une fenêtre
-donne le focus à cette fenêtre au lieu d'ouvrir une seconde copie.
+**Créer un nouveau projet…** demande un emplacement et un nom (par défaut `Arbre généalogique.doru`) et crée un projet vide et neuf à cet endroit. Les fichiers existants ne sont jamais remplacés : si le nom choisi est déjà pris, Dóru demande un autre nom et laisse le fichier existant intact. **Ouvrir un projet…** ouvre un fichier `.doru` existant. Ouvrir un projet déjà ouvert dans une fenêtre donne le focus à cette fenêtre au lieu d'ouvrir une seconde copie.
 
 La page de démarrage liste jusqu'à dix projets récents, les plus récents en
 premier. Retirez une entrée avec son bouton **Retirer des projets récents**.
@@ -40,12 +34,7 @@ modification est enregistrée au fur et à mesure :
 - De nombreuses actions peuvent être annulées avec **Annuler** ; voir
   [Raccourcis clavier](shortcuts.md).
 
-**Enregistrer** (`⌘S`, `Ctrl+S` ou le bouton de la barre de titre) ne sert que
-pour un projet démarré par l'ouverture d'un fichier GEDCOM. Ce projet vit dans
-un emplacement temporaire avec une marque `•` dans le titre jusqu'à ce que vous
-l'enregistriez : la boîte de dialogue d'enregistrement demande un emplacement
-`.doru`, y déplace le projet et ses médias, et à partir de là le projet
-s'enregistre automatiquement comme n'importe quel autre.
+**Enregistrer** (`⌘S`, `Ctrl+S` ou le bouton de la barre de titre) ne sert que pour un projet démarré par l'ouverture d'un fichier GEDCOM. Ce projet vit dans un emplacement temporaire avec une marque `•` dans le titre jusqu'à ce que vous l'enregistriez : la boîte de dialogue d'enregistrement demande un nouvel emplacement `.doru`, y déplace le projet et ses médias, et à partir de là le projet s'enregistre automatiquement comme n'importe quel autre. Les fichiers existants ne sont pas remplacés ; choisissez un autre nom si l'emplacement est déjà occupé.
 
 ## Fenêtres
 

@@ -1,5 +1,5 @@
 ---
-source-hash: 30a0e2c61a5a
+source-hash: 7fe9f6a06b54
 ---
 
 # Projetos, janelas e links
@@ -11,13 +11,7 @@ digitalizações são arquivos comuns em uma pasta `media/` ao lado dele, criada
 demanda. O nome do arquivo é o nome do projeto; mover ou renomear o arquivo move
 ou renomeia o projeto. Há uma árvore por arquivo de projeto.
 
-**Criar novo projeto…** pede um local e um nome (padrão
-`Árvore genealógica.doru`) e cria um novo projeto vazio ali. Se você escolher um
-arquivo existente, o sistema operacional pergunta antes de substituí-lo, e
-confirmar cria um novo projeto vazio no lugar — a pasta `media/` ao lado é
-deixada intacta. **Abrir projeto…** abre um arquivo `.doru` existente. Abrir um
-projeto que já está aberto em uma janela foca essa janela em vez de abrir uma
-segunda cópia.
+**Criar novo projeto…** pede um local e um nome (padrão `Árvore genealógica.doru`) e cria um novo projeto vazio ali. Arquivos existentes nunca são substituídos: se o nome escolhido já estiver em uso, o Dóru pede outro nome e deixa o arquivo existente intacto. **Abrir projeto…** abre um arquivo `.doru` existente. Abrir um projeto que já está aberto em uma janela foca essa janela em vez de abrir uma segunda cópia.
 
 A página inicial lista até dez projetos recentes, do mais novo para o mais antigo.
 Remova uma entrada com seu botão **Remover dos recentes**.
@@ -37,11 +31,7 @@ enquanto você trabalha:
 - Muitas ações podem ser desfeitas com **Desfazer**; veja
   [Atalhos de teclado](shortcuts.md).
 
-**Salvar** (`⌘S`, `Ctrl+S` ou o botão na barra de título) só é usado para um
-projeto iniciado pela abertura de um arquivo GEDCOM. Esse projeto fica em um local
-temporário com uma marca `•` no título até você salvá-lo: o diálogo de salvar
-pede um local `.doru`, move o projeto e sua mídia para lá, e a partir daí o
-projeto salva automaticamente como qualquer outro.
+**Salvar** (`⌘S`, `Ctrl+S` ou o botão na barra de título) só é usado para um projeto iniciado pela abertura de um arquivo GEDCOM. Esse projeto fica em um local temporário com uma marca `•` no título até você salvá-lo: o diálogo de salvar pede um novo local `.doru`, move o projeto e sua mídia para lá, e a partir daí o projeto salva automaticamente como qualquer outro. Arquivos existentes não são substituídos; escolha outro nome se o local já estiver ocupado.
 
 ## Janelas
 

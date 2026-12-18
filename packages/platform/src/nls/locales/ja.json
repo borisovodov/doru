@@ -378,6 +378,7 @@
   "project.dialog.create.button": "作成",
   "project.dialog.create.defaultName": "家系図.doru",
   "project.dialog.create.title": "新しいプロジェクトを作成",
+  "project.dialog.error.alreadyExists": "この場所には既にファイルがあります。別の名前を選択してください。",
   "project.dialog.error.openInAnotherWindow": "このファイルは別のウィンドウで既に開かれています。",
   "project.dialog.error.saveFailed": "プロジェクトを保存できませんでした: {0}",
   "project.dialog.open.filter": "Dóru プロジェクト",

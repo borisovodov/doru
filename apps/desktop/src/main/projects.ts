@@ -10,7 +10,13 @@ import { basename, dirname, join } from 'node:path';
 import { MEDIA_DIR_NAME, TREE_FILE_EXTENSION, type ProjectBinding, type ProjectSummary } from '@doru/project';
 import { GEDCOM_INTEROP_VISIBLE } from '@doru/platform';
 import { TreeStore } from '@doru/store';
-import { assertNoSqliteSidecars, atomicReplaceFile, stageDirectoryCopy, type StagedDirectory } from './atomicFile';
+import {
+  assertNoSqliteSidecars,
+  atomicCreateFile,
+  DestinationExistsError,
+  stageDirectoryCopy,
+  type StagedDirectory,
+} from './atomicFile';
 import { createBookmark, releaseBookmarkAccess, startAccessing } from './bookmarks';
 import { requestRendererAutosaves } from './closeGuard';
 import { NodeFileSystem } from './filesystem';
@@ -211,6 +217,27 @@ async function showOpenProjectError(filePath: string, error: unknown, senderId?:
   }
 }
 
+async function showProjectDialogError(parent: BrowserWindow | null, title: string, message: string): Promise<void> {
+  if (parent !== null) {
+    await dialog.showMessageBox(parent, { type: 'error', message });
+  } else {
+    dialog.showErrorBox(title, message);
+  }
+}
+
+function showFileExistsError(parent: BrowserWindow | null, title: string): Promise<void> {
+  return showProjectDialogError(parent, title, nls.t('project.dialog.error.alreadyExists'));
+}
+
+function showSaveFailure(parent: BrowserWindow | null, error: unknown): Promise<void> {
+  const detail = error instanceof Error ? error.message : String(error);
+  return showProjectDialogError(
+    parent,
+    nls.t('project.dialog.save.title'),
+    nls.t('project.dialog.error.saveFailed', detail),
+  );
+}
+
 /**
  * Opens a file picked by the user (or handed over by the OS): a `.doru`
  * file opens its project, a `.ged`/`.gdz` file is imported into a new,
@@ -283,40 +310,33 @@ export async function createProject(senderId?: number): Promise<ProjectSummary |
   }
   openingDestinations.add(filePath);
   try {
-    // The system save dialog already asked the user about replacing an
-    // existing file, so honor that confirmation the way a document app would:
-    // the project is replaced by a new, empty one. A window still showing the
-    // old project is closed first so the store and the file watcher release
-    // the path (Windows cannot delete a file that is open).
-    const existingWindow = projectWindows.get(filePath);
-    if (existingWindow && !existingWindow.isDestroyed()) {
-      const closed = await new Promise<boolean>((resolve) => {
-        const timer = setTimeout(() => finish(false), 5000);
-        const finish = (value: boolean) => {
-          clearTimeout(timer);
-          existingWindow.removeListener('closed', onClosed);
-          resolve(value);
-        };
-        const onClosed = () => finish(true);
-        existingWindow.once('closed', onClosed);
-        existingWindow.close();
-      });
-      if (!closed) {
-        return null;
-      }
-    } else {
-      closeProjectRuntime(filePath);
+    const parent = senderId !== undefined ? windowById(senderId) : focusedWindow();
+    const title = nls.t('project.dialog.create.title');
+    // Creating a project never replaces an existing file, even though the OS
+    // save dialog may have asked the user to confirm a replacement.
+    if (await fs.exists(filePath)) {
+      await showFileExistsError(parent, title);
+      return null;
     }
-    // Build the new empty project in a sibling temp file and rename it over
-    // the destination, so a failure leaves the old file untouched.
+    const existingWindow = projectWindows.get(filePath);
+    if ((existingWindow && !existingWindow.isDestroyed()) || runtimes.has(filePath)) {
+      await showProjectDialogError(parent, title, nls.t('project.dialog.error.openInAnotherWindow'));
+      return null;
+    }
+    // Build the new empty project in a sibling temp file and publish it only
+    // if the destination is still free, so a failure leaves old files intact.
     try {
       assertNoSqliteSidecars(filePath);
       await fs.mkdir(dirname(filePath));
-      await atomicReplaceFile(filePath, async (tempPath) => {
+      await atomicCreateFile(filePath, async (tempPath) => {
         const store = TreeStore.open(tempPath);
         store.close();
       });
     } catch (error) {
+      if (error instanceof DestinationExistsError) {
+        await showFileExistsError(parent, title);
+        return null;
+      }
       log.error('failed to create project', filePath, error);
       await showOpenProjectError(filePath, error, senderId);
       return null;
@@ -372,19 +392,25 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
     const openElsewhere = projectWindows.get(filePath);
     if (
       (openElsewhere && !openElsewhere.isDestroyed()) ||
+      runtimes.has(filePath) ||
       savingDestinations.has(filePath) ||
       openingDestinations.has(filePath)
     ) {
-      const message = nls.t('project.dialog.error.openInAnotherWindow');
-      if (parent) {
-        await dialog.showMessageBox(parent, { type: 'error', message });
-      } else {
-        dialog.showErrorBox(nls.t('project.dialog.save.title'), message);
-      }
+      await showProjectDialogError(
+        parent,
+        nls.t('project.dialog.save.title'),
+        nls.t('project.dialog.error.openInAnotherWindow'),
+      );
       return null;
     }
     savingDestinations.add(filePath);
     reservedDestination = filePath;
+    // Saving never replaces an existing project file, even when the native
+    // save dialog offered to replace it.
+    if (await fs.exists(filePath)) {
+      await showFileExistsError(parent, nls.t('project.dialog.save.title'));
+      return null;
+    }
 
     // Pending drafts belong to the temporary store; block editing, then
     // persist them before the store closes so a failed write cannot discard
@@ -398,12 +424,16 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
     setTransfer(true);
     if (sourceWindow && !sourceWindow.isDestroyed() && !(await requestRendererAutosaves(sourceWindow))) {
       setTransfer(false);
-      const message = nls.t('project.dialog.error.saveFailed', nls.t('features.tree.autosaveFailed'));
-      if (parent) {
-        await dialog.showMessageBox(parent, { type: 'error', message });
-      } else {
-        dialog.showErrorBox(nls.t('project.dialog.save.title'), message);
-      }
+      await showSaveFailure(parent, new Error(nls.t('features.tree.autosaveFailed')));
+      return null;
+    }
+
+    const tempMediaDir = join(untitled.tempDir, MEDIA_DIR_NAME);
+    const mediaDir = join(dirname(filePath), MEDIA_DIR_NAME);
+    const mediaEntries = (await fs.exists(tempMediaDir)) ? await fs.readdir(tempMediaDir) : [];
+    if (mediaEntries.length > 0 && (await fs.exists(mediaDir))) {
+      setTransfer(false);
+      await showSaveFailure(parent, new Error('The destination folder already contains a media folder'));
       return null;
     }
 
@@ -415,21 +445,17 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
     try {
       assertNoSqliteSidecars(filePath);
       await fs.mkdir(dirname(filePath));
-      const tempMediaDir = join(untitled.tempDir, MEDIA_DIR_NAME);
-      if (await fs.exists(tempMediaDir)) {
-        const mediaEntries = await fs.readdir(tempMediaDir);
-        if (mediaEntries.length > 0) {
-          const mediaDir = join(dirname(filePath), MEDIA_DIR_NAME);
-          if (await fs.exists(mediaDir)) {
-            throw new Error('The destination folder already contains a media folder');
-          }
-          stagedMedia = await stageDirectoryCopy(tempMediaDir, mediaDir);
-          await stagedMedia.commit(mediaDir);
-          publishedMediaDir = mediaDir;
+      if (mediaEntries.length > 0) {
+        if (await fs.exists(mediaDir)) {
+          throw new Error('The destination folder already contains a media folder');
         }
+        stagedMedia = await stageDirectoryCopy(tempMediaDir, mediaDir);
+        await stagedMedia.commit(mediaDir);
+        publishedMediaDir = mediaDir;
       }
-      // Replace the database last: it is the commit point of the transfer.
-      await atomicReplaceFile(filePath, (tempPath) => fs.copyFile(untitled.tempPath, tempPath));
+      // Publish the database last: it is the commit point of the transfer,
+      // and the destination path must still be free.
+      await atomicCreateFile(filePath, (tempPath) => fs.copyFile(untitled.tempPath, tempPath));
     } catch (error) {
       if (stagedMedia) {
         try {
@@ -451,11 +477,10 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
       } else {
         closeProjectRuntime(projectKey);
       }
-      const message = nls.t('project.dialog.error.saveFailed', error instanceof Error ? error.message : String(error));
-      if (parent) {
-        await dialog.showMessageBox(parent, { type: 'error', message });
+      if (error instanceof DestinationExistsError) {
+        await showFileExistsError(parent, nls.t('project.dialog.save.title'));
       } else {
-        dialog.showErrorBox(nls.t('project.dialog.save.title'), message);
+        await showSaveFailure(parent, error);
       }
       return null;
     }
@@ -472,12 +497,7 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
       } else {
         closeProjectRuntime(projectKey);
       }
-      const message = nls.t('project.dialog.error.saveFailed', error instanceof Error ? error.message : String(error));
-      if (parent) {
-        await dialog.showMessageBox(parent, { type: 'error', message });
-      } else {
-        dialog.showErrorBox(nls.t('project.dialog.save.title'), message);
-      }
+      await showSaveFailure(parent, error);
       return null;
     }
 

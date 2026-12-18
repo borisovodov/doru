@@ -378,6 +378,7 @@
   "project.dialog.create.button": "Δημιουργία",
   "project.dialog.create.defaultName": "Οικογενειακό δέντρο.doru",
   "project.dialog.create.title": "Δημιουργία νέου έργου",
+  "project.dialog.error.alreadyExists": "Υπάρχει ήδη αρχείο σε αυτή τη θέση. Επιλέξτε άλλο όνομα.",
   "project.dialog.error.openInAnotherWindow": "Αυτό το αρχείο είναι ήδη ανοιχτό σε άλλο παράθυρο.",
   "project.dialog.error.saveFailed": "Δεν ήταν δυνατή η αποθήκευση του έργου: {0}",
   "project.dialog.open.filter": "Έργο Dóru",

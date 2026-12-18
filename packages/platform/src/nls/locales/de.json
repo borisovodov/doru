@@ -378,6 +378,7 @@
   "project.dialog.create.button": "Erstellen",
   "project.dialog.create.defaultName": "Stammbaum.doru",
   "project.dialog.create.title": "Neues Projekt erstellen",
+  "project.dialog.error.alreadyExists": "An diesem Ort existiert bereits eine Datei. Wählen Sie einen anderen Namen.",
   "project.dialog.error.openInAnotherWindow": "Diese Datei ist bereits in einem anderen Fenster geöffnet.",
   "project.dialog.error.saveFailed": "Das Projekt konnte nicht gespeichert werden: {0}",
   "project.dialog.open.filter": "Dóru-Projekt",

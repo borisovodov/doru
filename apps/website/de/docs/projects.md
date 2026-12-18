@@ -1,5 +1,5 @@
 ---
-source-hash: 30a0e2c61a5a
+source-hash: 7fe9f6a06b54
 ---
 
 # Projekte, Fenster und Links
@@ -12,13 +12,7 @@ angelegt wird. Der Name der Datei ist der Name des Projekts; Verschieben oder
 Umbenennen der Datei verschiebt oder benennt das Projekt um. Es gibt einen
 Stammbaum pro Projektdatei.
 
-**Neues Projekt erstellen…** fragt nach einem Ort und einem Namen (Standard
-`Family Tree.doru`) und erstellt dort ein frisches, leeres Projekt. Wenn Sie eine
-vorhandene Datei wählen, fragt das Betriebssystem vor dem Ersetzen nach, und das
-Bestätigen erstellt an ihrer Stelle ein neues leeres Projekt — der `media/`-Ordner
-daneben bleibt unberührt. **Projekt öffnen…** öffnet eine vorhandene `.doru`-Datei.
-Das Öffnen eines Projekts, das bereits in einem Fenster geöffnet ist, fokussiert
-dieses Fenster, statt eine zweite Kopie zu öffnen.
+**Neues Projekt erstellen…** fragt nach einem Ort und einem Namen (Standard `Family Tree.doru`) und erstellt dort ein frisches, leeres Projekt. Vorhandene Dateien werden nie ersetzt: Ist der gewählte Name bereits vergeben, bittet Dóru um einen anderen Namen und lässt die vorhandene Datei unberührt. **Projekt öffnen…** öffnet eine vorhandene `.doru`-Datei. Das Öffnen eines Projekts, das bereits in einem Fenster geöffnet ist, fokussiert dieses Fenster, statt eine zweite Kopie zu öffnen.
 
 Die Startseite listet bis zu zehn zuletzt verwendete Projekte auf, das neueste
 zuerst. Entfernen Sie einen Eintrag mit seiner Schaltfläche **Aus „Zuletzt
@@ -42,12 +36,7 @@ Für ein gespeichertes Projekt gibt es keine Speichern-Schaltfläche, weil jede
 - Viele Aktionen können mit **Rückgängig** rückgängig gemacht werden; siehe
   [Tastenkürzel](shortcuts.md).
 
-**Speichern** (`⌘S`, `Ctrl+S` oder die Schaltfläche in der Titelleiste) wird nur
-für ein Projekt verwendet, das durch Öffnen einer GEDCOM-Datei begonnen wurde.
-Dieses Projekt lebt an einem temporären Ort mit einer Markierung `•` im Titel, bis
-Sie es speichern: Der Speichern-Dialog fragt nach einem `.doru`-Ort, verschiebt
-das Projekt und seine Medien dorthin, und von da an speichert das Projekt sich
-automatisch wie jedes andere.
+**Speichern** (`⌘S`, `Ctrl+S` oder die Schaltfläche in der Titelleiste) wird nur für ein Projekt verwendet, das durch Öffnen einer GEDCOM-Datei begonnen wurde. Dieses Projekt lebt an einem temporären Ort mit einer Markierung `•` im Titel, bis Sie es speichern: Der Speichern-Dialog fragt nach einem neuen `.doru`-Ort, verschiebt das Projekt und seine Medien dorthin, und von da an speichert das Projekt sich automatisch wie jedes andere. Vorhandene Dateien werden nicht ersetzt; wählen Sie einen anderen Namen, wenn der Ort bereits belegt ist.
 
 ## Fenster
 

@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   assertNoSqliteSidecars,
-  atomicReplaceFile,
-  copyFileAtomic,
+  atomicCreateFile,
+  DestinationExistsError,
   siblingTempPath,
   stageDirectoryCopy,
 } from '../src/main/atomicFile';
@@ -19,13 +19,12 @@ async function withTempDir(run: (dir: string) => Promise<void>): Promise<void> {
   }
 }
 
-describe('atomicReplaceFile', () => {
-  it('replaces an existing file with freshly prepared content', async () => {
+describe('atomicCreateFile', () => {
+  it('creates a new file with freshly prepared content', async () => {
     await withTempDir(async (dir) => {
       const destination = join(dir, 'family.doru');
-      await writeFile(destination, 'old');
 
-      await atomicReplaceFile(destination, async (tempPath) => {
+      await atomicCreateFile(destination, async (tempPath) => {
         await writeFile(tempPath, 'new');
       });
 
@@ -34,37 +33,73 @@ describe('atomicReplaceFile', () => {
     });
   });
 
-  it('leaves the old file untouched and removes the temp file when prepare fails', async () => {
+  it('refuses to replace an existing file and leaves it untouched', async () => {
     await withTempDir(async (dir) => {
       const destination = join(dir, 'family.doru');
       await writeFile(destination, 'old');
 
       await expect(
-        atomicReplaceFile(destination, async (tempPath) => {
-          await writeFile(tempPath, 'partial');
-          throw new Error('disk full');
+        atomicCreateFile(destination, async (tempPath) => {
+          await writeFile(tempPath, 'new');
         }),
-      ).rejects.toThrow('disk full');
+      ).rejects.toBeInstanceOf(DestinationExistsError);
 
       expect(await readFile(destination, 'utf8')).toBe('old');
       expect(await readdir(dir)).toEqual(['family.doru']);
     });
   });
 
-  it('refuses the rename when a recovery sidecar appears during preparation', async () => {
+  it('leaves no destination and removes the temp file when prepare fails', async () => {
     await withTempDir(async (dir) => {
       const destination = join(dir, 'family.doru');
-      await writeFile(destination, 'old');
 
       await expect(
-        atomicReplaceFile(destination, async (tempPath) => {
+        atomicCreateFile(destination, async (tempPath) => {
+          await writeFile(tempPath, 'partial');
+          throw new Error('disk full');
+        }),
+      ).rejects.toThrow('disk full');
+
+      expect(await readdir(dir)).toEqual([]);
+    });
+  });
+
+  it('refuses to publish when a recovery sidecar appears during preparation', async () => {
+    await withTempDir(async (dir) => {
+      const destination = join(dir, 'family.doru');
+
+      await expect(
+        atomicCreateFile(destination, async (tempPath) => {
           await writeFile(tempPath, 'new');
           await writeFile(`${destination}-journal`, 'external writer');
         }),
       ).rejects.toThrow(/SQLite recovery files/);
 
-      expect(await readFile(destination, 'utf8')).toBe('old');
-      expect(await readdir(dir)).toEqual(['family.doru', 'family.doru-journal']);
+      expect(await readdir(dir)).toEqual(['family.doru-journal']);
+    });
+  });
+
+  it('lets only one of two concurrent creates publish', async () => {
+    await withTempDir(async (dir) => {
+      const destination = join(dir, 'family.doru');
+      const results = await Promise.allSettled([
+        atomicCreateFile(destination, async (tempPath) => {
+          await writeFile(tempPath, 'one');
+        }),
+        atomicCreateFile(destination, async (tempPath) => {
+          await writeFile(tempPath, 'two');
+        }),
+      ]);
+
+      const fulfilled = results.filter((result) => result.status === 'fulfilled');
+      const rejected = results.filter((result) => result.status === 'rejected');
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(1);
+      expect(rejected[0]?.status === 'rejected' ? rejected[0].reason : undefined).toBeInstanceOf(
+        DestinationExistsError,
+      );
+      expect(['one', 'two']).toContain(await readFile(destination, 'utf8'));
+      expect(await readdir(dir)).toEqual(['family.doru']);
     });
   });
 
@@ -72,22 +107,6 @@ describe('atomicReplaceFile', () => {
     const temp = siblingTempPath('/projects/family.doru');
     expect(temp.endsWith('.tmp')).toBe(true);
     expect(temp.endsWith('.doru')).toBe(false);
-  });
-});
-
-describe('copyFileAtomic', () => {
-  it('copies content and replaces the destination', async () => {
-    await withTempDir(async (dir) => {
-      const source = join(dir, 'source.doru');
-      const destination = join(dir, 'destination.doru');
-      await writeFile(source, 'source bytes');
-      await writeFile(destination, 'old bytes');
-
-      await copyFileAtomic(source, destination);
-
-      expect(await readFile(destination, 'utf8')).toBe('source bytes');
-      expect(await readFile(source, 'utf8')).toBe('source bytes');
-    });
   });
 });
 

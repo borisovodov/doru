@@ -378,6 +378,7 @@
   "project.dialog.create.button": "Créer",
   "project.dialog.create.defaultName": "Arbre généalogique.doru",
   "project.dialog.create.title": "Créer un nouveau projet",
+  "project.dialog.error.alreadyExists": "Un fichier existe déjà à cet emplacement. Choisissez un autre nom.",
   "project.dialog.error.openInAnotherWindow": "Ce fichier est déjà ouvert dans une autre fenêtre.",
   "project.dialog.error.saveFailed": "Impossible d’enregistrer le projet : {0}",
   "project.dialog.open.filter": "Projet Dóru",

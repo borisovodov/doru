@@ -1,5 +1,5 @@
 ---
-source-hash: 30a0e2c61a5a
+source-hash: 7fe9f6a06b54
 ---
 
 # Projektek, ablakok és hivatkozások
@@ -11,12 +11,7 @@ szkennelések egyszerű fájlok a mellette lévő `media/` mappában, igény sze
 létrehozva. A fájl neve a projekt neve; a fájl áthelyezése vagy átnevezése áthelyezi
 vagy átnevezi a projektet. Projektfájlonként egy fa van.
 
-Az **Új projekt létrehozása…** helyet és nevet kér (alapértelmezés:
-`Family Tree.doru`), és ott új, üres projektet hoz létre. Ha meglévő fájlt választ,
-az operációs rendszer a cserére kérdez rá, és a megerősítés új üres projektet hoz
-létre a helyén — a mellette lévő `media/` mappa érintetlen marad. A **Projekt
-megnyitása…** meglévő `.doru` fájlt nyit meg. Egy már nyitott ablakban lévő projekt
-megnyitása az ablakra fókuszál ahelyett, hogy második példányt nyitna.
+Az **Új projekt létrehozása…** helyet és nevet kér (alapértelmezés: `Family Tree.doru`), és ott új, üres projektet hoz létre. A meglévő fájlokat soha nem cseréli le: ha a választott név már foglalt, a Dóru másik nevet kér, és a meglévő fájlt érintetlenül hagyja. A **Projekt megnyitása…** meglévő `.doru` fájlt nyit meg. Egy már nyitott ablakban lévő projekt megnyitása az ablakra fókuszál ahelyett, hogy második példányt nyitna.
 
 A kezdőlap legfeljebb tíz legutóbbi projektet listáz, a legújabb elöl. Távolítson el
 egy bejegyzést az **Eltávolítás a legutóbbiakból** gombjával.
@@ -37,11 +32,7 @@ mentődik:
 - Sok művelet visszavonható a **Visszavonás** paranccsal; lásd
   [Billentyűparancsok](shortcuts.md).
 
-A **Mentés** (`⌘S`, `Ctrl+S` vagy a címsor gombja) csak egy GEDCOM-fájl megnyitásával
-indított projektnél használódik. Az a projekt ideiglenes helyen él `•` jellel a
-címben, amíg el nem menti: a mentési párbeszéd `.doru` helyet kér, áthelyezi oda a
-projektet és a médiáját, és onnantól a projekt úgy automatikusan mentődik, mint
-bármely másik.
+A **Mentés** (`⌘S`, `Ctrl+S` vagy a címsor gombja) csak egy GEDCOM-fájl megnyitásával indított projektnél használódik. Az a projekt ideiglenes helyen él `•` jellel a címben, amíg el nem menti: a mentési párbeszéd új `.doru` helyet kér, áthelyezi oda a projektet és a médiáját, és onnantól a projekt úgy automatikusan mentődik, mint bármely másik. A meglévő fájlokat nem cseréli le; válasszon másik nevet, ha a hely már foglalt.
 
 ## Ablakok
 

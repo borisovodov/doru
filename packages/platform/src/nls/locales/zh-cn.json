@@ -378,6 +378,7 @@
   "project.dialog.create.button": "创建",
   "project.dialog.create.defaultName": "家谱.doru",
   "project.dialog.create.title": "创建新项目",
+  "project.dialog.error.alreadyExists": "此位置已存在文件。请选择其他名称。",
   "project.dialog.error.openInAnotherWindow": "此文件已在另一个窗口中打开。",
   "project.dialog.error.saveFailed": "无法保存项目：{0}",
   "project.dialog.open.filter": "Dóru 项目",

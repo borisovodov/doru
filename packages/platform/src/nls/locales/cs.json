@@ -378,6 +378,7 @@
   "project.dialog.create.button": "Vytvořit",
   "project.dialog.create.defaultName": "Rodokmen.doru",
   "project.dialog.create.title": "Vytvořit nový projekt",
+  "project.dialog.error.alreadyExists": "Na tomto místě již soubor existuje. Zvolte jiný název.",
   "project.dialog.error.openInAnotherWindow": "Tento soubor je již otevřen v jiném okně.",
   "project.dialog.error.saveFailed": "Projekt se nepodařilo uložit: {0}",
   "project.dialog.open.filter": "Projekt Dóru",

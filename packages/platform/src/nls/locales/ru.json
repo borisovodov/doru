@@ -378,6 +378,7 @@
   "project.dialog.create.button": "Создать",
   "project.dialog.create.defaultName": "Семейное древо.doru",
   "project.dialog.create.title": "Создать новый проект",
+  "project.dialog.error.alreadyExists": "В этом месте уже существует файл. Выберите другое имя.",
   "project.dialog.error.openInAnotherWindow": "Этот файл уже открыт в другом окне.",
   "project.dialog.error.saveFailed": "Не удалось сохранить проект: {0}",
   "project.dialog.open.filter": "Проект Dóru",

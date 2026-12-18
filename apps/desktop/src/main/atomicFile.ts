@@ -1,9 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
+import { copyFile, link, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 const SQLITE_SIDECAR_SUFFIXES = ['-journal', '-wal', '-shm'] as const;
+
+/** The destination path already exists; create/save never replaces files. */
+export class DestinationExistsError extends Error {
+  constructor(readonly destination: string) {
+    super(`File already exists: ${destination}`);
+    this.name = 'DestinationExistsError';
+  }
+}
 
 /** A unique temporary path next to `destination`, never ending in `.doru`. */
 export function siblingTempPath(destination: string): string {
@@ -11,9 +19,9 @@ export function siblingTempPath(destination: string): string {
 }
 
 /**
- * Refuses to replace a database that still has SQLite recovery sidecars: a
+ * Refuses to publish a database that still has SQLite recovery sidecars: a
  * leftover hot journal from a crashed project would otherwise be applied to
- * the replacement file when it is next opened.
+ * the new file when it is next opened.
  */
 export function assertNoSqliteSidecars(databasePath: string): void {
   const sidecars = SQLITE_SIDECAR_SUFFIXES.map((suffix) => `${databasePath}${suffix}`).filter((path) =>
@@ -21,14 +29,14 @@ export function assertNoSqliteSidecars(databasePath: string): void {
   );
   if (sidecars.length > 0) {
     throw new Error(
-      `Cannot replace ${basename(databasePath)}: SQLite recovery files exist (${sidecars
+      `Cannot write ${basename(databasePath)}: SQLite recovery files exist (${sidecars
         .map((path) => basename(path))
         .join(', ')})`,
     );
   }
 }
 
-/** Flushes a staged file to disk before it is renamed over its destination. */
+/** Flushes a staged file to disk before it is published at its destination. */
 async function syncFile(path: string): Promise<void> {
   const handle = await open(path, 'r+');
   try {
@@ -39,9 +47,10 @@ async function syncFile(path: string): Promise<void> {
 }
 
 /**
- * Makes a rename durable on filesystems that require syncing the directory.
- * Directory handles cannot be opened/synced on some platforms (Windows), so
- * failures here are best-effort and never fail an already committed replace.
+ * Makes a directory entry durable on filesystems that require syncing the
+ * directory. Directory handles cannot be opened/synced on some platforms
+ * (Windows), so failures here are best-effort and never fail an already
+ * committed publish.
  */
 async function syncDirectory(directory: string): Promise<void> {
   try {
@@ -57,11 +66,13 @@ async function syncDirectory(directory: string): Promise<void> {
 }
 
 /**
- * Writes a new file into a sibling temp path, flushes it, then atomically
- * renames it over `destination`. A failure before the rename leaves the old
- * destination untouched and removes the temp file.
+ * Writes a new file into a sibling temp path, flushes it, then publishes it
+ * at `destination` only if that path does not exist yet. A hard link is
+ * atomic and fails with EEXIST instead of replacing an existing file; a
+ * prepared temp file is never renamed over a destination. On failure the
+ * temp file is removed and `destination` is left untouched.
  */
-export async function atomicReplaceFile(
+export async function atomicCreateFile(
   destination: string,
   prepare: (tempPath: string) => Promise<void>,
 ): Promise<void> {
@@ -70,21 +81,20 @@ export async function atomicReplaceFile(
     await prepare(tempPath);
     await syncFile(tempPath);
     // Re-check after the awaited work so a journal created by another writer
-    // during staging cannot be left beside the replacement database.
+    // during staging cannot be left beside the new database.
     assertNoSqliteSidecars(destination);
-    await rename(tempPath, destination);
-  } catch (error) {
+    try {
+      await link(tempPath, destination);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        throw new DestinationExistsError(destination);
+      }
+      throw error;
+    }
+  } finally {
     await rm(tempPath, { force: true }).catch(() => undefined);
-    throw error;
   }
   await syncDirectory(dirname(destination));
-}
-
-/** Copies a file over `destination` with an fsynced atomic rename. */
-export function copyFileAtomic(source: string, destination: string): Promise<void> {
-  return atomicReplaceFile(destination, async (tempPath) => {
-    await copyFile(source, tempPath);
-  });
 }
 
 export interface StagedDirectory {
@@ -96,7 +106,7 @@ export interface StagedDirectory {
 /**
  * Copies a directory of files into a sibling staging directory. The caller
  * commits it with a single rename (usually before the project database is
- * replaced, so a database never points at missing media).
+ * published, so a database never points at missing media).
  */
 export async function stageDirectoryCopy(sourceDir: string, destinationDir: string): Promise<StagedDirectory> {
   const staging = siblingTempPath(destinationDir);

@@ -378,6 +378,7 @@
   "project.dialog.create.button": "建立",
   "project.dialog.create.defaultName": "族譜.doru",
   "project.dialog.create.title": "建立新專案",
+  "project.dialog.error.alreadyExists": "此位置已有檔案。請選擇其他名稱。",
   "project.dialog.error.openInAnotherWindow": "此檔案已在另一個視窗中開啟。",
   "project.dialog.error.saveFailed": "無法儲存專案：{0}",
   "project.dialog.open.filter": "Dóru 專案",

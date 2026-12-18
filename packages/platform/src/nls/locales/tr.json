@@ -378,6 +378,7 @@
   "project.dialog.create.button": "Oluştur",
   "project.dialog.create.defaultName": "Aile ağacı.doru",
   "project.dialog.create.title": "Yeni proje oluştur",
+  "project.dialog.error.alreadyExists": "Bu konumda zaten bir dosya var. Başka bir ad seçin.",
   "project.dialog.error.openInAnotherWindow": "Bu dosya başka bir pencerede zaten açık.",
   "project.dialog.error.saveFailed": "Proje kaydedilemedi: {0}",
   "project.dialog.open.filter": "Dóru projesi",

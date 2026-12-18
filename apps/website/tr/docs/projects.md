@@ -1,5 +1,5 @@
 ---
-source-hash: 30a0e2c61a5a
+source-hash: 7fe9f6a06b54
 ---
 
 # Projeler, pencereler ve bağlantılar
@@ -12,12 +12,7 @@ oluşturulur. Dosyanın adı projenin adıdır; dosyayı taşımak veya yeniden
 adlandırmak projeyi taşır veya yeniden adlandırır. Proje dosyası başına bir ağaç
 vardır.
 
-**Yeni proje oluştur…** bir konum ve ad ister (varsayılan `Aile ağacı.doru`) ve
-orada yeni ve boş bir proje oluşturur. Mevcut bir dosyayı seçerseniz işletim
-sistemi değiştirmeden önce sorar ve onaylamak onun yerine yeni ve boş bir proje
-oluşturur — yanındaki `media/` klasörüne dokunulmaz. **Proje aç…** mevcut bir
-`.doru` dosyasını açar. Bir pencerede zaten açık olan bir projeyi açmak ikinci
-bir kopya açmak yerine o pencereye odaklanır.
+**Yeni proje oluştur…** bir konum ve ad ister (varsayılan `Aile ağacı.doru`) ve orada yeni ve boş bir proje oluşturur. Mevcut dosyalar hiçbir zaman değiştirilmez: seçilen ad zaten kullanılıyorsa Dóru başka bir ad ister ve mevcut dosyaya dokunmaz. **Proje aç…** mevcut bir `.doru` dosyasını açar. Bir pencerede zaten açık olan bir projeyi açmak ikinci bir kopya açmak yerine o pencereye odaklanır.
 
 Başlangıç sayfası en fazla on son projeyi, en yeniden eskiye listeler. Bir
 girdiyi **Son kullanılanlardan kaldır** düğmesiyle kaldırın.
@@ -38,11 +33,7 @@ Kaydedilmiş bir proje için Kaydet düğmesi yoktur, çünkü her değişiklik 
 - Birçok eylem **Geri al** ile geri alınabilir; bkz.
   [Klavye kısayolları](shortcuts.md).
 
-**Kaydet** (`⌘S`, `Ctrl+S` veya başlık çubuğu düğmesi) yalnızca bir GEDCOM
-dosyası açılarak başlatılan bir proje için kullanılır. Bu proje, kaydedene kadar
-başlıkta `•` işaretiyle geçici bir konumda yaşar: Kaydet iletişim kutusu bir
-`.doru` konumu ister, projeyi ve medyasını oraya taşır ve bundan sonra proje
-diğerleri gibi otomatik kaydedilir.
+**Kaydet** (`⌘S`, `Ctrl+S` veya başlık çubuğu düğmesi) yalnızca bir GEDCOM dosyası açılarak başlatılan bir proje için kullanılır. Bu proje, kaydedene kadar başlıkta `•` işaretiyle geçici bir konumda yaşar: Kaydet iletişim kutusu yeni bir `.doru` konumu ister, projeyi ve medyasını oraya taşır ve bundan sonra proje diğerleri gibi otomatik kaydedilir. Mevcut dosyalar değiştirilmez; konum zaten doluysa başka bir ad seçin.
 
 ## Pencereler
 

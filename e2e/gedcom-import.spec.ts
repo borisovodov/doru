@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launchApp } from './launch';
@@ -59,4 +59,55 @@ test('opening a GEDCOM file opens a not-yet-saved project', async () => {
   await expect(page.getByRole('banner').getByRole('button', { name: 'Save' })).toBeVisible();
 
   await app.close();
+});
+
+test('saving an imported project refuses to replace an existing file', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doru-ged-save-e2e-'));
+  const gedPath = join(dir, 'Ivanov family.ged');
+  const existingPath = join(dir, 'existing.doru');
+  writeFileSync(gedPath, GEDCOM, 'utf8');
+  writeFileSync(existingPath, 'keep me');
+  const heldOpen = openSync(existingPath, 'r+');
+
+  let app: Awaited<ReturnType<typeof launchApp>>['app'] | undefined;
+  try {
+    const launched = await launchApp({ project: gedPath });
+    app = launched.app;
+    const { page } = launched;
+    await expect(page.getByRole('banner')).toContainText('Ivanov family.ged •');
+    const binding = await page.evaluate(() => window.doru.getCurrentProject());
+    const projectPath = binding?.path;
+    if (!projectPath) {
+      throw new Error('no project binding');
+    }
+
+    await app.evaluate(({ dialog }, filePath) => {
+      const calls: string[] = [];
+      (globalThis as Record<string, unknown>)['__saveProjectCalls'] = calls;
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+      dialog.showMessageBox = async (...args: unknown[]) => {
+        calls.push(JSON.stringify(args));
+        return { response: 0, checkboxChecked: false };
+      };
+    }, existingPath);
+
+    const result = await page.evaluate((path) => window.doru.saveProject(path), projectPath);
+    expect(result).toBeNull();
+    expect(readFileSync(existingPath, 'utf8')).toBe('keep me');
+    expect(await page.evaluate(() => window.doru.getCurrentProject())).toMatchObject({
+      path: projectPath,
+      untitled: true,
+    });
+    await expect(page.getByRole('banner')).toContainText('Ivanov family.ged •');
+    const calls = await app.evaluate<string[]>(
+      () => (globalThis as { __saveProjectCalls?: string[] }).__saveProjectCalls ?? [],
+    );
+    expect(calls.some((call) => call.includes('already exists'))).toBe(true);
+  } finally {
+    closeSync(heldOpen);
+    if (app !== undefined) {
+      await app.close().catch(() => undefined);
+    }
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

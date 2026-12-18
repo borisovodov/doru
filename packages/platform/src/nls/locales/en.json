@@ -378,6 +378,7 @@
   "project.dialog.create.button": "Create",
   "project.dialog.create.defaultName": "Family Tree.doru",
   "project.dialog.create.title": "Create New Project",
+  "project.dialog.error.alreadyExists": "A file already exists at this location. Choose another name.",
   "project.dialog.error.openInAnotherWindow": "This file is already open in another window.",
   "project.dialog.error.saveFailed": "Could not save the project: {0}",
   "project.dialog.open.filter": "Dóru project",
