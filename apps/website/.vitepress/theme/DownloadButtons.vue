@@ -6,7 +6,7 @@ const { lang, localeIndex } = useData();
 
 // The hero button names the visitor's operating system and jumps straight to
 // the matching section of the installation guide. The OS is detected in the
-// browser, so the server-rendered fallback ("Install Dóru") renders first and
+// browser, so the server-rendered fallback ("Install") renders first and
 // is replaced after mount — no hydration mismatch.
 type Os = 'mac' | 'linux' | 'windows';
 
@@ -78,23 +78,23 @@ const LABELS: Record<Os, Record<string, string>> = {
 
 // Shown when the OS cannot be detected (e.g. crawlers, odd user agents).
 const FALLBACK: Record<string, string> = {
-  'en-US': 'Install Dóru',
-  ru: 'Установить Dóru',
-  fr: 'Installer Dóru',
-  de: 'Dóru installieren',
-  it: 'Installa Dóru',
-  es: 'Instalar Dóru',
-  'pt-br': 'Instalar o Dóru',
-  cs: 'Nainstalovat Dóru',
-  pl: 'Zainstaluj Dóru',
-  hu: 'Dóru telepítése',
-  bg: 'Инсталирайте Dóru',
-  el: 'Εγκατάσταση Dóru',
-  tr: 'Dóru yükle',
-  ja: 'Dóru をインストール',
-  ko: 'Dóru 설치',
-  'zh-cn': '安装 Dóru',
-  'zh-tw': '安裝 Dóru',
+  'en-US': 'Install',
+  ru: 'Установить',
+  fr: 'Installer',
+  de: 'Installieren',
+  it: 'Installa',
+  es: 'Instalar',
+  'pt-br': 'Instalar',
+  cs: 'Nainstalovat',
+  pl: 'Zainstaluj',
+  hu: 'Telepítés',
+  bg: 'Инсталирайте',
+  el: 'Εγκατάσταση',
+  tr: 'Yükle',
+  ja: 'インストール',
+  ko: '설치',
+  'zh-cn': '安装',
+  'zh-tw': '安裝',
 };
 
 const os = ref<Os | null>(null);
