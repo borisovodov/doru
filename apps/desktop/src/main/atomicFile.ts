@@ -98,6 +98,7 @@ async function syncDirectory(directory: string): Promise<void> {
 export async function atomicCreateFile(
   destination: string,
   prepare: (tempPath: string) => Promise<void>,
+  onCleanupFailure?: (path: string, error: unknown) => void,
 ): Promise<void> {
   const tempPath = siblingTempPath(destination);
   try {
@@ -112,7 +113,11 @@ export async function atomicCreateFile(
       throw linkFailure(destination, error);
     }
   } finally {
-    await rm(tempPath, { force: true }).catch(() => undefined);
+    try {
+      await rm(tempPath, { force: true });
+    } catch (error) {
+      onCleanupFailure?.(tempPath, error);
+    }
   }
   await syncDirectory(dirname(destination));
 }

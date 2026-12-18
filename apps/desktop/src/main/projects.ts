@@ -243,6 +243,10 @@ function showUnsupportedFilesystemError(parent: BrowserWindow | null, title: str
   return showProjectDialogError(parent, title, nls.t('project.dialog.error.unsupportedFilesystem'));
 }
 
+function logTempFileCleanupError(path: string, error: unknown): void {
+  log.warn('could not remove temporary project file', path, error);
+}
+
 function showSaveFailure(parent: BrowserWindow | null, error: unknown, mediaPublished = false): Promise<void> {
   const detail = error instanceof Error ? error.message : String(error);
   const message = mediaPublished
@@ -354,10 +358,14 @@ export async function createProject(senderId?: number): Promise<ProjectSummary |
       assertNoSqliteSidecars(filePath);
       await assertAtomicPublishSupported(filePath);
       await fs.mkdir(dirname(filePath));
-      await atomicCreateFile(filePath, async (tempPath) => {
-        const store = TreeStore.open(tempPath);
-        store.close();
-      });
+      await atomicCreateFile(
+        filePath,
+        async (tempPath) => {
+          const store = TreeStore.open(tempPath);
+          store.close();
+        },
+        logTempFileCleanupError,
+      );
     } catch (error) {
       if (error instanceof DestinationExistsError) {
         await showFileExistsError(parent, title);
@@ -505,7 +513,7 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
       }
       // Publish the database last: it is the commit point of the transfer,
       // and the destination path must still be free.
-      await atomicCreateFile(filePath, (tempPath) => fs.copyFile(untitled.tempPath, tempPath));
+      await atomicCreateFile(filePath, (tempPath) => fs.copyFile(untitled.tempPath, tempPath), logTempFileCleanupError);
     } catch (error) {
       if (stagedMedia) {
         try {

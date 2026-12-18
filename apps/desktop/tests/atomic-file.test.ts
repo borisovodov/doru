@@ -144,6 +144,39 @@ describe('atomicCreateFile', () => {
     });
   });
 
+  it('reports a failure to remove the temp name after publishing', async () => {
+    await withTempDir(async (dir) => {
+      vi.resetModules();
+      const cleanupError = new Error('file is locked');
+      vi.doMock('node:fs/promises', async (importOriginal) => {
+        const actual = await importOriginal<typeof import('node:fs/promises')>();
+        return {
+          ...actual,
+          rm: async () => {
+            throw cleanupError;
+          },
+        };
+      });
+      try {
+        const mocked = await import('../src/main/atomicFile');
+        const destination = join(dir, 'family.doru');
+        const failures: Array<{ path: string; error: unknown }> = [];
+        await mocked.atomicCreateFile(
+          destination,
+          async (tempPath) => writeFile(tempPath, 'new'),
+          (path, error) => failures.push({ path, error }),
+        );
+        expect(await readFile(destination, 'utf8')).toBe('new');
+        expect(failures).toHaveLength(1);
+        expect(failures[0]?.error).toBe(cleanupError);
+        expect(failures[0]?.path.endsWith('.tmp')).toBe(true);
+      } finally {
+        vi.doUnmock('node:fs/promises');
+        vi.resetModules();
+      }
+    });
+  });
+
   it('uses a temp name that is not a .doru file', () => {
     const temp = siblingTempPath('/projects/family.doru');
     expect(temp.endsWith('.tmp')).toBe(true);
