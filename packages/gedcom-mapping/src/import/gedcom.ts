@@ -1090,9 +1090,11 @@ function appendMissingGiven(given: string[], values: readonly string[]): void {
  * payload, the pieces win and no undocumented payload text is invented.
  *
  * `group` may carry the related prefix pieces (NPFX for GIVN, SPFX for
- * SURN). A related piece that actually occurs in the payload covers those
- * tokens but is not returned from this target-kind merge; a stray unmatched
- * related piece is ignored instead of hiding the payload fallback.
+ * SURN). Related prefixes match the payload case-insensitively; a related
+ * piece that actually occurs in the payload covers those tokens but is not
+ * returned from this target-kind merge, and a stray unmatched related piece
+ * is ignored instead of hiding the payload fallback. Target pieces stay
+ * exact so explicit pieces keep their authority over the payload.
  *
  * `ignoredTrailing` names a value stored separately from the payload. Its
  * trailing copy in the payload is left out of the fallback unless an explicit
@@ -1143,7 +1145,7 @@ function mergePayloadGroup(
     const tokens = matchText(entry.value)
       .split(/\s+/)
       .filter((token) => token !== '');
-    const start = findTokenRange(tokens, payloadTokens, searchFrom, covered);
+    const start = findTokenRange(tokens, payloadTokens, searchFrom, covered, entry.kind !== target);
     if (start === -1) {
       if (entry.kind === target) {
         // A target piece that the payload does not contain makes the pieces
@@ -1204,12 +1206,16 @@ function mergePayloadGroup(
   return merged;
 }
 
-/** Finds a contiguous token run that does not overlap a covered range. */
+/**
+ * Finds a contiguous token run that does not overlap a covered range. Related
+ * prefix pieces match case-insensitively; target pieces stay exact.
+ */
 function findTokenRange(
   tokens: readonly string[],
   payload: readonly string[],
   from: number,
   covered: readonly boolean[],
+  ignoreCase = false,
 ): number {
   if (tokens.length === 0) {
     return -1;
@@ -1217,7 +1223,12 @@ function findTokenRange(
   for (let index = from; index + tokens.length <= payload.length; index += 1) {
     let matches = true;
     for (let offset = 0; offset < tokens.length; offset += 1) {
-      if (covered[index + offset] === true || payload[index + offset] !== tokens[offset]) {
+      const actual = payload[index + offset] as string;
+      const expected = tokens[offset] as string;
+      if (
+        covered[index + offset] === true ||
+        (ignoreCase ? foldCase(actual) !== foldCase(expected) : actual !== expected)
+      ) {
         matches = false;
         break;
       }
