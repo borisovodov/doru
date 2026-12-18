@@ -375,6 +375,33 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it.each(['DR.', 'Dr.'])('preserves uncovered payload names before a matched title prefix (%s)', (prefixInPayload) => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        `1 NAME John ${prefixInPayload} Michael /Doe/`,
+        '2 NPFX Dr.',
+        '2 GIVN John',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const name = fixture.repo.listAllPersons()[0]!.names[0]!;
+
+      expect(name).toMatchObject({
+        namePrefix: 'Dr.',
+        givenName: 'John',
+        middleName: 'Michael',
+        surname: 'Doe',
+      });
+      expect(namePayload(name)).toBe('Dr. John Michael Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops removed vendor name fields but keeps middle and patronymic', () => {
     const fixture = makeRepo();
     try {

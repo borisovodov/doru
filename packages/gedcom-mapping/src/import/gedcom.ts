@@ -1138,16 +1138,26 @@ function mergePayloadGroup(
   const targetRanges: Array<{ start: number; end: number; value: string }> = [];
   // Match the related prefix before its target (NPFX then GIVN, SPFX then
   // SURN). Otherwise a short given name can match inside the prefix text and
-  // leave the prefix's own tokens uncovered.
-  let searchFrom = 0;
+  // leave the prefix's own tokens uncovered. Target and related searches keep
+  // independent cursors: prefix tokens stay covered, while a target can still
+  // match payload tokens that appear before a matched prefix.
+  let prefixSearchFrom = 0;
+  let targetSearchFrom = 0;
   let prefixTokenCount = 0;
   for (const entry of entries) {
     const tokens = matchText(entry.value)
       .split(/\s+/)
       .filter((token) => token !== '');
-    const start = findTokenRange(tokens, payloadTokens, searchFrom, covered, entry.kind !== target);
+    const isTarget = entry.kind === target;
+    const start = findTokenRange(
+      tokens,
+      payloadTokens,
+      isTarget ? targetSearchFrom : prefixSearchFrom,
+      covered,
+      !isTarget,
+    );
     if (start === -1) {
-      if (entry.kind === target) {
+      if (isTarget) {
         // A target piece that the payload does not contain makes the pieces
         // authoritative; no undocumented payload text is invented.
         return targetEntries.map((item) => item.value);
@@ -1156,15 +1166,16 @@ function mergePayloadGroup(
       continue;
     }
     const end = start + tokens.length;
-    if (entry.kind === target) {
+    if (isTarget) {
       targetRanges.push({ start, end, value: entry.value });
+      targetSearchFrom = end;
     } else {
       prefixTokenCount += tokens.length;
+      prefixSearchFrom = end;
     }
     for (let index = start; index < end; index += 1) {
       covered[index] = true;
     }
-    searchFrom = end;
   }
 
   const trailingStart = ignoredTrailingStart(payloadTokens, ignoredTrailing, prefixTokenCount);
