@@ -432,6 +432,53 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it('strips a repeated patronymic with a raw slash and no explicit pieces', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [...HEAD_70, '0 @I1@ INDI', '1 NAME John Ali/B', '2 _PATN Ali/B', '0 TRLR', ''].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const name = fixture.repo.listAllPersons()[0]!.names[0]!;
+
+      expect(name).toMatchObject({ givenName: 'John', patronymic: 'Ali/B' });
+      expect(name.middleName).toBeUndefined();
+      expect(name.surname).toBeUndefined();
+      expect(namePayload(name)).toBe('John Ali/B');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('does not duplicate a vendor middle name that repeats the patronymic', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME John Ali /Doe/',
+        '2 MIDDLE Ali',
+        '2 _PATN Ali',
+        '1 NAME Peter /Doe/',
+        '2 _MIDN Ali',
+        '2 _PATN Ali',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const names = fixture.repo.listAllPersons()[0]!.names;
+      const john = names.find((name) => name.givenName === 'John')!;
+      const peter = names.find((name) => name.givenName === 'Peter')!;
+
+      expect(john).toMatchObject({ givenName: 'John', patronymic: 'Ali', surname: 'Doe' });
+      expect(john.middleName).toBeUndefined();
+      expect(namePayload(john)).toBe('John Ali Doe');
+      expect(peter).toMatchObject({ givenName: 'Peter', patronymic: 'Ali', surname: 'Doe' });
+      expect(peter.middleName).toBeUndefined();
+      expect(namePayload(peter)).toBe('Peter Ali Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops removed vendor name fields but keeps middle and patronymic', () => {
     const fixture = makeRepo();
     try {

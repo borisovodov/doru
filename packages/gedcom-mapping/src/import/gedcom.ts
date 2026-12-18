@@ -979,11 +979,15 @@ function nameFields(
   );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
   // kinds: they become part of the middle name after the existing ones. A
-  // vendor value that only repeats tokens already present in the payload
-  // (e.g. `_MIDN Newton` under `NAME Henry Newton /Gresham/`) is not added
-  // twice; a token the payload lacks is still appended.
-  appendMissingGiven(given, structure.furtherGivenNames ?? []);
-  appendMissingGiven(given, structure.middleNames ?? []);
+  // vendor value that only repeats tokens already present in the rendered
+  // given names, the original payload, or the patronymic (e.g. `_MIDN Newton`
+  // under `NAME Henry Newton /Gresham/`, or `MIDDLE Ali` with `_PATN Ali`) is
+  // not added twice; a token the payload lacks is still appended.
+  const knownGivenValues = [payload.given, structure.patronymic].filter(
+    (value): value is string => value !== undefined,
+  );
+  appendMissingGiven(given, structure.furtherGivenNames ?? [], knownGivenValues);
+  appendMissingGiven(given, structure.middleNames ?? [], knownGivenValues);
   const surname = mergePayloadGroup(
     'SURN',
     [
@@ -1062,9 +1066,9 @@ function ignoredTrailingStart(
  * whole, so a distinct middle name such as `Mary Anne` does not lose `Mary`
  * just because `Anne` is already the first given name.
  */
-function appendMissingGiven(given: string[], values: readonly string[]): void {
+function appendMissingGiven(given: string[], values: readonly string[], knownValues: readonly string[] = []): void {
   const seen = new Set<string>();
-  for (const value of given) {
+  for (const value of [...given, ...knownValues]) {
     for (const token of value.split(/\s+/).filter((part) => part !== '')) {
       seen.add(token);
     }
@@ -1124,7 +1128,7 @@ function mergePayloadGroup(
   const ignoredTrailingText = ignoredTrailing === undefined ? undefined : matchText(ignoredTrailing);
   if (entries.length === 0) {
     const tokens = text.split(/\s+/).filter((token) => token !== '');
-    const start = ignoredTrailingStart(tokens, ignoredTrailingText, 0);
+    const start = ignoredTrailingStart(tokens.map(matchText), ignoredTrailingText, 0);
     if (start === -1) {
       return [text];
     }
