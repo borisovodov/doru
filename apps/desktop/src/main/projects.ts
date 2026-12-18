@@ -231,17 +231,24 @@ function showFileExistsError(parent: BrowserWindow | null, title: string): Promi
   return showProjectDialogError(parent, title, nls.t('project.dialog.error.alreadyExists'));
 }
 
+function showExistsAfterMediaError(parent: BrowserWindow | null, title: string): Promise<void> {
+  return showProjectDialogError(parent, title, nls.t('project.dialog.error.existsAfterMedia'));
+}
+
+function showMediaFolderExistsError(parent: BrowserWindow | null, title: string): Promise<void> {
+  return showProjectDialogError(parent, title, nls.t('project.dialog.error.destinationMediaExists'));
+}
+
 function showUnsupportedFilesystemError(parent: BrowserWindow | null, title: string): Promise<void> {
   return showProjectDialogError(parent, title, nls.t('project.dialog.error.unsupportedFilesystem'));
 }
 
-function showSaveFailure(parent: BrowserWindow | null, error: unknown): Promise<void> {
+function showSaveFailure(parent: BrowserWindow | null, error: unknown, mediaPublished = false): Promise<void> {
   const detail = error instanceof Error ? error.message : String(error);
-  return showProjectDialogError(
-    parent,
-    nls.t('project.dialog.save.title'),
-    nls.t('project.dialog.error.saveFailed', detail),
-  );
+  const message = mediaPublished
+    ? `${nls.t('project.dialog.error.saveFailed', detail)}\n\n${nls.t('project.dialog.error.chooseFreshFolder')}`
+    : nls.t('project.dialog.error.saveFailed', detail);
+  return showProjectDialogError(parent, nls.t('project.dialog.save.title'), message);
 }
 
 /**
@@ -451,10 +458,17 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
 
     const tempMediaDir = join(untitled.tempDir, MEDIA_DIR_NAME);
     const mediaDir = join(dirname(filePath), MEDIA_DIR_NAME);
-    const mediaEntries = (await fs.exists(tempMediaDir)) ? await fs.readdir(tempMediaDir) : [];
-    if (mediaEntries.length > 0 && (await fs.exists(mediaDir))) {
+    let preflightMediaEntries: string[];
+    try {
+      preflightMediaEntries = (await fs.exists(tempMediaDir)) ? await fs.readdir(tempMediaDir) : [];
+    } catch (error) {
       setTransfer(false);
-      await showSaveFailure(parent, new Error('The destination folder already contains a media folder'));
+      await showSaveFailure(parent, error);
+      return null;
+    }
+    if (preflightMediaEntries.length > 0 && (await fs.exists(mediaDir))) {
+      setTransfer(false);
+      await showMediaFolderExistsError(parent, nls.t('project.dialog.save.title'));
       return null;
     }
 
@@ -466,9 +480,12 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
     try {
       assertNoSqliteSidecars(filePath);
       await fs.mkdir(dirname(filePath));
+      // Read the media folder only after the store is closed, so the decision
+      // to copy media and the database copy see the same quiesced source.
+      const mediaEntries = (await fs.exists(tempMediaDir)) ? await fs.readdir(tempMediaDir) : [];
       if (mediaEntries.length > 0) {
         if (await fs.exists(mediaDir)) {
-          throw new Error('The destination folder already contains a media folder');
+          throw new Error(nls.t('project.dialog.error.destinationMediaExists'));
         }
         stagedMedia = await stageDirectoryCopy(tempMediaDir, mediaDir);
         await stagedMedia.commit(mediaDir);
@@ -499,11 +516,23 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
         closeProjectRuntime(projectKey);
       }
       if (error instanceof DestinationExistsError) {
-        await showFileExistsError(parent, nls.t('project.dialog.save.title'));
+        if (publishedMediaDir) {
+          await showExistsAfterMediaError(parent, nls.t('project.dialog.save.title'));
+        } else {
+          await showFileExistsError(parent, nls.t('project.dialog.save.title'));
+        }
       } else if (error instanceof AtomicPublishUnsupportedError) {
-        await showUnsupportedFilesystemError(parent, nls.t('project.dialog.save.title'));
+        if (publishedMediaDir) {
+          await showProjectDialogError(
+            parent,
+            nls.t('project.dialog.save.title'),
+            `${nls.t('project.dialog.error.unsupportedFilesystem')}\n\n${nls.t('project.dialog.error.chooseFreshFolder')}`,
+          );
+        } else {
+          await showUnsupportedFilesystemError(parent, nls.t('project.dialog.save.title'));
+        }
       } else {
-        await showSaveFailure(parent, error);
+        await showSaveFailure(parent, error, publishedMediaDir !== undefined);
       }
       return null;
     }
@@ -520,7 +549,7 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
       } else {
         closeProjectRuntime(projectKey);
       }
-      await showSaveFailure(parent, error);
+      await showSaveFailure(parent, error, publishedMediaDir !== undefined);
       return null;
     }
 
