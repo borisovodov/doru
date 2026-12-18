@@ -1,5 +1,15 @@
 import { BrowserWindow, app, nativeTheme, net, protocol } from 'electron';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -228,11 +238,37 @@ if (gotLock) {
   });
 }
 
+const STAGED_MCP_PACKAGE = '{"type": "module"}\n';
+
+function sameStagedFile(source: string, target: string): boolean {
+  try {
+    return statSync(source).size === statSync(target).size;
+  } catch {
+    return false;
+  }
+}
+
+function replaceStagedFile(source: string, target: string): void {
+  const temporary = `${target}.tmp-${process.pid}`;
+  copyFileSync(source, temporary);
+  renameSync(temporary, target);
+}
+
+function replaceStagedText(target: string, content: string): void {
+  const temporary = `${target}.tmp-${process.pid}`;
+  writeFileSync(temporary, content);
+  renameSync(temporary, target);
+}
+
 /**
  * AppImage and Flatpak mount the app under a path that changes on every
  * launch (or is not a stable host path), so external MCP clients cannot
  * point at the entry inside app.asar. Stage the self-contained MCP bundle in
  * the stable user data directory on GUI startup.
+ *
+ * Chunks are published before mcp.js is atomically replaced, so a client
+ * starting during an update sees either the old complete bundle or the new
+ * complete bundle; stale chunks are removed on the next launch.
  */
 function stageMcpEntry(): void {
   if (!process.env['APPIMAGE'] && !process.env['FLATPAK_ID']) {
@@ -241,11 +277,48 @@ function stageMcpEntry(): void {
   try {
     const source = join(app.getAppPath(), 'out', 'main');
     const target = join(app.getPath('userData'), 'mcp');
-    rmSync(target, { recursive: true, force: true });
-    mkdirSync(join(target, 'chunks'), { recursive: true });
-    copyFileSync(join(source, 'mcp.js'), join(target, 'mcp.js'));
-    for (const name of readdirSync(join(source, 'chunks'))) {
-      copyFileSync(join(source, 'chunks', name), join(target, 'chunks', name));
+    const sourceChunks = join(source, 'chunks');
+    const targetChunks = join(target, 'chunks');
+    mkdirSync(targetChunks, { recursive: true });
+
+    const sourceMcp = join(source, 'mcp.js');
+    const targetMcp = join(target, 'mcp.js');
+    const chunkNames = readdirSync(sourceChunks);
+    const currentChunks = new Set(chunkNames);
+    let mcpMatches = false;
+    try {
+      mcpMatches = readFileSync(sourceMcp).equals(readFileSync(targetMcp));
+    } catch {
+      // Missing target: stage from scratch.
+    }
+    const missingChunks = chunkNames.filter(
+      (name) => !sameStagedFile(join(sourceChunks, name), join(targetChunks, name)),
+    );
+    const packageTarget = join(target, 'package.json');
+    let packageMatches = false;
+    try {
+      packageMatches = readFileSync(packageTarget, 'utf8') === STAGED_MCP_PACKAGE;
+    } catch {
+      // Missing target: write it below.
+    }
+
+    if (mcpMatches && missingChunks.length === 0 && packageMatches) {
+      for (const name of readdirSync(targetChunks)) {
+        if (!currentChunks.has(name)) {
+          rmSync(join(targetChunks, name), { force: true });
+        }
+      }
+      return;
+    }
+
+    for (const name of missingChunks) {
+      replaceStagedFile(join(sourceChunks, name), join(targetChunks, name));
+    }
+    if (!packageMatches) {
+      replaceStagedText(packageTarget, STAGED_MCP_PACKAGE);
+    }
+    if (!mcpMatches) {
+      replaceStagedFile(sourceMcp, targetMcp);
     }
   } catch (error) {
     log.warn('could not stage the MCP entry', error);

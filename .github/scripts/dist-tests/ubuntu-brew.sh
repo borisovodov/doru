@@ -287,7 +287,7 @@ echo "::endgroup::"
 
 echo "::group::MCP server over stdio (Node mode, staged entry)"
 test -f "$FIRST_RUN/mcp/mcp.js" || fail "the AppImage did not stage the MCP entry at $FIRST_RUN/mcp/mcp.js"
-MCP_DIR=$(mktemp -d)
+MCP_DIR=$(mktemp -d "$HOME/doru-mcp-smoke.XXXXXX")
 MCP_PROJECT="$MCP_DIR/Family Tree.doru"
 python3 "$WORKSPACE/.github/scripts/dist-tests/mcp-smoke.py" "$MCP_PROJECT" -- \
   "$INSTALLED" "$FIRST_RUN/mcp/mcp.js" "$MCP_PROJECT"
