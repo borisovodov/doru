@@ -78,6 +78,22 @@ function propertyName(property: AstNode): string | undefined {
 }
 
 function collectArgumentLiterals(node: AstNode, found: Array<{ node: AstNode; text: string }>): void {
+  if (node.type === 'TemplateLiteral') {
+    const text = staticText(node);
+    if (text !== undefined && hasLetters(text)) {
+      found.push({ node, text });
+      return;
+    }
+    const expressions = node['expressions'];
+    if (Array.isArray(expressions)) {
+      for (const expression of expressions) {
+        if (isNode(expression)) {
+          collectArgumentLiterals(expression, found);
+        }
+      }
+    }
+    return;
+  }
   const direct = staticText(node);
   if (direct !== undefined) {
     found.push({ node, text: direct });
@@ -90,6 +106,24 @@ function collectArgumentLiterals(node: AstNode, found: Array<{ node: AstNode; te
       const first: unknown = args[0];
       if (isNode(first)) {
         collectArgumentLiterals(first, found);
+      }
+    }
+    return;
+  }
+  if (node.type === 'BinaryExpression' || node.type === 'LogicalExpression') {
+    for (const key of ['left', 'right']) {
+      const child = node[key];
+      if (isNode(child)) {
+        collectArgumentLiterals(child, found);
+      }
+    }
+    return;
+  }
+  if (node.type === 'ConditionalExpression') {
+    for (const key of ['consequent', 'alternate']) {
+      const child = node[key];
+      if (isNode(child)) {
+        collectArgumentLiterals(child, found);
       }
     }
     return;

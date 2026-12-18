@@ -76,6 +76,23 @@ describe('findHardcodedPresentationStrings', () => {
     ]);
   });
 
+  it('finds literals inside concatenations, conditionals and template substitutions', () => {
+    const source = [
+      "showProjectDialogError(parent, title, 'Could not save: ' + detail);",
+      "showProjectDialogError(parent, title, kind === 'error' ? 'Raw A' : 'Raw B');",
+      'showProjectDialogError(parent, title, `${detail}`);',
+      "showProjectDialogError(parent, title, `${'Raw message'}`);",
+      "showProjectDialogError(parent, title, nls.t('project.dialog.error.saveFailed', detail) + detail);",
+    ].join('\n');
+
+    expect(findHardcodedPresentationStrings('probe.ts', source)).toEqual([
+      { line: 1, text: 'Could not save:' },
+      { line: 2, text: 'Raw A' },
+      { line: 2, text: 'Raw B' },
+      { line: 4, text: 'Raw message' },
+    ]);
+  });
+
   it('ignores internal errors, comments and nls calls', () => {
     const source = [
       "const error = new Error('internal failure');",

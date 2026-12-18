@@ -251,6 +251,18 @@ function showSaveFailure(parent: BrowserWindow | null, error: unknown, mediaPubl
   return showProjectDialogError(parent, nls.t('project.dialog.save.title'), message);
 }
 
+/** Lists a directory, treating only ENOENT as an empty directory. */
+async function readOptionalDirectory(directory: string): Promise<string[]> {
+  try {
+    return await fs.readdir(directory);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return [];
+    }
+    throw error;
+  }
+}
+
 /**
  * Opens a file picked by the user (or handed over by the OS): a `.doru`
  * file opens its project, a `.ged`/`.gdz` file is imported into a new,
@@ -460,7 +472,7 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
     const mediaDir = join(dirname(filePath), MEDIA_DIR_NAME);
     let preflightMediaEntries: string[];
     try {
-      preflightMediaEntries = (await fs.exists(tempMediaDir)) ? await fs.readdir(tempMediaDir) : [];
+      preflightMediaEntries = await readOptionalDirectory(tempMediaDir);
     } catch (error) {
       setTransfer(false);
       await showSaveFailure(parent, error);
@@ -482,7 +494,7 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
       await fs.mkdir(dirname(filePath));
       // Read the media folder only after the store is closed, so the decision
       // to copy media and the database copy see the same quiesced source.
-      const mediaEntries = (await fs.exists(tempMediaDir)) ? await fs.readdir(tempMediaDir) : [];
+      const mediaEntries = await readOptionalDirectory(tempMediaDir);
       if (mediaEntries.length > 0) {
         if (await fs.exists(mediaDir)) {
           throw new Error(nls.t('project.dialog.error.destinationMediaExists'));
@@ -513,6 +525,7 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
       if (sourceWindow && !sourceWindow.isDestroyed()) {
         openUntitledStore(projectKey, untitled.tempPath);
       } else {
+        // The source window is gone, so release the untitled draft.
         closeProjectRuntime(projectKey);
       }
       if (error instanceof DestinationExistsError) {
@@ -547,6 +560,7 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
       if (sourceWindow && !sourceWindow.isDestroyed()) {
         openUntitledStore(projectKey, untitled.tempPath);
       } else {
+        // The source window is gone, so release the untitled draft.
         closeProjectRuntime(projectKey);
       }
       await showSaveFailure(parent, error, publishedMediaDir !== undefined);
@@ -592,6 +606,12 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
     savingProjects.delete(projectKey);
     if (reservedDestination !== undefined) {
       savingDestinations.delete(reservedDestination);
+    }
+    // If the source window closed while Save As owned the untitled project,
+    // release its runtime and temporary files on every early refusal path.
+    const ownerWindow = projectWindows.get(projectKey);
+    if ((untitledProjects.has(projectKey) || runtimes.has(projectKey)) && (!ownerWindow || ownerWindow.isDestroyed())) {
+      closeProjectRuntime(projectKey);
     }
   }
 }
