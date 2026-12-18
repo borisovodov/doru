@@ -49,6 +49,16 @@ exports screens only; it does not re-export the library.
 8. Form fields use `Field` and `FieldGrid`; do not hand-write `<label>`
    wrappers or per-editor label margins.
 
+## Editor pages
+
+`EditorPage` fills the available editor width. Its `SectionCard` children flow
+down one column and switch to two balanced columns once each can be at least
+440px wide (a container query on the editor page, not the window); cards stack
+independently within each column, so a short section never waits for a tall
+neighbour. The entity header card, notices and footer span both columns. A lone
+section keeps the full width. Settings uses the same width threshold, with the
+AI section on the left and the remaining settings stacked on the right.
+
 ## Using a component
 
 ```tsx

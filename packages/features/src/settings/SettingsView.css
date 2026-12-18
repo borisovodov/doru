@@ -1,9 +1,28 @@
 /* ── Settings ──────────────────────────────────────────────────────── */
 
 .settings-view {
-  max-width: 560px;
   padding: var(--doru-space-4) var(--doru-space-8);
   user-select: none;
+}
+
+/* Two columns once each can be at least 440px wide, matching EditorPage's
+   threshold. The AI section is one column; the remaining settings stack in
+   the other. */
+.settings-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  column-gap: var(--doru-space-12);
+  align-items: start;
+}
+
+.settings-columns > * {
+  min-width: 0;
+}
+
+.settings-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .settings-section {
@@ -26,7 +45,6 @@
 .settings-section > select,
 .settings-section > p {
   width: 100%;
-  max-width: 360px;
 }
 
 .settings-field {

@@ -1,4 +1,45 @@
 .page {
-  max-width: 560px;
+  container: editor-page / inline-size;
   padding: var(--doru-space-4) var(--doru-space-8);
+}
+
+.columns {
+  column-gap: var(--doru-space-12);
+}
+
+/* Everything except section cards (header card, notices, footer) spans the
+   full width in both layouts. */
+.columns > * {
+  column-span: all;
+  min-width: 0;
+}
+
+/* Section cards flow down each column instead of forming grid rows, so a
+   short section never waits for a tall neighbour in the other column. The
+   spacing lives below the items: a margin at the top of a fresh column is
+   truncated, which would misalign the two columns. */
+.columns > [data-section-card] {
+  column-span: none;
+  margin-top: 0;
+  margin-bottom: var(--doru-space-7);
+  break-inside: avoid;
+}
+
+.columns > section:not([data-section-card]),
+.columns > p:last-of-type {
+  margin-bottom: var(--doru-space-7);
+}
+
+/* Two columns once each can be at least 440px wide, with the 24px column gap
+   between them. */
+@container editor-page (width >= 904px) {
+  .columns {
+    column-count: 2;
+    column-fill: balance;
+  }
+
+  /* A lone section keeps the editor full width instead of leaving half empty. */
+  .columns:not(:has(> [data-section-card] ~ [data-section-card])) > [data-section-card] {
+    column-span: all;
+  }
 }

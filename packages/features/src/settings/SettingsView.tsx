@@ -71,36 +71,40 @@ export function SettingsView({
 }: SettingsViewProps) {
   return (
     <section className="settings-view" aria-label={nls.t('workbench.settings')}>
-      {ai ? <AiSettingsSection key={ai.settings.provider} {...ai} /> : null}
-      <div className="settings-section">
-        <h3>{nls.t('settings.theme.title')}</h3>
-        <Select
-          value={theme}
-          onChange={(event) => onThemeChange(event.target.value)}
-          aria-label={nls.t('settings.theme.title')}
-        >
-          {themes.map((entry) => (
-            <option key={entry.id} value={entry.id}>
-              {entry.name}
-            </option>
-          ))}
-        </Select>
-        <Button variant="link" onClick={onOpenThemesFolder}>
-          {nls.t('settings.theme.openThemesFolder')}
-        </Button>
-      </div>
-      <div className="settings-section">
-        <h3>{nls.t('settings.diagnostics.title')}</h3>
-        <Button variant="link" onClick={onOpenLogs}>
-          {nls.t('settings.diagnostics.openLog')}
-        </Button>
-      </div>
-      <div className="settings-section">
-        <h3>{nls.t('settings.about.title')}</h3>
-        <Hint>{nls.t('settings.about.version', version)}</Hint>
-        <Button variant="link" onClick={onOpenNotices}>
-          {nls.t('settings.about.notices')}
-        </Button>
+      <div className="settings-columns">
+        {ai ? <AiSettingsSection key={ai.settings.provider} {...ai} /> : null}
+        <div className="settings-column">
+          <div className="settings-section">
+            <h3>{nls.t('settings.theme.title')}</h3>
+            <Select
+              value={theme}
+              onChange={(event) => onThemeChange(event.target.value)}
+              aria-label={nls.t('settings.theme.title')}
+            >
+              {themes.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name}
+                </option>
+              ))}
+            </Select>
+            <Button variant="link" onClick={onOpenThemesFolder}>
+              {nls.t('settings.theme.openThemesFolder')}
+            </Button>
+          </div>
+          <div className="settings-section">
+            <h3>{nls.t('settings.diagnostics.title')}</h3>
+            <Button variant="link" onClick={onOpenLogs}>
+              {nls.t('settings.diagnostics.openLog')}
+            </Button>
+          </div>
+          <div className="settings-section">
+            <h3>{nls.t('settings.about.title')}</h3>
+            <Hint>{nls.t('settings.about.version', version)}</Hint>
+            <Button variant="link" onClick={onOpenNotices}>
+              {nls.t('settings.about.notices')}
+            </Button>
+          </div>
+        </div>
       </div>
     </section>
   );
