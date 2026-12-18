@@ -479,6 +479,32 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it('keeps a vendor middle name rejected from a conflicting payload', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME John William /Doe/',
+        '2 GIVN Jonathan',
+        '2 MIDDLE William',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const name = fixture.repo.listAllPersons()[0]!.names[0]!;
+
+      expect(name).toMatchObject({
+        givenName: 'Jonathan',
+        middleName: 'William',
+        surname: 'Doe',
+      });
+      expect(namePayload(name)).toBe('Jonathan William Doe');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('drops removed vendor name fields but keeps middle and patronymic', () => {
     const fixture = makeRepo();
     try {

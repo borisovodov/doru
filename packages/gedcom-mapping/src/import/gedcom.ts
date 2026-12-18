@@ -979,13 +979,13 @@ function nameFields(
   );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
   // kinds: they become part of the middle name after the existing ones. A
-  // vendor value that only repeats tokens already present in the rendered
-  // given names, the original payload, or the patronymic (e.g. `_MIDN Newton`
-  // under `NAME Henry Newton /Gresham/`, or `MIDDLE Ali` with `_PATN Ali`) is
-  // not added twice; a token the payload lacks is still appended.
-  const knownGivenValues = [payload.given, structure.patronymic].filter(
-    (value): value is string => value !== undefined,
-  );
+  // vendor value that only repeats tokens already present in the retained
+  // given names or the patronymic (e.g. `_MIDN Newton` under `NAME Henry
+  // Newton /Gresham/`, or `MIDDLE Ali` with `_PATN Ali`) is not added twice;
+  // a token the payload lacks is still appended. Rejected payload tokens must
+  // not suppress vendor values: an explicit GIVN conflict wins over the
+  // payload, not over a separate vendor field.
+  const knownGivenValues = structure.patronymic === undefined ? [] : [structure.patronymic];
   appendMissingGiven(given, structure.furtherGivenNames ?? [], knownGivenValues);
   appendMissingGiven(given, structure.middleNames ?? [], knownGivenValues);
   const surname = mergePayloadGroup(
