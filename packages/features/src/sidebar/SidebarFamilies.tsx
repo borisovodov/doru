@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Users } from 'lucide-react';
-import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
+import { compareFamiliesByPartners, type FactRecord, type FamilyRecord, type PersonRecord } from '@doru/domain';
 import { nls } from '../nls';
 import { familyLabel, formatDate } from '@doru/ui/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
@@ -26,10 +26,14 @@ export function SidebarFamilies({
   photos?: ReadonlyMap<string, string> | undefined;
 }) {
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
+  const sortedFamilies = useMemo(
+    () => [...families].sort((left, right) => compareFamiliesByPartners(left, right, personById)),
+    [families, personById],
+  );
 
   return (
     <SideBarList>
-      {families.map((family) => {
+      {sortedFamilies.map((family) => {
         const marriage = facts.find((fact) => fact.familyId === family.id && fact.type === 'MARR');
         const details = [
           nls.t('features.sidebar.children', family.children.length),

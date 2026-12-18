@@ -1,4 +1,6 @@
 export * from './types';
+export * from './collation';
+export * from './personOrder';
 export * from './factTypes';
 export * from './dateCalendar';
 export * from './dateValidation';

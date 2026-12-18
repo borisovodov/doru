@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest';
+import {
+  compareFamiliesByPartners,
+  compareLabels,
+  comparePersonsByName,
+  compareText,
+  personNameSortKey,
+  type FamilyNameRecord,
+  type NameParts,
+  type PersonNameRecord,
+} from '../src';
+
+function person(id: string, name: Partial<NameParts> = {}): PersonNameRecord {
+  return {
+    id,
+    names: [{ id: `${id}-n`, ...name }],
+  };
+}
+
+function sortedIds(people: PersonNameRecord[]): string[] {
+  return [...people].sort(comparePersonsByName).map((entry) => entry.id);
+}
+
+function family(id: string, partners: string[]): FamilyNameRecord {
+  return { id, partners };
+}
+
+describe('compareText and compareLabels', () => {
+  it('orders Cyrillic and embedded numbers naturally', () => {
+    expect(compareText('Абрамов', 'Яблоков')).toBeLessThan(0);
+    expect(compareText('Дом 2', 'Дом 10')).toBeLessThan(0);
+  });
+
+  it('trims labels and sorts empty ones last', () => {
+    expect(compareLabels('  Ivanov ', 'Abramov')).toBeGreaterThan(0);
+    expect(compareLabels('', 'Abramov')).toBeGreaterThan(0);
+    expect(compareLabels('Abramov', '')).toBeLessThan(0);
+    expect(compareLabels('  ', '')).toBe(0);
+  });
+});
+
+describe('comparePersonsByName', () => {
+  it('puts surname before given name', () => {
+    expect(
+      sortedIds([
+        person('P1', { givenName: 'Anna', surname: 'Yablokova' }),
+        person('P2', { givenName: 'Yakov', surname: 'Abramov' }),
+      ]),
+    ).toEqual(['P2', 'P1']);
+  });
+
+  it('uses given name when surnames are equal', () => {
+    expect(
+      sortedIds([
+        person('P1', { givenName: 'Boris', surname: 'Ivanov' }),
+        person('P2', { givenName: 'Anton', surname: 'Ivanov' }),
+      ]),
+    ).toEqual(['P2', 'P1']);
+  });
+
+  it('orders patronymic before middle name, then prefix, surname prefix, suffix and nickname', () => {
+    expect(
+      sortedIds([
+        person('P1', { surname: 'Ivanov', givenName: 'Ivan', middleName: 'A', patronymic: 'Borisovich' }),
+        person('P2', { surname: 'Ivanov', givenName: 'Ivan', middleName: 'Z', patronymic: 'Alekseevich' }),
+      ]),
+    ).toEqual(['P2', 'P1']);
+
+    expect(
+      sortedIds([
+        person('P1', { surname: 'Ivanov', givenName: 'Ivan', surnamePrefix: 'B', namePrefix: 'Z' }),
+        person('P2', { surname: 'Ivanov', givenName: 'Ivan', surnamePrefix: 'A', namePrefix: 'Y' }),
+      ]),
+    ).toEqual(['P2', 'P1']);
+
+    expect(
+      sortedIds([
+        person('P1', { surname: 'Ivanov', givenName: 'Ivan', namePrefix: 'Dr.', nameSuffix: 'Z' }),
+        person('P2', { surname: 'Ivanov', givenName: 'Ivan', namePrefix: 'Mr.', nameSuffix: 'A' }),
+      ]),
+    ).toEqual(['P1', 'P2']);
+
+    expect(
+      sortedIds([
+        person('P1', { surname: 'Ivanov', givenName: 'Ivan', nameSuffix: 'A', nickname: 'Z' }),
+        person('P2', { surname: 'Ivanov', givenName: 'Ivan', nameSuffix: 'B', nickname: 'A' }),
+      ]),
+    ).toEqual(['P1', 'P2']);
+
+    expect(
+      sortedIds([
+        person('P1', { surname: 'Ivanov', givenName: 'Ivan', nameSuffix: 'Jr.', nickname: 'Vanya' }),
+        person('P2', { surname: 'Ivanov', givenName: 'Ivan', nameSuffix: 'Jr.', nickname: 'Vano' }),
+      ]),
+    ).toEqual(['P2', 'P1']);
+  });
+
+  it('sorts missing fields after filled ones and unnamed people last by id', () => {
+    expect(
+      sortedIds([
+        person('P1', { givenName: 'Anna' }),
+        person('P2', { surname: 'Zed', givenName: 'Zoe' }),
+        person('P3'),
+        person('P4', {}),
+      ]),
+    ).toEqual(['P2', 'P1', 'P3', 'P4']);
+  });
+
+  it('breaks a full name tie by id', () => {
+    const ivan = { surname: 'Ivanov', givenName: 'Ivan' };
+    expect(sortedIds([person('P2', ivan), person('P1', ivan)])).toEqual(['P1', 'P2']);
+  });
+
+  it('uses the default name rather than the first name row', () => {
+    const record: PersonNameRecord = {
+      id: 'P1',
+      names: [
+        { id: 'married', type: 'married', surname: 'Zed' },
+        { id: 'birth', type: 'birth', surname: 'Abramov' },
+      ],
+    };
+    expect(personNameSortKey(record)[0]).toBe('Abramov');
+  });
+});
+
+describe('compareFamiliesByPartners', () => {
+  const people = new Map<string, PersonNameRecord>([
+    ['P1', person('P1', { surname: 'Petrov', givenName: 'Ivan' })],
+    ['P2', person('P2', { surname: 'Ivanova', givenName: 'Maria' })],
+    ['P3', person('P3', { surname: 'Abramov', givenName: 'Boris' })],
+    ['P4', person('P4', { surname: 'Abramova', givenName: 'Anna' })],
+  ]);
+
+  it('orders by the first partner, then the second, then family id', () => {
+    const families = [
+      family('F1', ['P1', 'P2']),
+      family('F2', ['P3', 'P4']),
+      family('F3', ['P1']),
+      family('F4', ['P3', 'P4']),
+    ];
+    expect(
+      [...families].sort((left, right) => compareFamiliesByPartners(left, right, people)).map((entry) => entry.id),
+    ).toEqual(['F2', 'F4', 'F1', 'F3']);
+  });
+
+  it('sorts families without named partners last', () => {
+    const families = [family('F1', []), family('F2', ['missing']), family('F3', ['P3'])];
+    expect(
+      [...families].sort((left, right) => compareFamiliesByPartners(left, right, people)).map((entry) => entry.id),
+    ).toEqual(['F3', 'F1', 'F2']);
+  });
+});
