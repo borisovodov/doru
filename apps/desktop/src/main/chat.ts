@@ -24,7 +24,7 @@ import { ensureDoruServer } from './doru-server';
 import { doruModelInstalled } from './local-model';
 import { log } from './log';
 import { nls } from './nls';
-import { ensureRuntime } from './runtime';
+import { ensureRuntime, runtimeFilePath } from './runtime';
 import { acpClients, acpSessionOwner, projectWindows } from './state';
 
 /**
@@ -40,10 +40,13 @@ function doruMcpServerEntry(projectPath: string): AcpMcpServerEntry {
   // Run the headless MCP entry as plain Node (the same binary in Node mode)
   // rather than as an Electron main process: no Chromium, clean stdio on
   // Windows, and every helper gets its own process without a profile.
+  // Untitled imported projects have an `untitled:<id>` desktop key while the
+  // SQLite file lives at a temporary path; the MCP process opens the file
+  // itself and needs the real path.
   return {
     name: 'doru',
     command: process.execPath,
-    args: [join(app.getAppPath(), 'out/main/mcp.js'), projectPath],
+    args: [join(app.getAppPath(), 'out/main/mcp.js'), runtimeFilePath(projectPath)],
     env: { ELECTRON_RUN_AS_NODE: '1' },
   };
 }

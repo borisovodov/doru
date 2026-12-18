@@ -43,6 +43,10 @@ def fail(message):
         proc.kill()
     except OSError:
         pass
+    # communicate() flushes stdin; after the normal shutdown path closed it,
+    # clearing the handle keeps the original failure and stderr visible.
+    if proc.stdin is not None and proc.stdin.closed:
+        proc.stdin = None
     _, stderr = proc.communicate(timeout=5)
     details = stderr.decode("utf-8", errors="replace").strip()
     print(f"::error::{message}" + (f"\n{details}" if details else ""))
