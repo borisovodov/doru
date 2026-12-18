@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # Pliki konfiguracyjne
@@ -15,9 +15,7 @@ Dóru przechowuje swoje globalne pliki w katalogu danych aplikacji:
 | Windows | `%APPDATA%\Doru` |
 | Linux (Flatpak) | `~/.var/app/org.doru.doru/config/Doru` |
 
-Ustaw `DORU_USER_DATA`, aby użyć innego katalogu danych. Jest to przydatne do
-izolowanych profili i testów; pomocnik MCP używa tymczasowego profilu, chyba
-że zmienna jest ustawiona.
+Ustaw `DORU_USER_DATA`, aby użyć innego katalogu danych. Jest to przydatne do izolowanych profili i testów.
 
 Katalog zawiera `settings.json`, `secrets.json`, `themes/`, `models/`,
 `sessions/`, `recent.json`, `session.json` oraz dzienniki. Zobacz
@@ -96,6 +94,4 @@ Ostrzeżenia walidacji schematu dla ustawień i motywów są tu zapisywane.
 **Otwórz plik dziennika** w Ustawieniach tworzy plik na żądanie, jeśli nic
 jeszcze nie zostało zapisane.
 
-W trybie `--mcp-server` katalog danych pomocnika to tymczasowy profil, więc jego
-dziennik plikowy żyje tam (zachowywany po awarii, usuwany przy czystym wyjściu);
-diagnostyka na żywo trafia na standardowe wyjście błędów.
+Serwer MCP działa jako osobny proces Node i zapisuje diagnostykę na standardowe błędy; nie korzysta z pliku dziennika aplikacji.

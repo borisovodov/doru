@@ -1,11 +1,8 @@
 import { BrowserWindow, app, nativeTheme, net, protocol } from 'electron';
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { DoruMcpServer, TreeMcpBackend } from '@doru/agent-tools';
 import { RecentProjects } from '@doru/store';
 import {
   flushWindowBeforeClose,
@@ -26,7 +23,7 @@ import { log } from './log';
 import { NodeFileSystem } from './filesystem';
 import { openExternalPath, openProject } from './projects';
 import { parseProtocolUrl } from './protocol-url';
-import { closeAllRuntimes, ensureRuntime } from './runtime';
+import { closeAllRuntimes } from './runtime';
 import { readSession } from './session';
 import { pendingExternalPaths, projectWindows, recents } from './state';
 import {
@@ -38,111 +35,9 @@ import {
 } from './themes';
 import { createWindow, iconPath, installMenu } from './windows';
 
-function parseMcpServerArg(argv: string[]): string | null {
-  const index = argv.indexOf('--mcp-server');
-  if (index === -1) {
-    return null;
-  }
-  return argv[index + 1] ?? null;
-}
-
-// MCP server mode (`--mcp-server`) is a headless helper process that ACP
-// agents and external MCP clients spawn next to the GUI. It must not fight
-// the GUI over the single-instance lock, and it stays headless: no protocol
-// registration, no menu, no dock icon, no windows. Because LaunchServices
-// routes a user's app launch to any running instance of the bundle, the
-// helper forwards activations, file opens and doru:// links to a fresh GUI
-// instance instead of letting them die in the helper.
-const mcpProject = parseMcpServerArg(process.argv);
-
-// Packaged builds are LSUIElement (see electron-builder.yml): macOS never
-// registers a Dock icon before the main process knows which mode it is in.
-// Dev builds still run inside Electron's regular bundle, so the helper hides
-// its icon as early as possible — `whenReady` is late enough for the icon to
-// appear for a few frames.
-if (mcpProject) {
-  app.dock?.hide();
-}
-
-// The helper serves the tree over stdio only, so the GUI's userData holds
-// nothing it needs — and sharing it has a real cost: Chromium profile files
-// (the Local Storage leveldb lock, Network Persistent State, Trust Tokens)
-// are exclusive per profile, so concurrent helpers serializing on one
-// userData stall new instances for tens of seconds and blow MCP startup
-// timeouts. Give every helper a private throwaway profile instead; the
-// scratch dir is removed on clean exit and survives a crash (with doru.log)
-// for post-mortem debugging. DORU_USER_DATA — the dev-run convention — wins.
-let mcpScratchUserData: string | null = null;
+// DORU_USER_DATA — the dev-run convention — wins over the default profile.
 if (process.env['DORU_USER_DATA']) {
   app.setPath('userData', process.env['DORU_USER_DATA']);
-} else if (mcpProject) {
-  mcpScratchUserData = mkdtempSync(join(tmpdir(), 'doru-mcp-'));
-  app.setPath('userData', mcpScratchUserData);
-}
-
-/**
- * Removes the helper's throwaway userData profile. Runs on `will-quit` and
- * again on `exit`, but Chromium utility processes can recreate a few profile
- * files even after the main process is gone, so the detached reaper spawned
- * by the `exit` handler is what normally reclaims the directory.
- */
-function removeMcpScratchUserData(): void {
-  if (!mcpScratchUserData) {
-    return;
-  }
-  try {
-    rmSync(mcpScratchUserData, { recursive: true, force: true });
-  } catch {
-    // Best effort: stale scratch dirs are reclaimed by the OS temp cleanup
-    // on its own schedule.
-  }
-}
-
-process.on('exit', () => {
-  removeMcpScratchUserData();
-  // Chromium utility processes can recreate profile files after the main
-  // process is gone, so the final pass is a detached node script that sweeps
-  // the directory once the helpers have been killed (ELECTRON_RUN_AS_NODE
-  // turns our own binary into a plain node runtime — no extra dependencies).
-  if (mcpScratchUserData) {
-    try {
-      const script =
-        `setTimeout(() => { try { require('fs').rmSync(${JSON.stringify(mcpScratchUserData)}, ` +
-        `{ recursive: true, force: true }); } catch {} }, 3000);`;
-      spawn(process.execPath, ['-e', script], {
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-        detached: true,
-        stdio: 'ignore',
-      }).unref();
-    } catch {
-      // Best effort: stale scratch dirs are reclaimed by the OS temp cleanup
-      // on its own schedule.
-    }
-  }
-});
-
-/**
- * Spawns a GUI instance of the app, used by the MCP helper to forward a
- * user's launch. LaunchServices routes an app-icon click or a file open to
- * an already-running instance of the bundle — which can be a headless MCP
- * helper, and a helper that swallowed the event would leave the user with
- * no window. The helper holds no single-instance lock, so the spawned
- * instance either becomes the GUI or, when a GUI already runs, quits and
- * forwards its argv through the running instance's second-instance handler.
- */
-function spawnGuiInstance(args: string[]): void {
-  // In dev the executable is the Electron binary and needs the app
-  // directory as an argument (the same convention as the Linux desktop
-  // entry above).
-  const devArgs = process.defaultApp && process.argv[1] ? [process.argv[1]] : [];
-  try {
-    spawn(process.execPath, [...devArgs, ...args], {
-      detached: true,
-      stdio: 'ignore',
-    }).unref();
-  } catch {
-    log.warn('could not spawn a GUI instance for a forwarded launch');
-  }
 }
 
 registerProjectIpc();
@@ -233,7 +128,7 @@ function extractPathArgs(argv: string[]): string[] {
   return argv.slice(1).filter((arg) => !arg.startsWith('-') && arg !== '.');
 }
 
-const gotLock = mcpProject !== null || app.requestSingleInstanceLock();
+const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   // A running instance received the second-instance event with our argv and
   // opens the link/file itself. Register no startup or teardown hooks here:
@@ -242,7 +137,7 @@ if (!gotLock) {
   // window-close teardown used to overwrite the running instance's
   // session.json with an empty session.
   app.quit();
-} else if (!mcpProject) {
+} else {
   // The doru:// protocol scheme — keep in sync with executableName in
   // electron-builder.yml.
   prepareLinuxProtocolRegistration();
@@ -290,9 +185,6 @@ if (!gotLock) {
 
 if (gotLock) {
   registerCloseGuardIpc();
-  // A failed startup must not leave a zombie process: an MCP helper that
-  // rejects here would otherwise hang forever (never serving stdio) and the
-  // client would wait out its whole startup timeout.
   void app
     .whenReady()
     .then(startApp)
@@ -304,7 +196,6 @@ if (gotLock) {
   app.on('will-quit', () => {
     closeAllRuntimes();
     void stopDoruServer();
-    removeMcpScratchUserData();
   });
 
   let quitFlushPending = false;
@@ -337,50 +228,32 @@ if (gotLock) {
   });
 }
 
-async function startApp(): Promise<void> {
-  if (mcpProject) {
-    // Headless helper: open the tree, serve the shared toolset over stdio,
-    // and stay out of everything GUI (no menu, no dock icon, no windows).
-    // The dock icon is already hidden above, before `whenReady`.
-    // LaunchServices (Dock icon, Launchpad, `open`, Finder file opens)
-    // routes a user's launch to an already-running instance of the bundle —
-    // which can be this headless helper. Forward activations, file opens
-    // and doru:// links to a fresh GUI instance instead of swallowing them;
-    // the GUI owns the single-instance lock, so repeated forwards collapse
-    // into one focused window.
-    app.on('activate', () => {
-      spawnGuiInstance([]);
-    });
-    app.on('open-file', (event, path) => {
-      event.preventDefault();
-      spawnGuiInstance([path]);
-    });
-    app.on('open-url', (event, url) => {
-      event.preventDefault();
-      spawnGuiInstance([url]);
-    });
-    const { runtime } = await ensureRuntime(mcpProject);
-    const backend = new TreeMcpBackend(runtime.service);
-    const server = new DoruMcpServer(backend, app.getVersion());
-    // The MCP SDK's stdio transport does not listen for stdin `end`, so a
-    // client hangup would otherwise leave the helper running forever. A clean
-    // quit removes the scratch userData profile in the will-quit handler.
-    process.stdin.on('end', () => {
-      app.quit();
-    });
-    await server.connect(new StdioServerTransport());
-    log.info(`Dóru MCP server started for ${mcpProject}`);
+/**
+ * AppImage and Flatpak mount the app under a path that changes on every
+ * launch (or is not a stable host path), so external MCP clients cannot
+ * point at the entry inside app.asar. Stage the self-contained MCP bundle in
+ * the stable user data directory on GUI startup.
+ */
+function stageMcpEntry(): void {
+  if (!process.env['APPIMAGE'] && !process.env['FLATPAK_ID']) {
     return;
   }
-
-  // The packaged bundle is LSUIElement, so macOS starts every launch without
-  // a Dock icon. A GUI launch restores the regular app policy; an MCP helper
-  // stays an accessory app and never flashes in the Dock.
-  if (process.platform === 'darwin') {
-    app.setActivationPolicy('regular');
-    void app.dock?.show();
+  try {
+    const source = join(app.getAppPath(), 'out', 'main');
+    const target = join(app.getPath('userData'), 'mcp');
+    rmSync(target, { recursive: true, force: true });
+    mkdirSync(join(target, 'chunks'), { recursive: true });
+    copyFileSync(join(source, 'mcp.js'), join(target, 'mcp.js'));
+    for (const name of readdirSync(join(source, 'chunks'))) {
+      copyFileSync(join(source, 'chunks', name), join(target, 'chunks', name));
+    }
+  } catch (error) {
+    log.warn('could not stage the MCP entry', error);
   }
+}
 
+async function startApp(): Promise<void> {
+  stageMcpEntry();
   ensureUserThemesDir();
   const fs = new NodeFileSystem();
   recents.current = new RecentProjects(fs, join(app.getPath('userData'), 'recent.json'));

@@ -1,60 +1,73 @@
 ---
-source-hash: 6de3c8772b39
+source-hash: aa74b89c73a1
 ---
 
 # Διακομιστής MCP και εξωτερικοί πράκτορες
 
-Οποιοσδήποτε πελάτης MCP — Claude Desktop, Cursor, πράκτορες προγραμματισμού —
-μπορεί να διαβάσει και να επεξεργαστεί το δέντρο σας. Το ίδιο δυαδικό Electron
-εκτελείται ως διακομιστής MCP χωρίς διεπαφή μέσω stdio.
+Οποιοσδήποτε πελάτης MCP — Claude Desktop, OpenCode, Cursor, πράκτορες προγραμματισμού — μπορεί να διαβάζει και να επεξεργάζεται το δέντρο σας. Το Dóru παρέχει έναν μικρό headless διακομιστή MCP ως απλή καταχώριση Node· ο πελάτης τον εκκινεί με το εγκατεστημένο εκτελέσιμο του Dóru σε λειτουργία Node, ώστε να μη χρειάζεται ξεχωριστή εγκατάσταση Node.js, παράθυρο ή διεργασία Chromium.
 
 ## Εκκίνηση του διακομιστή
 
-Εκτελέστε το Dóru με `--mcp-server` ακολουθούμενο από την απόλυτη διαδρομή προς
-το έργο:
+Δείξτε στον πελάτη το εγκατεστημένο εκτελέσιμο, την ενσωματωμένη καταχώριση `mcp.js` και την απόλυτη διαδρομή του έργου και ορίστε `ELECTRON_RUN_AS_NODE=1` ώστε το εκτελέσιμο να τρέχει ως Node αντί να ξεκινά την εφαρμογή επιφάνειας εργασίας:
+
+| Πλατφόρμα | Εκτελέσιμο | Καταχώριση MCP |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| macOS               | `/Applications/Doru.app/Contents/MacOS/Doru`                              | `/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js`        |
+| Linux (AppImage)    | `~/Applications/Doru.AppImage`                                            | `~/.config/Doru/mcp/mcp.js`                                                 |
+| Linux (Flatpak)     | `flatpak`                                                                 | `~/.var/app/org.doru.doru/config/Doru/mcp/mcp.js`                           |
+| Windows (Scoop)     | `%USERPROFILE%\scoop\apps\doru\current\doru.exe`                          | `%USERPROFILE%\scoop\apps\doru\current\resources\app.asar\out\main\mcp.js`  |
+
+Η διαδρομή του έργου πρέπει να υπάρχει ήδη, εκτός αν θέλετε να δημιουργήσετε νέο κενό έργο εκεί. Χρησιμοποιήστε πλήρεις διαδρομές, γιατί το `doru` δεν είναι απαραίτητα στο `PATH`. Σε AppImage και Flatpak, ανοίξτε το Dóru μία φορά μετά την εγκατάσταση ή ενημέρωση: η εκκίνηση της εφαρμογής αντιγράφει την τρέχουσα αυτόνομη καταχώριση MCP στον κατάλογο δεδομένων χρήστη του πίνακα.
+
+Ο διακομιστής είναι **headless και χωρίς κατάσταση**: χωρίς παράθυρο, εικονίδιο, προφίλ προγράμματος περιήγησης ή συνεδρίες συνομιλίας. Ανοίγει απευθείας το αρχείο `.doru`, μιλά JSON-RPC μέσω stdio και τερματίζεται όταν αποσυνδεθεί ο πελάτης. Δεν συγκρούεται ποτέ με ενεργό προφίλ GUI. Η τυπική έξοδος φέρει το πρωτόκολλο· τα αρχεία καταγραφής πηγαίνουν στο τυπικό σφάλμα. Αν ο πελάτης δεν μπορεί να ξεκινήσει τον διακομιστή, εκτελέστε την εντολή σε τερματικό:
 
 ```sh
-doru --mcp-server /absolute/path/to/family.doru
+ELECTRON_RUN_AS_NODE=1 "/Applications/Doru.app/Contents/MacOS/Doru" \
+  "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js" \
+  "/Users/you/FamilyHistory/family.doru"
 ```
-
-Η διαδρομή πρέπει να υπάρχει ήδη, εκτός αν θέλετε να δημιουργήσετε νέο κενό
-έργο σε αυτή τη διαδρομή. Χρησιμοποιήστε την πλήρη διαδρομή του εγκατεστημένου
-δυαδικού, επειδή το `doru` δεν βρίσκεται απαραίτητα στο `PATH` σας:
-
-| Πλατφόρμα       | Εντολή                                                                        |
-| ---------------- | ----------------------------------------------------------------------------- |
-| macOS            | `/Applications/Doru.app/Contents/MacOS/Doru --mcp-server /path/family.doru` |
-| Linux (AppImage) | `~/Applications/Doru.AppImage --mcp-server /path/family.doru`               |
-| Linux (Flatpak)  | `flatpak run org.doru.doru --mcp-server /path/family.doru`                   |
-| Windows (Scoop)  | `%USERPROFILE%\scoop\apps\doru\current\doru.exe --mcp-server C:\path\family.doru` |
-
-Ο διακομιστής είναι **χωρίς διεπαφή και χωρίς κατάσταση**: χωρίς παράθυρο, χωρίς
-εικονίδιο στο dock, χωρίς συνόδους συνομιλίας. Ανοίγει απευθείας το αρχείο
-`.doru`, μιλά JSON-RPC μέσω stdio και εξέρχεται όταν ο πελάτης αποσυνδεθεί.
-Χρησιμοποιεί προσωρινό προφίλ δεδομένων χρήστη που αφαιρείται σε καθαρή έξοδο
-(εκτός αν έχει οριστεί το `DORU_USER_DATA`), οπότε δεν συγκρούεται ποτέ με ένα
-τρέχον προφίλ GUI. Η πρότυπη έξοδος μεταφέρει το πρωτόκολλο· τα αρχεία
-καταγραφής πηγαίνουν στο πρότυπο σφάλμα. Αν ένας πελάτης δεν μπορεί να ξεκινήσει
-τον διακομιστή, εκτελέστε την εντολή σε τερματικό για να δείτε το σφάλμα.
 
 ## Διαμόρφωση πελάτη
 
-Στρέψτε τον πελάτη MCP στο δυαδικό και τη διαδρομή του έργου:
+Για πελάτες με κλασική μορφή `mcpServers` (Claude Desktop, Cursor, …), χρησιμοποιήστε το εκτελέσιμο και την καταχώριση από τον πίνακα:
 
 ```json
 {
   "mcpServers": {
     "doru": {
       "command": "/Applications/Doru.app/Contents/MacOS/Doru",
-      "args": ["--mcp-server", "/Users/you/FamilyHistory/family.doru"]
+      "args": [
+        "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js",
+        "/Users/you/FamilyHistory/family.doru"
+      ],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
     }
   }
 }
 ```
 
-Σε Linux και Windows χρησιμοποιήστε την κατάλληλη εντολή από τον πίνακα
-παραπάνω για το `"command"`. Υποστηρίζεται μόνο μεταφορά stdio· ο διακομιστής δεν
-εκθέτει πόρους ή προτροπές.
+Για το OpenCode προσθέστε τον διακομιστή στο `mcp.servers` και περάστε τη μεταβλητή μέσω `environment`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "doru": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\doru.exe",
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\resources\\app.asar\\out\\main\\mcp.js",
+          "D:\\FamilyHistory\\family.doru"
+        ],
+        "environment": { "ELECTRON_RUN_AS_NODE": "1" },
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+```
+
+Σε Linux και Windows χρησιμοποιήστε το κατάλληλο εκτελέσιμο και την καταχώριση από τον πίνακα παραπάνω. Σε Linux Flatpak εκτελέστε `flatpak run --env=ELECTRON_RUN_AS_NODE=1 org.doru.doru <entry> <project>`. Υποστηρίζεται μόνο μεταφορά stdio· ο διακομιστής δεν παρέχει πόρους ή προτροπές.
 
 ## Εργαλεία
 
@@ -98,8 +111,4 @@ doru --mcp-server /absolute/path/to/family.doru
 
 ## Πράκτορες ACP
 
-Ένας πράκτορας ACP που ρυθμίζεται στις **Ρυθμίσεις → Πάροχος τεχνητής
-νοημοσύνης** χρησιμοποιεί τον ίδιο μηχανισμό: το Dóru ξεκινά αυτόν τον βοηθό
-`--mcp-server` και τον περνά στον πράκτορα, ώστε ο πράκτορας να παίρνει το
-πλήρες σύνολο εργαλείων μέσω MCP. Για τη διαμόρφωση ACP βλ.
-[Πάροχοι ΤΝ και μοντέλα](ai-providers.md).
+Ένας πράκτορας ACP που έχει ρυθμιστεί στο **Ρυθμίσεις → Πάροχος AI** χρησιμοποιεί τον ίδιο μηχανισμό: το Dóru εκκινεί αυτή την καταχώριση Node MCP με `ELECTRON_RUN_AS_NODE=1` και τη δίνει στον πράκτορα, ώστε να αποκτήσει όλα τα εργαλεία μέσω MCP. Δείτε [Πάροχοι AI και μοντέλα](ai-providers.md) για τη ρύθμιση ACP.

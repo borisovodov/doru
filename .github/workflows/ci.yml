@@ -56,6 +56,9 @@ jobs:
       - name: E2E smoke test (Linux)
         if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum npx playwright test
+      - name: MCP server stdio e2e test (Windows)
+        if: runner.os == 'Windows'
+        run: npx playwright test e2e/mcp-server.spec.ts
 
   lint:
     timeout-minutes: 15

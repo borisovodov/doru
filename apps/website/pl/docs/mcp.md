@@ -1,59 +1,73 @@
 ---
-source-hash: 6de3c8772b39
+source-hash: aa74b89c73a1
 ---
 
 # Serwer MCP i zewnętrzni agenci
 
-Dowolny klient MCP — Claude Desktop, Cursor, agenci programistyczni — może
-czytać i edytować Twoje drzewo. Ten sam plik binarny Electron działa jako
-bezgłowy serwer MCP przez stdio.
+Dowolny klient MCP — Claude Desktop, OpenCode, Cursor, agenci programujący — może czytać i edytować twoje drzewo. Dóru dostarcza mały serwer MCP headless jako zwykły punkt wejścia Node; klient uruchamia go zainstalowanym plikiem wykonywalnym Dóru w trybie Node, więc nie trzeba instalować Node.js, otwierać okna ani uruchamiać Chromium.
 
 ## Uruchamianie serwera
 
-Uruchom Dóru z `--mcp-server`, a po nim bezwzględną ścieżkę do projektu:
+Wskaż klientowi zainstalowany plik wykonywalny, dołączony punkt wejścia `mcp.js` oraz bezwzględną ścieżkę do projektu i ustaw `ELECTRON_RUN_AS_NODE=1`, aby plik wykonywalny działał jak Node, a nie uruchamiał aplikację pulpitu:
+
+| Platforma | Plik wykonywalny | Wpis MCP |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| macOS               | `/Applications/Doru.app/Contents/MacOS/Doru`                              | `/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js`        |
+| Linux (AppImage)    | `~/Applications/Doru.AppImage`                                            | `~/.config/Doru/mcp/mcp.js`                                                 |
+| Linux (Flatpak)     | `flatpak`                                                                 | `~/.var/app/org.doru.doru/config/Doru/mcp/mcp.js`                           |
+| Windows (Scoop)     | `%USERPROFILE%\scoop\apps\doru\current\doru.exe`                          | `%USERPROFILE%\scoop\apps\doru\current\resources\app.asar\out\main\mcp.js`  |
+
+Ścieżka projektu musi już istnieć, chyba że chcesz utworzyć tam nowy pusty projekt. Używaj pełnych ścieżek, bo `doru` nie musi być w `PATH`. W AppImage i Flatpak otwórz Dóru raz po instalacji lub aktualizacji: uruchomienie pulpitu kopiuje bieżący samodzielny wpis MCP do katalogu danych użytkownika z tabeli.
+
+Serwer jest **headless i bezstanowy**: bez okna, ikony w doku, profilu przeglądarki i sesji czatu. Otwiera plik `.doru` bezpośrednio, rozmawia przez JSON-RPC na stdio i kończy się po rozłączeniu klienta. Nigdy nie koliduje z działającym profilem GUI. Standardowe wyjście niesie protokół; logi idą na standardowe błędy. Jeśli klient nie może uruchomić serwera, wykonaj polecenie w terminalu:
 
 ```sh
-doru --mcp-server /absolute/path/to/family.doru
+ELECTRON_RUN_AS_NODE=1 "/Applications/Doru.app/Contents/MacOS/Doru" \
+  "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js" \
+  "/Users/you/FamilyHistory/family.doru"
 ```
-
-Ścieżka musi już istnieć, chyba że chcesz utworzyć nowy pusty projekt w tej
-ścieżce. Użyj pełnej ścieżki do zainstalowanego pliku binarnego, ponieważ `doru`
-niekoniecznie znajduje się w Twoim `PATH`:
-
-| Platforma | Polecenie |
-| --- | --- |
-| macOS | `/Applications/Doru.app/Contents/MacOS/Doru --mcp-server /path/family.doru` |
-| Linux (AppImage) | `~/Applications/Doru.AppImage --mcp-server /path/family.doru` |
-| Linux (Flatpak) | `flatpak run org.doru.doru --mcp-server /path/family.doru` |
-| Windows (Scoop) | `%USERPROFILE%\scoop\apps\doru\current\doru.exe --mcp-server C:\path\family.doru` |
-
-Serwer jest **bezgłowy i bezstanowy**: bez okna, bez ikony w docku, bez sesji
-czatu. Otwiera plik `.doru` bezpośrednio, mówi JSON-RPC przez stdio i kończy
-działanie, gdy klient się rozłączy. Używa tymczasowego profilu danych
-użytkownika, który jest usuwany przy czystym wyjściu (chyba że ustawiono
-`DORU_USER_DATA`), więc nigdy nie koliduje z działającym profilem GUI.
-Standardowe wyjście przenosi protokół; dzienniki trafiają na standardowe wyjście
-błędów. Jeśli klient nie może uruchomić serwera, uruchom polecenie w terminalu,
-aby zobaczyć błąd.
 
 ## Konfiguracja klienta
 
-Wskaż swojego klienta MCP na plik binarny i ścieżkę projektu:
+Dla klientów z klasycznym formatem `mcpServers` (Claude Desktop, Cursor, …) użyj pliku wykonywalnego i wpisu z tabeli:
 
 ```json
 {
   "mcpServers": {
     "doru": {
       "command": "/Applications/Doru.app/Contents/MacOS/Doru",
-      "args": ["--mcp-server", "/Users/you/FamilyHistory/family.doru"]
+      "args": [
+        "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js",
+        "/Users/you/FamilyHistory/family.doru"
+      ],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
     }
   }
 }
 ```
 
-Na Linuksie i Windowsie użyj odpowiedniego polecenia z tabeli powyżej dla
-`"command"`. Obsługiwany jest tylko transport stdio; serwer nie udostępnia
-zasobów ani promptów.
+W OpenCode dodaj serwer w `mcp.servers` i przekaż zmienną przez `environment`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "doru": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\doru.exe",
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\resources\\app.asar\\out\\main\\mcp.js",
+          "D:\\FamilyHistory\\family.doru"
+        ],
+        "environment": { "ELECTRON_RUN_AS_NODE": "1" },
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+```
+
+W systemach Linux i Windows użyj odpowiedniego pliku wykonywalnego i wpisu z powyższej tabeli. W Linux Flatpak uruchom `flatpak run --env=ELECTRON_RUN_AS_NODE=1 org.doru.doru <entry> <project>`. Obsługiwany jest tylko transport stdio; serwer nie udostępnia zasobów ani promptów.
 
 ## Narzędzia
 
@@ -96,7 +110,4 @@ klientów.
 
 ## Agenci ACP
 
-Agent ACP skonfigurowany w **Ustawienia → Dostawca AI** używa tego samego
-mechanizmu: Dóru uruchamia tego pomocnika `--mcp-server` i przekazuje go
-agentowi, więc agent otrzymuje pełny zestaw narzędzi przez MCP. Zobacz
-[Dostawcy AI i modele](ai-providers.md), aby poznać konfigurację ACP.
+Agent ACP skonfigurowany w **Ustawienia → Dostawca AI** używa tego samego mechanizmu: Dóru uruchamia ten wpis Node MCP z `ELECTRON_RUN_AS_NODE=1` i przekazuje go agentowi, który otrzymuje pełny zestaw narzędzi przez MCP. Konfigurację ACP opisuje [Dostawcy AI i modele](ai-providers.md).

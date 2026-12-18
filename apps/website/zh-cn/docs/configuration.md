@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # 配置文件
@@ -15,7 +15,7 @@ Dóru 将其全局文件存储在应用的数据目录中：
 | Windows                | `%APPDATA%\Doru`                                              |
 | Linux（Flatpak）       | `~/.var/app/org.doru.doru/config/Doru`                        |
 
-设置 `DORU_USER_DATA` 可使用不同的数据目录。它适用于隔离的配置文件和测试；除非设置了此变量，否则 MCP 辅助程序使用临时配置文件。
+设置 `DORU_USER_DATA` 可使用不同的数据目录。它适用于隔离的配置文件和测试。
 
 该目录包含 `settings.json`、`secrets.json`、`themes/`、`models/`、`sessions/`、`recent.json`、`session.json` 以及日志。关于每个文件包含什么以及需要复制什么，见 [数据、隐私与备份](data-backups.md)。
 
@@ -69,4 +69,4 @@ API 密钥单独存储在数据目录的 `secrets.json` 中，权限为 `0600`�
 
 应用将诊断信息追加到数据目录中的 `doru.log`。文件在 5 MB 时轮换；旧文件保留为 `doru.old.log`。默认详细程度为 `warn`（开发版本以 `debug` 记录）；设置 `DORU_LOG_LEVEL=trace|debug|info|warn|error` 可覆盖。设置和主题的架构验证警告会记录在这里。设置中的 **打开日志文件** 会在尚未记录任何内容时按需创建文件。
 
-在 `--mcp-server` 模式下，辅助程序的数据目录是临时配置文件，因此其文件日志位于那里（崩溃后保留，正常退出时移除）；实时诊断信息发送到标准错误。
+MCP 服务器作为单独的 Node 进程运行，并将诊断信息写入标准错误；它不使用应用的日志文件。

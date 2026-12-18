@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # File di configurazione
@@ -15,9 +15,7 @@ Dóru archivia i propri file globali nella cartella dei dati dell'app:
 | Windows                | `%APPDATA%\Doru`                                              |
 | Linux (Flatpak)        | `~/.var/app/org.doru.doru/config/Doru`                        |
 
-Imposta `DORU_USER_DATA` per usare una cartella dei dati diversa. È utile per
-profili isolati e test; l'helper MCP usa un profilo temporaneo a meno che questa
-variabile non sia impostata.
+Imposta `DORU_USER_DATA` per usare una cartella dei dati diversa. È utile per profili isolati e test.
 
 La cartella contiene `settings.json`, `secrets.json`, `themes/`, `models/`,
 `sessions/`, `recent.json`, `session.json` e i log. Vedi
@@ -96,6 +94,4 @@ validazione dello schema per impostazioni e temi vengono registrati qui. **Apri
 il file di log** nelle Impostazioni crea il file su richiesta se non è ancora
 stato registrato nulla.
 
-In modalità `--mcp-server` la cartella dei dati dell'helper è un profilo
-temporaneo, quindi il suo log su file vive lì (conservato dopo un crash, rimosso
-all'uscita pulita); la diagnostica in tempo reale va all'errore standard.
+Il server MCP gira come processo Node separato e scrive la diagnostica su stderr; non usa il file di log dell'app.

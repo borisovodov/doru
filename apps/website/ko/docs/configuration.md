@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # 설정 파일
@@ -15,7 +15,7 @@ Dóru는 전역 파일을 앱의 데이터 디렉터리에 저장합니다:
 | Windows | `%APPDATA%\Doru` |
 | Linux (Flatpak) | `~/.var/app/org.doru.doru/config/Doru` |
 
-`DORU_USER_DATA`를 설정하면 다른 데이터 디렉터리를 사용합니다. 분리된 프로필과 테스트에 유용합니다. MCP 도우미는 이 변수가 설정되지 않으면 임시 프로필을 사용합니다.
+`DORU_USER_DATA`를 설정하면 다른 데이터 디렉터리를 사용합니다. 분리된 프로필과 테스트에 유용합니다.
 
 디렉터리에는 `settings.json`, `secrets.json`, `themes/`, `models/`, `sessions/`, `recent.json`, `session.json`, 그리고 로그가 들어 있습니다. 각 파일의 내용과 복사해야 할 것은 [데이터, 개인정보 보호, 백업](data-backups.md)을 참조하세요.
 
@@ -69,4 +69,4 @@ API 키는 데이터 디렉터리의 `secrets.json`에 모드 `0600`으로 따�
 
 앱은 진단 정보를 데이터 디렉터리의 `doru.log`에 추가합니다. 파일은 5MB에서 순환하며 이전 파일은 `doru.old.log`로 유지됩니다. 기본 상세 수준은 `warn`입니다(개발 빌드는 `debug`로 기록). 재정의하려면 `DORU_LOG_LEVEL=trace|debug|info|warn|error`를 설정하세요. 설정과 테마의 스키마 검증 경고가 여기에 기록됩니다. 설정의 **로그 파일 열기**는 아직 기록된 내용이 없으면 필요할 때 파일을 만듭니다.
 
-`--mcp-server` 모드에서 도우미의 데이터 디렉터리는 임시 프로필이므로 파일 로그도 그곳에 있습니다(충돌 후에는 유지되고 정상 종료 시 제거). 라이브 진단 정보는 표준 오류로 갑니다.
+MCP 서버는 별도의 Node 프로세스로 실행되며 진단 정보를 표준 오류로 출력합니다. 앱의 로그 파일을 사용하지 않습니다.

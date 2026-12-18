@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # Yapılandırma dosyaları
@@ -15,9 +15,7 @@ Dóru genel dosyalarını uygulamanın veri dizininde saklar:
 | Windows         | `%APPDATA%\Doru`                      |
 | Linux (Flatpak) | `~/.var/app/org.doru.doru/config/Doru` |
 
-Farklı bir veri dizini kullanmak için `DORU_USER_DATA` değişkenini ayarlayın.
-İzole profiller ve testler için kullanışlıdır; MCP yardımcısı bu değişken
-ayarlanmadıkça geçici bir profil kullanır.
+Farklı bir veri dizini kullanmak için `DORU_USER_DATA` değişkenini ayarlayın. İzole profiller ve testler için kullanışlıdır.
 
 Dizin; `settings.json`, `secrets.json`, `themes/`, `models/`, `sessions/`,
 `recent.json`, `session.json` ve günlük dosyalarını barındırır. Her birinin ne
@@ -95,6 +93,4 @@ temalar için şema doğrulama uyarıları buraya kaydedilir. Ayarlar'daki **Gü
 dosyasını aç** düğmesi, henüz hiçbir şey günlüğe yazılmadıysa dosyayı
 gerektiğinde oluşturur.
 
-`--mcp-server` modunda yardımcı programın veri dizini geçici bir profildir, bu
-nedenle dosya günlüğü orada yaşar (çökmeden sonra korunur, temiz çıkışta
-kaldırılır); canlı tanılama bilgileri standart hataya gider.
+MCP sunucusu ayrı bir Node süreci olarak çalışır ve tanılama çıktısını standart hataya yazar; uygulamanın günlük dosyasını kullanmaz.

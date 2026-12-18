@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # Fichiers de configuration
@@ -15,9 +15,7 @@ Dóru stocke ses fichiers globaux dans le répertoire de données de l'applicati
 | Windows | `%APPDATA%\Doru` |
 | Linux (Flatpak) | `~/.var/app/org.doru.doru/config/Doru` |
 
-Définissez `DORU_USER_DATA` pour utiliser un autre répertoire de données. C'est
-utile pour les profils isolés et les tests ; l'assistant MCP utilise un profil
-temporaire sauf si cette variable est définie.
+Définissez `DORU_USER_DATA` pour utiliser un autre répertoire de données. C'est utile pour les profils isolés et les tests.
 
 Le répertoire contient `settings.json`, `secrets.json`, `themes/`, `models/`,
 `sessions/`, `recent.json`, `session.json` et les journaux. Voir
@@ -99,7 +97,4 @@ avertissements de validation de schéma pour les paramètres et les thèmes sont
 journalisés ici. **Ouvrir le fichier journal** dans Paramètres crée le fichier à
 la demande si rien n'a encore été journalisé.
 
-En mode `--mcp-server`, le répertoire de données de l'assistant est un profil
-temporaire, donc son journal de fichiers vit là-bas (conservé après un plantage,
-supprimé en sortie propre) ; les diagnostics en direct vont sur la sortie
-d'erreur standard.
+Le serveur MCP s'exécute comme un processus Node distinct et écrit ses diagnostics sur la sortie d'erreur standard ; il n'utilise pas le fichier journal de l'application.

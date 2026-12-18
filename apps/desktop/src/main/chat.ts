@@ -1,5 +1,5 @@
 import { app } from 'electron';
-import { dirname, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { ToolSet } from 'ai';
 import { SYSTEM_PROMPT, TreeMcpBackend } from '@doru/agent-tools';
 import {
@@ -37,10 +37,15 @@ import { acpClients, acpSessionOwner, projectWindows } from './state';
 type ChatEvent = { sessionId: string } & ({ type: 'textDelta'; text: string } | { type: 'step'; step: AgentStep });
 
 function doruMcpServerEntry(projectPath: string): AcpMcpServerEntry {
-  const args = app.isPackaged
-    ? ['--mcp-server', projectPath]
-    : [resolve(process.argv[1] ?? '.'), '--mcp-server', projectPath];
-  return { name: 'doru', command: process.execPath, args };
+  // Run the headless MCP entry as plain Node (the same binary in Node mode)
+  // rather than as an Electron main process: no Chromium, clean stdio on
+  // Windows, and every helper gets its own process without a profile.
+  return {
+    name: 'doru',
+    command: process.execPath,
+    args: [join(app.getAppPath(), 'out/main/mcp.js'), projectPath],
+    env: { ELECTRON_RUN_AS_NODE: '1' },
+  };
 }
 
 async function ensureAcpClient(projectPath: string, settings: ResolvedAiSettings): Promise<AcpAgentClient> {

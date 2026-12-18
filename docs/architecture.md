@@ -228,29 +228,26 @@ decisions about what we deliberately do **not** build, see
 
 ## AI and agents
 
-- **MCP server mode** runs the same Electron binary over stdio
-  (`doru --mcp-server <project>`); no separate build artifact. The helper is
-  headless and gets a private throwaway `userData` profile (temp dir, removed
-  on exit) — it never touches the GUI's profile, so any number of concurrent
-  helpers (MCP clients, ACP agents) can serve the same tree without
-  serializing on Chromium profile locks. The macOS bundle is `LSUIElement`,
-  so a helper never registers a Dock icon before the main process can hide
-  it; a GUI launch switches the app back to the regular activation policy.
-  LaunchServices routes an app-icon click or file open to any running
-  instance of the bundle, so the helper forwards activations, file opens and
-  `doru://` links to a fresh GUI instance (which owns the single-instance
-  lock) instead of swallowing them.
+- **MCP server** is a separate pure-Node entry (`out/main/mcp.js`) run by the
+  installed binary in Node mode (`ELECTRON_RUN_AS_NODE=1`), not as an Electron
+  main process: no Chromium, no browser profile, fast startup, clean stdio on
+  every platform. It opens the `.doru` file directly through the domain
+  packages, so any number of clients can serve the same tree concurrently and
+  alongside an open window; stdout carries JSON-RPC, logs go to stderr. ACP
+  agents get the same entry as their MCP server. On AppImage and Flatpak,
+  where the mounted resource path is not stable, the desktop startup stages
+  the self-contained bundle in the user data directory for external clients.
 - **Undo scope**: undo/redo history is an in-memory `OpQueue` owned by one
   runtime process. In-process chat tools share the desktop runtime and their
   edits can be undone from the window. ACP-backed chat and external MCP/ACP
-  agents run through a separate `--mcp-server` helper process with its own
-  queue, so their committed edits are visible to the desktop through the file
-  watcher but are not restored by desktop undo/redo. The process-local undo
-  limitation is tracked in issue #312.
-- **ACP** (Agent Client Protocol): Dóru passes its own MCP server — a
-  `doru --mcp-server` subprocess — to the agent in `session/new`, so agents
-  get the full tool set without a separate protocol for tree access; the
-  agent's `session/request_permission` requests are auto-allowed for now.
+  agents run through a separate Node MCP process with its own queue, so their
+  committed edits are visible to the desktop through the file watcher but are
+  not restored by desktop undo/redo. The process-local undo limitation is
+  tracked in issue #312.
+- **ACP** (Agent Client Protocol): Dóru passes its own Node MCP entry —
+  spawned with `ELECTRON_RUN_AS_NODE=1` — to the agent in `session/new`, so
+  agents get the full tool set without a separate protocol for tree access;
+  the agent's `session/request_permission` requests are auto-allowed for now.
 - **Runtime**: the agent loop is powered by the Vercel AI SDK (`streamText`
   with tools and step-count stop); text streams to the chat as deltas, tool
   activity lands in the transcript as steps, and a Stop button aborts the run
