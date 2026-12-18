@@ -5,10 +5,11 @@ import { join } from 'node:path';
 import { launchApp } from './launch';
 import { seedFamilyTree } from './seed';
 
-/** Quick-add always starts from the person menu now. */
+/** Quick-add starts from the person menu, picks a role, then creates a new card. */
 async function addRelative(page: Page, relation: 'Child' | 'Spouse' | 'Parent' | 'Sibling'): Promise<void> {
   await page.getByRole('button', { name: 'Add relative', exact: true }).click();
   await page.getByRole('menuitem', { name: relation, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Create new person', exact: true }).click();
 }
 
 test('canvas editing cycle: add a child and undo', async () => {
@@ -66,6 +67,58 @@ test('canvas editing cycle: add a child and undo', async () => {
   }, project);
   expect(afterUndo.exists).toBe(false);
   expect(afterUndo.children).not.toContain(kidId);
+
+  await app.close();
+});
+
+test('links an existing person to a card through the search picker', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-link-existing-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    for (const [id, given, surname] of [
+      ['I1', 'Ivan', 'Ivanov'],
+      ['O1', 'Olga', 'Sokolova'],
+    ] as const) {
+      await window.doru.addPerson(projectPath, {
+        id,
+        names: [{ id: `N-${id}`, givenName: given, surname }],
+        sex: id === 'I1' ? 'M' : 'F',
+        facts: [],
+      });
+    }
+  }, project);
+  await page.reload();
+
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  await expect(ivan).toBeVisible({ timeout: 20_000 });
+  await ivan.click();
+  await page.getByRole('button', { name: 'Add relative', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Child', exact: true }).click();
+  await expect(page.getByRole('menu', { name: 'Add child', exact: true })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Choose existing person…', exact: true }).click();
+
+  const search = page.getByRole('textbox', { name: 'Search by name…', exact: true });
+  await expect(search).toBeFocused();
+  await search.fill('olga');
+  await page.getByRole('menuitem', { name: 'Olga Sokolova', exact: true }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Olga Sokolova', exact: true })).toBeVisible();
+
+  const families = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
+  const linked = families.find((family) => family.children.includes('O1'));
+  expect(linked?.partners).toContain('I1');
+
+  // One undo removes the link without deleting either person.
+  await page.keyboard.press('Meta+z');
+  await expect
+    .poll(async () => {
+      const after = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
+      return after.some((family) => family.children.includes('O1'));
+    })
+    .toBe(false);
+  const persons = await page.evaluate((projectPath) => window.doru.listPersons(projectPath), project);
+  expect(persons.some((person) => person.id === 'I1')).toBe(true);
+  expect(persons.some((person) => person.id === 'O1')).toBe(true);
 
   await app.close();
 });
@@ -385,27 +438,30 @@ test('asks which union when adding a child to a person with several unions', asy
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.getByRole('button', { name: 'Add relative', exact: true }).click();
   await expect(page.getByRole('menuitem', { name: 'Child', exact: true })).toBeFocused();
-  await page.keyboard.press('ArrowRight');
-  const submenu = page.getByRole('menu', { name: 'Add child with', exact: true });
-  await expect(submenu).toBeVisible();
-  const maria = submenu.getByRole('menuitem', { name: 'Maria Ivanova', exact: true });
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menu', { name: 'Add child', exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Create new person', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const targetMenu = page.getByRole('menu', { name: 'Add child with', exact: true });
+  await expect(targetMenu).toBeVisible();
+  const maria = targetMenu.getByRole('menuitem', { name: 'Maria Ivanova', exact: true });
   await expect(maria).toBeFocused();
 
-  // The submenu is portalled, but its clicks must not reach the canvas pane
+  // Stepping through the menu must not let clicks reach the canvas pane
   // handler and clear the selection.
   await page.getByText('Add child with', { exact: true }).click();
-  await expect(submenu).toBeVisible();
+  await expect(targetMenu).toBeVisible();
   await maria.focus();
 
-  // Panning the canvas moves the root menu and must reposition the portalled
-  // submenu rather than dismiss either surface.
+  // Panning the canvas moves the anchored step panel; it must stay open and
+  // keep focus on the chosen row.
   await page.mouse.move(120, 600);
   await page.mouse.wheel(0, 120);
-  await expect(submenu).toBeVisible();
+  await expect(targetMenu).toBeVisible();
   await expect(maria).toBeFocused();
 
   await page.keyboard.press('ArrowDown');
-  await expect(submenu.getByRole('menuitem', { name: 'Olga Ivanova', exact: true })).toBeFocused();
+  await expect(targetMenu.getByRole('menuitem', { name: 'Olga Ivanova', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   const draft = page.getByRole('form', { name: 'Add child', exact: true });
   await expect(draft).toBeVisible();
@@ -469,6 +525,8 @@ test('union toolbar adds a child under the union line and offers only Child for 
   await expect(page.getByRole('menuitem', { name: 'Child', exact: true })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Spouse', exact: true })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Child', exact: true }).click();
+  await expect(page.getByRole('menu', { name: 'Add child', exact: true })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Create new person', exact: true }).click();
 
   const form = page.getByRole('form', { name: 'Add child', exact: true });
   await expect(form).toBeVisible();
@@ -490,6 +548,61 @@ test('union toolbar adds a child under the union line and offers only Child for 
     return persons.find((person) => person.names.some((name) => name.givenName === 'Kid'))?.id;
   }, project);
   expect(families.find((family) => family.id === 'F1')?.children).toContain(kidId);
+  await app.close();
+});
+
+test('union toolbar links an existing person as a child', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-union-link-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    for (const [id, givenName, surname, sex] of [
+      ['A', 'Ada', 'One', 'F'],
+      ['B', 'Bert', 'One', 'M'],
+      ['N', 'Nina', 'New', 'F'],
+    ] as const) {
+      await window.doru.addPerson(projectPath, {
+        id,
+        names: [{ id: `N-${id}`, givenName, surname }],
+        sex,
+        facts: [],
+      });
+    }
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: ['A', 'B'], children: [] });
+  }, project);
+  await page.reload();
+
+  const ada = page.getByRole('group', { name: 'Ada One', exact: true });
+  await expect(ada).toBeVisible({ timeout: 20_000 });
+  await ada.dblclick();
+  await page.waitForTimeout(500);
+
+  const unionLine = page.getByRole('button', { name: 'Bert One & Ada One', exact: true });
+  const point = await unionLine.evaluate((element) => {
+    const path = element as SVGPathElement;
+    const local = path.getPointAtLength(path.getTotalLength() / 2);
+    const matrix = path.getScreenCTM();
+    return matrix === null
+      ? { x: 0, y: 0 }
+      : {
+          x: local.x * matrix.a + local.y * matrix.c + matrix.e,
+          y: local.x * matrix.b + local.y * matrix.d + matrix.f,
+        };
+  });
+  await page.mouse.click(point.x, point.y);
+
+  await page.getByRole('button', { name: 'Add to family', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Child', exact: true }).click();
+  await expect(page.getByRole('menu', { name: 'Add child', exact: true })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Choose existing person…', exact: true }).click();
+  const search = page.getByRole('textbox', { name: 'Search by name…', exact: true });
+  await expect(search).toBeFocused();
+  await search.fill('nina');
+  await page.getByRole('menuitem', { name: 'Nina New', exact: true }).click();
+
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  const families = await page.evaluate((projectPath) => window.doru.getFamilies(projectPath), project);
+  expect(families.find((family) => family.id === 'F1')?.children).toContain('N');
+  await expect(page.getByRole('group', { name: 'Nina New', exact: true })).toBeVisible();
   await app.close();
 });
 
@@ -548,6 +661,8 @@ test('union toolbar completes a single-parent family with a spouse', async () =>
   await expect(page.getByRole('menuitem', { name: 'Child', exact: true })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Spouse', exact: true })).toBeVisible();
   await page.getByRole('menuitem', { name: 'Spouse', exact: true }).click();
+  await expect(page.getByRole('menu', { name: 'Add spouse', exact: true })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Create new person', exact: true }).click();
 
   const form = page.getByRole('form', { name: 'Add spouse', exact: true });
   await expect(form).toBeVisible();
@@ -579,7 +694,19 @@ test('a parentless union has no add action, only edit', async () => {
       sex: 'U',
       facts: [],
     });
-    await window.doru.addFamily(projectPath, { id: 'F1', partners: [], children: ['C'] });
+    await window.doru.addPerson(projectPath, {
+      id: 'S',
+      names: [
+        {
+          id: 'NS',
+          givenName: 'Sibling',
+          surname: 'One',
+        },
+      ],
+      sex: 'U',
+      facts: [],
+    });
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: [], children: ['C', 'S'] });
   }, project);
   await page.reload();
 

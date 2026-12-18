@@ -31,6 +31,8 @@ export interface MenuItemData {
   submenu?: readonly MenuEntry[] | undefined;
   /** Header title for the nested menu; defaults to this row's label. */
   submenuTitle?: string | undefined;
+  /** Selection keeps the menu open; used by stepped menus with their own close. */
+  keepOpen?: boolean | undefined;
   onSelect?: (() => void) | undefined;
 }
 
@@ -56,6 +58,16 @@ export interface MenuProps {
    */
   repositionKey?: string | number | undefined;
   className?: string | undefined;
+  /** Optional control before the title, such as a Back button for a stepped menu. */
+  headerLeading?: ReactNode | undefined;
+  /** Optional content between the header and the list, such as a search field. */
+  beforeList?: ReactNode | undefined;
+  /** Optional content below the list, such as an inline error. */
+  footer?: ReactNode | undefined;
+  /** Focus the first actionable item on mount. Defaults to true. */
+  autoFocus?: boolean | undefined;
+  /** Status text shown in place of an empty list. */
+  emptyText?: string | undefined;
 }
 
 function isItem(entry: MenuEntry): entry is MenuItemData {
@@ -81,9 +93,23 @@ function clampNumber(value: number, minimum: number, maximum: number): number {
  * the trigger, and selection or an outside click deliberately leaves focus
  * where it is so a draft editor's autoFocus can win.
  */
-export function Menu({ title, subtitle, entries, onClose, triggerId, repositionKey, className }: MenuProps) {
+export function Menu({
+  title,
+  subtitle,
+  entries,
+  onClose,
+  triggerId,
+  repositionKey,
+  className,
+  headerLeading,
+  beforeList,
+  footer,
+  autoFocus = true,
+  emptyText,
+}: MenuProps) {
   const baseId = useId();
   const surfaceRef = useRef<HTMLDivElement | null>(null);
+  const beforeListRef = useRef<HTMLDivElement | null>(null);
   const titleId = `${baseId}-title`;
   const subtitleId = `${baseId}-subtitle`;
 
@@ -114,29 +140,67 @@ export function Menu({ title, subtitle, entries, onClose, triggerId, repositionK
     document.getElementById(triggerId)?.focus();
   };
 
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    const target = event.target;
+    if (!(target instanceof Node) || beforeListRef.current?.contains(target) !== true) {
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const items = surfaceRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)');
+      const item = event.key === 'ArrowDown' ? items?.[0] : items?.[items.length - 1];
+      if (item !== undefined) {
+        event.preventDefault();
+        item.focus();
+      }
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      restoreTriggerFocus();
+      onClose();
+    } else if (event.key === 'Tab') {
+      // Let the browser move focus first, then close like the list Tab path.
+      queueMicrotask(onClose);
+    }
+  };
+
   return (
-    <div ref={surfaceRef} className={cx(styles['surface'], className)} data-menu-surface data-canvas-no-wheel>
+    <div
+      ref={surfaceRef}
+      className={cx(styles['surface'], className)}
+      data-menu-surface
+      data-canvas-no-wheel
+      onKeyDown={handleKeyDown}
+    >
       <div className={styles['header']}>
-        <span id={titleId} className={styles['title']}>
-          {title}
-        </span>
-        {subtitle !== undefined ? (
-          <span id={subtitleId} className={styles['subtitle']}>
-            {subtitle}
+        {headerLeading !== undefined ? <div className={styles['headerLeading']}>{headerLeading}</div> : null}
+        <div className={styles['heading']}>
+          <span id={titleId} className={styles['title']}>
+            {title}
           </span>
-        ) : null}
+          {subtitle !== undefined ? (
+            <span id={subtitleId} className={styles['subtitle']}>
+              {subtitle}
+            </span>
+          ) : null}
+        </div>
       </div>
+      {beforeList !== undefined ? (
+        <div ref={beforeListRef} className={styles['beforeList']}>
+          {beforeList}
+        </div>
+      ) : null}
       <MenuList
         entries={entries}
         labelledBy={titleId}
         describedBy={subtitle !== undefined ? subtitleId : undefined}
         baseId={baseId}
-        autoFocus
+        autoFocus={autoFocus}
+        emptyText={emptyText}
         onClose={onClose}
         onRestoreTriggerFocus={restoreTriggerFocus}
         repositionKey={repositionKey}
         rootSurfaceRef={surfaceRef}
       />
+      {footer !== undefined ? <div className={styles['footer']}>{footer}</div> : null}
     </div>
   );
 }
@@ -159,6 +223,8 @@ interface MenuListProps {
   repositionKey?: string | number | undefined;
   /** Ask a mounted submenu to focus its first actionable row again. */
   focusTick?: number | undefined;
+  /** Status text shown when there are no entries. */
+  emptyText?: string | undefined;
   rootSurfaceRef: RefObject<HTMLDivElement | null>;
 }
 
@@ -174,6 +240,7 @@ function MenuList({
   isSubmenu = false,
   repositionKey,
   focusTick,
+  emptyText,
   rootSurfaceRef,
 }: MenuListProps) {
   const itemRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -226,8 +293,10 @@ function MenuList({
   const select = (entry: MenuItemData): void => {
     entry.onSelect?.();
     // The menu never moves focus on selection: the draft editor that mounts
-    // next owns autoFocus.
-    onClose();
+    // next owns autoFocus. Stepped menus own closing through keepOpen.
+    if (entry.keepOpen !== true) {
+      onClose();
+    }
   };
 
   const closeSubmenu = (): void => {
@@ -325,6 +394,11 @@ function MenuList({
       data-canvas-no-wheel
       onKeyDown={handleKeyDown}
     >
+      {entries.length === 0 && emptyText !== undefined ? (
+        <p className={styles['empty']} role="status">
+          {emptyText}
+        </p>
+      ) : null}
       {entries.map((entry, index) => {
         if (!isItem(entry)) {
           return <div key={entry.id} role="separator" className={styles['separator']} />;

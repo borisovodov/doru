@@ -318,7 +318,7 @@ describe('record timestamps', () => {
 
       vi.setSystemTime(THIRD);
       service.deletePerson(service.getPerson('P3')!);
-      expect(fixture.repo.getFamily(created.id)).toMatchObject({ createdAt: FIRST, updatedAt: FIRST });
+      expect(fixture.repo.getFamily(created.id)).toBeUndefined();
       service.undo();
       expect(fixture.repo.getFamily(created.id)).toMatchObject({ createdAt: FIRST, updatedAt: FIRST });
       expect(service.getPerson('P3')).toBeDefined();

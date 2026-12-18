@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
-import { resolveRelativeTarget, unionAddRelations } from '../src/tree/relativeTargets';
+import { relativeCandidateIssue, resolveRelativeTarget, unionAddRelations } from '../src/tree/relativeTargets';
 import { nls } from '../src/nls';
 
 function person(id: string, given: string, surname = 'Person'): NewRecord<PersonRecord> {
@@ -256,6 +256,54 @@ describe('resolveRelativeTarget — sibling', () => {
       target: { kind: 'new-parent-family', childId: pat.id },
       label: newFamily,
     });
+  });
+});
+
+describe('relativeCandidateIssue', () => {
+  it('blocks someone already in the chosen family in that role', () => {
+    const partnerFamily = family('partner-family', [pat.id, sam.id], [childOne.id]);
+    const parentFamily = family('parent-family', [sam.id], [pat.id]);
+
+    expect(
+      relativeCandidateIssue('child', pat.id, childOne.id, { kind: 'family', familyId: partnerFamily.id }, [
+        partnerFamily,
+      ]),
+    ).toBe('alreadyChild');
+    expect(
+      relativeCandidateIssue('sibling', pat.id, childOne.id, { kind: 'family', familyId: partnerFamily.id }, [
+        partnerFamily,
+      ]),
+    ).toBe('alreadyChild');
+    expect(
+      relativeCandidateIssue('parent', pat.id, sam.id, { kind: 'family', familyId: parentFamily.id }, [parentFamily]),
+    ).toBe('alreadyParent');
+    expect(
+      relativeCandidateIssue('spouse', pat.id, sam.id, { kind: 'new-union', anchorPersonId: pat.id }, [partnerFamily]),
+    ).toBe('alreadySpouse');
+  });
+
+  it('blocks links that would close a parent cycle', () => {
+    const patParentFamily = family('pat-parents', [sam.id], [pat.id]);
+    const patChildFamily = family('pat-children', [pat.id], [childOne.id]);
+    const families = [patParentFamily, patChildFamily];
+
+    expect(
+      relativeCandidateIssue('child', pat.id, sam.id, { kind: 'new-union', anchorPersonId: pat.id }, families),
+    ).toBe('cycle');
+    expect(
+      relativeCandidateIssue('parent', pat.id, childOne.id, { kind: 'new-parent-family', childId: pat.id }, families),
+    ).toBe('cycle');
+    expect(
+      relativeCandidateIssue('sibling', pat.id, sam.id, { kind: 'family', familyId: patParentFamily.id }, families),
+    ).toBe('cycle');
+  });
+
+  it('allows an unrelated existing person', () => {
+    const familyOne = family('partner-family', [pat.id, sam.id]);
+    const unrelated = person('other', 'Other', 'Person');
+    expect(
+      relativeCandidateIssue('child', pat.id, unrelated.id, { kind: 'family', familyId: familyOne.id }, [familyOne]),
+    ).toBeUndefined();
   });
 });
 

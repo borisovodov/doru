@@ -128,6 +128,17 @@ describe('buildTreeGraph', () => {
     expect(view?.persons.find((node) => node.personId === 'SS')).toBeUndefined();
   });
 
+  it('does not duplicate spouse cards for a redundant union with the same partners', () => {
+    const persons = [person('C'), person('M', 'F'), person('P', 'M')];
+    const families = [family('F1', ['M', 'P'], ['C']), family('F2', ['M', 'P'], [])];
+    const view = buildTreeGraph('C', persons, families);
+
+    expect(view?.persons.filter((node) => node.role === 'ancestor')).toHaveLength(2);
+    expect(view?.persons.filter((node) => node.role === 'side' && node.sideKind === 'spouse')).toHaveLength(0);
+    expect(view?.unions.filter((entry) => entry.kind === 'ancestor')).toHaveLength(1);
+    expect(view?.unions.some((entry) => entry.kind === 'side')).toBe(false);
+  });
+
   it('adds an extra spouse of an ancestor as a side card', () => {
     const persons = [person('C'), person('F', 'M'), person('M', 'F'), person('W', 'F')];
     const families = [family('F1', ['F', 'M'], ['C']), family('F2', ['F', 'W'], [])];
@@ -149,18 +160,28 @@ describe('buildTreeGraph', () => {
     expect(view?.unions.find((entry) => entry.familyId === 'F2' && entry.kind === 'side')?.childKeys).toEqual([]);
   });
 
-  it('keeps a parentless family with children visible', () => {
+  it('hides a parentless family when only one child remains', () => {
     const persons = [person('C')];
     const families = [family('F1', [], ['C'])];
     const view = buildTreeGraph('C', persons, families);
     expect(view?.persons).toHaveLength(1);
+    expect(view?.unions).toEqual([]);
+    expect(view?.persons[0]?.parentUnionKeys).toEqual([]);
+  });
+
+  it('keeps a parentless sibling family visible without a parent row', () => {
+    const persons = [person('C'), person('S')];
+    const families = [family('F1', [], ['C', 'S'])];
+    const view = buildTreeGraph('C', persons, families);
+    const sibling = view?.persons.find((node) => node.personId === 'S');
+    expect(sibling).toMatchObject({ role: 'side', sideKind: 'sibling' });
     expect(view?.unions).toEqual([
       {
         key: 'focus/parents:F1',
         familyId: 'F1',
         kind: 'ancestor',
         partnerKeys: [],
-        childKeys: ['focus'],
+        childKeys: ['focus', sibling?.key],
       },
     ]);
   });

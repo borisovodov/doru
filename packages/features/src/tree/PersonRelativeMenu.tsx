@@ -1,147 +1,252 @@
-import { useMemo } from 'react';
-import { Baby, Heart, Plus, UserRound, Users } from 'lucide-react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Baby, Plus, Users } from 'lucide-react';
 import type { FamilyRecord, FamilyTarget, NewRecord, PersonRecord, RelativeRelation } from '@doru/domain';
 import { useCanvasViewport } from '@doru/canvas';
-import { Avatar, Menu, type MenuEntry } from '@doru/ui';
+import { Avatar, IconButton, Menu, type MenuEntry } from '@doru/ui';
 import { displayName, initials } from '@doru/ui/domain';
-import type { MessageKey } from '@doru/platform';
 import { nls } from '../nls';
+import { ExistingRelativePicker } from './ExistingRelativePicker';
+import { RELATIONS, relationConfig, relativeModeEntries, type RelativeMode } from './relativeMenuShared';
 import { resolveRelativeTarget } from './relativeTargets';
 import styles from './treeMenus.module.css';
 
-interface RelationConfig {
-  relation: RelativeRelation;
-  icon: typeof Baby;
-  labelKey: MessageKey;
-  hintKey: MessageKey;
-}
-
-const RELATIONS: readonly RelationConfig[] = [
-  {
-    relation: 'child',
-    icon: Baby,
-    labelKey: 'tree.canvas.relative.child',
-    hintKey: 'tree.canvas.relative.childHint',
-  },
-  {
-    relation: 'spouse',
-    icon: Heart,
-    labelKey: 'tree.canvas.relative.spouse',
-    hintKey: 'tree.canvas.relative.spouseHint',
-  },
-  {
-    relation: 'parent',
-    icon: UserRound,
-    labelKey: 'tree.canvas.relative.parent',
-    hintKey: 'tree.canvas.relative.parentHint',
-  },
-  {
-    relation: 'sibling',
-    icon: Users,
-    labelKey: 'tree.canvas.relative.sibling',
-    hintKey: 'tree.canvas.relative.siblingHint',
-  },
-];
+type MenuStep = 'roles' | 'mode' | 'target' | 'picker';
 
 export interface PersonRelativeMenuProps {
   person: NewRecord<PersonRecord>;
   families: readonly NewRecord<FamilyRecord>[];
   personById: ReadonlyMap<string, NewRecord<PersonRecord>>;
-  onSelect(relation: RelativeRelation, target: FamilyTarget): void;
+  onCreate(relation: RelativeRelation, target: FamilyTarget): void;
+  onLink(relation: RelativeRelation, target: FamilyTarget, relativeId: string): Promise<void>;
   onClose(): void;
   triggerId: string;
+  /** Lets the anchored overlay remeasure when a step changes the panel height. */
+  onLayoutChange?: (() => void) | undefined;
 }
 
 /**
- * The person-card "Add relative" menu. Relation rows without alternatives
- * start their draft directly; ambiguous ones open a second menu with concrete
- * family targets.
+ * The person-card "Add relative" flow. Pick a role, then choose whether to
+ * create a new person card (the original behavior) or link someone already in
+ * the tree. Ambiguous family targets ask for the family before either action.
  */
 export function PersonRelativeMenu({
   person,
   families,
   personById,
-  onSelect,
+  onCreate,
+  onLink,
   onClose,
   triggerId,
+  onLayoutChange,
 }: PersonRelativeMenuProps) {
   const viewport = useCanvasViewport();
-  // The submenu is portalled and fixed; re-measure it when canvas pan/zoom
-  // moves the menu surface. The root menu itself stays mounted and follows
-  // the canvas overlay.
+  const [step, setStep] = useState<MenuStep>('roles');
+  const [relation, setRelation] = useState<RelativeRelation | null>(null);
+  const [mode, setMode] = useState<RelativeMode | null>(null);
+  const [target, setTarget] = useState<FamilyTarget | null>(null);
   const repositionKey = `${viewport.x}:${viewport.y}:${viewport.zoom}`;
 
-  const entries = useMemo(() => {
-    return RELATIONS.map(({ relation, icon: Icon, labelKey, hintKey }): MenuEntry => {
-      const choice = resolveRelativeTarget(relation, person.id, families, personById);
-      const item = {
+  const config = relation === null ? undefined : relationConfig(relation);
+  const choice = useMemo(
+    () => (relation === null ? null : resolveRelativeTarget(relation, person.id, families, personById)),
+    [families, person, personById, relation],
+  );
+
+  const resetToRoles = useCallback(() => {
+    setStep('roles');
+    setRelation(null);
+    setMode(null);
+    setTarget(null);
+  }, []);
+
+  const chooseRelation = useCallback((next: RelativeRelation) => {
+    setRelation(next);
+    setMode(null);
+    setTarget(null);
+    setStep('mode');
+  }, []);
+
+  const handleBack = useCallback(() => {
+    if (step === 'mode') {
+      resetToRoles();
+      return;
+    }
+    if (step === 'target') {
+      setTarget(null);
+      setStep('mode');
+      return;
+    }
+    if (step === 'picker') {
+      setTarget(null);
+      setStep(choice?.kind === 'submenu' ? 'target' : 'mode');
+    }
+  }, [choice, resetToRoles, step]);
+
+  const chooseMode = useCallback(
+    (next: RelativeMode) => {
+      if (relation === null || choice === null) {
+        return;
+      }
+      setMode(next);
+      if (choice.kind === 'submenu') {
+        setStep('target');
+        return;
+      }
+      if (next === 'create') {
+        onCreate(relation, choice.target);
+        onClose();
+        return;
+      }
+      setTarget(choice.target);
+      setStep('picker');
+    },
+    [choice, onClose, onCreate, relation],
+  );
+
+  const selectTarget = useCallback(
+    (next: FamilyTarget) => {
+      if (relation === null || mode === null) {
+        return;
+      }
+      if (mode === 'create') {
+        onCreate(relation, next);
+        onClose();
+        return;
+      }
+      setTarget(next);
+      setStep('picker');
+    },
+    [mode, onClose, onCreate, relation],
+  );
+
+  const relationEntries = useMemo<MenuEntry[]>(
+    () =>
+      RELATIONS.map(({ relation: next, icon: Icon, labelKey, hintKey }) => ({
         kind: 'item' as const,
-        id: relation,
+        id: next,
         label: nls.t(labelKey),
         hint: nls.t(hintKey),
         icon: <Icon size={14} aria-hidden="true" />,
-      };
-      if (choice.kind === 'direct') {
-        return {
-          ...item,
-          onSelect: () => onSelect(relation, choice.target),
-        };
+        keepOpen: true,
+        onSelect: () => chooseRelation(next),
+      })),
+    [chooseRelation],
+  );
+
+  const modeEntries = useMemo<MenuEntry[]>(
+    () => (config === undefined ? [] : relativeModeEntries(config, chooseMode)),
+    [chooseMode, config],
+  );
+
+  const targetEntries = useMemo<MenuEntry[]>(() => {
+    if (relation === null || choice?.kind !== 'submenu') {
+      return [];
+    }
+    const entries: MenuEntry[] = [];
+    for (const option of choice.options) {
+      if (option.startsNewFamily === true && entries.length > 0) {
+        entries.push({ kind: 'separator', id: `${relation}:new-family-separator` });
       }
-      const submenu: MenuEntry[] = [];
-      for (const option of choice.options) {
-        if (option.startsNewFamily === true && submenu.length > 0) {
-          submenu.push({ kind: 'separator', id: `${relation}:new-family-separator` });
-        }
-        const partner = option.partnerId === undefined ? undefined : personById.get(option.partnerId);
-        submenu.push({
-          kind: 'item',
-          id: `${relation}:${option.id}`,
-          label: option.label,
-          ...(option.hint === undefined ? {} : { hint: option.hint }),
-          ...(partner === undefined
-            ? {
-                icon:
-                  option.startsNewFamily === true ? (
-                    <Plus size={14} aria-hidden="true" />
-                  ) : (
-                    <Users size={14} aria-hidden="true" />
-                  ),
-              }
-            : {
-                media: (
-                  <Avatar
-                    initials={initials(partner)}
-                    tone={partner.sex === 'M' ? 'male' : partner.sex === 'F' ? 'female' : 'neutral'}
-                    size="sm"
-                    shape="circle"
-                  />
+      const partner = option.partnerId === undefined ? undefined : personById.get(option.partnerId);
+      entries.push({
+        kind: 'item',
+        id: `${relation}:${option.id}`,
+        label: option.label,
+        ...(option.hint === undefined ? {} : { hint: option.hint }),
+        ...(partner === undefined
+          ? {
+              icon:
+                option.startsNewFamily === true ? (
+                  <Plus size={14} aria-hidden="true" />
+                ) : (
+                  <Users size={14} aria-hidden="true" />
                 ),
-              }),
-          ...(relation !== 'child' || option.childCount === 0
-            ? {}
-            : {
-                trailing: (
-                  <span className={styles['childCount']}>
-                    <Baby size={12} aria-hidden="true" />
-                    {option.childCount}
-                  </span>
-                ),
-              }),
-          onSelect: () => onSelect(relation, option.target),
-        });
-      }
-      return { ...item, submenu, submenuTitle: choice.title };
-    });
-  }, [families, onSelect, person, personById]);
+            }
+          : {
+              media: (
+                <Avatar
+                  initials={initials(partner)}
+                  tone={partner.sex === 'M' ? 'male' : partner.sex === 'F' ? 'female' : 'neutral'}
+                  size="sm"
+                  shape="circle"
+                />
+              ),
+            }),
+        ...(relation !== 'child' || option.childCount === 0
+          ? {}
+          : {
+              trailing: (
+                <span className={styles['childCount']}>
+                  <Baby size={12} aria-hidden="true" />
+                  {option.childCount}
+                </span>
+              ),
+            }),
+        keepOpen: true,
+        onSelect: () => selectTarget(option.target),
+      });
+    }
+    return entries;
+  }, [choice, personById, relation, selectTarget]);
+
+  const backButton =
+    step === 'roles' || step === 'picker' ? undefined : (
+      <IconButton
+        size="sm"
+        label={nls.t('tree.canvas.relative.back')}
+        icon={<ArrowLeft size={14} aria-hidden="true" />}
+        onClick={handleBack}
+      />
+    );
+
+  const stepKey = `${step}:${relation ?? ''}:${mode ?? ''}`;
+  const previousStepKeyRef = useRef(stepKey);
+  useLayoutEffect(() => {
+    if (previousStepKeyRef.current === stepKey) {
+      return;
+    }
+    previousStepKeyRef.current = stepKey;
+    onLayoutChange?.();
+  }, [onLayoutChange, stepKey]);
+
+  if (step === 'picker' && relation !== null && target !== null && config !== undefined) {
+    return (
+      <ExistingRelativePicker
+        anchorPerson={person}
+        relation={relation}
+        target={target}
+        families={families}
+        personById={personById}
+        subtitle={`${nls.t(config.labelKey)} · ${displayName(person)}`}
+        onLink={onLink}
+        onBack={handleBack}
+        onClose={onClose}
+        triggerId={triggerId}
+        onLayoutChange={onLayoutChange}
+      />
+    );
+  }
+
+  const title =
+    step === 'roles'
+      ? nls.t('tree.canvas.addRelative')
+      : step === 'target' && choice?.kind === 'submenu'
+        ? choice.title
+        : config?.actionKey === undefined
+          ? nls.t('tree.canvas.addRelative')
+          : nls.t(config.actionKey);
+  const entries = step === 'roles' ? relationEntries : step === 'mode' ? modeEntries : targetEntries;
 
   return (
     <Menu
-      title={nls.t('tree.canvas.addRelative')}
+      key={stepKey}
+      title={title}
       subtitle={displayName(person)}
       entries={entries}
       triggerId={triggerId}
       repositionKey={repositionKey}
       onClose={onClose}
+      {...(backButton === undefined ? {} : { headerLeading: backButton })}
     />
   );
 }

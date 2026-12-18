@@ -160,6 +160,93 @@ export function resolveRelativeTarget(
  * at least one partner; a spouse only completes a single-partner family that
  * already has a child. A parentless union offers neither.
  */
+/** Why an existing person cannot take a relation in the chosen family target. */
+export type RelativeCandidateIssue = 'alreadyChild' | 'alreadyParent' | 'alreadySpouse' | 'cycle';
+
+function isAncestor(ancestorId: string, personId: string, families: readonly NewRecord<FamilyRecord>[]): boolean {
+  if (ancestorId === personId) {
+    return true;
+  }
+  const seen = new Set<string>();
+  const stack = [personId];
+  while (stack.length > 0) {
+    const current = stack.pop() as string;
+    for (const family of families) {
+      if (!family.children.includes(current)) {
+        continue;
+      }
+      for (const parentId of family.partners) {
+        if (parentId === ancestorId) {
+          return true;
+        }
+        if (!seen.has(parentId)) {
+          seen.add(parentId);
+          stack.push(parentId);
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Checks whether linking `candidateId` into `target` is already known to be
+ * impossible or a duplicate. The service still enforces every guard inside
+ * the write transaction; this keeps obvious conflicts visible in the picker.
+ */
+export function relativeCandidateIssue(
+  relation: RelativeRelation,
+  anchorPersonId: string,
+  candidateId: string,
+  target: FamilyTarget,
+  families: readonly NewRecord<FamilyRecord>[],
+): RelativeCandidateIssue | undefined {
+  if (relation === 'spouse') {
+    if (families.some((family) => family.partners.includes(anchorPersonId) && family.partners.includes(candidateId))) {
+      return 'alreadySpouse';
+    }
+  }
+  if (target.kind === 'family') {
+    const family = families.find((entry) => entry.id === target.familyId);
+    if (family !== undefined) {
+      if (relation === 'child' || relation === 'sibling') {
+        if (family.children.includes(candidateId)) {
+          return 'alreadyChild';
+        }
+      } else if (relation === 'parent' && family.partners.includes(candidateId)) {
+        return 'alreadyParent';
+      }
+    }
+  }
+  if (relation === 'child') {
+    const partners =
+      target.kind === 'family'
+        ? (families.find((entry) => entry.id === target.familyId)?.partners ?? [])
+        : target.kind === 'new-union'
+          ? [target.anchorPersonId]
+          : [];
+    if (partners.some((partnerId) => isAncestor(candidateId, partnerId, families))) {
+      return 'cycle';
+    }
+  } else if (relation === 'parent') {
+    const children =
+      target.kind === 'family'
+        ? (families.find((entry) => entry.id === target.familyId)?.children ?? [])
+        : target.kind === 'new-parent-family'
+          ? [target.childId]
+          : [];
+    if (children.some((childId) => isAncestor(childId, candidateId, families))) {
+      return 'cycle';
+    }
+  } else if (relation === 'sibling' && target.kind === 'family') {
+    const partners = families.find((entry) => entry.id === target.familyId)?.partners ?? [];
+    if (partners.some((partnerId) => isAncestor(candidateId, partnerId, families))) {
+      return 'cycle';
+    }
+  }
+  return undefined;
+}
+
 export function unionAddRelations(family: NewRecord<FamilyRecord>): RelativeRelation[] {
   const relations: RelativeRelation[] = [];
   if (family.partners.length > 0) {

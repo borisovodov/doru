@@ -119,6 +119,26 @@ export function registerTreeIpc(): void {
   );
 
   ipcMain.handle(
+    'tree:linkRelative',
+    async (
+      _event,
+      options: {
+        projectPath: string;
+        intent: RelativeIntent;
+        relativeId: string;
+      },
+    ) => {
+      const { runtime } = await ensureRuntime(options.projectPath);
+      return runtime.service.linkRelative(
+        options.intent.relation,
+        options.intent.anchorPersonId,
+        options.relativeId,
+        options.intent.target,
+      ).state;
+    },
+  );
+
+  ipcMain.handle(
     'tree:notes',
     async (_event, options: { projectPath: string; targetType?: string; targetId?: string }) => {
       const { runtime } = await ensureRuntime(options.projectPath);

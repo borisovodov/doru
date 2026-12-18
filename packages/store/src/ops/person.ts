@@ -129,6 +129,7 @@ export function deletePersonOp(
   familyLinks: Array<{ before: NewRecord<FamilyRecord>; after: NewRecord<FamilyRecord> }>,
   attachments: AttachmentsSnapshot = emptyAttachments(),
   nestedAttachments: NestedAttachments[] = [],
+  deletedFamilyIds: readonly string[] = [],
 ): Op {
   const stored = stampStoredRecord<PersonRecord>(person);
   let baselinePerson = stored;
@@ -175,8 +176,11 @@ export function deletePersonOp(
       }
       // Anything attached to the person since the undo would be cascaded away
       // by the redo and could not be restored from the captured snapshot.
-      const capturedFamilyIds = new Set(
-        familyLinks
+      // Families deleted alongside the person are restored by their own
+      // composed ops and are allowed to reference the restored person.
+      const capturedFamilyIds = new Set([
+        ...deletedFamilyIds,
+        ...familyLinks
           .filter(
             (link) =>
               link.before.partners.includes(stored.id) ||
@@ -185,7 +189,7 @@ export function deletePersonOp(
               (link.before.childLinks ?? []).some((entry) => entry.childId === stored.id),
           )
           .map((link) => link.before.id),
-      );
+      ]);
       for (const family of ctx.repo.listFamiliesForPerson(stored.id)) {
         if (!capturedFamilyIds.has(family.id)) {
           return false;

@@ -649,7 +649,7 @@ function placeUnionGeometry(context: LayoutContext, union: TreeLayoutUnion): Pla
     .filter((card): card is PlacedCard => card !== undefined)
     .sort((a, b) => a.x - b.x);
 
-  if (partners.length === 0 && children.length === 0) {
+  if (partners.length === 0 && children.length < 2) {
     return undefined;
   }
 
@@ -657,14 +657,19 @@ function placeUnionGeometry(context: LayoutContext, union: TreeLayoutUnion): Pla
   // A parentless union has no partner row of its own. Start its virtual bus at
   // the bottom edge of that row so the stem cannot cut through cards that
   // belong to another parent family.
-  const anchorY = partners.length > 0 ? partnerY : partnerY + context.options.cardHeight / 2;
-  const anchor: TreeLayoutPoint =
-    partners.length > 0
-      ? {
-          x: partners.reduce((sum, card) => sum + card.x, 0) / partners.length,
-          y: anchorY,
-        }
-      : { x: children.reduce((sum, card) => sum + card.x, 0) / children.length, y: anchorY };
+  const virtualAnchorY = partnerY + context.options.cardHeight / 2;
+  const parentless = partners.length === 0;
+  const anchorX = parentless
+    ? children.reduce((sum, card) => sum + card.x, 0) / children.length
+    : partners.reduce((sum, card) => sum + card.x, 0) / partners.length;
+  const childY = children[0]?.y ?? partnerY + context.rowHeight;
+  const busY = parentless ? (virtualAnchorY + childY) / 2 : 0;
+  // A parentless union connects siblings horizontally only: its anchor sits on
+  // the bus so no stem reaches up into an empty parent row.
+  const anchor: TreeLayoutPoint = {
+    x: anchorX,
+    y: parentless ? busY : (partners[0]?.y ?? 0),
+  };
 
   const placed: PlacedUnion = {
     key: union.key,
@@ -683,13 +688,12 @@ function placeUnionGeometry(context: LayoutContext, union: TreeLayoutUnion): Pla
   }
 
   if (children.length > 0) {
-    const childY = children[0]?.y ?? partnerY + context.rowHeight;
-    const busY = (anchor.y + childY) / 2;
+    const lineY = (anchor.y + childY) / 2;
     const left = Math.min(anchor.x, ...children.map((child) => child.x));
     const right = Math.max(anchor.x, ...children.map((child) => child.x));
     placed.childBus = {
-      from: { x: anchor.x, y: anchor.y },
-      busY,
+      from: { x: anchor.x, y: parentless ? busY : anchor.y },
+      busY: parentless ? busY : lineY,
       left,
       right,
       drops: children.map((child) => ({
@@ -1008,6 +1012,10 @@ function edgeSegments(unions: PlacedUnion[], options: ResolvedTreeLayoutOptions)
         preferredEdge: 'bottom',
         apply: (y) => {
           bus.busY = y;
+          if (union.partnerKeys.length === 0) {
+            bus.from.y = y;
+            union.anchor.y = y;
+          }
         },
         verticalAt: (y) => [
           { x: bus.from.x, top: gapBottom, bottom: Math.max(gapBottom, y) },

@@ -18,6 +18,12 @@ export interface TreeCanvasApi {
     person: NewRecord<PersonRecord>,
   ): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }>;
   /**
+   * Links an existing person using the selected family target. The refresh
+   * contract matches addRelative: the write may have committed even when the
+   * snapshot reload fails.
+   */
+  linkRelative(intent: RelativeIntent, relativeId: string): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }>;
+  /**
    * Reloads the tree snapshot (used to recover a stale view after a save).
    * Resolves `true` when the snapshot was published, `false` when the reload
    * was discarded as obsolete.

@@ -6,24 +6,14 @@ export function usePeopleActions(projectPath: string | null | undefined, refresh
   // Counts relative writes in commit order. A reload can outlive a later
   // write, so the promise resolution order cannot tell which save is newest.
   const writeSequenceRef = useRef(0);
-  /**
-   * Creates a person and links them using the selected family target. The
-   * canvas picks the union or parent family before opening the draft; one
-   * undo removes the person and the link.
-   */
-  const addRelative = useCallback(
-    async (
-      intent: RelativeIntent,
-      person: NewRecord<PersonRecord>,
-    ): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }> => {
-      if (!projectPath) {
-        return { refreshFailed: false, isLatestWrite: true };
-      }
-      await window.doru.addRelative(projectPath, intent, person);
+
+  const finishRelativeWrite = useCallback(
+    async (write: () => Promise<unknown>): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }> => {
+      await write();
       // The write already committed; a failed or discarded snapshot reload must
-      // not make the draft look like a failed save (a retry would duplicate the
-      // person). Retry the reload once so the new relative can still appear,
-      // without ever repeating the mutation itself. A double failure is
+      // not make the action look like a failed save (a retry would duplicate
+      // the person or the link). Retry the reload once so the result can still
+      // appear, without ever repeating the mutation itself. A double failure is
       // reported to the canvas so it can offer the reload again.
       //
       // Capture the commit position now: the reload may still be pending when
@@ -49,7 +39,39 @@ export function usePeopleActions(projectPath: string | null | undefined, refresh
         isLatestWrite: writeSequence === writeSequenceRef.current,
       };
     },
-    [projectPath, refreshTree],
+    [refreshTree],
+  );
+
+  /**
+   * Creates a person and links them using the selected family target. The
+   * canvas picks the union or parent family before opening the draft; one
+   * undo removes the person and the link.
+   */
+  const addRelative = useCallback(
+    async (
+      intent: RelativeIntent,
+      person: NewRecord<PersonRecord>,
+    ): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }> => {
+      if (!projectPath) {
+        return { refreshFailed: false, isLatestWrite: true };
+      }
+      return finishRelativeWrite(() => window.doru.addRelative(projectPath, intent, person));
+    },
+    [projectPath, finishRelativeWrite],
+  );
+
+  /**
+   * Links an existing person using the selected family target; one undo
+   * removes the link without deleting either person.
+   */
+  const linkRelative = useCallback(
+    async (intent: RelativeIntent, relativeId: string): Promise<{ refreshFailed: boolean; isLatestWrite: boolean }> => {
+      if (!projectPath) {
+        return { refreshFailed: false, isLatestWrite: true };
+      }
+      return finishRelativeWrite(() => window.doru.linkRelative(projectPath, intent, relativeId));
+    },
+    [projectPath, finishRelativeWrite],
   );
 
   const personCounts = useCallback(
@@ -76,5 +98,5 @@ export function usePeopleActions(projectPath: string | null | undefined, refresh
     },
     [projectPath, refreshTree],
   );
-  return { addRelative, personCounts, deletePerson };
+  return { addRelative, linkRelative, personCounts, deletePerson };
 }

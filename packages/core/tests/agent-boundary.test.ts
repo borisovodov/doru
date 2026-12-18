@@ -139,6 +139,92 @@ describe('agent boundary invariants', () => {
     }
   });
 
+  it('completes the parent family instead of duplicating an empty spouse union', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('Sasha'));
+      service.addRelative('parent', 'Sasha', person('Mama'));
+      service.addRelative('spouse', 'Mama', person('Papa'));
+      expect(fixture.repo.listFamilies()).toHaveLength(2);
+
+      const linked = service.linkRelative('parent', 'Sasha', 'Papa');
+      const merged = fixture.repo.listFamilies();
+      expect(merged).toHaveLength(1);
+      expect(merged[0]?.partners).toEqual(expect.arrayContaining(['Mama', 'Papa']));
+      expect(merged[0]?.children).toEqual(['Sasha']);
+      expect(linked.familyId).toBe(merged[0]?.id);
+
+      service.undo();
+      const restored = fixture.repo.listFamilies();
+      expect(restored).toHaveLength(2);
+      expect(restored.find((family) => family.children.includes('Sasha'))?.partners).toEqual(['Mama']);
+      expect(restored.find((family) => family.children.length === 0)?.partners).toEqual(
+        expect.arrayContaining(['Mama', 'Papa']),
+      );
+
+      service.redo();
+      expect(fixture.repo.listFamilies()).toHaveLength(1);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('moves children into an existing spouse union with events and keeps other families', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('Sasha'));
+      service.addPerson(person('Kid'));
+      service.addRelative('parent', 'Sasha', person('Mama'));
+      service.addRelative('spouse', 'Mama', person('Papa'));
+      const pairFamily = fixture.repo.listFamilies().find((family) => family.partners.length === 2);
+      expect(pairFamily).toBeDefined();
+      service.addFact({ id: 'MARR1', familyId: pairFamily!.id, type: 'MARR' });
+      service.linkRelative('child', 'Papa', 'Kid', { kind: 'family', familyId: pairFamily!.id });
+
+      const linked = service.linkRelative('parent', 'Sasha', 'Papa');
+      const families = fixture.repo.listFamilies();
+      expect(linked.familyId).toBe(pairFamily!.id);
+      expect(families).toHaveLength(1);
+      expect(linked.familyId).toBe(families[0]?.id);
+      expect(families[0]?.partners).toEqual(expect.arrayContaining(['Mama', 'Papa']));
+      expect(families[0]?.children).toEqual(expect.arrayContaining(['Kid', 'Sasha']));
+      expect(fixture.repo.listFactsForFamily(pairFamily!.id).map((fact) => fact.id)).toContain('MARR1');
+
+      service.undo();
+      const restored = fixture.repo.listFamilies();
+      expect(restored).toHaveLength(2);
+      expect(restored.find((family) => family.children.includes('Sasha'))?.partners).toEqual(['Mama']);
+      expect(restored.find((family) => family.id === pairFamily!.id)?.children).toEqual(['Kid']);
+
+      service.redo();
+      expect(fixture.repo.listFamilies()).toHaveLength(1);
+      expect(fixture.repo.getFamily(pairFamily!.id)?.children).toEqual(expect.arrayContaining(['Kid', 'Sasha']));
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps a family with its own facts when the empty spouse union is completed', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('Sasha'));
+      service.addRelative('parent', 'Sasha', person('Mama'));
+      const parentFamily = fixture.repo.listFamilies()[0]!;
+      service.addFact({ id: 'MARR1', familyId: parentFamily.id, type: 'MARR' });
+      service.addRelative('spouse', 'Mama', person('Papa'));
+
+      const linked = service.linkRelative('parent', 'Sasha', 'Papa');
+      expect(linked.familyId).toBe(parentFamily.id);
+      const families = fixture.repo.listFamilies();
+      expect(families).toHaveLength(1);
+      expect(fixture.repo.getFamily(parentFamily.id)?.partners).toEqual(expect.arrayContaining(['Mama', 'Papa']));
+      expect(fixture.repo.getFamily(parentFamily.id)?.children).toEqual(['Sasha']);
+      expect(fixture.repo.listFactsForFamily(parentFamily.id).map((fact) => fact.id)).toContain('MARR1');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('searches persons by facts, values and date bounds', () => {
     const { fixture, service } = makeService();
     try {

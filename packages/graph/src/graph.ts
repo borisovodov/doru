@@ -178,11 +178,16 @@ export function buildTreeGraph(
         partnerKeys.push(partner.key);
         if (!path.has(partnerId)) {
           buildAncestors(partner, new Set(path).add(partnerId));
-          addAncestorSideSpouses(partner, family.id, path);
+          addAncestorSideSpouses(partner, family, path);
         }
       }
 
       const childKeys: string[] = [node.key, ...addSiblingSideCards(node, family, drawnParentFamilyIds, path)];
+      // A parentless family with only this child has no relationship to show;
+      // drawing its virtual parent bus would leave a dangling stem above the card.
+      if (partnerKeys.length === 0 && childKeys.length < 2) {
+        continue;
+      }
 
       addUnion({
         key: unionKey,
@@ -195,10 +200,15 @@ export function buildTreeGraph(
     }
   };
 
-  const addAncestorSideSpouses = (node: PersonOccurrence, currentFamilyId: string, path: Set<string>): void => {
+  const addAncestorSideSpouses = (
+    node: PersonOccurrence,
+    currentFamily: NewRecord<FamilyRecord>,
+    path: Set<string>,
+  ): void => {
+    const currentPartners = new Set(currentFamily.partners);
     const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
     for (const family of partnerFamilies) {
-      if (family.id === currentFamilyId) {
+      if (family.id === currentFamily.id) {
         continue;
       }
       // The other family may also connect to the direct child; don't turn it
@@ -211,6 +221,11 @@ export function buildTreeGraph(
         personById,
       );
       if (partners.length === 0) {
+        continue;
+      }
+      // A duplicate union record for the same pair must not add a second
+      // spouse card beside a partner who is already in the shown union.
+      if (partners.every((partnerId) => currentPartners.has(partnerId))) {
         continue;
       }
       const unionKey = `${node.key}/side-union:${family.id}`;
