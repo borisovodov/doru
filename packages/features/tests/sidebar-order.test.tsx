@@ -97,9 +97,10 @@ describe('sidebar alphabetical order', () => {
     );
 
     const rows = rowTexts();
+    expect(rows).toHaveLength(3);
     expect(rows[0]).toContain('Alpha');
     expect(rows[1]).toContain('Zeta');
-    expect(rows[2]).not.toContain('Alpha');
+    expect(rows[2]).toBe('');
   });
 
   it('sorts repositories by name', () => {
