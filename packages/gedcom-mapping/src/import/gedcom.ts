@@ -964,23 +964,30 @@ function nameFields(
 ): Partial<PersonName> {
   // The payload given includes NPFX, and the payload surname includes SPFX;
   // match those prefix pieces together with their target kind so a complete
-  // piece set never duplicates the payload tokens.
-  const hasExplicitGiven = (pieces?.givenNames ?? []).some((value) => value.trim() !== '');
+  // piece set never duplicates the payload tokens. Match the full payload so
+  // explicit GIVN pieces still resolve when one of them repeats the patronymic;
+  // mergePayloadGroup drops the patronymic copy only from payload tokens no
+  // explicit piece covers.
   const given = mergePayloadGroup(
     'GIVN',
     [
       ...(pieces?.namePrefixes ?? []).map((value) => ({ kind: 'NPFX' as const, value })),
       ...(pieces?.givenNames ?? []).map((value) => ({ kind: 'GIVN' as const, value })),
     ],
-    hasExplicitGiven ? payload.given : stripPayloadPatronymic(payload.given, pieces, structure.patronymic),
+    payload.given,
+    structure.patronymic,
   );
   // SECG/MIDDLE are vendor carriers of further given names, not storage
   // kinds: they become part of the middle name after the existing ones. A
-  // vendor value that only repeats tokens already present in the payload
-  // (e.g. `_MIDN Newton` under `NAME Henry Newton /Gresham/`) is not added
-  // twice; a token the payload lacks is still appended.
-  appendMissingGiven(given, structure.furtherGivenNames ?? []);
-  appendMissingGiven(given, structure.middleNames ?? []);
+  // vendor value that only repeats tokens already present in the retained
+  // given names or the patronymic (e.g. `_MIDN Newton` under `NAME Henry
+  // Newton /Gresham/`, or `MIDDLE Ali` with `_PATN Ali`) is not added twice;
+  // a token the payload lacks is still appended. Rejected payload tokens must
+  // not suppress vendor values: an explicit GIVN conflict wins over the
+  // payload, not over a separate vendor field.
+  const knownGivenValues = structure.patronymic === undefined ? [] : [structure.patronymic];
+  appendMissingGiven(given, structure.furtherGivenNames ?? [], knownGivenValues);
+  appendMissingGiven(given, structure.middleNames ?? [], knownGivenValues);
   const surname = mergePayloadGroup(
     'SURN',
     [
@@ -1023,84 +1030,33 @@ function joinNameParts(values: readonly string[]): string | undefined {
 }
 
 /**
- * The payload fallback may repeat the patronymic, but the payload also carries
- * NPFX before the given name. Count only the tokens left after the matched
- * prefixes before stripping: `Dr. Ali` plus NPFX `Dr.` and `_PATN Ali` has one
- * real given token, so it must keep `Ali`.
+ * Finds the start of a trailing payload run that repeats a value stored in a
+ * separate field (the GEDKEEPER patronymic under `_PATN`/`_PATR`). The run is
+ * ignored only when at least one other given token remains outside the matched
+ * prefixes and the repeated value: `Dr. Ali` plus NPFX `Dr.` and `_PATN Ali`
+ * has one real given token, so it must keep `Ali`.
  */
-function stripPayloadPatronymic(
-  value: string | undefined,
-  pieces: PersonalNamePieces | undefined,
-  patronymic: string | undefined,
-): string | undefined {
-  if (value === undefined || patronymic === undefined) {
-    return value;
+function ignoredTrailingStart(
+  tokens: readonly string[],
+  ignoredTrailing: string | undefined,
+  prefixTokenCount: number,
+): number {
+  if (ignoredTrailing === undefined) {
+    return -1;
   }
-  const tokens = value
+  const needle = ignoredTrailing
     .trim()
     .split(/\s+/)
     .filter((part) => part !== '');
-  let prefixCount = 0;
-  for (const prefix of pieces?.namePrefixes ?? []) {
-    const prefixTokens = prefix
-      .trim()
-      .split(/\s+/)
-      .filter((part) => part !== '');
-    if (prefixTokens.length === 0) {
-      continue;
-    }
-    const candidate = tokens.slice(prefixCount, prefixCount + prefixTokens.length);
-    const matches = candidate.every((part, index) => {
-      const expected = prefixTokens[index];
-      return expected !== undefined && foldCase(part) === foldCase(expected);
-    });
-    if (!matches) {
-      return value;
-    }
-    prefixCount += prefixTokens.length;
+  if (needle.length === 0 || tokens.length - prefixTokenCount <= needle.length) {
+    return -1;
   }
-  if (tokens.length - prefixCount <= 1) {
-    return value;
-  }
-  return stripTrailingToken(value, patronymic);
-}
-
-/**
- * The NAME payload often repeats the GEDKEEPER patronymic in the given-name
- * part, while `_PATN`/`_PATR` carries it separately. Strip that trailing copy
- * from the payload fallback so display does not turn "Ivan Ivanovich" into
- * "Ivan Ivanovich Ivanovich"; explicit GIVN pieces stay authoritative. A sole
- * given token equal to the patronymic is kept because it may be a real given
- * name with no payload copy to remove.
- */
-function stripTrailingToken(value: string | undefined, token: string | undefined): string | undefined {
-  if (value === undefined || token === undefined) {
-    return value;
-  }
-  const needle = token
-    .trim()
-    .split(/\s+/)
-    .filter((part) => part !== '');
-  if (needle.length === 0) {
-    return value;
-  }
-  const parts = value
-    .trim()
-    .split(/\s+/)
-    .filter((part) => part !== '');
-  if (parts.length <= needle.length) {
-    return value;
-  }
-  const tail = parts.slice(-needle.length);
-  const matches = tail.every((part, index) => {
-    const expected = needle[index];
-    return expected !== undefined && foldCase(part) === foldCase(expected);
+  const start = tokens.length - needle.length;
+  const matches = needle.every((part, index) => {
+    const actual = tokens[start + index];
+    return actual !== undefined && foldCase(actual) === foldCase(part);
   });
-  if (!matches) {
-    return value;
-  }
-  const rest = parts.slice(0, -needle.length).join(' ');
-  return rest === '' ? undefined : rest;
+  return matches ? start : -1;
 }
 
 /**
@@ -1110,9 +1066,9 @@ function stripTrailingToken(value: string | undefined, token: string | undefined
  * whole, so a distinct middle name such as `Mary Anne` does not lose `Mary`
  * just because `Anne` is already the first given name.
  */
-function appendMissingGiven(given: string[], values: readonly string[]): void {
+function appendMissingGiven(given: string[], values: readonly string[], knownValues: readonly string[] = []): void {
   const seen = new Set<string>();
-  for (const value of given) {
+  for (const value of [...given, ...knownValues]) {
     for (const token of value.split(/\s+/).filter((part) => part !== '')) {
       seen.add(token);
     }
@@ -1138,9 +1094,16 @@ function appendMissingGiven(given: string[], values: readonly string[]): void {
  * payload, the pieces win and no undocumented payload text is invented.
  *
  * `group` may carry the related prefix pieces (NPFX for GIVN, SPFX for
- * SURN). A related piece that actually occurs in the payload covers those
- * tokens but is not returned from this target-kind merge; a stray unmatched
- * related piece is ignored instead of hiding the payload fallback.
+ * SURN). Related prefixes match the payload case-insensitively; a related
+ * piece that actually occurs in the payload covers those tokens but is not
+ * returned from this target-kind merge, and a stray unmatched related piece
+ * is ignored instead of hiding the payload fallback. Target pieces stay
+ * exact so explicit pieces keep their authority over the payload.
+ *
+ * `ignoredTrailing` names a value stored separately from the payload. Its
+ * trailing copy in the payload is left out of the fallback unless an explicit
+ * target piece already covers those tokens, so matching the pieces against
+ * the original payload stays intact.
  */
 type NamePartKind = 'NPFX' | 'GIVN' | 'NICK' | 'SPFX' | 'SURN' | 'NSFX';
 
@@ -1148,24 +1111,31 @@ function mergePayloadGroup(
   target: NamePartKind,
   group: ReadonlyArray<{ kind: NamePartKind; value: string }>,
   payloadText: string | undefined,
+  ignoredTrailing?: string,
 ): string[] {
   const entries = group
     .map((entry) => ({ kind: entry.kind, value: entry.value.trim() }))
     .filter((entry) => entry.value !== '');
-  if (entries.length === 0) {
-    const text = payloadText?.trim();
-    return text !== undefined && text !== '' ? [text] : [];
-  }
   const text = payloadText?.trim();
   const targetEntries = entries.filter((entry) => entry.kind === target);
   if (text === undefined || text === '') {
     return targetEntries.map((entry) => entry.value);
   }
-
   // Export replaces slashes inside pieces with the delimiter-safe division
   // slash in the payload; match against that spelling but keep the original
   // piece values for storage and output.
   const matchText = (value: string): string => value.replaceAll('/', '\u2215');
+  const ignoredTrailingText = ignoredTrailing === undefined ? undefined : matchText(ignoredTrailing);
+  if (entries.length === 0) {
+    const tokens = text.split(/\s+/).filter((token) => token !== '');
+    const start = ignoredTrailingStart(tokens.map(matchText), ignoredTrailingText, 0);
+    if (start === -1) {
+      return [text];
+    }
+    const rest = tokens.slice(0, start).join(' ');
+    return rest === '' ? [] : [rest];
+  }
+
   const payloadTokens = matchText(text)
     .split(/\s+/)
     .filter((token) => token !== '');
@@ -1173,15 +1143,26 @@ function mergePayloadGroup(
   const targetRanges: Array<{ start: number; end: number; value: string }> = [];
   // Match the related prefix before its target (NPFX then GIVN, SPFX then
   // SURN). Otherwise a short given name can match inside the prefix text and
-  // leave the prefix's own tokens uncovered.
-  let searchFrom = 0;
+  // leave the prefix's own tokens uncovered. Target and related searches keep
+  // independent cursors: prefix tokens stay covered, while a target can still
+  // match payload tokens that appear before a matched prefix.
+  let prefixSearchFrom = 0;
+  let targetSearchFrom = 0;
+  let prefixTokenCount = 0;
   for (const entry of entries) {
     const tokens = matchText(entry.value)
       .split(/\s+/)
       .filter((token) => token !== '');
-    const start = findTokenRange(tokens, payloadTokens, searchFrom, covered);
+    const isTarget = entry.kind === target;
+    const start = findTokenRange(
+      tokens,
+      payloadTokens,
+      isTarget ? targetSearchFrom : prefixSearchFrom,
+      covered,
+      !isTarget,
+    );
     if (start === -1) {
-      if (entry.kind === target) {
+      if (isTarget) {
         // A target piece that the payload does not contain makes the pieces
         // authoritative; no undocumented payload text is invented.
         return targetEntries.map((item) => item.value);
@@ -1190,13 +1171,23 @@ function mergePayloadGroup(
       continue;
     }
     const end = start + tokens.length;
-    if (entry.kind === target) {
+    if (isTarget) {
       targetRanges.push({ start, end, value: entry.value });
+      targetSearchFrom = end;
+    } else {
+      prefixTokenCount += tokens.length;
+      prefixSearchFrom = end;
     }
     for (let index = start; index < end; index += 1) {
       covered[index] = true;
     }
-    searchFrom = end;
+  }
+
+  const trailingStart = ignoredTrailingStart(payloadTokens, ignoredTrailingText, prefixTokenCount);
+  if (trailingStart !== -1) {
+    for (let index = trailingStart; index < payloadTokens.length; index += 1) {
+      covered[index] = true;
+    }
   }
 
   const uncovered = (from: number, to: number): string[] => {
@@ -1231,12 +1222,16 @@ function mergePayloadGroup(
   return merged;
 }
 
-/** Finds a contiguous token run that does not overlap a covered range. */
+/**
+ * Finds a contiguous token run that does not overlap a covered range. Related
+ * prefix pieces match case-insensitively; target pieces stay exact.
+ */
 function findTokenRange(
   tokens: readonly string[],
   payload: readonly string[],
   from: number,
   covered: readonly boolean[],
+  ignoreCase = false,
 ): number {
   if (tokens.length === 0) {
     return -1;
@@ -1244,7 +1239,12 @@ function findTokenRange(
   for (let index = from; index + tokens.length <= payload.length; index += 1) {
     let matches = true;
     for (let offset = 0; offset < tokens.length; offset += 1) {
-      if (covered[index + offset] === true || payload[index + offset] !== tokens[offset]) {
+      const actual = payload[index + offset] as string;
+      const expected = tokens[offset] as string;
+      if (
+        covered[index + offset] === true ||
+        (ignoreCase ? foldCase(actual) !== foldCase(expected) : actual !== expected)
+      ) {
         matches = false;
         break;
       }
