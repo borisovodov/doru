@@ -87,26 +87,42 @@
       through the built-in chat or any MCP/ACP client.
     </p>
     <p>
-      Ancestors above and descendants below the focus on one zoomable
-      canvas. Add people in place and open full editors for dates, sources,
-      and notes. Back up by copying a folder;
-      open it on macOS, Linux, or Windows.
+      Local-first: a project is a single .doru file (SQLite); photos live in
+      a media/ folder next to it. Nothing is hidden, and Dóru has no cloud
+      service. Back up by copying a folder.
     </p>
     <p>
-      AI-native: agent chat with tree tools, a built-in assistant (Dóru AI)
-      that runs entirely offline, any provider you like, an MCP server for
-      Claude Desktop and Cursor, and an MCP host for external servers.
+      AI-native: the whole app is AI-native. Dóru AI, the built-in assistant,
+      runs locally and offline — no account needed. Or connect Ollama, LM
+      Studio, an OpenAI-compatible endpoint, or an ACP agent.
+    </p>
+    <p>
+      The whole tree, one canvas: ancestors above and descendants below the
+      focus on one zoomable canvas. Add people in place and open full editors
+      for dates, sources, and notes.
+    </p>
+    <p>
+      Records and evidence: people and families, events and facts, dates with
+      calendars, places, sources and citations, repositories, contacts, tasks,
+      and media — all edited in the app.
     </p>
     <p>
       Private by design: no accounts, no cloud, no telemetry. Nothing leaves
       your machine unless you say so.
     </p>
     <p>
-      Nine built-in themes — from One Dark to Rosé Pine — each with dark and
-      light palettes that follow your OS appearance. GEDCOM 5.5/5.5.1 import
-      and 7.0 export (.gdz included) recognize hundreds of vendor tags, so
-      nothing important is lost. The interface is localized in 17 languages.
-      Dóru is free and open source (MIT).
+      Themes: nine built-in themes — from One Dark to Rosé Pine — each with
+      dark and light palettes that follow your OS appearance.
+    </p>
+    <p>
+      Cross-platform and 17 languages: runs on macOS, Linux, and Windows. The
+      interface is fully localized — from English and Russian to Japanese and
+      Simplified Chinese.
+    </p>
+    <p>
+      Open source: the entire app is MIT-licensed — free for any use,
+      modification, and redistribution. Full source in the open — no
+      proprietary parts, nothing held back.
     </p>
   </description>
 
