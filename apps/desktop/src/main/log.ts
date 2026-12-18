@@ -6,10 +6,9 @@ import type { LogLevel } from 'electron-log';
 
 /**
  * The app-wide log: the console plus `<userData>/doru.log` (rotated at 5 MB
- * by electron-log). The console transport writes to stderr so that in MCP
- * server mode (`doru --mcp-server`) stdout stays clean for the JSON-RPC
- * protocol. The default verbosity is `warn` — quiet on user machines; `npm
- * run dev` raises it to `debug`. `DORU_LOG_LEVEL` always wins.
+ * by electron-log). The console transport writes to stderr to keep stdout
+ * clean. The default verbosity is `warn` — quiet on user machines; `npm run
+ * dev` raises it to `debug`. `DORU_LOG_LEVEL` always wins.
  */
 
 const LEVELS: Record<string, LogLevel> = {
@@ -45,7 +44,7 @@ export function ensureLogFile(): void {
 
 electronLog.initialize();
 
-// Console transport → stderr: stdout carries the MCP protocol in server mode.
+// Console transport → stderr: keep stdout clean for CLI-style output and tests.
 electronLog.transports.console.writeFn = ({ message }) => {
   console.error(...(message.data as unknown[]));
 };

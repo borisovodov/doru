@@ -1,58 +1,73 @@
 ---
-source-hash: 6de3c8772b39
+source-hash: aa74b89c73a1
 ---
 
 # MCP sunucusu ve harici ajanlar
 
-Herhangi bir MCP istemcisi — Claude Desktop, Cursor, kodlama ajanları —
-ağacınızı okuyabilir ve düzenleyebilir. Aynı Electron ikilisi stdio üzerinden
-başsız bir MCP sunucusu olarak çalışır.
+Claude Desktop, OpenCode, Cursor ve kodlama ajanları gibi herhangi bir MCP istemcisi ağacınızı okuyup düzenleyebilir. Dóru küçük bir başsız (headless) MCP sunucusunu sıradan bir Node girişi olarak sunar; istemciniz bunu kurulu Dóru çalıştırılabilir dosyasıyla Node modunda başlatır, böylece ayrı bir Node.js kurulumu, pencere veya Chromium süreci gerekmez.
 
 ## Sunucuyu başlatma
 
-Dóru'yu `--mcp-server` ve ardından projenin mutlak yoluyla çalıştırın:
+İstemciye kurulu çalıştırılabilir dosyayı, paketteki `mcp.js` girişini ve projenin mutlak yolunu gösterin ve çalıştırılabilir dosyanın masaüstü uygulamasını başlatmak yerine Node olarak çalışması için `ELECTRON_RUN_AS_NODE=1` ayarlayın:
+
+| Platform | Çalıştırılabilir dosya | MCP girişi |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| macOS               | `/Applications/Doru.app/Contents/MacOS/Doru`                              | `/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js`        |
+| Linux (AppImage)    | `~/Applications/Doru.AppImage`                                            | `~/.config/Doru/mcp/mcp.js`                                                 |
+| Linux (Flatpak)     | `flatpak`                                                                 | `~/.var/app/org.doru.doru/config/Doru/mcp/mcp.js`                           |
+| Windows (Scoop)     | `%USERPROFILE%\scoop\apps\doru\current\doru.exe`                          | `%USERPROFILE%\scoop\apps\doru\current\resources\app.asar\out\main\mcp.js`  |
+
+Proje yolu, orada yeni boş bir proje oluşturmak istemiyorsanız zaten var olmalıdır. Tam yollar kullanın çünkü `doru` her zaman `PATH` içinde olmayabilir. AppImage ve Flatpak'ta kurulumdan veya güncellemeden sonra Dóru'yu bir kez açın: masaüstü başlatması güncel bağımsız MCP girişini tablodaki kullanıcı veri dizinine kopyalar.
+
+Sunucu **başsızdır ve durum tutmaz**: pencere, dock simgesi, tarayıcı profili veya sohbet oturumu yoktur. `.doru` dosyasını doğrudan açar, stdio üzerinden JSON-RPC konuşur ve istemci bağlantıyı kestiğinde çıkar. Çalışan bir GUI profiliyle asla çakışmaz. Standart çıktı protokolü taşır; günlükler standart hataya gider. Bir istemci sunucuyu başlatamıyorsa hatayı görmek için komutu bir terminalde çalıştırın:
 
 ```sh
-doru --mcp-server /absolute/path/to/family.doru
+ELECTRON_RUN_AS_NODE=1 "/Applications/Doru.app/Contents/MacOS/Doru" \
+  "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js" \
+  "/Users/you/FamilyHistory/family.doru"
 ```
-
-Yolun zaten var olması gerekir; o yolda yeni ve boş bir proje oluşturmak
-istemiyorsanız. Kurulu ikilinin tam yolunu kullanın, çünkü `doru` mutlaka `PATH`
-değişkeninizde değildir:
-
-| Platform         | Komut                                                                        |
-| ---------------- | ---------------------------------------------------------------------------- |
-| macOS            | `/Applications/Doru.app/Contents/MacOS/Doru --mcp-server /path/family.doru` |
-| Linux (AppImage) | `~/Applications/Doru.AppImage --mcp-server /path/family.doru`               |
-| Linux (Flatpak)  | `flatpak run org.doru.doru --mcp-server /path/family.doru`                   |
-| Windows (Scoop)  | `%USERPROFILE%\scoop\apps\doru\current\doru.exe --mcp-server C:\path\family.doru` |
-
-Sunucu **başsız ve durumsuzdur**: pencere yok, dock simgesi yok, sohbet oturumu
-yok. `.doru` dosyasını doğrudan açar, stdio üzerinden JSON-RPC konuşur ve
-istemci bağlantıyı kestiğinde çıkar. Temiz çıkışta kaldırılan geçici bir
-kullanıcı veri profili kullanır (`DORU_USER_DATA` ayarlanmadıkça), böylece
-çalışan bir GUI profiliyle asla çakışmaz. Standart çıkış protokolü taşır;
-günlükler standart hataya gider. Bir istemci sunucuyu başlatamıyorsa hatayı
-görmek için komutu bir terminalde çalıştırın.
 
 ## İstemci yapılandırması
 
-MCP istemcinizi ikiliye ve proje yoluna yönlendirin:
+Klasik `mcpServers` biçimini kullanan istemciler (Claude Desktop, Cursor, …) için tablodaki çalıştırılabilir dosyayı ve girişi kullanın:
 
 ```json
 {
   "mcpServers": {
     "doru": {
       "command": "/Applications/Doru.app/Contents/MacOS/Doru",
-      "args": ["--mcp-server", "/Users/you/FamilyHistory/family.doru"]
+      "args": [
+        "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js",
+        "/Users/you/FamilyHistory/family.doru"
+      ],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
     }
   }
 }
 ```
 
-Linux ve Windows'ta `"command"` için yukarıdaki tablodaki uygun komutu kullanın.
-Yalnızca stdio taşıma yöntemi desteklenir; sunucu hiçbir kaynak veya istem
-sunmaz.
+OpenCode için sunucuyu `mcp.servers` altına ekleyin ve değişkeni `environment` ile geçirin:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "doru": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\doru.exe",
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\resources\\app.asar\\out\\main\\mcp.js",
+          "D:\\FamilyHistory\\family.doru"
+        ],
+        "environment": { "ELECTRON_RUN_AS_NODE": "1" },
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+```
+
+Linux ve Windows'ta yukarıdaki tablodan uygun çalıştırılabilir dosyayı ve girişi kullanın. Linux Flatpak'ta `flatpak run --env=ELECTRON_RUN_AS_NODE=1 org.doru.doru <entry> <project>` komutunu çalıştırın. Yalnızca stdio taşıması desteklenir; sunucu kaynak veya istem (prompt) sunmaz.
 
 ## Araçlar
 
@@ -94,7 +109,4 @@ tarafından güncellenmez.
 
 ## ACP ajanları
 
-**Ayarlar → Yapay zekâ sağlayıcısı** bölümünde yapılandırılan bir ACP ajanı aynı
-mekanizmayı kullanır: Dóru bu `--mcp-server` yardımcısını başlatır ve ajana
-geçirir, böylece ajan MCP üzerinden tüm araç kümesini alır. ACP yapılandırması
-için bkz. [YZ sağlayıcıları ve modelleri](ai-providers.md).
+**Ayarlar → Yapay Zeka Sağlayıcısı** altında yapılandırılan bir ACP ajanı aynı mekanizmayı kullanır: Dóru bu Node MCP girişini `ELECTRON_RUN_AS_NODE=1` ile başlatır ve ajana verir, böylece ajan MCP üzerinden tüm araç setine erişir. ACP yapılandırması için [Yapay Zeka Sağlayıcıları ve Modeller](ai-providers.md) sayfasına bakın.

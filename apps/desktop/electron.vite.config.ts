@@ -1,5 +1,6 @@
 import { defineConfig } from 'electron-vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 /**
  * The main bundle inlines the workspace packages (they are excluded from
@@ -10,11 +11,17 @@ import react from '@vitejs/plugin-react';
  * Watch the workspace sources explicitly (both the real path and the
  * node_modules symlink form; the symlink resolution differs between builds).
  */
-const MAIN_WATCH_INCLUDE = ['src/main/**', '../../packages/*/src/**', 'node_modules/@doru/*/src/**'];
+const MAIN_WATCH_INCLUDE = ['src/main/**', 'src/mcp/**', '../../packages/*/src/**', 'node_modules/@doru/*/src/**'];
 
 export default defineConfig({
   main: {
     build: {
+      rolldownOptions: {
+        input: {
+          index: fileURLToPath(new URL('./src/main/index.ts', import.meta.url)),
+          mcp: fileURLToPath(new URL('./src/mcp/index.ts', import.meta.url)),
+        },
+      },
       externalizeDeps: {
         // Runtime dependencies of @doru/media, which is inlined below and no
         // longer a direct dependency of the app manifest.
@@ -32,6 +39,10 @@ export default defineConfig({
           '@doru/gedcom-mapping',
           '@doru/media',
           '@doru/llama',
+          // The MCP entry must run from a copy outside app.asar on AppImage:
+          // bundle its JS dependencies so the staged copy needs only Node.
+          '@modelcontextprotocol/sdk',
+          'zod',
         ],
       },
       watch: {

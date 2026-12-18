@@ -1,59 +1,73 @@
 ---
-source-hash: 6de3c8772b39
+source-hash: aa74b89c73a1
 ---
 
 # MCP-сервер и внешние агенты
 
-Любой клиент MCP — Claude Desktop, Cursor, агенты для программирования — может
-читать и редактировать ваше древо. Тот же исполняемый файл Electron работает как
-автономный MCP-сервер через stdio.
+Любой MCP-клиент — Claude Desktop, OpenCode, Cursor, агенты для программирования — может читать и редактировать ваше древо. Dóru поставляет небольшой автономный MCP-сервер как обычную Node-точку входа; клиент запускает её установленным исполняемым файлом Dóru в режиме Node, поэтому не нужны отдельная установка Node.js, окно или процесс Chromium.
 
 ## Запуск сервера
 
-Запустите Dóru с `--mcp-server` и абсолютным путём к проекту:
+Укажите клиенту установленный исполняемый файл, встроенную точку входа `mcp.js` и абсолютный путь к проекту и задайте `ELECTRON_RUN_AS_NODE=1`, чтобы исполняемый файл работал как Node, а не запускал приложение:
+
+| Платформа | Исполняемый файл | MCP-точка входа |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| macOS               | `/Applications/Doru.app/Contents/MacOS/Doru`                              | `/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js`        |
+| Linux (AppImage)    | `~/Applications/Doru.AppImage`                                            | `~/.config/Doru/mcp/mcp.js`                                                 |
+| Linux (Flatpak)     | `flatpak`                                                                 | `~/.var/app/org.doru.doru/config/Doru/mcp/mcp.js`                           |
+| Windows (Scoop)     | `%USERPROFILE%\scoop\apps\doru\current\doru.exe`                          | `%USERPROFILE%\scoop\apps\doru\current\resources\app.asar\out\main\mcp.js`  |
+
+Путь к проекту должен уже существовать, если только вы не хотите создать по нему новый пустой проект. Используйте полные пути, поскольку `doru` не обязательно есть в `PATH`. В AppImage и Flatpak откройте Dóru один раз после установки или обновления: при запуске приложение копирует актуальную автономную точку входа MCP в каталог данных пользователя из таблицы.
+
+Сервер работает **без интерфейса и без состояния**: без окна, значка в доке, браузерного профиля и сессий чата. Он открывает файл `.doru` напрямую, говорит по JSON-RPC через stdio и завершается при отключении клиента. Он не конфликтует с запущенным GUI-профилем. Стандартный вывод несёт протокол, логи идут в стандартный поток ошибок. Если клиент не может запустить сервер, выполните команду в терминале:
 
 ```sh
-doru --mcp-server /absolute/path/to/family.doru
+ELECTRON_RUN_AS_NODE=1 "/Applications/Doru.app/Contents/MacOS/Doru" \
+  "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js" \
+  "/Users/you/FamilyHistory/family.doru"
 ```
-
-Путь должен уже существовать, если только вы не хотите создать по нему новый
-пустой проект. Используйте полный путь к установленному исполняемому файлу,
-потому что `doru` не обязательно находится в вашем `PATH`:
-
-| Платформа           | Команда                                                                |
-| ------------------- | ---------------------------------------------------------------------- |
-| macOS               | `/Applications/Doru.app/Contents/MacOS/Doru --mcp-server /path/family.doru` |
-| Linux (AppImage)    | `~/Applications/Doru.AppImage --mcp-server /path/family.doru`          |
-| Linux (Flatpak)     | `flatpak run org.doru.doru --mcp-server /path/family.doru`             |
-| Windows (Scoop)     | `%USERPROFILE%\scoop\apps\doru\current\doru.exe --mcp-server C:\path\family.doru` |
-
-Сервер работает **без интерфейса и без состояния**: без окна, без значка в доке,
-без сессий чата. Он открывает файл `.doru` напрямую, говорит по JSON-RPC через
-stdio и завершается, когда клиент отключается. Он использует временный профиль
-данных пользователя, который удаляется при чистом выходе (если не задана
-переменная `DORU_USER_DATA`), поэтому он никогда не конфликтует с работающим
-GUI-профилем. Стандартный вывод несёт протокол; логи идут в стандартный поток
-ошибок. Если клиент не может запустить сервер, выполните команду в терминале,
-чтобы увидеть ошибку.
 
 ## Настройка клиента
 
-Укажите вашему клиенту MCP путь к исполняемому файлу и к проекту:
+Для клиентов с классическим форматом `mcpServers` (Claude Desktop, Cursor, …) используйте исполняемый файл и точку входа из таблицы:
 
 ```json
 {
   "mcpServers": {
     "doru": {
       "command": "/Applications/Doru.app/Contents/MacOS/Doru",
-      "args": ["--mcp-server", "/Users/you/FamilyHistory/family.doru"]
+      "args": [
+        "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js",
+        "/Users/you/FamilyHistory/family.doru"
+      ],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
     }
   }
 }
 ```
 
-В Linux и Windows используйте соответствующую команду из таблицы выше для
-`"command"`. Поддерживается только транспорт stdio; сервер не предоставляет
-ресурсов или подсказок.
+Для OpenCode добавьте сервер в `mcp.servers` и передайте переменную через `environment`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "doru": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\doru.exe",
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\resources\\app.asar\\out\\main\\mcp.js",
+          "D:\\FamilyHistory\\family.doru"
+        ],
+        "environment": { "ELECTRON_RUN_AS_NODE": "1" },
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+```
+
+В Linux и Windows используйте подходящие исполняемый файл и точку входа из таблицы выше. В Linux Flatpak запускайте `flatpak run --env=ELECTRON_RUN_AS_NODE=1 org.doru.doru <entry> <project>`. Поддерживается только транспорт stdio; сервер не предоставляет ресурсов или подсказок.
 
 ## Инструменты
 
@@ -96,7 +110,4 @@ GUI-профилем. Стандартный вывод несёт проток�
 
 ## ACP-агенты
 
-ACP-агент, настроенный в **Настройки → ИИ-провайдер**, использует тот же
-механизм: Dóru запускает этот вспомогательный процесс `--mcp-server` и передаёт
-его агенту, поэтому агент получает полный набор инструментов через MCP. О
-настройке ACP см. в [ИИ-провайдеры и модели](ai-providers.md).
+ACP-агент, настроенный в **Настройки → ИИ-провайдер**, использует тот же механизм: Dóru запускает эту Node-точку входа MCP с `ELECTRON_RUN_AS_NODE=1` и передаёт её агенту, поэтому агент получает полный набор инструментов через MCP. О настройке ACP см. в [ИИ-провайдеры и модели](ai-providers.md).

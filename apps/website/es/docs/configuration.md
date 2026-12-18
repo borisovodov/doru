@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # Archivos de configuración
@@ -15,9 +15,7 @@ Dóru guarda sus archivos globales en el directorio de datos de la app:
 | Windows | `%APPDATA%\Doru` |
 | Linux (Flatpak) | `~/.var/app/org.doru.doru/config/Doru` |
 
-Define `DORU_USER_DATA` para usar otro directorio de datos. Es útil para
-perfiles aislados y pruebas; el asistente MCP usa un perfil temporal a menos que
-esta variable esté definida.
+Define `DORU_USER_DATA` para usar otro directorio de datos. Es útil para perfiles aislados y pruebas.
 
 El directorio contiene `settings.json`, `secrets.json`, `themes/`, `models/`,
 `sessions/`, `recent.json`, `session.json` y los registros. Ver
@@ -96,7 +94,4 @@ advertencias de validación del esquema para los ajustes y los temas se registra
 aquí. **Abrir archivo de registro** en Ajustes crea el archivo cuando hace falta
 si aún no se ha registrado nada.
 
-En modo `--mcp-server`, el directorio de datos del asistente es un perfil
-temporal, así que su registro de archivo vive ahí (se conserva tras un cierre
-inesperado, se elimina al salir limpiamente); los diagnósticos en vivo van a la
-salida de error estándar.
+El servidor MCP se ejecuta como un proceso Node independiente y escribe sus diagnósticos en la salida de error estándar; no usa el archivo de registro de la aplicación.

@@ -40,5 +40,5 @@ from the same list, so schemas, descriptions and names cannot drift apart.
 ## Non-goals
 
 - the agent loop, providers, model catalog and reasoning levels — `@doru/ai`;
-- the MCP server process lifecycle (`--mcp-server`) — the desktop main process;
+- the MCP server process lifecycle (`src/mcp/index.ts`) — the desktop app entry;
 - tree storage or domain rules — `@doru/core` and `@doru/store`.

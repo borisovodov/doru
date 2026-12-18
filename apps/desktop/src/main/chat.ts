@@ -1,5 +1,5 @@
 import { app } from 'electron';
-import { dirname, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { ToolSet } from 'ai';
 import { SYSTEM_PROMPT, TreeMcpBackend } from '@doru/agent-tools';
 import {
@@ -24,7 +24,7 @@ import { ensureDoruServer } from './doru-server';
 import { doruModelInstalled } from './local-model';
 import { log } from './log';
 import { nls } from './nls';
-import { ensureRuntime } from './runtime';
+import { ensureRuntime, runtimeFilePath } from './runtime';
 import { acpClients, acpSessionOwner, projectWindows } from './state';
 
 /**
@@ -37,10 +37,18 @@ import { acpClients, acpSessionOwner, projectWindows } from './state';
 type ChatEvent = { sessionId: string } & ({ type: 'textDelta'; text: string } | { type: 'step'; step: AgentStep });
 
 function doruMcpServerEntry(projectPath: string): AcpMcpServerEntry {
-  const args = app.isPackaged
-    ? ['--mcp-server', projectPath]
-    : [resolve(process.argv[1] ?? '.'), '--mcp-server', projectPath];
-  return { name: 'doru', command: process.execPath, args };
+  // Run the headless MCP entry as plain Node (the same binary in Node mode)
+  // rather than as an Electron main process: no Chromium, clean stdio on
+  // Windows, and every helper gets its own process without a profile.
+  // Untitled imported projects have an `untitled:<id>` desktop key while the
+  // SQLite file lives at a temporary path; the MCP process opens the file
+  // itself and needs the real path.
+  return {
+    name: 'doru',
+    command: process.execPath,
+    args: [join(app.getAppPath(), 'out/main/mcp.js'), runtimeFilePath(projectPath)],
+    env: { ELECTRON_RUN_AS_NODE: '1' },
+  };
 }
 
 async function ensureAcpClient(projectPath: string, settings: ResolvedAiSettings): Promise<AcpAgentClient> {

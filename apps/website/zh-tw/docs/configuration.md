@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # 設定檔案
@@ -15,7 +15,7 @@ Dóru 將其全域檔案儲存在應用程式的資料目錄中：
 | Windows                | `%APPDATA%\Doru`                                              |
 | Linux（Flatpak）       | `~/.var/app/org.doru.doru/config/Doru`                        |
 
-設定 `DORU_USER_DATA` 可使用不同的資料目錄。它適用於隔離的設定檔和測試；除非設定了此變數，否則 MCP 輔助程式使用暫存設定檔。
+設定 `DORU_USER_DATA` 可使用不同的資料目錄。它適用於隔離的設定檔和測試。
 
 該目錄包含 `settings.json`、`secrets.json`、`themes/`、`models/`、`sessions/`、`recent.json`、`session.json` 以及記錄檔。關於每個檔案包含什麼以及需要複製什麼，見 [資料、隱私與備份](data-backups.md)。
 
@@ -69,4 +69,4 @@ API 金鑰個別儲存在資料目錄的 `secrets.json` 中，權限為 `0600`�
 
 應用程式將診斷資訊附加到資料目錄中的 `doru.log`。檔案在 5 MB 時輪替；舊檔案保留為 `doru.old.log`。預設詳細程度為 `warn`（開發版本以 `debug` 記錄）；設定 `DORU_LOG_LEVEL=trace|debug|info|warn|error` 可覆寫。設定和主題的結構描述驗證警告會記錄在這裡。設定中的 **開啟記錄檔** 會在尚未記錄任何內容時視需要建立檔案。
 
-在 `--mcp-server` 模式下，輔助程式的資料目錄是暫存設定檔，因此其檔案記錄檔位於那裡（當機後保留，正常結束時移除）；即時診斷資訊傳送到標準錯誤。
+MCP 伺服器作為獨立的 Node 程序執行，並將診斷資訊寫入標準錯誤；它不使用應用程式的記錄檔。

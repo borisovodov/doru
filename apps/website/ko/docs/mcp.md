@@ -1,46 +1,73 @@
 ---
-source-hash: 6de3c8772b39
+source-hash: aa74b89c73a1
 ---
 
 # MCP 서버와 외부 에이전트
 
-모든 MCP 클라이언트——Claude Desktop, Cursor, 코딩 에이전트——가 가계도를 읽고 편집할 수 있습니다. 같은 Electron 실행 파일이 stdio를 통한 헤드리스 MCP 서버로 실행됩니다.
+Claude Desktop, OpenCode, Cursor, 코딩 에이전트 등 모든 MCP 클라이언트가 가계도를 읽고 편집할 수 있습니다. Dóru는 작은 헤드리스 MCP 서버를 일반 Node 진입점으로 제공하며, 클라이언트는 설치된 Dóru 실행 파일을 Node 모드로 실행합니다. 별도 Node.js 설치, 창, Chromium 프로세스가 필요 없습니다.
 
 ## 서버 시작
 
-`--mcp-server`와 프로젝트의 절대 경로를 붙여 Dóru를 실행합니다:
+클라이언트에 설치된 실행 파일, 번들에 포함된 `mcp.js` 진입점, 프로젝트의 절대 경로를 지정하고, 실행 파일이 데스크톱 앱을 실행하지 않고 Node로 동작하도록 `ELECTRON_RUN_AS_NODE=1`을 설정하세요:
+
+| 플랫폼 | 실행 파일 | MCP 진입점 |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| macOS               | `/Applications/Doru.app/Contents/MacOS/Doru`                              | `/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js`        |
+| Linux (AppImage)    | `~/Applications/Doru.AppImage`                                            | `~/.config/Doru/mcp/mcp.js`                                                 |
+| Linux (Flatpak)     | `flatpak`                                                                 | `~/.var/app/org.doru.doru/config/Doru/mcp/mcp.js`                           |
+| Windows (Scoop)     | `%USERPROFILE%\scoop\apps\doru\current\doru.exe`                          | `%USERPROFILE%\scoop\apps\doru\current\resources\app.asar\out\main\mcp.js`  |
+
+프로젝트 경로는 그 위치에 새 빈 프로젝트를 만들려는 경우가 아니면 이미 존재해야 합니다. `doru`가 항상 `PATH`에 있는 것은 아니므로 전체 경로를 사용하세요. AppImage와 Flatpak에서는 설치 또는 업데이트 후 Dóru를 한 번 여세요. 데스크톱 실행 시 현재 자체 포함 MCP 진입점이 표의 사용자 데이터 디렉터리에 복사됩니다.
+
+서버는 **헤드리스이며 상태가 없습니다**: 창, Dock 아이콘, 브라우저 프로필, 채팅 세션이 없습니다. `.doru` 파일을 직접 열고 stdio로 JSON-RPC를 주고받으며 클라이언트가 연결을 끊으면 종료됩니다. 실행 중인 GUI 프로필과 충돌하지 않습니다. 표준 출력은 프로토콜용이고 로그는 표준 오류로 갑니다. 클라이언트가 서버를 시작하지 못하면 터미널에서 명령을 실행해 오류를 확인하세요:
 
 ```sh
-doru --mcp-server /absolute/path/to/family.doru
+ELECTRON_RUN_AS_NODE=1 "/Applications/Doru.app/Contents/MacOS/Doru" \
+  "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js" \
+  "/Users/you/FamilyHistory/family.doru"
 ```
-
-그 경로에 새 빈 프로젝트를 만들려는 경우가 아니면 경로가 이미 존재해야 합니다. `doru`가 반드시 `PATH`에 있지는 않으므로 설치된 실행 파일의 전체 경로를 사용하세요:
-
-| 플랫폼 | 명령 |
-| --- | --- |
-| macOS | `/Applications/Doru.app/Contents/MacOS/Doru --mcp-server /path/family.doru` |
-| Linux (AppImage) | `~/Applications/Doru.AppImage --mcp-server /path/family.doru` |
-| Linux (Flatpak) | `flatpak run org.doru.doru --mcp-server /path/family.doru` |
-| Windows (Scoop) | `%USERPROFILE%\scoop\apps\doru\current\doru.exe --mcp-server C:\path\family.doru` |
-
-서버는 **헤드리스이며 상태를 저장하지 않습니다**. 창도, Dock 아이콘도, 채팅 세션도 없습니다. `.doru` 파일을 직접 열고 stdio로 JSON-RPC를 말하며 클라이언트가 연결을 끊으면 종료됩니다. 정상 종료 시 제거되는 임시 사용자 데이터 프로필을 사용하므로(`DORU_USER_DATA`가 설정된 경우 제외) 실행 중인 GUI 프로필과 충돌하지 않습니다. 표준 출력은 프로토콜을 전달하고 로그는 표준 오류로 갑니다. 클라이언트가 서버를 시작할 수 없으면 터미널에서 명령을 실행해 오류를 확인하세요.
 
 ## 클라이언트 구성
 
-MCP 클라이언트를 실행 파일과 프로젝트 경로로 지정합니다:
+기존 `mcpServers` 형식을 쓰는 클라이언트(Claude Desktop, Cursor 등)는 표의 실행 파일과 진입점을 사용하세요:
 
 ```json
 {
   "mcpServers": {
     "doru": {
       "command": "/Applications/Doru.app/Contents/MacOS/Doru",
-      "args": ["--mcp-server", "/Users/you/FamilyHistory/family.doru"]
+      "args": [
+        "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js",
+        "/Users/you/FamilyHistory/family.doru"
+      ],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
     }
   }
 }
 ```
 
-Linux와 Windows에서는 `"command"`에 위 표의 알맞은 명령을 사용하세요. stdio 전송만 지원되며 서버는 리소스나 프롬프트를 노출하지 않습니다.
+OpenCode에서는 `mcp.servers` 아래에 서버를 추가하고 `environment`로 변수를 전달하세요:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "doru": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\doru.exe",
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\resources\\app.asar\\out\\main\\mcp.js",
+          "D:\\FamilyHistory\\family.doru"
+        ],
+        "environment": { "ELECTRON_RUN_AS_NODE": "1" },
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+```
+
+Linux와 Windows에서는 위 표의 해당 실행 파일과 진입점을 사용하세요. Linux Flatpak에서는 `flatpak run --env=ELECTRON_RUN_AS_NODE=1 org.doru.doru <entry> <project>`를 실행합니다. stdio 전송만 지원하며 서버는 리소스나 프롬프트를 제공하지 않습니다.
 
 ## 도구
 
@@ -70,4 +97,4 @@ Linux와 Windows에서는 `"command"`에 위 표의 알맞은 명령을 사용�
 
 ## ACP 에이전트
 
-**설정 → AI 제공자**에서 구성한 ACP 에이전트는 같은 메커니즘을 사용합니다. Dóru는 이 `--mcp-server` 도우미를 시작해 에이전트에 전달하므로 에이전트는 MCP를 통해 전체 도구 집합을 사용할 수 있습니다. ACP 구성은 [AI 제공자와 모델](ai-providers.md)을 참조하세요.
+**설정 → AI 제공자**에서 구성한 ACP 에이전트도 같은 방식을 사용합니다. Dóru가 이 Node MCP 진입점을 `ELECTRON_RUN_AS_NODE=1`로 실행해 에이전트에 전달하므로 에이전트는 MCP를 통해 전체 도구 집합을 받습니다. ACP 구성은 [AI 제공자와 모델](ai-providers.md)을 참고하세요.

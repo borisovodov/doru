@@ -1,46 +1,73 @@
 ---
-source-hash: 6de3c8772b39
+source-hash: aa74b89c73a1
 ---
 
 # MCP 伺服器與外部代理人
 
-任何 MCP 用戶端——Claude Desktop、Cursor、程式設計代理人——都可以讀取和編輯您的家譜。同一個 Electron 二進位檔可以透過 stdio 作為無介面 MCP 伺服器執行。
+任何 MCP 用戶端——Claude Desktop、OpenCode、Cursor、程式設計代理——都可以讀取和編輯您的家譜。Dóru 以一般 Node 進入點的形式提供小型無介面 MCP 伺服器；用戶端使用已安裝的 Dóru 可執行檔以 Node 模式啟動它，因此不需要另外安裝 Node.js，也不會開啟視窗或啟動 Chromium 程序。
 
 ## 啟動伺服器
 
-使用 `--mcp-server` 後跟專案的絕對路徑來執行 Dóru：
+讓用戶端指向已安裝的可執行檔、隨附的 `mcp.js` 進入點和專案的絕對路徑，並設定 `ELECTRON_RUN_AS_NODE=1`，讓可執行檔以 Node 執行而不是啟動桌面應用程式：
+
+| 平台 | 可執行檔 | MCP 進入點 |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| macOS               | `/Applications/Doru.app/Contents/MacOS/Doru`                              | `/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js`        |
+| Linux (AppImage)    | `~/Applications/Doru.AppImage`                                            | `~/.config/Doru/mcp/mcp.js`                                                 |
+| Linux (Flatpak)     | `flatpak`                                                                 | `~/.var/app/org.doru.doru/config/Doru/mcp/mcp.js`                           |
+| Windows (Scoop)     | `%USERPROFILE%\scoop\apps\doru\current\doru.exe`                          | `%USERPROFILE%\scoop\apps\doru\current\resources\app.asar\out\main\mcp.js`  |
+
+專案路徑必須已經存在，除非您想在該路徑建立新的空白專案。請使用完整路徑，因為 `doru` 不一定在 `PATH` 中。在 AppImage 和 Flatpak 上，安裝或更新後請先開啟一次 Dóru：桌面啟動會將最新的獨立 MCP 進入點複製到表中所示的使用者資料目錄。
+
+伺服器**無介面且無狀態**：沒有視窗、Dock 圖示、瀏覽器設定檔或聊天工作階段。它直接開啟 `.doru` 檔案，透過 stdio 使用 JSON-RPC，並在用戶端中斷連線時結束。它不會與執行中的 GUI 設定檔衝突。標準輸出承載協定，記錄檔傳送到標準錯誤。如果用戶端無法啟動伺服器，請在終端機中執行命令以查看錯誤：
 
 ```sh
-doru --mcp-server /absolute/path/to/family.doru
+ELECTRON_RUN_AS_NODE=1 "/Applications/Doru.app/Contents/MacOS/Doru" \
+  "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js" \
+  "/Users/you/FamilyHistory/family.doru"
 ```
-
-除非您想在該路徑建立新的空專案，否則路徑必須已經存在。請使用已安裝二進位檔的完整路徑，因為 `doru` 不一定在您的 `PATH` 中：
-
-| 平台                | 命令                                                                |
-| ------------------- | ---------------------------------------------------------------------- |
-| macOS               | `/Applications/Doru.app/Contents/MacOS/Doru --mcp-server /path/family.doru` |
-| Linux（AppImage）   | `~/Applications/Doru.AppImage --mcp-server /path/family.doru`          |
-| Linux（Flatpak）    | `flatpak run org.doru.doru --mcp-server /path/family.doru`             |
-| Windows（Scoop）    | `%USERPROFILE%\scoop\apps\doru\current\doru.exe --mcp-server C:\path\family.doru` |
-
-伺服器是**無介面且無狀態的**：沒有視窗、沒有 Dock 圖示、沒有聊天工作階段。它直接開啟 `.doru` 檔案，透過 stdio 使用 JSON-RPC，並在用戶端中斷連線時結束。它使用暫存使用者資料設定檔，正常結束時會被移除（除非設定了 `DORU_USER_DATA`），因此不會與正在執行的圖形介面設定檔衝突。標準輸出承載協定；記錄檔傳送到標準錯誤。如果用戶端無法啟動伺服器，請在終端機中執行該命令以查看錯誤。
 
 ## 用戶端設定
 
-將您的 MCP 用戶端指向二進位檔和專案路徑：
+對於使用傳統 `mcpServers` 格式的用戶端（Claude Desktop、Cursor 等），使用表中的可執行檔和進入點：
 
 ```json
 {
   "mcpServers": {
     "doru": {
       "command": "/Applications/Doru.app/Contents/MacOS/Doru",
-      "args": ["--mcp-server", "/Users/you/FamilyHistory/family.doru"]
+      "args": [
+        "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js",
+        "/Users/you/FamilyHistory/family.doru"
+      ],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
     }
   }
 }
 ```
 
-在 Linux 和 Windows 上，請使用上表中適合的完整命令作為 `"command"`。僅支援 stdio 傳輸；伺服器不提供任何資源或提示。
+對於 OpenCode，請在 `mcp.servers` 下新增伺服器，並透過 `environment` 傳遞變數：
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "doru": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\doru.exe",
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\resources\\app.asar\\out\\main\\mcp.js",
+          "D:\\FamilyHistory\\family.doru"
+        ],
+        "environment": { "ELECTRON_RUN_AS_NODE": "1" },
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+```
+
+在 Linux 和 Windows 上，請使用上表中對應的可執行檔和進入點。在 Linux Flatpak 上執行 `flatpak run --env=ELECTRON_RUN_AS_NODE=1 org.doru.doru <entry> <project>`。僅支援 stdio 傳輸；伺服器不提供資源或提示。
 
 ## 工具
 
@@ -70,4 +97,4 @@ doru --mcp-server /absolute/path/to/family.doru
 
 ## ACP 代理人
 
-在 **設定 → AI 提供者** 中設定的 ACP 代理人使用相同的機制：Dóru 啟動這個 `--mcp-server` 輔助程式並將其傳遞給代理人，因此代理人透過 MCP 獲得完整的工具集。ACP 設定見 [AI 提供者與模型](ai-providers.md)。
+在**設定 → AI 供應商**中設定的 ACP 代理使用相同機制：Dóru 以 `ELECTRON_RUN_AS_NODE=1` 啟動此 Node MCP 進入點並傳遞給代理，因此代理可透過 MCP 取得完整工具集。ACP 設定請參閱 [AI 供應商與模型](ai-providers.md)。

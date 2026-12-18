@@ -12,8 +12,7 @@ Dóru stores its global files in the app's data directory:
 | Linux (Flatpak)        | `~/.var/app/org.doru.doru/config/Doru`                        |
 
 Set `DORU_USER_DATA` to use a different data directory. It is useful for
-isolated profiles and tests; the MCP helper uses a temporary profile unless
-this variable is set.
+isolated profiles and tests.
 
 The directory holds `settings.json`, `secrets.json`, `themes/`, `models/`,
 `sessions/`, `recent.json`, `session.json`, and the logs. See
@@ -90,6 +89,5 @@ verbosity is `warn` (development builds log at `debug`); set
 warnings for settings and themes are logged here. **Open log file** in
 Settings creates the file on demand if nothing has been logged yet.
 
-In `--mcp-server` mode the helper's data directory is a temporary profile, so
-its file log lives there (kept after a crash, removed on clean exit); live
-diagnostics go to standard error.
+The MCP server runs as a separate Node process and writes its diagnostics to
+standard error; it does not use the app's log file.

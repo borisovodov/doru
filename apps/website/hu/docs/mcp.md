@@ -1,60 +1,73 @@
 ---
-source-hash: 6de3c8772b39
+source-hash: aa74b89c73a1
 ---
 
 # MCP-kiszolgáló és külső ügynökök
 
-Bármely MCP-kliens — Claude Desktop, Cursor, kódoló ügynökök — olvashatja és
-szerkesztheti a fáját. Ugyanaz az Electron bináris fej nélküli MCP-kiszolgálóként
-fut stdio-n keresztül.
+Bármely MCP-kliens — Claude Desktop, OpenCode, Cursor, programozó ügynökök — olvashatja és szerkesztheti a családfáját. A Dóru egy kis headless MCP-kiszolgálót szállít egyszerű Node-belépőként; a kliens a telepített Dóru futtatható fájllal Node módban indítja, így nincs szükség külön Node.js-telepítésre, ablakra vagy Chromium-folyamatra.
 
 ## A kiszolgáló indítása
 
-Futtassa a Dóru-t `--mcp-server` paraméterrel, majd a projekt abszolút
-útvonalával:
+Irányítsa a klienst a telepített futtatható fájlra, a mellékelt `mcp.js` belépőre és a projekt abszolút útvonalára, és állítsa be az `ELECTRON_RUN_AS_NODE=1` értéket, hogy a futtatható fájl Node-ként fusson, ne az asztali alkalmazást indítsa:
+
+| Platform | Futtatható fájl | MCP-belépő |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| macOS               | `/Applications/Doru.app/Contents/MacOS/Doru`                              | `/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js`        |
+| Linux (AppImage)    | `~/Applications/Doru.AppImage`                                            | `~/.config/Doru/mcp/mcp.js`                                                 |
+| Linux (Flatpak)     | `flatpak`                                                                 | `~/.var/app/org.doru.doru/config/Doru/mcp/mcp.js`                           |
+| Windows (Scoop)     | `%USERPROFILE%\scoop\apps\doru\current\doru.exe`                          | `%USERPROFILE%\scoop\apps\doru\current\resources\app.asar\out\main\mcp.js`  |
+
+A projekt útvonalának már léteznie kell, hacsak nem új üres projektet akar ott létrehozni. Használjon teljes útvonalakat, mert a `doru` nincs feltétlenül a `PATH`-ban. AppImage és Flatpak esetén telepítés vagy frissítés után nyissa meg egyszer a Dórut: az asztali indítás a táblázatban látható felhasználói adatkönyvtárba másolja az aktuális önálló MCP-belépőt.
+
+A kiszolgáló **headless és állapot nélküli**: nincs ablak, dokkikon, böngészőprofil vagy csevegőmunkamenet. Közvetlenül megnyitja a `.doru` fájlt, JSON-RPC-t beszél stdio fölött, és kilép, amikor a kliens lecsatlakozik. Soha nem ütközik futó GUI-profillal. A standard kimenet a protokollt hordozza; a naplók a standard hibaüzenetre mennek. Ha a kliens nem tudja elindítani a kiszolgálót, futtassa a parancsot terminálban:
 
 ```sh
-doru --mcp-server /absolute/path/to/family.doru
+ELECTRON_RUN_AS_NODE=1 "/Applications/Doru.app/Contents/MacOS/Doru" \
+  "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js" \
+  "/Users/you/FamilyHistory/family.doru"
 ```
-
-Az útvonalnak már léteznie kell, hacsak nem szeretne új üres projektet létrehozni
-azon az útvonalon. Használja a telepített bináris teljes útvonalát, mert a `doru`
-nem feltétlenül van a `PATH`-ban:
-
-| Platform | Parancs |
-| --- | --- |
-| macOS | `/Applications/Doru.app/Contents/MacOS/Doru --mcp-server /path/family.doru` |
-| Linux (AppImage) | `~/Applications/Doru.AppImage --mcp-server /path/family.doru` |
-| Linux (Flatpak) | `flatpak run org.doru.doru --mcp-server /path/family.doru` |
-| Windows (Scoop) | `%USERPROFILE%\scoop\apps\doru\current\doru.exe --mcp-server C:\path\family.doru` |
-
-A kiszolgáló **fej nélküli és állapotmentes**: nincs ablak, nincs dock ikon,
-nincsenek csevegési munkamenetek. Közvetlenül megnyitja a `.doru` fájlt, JSON-RPC-t
-beszél stdio-n keresztül, és kilép, amikor a kliens leválik. Ideiglenes
-felhasználói adatprofilt használ, amely tiszta kilépéskor törlődik (hacsak a
-`DORU_USER_DATA` nincs beállítva), így soha nem ütközik egy futó GUI-profillal. A
-standard kimenet a protokollt hordozza; a naplók a standard hibakimenetre mennek.
-Ha egy kliens nem tudja elindítani a kiszolgálót, futtassa a parancsot egy
-terminálban a hiba megtekintéséhez.
 
 ## Kliens konfigurációja
 
-Irányítsa MCP-kliensét a binárisra és a projekt útvonalára:
+A klasszikus `mcpServers` formátumot használó kliensekhez (Claude Desktop, Cursor, …) használja a táblázat futtatható fájlját és belépőjét:
 
 ```json
 {
   "mcpServers": {
     "doru": {
       "command": "/Applications/Doru.app/Contents/MacOS/Doru",
-      "args": ["--mcp-server", "/Users/you/FamilyHistory/family.doru"]
+      "args": [
+        "/Applications/Doru.app/Contents/Resources/app.asar/out/main/mcp.js",
+        "/Users/you/FamilyHistory/family.doru"
+      ],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
     }
   }
 }
 ```
 
-Linuxon és Windowson használja a fenti táblázat megfelelő parancsát a
-`"command"` értékeként. Csak a stdio átvitel támogatott; a kiszolgáló nem tesz
-elérhetővé erőforrásokat vagy promptokat.
+Az OpenCode-hoz adja hozzá a kiszolgálót a `mcp.servers` alatt, és adja át a változót az `environment` mezőn keresztül:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "doru": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\doru.exe",
+          "C:\\Users\\you\\scoop\\apps\\doru\\current\\resources\\app.asar\\out\\main\\mcp.js",
+          "D:\\FamilyHistory\\family.doru"
+        ],
+        "environment": { "ELECTRON_RUN_AS_NODE": "1" },
+        "protocol": "legacy"
+      }
+    }
+  }
+}
+```
+
+Linuxon és Windowson használja a fenti táblázat megfelelő futtatható fájlját és belépőjét. Linux Flatpakon futtassa: `flatpak run --env=ELECTRON_RUN_AS_NODE=1 org.doru.doru <entry> <project>`. Csak a stdio átvitel támogatott; a kiszolgáló nem kínál erőforrásokat vagy promptokat.
 
 ## Eszközök
 
@@ -97,8 +110,4 @@ vissza az asztali ablak visszavonás/újra funkciója; a nyitott ablakban élő
 
 ## ACP-ügynökök
 
-A **Beállítások → AI-szolgáltató** helyen konfigurált ACP-ügynök ugyanezt a
-mechanizmust használja: a Dóru elindítja ezt a `--mcp-server` segédprogramot, és
-átadja az ügynöknek, így az ügynök az MCP-n keresztül megkapja a teljes
-eszközkészletet. Az ACP konfigurációjához lásd
-[MI-szolgáltatók és modellek](ai-providers.md).
+A **Beállítások → AI-szolgáltató** alatt beállított ACP-ügynök ugyanezt a mechanizmust használja: a Dóru `ELECTRON_RUN_AS_NODE=1` értékkel indítja ezt a Node MCP-belépőt, és átadja az ügynöknek, így az teljes eszközkészletet kap MCP-n keresztül. Az ACP beállításait lásd: [AI-szolgáltatók és modellek](ai-providers.md).

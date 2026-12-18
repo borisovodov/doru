@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # Konfigurationsdateien
@@ -15,9 +15,7 @@ Dóru speichert seine globalen Dateien im Datenverzeichnis der App:
 | Windows                | `%APPDATA%\Doru`                                              |
 | Linux (Flatpak)        | `~/.var/app/org.doru.doru/config/Doru`                        |
 
-Setzen Sie `DORU_USER_DATA`, um ein anderes Datenverzeichnis zu verwenden. Es ist
-nützlich für isolierte Profile und Tests; der MCP-Helfer verwendet ein temporäres
-Profil, es sei denn, diese Variable ist gesetzt.
+Setzen Sie `DORU_USER_DATA`, um ein anderes Datenverzeichnis zu verwenden. Es ist nützlich für isolierte Profile und Tests.
 
 Das Verzeichnis enthält `settings.json`, `secrets.json`, `themes/`, `models/`,
 `sessions/`, `recent.json`, `session.json` und die Protokolle. Was jede Datei
@@ -98,6 +96,4 @@ Standardausführlichkeit ist `warn` (Entwicklungsbuilds protokollieren auf
 hier protokolliert. **Protokolldatei öffnen** in den Einstellungen legt die Datei
 bei Bedarf an, wenn noch nichts protokolliert wurde.
 
-Im Modus `--mcp-server` ist das Datenverzeichnis des Helfers ein temporäres Profil,
-sodass sein Dateiprotokoll dort liegt (nach einem Absturz behalten, bei sauberem
-Beenden entfernt); Live-Diagnose geht auf Standardfehler.
+Der MCP-Server läuft als eigener Node-Prozess und schreibt seine Diagnose auf Standardfehler; er verwendet nicht die Protokolldatei der App.

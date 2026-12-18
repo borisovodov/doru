@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # Konfigurační soubory
@@ -15,7 +15,7 @@ Dóru ukládá své globální soubory do datového adresáře aplikace:
 | Windows                 | `%APPDATA%\Doru`                                              |
 | Linux (Flatpak)         | `~/.var/app/org.doru.doru/config/Doru`                        |
 
-Nastavte `DORU_USER_DATA` pro použití jiného datového adresáře. Hodí se pro izolované profily a testy; pomocník MCP používá dočasný profil, pokud tato proměnná není nastavena.
+Nastavte `DORU_USER_DATA` pro použití jiného datového adresáře. Hodí se pro izolované profily a testy.
 
 Adresář obsahuje `settings.json`, `secrets.json`, `themes/`, `models/`, `sessions/`, `recent.json`, `session.json` a protokoly. Viz [Data, soukromí a zálohy](data-backups.md) pro obsah jednotlivých položek a to, co kopírovat.
 
@@ -69,4 +69,4 @@ Soubor je prostý JSON a není šifrovaný ani uložený v keychain OS. Klíče 
 
 Aplikace připisuje diagnostiku do `doru.log` v datovém adresáři. Soubor se otáčí při 5 MB; předchozí soubor zůstává jako `doru.old.log`. Výchozí podrobnost je `warn` (vývojové buildy logují na `debug`); přepište ji nastavením `DORU_LOG_LEVEL=trace|debug|info|warn|error`. Varování z validace schématu pro nastavení a motivy se zaznamenávají sem. **Otevřít soubor protokolu** v Nastavení vytvoří soubor na vyžádání, pokud se ještě nic nezaznamenalo.
 
-V režimu `--mcp-server` je datový adresář pomocníka dočasný profil, takže jeho souborový protokol žije tam (uchová se po havárii, odstraní se při čistém ukončení); živá diagnostika jde na standardní chybový výstup.
+Server MCP běží jako samostatný proces Node a svou diagnostiku zapisuje na standardní chybový výstup; nepoužívá soubor protokolu aplikace.

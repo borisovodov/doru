@@ -1,5 +1,5 @@
 ---
-source-hash: 1b45dec82517
+source-hash: f2fd840c5ca1
 ---
 
 # Konfigurációs fájlok
@@ -15,9 +15,7 @@ A Dóru a globális fájljait az alkalmazás adatkönyvtárában tárolja:
 | Windows | `%APPDATA%\Doru` |
 | Linux (Flatpak) | `~/.var/app/org.doru.doru/config/Doru` |
 
-Állítsa be a `DORU_USER_DATA` környezeti változót más adatkönyvtár használatához.
-Izolált profilokhoz és tesztekhez hasznos; az MCP-segédprogram ideiglenes
-profilt használ, hacsak ez a változó nincs beállítva.
+Állítsa be a `DORU_USER_DATA` környezeti változót más adatkönyvtár használatához. Izolált profilokhoz és tesztekhez hasznos.
 
 A könyvtár a következőket tartalmazza: `settings.json`, `secrets.json`, `themes/`,
 `models/`, `sessions/`, `recent.json`, `session.json` és a naplók. Lásd
@@ -97,6 +95,4 @@ sémaérvényesítési figyelmeztetései ide kerülnek. A Beállítások **Napl�
 megnyitása** gombja igény szerint létrehozza a fájlt, ha még semmit nem
 naplóztak.
 
-`--mcp-server` módban a segédprogram adatkönyvtára ideiglenes profil, ezért
-fájlnaplója ott él (összeomlás után megmarad, tiszta kilépéskor törlődik); az élő
-diagnosztika a standard hibakimenetre kerül.
+Az MCP-kiszolgáló külön Node-folyamatként fut, és diagnosztikáját a standard hibakimenetre írja; nem használja az alkalmazás naplófájlját.
