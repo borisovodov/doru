@@ -139,6 +139,26 @@ describe('buildTreeGraph', () => {
     expect(view?.unions.some((entry) => entry.kind === 'side')).toBe(false);
   });
 
+  it('does not duplicate spouse cards when focusing a partner of a redundant union', () => {
+    const persons = [person('C'), person('M', 'M'), person('P', 'F')];
+    const families = [family('F1', ['M', 'P'], ['C']), family('F2', ['M', 'P'], [])];
+    const view = buildTreeGraph('M', persons, families);
+
+    expect(view?.persons.filter((node) => node.role === 'side' && node.sideKind === 'spouse')).toHaveLength(1);
+    expect(view?.unions.filter((entry) => entry.kind === 'descendant')).toHaveLength(1);
+    expect(view?.unions.filter((entry) => entry.kind === 'descendant')[0]?.familyId).toBe('F1');
+    expect(view?.persons.filter((node) => node.personId === 'C')).toHaveLength(1);
+  });
+
+  it('hints at hidden children of a skipped duplicate union', () => {
+    const persons = [person('M', 'M'), person('P', 'F'), person('C'), person('K')];
+    const families = [family('F1', ['M', 'P'], ['C']), family('F2', ['M', 'P'], ['K'])];
+    const view = buildTreeGraph('M', persons, families);
+
+    expect(view?.unions.filter((entry) => entry.kind === 'descendant')).toHaveLength(1);
+    expect(view?.persons.find((node) => node.key === view.focusKey)?.hasHiddenRelatives).toBe(true);
+  });
+
   it('adds an extra spouse of an ancestor as a side card', () => {
     const persons = [person('C'), person('F', 'M'), person('M', 'F'), person('W', 'F')];
     const families = [family('F1', ['F', 'M'], ['C']), family('F2', ['F', 'W'], [])];

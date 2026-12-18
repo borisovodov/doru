@@ -228,6 +228,11 @@ export function relativeCandidateIssue(
     if (partners.some((partnerId) => isAncestor(candidateId, partnerId, families))) {
       return 'cycle';
     }
+  } else if (relation === 'spouse' && target.kind === 'family') {
+    const children = families.find((entry) => entry.id === target.familyId)?.children ?? [];
+    if (children.some((childId) => isAncestor(childId, candidateId, families))) {
+      return 'cycle';
+    }
   } else if (relation === 'parent') {
     const children =
       target.kind === 'family'

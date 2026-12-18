@@ -264,10 +264,22 @@ describe('Menu', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(onBack).toHaveBeenCalledTimes(1);
+    const back = screen.getByRole('button', { name: 'Back' });
     const input = screen.getByRole('textbox', { name: 'Search people' });
+    input.focus();
+    fireEvent.keyDown(input, { key: 'Tab', shiftKey: true });
+    expect(back).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+
     input.focus();
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     expect(screen.getByRole('menuitem', { name: 'First' })).toHaveFocus();
+
+    const first = screen.getByRole('menuitem', { name: 'First' });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+    expect(back).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
 
     input.focus();
     fireEvent.keyDown(input, { key: 'Escape' });

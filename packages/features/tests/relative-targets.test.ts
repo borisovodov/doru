@@ -285,7 +285,9 @@ describe('relativeCandidateIssue', () => {
   it('blocks links that would close a parent cycle', () => {
     const patParentFamily = family('pat-parents', [sam.id], [pat.id]);
     const patChildFamily = family('pat-children', [pat.id], [childOne.id]);
-    const families = [patParentFamily, patChildFamily];
+    const grandchild = person('grandchild', 'Grand', 'Child');
+    const childFamily = family('child-family', [childOne.id], [grandchild.id]);
+    const families = [patParentFamily, patChildFamily, childFamily];
 
     expect(
       relativeCandidateIssue('child', pat.id, sam.id, { kind: 'new-union', anchorPersonId: pat.id }, families),
@@ -295,6 +297,18 @@ describe('relativeCandidateIssue', () => {
     ).toBe('cycle');
     expect(
       relativeCandidateIssue('sibling', pat.id, sam.id, { kind: 'family', familyId: patParentFamily.id }, families),
+    ).toBe('cycle');
+    expect(
+      relativeCandidateIssue('spouse', pat.id, childOne.id, { kind: 'family', familyId: patChildFamily.id }, families),
+    ).toBe('cycle');
+    expect(
+      relativeCandidateIssue(
+        'spouse',
+        pat.id,
+        grandchild.id,
+        { kind: 'family', familyId: patChildFamily.id },
+        families,
+      ),
     ).toBe('cycle');
   });
 

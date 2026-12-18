@@ -102,7 +102,6 @@ import {
   updateTaskOp,
   sameRecord,
   type FactOwnerStamp,
-  type MutationContext,
   type NestedAttachments,
   type Op,
   type OpQueue,
@@ -849,6 +848,9 @@ export class TreeService {
         if (relation === 'spouse') {
           this.assertSpousePairAvailable(anchorId, relativeId);
         }
+        if (relation === 'parent' && !family.children.includes(anchorId)) {
+          throw new Error('A parent can only be added to a family where the anchor is a child');
+        }
         if (relation === 'parent' && family.partners.length === 1) {
           const existingPartnerId = family.partners[0] as string;
           const pairFamily = this.spouseFamily(this.repo, existingPartnerId, relativeId);
@@ -1007,12 +1009,18 @@ export class TreeService {
         continue;
       }
       const source = targetLinks.get(childId);
+      const sourcePartnerId = targetFamily.partners[0];
       const relationFor = (partnerId: string | undefined): string | undefined => {
         if (partnerId === undefined || source === undefined) {
           return undefined;
         }
-        const slot = targetFamily.partners.indexOf(partnerId);
-        return slot === 0 ? source.parent1Relation : slot === 1 ? source.parent2Relation : undefined;
+        if (partnerId === sourcePartnerId) {
+          return source.parent1Relation;
+        }
+        if (partnerId === relativeId) {
+          return source.parent2Relation;
+        }
+        return undefined;
       };
       const parent1Relation = relationFor(pairFamily.partners[0]);
       const parent2Relation = relationFor(pairFamily.partners[1]);
@@ -1039,28 +1047,18 @@ export class TreeService {
             now,
           );
     const targetAfter = this.orderFamily({ ...targetFamily, children: [], childLinks: [] });
-    const targetOp = this.familyEditOp(targetFamily, targetAfter, [], now);
-    const targetStamped = stampRecordEdit(targetFamily, targetAfter, now);
-    const deleteTargetOps = this.familyIsDisposable(targetStamped) ? this.familyDeletionOps(targetStamped) : [];
-    const composite = composeOps([
-      ...(targetOp === undefined ? [] : [targetOp]),
-      ...(pairOp === undefined ? [] : [pairOp]),
-      ...deleteTargetOps,
-    ]);
-    if (composite === undefined || deleteTargetOps.length === 0) {
-      return { familyId: pairFamily.id, op: composite };
+    if (this.familyIsDisposable(targetAfter)) {
+      // Delete the original target after moving its children, so the delete
+      // op keeps its own redo checks for facts, linked facts and attachments.
+      return {
+        familyId: pairFamily.id,
+        op: composeOps([...(pairOp === undefined ? [] : [pairOp]), ...this.familyDeletionOps(targetFamily)]),
+      };
     }
+    const targetOp = this.familyEditOp(targetFamily, targetAfter, [], now);
     return {
       familyId: pairFamily.id,
-      op: {
-        ...composite,
-        redoSafe(ctx: MutationContext) {
-          // The delete depends on the target update running first, so the
-          // generic per-op check would compare it against the pre-update row.
-          // The target update already verifies that row is unchanged.
-          return (targetOp?.redoSafe?.(ctx) ?? true) && (pairOp?.redoSafe?.(ctx) ?? true);
-        },
-      },
+      op: composeOps([...(targetOp === undefined ? [] : [targetOp]), ...(pairOp === undefined ? [] : [pairOp])]),
     };
   }
 

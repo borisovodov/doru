@@ -190,6 +190,9 @@ describe('union toolbar', () => {
 
     fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.spouse') }));
     fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.chooseExisting') }));
+    const childRow = screen.getByRole('menuitem', { name: 'Child One' });
+    expect(childRow).toBeDisabled();
+    expect(childRow).toHaveAccessibleDescription(nls.t('tree.canvas.relative.cycle'));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Bert Two' }));
     expect(onLink).toHaveBeenCalledWith('spouse', { kind: 'family', familyId: family.id }, bert.id);
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
@@ -354,10 +357,19 @@ describe('person relative menu', () => {
     openMode(nls.t('tree.canvas.relative.child'));
     openExistingPicker();
     expect(screen.getByRole('menu', { name: nls.t('tree.canvas.relative.chooseTitle') })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.relative.back') }));
+    const back = screen.getByRole('button', { name: nls.t('tree.canvas.relative.back') });
+    const search = screen.getByRole('textbox', { name: nls.t('tree.canvas.relative.search') });
+    fireEvent.keyDown(search, { key: 'Tab', shiftKey: true });
+    expect(back).toHaveFocus();
+    fireEvent.click(back);
     expect(screen.getByRole('menu', { name: nls.t('tree.canvas.addChild') })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.relative.back') }));
+    const createNew = screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.createNew') });
+    expect(createNew).toHaveFocus();
+    fireEvent.keyDown(createNew, { key: 'Tab', shiftKey: true });
+    const modeBack = screen.getByRole('button', { name: nls.t('tree.canvas.relative.back') });
+    expect(modeBack).toHaveFocus();
+    fireEvent.click(modeBack);
     expect(screen.getByRole('menu', { name: nls.t('tree.canvas.addRelative') })).toBeInTheDocument();
   });
 });

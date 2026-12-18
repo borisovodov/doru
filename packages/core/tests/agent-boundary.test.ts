@@ -188,6 +188,10 @@ describe('agent boundary invariants', () => {
       expect(linked.familyId).toBe(families[0]?.id);
       expect(families[0]?.partners).toEqual(expect.arrayContaining(['Mama', 'Papa']));
       expect(families[0]?.children).toEqual(expect.arrayContaining(['Kid', 'Sasha']));
+      expect(families[0]?.childLinks?.find((link) => link.childId === 'Sasha')).toMatchObject({
+        parent1Relation: 'birth',
+        parent2Relation: 'birth',
+      });
       expect(fixture.repo.listFactsForFamily(pairFamily!.id).map((fact) => fact.id)).toContain('MARR1');
 
       service.undo();
@@ -199,6 +203,62 @@ describe('agent boundary invariants', () => {
       service.redo();
       expect(fixture.repo.listFamilies()).toHaveLength(1);
       expect(fixture.repo.getFamily(pairFamily!.id)?.children).toEqual(expect.arrayContaining(['Kid', 'Sasha']));
+      expect(
+        fixture.repo.getFamily(pairFamily!.id)?.childLinks?.find((link) => link.childId === 'Sasha'),
+      ).toMatchObject({
+        parent1Relation: 'birth',
+        parent2Relation: 'birth',
+      });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('blocks parent-merge redo after the merged-away source family gained a note', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('Sasha'));
+      service.addPerson(person('Kid'));
+      service.addRelative('parent', 'Sasha', person('Mama'));
+      service.addRelative('spouse', 'Mama', person('Papa'));
+      const pairFamily = fixture.repo.listFamilies().find((family) => family.partners.length === 2);
+      expect(pairFamily).toBeDefined();
+      service.linkRelative('child', 'Papa', 'Kid', { kind: 'family', familyId: pairFamily!.id });
+      service.linkRelative('parent', 'Sasha', 'Papa');
+
+      service.undo();
+      const restored = fixture.repo.listFamilies().find((family) => family.children.includes('Sasha'));
+      expect(restored).toBeDefined();
+      fixture.repo.insertNote({
+        id: 'NOTE1',
+        text: 'new evidence',
+        targetType: 'family',
+        targetId: restored!.id,
+      });
+
+      const redo = service.redo();
+      expect(redo.redoBlocked).toBe(true);
+      expect(fixture.repo.getFamily(restored!.id)).toBeDefined();
+      expect(fixture.repo.getNote('NOTE1')?.text).toBe('new evidence');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('rejects a parent link when the anchor is not a child of the target family', () => {
+    const { fixture, service } = makeService();
+    try {
+      for (const id of ['M', 'P', 'S', 'X']) {
+        service.addPerson(person(id));
+      }
+      service.addFamily({ id: 'F1', partners: ['M'], children: ['S'] });
+      service.addFamily({ id: 'F2', partners: ['M', 'P'], children: [] });
+
+      expect(() => service.linkRelative('parent', 'X', 'P', { kind: 'family', familyId: 'F1' })).toThrow(
+        'A parent can only be added to a family where the anchor is a child',
+      );
+      expect(fixture.repo.getFamily('F1')?.partners).toEqual(['M']);
+      expect(fixture.repo.getFamily('F2')?.partners).toEqual(expect.arrayContaining(['M', 'P']));
     } finally {
       cleanupRepo(fixture);
     }

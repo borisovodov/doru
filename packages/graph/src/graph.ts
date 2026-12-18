@@ -206,6 +206,7 @@ export function buildTreeGraph(
     path: Set<string>,
   ): void => {
     const currentPartners = new Set(currentFamily.partners);
+    const seenPartnerKeys = new Set<string>();
     const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
     for (const family of partnerFamilies) {
       if (family.id === currentFamily.id) {
@@ -227,6 +228,13 @@ export function buildTreeGraph(
       // spouse card beside a partner who is already in the shown union.
       if (partners.every((partnerId) => currentPartners.has(partnerId))) {
         continue;
+      }
+      const partnerKey = otherPartnerKey(family, node.personId, personById);
+      if (partnerKey !== undefined) {
+        if (seenPartnerKeys.has(partnerKey)) {
+          continue;
+        }
+        seenPartnerKeys.add(partnerKey);
       }
       const unionKey = `${node.key}/side-union:${family.id}`;
       const partnerKeys = [node.key];
@@ -258,7 +266,11 @@ export function buildTreeGraph(
   };
 
   const addDescendantBoundarySpouses = (node: PersonOccurrence): void => {
-    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
+    const partnerFamilies = uniquePartnerFamilies(
+      node.personId,
+      orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily),
+      personById,
+    );
     for (const family of partnerFamilies) {
       const partners = orderPartners(
         family.partners.filter((id) => id !== node.personId && personById.has(id)),
@@ -309,7 +321,18 @@ export function buildTreeGraph(
       // the parent's child loop, once every shown parent union is known.
       return;
     }
-    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
+    const allPartnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
+    const partnerFamilies = uniquePartnerFamilies(node.personId, allPartnerFamilies, personById);
+    const shownPartnerFamilies = new Set(partnerFamilies);
+    for (const family of allPartnerFamilies) {
+      if (
+        !shownPartnerFamilies.has(family) &&
+        family.children.some((childId) => personById.has(childId) && !path.has(childId))
+      ) {
+        node.hasHiddenRelatives = true;
+        break;
+      }
+    }
     // One card per child even when the child belongs to several unions of this
     // person; every one of those unions connects to the same card.
     const childOccurrences = new Map<string, PersonOccurrence>();
@@ -448,6 +471,44 @@ function orderPartners(ids: string[], personById: ReadonlyMap<string, NewRecord<
 
 function orderChildren(ids: string[], personById: ReadonlyMap<string, NewRecord<PersonRecord>>): string[] {
   return [...ids].sort((a, b) => compareFamilyChildren({ id: a, childId: a }, { id: b, childId: b }, personById));
+}
+
+function otherPartnerKey(
+  family: NewRecord<FamilyRecord>,
+  personId: string,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
+): string | undefined {
+  const partnerIds = family.partners.filter((id) => id !== personId && personById.has(id));
+  if (partnerIds.length === 0) {
+    return undefined;
+  }
+  return [...partnerIds].sort().join('\u0000');
+}
+
+/**
+ * Drops duplicate partner-pair union records from a person's partner families.
+ * Families with no other known partner are kept: they are not pair duplicates.
+ */
+function uniquePartnerFamilies(
+  personId: string,
+  families: readonly NewRecord<FamilyRecord>[],
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
+): NewRecord<FamilyRecord>[] {
+  const seen = new Set<string>();
+  const unique: NewRecord<FamilyRecord>[] = [];
+  for (const family of families) {
+    const key = otherPartnerKey(family, personId, personById);
+    if (key === undefined) {
+      unique.push(family);
+      continue;
+    }
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    unique.push(family);
+  }
+  return unique;
 }
 
 function lineFor(

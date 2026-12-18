@@ -109,6 +109,7 @@ export function Menu({
 }: MenuProps) {
   const baseId = useId();
   const surfaceRef = useRef<HTMLDivElement | null>(null);
+  const headerLeadingRef = useRef<HTMLDivElement | null>(null);
   const beforeListRef = useRef<HTMLDivElement | null>(null);
   const titleId = `${baseId}-title`;
   const subtitleId = `${baseId}-subtitle`;
@@ -140,9 +141,22 @@ export function Menu({
     document.getElementById(triggerId)?.focus();
   };
 
+  const focusHeaderLeading = (): boolean => {
+    const control = headerLeadingRef.current?.querySelector<HTMLElement>(
+      'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+    );
+    if (control === undefined || control === null) {
+      return false;
+    }
+    control.focus();
+    return true;
+  };
+
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     const target = event.target;
-    if (!(target instanceof Node) || beforeListRef.current?.contains(target) !== true) {
+    const inBeforeList = target instanceof Node && beforeListRef.current?.contains(target) === true;
+    const inHeaderLeading = target instanceof Node && headerLeadingRef.current?.contains(target) === true;
+    if (!inBeforeList && !inHeaderLeading) {
       return;
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -157,6 +171,10 @@ export function Menu({
       restoreTriggerFocus();
       onClose();
     } else if (event.key === 'Tab') {
+      if (inBeforeList && event.shiftKey && focusHeaderLeading()) {
+        event.preventDefault();
+        return;
+      }
       // Let the browser move focus first, then close like the list Tab path.
       queueMicrotask(onClose);
     }
@@ -171,7 +189,11 @@ export function Menu({
       onKeyDown={handleKeyDown}
     >
       <div className={styles['header']}>
-        {headerLeading !== undefined ? <div className={styles['headerLeading']}>{headerLeading}</div> : null}
+        {headerLeading !== undefined ? (
+          <div ref={headerLeadingRef} className={styles['headerLeading']}>
+            {headerLeading}
+          </div>
+        ) : null}
         <div className={styles['heading']}>
           <span id={titleId} className={styles['title']}>
             {title}
@@ -196,6 +218,7 @@ export function Menu({
         autoFocus={autoFocus}
         emptyText={emptyText}
         onClose={onClose}
+        onFocusHeaderLeading={headerLeading === undefined ? undefined : focusHeaderLeading}
         onRestoreTriggerFocus={restoreTriggerFocus}
         repositionKey={repositionKey}
         rootSurfaceRef={surfaceRef}
@@ -213,6 +236,8 @@ interface MenuListProps {
   baseId: string;
   autoFocus?: boolean | undefined;
   onClose(): void;
+  /** Moves focus to a header leading control on Shift+Tab; false when none can take focus. */
+  onFocusHeaderLeading?: (() => boolean) | undefined;
   /** Called by Escape or ArrowLeft inside a submenu. */
   onCloseSubmenu?: (() => void) | undefined;
   /** Escape and submenu Tab return focus to the menu trigger. */
@@ -235,6 +260,7 @@ function MenuList({
   baseId,
   autoFocus = false,
   onClose,
+  onFocusHeaderLeading,
   onCloseSubmenu,
   onRestoreTriggerFocus,
   isSubmenu = false,
@@ -366,6 +392,10 @@ function MenuList({
         break;
       }
       case 'Tab':
+        if (onFocusHeaderLeading !== undefined && event.shiftKey && onFocusHeaderLeading()) {
+          event.preventDefault();
+          return;
+        }
         if (isSubmenu) {
           // The submenu is portalled to the end of <body>, so the browser's
           // default Tab target is not the trigger. Close the whole menu and
