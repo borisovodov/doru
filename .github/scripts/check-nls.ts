@@ -10,15 +10,17 @@
 //      check. `--fix` prunes unused keys from every bundle (`npm run fix:nls`).
 //   3. Hardcoded user-facing strings in UI code — literal JSX text and
 //      literal `title` / `placeholder` / `alt` / `aria-label` attributes must
-//      go through the nls layer. Escape hatch: a `nls-ignore` comment on the
-//      same or previous line; `nls-ignore-file` in the first lines of a file
-//      disables the file entirely.
+//      go through the nls layer. Main-process presentation calls (`show*`
+//      helpers and Electron dialog calls) must not receive raw string
+//      literals. Escape hatch: a `nls-ignore` comment on the same or previous
+//      line; `nls-ignore-file` in the first lines of a file disables the file
+//      entirely.
 //
 // Usage: node .github/scripts/check-nls.ts [--fix] (wired as `npm run check:nls`)
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stripComments } from './nls-source.ts';
+import { findHardcodedPresentationStrings, stripComments } from './nls-source.ts';
 
 // The script lives in .github/scripts, two directories below the repo root.
 const currentFile = fileURLToPath(import.meta.url);
@@ -249,6 +251,24 @@ for (const file of files) {
       if (hasLetters(text) && !isIgnored(lines, index)) {
         report(display, index + 1, `hardcoded JSX text "${text.trim()}" — use nls.t('…')`);
       }
+    }
+  }
+}
+
+// Main-process dialogs and message helpers take human-readable text too.
+const mainFiles = walk(join(root, 'apps', 'desktop', 'src', 'main')).filter(
+  (file) => !file.endsWith('.d.ts') && !file.includes('.test.') && !file.includes('.spec.'),
+);
+for (const file of mainFiles) {
+  const content = readFileSync(file, 'utf8');
+  const lines = content.split('\n');
+  if (lines.slice(0, 20).some((line) => line.includes('nls-ignore-file'))) {
+    continue;
+  }
+  const display = relative(root, file);
+  for (const finding of findHardcodedPresentationStrings(file, content)) {
+    if (!isIgnored(lines, finding.line - 1)) {
+      report(display, finding.line, `hardcoded user-facing string "${finding.text}" — use nls.t('…')`);
     }
   }
 }

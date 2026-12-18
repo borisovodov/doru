@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stripComments } from '../../.github/scripts/nls-source.ts';
+import { findHardcodedPresentationStrings, stripComments } from '../../.github/scripts/nls-source.ts';
 
 describe('stripComments', () => {
   it('removes line and block comments', () => {
@@ -53,5 +53,37 @@ describe('stripComments', () => {
   it('preserves line count', () => {
     const source = 'const a = 1;\n// b\n/* c\nd */\nconst e = 2;';
     expect(stripComments('probe.ts', source).split('\n')).toHaveLength(5);
+  });
+});
+
+describe('findHardcodedPresentationStrings', () => {
+  it('flags literal messages passed to show helpers and dialogs', () => {
+    const source = [
+      "showSaveFailure(parent, new Error('The destination folder already contains a media folder'));",
+      "dialog.showMessageBox(parent, { type: 'error', message: nls.t('project.dialog.error.alreadyExists') });",
+      "dialog.showMessageBox(parent, { type: 'error', message: 'Raw message' });",
+      "dialog.showErrorBox('Raw title', nls.t('project.dialog.error.alreadyExists'));",
+      "showProjectDialogError(parent, title, 'Raw detail');",
+      'showSaveFailure(parent, new Error(`Raw template ${detail}`));',
+    ].join('\n');
+
+    expect(findHardcodedPresentationStrings('probe.ts', source)).toEqual([
+      { line: 1, text: 'The destination folder already contains a media folder' },
+      { line: 3, text: 'Raw message' },
+      { line: 4, text: 'Raw title' },
+      { line: 5, text: 'Raw detail' },
+      { line: 6, text: 'Raw template' },
+    ]);
+  });
+
+  it('ignores internal errors, comments and nls calls', () => {
+    const source = [
+      "const error = new Error('internal failure');",
+      "// showSaveFailure(parent, new Error('commented out'));",
+      "showFileExistsError(parent, nls.t('project.dialog.error.alreadyExists'));",
+      "dialog.showMessageBox(parent, { type: 'error', message: nls.t('project.dialog.error.saveFailed', detail) });",
+    ].join('\n');
+
+    expect(findHardcodedPresentationStrings('probe.ts', source)).toEqual([]);
   });
 });
