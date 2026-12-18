@@ -381,6 +381,7 @@
   "project.dialog.error.alreadyExists": "Bu konumda zaten bir dosya var. Başka bir ad seçin.",
   "project.dialog.error.openInAnotherWindow": "Bu dosya başka bir pencerede zaten açık.",
   "project.dialog.error.saveFailed": "Proje kaydedilemedi: {0}",
+  "project.dialog.error.unsupportedFilesystem": "Bu konumda güvenli bir şekilde proje dosyası oluşturulamıyor. Başka bir klasör veya sürücü seçin.",
   "project.dialog.open.filter": "Dóru projesi",
   "project.dialog.open.title": "Proje aç",
   "project.dialog.openGedcom.filter": "Dóru projesi veya GEDCOM dosyası",

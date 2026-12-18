@@ -1,5 +1,5 @@
 ---
-source-hash: 7fe9f6a06b54
+source-hash: 6e3a6d3766eb
 ---
 
 # Projekty, okna a odkazy
@@ -8,7 +8,7 @@ source-hash: 7fe9f6a06b54
 
 Projekt je jediný soubor `.doru`: databáze SQLite. Fotky a skeny jsou obyčejné soubory ve složce `media/` vedle něj, vytvářené podle potřeby. Název souboru je název projektu; přejmenování nebo přesunutí souboru přejmenuje nebo přesune projekt. Na soubor projektu připadá jeden strom.
 
-**Vytvořit nový projekt…** se zeptá na umístění a název (výchozí `Family Tree.doru`) a vytvoří tam nový, prázdný projekt. Existující soubory se nikdy nenahrazují: pokud je zvolený název již obsazený, Dóru požádá o jiný název a existující soubor ponechá nedotčený. **Otevřít projekt…** otevře existující soubor `.doru`. Otevření projektu, který je již otevřený v okně, zaostří toto okno místo otevření druhé kopie.
+**Vytvořit nový projekt…** se zeptá na umístění a název (výchozí `Family Tree.doru`) a vytvoří tam nový, prázdný projekt. Existující soubory se nikdy nenahrazují: pokud je zvolený název již obsazený, Dóru požádá o jiný název a existující soubor ponechá nedotčený. **Otevřít projekt…** otevře existující soubor `.doru`. Otevření projektu, který je již otevřený v okně, zaostří toto okno místo otevření druhé kopie. Vytvoření a uložení projektu vyžaduje souborový systém s podporou pevných odkazů, například místní disk NTFS, APFS nebo ext4; jinak Dóru požádá o výběr jiné složky.
 
 Úvodní stránka uvádí až deset nedávných projektů, nejnovější první. Záznam odeberete tlačítkem **Odebrat z nedávných**.
 

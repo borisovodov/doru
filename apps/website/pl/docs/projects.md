@@ -1,5 +1,5 @@
 ---
-source-hash: 7fe9f6a06b54
+source-hash: 6e3a6d3766eb
 ---
 
 # Projekty, okna i linki
@@ -11,7 +11,7 @@ zwykłe pliki w folderze `media/` obok niego, tworzonym w razie potrzeby. Nazwa
 pliku to nazwa projektu; przeniesienie lub zmiana nazwy pliku przenosi lub
 zmienia nazwę projektu. Na plik projektu przypada jedno drzewo.
 
-**Utwórz nowy projekt…** pyta o lokalizację i nazwę (domyślnie `Family Tree.doru`) i tworzy tam nowy, pusty projekt. Istniejące pliki nigdy nie są zastępowane: jeśli wybrana nazwa jest już zajęta, Dóru prosi o inną nazwę i pozostawia istniejący plik nietknięty. **Otwórz projekt…** otwiera istniejący plik `.doru`. Otwarcie projektu, który jest już otwarty w oknie, ustawia fokus na tym oknie zamiast otwierać drugą kopię.
+**Utwórz nowy projekt…** pyta o lokalizację i nazwę (domyślnie `Family Tree.doru`) i tworzy tam nowy, pusty projekt. Istniejące pliki nigdy nie są zastępowane: jeśli wybrana nazwa jest już zajęta, Dóru prosi o inną nazwę i pozostawia istniejący plik nietknięty. **Otwórz projekt…** otwiera istniejący plik `.doru`. Otwarcie projektu, który jest już otwarty w oknie, ustawia fokus na tym oknie zamiast otwierać drugą kopię. Utworzenie i zapisanie projektu wymaga systemu plików obsługującego twarde dowiązania, np. lokalnego dysku NTFS, APFS lub ext4; w przeciwnym razie Dóru poprosi o wybranie innego folderu.
 
 Strona startowa wymienia do dziesięciu ostatnich projektów, najnowsze pierwsze.
 Usuń wpis jego przyciskiem **Usuń z ostatnich**.

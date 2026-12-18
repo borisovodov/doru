@@ -381,6 +381,7 @@
   "project.dialog.error.alreadyExists": "Ezen a helyen már létezik fájl. Válasszon másik nevet.",
   "project.dialog.error.openInAnotherWindow": "Ez a fájl már meg van nyitva egy másik ablakban.",
   "project.dialog.error.saveFailed": "A projekt mentése nem sikerült: {0}",
+  "project.dialog.error.unsupportedFilesystem": "Ezen a helyen nem lehet biztonságosan projektfájlt létrehozni. Válasszon másik mappát vagy meghajtót.",
   "project.dialog.open.filter": "Dóru-projekt",
   "project.dialog.open.title": "Projekt megnyitása",
   "project.dialog.openGedcom.filter": "Dóru-projekt vagy GEDCOM-fájl",

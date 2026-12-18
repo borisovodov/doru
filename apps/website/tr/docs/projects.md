@@ -1,5 +1,5 @@
 ---
-source-hash: 7fe9f6a06b54
+source-hash: 6e3a6d3766eb
 ---
 
 # Projeler, pencereler ve bağlantılar
@@ -12,7 +12,7 @@ oluşturulur. Dosyanın adı projenin adıdır; dosyayı taşımak veya yeniden
 adlandırmak projeyi taşır veya yeniden adlandırır. Proje dosyası başına bir ağaç
 vardır.
 
-**Yeni proje oluştur…** bir konum ve ad ister (varsayılan `Aile ağacı.doru`) ve orada yeni ve boş bir proje oluşturur. Mevcut dosyalar hiçbir zaman değiştirilmez: seçilen ad zaten kullanılıyorsa Dóru başka bir ad ister ve mevcut dosyaya dokunmaz. **Proje aç…** mevcut bir `.doru` dosyasını açar. Bir pencerede zaten açık olan bir projeyi açmak ikinci bir kopya açmak yerine o pencereye odaklanır.
+**Yeni proje oluştur…** bir konum ve ad ister (varsayılan `Aile ağacı.doru`) ve orada yeni ve boş bir proje oluşturur. Mevcut dosyalar hiçbir zaman değiştirilmez: seçilen ad zaten kullanılıyorsa Dóru başka bir ad ister ve mevcut dosyaya dokunmaz. **Proje aç…** mevcut bir `.doru` dosyasını açar. Bir pencerede zaten açık olan bir projeyi açmak ikinci bir kopya açmak yerine o pencereye odaklanır. Bir proje oluşturmak ve kaydetmek, sabit bağlantıları destekleyen bir dosya sistemi gerektirir; örneğin yerel bir NTFS, APFS veya ext4 sürücüsü. Aksi halde Dóru başka bir klasör seçmenizi ister.
 
 Başlangıç sayfası en fazla on son projeyi, en yeniden eskiye listeler. Bir
 girdiyi **Son kullanılanlardan kaldır** düğmesiyle kaldırın.

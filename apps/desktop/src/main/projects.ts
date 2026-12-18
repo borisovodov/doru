@@ -11,8 +11,10 @@ import { MEDIA_DIR_NAME, TREE_FILE_EXTENSION, type ProjectBinding, type ProjectS
 import { GEDCOM_INTEROP_VISIBLE } from '@doru/platform';
 import { TreeStore } from '@doru/store';
 import {
+  assertAtomicPublishSupported,
   assertNoSqliteSidecars,
   atomicCreateFile,
+  AtomicPublishUnsupportedError,
   DestinationExistsError,
   stageDirectoryCopy,
   type StagedDirectory,
@@ -229,6 +231,10 @@ function showFileExistsError(parent: BrowserWindow | null, title: string): Promi
   return showProjectDialogError(parent, title, nls.t('project.dialog.error.alreadyExists'));
 }
 
+function showUnsupportedFilesystemError(parent: BrowserWindow | null, title: string): Promise<void> {
+  return showProjectDialogError(parent, title, nls.t('project.dialog.error.unsupportedFilesystem'));
+}
+
 function showSaveFailure(parent: BrowserWindow | null, error: unknown): Promise<void> {
   const detail = error instanceof Error ? error.message : String(error);
   return showProjectDialogError(
@@ -327,6 +333,7 @@ export async function createProject(senderId?: number): Promise<ProjectSummary |
     // if the destination is still free, so a failure leaves old files intact.
     try {
       assertNoSqliteSidecars(filePath);
+      await assertAtomicPublishSupported(filePath);
       await fs.mkdir(dirname(filePath));
       await atomicCreateFile(filePath, async (tempPath) => {
         const store = TreeStore.open(tempPath);
@@ -335,6 +342,10 @@ export async function createProject(senderId?: number): Promise<ProjectSummary |
     } catch (error) {
       if (error instanceof DestinationExistsError) {
         await showFileExistsError(parent, title);
+        return null;
+      }
+      if (error instanceof AtomicPublishUnsupportedError) {
+        await showUnsupportedFilesystemError(parent, title);
         return null;
       }
       log.error('failed to create project', filePath, error);
@@ -411,6 +422,16 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
       await showFileExistsError(parent, nls.t('project.dialog.save.title'));
       return null;
     }
+    try {
+      await assertAtomicPublishSupported(filePath);
+    } catch (error) {
+      if (error instanceof AtomicPublishUnsupportedError) {
+        await showUnsupportedFilesystemError(parent, nls.t('project.dialog.save.title'));
+      } else {
+        await showSaveFailure(parent, error);
+      }
+      return null;
+    }
 
     // Pending drafts belong to the temporary store; block editing, then
     // persist them before the store closes so a failed write cannot discard
@@ -479,6 +500,8 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
       }
       if (error instanceof DestinationExistsError) {
         await showFileExistsError(parent, nls.t('project.dialog.save.title'));
+      } else if (error instanceof AtomicPublishUnsupportedError) {
+        await showUnsupportedFilesystemError(parent, nls.t('project.dialog.save.title'));
       } else {
         await showSaveFailure(parent, error);
       }

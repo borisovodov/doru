@@ -381,6 +381,7 @@
   "project.dialog.error.alreadyExists": "На това място вече съществува файл. Изберете друго име.",
   "project.dialog.error.openInAnotherWindow": "Този файл вече е отворен в друг прозорец.",
   "project.dialog.error.saveFailed": "Проектът не можа да бъде запазен: {0}",
+  "project.dialog.error.unsupportedFilesystem": "На това място не може безопасно да се създаде файл на проект. Изберете друга папка или устройство.",
   "project.dialog.open.filter": "Проект Dóru",
   "project.dialog.open.title": "Отваряне на проект",
   "project.dialog.openGedcom.filter": "Проект Dóru или GEDCOM файл",

@@ -381,6 +381,7 @@
   "project.dialog.error.alreadyExists": "此位置已存在文件。请选择其他名称。",
   "project.dialog.error.openInAnotherWindow": "此文件已在另一个窗口中打开。",
   "project.dialog.error.saveFailed": "无法保存项目：{0}",
+  "project.dialog.error.unsupportedFilesystem": "无法在此位置安全地创建项目文件。请选择其他文件夹或驱动器。",
   "project.dialog.open.filter": "Dóru 项目",
   "project.dialog.open.title": "打开项目",
   "project.dialog.openGedcom.filter": "Dóru 项目或 GEDCOM 文件",

@@ -59,10 +59,12 @@ decisions about what we deliberately do **not** build, see
   If the save fails or is interrupted after media was published, the media
   folder is left in place rather than deleted: another project in the same
   folder may have reused its content-addressed files, so retry with a fresh
-  folder. Because Dóru never replaces existing project files, its own
-  operations never detach an open GUI, MCP or ACP connection from the
-  database inode; external tools that replace a file behind Dóru can still
-  leave such connections on the old inode, so stop them before doing so.
+  folder. No-clobber publication requires filesystem hard-link support;
+  filesystems without it are refused with a clear error rather than falling
+  back to an unchecked rename. Because Dóru never replaces existing project
+  files, its own operations never detach an open GUI, MCP or ACP connection
+  from the database inode; external tools that replace a file behind Dóru can
+  still leave such connections on the old inode, so stop them before doing so.
 - The field-level table reference, domain diagrams, and the attachment/date
   conventions are in [db-schema.md](db-schema.md).
 

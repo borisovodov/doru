@@ -1,8 +1,9 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  assertAtomicPublishSupported,
   assertNoSqliteSidecars,
   atomicCreateFile,
   DestinationExistsError,
@@ -100,6 +101,46 @@ describe('atomicCreateFile', () => {
       );
       expect(['one', 'two']).toContain(await readFile(destination, 'utf8'));
       expect(await readdir(dir)).toEqual(['family.doru']);
+    });
+  });
+
+  it('probes hard-link support without leaving files behind', async () => {
+    await withTempDir(async (dir) => {
+      await assertAtomicPublishSupported(join(dir, 'nested', 'family.doru'));
+      expect(await readdir(dir)).toEqual([]);
+    });
+  });
+
+  it('maps unsupported hard-link failures to a clear error', async () => {
+    await withTempDir(async (dir) => {
+      vi.resetModules();
+      vi.doMock('node:fs/promises', async (importOriginal) => {
+        const actual = await importOriginal<typeof import('node:fs/promises')>();
+        return {
+          ...actual,
+          link: async () => {
+            const error = new Error('operation not supported') as NodeJS.ErrnoException;
+            error.code = 'ENOTSUP';
+            throw error;
+          },
+        };
+      });
+      try {
+        const mocked = await import('../src/main/atomicFile');
+        const destination = join(dir, 'family.doru');
+        await expect(
+          mocked.atomicCreateFile(destination, async (tempPath) => {
+            await writeFile(tempPath, 'new');
+          }),
+        ).rejects.toBeInstanceOf(mocked.AtomicPublishUnsupportedError);
+        await expect(mocked.assertAtomicPublishSupported(destination)).rejects.toBeInstanceOf(
+          mocked.AtomicPublishUnsupportedError,
+        );
+        expect(await readdir(dir)).toEqual([]);
+      } finally {
+        vi.doUnmock('node:fs/promises');
+        vi.resetModules();
+      }
     });
   });
 

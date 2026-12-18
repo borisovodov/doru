@@ -1,5 +1,5 @@
 ---
-source-hash: 7fe9f6a06b54
+source-hash: 6e3a6d3766eb
 ---
 
 # Projekte, Fenster und Links
@@ -12,7 +12,7 @@ angelegt wird. Der Name der Datei ist der Name des Projekts; Verschieben oder
 Umbenennen der Datei verschiebt oder benennt das Projekt um. Es gibt einen
 Stammbaum pro Projektdatei.
 
-**Neues Projekt erstellen…** fragt nach einem Ort und einem Namen (Standard `Family Tree.doru`) und erstellt dort ein frisches, leeres Projekt. Vorhandene Dateien werden nie ersetzt: Ist der gewählte Name bereits vergeben, bittet Dóru um einen anderen Namen und lässt die vorhandene Datei unberührt. **Projekt öffnen…** öffnet eine vorhandene `.doru`-Datei. Das Öffnen eines Projekts, das bereits in einem Fenster geöffnet ist, fokussiert dieses Fenster, statt eine zweite Kopie zu öffnen.
+**Neues Projekt erstellen…** fragt nach einem Ort und einem Namen (Standard `Family Tree.doru`) und erstellt dort ein frisches, leeres Projekt. Vorhandene Dateien werden nie ersetzt: Ist der gewählte Name bereits vergeben, bittet Dóru um einen anderen Namen und lässt die vorhandene Datei unberührt. **Projekt öffnen…** öffnet eine vorhandene `.doru`-Datei. Das Öffnen eines Projekts, das bereits in einem Fenster geöffnet ist, fokussiert dieses Fenster, statt eine zweite Kopie zu öffnen. Zum Erstellen und Speichern eines Projekts wird ein Dateisystem mit Unterstützung für harte Links benötigt, etwa ein lokales NTFS-, APFS- oder ext4-Laufwerk; andernfalls bittet Dóru Sie, einen anderen Ordner zu wählen.
 
 Die Startseite listet bis zu zehn zuletzt verwendete Projekte auf, das neueste
 zuerst. Entfernen Sie einen Eintrag mit seiner Schaltfläche **Aus „Zuletzt

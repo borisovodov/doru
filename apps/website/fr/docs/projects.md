@@ -1,5 +1,5 @@
 ---
-source-hash: 7fe9f6a06b54
+source-hash: 6e3a6d3766eb
 ---
 
 # Projets, fenêtres et liens
@@ -11,7 +11,7 @@ et les scans sont des fichiers ordinaires dans un dossier `media/` à côté, cr
 à la demande. Le nom du fichier est le nom du projet ; déplacer ou renommer le
 fichier déplace ou renomme le projet. Il y a un arbre par fichier de projet.
 
-**Créer un nouveau projet…** demande un emplacement et un nom (par défaut `Arbre généalogique.doru`) et crée un projet vide et neuf à cet endroit. Les fichiers existants ne sont jamais remplacés : si le nom choisi est déjà pris, Dóru demande un autre nom et laisse le fichier existant intact. **Ouvrir un projet…** ouvre un fichier `.doru` existant. Ouvrir un projet déjà ouvert dans une fenêtre donne le focus à cette fenêtre au lieu d'ouvrir une seconde copie.
+**Créer un nouveau projet…** demande un emplacement et un nom (par défaut `Arbre généalogique.doru`) et crée un projet vide et neuf à cet endroit. Les fichiers existants ne sont jamais remplacés : si le nom choisi est déjà pris, Dóru demande un autre nom et laisse le fichier existant intact. **Ouvrir un projet…** ouvre un fichier `.doru` existant. Ouvrir un projet déjà ouvert dans une fenêtre donne le focus à cette fenêtre au lieu d'ouvrir une seconde copie. La création et l'enregistrement d'un projet nécessitent un système de fichiers prenant en charge les liens physiques, comme un disque local NTFS, APFS ou ext4 ; sinon Dóru vous demande de choisir un autre dossier.
 
 La page de démarrage liste jusqu'à dix projets récents, les plus récents en
 premier. Retirez une entrée avec son bouton **Retirer des projets récents**.

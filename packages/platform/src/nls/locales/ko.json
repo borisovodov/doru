@@ -381,6 +381,7 @@
   "project.dialog.error.alreadyExists": "이 위치에 이미 파일이 있습니다. 다른 이름을 선택하세요.",
   "project.dialog.error.openInAnotherWindow": "이 파일은 이미 다른 창에서 열려 있습니다.",
   "project.dialog.error.saveFailed": "프로젝트를 저장할 수 없습니다: {0}",
+  "project.dialog.error.unsupportedFilesystem": "이 위치에서는 프로젝트 파일을 안전하게 만들 수 없습니다. 다른 폴더나 드라이브를 선택하세요.",
   "project.dialog.open.filter": "Dóru 프로젝트",
   "project.dialog.open.title": "프로젝트 열기",
   "project.dialog.openGedcom.filter": "Dóru 프로젝트 또는 GEDCOM 파일",

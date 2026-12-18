@@ -12,7 +12,7 @@ project. There is one tree per project file.
 never replaced: if the chosen name is already taken, Dóru asks for another name
 and leaves the existing file untouched. **Open Project…** opens an existing
 `.doru` file. Opening a project that is already open in a window focuses that
-window instead of opening a second copy.
+window instead of opening a second copy. Creating and saving a project requires a filesystem that supports hard links, such as a local NTFS, APFS, or ext4 drive; otherwise Dóru asks you to choose another folder.
 
 The start page lists up to ten recent projects, newest first. Remove an entry
 with its **Remove from recent** button.

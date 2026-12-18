@@ -381,6 +381,7 @@
   "project.dialog.error.alreadyExists": "Esiste già un file in questa posizione. Scegli un altro nome.",
   "project.dialog.error.openInAnotherWindow": "Questo file è già aperto in un’altra finestra.",
   "project.dialog.error.saveFailed": "Impossibile salvare il progetto: {0}",
+  "project.dialog.error.unsupportedFilesystem": "Impossibile creare in sicurezza un file di progetto in questa posizione. Scegli un’altra cartella o unità.",
   "project.dialog.open.filter": "Progetto Dóru",
   "project.dialog.open.title": "Apri progetto",
   "project.dialog.openGedcom.filter": "Progetto Dóru o file GEDCOM",

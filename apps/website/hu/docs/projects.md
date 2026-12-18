@@ -1,5 +1,5 @@
 ---
-source-hash: 7fe9f6a06b54
+source-hash: 6e3a6d3766eb
 ---
 
 # Projektek, ablakok és hivatkozások
@@ -11,7 +11,7 @@ szkennelések egyszerű fájlok a mellette lévő `media/` mappában, igény sze
 létrehozva. A fájl neve a projekt neve; a fájl áthelyezése vagy átnevezése áthelyezi
 vagy átnevezi a projektet. Projektfájlonként egy fa van.
 
-Az **Új projekt létrehozása…** helyet és nevet kér (alapértelmezés: `Family Tree.doru`), és ott új, üres projektet hoz létre. A meglévő fájlokat soha nem cseréli le: ha a választott név már foglalt, a Dóru másik nevet kér, és a meglévő fájlt érintetlenül hagyja. A **Projekt megnyitása…** meglévő `.doru` fájlt nyit meg. Egy már nyitott ablakban lévő projekt megnyitása az ablakra fókuszál ahelyett, hogy második példányt nyitna.
+Az **Új projekt létrehozása…** helyet és nevet kér (alapértelmezés: `Family Tree.doru`), és ott új, üres projektet hoz létre. A meglévő fájlokat soha nem cseréli le: ha a választott név már foglalt, a Dóru másik nevet kér, és a meglévő fájlt érintetlenül hagyja. A **Projekt megnyitása…** meglévő `.doru` fájlt nyit meg. Egy már nyitott ablakban lévő projekt megnyitása az ablakra fókuszál ahelyett, hogy második példányt nyitna. Projekt létrehozásához és mentéséhez olyan fájlrendszer szükséges, amely támogatja a hard linkeket, például egy helyi NTFS, APFS vagy ext4 meghajtó; ellenkező esetben a Dóru másik mappa választását kéri.
 
 A kezdőlap legfeljebb tíz legutóbbi projektet listáz, a legújabb elöl. Távolítson el
 egy bejegyzést az **Eltávolítás a legutóbbiakból** gombjával.

@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { copyFile, link, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
+import { copyFile, link, mkdir, open, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 const SQLITE_SIDECAR_SUFFIXES = ['-journal', '-wal', '-shm'] as const;
+const UNSUPPORTED_LINK_CODES = new Set(['ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EPERM']);
 
 /** The destination path already exists; create/save never replaces files. */
 export class DestinationExistsError extends Error {
@@ -11,6 +12,28 @@ export class DestinationExistsError extends Error {
     super(`File already exists: ${destination}`);
     this.name = 'DestinationExistsError';
   }
+}
+
+/** The filesystem cannot create a hard link needed for no-clobber publication. */
+export class AtomicPublishUnsupportedError extends Error {
+  constructor(
+    readonly destination: string,
+    options?: { cause?: unknown },
+  ) {
+    super(`Cannot safely publish a new file at ${destination}: hard links are not supported`, options);
+    this.name = 'AtomicPublishUnsupportedError';
+  }
+}
+
+function linkFailure(destination: string, error: unknown): Error {
+  const code = (error as NodeJS.ErrnoException).code;
+  if (code === 'EEXIST') {
+    return new DestinationExistsError(destination);
+  }
+  if (code !== undefined && UNSUPPORTED_LINK_CODES.has(code)) {
+    return new AtomicPublishUnsupportedError(destination, { cause: error });
+  }
+  return error instanceof Error ? error : new Error(String(error));
 }
 
 /** A unique temporary path next to `destination`, never ending in `.doru`. */
@@ -86,15 +109,54 @@ export async function atomicCreateFile(
     try {
       await link(tempPath, destination);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-        throw new DestinationExistsError(destination);
-      }
-      throw error;
+      throw linkFailure(destination, error);
     }
   } finally {
     await rm(tempPath, { force: true }).catch(() => undefined);
   }
   await syncDirectory(dirname(destination));
+}
+
+async function nearestExistingDirectory(path: string): Promise<string> {
+  let current = path;
+  for (;;) {
+    try {
+      if ((await stat(current)).isDirectory()) {
+        return current;
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      throw new Error(`Cannot find an existing directory for ${path}`);
+    }
+    current = parent;
+  }
+}
+
+/**
+ * Probes the filesystem containing `destination` for hard-link support before
+ * a save starts staging files. This lets a save refuse an unsupported drive
+ * before touching the untitled store or publishing media.
+ */
+export async function assertAtomicPublishSupported(destination: string): Promise<void> {
+  const directory = await nearestExistingDirectory(dirname(destination));
+  const source = join(directory, `.doru-link-probe-${randomUUID()}.tmp`);
+  const target = join(directory, `.doru-link-probe-${randomUUID()}.tmp`);
+  try {
+    await writeFile(source, '');
+    try {
+      await link(source, target);
+    } catch (error) {
+      throw linkFailure(destination, error);
+    }
+  } finally {
+    await rm(target, { force: true }).catch(() => undefined);
+    await rm(source, { force: true }).catch(() => undefined);
+  }
 }
 
 export interface StagedDirectory {

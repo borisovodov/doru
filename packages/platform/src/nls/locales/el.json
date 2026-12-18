@@ -381,6 +381,7 @@
   "project.dialog.error.alreadyExists": "Υπάρχει ήδη αρχείο σε αυτή τη θέση. Επιλέξτε άλλο όνομα.",
   "project.dialog.error.openInAnotherWindow": "Αυτό το αρχείο είναι ήδη ανοιχτό σε άλλο παράθυρο.",
   "project.dialog.error.saveFailed": "Δεν ήταν δυνατή η αποθήκευση του έργου: {0}",
+  "project.dialog.error.unsupportedFilesystem": "Δεν είναι δυνατή η ασφαλής δημιουργία αρχείου έργου σε αυτή τη θέση. Επιλέξτε άλλον φάκελο ή μονάδα.",
   "project.dialog.open.filter": "Έργο Dóru",
   "project.dialog.open.title": "Άνοιγμα έργου",
   "project.dialog.openGedcom.filter": "Έργο Dóru ή αρχείο GEDCOM",

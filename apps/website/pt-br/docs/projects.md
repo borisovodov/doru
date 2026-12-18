@@ -1,5 +1,5 @@
 ---
-source-hash: 7fe9f6a06b54
+source-hash: 6e3a6d3766eb
 ---
 
 # Projetos, janelas e links
@@ -11,7 +11,7 @@ digitalizações são arquivos comuns em uma pasta `media/` ao lado dele, criada
 demanda. O nome do arquivo é o nome do projeto; mover ou renomear o arquivo move
 ou renomeia o projeto. Há uma árvore por arquivo de projeto.
 
-**Criar novo projeto…** pede um local e um nome (padrão `Árvore genealógica.doru`) e cria um novo projeto vazio ali. Arquivos existentes nunca são substituídos: se o nome escolhido já estiver em uso, o Dóru pede outro nome e deixa o arquivo existente intacto. **Abrir projeto…** abre um arquivo `.doru` existente. Abrir um projeto que já está aberto em uma janela foca essa janela em vez de abrir uma segunda cópia.
+**Criar novo projeto…** pede um local e um nome (padrão `Árvore genealógica.doru`) e cria um novo projeto vazio ali. Arquivos existentes nunca são substituídos: se o nome escolhido já estiver em uso, o Dóru pede outro nome e deixa o arquivo existente intacto. **Abrir projeto…** abre um arquivo `.doru` existente. Abrir um projeto que já está aberto em uma janela foca essa janela em vez de abrir uma segunda cópia. Criar e salvar um projeto requer um sistema de arquivos com suporte a links físicos, como uma unidade local NTFS, APFS ou ext4; caso contrário, o Dóru pede para escolher outra pasta.
 
 A página inicial lista até dez projetos recentes, do mais novo para o mais antigo.
 Remova uma entrada com seu botão **Remover dos recentes**.

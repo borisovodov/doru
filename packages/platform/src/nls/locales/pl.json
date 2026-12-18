@@ -381,6 +381,7 @@
   "project.dialog.error.alreadyExists": "W tym miejscu istnieje już plik. Wybierz inną nazwę.",
   "project.dialog.error.openInAnotherWindow": "Ten plik jest już otwarty w innym oknie.",
   "project.dialog.error.saveFailed": "Nie udało się zapisać projektu: {0}",
+  "project.dialog.error.unsupportedFilesystem": "W tym miejscu nie można bezpiecznie utworzyć pliku projektu. Wybierz inny folder lub dysk.",
   "project.dialog.open.filter": "Projekt Dóru",
   "project.dialog.open.title": "Otwórz projekt",
   "project.dialog.openGedcom.filter": "Projekt Dóru lub plik GEDCOM",

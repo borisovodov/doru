@@ -1,5 +1,5 @@
 ---
-source-hash: 7fe9f6a06b54
+source-hash: 6e3a6d3766eb
 ---
 
 # Proyectos, ventanas y enlaces
@@ -12,7 +12,7 @@ cuando hace falta. El nombre del archivo es el nombre del proyecto; mover o
 renombrar el archivo mueve o renombra el proyecto. Hay un árbol por archivo de
 proyecto.
 
-**Crear nuevo proyecto…** pide una ubicación y un nombre (por defecto `Árbol genealógico.doru`) y crea allí un proyecto nuevo y vacío. Los archivos existentes nunca se reemplazan: si el nombre elegido ya está en uso, Dóru pide otro nombre y deja el archivo existente intacto. **Abrir proyecto…** abre un archivo `.doru` existente. Abrir un proyecto que ya está abierto en una ventana enfoca esa ventana en lugar de abrir una segunda copia.
+**Crear nuevo proyecto…** pide una ubicación y un nombre (por defecto `Árbol genealógico.doru`) y crea allí un proyecto nuevo y vacío. Los archivos existentes nunca se reemplazan: si el nombre elegido ya está en uso, Dóru pide otro nombre y deja el archivo existente intacto. **Abrir proyecto…** abre un archivo `.doru` existente. Abrir un proyecto que ya está abierto en una ventana enfoca esa ventana en lugar de abrir una segunda copia. Crear y guardar un proyecto requiere un sistema de archivos que admita enlaces duros, como una unidad local NTFS, APFS o ext4; en caso contrario, Dóru pide elegir otra carpeta.
 
 La página de inicio lista hasta diez proyectos recientes, los más recientes
 primero. Quita una entrada con su botón **Quitar de recientes**.
