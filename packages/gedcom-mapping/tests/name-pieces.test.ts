@@ -274,6 +274,33 @@ describe('GEDCOM name pieces import', () => {
     }
   });
 
+  it('preserves payload names when the explicit GIVN matches the patronymic', () => {
+    const fixture = makeRepo();
+    try {
+      const GEDCOM = [
+        ...HEAD_70,
+        '0 @I1@ INDI',
+        '1 NAME John Michael Ali /Khan/',
+        '2 GIVN Ali',
+        '2 _PATN Ali',
+        '0 TRLR',
+        '',
+      ].join('\n');
+      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      const name = fixture.repo.listAllPersons()[0]!.names[0]!;
+
+      expect(name).toMatchObject({
+        givenName: 'John Michael',
+        middleName: 'Ali',
+        patronymic: 'Ali',
+        surname: 'Khan',
+      });
+      expect(namePayload(name)).toBe('John Michael Ali Ali Khan');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps a sole given name when the payload has a title prefix', () => {
     const fixture = makeRepo();
     try {
