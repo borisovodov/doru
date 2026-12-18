@@ -12,8 +12,10 @@ the title bar button, **View → Toggle Agent Chat**, or `⌘⌥B`
 panel is window-level: it stays the same when you switch tabs. It is open by
 default, and its open state is not remembered between launches.
 
-If no provider is configured yet, the panel shows **Set up the AI agent** and
-an **Open Settings** button.
+If no AI provider is configured yet, the panel offers **Download Dóru AI**
+for the local model, with **Choose your own agent in Settings** below it.
+The download shows its progress in place; cancelling it restores both choices.
+Once the model is ready, the panel switches to the chat.
 
 ## Chat sessions
 

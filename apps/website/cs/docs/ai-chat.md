@@ -1,5 +1,5 @@
 ---
-source-hash: 4e441530497d
+source-hash: e0b89564d9dc
 ---
 
 # Chat s AI
@@ -10,7 +10,7 @@ Chat s AI v aplikaci, **Chat s agentem**, umožňuje asistentovi číst a upravo
 
 Panel **Chat s agentem** se nachází na pravé straně okna. Přepínejte ho tlačítkem v záhlaví okna, **Zobrazení → Přepnout chat s agentem AI** nebo pomocí `⌘⌥B` (`Ctrl+Alt+B` na Linuxu a Windows). Tažením levého oddělovače měníte jeho šířku. Panel je na úrovni okna: při přepínání karet zůstává stejný. Ve výchozím nastavení je otevřený a jeho otevřený stav se mezi spuštěními nepamatuje.
 
-Pokud ještě není nastaven žádný poskytovatel, panel zobrazuje **Nastavit AI agenta** a tlačítko **Otevřít nastavení**.
+Pokud ještě není nastaven žádný poskytovatel AI, panel nabízí **Stáhnout Dóru AI** pro místní model a pod tím **Vybrat vlastního agenta v nastavení**. Během stahování se na jeho místě zobrazují průběh a zrušení; po zrušení se obě možnosti vrátí a po nainstalování modelu se otevře chat.
 
 ## Chatové relace
 

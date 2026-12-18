@@ -5,7 +5,7 @@
 // hooks (see apps/desktop/src/main/local-model.ts) — the real 2.8 GB model
 // never enters CI. The installed state uses a sparse file of the manifest
 // size, so no real weights are needed either.
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer as createHttpServer, type Server } from 'node:http';
@@ -94,9 +94,11 @@ function startModelServer(chunkSize = 64 * 1024, chunkCount = 8, delayMs = 50): 
   });
 }
 
-async function openSettings(page: import('@playwright/test').Page): Promise<void> {
+async function openSettings(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(page.getByLabel('Provider')).toBeVisible();
+  const settings = page.getByRole('region', { name: 'Settings' });
+  await expect(settings.getByLabel('Provider')).toBeVisible();
+  return settings;
 }
 
 test('the Dóru AI step downloads, resumes, and removes the model', async () => {
@@ -113,34 +115,34 @@ test('the Dóru AI step downloads, resumes, and removes the model', async () => 
   });
 
   try {
-    await openSettings(page);
+    const settings = await openSettings(page);
 
     // The fresh install lands on Dóru AI with the download button.
-    await expect(page.getByLabel('Provider')).toHaveValue('doru');
-    await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
+    await expect(settings.getByLabel('Provider')).toHaveValue('doru');
+    await expect(settings.getByRole('button', { name: 'Download', exact: true })).toBeVisible();
 
     // Start the download and cancel it once the first bytes arrived.
-    await page.getByRole('button', { name: 'Download' }).click();
-    const progress = page.getByRole('progressbar');
+    await settings.getByRole('button', { name: 'Download', exact: true }).click();
+    const progress = settings.getByRole('progressbar');
     await expect(progress).toBeVisible();
     await expect
       .poll(async () => progress.evaluate((el) => (el as HTMLProgressElement).value), { timeout: 10_000 })
       .toBeGreaterThan(0);
-    await page.getByRole('button', { name: 'Cancel download' }).click();
-    await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
+    await settings.getByRole('button', { name: 'Cancel download' }).click();
+    await expect(settings.getByRole('button', { name: 'Download', exact: true })).toBeVisible();
 
     // Download again: the partial file resumes via a Range request, the
     // payload verifies, and the installed state appears.
-    await page.getByRole('button', { name: 'Download' }).click();
-    await expect(page.getByRole('button', { name: 'Remove model' })).toBeVisible({ timeout: 30_000 });
+    await settings.getByRole('button', { name: 'Download', exact: true }).click();
+    await expect(settings.getByRole('button', { name: 'Remove model' })).toBeVisible({ timeout: 30_000 });
     expect(model.rangeRequests.filter((range) => range.startsWith('bytes=')).length).toBeGreaterThan(0);
 
     const modelPath = join(userData, 'models', DORU_AI_MODEL.file);
     expect(statSync(modelPath).size).toBe(model.size);
 
     // Remove the model: the download button returns and the file is gone.
-    await page.getByRole('button', { name: 'Remove model' }).click();
-    await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
+    await settings.getByRole('button', { name: 'Remove model' }).click();
+    await expect(settings.getByRole('button', { name: 'Download', exact: true })).toBeVisible();
     expect(() => statSync(modelPath)).toThrow();
   } finally {
     await model.close();
@@ -158,9 +160,9 @@ test('an installed model flips the configured gate and survives a restart', asyn
 
   const first = await launchApp({ userData });
   try {
-    await openSettings(first.page);
-    await expect(first.page.getByRole('button', { name: 'Remove model' })).toBeVisible();
-    await expect(first.page.getByLabel('Provider')).toHaveValue('doru');
+    const settings = await openSettings(first.page);
+    await expect(settings.getByRole('button', { name: 'Remove model' })).toBeVisible();
+    await expect(settings.getByLabel('Provider')).toHaveValue('doru');
     const state = await first.page.evaluate(() => window.doru.getAiSettings());
     expect(state.configured).toBe(true);
   } finally {
@@ -170,8 +172,8 @@ test('an installed model flips the configured gate and survives a restart', asyn
   // A restart still sees the model (state derives from the file, not memory).
   const second = await launchApp({ userData });
   try {
-    await openSettings(second.page);
-    await expect(second.page.getByRole('button', { name: 'Remove model' })).toBeVisible();
+    const settings = await openSettings(second.page);
+    await expect(settings.getByRole('button', { name: 'Remove model' })).toBeVisible();
   } finally {
     await second.app.close();
   }
@@ -195,17 +197,17 @@ test('an older manifest model shows the update nudge and updates in place', asyn
   });
 
   try {
-    await openSettings(page);
+    const settings = await openSettings(page);
 
     // The stale file is not the current model: quiet nudge plus Update.
-    await expect(page.getByText('An updated model is available.')).toBeVisible();
-    const update = page.getByRole('button', { name: 'Update' });
+    await expect(settings.getByText('An updated model is available.')).toBeVisible();
+    const update = settings.getByRole('button', { name: 'Update' });
     await expect(update).toBeVisible();
 
     // Updating downloads the current manifest entry and replaces the file;
     // the state then flips to the plain installed view.
     await update.click();
-    await expect(page.getByRole('button', { name: 'Remove model' })).toBeVisible({ timeout: 30_000 });
+    await expect(settings.getByRole('button', { name: 'Remove model' })).toBeVisible({ timeout: 30_000 });
     expect(statSync(modelPath).size).toBe(model.size);
   } finally {
     await model.close();
@@ -213,7 +215,56 @@ test('an older manifest model shows the update nudge and updates in place', asyn
   }
 });
 
-test('the chat stays gated until the model exists', async () => {
+test('the chat setup downloads, cancels, and hands the sidebar over to the chat', async () => {
+  const model = await startModelServer(64 * 1024, 12, 80);
+  const userData = mkdtempSync(join(tmpdir(), 'doru-e2e-chat-download-'));
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-e2e-chat-')), 'family.doru');
+  const { app, page } = await launchApp({
+    userData,
+    env: {
+      DORU_AI_DOWNLOAD_URL: `http://127.0.0.1:${model.port}/model.gguf`,
+      DORU_AI_MODEL_SHA256: model.sha256,
+      DORU_AI_MODEL_SIZE_BYTES: String(model.size),
+    },
+  });
+
+  try {
+    await openProject(page, project);
+    const setup = page.getByRole('region', { name: 'Set up the AI agent' });
+    await expect(setup.getByRole('button', { name: 'Download Dóru AI' })).toBeVisible();
+    await expect(setup.getByText('or', { exact: true })).toBeVisible();
+    await expect(setup.getByRole('button', { name: 'Choose your own agent in Settings' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Message' })).toHaveCount(0);
+
+    // Starting the download hides the local button and the settings
+    // alternative, leaving only progress and cancel.
+    await setup.getByRole('button', { name: 'Download Dóru AI' }).click();
+    const progress = setup.getByRole('progressbar');
+    await expect(progress).toBeVisible();
+    await expect(setup.getByRole('button', { name: 'Download Dóru AI' })).toHaveCount(0);
+    await expect(setup.getByText('or', { exact: true })).toHaveCount(0);
+    await expect(setup.getByRole('button', { name: 'Choose your own agent in Settings' })).toHaveCount(0);
+    await expect
+      .poll(async () => progress.evaluate((el) => (el as HTMLProgressElement).value), { timeout: 10_000 })
+      .toBeGreaterThan(0);
+
+    // Cancelling restores the full setup form.
+    await setup.getByRole('button', { name: 'Cancel download' }).click();
+    await expect(setup.getByRole('button', { name: 'Download Dóru AI' })).toBeVisible();
+    await expect(setup.getByText('or', { exact: true })).toBeVisible();
+    await expect(setup.getByRole('button', { name: 'Choose your own agent in Settings' })).toBeVisible();
+
+    // A second attempt finishes the download and opens the chat directly.
+    await setup.getByRole('button', { name: 'Download Dóru AI' }).click();
+    await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible({ timeout: 30_000 });
+    await expect(setup).toHaveCount(0);
+  } finally {
+    await model.close();
+    await app.close();
+  }
+});
+
+test('the chat stays gated until the model exists and links to Settings', async () => {
   const userData = mkdtempSync(join(tmpdir(), 'doru-e2e-chat-gate-'));
   const project = join(mkdtempSync(join(tmpdir(), 'doru-e2e-chat-')), 'family.doru');
   const { app, page } = await launchApp({ userData });
@@ -221,8 +272,12 @@ test('the chat stays gated until the model exists', async () => {
     await openProject(page, project);
     // Without the model the provider is not configured, so the chat shows
     // the setup placeholder instead of the input.
-    await expect(page.getByRole('region', { name: 'Set up the AI agent' })).toBeVisible();
+    const setup = page.getByRole('region', { name: 'Set up the AI agent' });
+    await expect(setup).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Message' })).toHaveCount(0);
+
+    await setup.getByRole('button', { name: 'Choose your own agent in Settings' }).click();
+    await expect(page.getByLabel('Provider')).toBeVisible();
   } finally {
     await app.close();
   }

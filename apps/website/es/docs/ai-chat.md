@@ -1,5 +1,5 @@
 ---
-source-hash: 4e441530497d
+source-hash: e0b89564d9dc
 ---
 
 # Chat de IA
@@ -18,8 +18,7 @@ izquierdo para cambiar su tamaño. El panel es de nivel de ventana: sigue igual
 cuando cambias de pestaña. Está abierto por defecto, y su estado abierto no se
 recuerda entre lanzamientos.
 
-Si aún no hay un proveedor configurado, el panel muestra **Configurar el agente
-de IA** y un botón **Abrir ajustes**.
+Si aún no hay un proveedor de IA configurado, el panel ofrece **Descargar Dóru AI** para el modelo local y, debajo, **Elegir tu propio agente en los ajustes**. Durante la descarga se muestran en su lugar el progreso y la cancelación; al cancelar vuelven ambas opciones y, cuando el modelo está instalado, se abre el chat.
 
 ## Sesiones de chat
 

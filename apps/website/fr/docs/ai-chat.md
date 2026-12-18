@@ -1,5 +1,5 @@
 ---
-source-hash: 4e441530497d
+source-hash: e0b89564d9dc
 ---
 
 # Chat IA
@@ -19,8 +19,7 @@ le redimensionner. Le panneau est au niveau de la fenêtre : il reste le même
 lorsque vous changez d'onglet. Il est ouvert par défaut et son état ouvert n'est
 pas mémorisé entre les lancements.
 
-Si aucun fournisseur n'est encore configuré, le panneau affiche **Configurer
-l'agent IA** et un bouton **Ouvrir les paramètres**.
+Si aucun fournisseur d'IA n'est encore configuré, le panneau propose **Télécharger Dóru AI** pour le modèle local, avec **Choisir votre propre agent dans les paramètres** en dessous. Pendant le téléchargement, la progression et l'annulation s'affichent à sa place ; une fois annulé, les deux choix réapparaissent, et une fois le modèle installé, le chat s'ouvre.
 
 ## Sessions de discussion
 

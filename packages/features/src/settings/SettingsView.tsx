@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X } from 'lucide-react';
-import type { DoruModelError, DoruModelState } from '@doru/ai';
-import type { MessageKey } from '@doru/platform';
+import type { DoruModelState } from '@doru/ai';
 import { Button } from '@doru/ui';
-import { Field, Hint, IconButton, InlineError, InlineForm, Input, Progress, Select } from '@doru/ui';
+import { Field, Hint, InlineError, InlineForm, Input, Select } from '@doru/ui';
 import { nls } from '../nls';
+import { DoruModelSection } from './DoruModelSection';
 import { offeredReasoningLevels, REASONING_LABELS } from './reasoning';
 import type { AiProviderInfo, AiSettingsState, ModelFetchState } from './types';
 import './SettingsView.css';
@@ -364,82 +363,6 @@ function AiSettingsSection(props: AiSettingsSectionProps) {
         </>
       )}
     </div>
-  );
-}
-
-/** Localized message key for a download error; null when nothing to show. */
-function doruModelErrorKey(error: DoruModelError | undefined): MessageKey | null {
-  switch (error) {
-    case 'http':
-    case 'network':
-      return 'settings.ai.doruModel.error.download';
-    case 'size-mismatch':
-      return 'settings.ai.doruModel.error.incomplete';
-    case 'sha256-mismatch':
-      return 'settings.ai.doruModel.error.integrity';
-    case 'disk-space':
-      return 'settings.ai.doruModel.error.diskSpace';
-    default:
-      return null;
-  }
-}
-
-/**
- * The "Dóru AI" wizard step: one download button, no model choice. The
- * machine's RAM decides whether the model is offered at all.
- */
-function DoruModelSection(props: {
-  model: DoruModelState | null;
-  onDownload: () => void;
-  onCancel: () => void;
-  onDelete: () => void;
-}) {
-  const model = props.model;
-  if (model === null) {
-    return <Hint>{nls.t('settings.ai.modelFetching')}</Hint>;
-  }
-  if (model.downloading) {
-    return (
-      <div className="settings-doru-progress">
-        <Progress value={model.bytes ?? 0} max={model.totalBytes} />
-        <IconButton
-          size="sm"
-          label={nls.t('settings.ai.doruModel.cancel')}
-          icon={<X size={12} aria-hidden="true" />}
-          onClick={props.onCancel}
-        />
-      </div>
-    );
-  }
-  if (model.installed) {
-    return (
-      <Button variant="link" onClick={props.onDelete}>
-        {nls.t('settings.ai.doruModel.delete')}
-      </Button>
-    );
-  }
-  if (model.outdated) {
-    // A previous release's model: it keeps working offline, and the user is
-    // nudged toward the current one without any forced re-download.
-    return (
-      <>
-        <Hint>{nls.t('settings.ai.doruModel.updateAvailable')}</Hint>
-        <Button variant="primary" onClick={props.onDownload}>
-          {nls.t('settings.ai.doruModel.update')}
-        </Button>
-      </>
-    );
-  }
-  const tooWeak = model.ramGb < model.minRamGb;
-  const errorKey = doruModelErrorKey(model.error);
-  return (
-    <>
-      {errorKey !== null ? <InlineError>{nls.t(errorKey)}</InlineError> : null}
-      <Button variant="primary" disabled={tooWeak} onClick={props.onDownload}>
-        {nls.t('settings.ai.doruModel.install')}
-      </Button>
-      {tooWeak ? <Hint>{nls.t('settings.ai.doruModel.tooWeak', String(model.minRamGb))}</Hint> : null}
-    </>
   );
 }
 
