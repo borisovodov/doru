@@ -523,9 +523,17 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
         }
       }
       if (publishedMediaDir) {
-        // Never delete published media on rollback: another project in the
-        // same folder may have reused the content-addressed files.
-        log.warn('left published media folder in place after failed save', publishedMediaDir);
+        if (error instanceof DestinationExistsError) {
+          // The winning project at the destination may share these files.
+          log.warn('left published media folder in place after destination conflict', publishedMediaDir);
+        } else {
+          try {
+            await fs.remove(publishedMediaDir);
+            publishedMediaDir = undefined;
+          } catch (cleanupError) {
+            log.warn('could not remove the published media folder', cleanupError);
+          }
+        }
       }
       // The temporary files stay where they were; reopen the store so the
       // window keeps working and the project can be saved again.
@@ -571,7 +579,11 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
         // The source window is gone, so release the untitled draft.
         closeProjectRuntime(projectKey);
       }
-      await showSaveFailure(parent, error, publishedMediaDir !== undefined);
+      const detail = error instanceof Error ? error.message : String(error);
+      const message =
+        nls.t('project.dialog.error.savedCopyNotOpened', filePath, detail) +
+        (publishedMediaDir ? `\n\n${nls.t('project.dialog.error.chooseFreshFolder')}` : '');
+      await showProjectDialogError(parent, nls.t('project.dialog.save.title'), message);
       return null;
     }
 

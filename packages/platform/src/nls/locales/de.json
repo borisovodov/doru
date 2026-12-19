@@ -384,6 +384,7 @@
   "project.dialog.error.existsAfterMedia": "An diesem Ort existiert bereits eine Datei. Der Medienordner wurde bereits dorthin kopiert; wählen Sie einen frischen Ordner.",
   "project.dialog.error.openInAnotherWindow": "Diese Datei ist bereits in einem anderen Fenster geöffnet.",
   "project.dialog.error.saveFailed": "Das Projekt konnte nicht gespeichert werden: {0}",
+  "project.dialog.error.savedCopyNotOpened": "Das Projekt wurde nach „{0}“ gespeichert, konnte aber nicht erneut geöffnet werden. Der Entwurf bleibt geöffnet; wählen Sie einen anderen Namen oder entfernen Sie diese Datei und versuchen Sie es erneut.\n\n{1}",
   "project.dialog.error.unsupportedFilesystem": "An diesem Ort kann keine Projektdatei sicher erstellt werden. Wählen Sie einen anderen Ordner oder ein anderes Laufwerk.",
   "project.dialog.open.filter": "Dóru-Projekt",
   "project.dialog.open.title": "Projekt öffnen",

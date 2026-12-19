@@ -384,6 +384,7 @@
   "project.dialog.error.existsAfterMedia": "W tym miejscu istnieje już plik. Folder mediów został tam już skopiowany, więc wybierz inny folder.",
   "project.dialog.error.openInAnotherWindow": "Ten plik jest już otwarty w innym oknie.",
   "project.dialog.error.saveFailed": "Nie udało się zapisać projektu: {0}",
+  "project.dialog.error.savedCopyNotOpened": "Projekt został zapisany w „{0}”, ale nie udało się go ponownie otworzyć. Szkic pozostaje otwarty; wybierz inną nazwę lub usuń ten plik i spróbuj ponownie.\n\n{1}",
   "project.dialog.error.unsupportedFilesystem": "W tym miejscu nie można bezpiecznie utworzyć pliku projektu. Wybierz inny folder lub dysk.",
   "project.dialog.open.filter": "Projekt Dóru",
   "project.dialog.open.title": "Otwórz projekt",

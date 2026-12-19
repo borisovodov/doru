@@ -384,6 +384,7 @@
   "project.dialog.error.existsAfterMedia": "Já existe um arquivo neste local. A pasta de mídia já foi copiada para lá, então escolha outra pasta.",
   "project.dialog.error.openInAnotherWindow": "Este arquivo já está aberto em outra janela.",
   "project.dialog.error.saveFailed": "Não foi possível salvar o projeto: {0}",
+  "project.dialog.error.savedCopyNotOpened": "O projeto foi salvo em “{0}”, mas não pôde ser aberto novamente. O rascunho continua aberto; escolha outro nome ou remova esse arquivo e tente novamente.\n\n{1}",
   "project.dialog.error.unsupportedFilesystem": "Não é possível criar um arquivo de projeto com segurança neste local. Escolha outra pasta ou unidade.",
   "project.dialog.open.filter": "Projeto Dóru",
   "project.dialog.open.title": "Abrir projeto",

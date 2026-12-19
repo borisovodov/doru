@@ -384,6 +384,7 @@
   "project.dialog.error.existsAfterMedia": "Ezen a helyen már létezik fájl. A média mappa már oda lett másolva, ezért válasszon új mappát.",
   "project.dialog.error.openInAnotherWindow": "Ez a fájl már meg van nyitva egy másik ablakban.",
   "project.dialog.error.saveFailed": "A projekt mentése nem sikerült: {0}",
+  "project.dialog.error.savedCopyNotOpened": "A projekt ide lett mentve: „{0}”, de nem sikerült újra megnyitni. A piszkozat nyitva maradt; válasszon másik nevet, vagy törölje a fájlt, és próbálja újra.\n\n{1}",
   "project.dialog.error.unsupportedFilesystem": "Ezen a helyen nem lehet biztonságosan projektfájlt létrehozni. Válasszon másik mappát vagy meghajtót.",
   "project.dialog.open.filter": "Dóru-projekt",
   "project.dialog.open.title": "Projekt megnyitása",

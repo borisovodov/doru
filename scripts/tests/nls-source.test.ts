@@ -93,6 +93,17 @@ describe('findHardcodedPresentationStrings', () => {
     ]);
   });
 
+  it('does not treat comparison operands as message text', () => {
+    const source = [
+      'dialog.showMessageBox(parent, {',
+      "  message: kind === 'error' && nls.t('project.dialog.error.alreadyExists') || nls.t('project.dialog.error.saveFailed', detail),",
+      '});',
+      "showProjectDialogError(parent, title, kind === 'error' ? nls.t('project.dialog.error.saveFailed', detail) : 'Raw fallback');",
+    ].join('\n');
+
+    expect(findHardcodedPresentationStrings('probe.ts', source)).toEqual([{ line: 4, text: 'Raw fallback' }]);
+  });
+
   it('ignores internal errors, comments and nls calls', () => {
     const source = [
       "const error = new Error('internal failure');",

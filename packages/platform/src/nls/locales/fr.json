@@ -384,6 +384,7 @@
   "project.dialog.error.existsAfterMedia": "Un fichier existe déjà à cet emplacement. Le dossier média y a déjà été copié ; choisissez un autre dossier.",
   "project.dialog.error.openInAnotherWindow": "Ce fichier est déjà ouvert dans une autre fenêtre.",
   "project.dialog.error.saveFailed": "Impossible d’enregistrer le projet : {0}",
+  "project.dialog.error.savedCopyNotOpened": "Le projet a été enregistré dans « {0} », mais il n’a pas pu être rouvert. Le brouillon reste ouvert ; choisissez un autre nom ou supprimez ce fichier et réessayez.\n\n{1}",
   "project.dialog.error.unsupportedFilesystem": "Impossible de créer un fichier de projet en toute sécurité à cet emplacement. Choisissez un autre dossier ou lecteur.",
   "project.dialog.open.filter": "Projet Dóru",
   "project.dialog.open.title": "Ouvrir un projet",

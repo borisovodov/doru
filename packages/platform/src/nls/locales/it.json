@@ -384,6 +384,7 @@
   "project.dialog.error.existsAfterMedia": "Esiste già un file in questa posizione. La cartella media è già stata copiata lì, quindi scegli una nuova cartella.",
   "project.dialog.error.openInAnotherWindow": "Questo file è già aperto in un’altra finestra.",
   "project.dialog.error.saveFailed": "Impossibile salvare il progetto: {0}",
+  "project.dialog.error.savedCopyNotOpened": "Il progetto è stato salvato in «{0}», ma non è stato possibile riaprirlo. La bozza rimane aperta; scegli un altro nome o rimuovi quel file e riprova.\n\n{1}",
   "project.dialog.error.unsupportedFilesystem": "Impossibile creare in sicurezza un file di progetto in questa posizione. Scegli un’altra cartella o unità.",
   "project.dialog.open.filter": "Progetto Dóru",
   "project.dialog.open.title": "Apri progetto",

@@ -384,6 +384,7 @@
   "project.dialog.error.existsAfterMedia": "Ya existe un archivo en esta ubicación. La carpeta de medios ya se copió allí, así que elige otra carpeta.",
   "project.dialog.error.openInAnotherWindow": "Este archivo ya está abierto en otra ventana.",
   "project.dialog.error.saveFailed": "No se pudo guardar el proyecto: {0}",
+  "project.dialog.error.savedCopyNotOpened": "El proyecto se guardó en «{0}», pero no se pudo volver a abrir. El borrador sigue abierto; elige otro nombre o elimina ese archivo e inténtalo de nuevo.\n\n{1}",
   "project.dialog.error.unsupportedFilesystem": "No se puede crear un archivo de proyecto de forma segura en esta ubicación. Elige otra carpeta o unidad.",
   "project.dialog.open.filter": "Proyecto Dóru",
   "project.dialog.open.title": "Abrir proyecto",

@@ -384,6 +384,7 @@
   "project.dialog.error.existsAfterMedia": "Na tomto místě již soubor existuje. Složka médií tam již byla zkopírována, zvolte jinou složku.",
   "project.dialog.error.openInAnotherWindow": "Tento soubor je již otevřen v jiném okně.",
   "project.dialog.error.saveFailed": "Projekt se nepodařilo uložit: {0}",
+  "project.dialog.error.savedCopyNotOpened": "Projekt byl uložen do „{0}“, ale nepodařilo se jej znovu otevřít. Koncept zůstává otevřený; zvolte jiný název nebo tento soubor odstraňte a zkuste to znovu.\n\n{1}",
   "project.dialog.error.unsupportedFilesystem": "Na tomto místě nelze bezpečně vytvořit soubor projektu. Zvolte jinou složku nebo disk.",
   "project.dialog.open.filter": "Projekt Dóru",
   "project.dialog.open.title": "Otevřít projekt",

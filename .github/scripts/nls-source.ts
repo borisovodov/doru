@@ -110,11 +110,24 @@ function collectArgumentLiterals(node: AstNode, found: Array<{ node: AstNode; te
     }
     return;
   }
-  if (node.type === 'BinaryExpression' || node.type === 'LogicalExpression') {
+  if (node.type === 'LogicalExpression') {
     for (const key of ['left', 'right']) {
       const child = node[key];
       if (isNode(child)) {
         collectArgumentLiterals(child, found);
+      }
+    }
+    return;
+  }
+  if (node.type === 'BinaryExpression') {
+    // Only string concatenation builds message text; comparisons such as
+    // `kind === 'error'` must not be reported as user-facing strings.
+    if (node['operator'] === '+') {
+      for (const key of ['left', 'right']) {
+        const child = node[key];
+        if (isNode(child)) {
+          collectArgumentLiterals(child, found);
+        }
       }
     }
     return;

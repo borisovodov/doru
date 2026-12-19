@@ -186,7 +186,10 @@ decisions about what we deliberately do **not** build, see
   the window shows the imported file's name with an unsaved marker. The
   first save asks for a `.doru` location, moves the store and media folder
   there and rebinds the window to the real path; from then on the project
-  autosaves like any other.
+  autosaves like any other. Save As owns the untitled runtime while it runs;
+  if its window closes before the save finishes and the save is refused or
+  fails, the abandoned runtime and temporary files are released rather than
+  retained for recovery.
 - **Media** follows the project-folder rule: GEDZIP bytes are written to
   the project's `media/` folder during import, and plain GEDCOM `FILE`
   paths are copied when the referenced file is reachable. Plain `http(s)`
