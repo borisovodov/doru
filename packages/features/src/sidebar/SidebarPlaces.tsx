@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { MapPin } from 'lucide-react';
 import type { NewRecord, PlaceRecord } from '@doru/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
-import { compareLabels, compareText, placeName } from '@doru/domain';
+import { compareIds, compareLabels, placeName } from '@doru/domain';
 import './sidebar.css';
 
 /**
@@ -23,7 +23,7 @@ export function SidebarPlaces({
   const sortedPlaces = useMemo(
     () =>
       [...places].sort(
-        (left, right) => compareLabels(placeName(left), placeName(right)) || compareText(left.id, right.id),
+        (left, right) => compareLabels(placeName(left), placeName(right)) || compareIds(left.id, right.id),
       ),
     [places],
   );

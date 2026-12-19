@@ -1,4 +1,4 @@
-import { compareLabels } from './collation';
+import { compareIds, compareLabels } from './collation';
 import { defaultName, type FamilyRecord, type NameParts, type PersonRecord } from './types';
 
 /** The default-name fields in sidebar sort order: surname and given name first. */
@@ -41,10 +41,6 @@ export function comparePersonNameSortKeys(left: PersonNameSortKey, right: Person
     }
   }
   return 0;
-}
-
-function compareIds(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
 }
 
 /** Alphabetical person order: default-name fields (surname, given, …), then id. */

@@ -3,9 +3,9 @@ import { BookOpenText, MapPin, Users } from 'lucide-react';
 import type { FactRecord, FamilyRecord, NewRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
 import {
   compareFamiliesByPartners,
+  compareIds,
   compareLabels,
   comparePersonsByName,
-  compareText,
   foldCase,
   namePayload,
   placeName,
@@ -107,7 +107,7 @@ export function SidebarSearch({
           matches(source.publication) ||
           matches(source.abbreviation),
       )
-      .sort((left, right) => compareLabels(left.title ?? '', right.title ?? '') || compareText(left.id, right.id));
+      .sort((left, right) => compareLabels(left.title ?? '', right.title ?? '') || compareIds(left.id, right.id));
 
     const matchedFacts = facts
       .filter(
@@ -122,12 +122,12 @@ export function SidebarSearch({
           compareLabels(
             left.value ?? factOwner(left, personById, familyById),
             right.value ?? factOwner(right, personById, familyById),
-          ) || compareText(left.id, right.id),
+          ) || compareIds(left.id, right.id),
       );
 
     const matchedPlaces = places
       .filter((place) => matches(placeName(place)))
-      .sort((left, right) => compareLabels(placeName(left), placeName(right)) || compareText(left.id, right.id));
+      .sort((left, right) => compareLabels(placeName(left), placeName(right)) || compareIds(left.id, right.id));
 
     return { matchedPersons, matchedFamilies, matchedSources, matchedFacts, matchedPlaces };
   }, [needle, persons, families, sources, facts, places, placeById, personById, familyById]);

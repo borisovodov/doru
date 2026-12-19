@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   compareFamiliesByPartners,
+  compareIds,
   compareLabels,
   comparePersonsByName,
   compareText,
@@ -36,6 +37,14 @@ describe('compareText and compareLabels', () => {
     expect(compareLabels('', 'Abramov')).toBeGreaterThan(0);
     expect(compareLabels('Abramov', '')).toBeLessThan(0);
     expect(compareLabels('  ', '')).toBe(0);
+  });
+
+  it('compares record ids as raw strings rather than numeric collation', () => {
+    const first = 'a01b1000-0000-4000-8000-000000000000';
+    const second = 'a1b01000-0000-4000-8000-000000000000';
+    expect(compareIds(first, second)).toBeLessThan(0);
+    expect(compareIds(second, first)).toBeGreaterThan(0);
+    expect(compareIds(first, first)).toBe(0);
   });
 });
 

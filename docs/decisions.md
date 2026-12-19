@@ -923,7 +923,8 @@ belong to, which keeps the sidebar focused on records with their own tabs.
 
 Sidebar lists are sorted at render time; no order is stored. Text ordering is
 locale-aware and natural (`Intl.Collator` with numeric ordering), with empty
-labels last and the record id as the deterministic tie-break. People sort by
+labels last and the record id compared as a raw string as the deterministic
+tie-break. People sort by
 the default name's fields in this order: surname, given name, patronymic,
 middle name, surname prefix, name prefix, name suffix, nickname; an empty
 field sorts after a filled one. Families sort by the same person keys for

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { FamilyRecord, PersonRecord, RepositoryRecord, SourceRecord } from '@doru/domain';
 import { SidebarFamilies } from '../src/sidebar/SidebarFamilies';
 import { SidebarMedia } from '../src/sidebar/SidebarMedia';
@@ -62,6 +62,26 @@ describe('sidebar alphabetical order', () => {
     const rows = rowTexts();
     expect(rows[0]).toContain('Abramovo');
     expect(rows[1]).toContain('Moscow');
+  });
+
+  it('breaks equal-label ties by raw id', () => {
+    const onOpenPlace = vi.fn();
+    renderUi(
+      <SidebarPlaces
+        places={[
+          { id: 'a1b01000-0000-4000-8000-000000000000', place: 'Moscow' },
+          { id: 'a01b1000-0000-4000-8000-000000000000', place: 'Moscow' },
+        ]}
+        onOpenPlace={onOpenPlace}
+      />,
+    );
+
+    const first = screen.getAllByRole('button')[0];
+    if (first === undefined) {
+      throw new Error('Expected a place row');
+    }
+    fireEvent.click(first);
+    expect(onOpenPlace).toHaveBeenCalledWith('a01b1000-0000-4000-8000-000000000000');
   });
 
   it('sorts media by display name', () => {

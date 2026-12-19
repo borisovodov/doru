@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { BookOpenText } from 'lucide-react';
-import { compareLabels, compareText, type CitationRecord, type SourceRecord } from '@doru/domain';
+import { compareIds, compareLabels, type CitationRecord, type SourceRecord } from '@doru/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
 import './sidebar.css';
 
@@ -30,7 +30,7 @@ export function SidebarSources({
   const sortedSources = useMemo(
     () =>
       [...sources].sort(
-        (left, right) => compareLabels(left.title ?? '', right.title ?? '') || compareText(left.id, right.id),
+        (left, right) => compareLabels(left.title ?? '', right.title ?? '') || compareIds(left.id, right.id),
       ),
     [sources],
   );

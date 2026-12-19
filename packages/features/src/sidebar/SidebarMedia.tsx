@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { FileImage } from 'lucide-react';
 import {
+  compareIds,
   compareLabels,
-  compareText,
   isImagePath,
   mediaDisplayName,
   type NewMediaRecord,
@@ -37,7 +37,7 @@ export function SidebarMedia({
     () =>
       [...media].sort(
         (left, right) =>
-          compareLabels(mediaDisplayName(left) ?? '', mediaDisplayName(right) ?? '') || compareText(left.id, right.id),
+          compareLabels(mediaDisplayName(left) ?? '', mediaDisplayName(right) ?? '') || compareIds(left.id, right.id),
       ),
     [media],
   );

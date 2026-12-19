@@ -12,6 +12,15 @@ export function compareText(left: string, right: string): number {
 }
 
 /**
+ * Compares record identifiers by raw strings. Numeric collation can consider
+ * distinct IDs equal (for example `a01b1000…` and `a1b01000…`), so IDs must
+ * never go through the label collator.
+ */
+export function compareIds(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/**
  * Compares optional list labels: surrounding whitespace is ignored and an
  * empty label sorts after every non-empty one.
  */

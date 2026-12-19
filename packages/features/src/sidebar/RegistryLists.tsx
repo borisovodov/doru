@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Archive } from 'lucide-react';
-import { compareLabels, compareText, type RepositoryRecord } from '@doru/domain';
+import { compareIds, compareLabels, type RepositoryRecord } from '@doru/domain';
 import { EntityRow, SideBarEmpty, SideBarList } from '@doru/ui';
 import { nls } from '../nls';
 import './sidebar.css';
@@ -19,7 +19,7 @@ export function RepositoryList({
 }) {
   const sortedRepositories = useMemo(
     () =>
-      [...repositories].sort((left, right) => compareLabels(left.name, right.name) || compareText(left.id, right.id)),
+      [...repositories].sort((left, right) => compareLabels(left.name, right.name) || compareIds(left.id, right.id)),
     [repositories],
   );
   if (repositories.length === 0) {

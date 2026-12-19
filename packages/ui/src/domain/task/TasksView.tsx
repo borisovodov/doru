@@ -12,7 +12,7 @@ import type {
   TaskRecord,
 } from '@doru/domain';
 import { ListTodo } from 'lucide-react';
-import { compareLabels, compareText, normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
+import { compareIds, compareLabels, normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
 import { Chip } from '../../atoms/display/Chip';
 import { cx } from '../../lib/cx';
 import { EntityRow } from '../../patterns/entity-row/EntityRow';
@@ -71,7 +71,7 @@ export function TasksView({
   };
   const targetLabel = createTaskTargetLabeler(targetData);
   const isClosed = (task: NewRecord<TaskRecord>) => normalizeTaskStatus(task.status) === 'closed';
-  const sorted = [...tasks].sort((a, b) => compareLabels(a.text, b.text) || compareText(a.id, b.id));
+  const sorted = [...tasks].sort((a, b) => compareLabels(a.text, b.text) || compareIds(a.id, b.id));
 
   return (
     <div className={styles['tasksView']}>
