@@ -189,8 +189,14 @@ export function useAiSettings() {
   }, [settings]);
 
   const downloadDoruModel = useCallback(async () => {
+    // The chat setup starts a download without a visit to Settings: make
+    // Dóru AI the active provider first so a finished download opens the chat.
+    // If the user picks another provider while it runs, completion leaves it.
+    if (settings?.provider !== 'doru') {
+      await update({ provider: 'doru' });
+    }
     setDoruModel(await window.doru.downloadDoruModel());
-  }, []);
+  }, [settings, update]);
 
   const cancelDoruModelDownload = useCallback(async () => {
     setDoruModel(await window.doru.cancelDoruModelDownload());

@@ -1,5 +1,5 @@
 ---
-source-hash: 4e441530497d
+source-hash: e0b89564d9dc
 ---
 
 # KI-Chat
@@ -17,8 +17,7 @@ Ziehen Sie seinen linken Trenner, um die Größe zu ändern. Das Panel gilt für
 gesamte Fenster: Es bleibt gleich, wenn Sie Tabs wechseln. Es ist standardmäßig
 geöffnet, und sein geöffneter Zustand wird zwischen Starts nicht gemerkt.
 
-Wenn noch kein Anbieter konfiguriert ist, zeigt das Panel **KI-Agent einrichten**
-und eine Schaltfläche **Einstellungen öffnen**.
+Wenn noch kein KI-Anbieter konfiguriert ist, bietet das Panel **Dóru AI herunterladen** für das lokale Modell und darunter **Eigenen Agenten in den Einstellungen wählen**. Während des Downloads werden an dieser Stelle Fortschritt und Abbrechen angezeigt; nach einem Abbruch erscheinen beide Optionen wieder, und nach der Installation öffnet sich der Chat.
 
 ## Chat-Sitzungen
 

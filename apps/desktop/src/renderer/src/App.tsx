@@ -390,7 +390,13 @@ export function App() {
               onOpenLink={(url) => void window.doru.openExternal(url)}
             />
           ) : (
-            <ChatSetupPlaceholder onOpenSettings={tabs.openStatic.settings} />
+            <ChatSetupPlaceholder
+              doruModel={ai.doruModel}
+              onDownloadDoruModel={() => void ai.downloadDoruModel()}
+              onCancelDoruModelDownload={() => void ai.cancelDoruModelDownload()}
+              onUseDoruAi={() => void ai.setProvider('doru')}
+              onOpenSettings={tabs.openStatic.settings}
+            />
           )
         }
         tabs={tabs.tabInfos}

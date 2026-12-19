@@ -1,5 +1,5 @@
 ---
-source-hash: 4e441530497d
+source-hash: e0b89564d9dc
 ---
 
 # YZ sohbeti
@@ -18,8 +18,7 @@ ayırıcısını sürükleyin. Panel pencere düzeyindedir: sekmeler arasında g
 yaptığınızda aynı kalır. Varsayılan olarak açıktır ve açık durumu başlatmalar
 arasında hatırlanmaz.
 
-Henüz bir sağlayıcı yapılandırılmadıysa panel **YZ aracısını yapılandır** ve
-bir **Ayarları aç** düğmesi gösterir.
+Henüz bir YZ sağlayıcısı yapılandırılmadıysa panel, yerel model için **Dóru AI indir** ve altında **Kendi aracınızı Ayarlar'dan seçin** seçeneklerini sunar. İndirme sırasında bunun yerine ilerleme ve iptal gösterilir; iptal edilince iki seçenek de geri gelir ve model kurulduktan sonra sohbet açılır.
 
 ## Sohbet oturumları
 
