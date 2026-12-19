@@ -523,17 +523,9 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
         }
       }
       if (publishedMediaDir) {
-        if (error instanceof DestinationExistsError) {
-          // The winning project at the destination may share these files.
-          log.warn('left published media folder in place after destination conflict', publishedMediaDir);
-        } else {
-          try {
-            await fs.remove(publishedMediaDir);
-            publishedMediaDir = undefined;
-          } catch (cleanupError) {
-            log.warn('could not remove the published media folder', cleanupError);
-          }
-        }
+        // Never delete published media on rollback: another project in the
+        // same folder may reuse the content-addressed files.
+        log.warn('left published media folder in place after failed save', publishedMediaDir);
       }
       // The temporary files stay where they were; reopen the store so the
       // window keeps working and the project can be saved again.

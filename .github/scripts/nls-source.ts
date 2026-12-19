@@ -26,8 +26,8 @@ interface AstNode {
   [key: string]: unknown;
 }
 
-const USER_FACING_OPTION_KEYS = new Set(['message', 'detail', 'title', 'buttonLabel']);
-const DIALOG_METHODS = new Set(['showErrorBox', 'showMessageBox']);
+const USER_FACING_OPTION_KEYS = new Set(['message', 'detail', 'title', 'buttonLabel', 'buttons']);
+const DIALOG_METHODS = new Set(['showErrorBox', 'showMessageBox', 'showOpenDialog', 'showSaveDialog']);
 const hasLetters = (text: string): boolean => /\p{L}/u.test(text);
 
 function isNode(value: unknown): value is AstNode {
@@ -137,6 +137,14 @@ function collectArgumentLiterals(node: AstNode, found: Array<{ node: AstNode; te
       const child = node[key];
       if (isNode(child)) {
         collectArgumentLiterals(child, found);
+      }
+    }
+    return;
+  }
+  if (node.type === 'ArrayExpression' && Array.isArray(node['elements'])) {
+    for (const element of node['elements']) {
+      if (isNode(element)) {
+        collectArgumentLiterals(element, found);
       }
     }
     return;

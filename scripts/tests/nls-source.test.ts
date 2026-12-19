@@ -93,6 +93,20 @@ describe('findHardcodedPresentationStrings', () => {
     ]);
   });
 
+  it('flags raw text in open/save dialogs and button arrays', () => {
+    const source = [
+      "dialog.showSaveDialog(parent, { title: 'Save project' });",
+      "dialog.showOpenDialog(parent, { title: nls.t('project.dialog.open.title') });",
+      "dialog.showMessageBox(parent, { message: nls.t('project.dialog.error.saveFailed', detail), buttons: ['Cancel', nls.t('project.dialog.save.button')] });",
+      "dialog.showOpenDialog(parent, { title: nls.t('project.dialog.open.title'), filters: [{ name: nls.t('project.dialog.open.filter'), extensions: ['doru'] }] });",
+    ].join('\n');
+
+    expect(findHardcodedPresentationStrings('probe.ts', source)).toEqual([
+      { line: 1, text: 'Save project' },
+      { line: 3, text: 'Cancel' },
+    ]);
+  });
+
   it('does not treat comparison operands as message text', () => {
     const source = [
       'dialog.showMessageBox(parent, {',
