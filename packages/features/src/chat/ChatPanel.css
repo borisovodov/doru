@@ -30,28 +30,6 @@
   margin-bottom: var(--doru-space-7);
 }
 
-.chat-setup-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--doru-space-4);
-  width: 100%;
-}
-
-.chat-setup-actions > button {
-  width: 100%;
-  height: auto;
-  min-height: var(--doru-control-height);
-  padding-block: var(--doru-space-2);
-  white-space: normal;
-  line-height: 1.25;
-}
-
-.chat-setup-or {
-  color: var(--doru-fg-muted);
-  font-size: var(--doru-font-size-sm);
-}
-
 /* The session picker row in the panel header. */
 .chat-sessions {
   display: flex;

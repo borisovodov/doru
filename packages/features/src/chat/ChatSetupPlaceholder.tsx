@@ -4,6 +4,7 @@ import { nls } from '../nls';
 import { PlaceholderView } from '../placeholder/PlaceholderView';
 import { DoruModelSection } from '../settings/DoruModelSection';
 import './ChatPanel.css';
+import styles from './ChatSetupPlaceholder.module.css';
 
 export interface ChatSetupPlaceholderProps {
   /** The provider currently selected in Settings. */
@@ -30,7 +31,7 @@ export function ChatSetupPlaceholder({
         title={nls.t('chat.setup.title')}
         description={nls.t(doruSelected ? 'chat.setup.description' : 'chat.setup.selectedNotConfigured')}
       >
-        <div className="chat-setup-actions">
+        <div className={styles['chatSetupActions']}>
           {doruSelected ? (
             <>
               <DoruModelSection
@@ -41,7 +42,7 @@ export function ChatSetupPlaceholder({
               />
               {!downloading ? (
                 <>
-                  <span className="chat-setup-or">{nls.t('chat.setup.or')}</span>
+                  <span className={styles['chatSetupOr']}>{nls.t('chat.setup.or')}</span>
                   <Button variant="secondary" onClick={onOpenSettings}>
                     {nls.t('chat.setup.openSettings')}
                   </Button>

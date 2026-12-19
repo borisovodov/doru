@@ -78,6 +78,15 @@ describe('ChatSetupPlaceholder', () => {
     expect(screen.getByRole('button', { name: nls.t('chat.setup.openSettings') })).toBeEnabled();
   });
 
+  it('shows an update error for an outdated model and keeps retry available', () => {
+    const { props } = renderSetup(modelState({ outdated: true, error: 'network' }));
+
+    expect(screen.getByText(nls.t('settings.ai.doruModel.error.download'))).toBeInTheDocument();
+    const update = screen.getByRole('button', { name: nls.t('settings.ai.doruModel.update') });
+    fireEvent.click(update);
+    expect(props.onDownloadDoruModel).toHaveBeenCalledOnce();
+  });
+
   it('shows only the Settings action when another provider is selected', () => {
     const { rerender, props } = renderSetup(modelState({ installed: true }), 'ollama');
 

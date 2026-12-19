@@ -3,7 +3,7 @@ import type { DoruModelError, DoruModelState } from '@doru/ai';
 import type { MessageKey } from '@doru/platform';
 import { Button, Hint, IconButton, InlineError, Progress } from '@doru/ui';
 import { nls } from '../nls';
-import './DoruModelSection.css';
+import styles from './DoruModelSection.module.css';
 
 export interface DoruModelSectionProps {
   model: DoruModelState | null;
@@ -43,7 +43,7 @@ export function DoruModelSection(props: DoruModelSectionProps) {
   }
   if (model.downloading) {
     return (
-      <div className="doru-model-progress">
+      <div className={styles['doruModelProgress']}>
         <Progress value={model.bytes ?? 0} max={model.totalBytes} />
         <IconButton
           size="sm"
@@ -64,11 +64,13 @@ export function DoruModelSection(props: DoruModelSectionProps) {
     }
     return null;
   }
+  const errorKey = doruModelErrorKey(model.error);
   if (model.outdated) {
     // A previous release's model: it keeps working offline, and the user is
     // nudged toward the current one without any forced re-download.
     return (
       <>
+        {errorKey !== null ? <InlineError>{nls.t(errorKey)}</InlineError> : null}
         <Hint>{nls.t('settings.ai.doruModel.updateAvailable')}</Hint>
         <Button variant="primary" onClick={props.onDownload}>
           {nls.t('settings.ai.doruModel.update')}
@@ -77,7 +79,6 @@ export function DoruModelSection(props: DoruModelSectionProps) {
     );
   }
   const tooWeak = model.ramGb < model.minRamGb;
-  const errorKey = doruModelErrorKey(model.error);
   return (
     <>
       {errorKey !== null ? <InlineError>{nls.t(errorKey)}</InlineError> : null}

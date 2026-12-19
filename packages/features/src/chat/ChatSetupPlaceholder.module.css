@@ -1,0 +1,21 @@
+.chatSetupActions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--doru-space-4);
+  width: 100%;
+}
+
+.chatSetupActions > button {
+  width: 100%;
+  height: auto;
+  min-height: var(--doru-control-height);
+  padding-block: var(--doru-space-2);
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.chatSetupOr {
+  color: var(--doru-fg-muted);
+  font-size: var(--doru-font-size-sm);
+}

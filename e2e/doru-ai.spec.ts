@@ -20,6 +20,7 @@ interface ModelServer {
   sha256: string;
   size: number;
   rangeRequests: string[];
+  requestCount: () => number;
   close: () => Promise<void>;
 }
 
@@ -34,7 +35,9 @@ function startModelServer(chunkSize = 64 * 1024, chunkCount = 8, delayMs = 50): 
   const payload = randomBytes(chunkSize * chunkCount);
   const sha256 = createHash('sha256').update(payload).digest('hex');
   const rangeRequests: string[] = [];
+  let requests = 0;
   const server: Server = createHttpServer((req, res) => {
+    requests += 1;
     const range = req.headers.range;
     if (range !== undefined) {
       rangeRequests.push(range);
@@ -82,6 +85,7 @@ function startModelServer(chunkSize = 64 * 1024, chunkCount = 8, delayMs = 50): 
         sha256,
         size: payload.length,
         rangeRequests,
+        requestCount: () => requests,
         close: () =>
           new Promise((resolveClose) => {
             server.close(() => resolveClose());
@@ -305,6 +309,37 @@ test('another unconfigured provider offers only the Settings action', async () =
     await expect(setup.getByText('or', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('textbox', { name: 'Message' })).toHaveCount(0);
   } finally {
+    await app.close();
+  }
+});
+
+test('concurrent download requests share one transfer and cancel stops it', async () => {
+  const model = await startModelServer(64 * 1024, 12, 80);
+  const userData = mkdtempSync(join(tmpdir(), 'doru-e2e-chat-concurrent-'));
+  const { app, page } = await launchApp({
+    userData,
+    env: {
+      DORU_AI_DOWNLOAD_URL: `http://127.0.0.1:${model.port}/model.gguf`,
+      DORU_AI_MODEL_SHA256: model.sha256,
+      DORU_AI_MODEL_SIZE_BYTES: String(model.size),
+    },
+  });
+  try {
+    const downloads = page.evaluate(async () => {
+      const first = window.doru.downloadDoruModel();
+      const second = window.doru.downloadDoruModel();
+      return Promise.all([first, second]);
+    });
+    await expect.poll(() => model.requestCount()).toBe(1);
+    await page.evaluate(() => window.doru.cancelDoruModelDownload());
+    const states = await downloads;
+
+    expect(model.requestCount()).toBe(1);
+    for (const state of states) {
+      expect(state).toMatchObject({ downloading: false, installed: false, error: 'aborted' });
+    }
+  } finally {
+    await model.close();
     await app.close();
   }
 });
