@@ -53,6 +53,25 @@ describe('TasksView', () => {
     expect(container.querySelector('img')?.getAttribute('src')).toBe('doru-media://local/?path=%2Fmedia%2Ftask.jpg');
   });
 
+  it('sorts tasks alphabetically regardless of status', () => {
+    renderUi(
+      <TasksView
+        {...collections}
+        tasks={[
+          { ...task, id: 'T1', text: 'Zeta', status: 'open' },
+          { ...task, id: 'T2', text: 'Alpha', status: 'closed' },
+          { ...task, id: 'T3', text: 'Beta', status: 'open' },
+        ]}
+        onOpenTask={vi.fn()}
+      />,
+    );
+
+    const rows = screen.getAllByRole('button').map((button) => button.textContent);
+    expect(rows[0]).toContain('Alpha');
+    expect(rows[1]).toContain('Beta');
+    expect(rows[2]).toContain('Zeta');
+  });
+
   it('shows only the priority label, not the reminder date', () => {
     const remindAt = new Date(2026, 10, 22, 18, 30).getTime();
     renderUi(<TasksView {...collections} tasks={[{ ...task, remindAt }]} onOpenTask={vi.fn()} />);

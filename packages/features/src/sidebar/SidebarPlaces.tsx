@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { MapPin } from 'lucide-react';
 import type { NewRecord, PlaceRecord } from '@doru/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
-import { placeName } from '@doru/domain';
+import { compareLabels, compareText, placeName } from '@doru/domain';
 import './sidebar.css';
 
 /**
@@ -19,9 +20,17 @@ export function SidebarPlaces({
   selectedId?: string | undefined;
   photos?: ReadonlyMap<string, string> | undefined;
 }) {
+  const sortedPlaces = useMemo(
+    () =>
+      [...places].sort(
+        (left, right) => compareLabels(placeName(left), placeName(right)) || compareText(left.id, right.id),
+      ),
+    [places],
+  );
+
   return (
     <SideBarList>
-      {places.map((place) => {
+      {sortedPlaces.map((place) => {
         const photo = photos?.get(place.id);
         return (
           <li key={place.id}>

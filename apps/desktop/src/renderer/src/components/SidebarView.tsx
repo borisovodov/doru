@@ -1,6 +1,6 @@
 import { IconButton, SegmentedControl, SideBarEmpty, SideBarLayout } from '@doru/ui';
-import { isVisibleMedia } from '@doru/domain';
-import { useState } from 'react';
+import { comparePersonsByName, isVisibleMedia } from '@doru/domain';
+import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type {
   AddressRecord,
@@ -101,6 +101,7 @@ export function SidebarView({
     const prefix = ENTITY_TAB_PREFIX[kind];
     return activeTabId.startsWith(prefix) ? activeTabId.slice(prefix.length) : undefined;
   };
+  const sortedPersons = useMemo(() => [...persons].sort(comparePersonsByName), [persons]);
 
   switch (activeView) {
     case 'people':
@@ -114,7 +115,7 @@ export function SidebarView({
           ) : (
             <>
               <PersonList
-                persons={persons.slice(0, PEOPLE_LIST_LIMIT)}
+                persons={sortedPersons.slice(0, PEOPLE_LIST_LIMIT)}
                 onOpen={onOpenPerson}
                 selectedId={selectedId('person')}
                 photos={photosFor(targetPhotos, 'person')}

@@ -919,6 +919,19 @@ The Sources sidebar intentionally has no global Notes or Citations
 registries either. Notes and citations are browsed from the record they
 belong to, which keeps the sidebar focused on records with their own tabs.
 
+## Sidebar list order
+
+Sidebar lists are sorted at render time; no order is stored. Text ordering is
+locale-aware and natural (`Intl.Collator` with numeric ordering), with empty
+labels last and the record id as the deterministic tie-break. People sort by
+the default name's fields in this order: surname, given name, patronymic,
+middle name, surname prefix, name prefix, name suffix, nickname; an empty
+field sorts after a filled one. Families sort by the same person keys for
+their partners in derived slot order. Places, media, sources, repositories
+and tasks sort by their visible title; tasks are not grouped by status.
+Search result groups follow the same rules before their per-group cap, and
+the people list sorts before its render cap.
+
 ## GEDCOM media
 
 Dóru models one media card as exactly one file. A GEDCOM `OBJE` with several
