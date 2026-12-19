@@ -184,10 +184,21 @@ export interface StagedDirectory {
  * the staged files in (usually before the project database is published, so
  * a database never points at missing media).
  */
-export async function stageDirectoryCopy(sourceDir: string, destinationDir: string): Promise<StagedDirectory> {
+export async function stageDirectoryCopy(
+  sourceDir: string,
+  destinationDir: string,
+  onCleanupFailure?: (path: string, error: unknown) => void,
+): Promise<StagedDirectory> {
   const staging = siblingTempPath(destinationDir);
   const entries = await readdir(sourceDir);
   await mkdir(staging);
+  const removeStaging = async (): Promise<void> => {
+    try {
+      await rm(staging, { recursive: true, force: true });
+    } catch (error) {
+      onCleanupFailure?.(staging, error);
+    }
+  };
   try {
     for (const entry of entries) {
       const target = join(staging, entry);
@@ -197,7 +208,7 @@ export async function stageDirectoryCopy(sourceDir: string, destinationDir: stri
     // The files are durable; make their directory entries durable too.
     await syncDirectory(staging);
   } catch (error) {
-    await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+    await removeStaging();
     throw error;
   }
   let active = true;
@@ -230,7 +241,7 @@ export async function stageDirectoryCopy(sourceDir: string, destinationDir: stri
       }
       await syncDirectory(destination);
       await syncDirectory(dirname(destination));
-      await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+      await removeStaging();
       active = false;
     },
     async discard() {
@@ -238,7 +249,7 @@ export async function stageDirectoryCopy(sourceDir: string, destinationDir: stri
         return;
       }
       active = false;
-      await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+      await removeStaging();
     },
   };
 }

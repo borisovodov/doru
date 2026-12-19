@@ -228,6 +228,42 @@ describe('stageDirectoryCopy', () => {
     });
   });
 
+  it('reports a failure to remove the staging directory after commit', async () => {
+    await withTempDir(async (dir) => {
+      vi.resetModules();
+      const cleanupError = new Error('directory is locked');
+      vi.doMock('node:fs/promises', async (importOriginal) => {
+        const actual = await importOriginal<typeof import('node:fs/promises')>();
+        return {
+          ...actual,
+          rm: async () => {
+            throw cleanupError;
+          },
+        };
+      });
+      try {
+        const mocked = await import('../src/main/atomicFile');
+        const source = join(dir, 'source-media');
+        const destination = join(dir, 'project', 'media');
+        await mkdir(source);
+        await mkdir(join(dir, 'project'));
+        await writeFile(join(source, 'one.jpg'), 'one');
+        const failures: Array<{ path: string; error: unknown }> = [];
+        const staged = await mocked.stageDirectoryCopy(source, destination, (path, error) =>
+          failures.push({ path, error }),
+        );
+        await staged.commit(destination);
+        expect(await readFile(join(destination, 'one.jpg'), 'utf8')).toBe('one');
+        expect(failures).toHaveLength(1);
+        expect(failures[0]?.error).toBe(cleanupError);
+        expect(failures[0]?.path.endsWith('.tmp')).toBe(true);
+      } finally {
+        vi.doUnmock('node:fs/promises');
+        vi.resetModules();
+      }
+    });
+  });
+
   it('refuses to commit over an existing empty directory', async () => {
     await withTempDir(async (dir) => {
       const source = join(dir, 'source-media');

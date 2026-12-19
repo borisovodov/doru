@@ -93,6 +93,15 @@ describe('findHardcodedPresentationStrings', () => {
     ]);
   });
 
+  it('checks filter names but not extensions in open/save dialogs', () => {
+    const source = [
+      "dialog.showOpenDialog(parent, { filters: [{ name: 'Images', extensions: ['png'] }] });",
+      "dialog.showSaveDialog(parent, { filters: [{ name: nls.t('project.dialog.open.filter'), extensions: ['doru'] }] });",
+    ].join('\n');
+
+    expect(findHardcodedPresentationStrings('probe.ts', source)).toEqual([{ line: 1, text: 'Images' }]);
+  });
+
   it('flags raw text in open/save dialogs and button arrays', () => {
     const source = [
       "dialog.showSaveDialog(parent, { title: 'Save project' });",

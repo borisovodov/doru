@@ -77,6 +77,28 @@ function propertyName(property: AstNode): string | undefined {
   return undefined;
 }
 
+function collectFilterNameLiterals(node: AstNode, found: Array<{ node: AstNode; text: string }>): void {
+  if (node.type === 'ArrayExpression' && Array.isArray(node['elements'])) {
+    for (const element of node['elements']) {
+      if (isNode(element)) {
+        collectFilterNameLiterals(element, found);
+      }
+    }
+    return;
+  }
+  if (node.type === 'ObjectExpression' && Array.isArray(node['properties'])) {
+    for (const property of node['properties']) {
+      if (!isNode(property) || property.type !== 'Property' || propertyName(property) !== 'name') {
+        continue;
+      }
+      const value = property['value'];
+      if (isNode(value)) {
+        collectArgumentLiterals(value, found);
+      }
+    }
+  }
+}
+
 function collectArgumentLiterals(node: AstNode, found: Array<{ node: AstNode; text: string }>): void {
   if (node.type === 'TemplateLiteral') {
     const text = staticText(node);
@@ -155,13 +177,20 @@ function collectArgumentLiterals(node: AstNode, found: Array<{ node: AstNode; te
         continue;
       }
       const name = propertyName(property);
-      if (name === undefined || !USER_FACING_OPTION_KEYS.has(name)) {
+      if (name === undefined) {
         continue;
       }
       const value = property['value'];
-      if (isNode(value)) {
-        collectArgumentLiterals(value, found);
+      if (name === 'filters') {
+        if (isNode(value)) {
+          collectFilterNameLiterals(value, found);
+        }
+        continue;
       }
+      if (!USER_FACING_OPTION_KEYS.has(name) || !isNode(value)) {
+        continue;
+      }
+      collectArgumentLiterals(value, found);
     }
   }
 }

@@ -248,6 +248,10 @@ function logTempFileCleanupError(path: string, error: unknown): void {
   log.warn('could not remove temporary project file', path, error);
 }
 
+function logMediaStagingCleanupError(path: string, error: unknown): void {
+  log.warn('could not remove temporary media staging directory', path, error);
+}
+
 function showSaveFailure(parent: BrowserWindow | null, error: unknown, mediaPublished = false): Promise<void> {
   const detail = error instanceof Error ? error.message : String(error);
   const message = mediaPublished
@@ -508,14 +512,20 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
         if (await fs.exists(mediaDir)) {
           throw new Error(nls.t('project.dialog.error.destinationMediaExists'));
         }
-        stagedMedia = await stageDirectoryCopy(tempMediaDir, mediaDir);
-        await stagedMedia.commit(mediaDir);
+        stagedMedia = await stageDirectoryCopy(tempMediaDir, mediaDir, logMediaStagingCleanupError);
+        // commit creates mediaDir before linking the staged files; record it
+        // first so a partial folder is retained and reported.
         publishedMediaDir = mediaDir;
+        await stagedMedia.commit(mediaDir);
       }
       // Publish the database last: it is the commit point of the transfer,
       // and the destination path must still be free.
       await atomicCreateFile(filePath, (tempPath) => fs.copyFile(untitled.tempPath, tempPath), logTempFileCleanupError);
     } catch (error) {
+      if (error instanceof DestinationDirectoryExistsError) {
+        // commit failed before creating the folder, so it is not ours.
+        publishedMediaDir = undefined;
+      }
       if (stagedMedia) {
         try {
           await stagedMedia.discard();
