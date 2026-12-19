@@ -1,5 +1,5 @@
 ---
-source-hash: 30a0e2c61a5a
+source-hash: 6e3a6d3766eb
 ---
 
 # Projekty, okna a odkazy
@@ -8,7 +8,7 @@ source-hash: 30a0e2c61a5a
 
 Projekt je jediný soubor `.doru`: databáze SQLite. Fotky a skeny jsou obyčejné soubory ve složce `media/` vedle něj, vytvářené podle potřeby. Název souboru je název projektu; přejmenování nebo přesunutí souboru přejmenuje nebo přesune projekt. Na soubor projektu připadá jeden strom.
 
-**Vytvořit nový projekt…** se zeptá na umístění a název (výchozí `Family Tree.doru`) a vytvoří tam nový, prázdný projekt. Pokud zvolíte existující soubor, operační systém se před nahrazením zeptá a potvrzení vytvoří na jeho místě nový prázdný projekt — složka `media/` vedle něj zůstane nedotčená. **Otevřít projekt…** otevře existující soubor `.doru`. Otevření projektu, který je již otevřený v okně, zaostří toto okno místo otevření druhé kopie.
+**Vytvořit nový projekt…** se zeptá na umístění a název (výchozí `Family Tree.doru`) a vytvoří tam nový, prázdný projekt. Existující soubory se nikdy nenahrazují: pokud je zvolený název již obsazený, Dóru požádá o jiný název a existující soubor ponechá nedotčený. **Otevřít projekt…** otevře existující soubor `.doru`. Otevření projektu, který je již otevřený v okně, zaostří toto okno místo otevření druhé kopie. Vytvoření a uložení projektu vyžaduje souborový systém s podporou pevných odkazů, například místní disk NTFS, APFS nebo ext4; jinak Dóru požádá o výběr jiné složky.
 
 Úvodní stránka uvádí až deset nedávných projektů, nejnovější první. Záznam odeberete tlačítkem **Odebrat z nedávných**.
 
@@ -21,7 +21,7 @@ U uloženého projektu neexistuje tlačítko Uložit, protože každá změna se
 - Nové osoby, prameny, místa, archivy a úkoly se nezapisují, dokud nestisknete **Vytvořit**. Nový záznam, kterému chybí povinná hodnota, se zobrazí s chybou a při zavření bez opravy se zahodí.
 - Mnoho akcí lze vrátit pomocí **Zpět**; viz [Klávesové zkratky](shortcuts.md).
 
-**Uložit** (`⌘S`, `Ctrl+S` nebo tlačítko v záhlaví okna) se používá pouze pro projekt zahájený otevřením souboru GEDCOM. Takový projekt žije na dočasném místě se značkou `•` v názvu, dokud ho neuložíte: dialog Uložit se zeptá na umístění `.doru`, přesune tam projekt a jeho média a od té chvíle se projekt ukládá automaticky jako každý jiný.
+**Uložit** (`⌘S`, `Ctrl+S` nebo tlačítko v záhlaví okna) se používá pouze pro projekt zahájený otevřením souboru GEDCOM. Takový projekt žije na dočasném místě se značkou `•` v názvu, dokud ho neuložíte: dialog Uložit se zeptá na nové umístění `.doru`, přesune tam projekt a jeho média a od té chvíle se projekt ukládá automaticky jako každý jiný. Existující soubory se nenahrazují; pokud je umístění již obsazené, zvolte jiný název.
 
 ## Okna
 

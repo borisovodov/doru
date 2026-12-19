@@ -1,5 +1,5 @@
 import { test, expect, type ElectronApplication } from '@playwright/test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -45,6 +45,42 @@ test('a stale recent project is removed without opening the file dialog', async 
     expect(
       await app.evaluate<string[]>(() => (globalThis as { __recentOpenCalls?: string[] }).__recentOpenCalls ?? []),
     ).toEqual([]);
+  } finally {
+    if (app !== undefined) {
+      await app.close().catch(() => undefined);
+    }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('creating a project refuses to replace an existing file', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doru-e2e-create-'));
+  const existingPath = join(dir, 'existing.doru');
+  writeFileSync(existingPath, 'keep me');
+
+  let app: ElectronApplication | undefined;
+  try {
+    const launched = await launchApp();
+    app = launched.app;
+    const { page } = launched;
+    await app.evaluate(({ dialog }, filePath) => {
+      const calls: string[] = [];
+      (globalThis as Record<string, unknown>)['__createProjectCalls'] = calls;
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+      dialog.showMessageBox = async (...args: unknown[]) => {
+        calls.push(JSON.stringify(args));
+        return { response: 0, checkboxChecked: false };
+      };
+    }, existingPath);
+
+    const result = await page.evaluate(() => window.doru.createProjectDialog());
+    expect(result).toBeNull();
+    expect(readFileSync(existingPath, 'utf8')).toBe('keep me');
+    expect(await page.evaluate(() => window.doru.getCurrentProject())).toBeNull();
+    const calls = await app.evaluate<string[]>(
+      () => (globalThis as { __createProjectCalls?: string[] }).__createProjectCalls ?? [],
+    );
+    expect(calls.some((call) => call.includes('already exists'))).toBe(true);
   } finally {
     if (app !== undefined) {
       await app.close().catch(() => undefined);

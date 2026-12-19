@@ -1,5 +1,5 @@
 ---
-source-hash: 30a0e2c61a5a
+source-hash: 6e3a6d3766eb
 ---
 
 # Progetti, finestre e link
@@ -11,13 +11,7 @@ scansioni sono file ordinari in una cartella `media/` accanto ad esso, creata su
 richiesta. Il nome del file è il nome del progetto; spostare o rinominare il file
 sposta o rinomina il progetto. C'è un solo albero per file di progetto.
 
-**Crea nuovo progetto…** chiede una posizione e un nome (predefinito
-`Albero genealogico.doru`) e crea lì un nuovo progetto vuoto. Se scegli un file
-esistente, il sistema operativo chiede conferma prima di sostituirlo e,
-confermando, crea un nuovo progetto vuoto al suo posto — la cartella `media/`
-accanto viene lasciata intatta. **Apri progetto…** apre un file `.doru`
-esistente. Aprire un progetto già aperto in una finestra mette a fuoco quella
-finestra invece di aprirne una seconda copia.
+**Crea nuovo progetto…** chiede una posizione e un nome (predefinito `Albero genealogico.doru`) e crea lì un nuovo progetto vuoto. I file esistenti non vengono mai sostituiti: se il nome scelto è già in uso, Dóru chiede un altro nome e lascia intatto il file esistente. **Apri progetto…** apre un file `.doru` esistente. Aprire un progetto già aperto in una finestra mette a fuoco quella finestra invece di aprirne una seconda copia. La creazione e il salvataggio di un progetto richiedono un file system che supporti i collegamenti fisici, come un’unità locale NTFS, APFS o ext4; in caso contrario Dóru chiede di scegliere un’altra cartella.
 
 La pagina iniziale elenca fino a dieci progetti recenti, dal più recente al più
 vecchio. Rimuovi una voce con il suo pulsante **Rimuovi dai recenti**.
@@ -39,11 +33,7 @@ viene salvata mentre lavori:
 - Molte azioni possono essere annullate con **Annulla**; vedi
   [Scorciatoie da tastiera](shortcuts.md).
 
-**Salva** (`⌘S`, `Ctrl+S` o il pulsante nella barra del titolo) serve solo per
-un progetto iniziato aprendo un file GEDCOM. Quel progetto vive in una posizione
-temporanea con un segno `•` nel titolo finché non lo salvi: la finestra di
-salvataggio chiede una posizione `.doru`, sposta lì il progetto e i suoi media e
-da quel momento il progetto si salva automaticamente come qualsiasi altro.
+**Salva** (`⌘S`, `Ctrl+S` o il pulsante nella barra del titolo) serve solo per un progetto iniziato aprendo un file GEDCOM. Quel progetto vive in una posizione temporanea con un segno `•` nel titolo finché non lo salvi: la finestra di salvataggio chiede una nuova posizione `.doru`, sposta lì il progetto e i suoi media e da quel momento il progetto si salva automaticamente come qualsiasi altro. I file esistenti non vengono sostituiti; scegli un altro nome se la posizione è già occupata.
 
 ## Finestre
 
