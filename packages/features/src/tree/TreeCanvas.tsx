@@ -136,12 +136,13 @@ function TreeCanvasInner({
   focusPersonId,
   onFocusPerson,
 }: TreeCanvasProps) {
-  const { addPerson, addRelative, refreshTree, getPersonCounts, openEditor, openFamily } = api;
+  const { addPerson, addRelative, linkRelative, refreshTree, getPersonCounts, openEditor, openFamily } = api;
   const canvas = useCanvas();
   const [drafts, setDrafts] = useState<DraftCard[]>([]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [selectedUnionKey, setSelectedUnionKey] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [, setMenuLayoutTick] = useState(0);
   const [pendingRevealPersonId, setPendingRevealPersonId] = useState<string | null>(null);
   const personMenuTriggerId = useId();
   const unionMenuTriggerId = useId();
@@ -224,6 +225,7 @@ function TreeCanvasInner({
   // where the card is visible but not selected.
   if (pendingRevealPersonId !== null && !menuOpen && revealCard !== undefined) {
     setSelectedKey(revealCard.card.key);
+    setSelectedUnionKey(null);
     setPendingRevealPersonId(null);
   }
 
@@ -296,6 +298,10 @@ function TreeCanvasInner({
 
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
+  }, []);
+
+  const handleMenuLayoutChange = useCallback(() => {
+    setMenuLayoutTick((current) => current + 1);
   }, []);
 
   const handleEditPerson = useCallback(
@@ -525,6 +531,40 @@ function TreeCanvasInner({
     [selectedUnion, selectedFamily, view, startDraft],
   );
 
+  const handleLinkRelativeFromUnionMenu = useCallback(
+    async (relation: RelativeRelation, target: FamilyTarget, relativeId: string) => {
+      if (selectedUnion === undefined || selectedFamily === undefined) {
+        return;
+      }
+      const anchorPersonId = selectedFamily.partners[0];
+      if (anchorPersonId === undefined) {
+        return;
+      }
+      const savedFrom = selectionRef.current;
+      const intent: RelativeIntent = {
+        relation,
+        anchorPersonId,
+        target,
+      };
+      const result = await linkRelative(intent, relativeId);
+      if (result.isLatestWrite) {
+        relativeWriteGenerationRef.current += 1;
+        setViewStale(result.refreshFailed);
+      }
+      const currentSelection = selectionRef.current;
+      if (
+        result.isLatestWrite &&
+        !result.refreshFailed &&
+        currentSelection.selectedKey === savedFrom.selectedKey &&
+        currentSelection.selectedUnionKey === savedFrom.selectedUnionKey &&
+        currentSelection.menuOpen === savedFrom.menuOpen
+      ) {
+        setPendingRevealPersonId(relativeId);
+      }
+    },
+    [linkRelative, selectedFamily, selectedUnion],
+  );
+
   const handleEditUnion = useCallback(() => {
     if (selectedUnion === undefined) {
       return;
@@ -541,6 +581,39 @@ function TreeCanvasInner({
       handleAddRelative(selectedCard.person.id, relation, target);
     },
     [selectedCard, handleAddRelative],
+  );
+
+  const handleLinkRelativeFromMenu = useCallback(
+    async (relation: RelativeRelation, target: FamilyTarget, relativeId: string) => {
+      if (selectedCard === undefined) {
+        return;
+      }
+      const savedFrom = selectionRef.current;
+      const intent: RelativeIntent = {
+        relation,
+        anchorPersonId: selectedCard.person.id,
+        target,
+      };
+      const result = await linkRelative(intent, relativeId);
+      // The link committed even if the snapshot reload failed; report the
+      // stale view and let Retry publish the linked person.
+      if (result.isLatestWrite) {
+        relativeWriteGenerationRef.current += 1;
+        setViewStale(result.refreshFailed);
+      }
+      const currentSelection = selectionRef.current;
+      if (
+        result.isLatestWrite &&
+        !result.refreshFailed &&
+        savedFrom.selectedUnionKey === null &&
+        currentSelection.selectedKey === savedFrom.selectedKey &&
+        currentSelection.selectedUnionKey === savedFrom.selectedUnionKey &&
+        currentSelection.menuOpen === savedFrom.menuOpen
+      ) {
+        setPendingRevealPersonId(relativeId);
+      }
+    },
+    [linkRelative, selectedCard],
   );
 
   const draftItems = useMemo(() => {
@@ -806,8 +879,10 @@ function TreeCanvasInner({
                   person={selectedCard.person}
                   families={families}
                   personById={personById}
-                  onSelect={handleAddRelativeFromMenu}
+                  onCreate={handleAddRelativeFromMenu}
+                  onLink={handleLinkRelativeFromMenu}
                   onClose={closeMenu}
+                  onLayoutChange={handleMenuLayoutChange}
                   triggerId={personMenuTriggerId}
                 />
               </div>
@@ -832,9 +907,13 @@ function TreeCanvasInner({
               <div className={treeMenuStyles['menuAnchor']}>
                 <UnionAddMenu
                   family={selectedFamily}
+                  families={families}
+                  personById={personById}
                   subtitle={selectedFamilyLabel}
-                  onSelect={handleAddToFamily}
+                  onCreate={handleAddToFamily}
+                  onLink={handleLinkRelativeFromUnionMenu}
                   onClose={closeMenu}
+                  onLayoutChange={handleMenuLayoutChange}
                   triggerId={unionMenuTriggerId}
                 />
               </div>

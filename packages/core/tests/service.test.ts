@@ -343,7 +343,7 @@ describe('TreeService', () => {
     }
   });
 
-  it('deletes a person detaching them from their families, restorable in one undo', () => {
+  it('deletes a person and a family left with one member, restorable in one undo', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson(person('P1', 'M'));
@@ -352,11 +352,42 @@ describe('TreeService', () => {
 
       service.deletePerson(person('P1', 'M'));
       expect(service.getPerson('P1')).toBeUndefined();
-      expect(fixture.repo.getFamily('F1')?.partners).toEqual(['P2']);
+      expect(fixture.repo.getFamily('F1')).toBeUndefined();
 
       service.undo();
       expect(service.getPerson('P1')).toBeDefined();
       expect(fixture.repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
+      service.redo();
+      expect(service.getPerson('P1')).toBeUndefined();
+      expect(fixture.repo.getFamily('F1')).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('deletes the family when the last parent is removed and keeps it with two members', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('S'));
+      service.addPerson(person('M', 'F'));
+      service.addPerson(person('P', 'M'));
+      service.addFamily({ id: 'F1', partners: ['M', 'P'], children: ['S'] });
+
+      service.deletePerson(person('M', 'F'));
+      expect(fixture.repo.getFamily('F1')?.partners).toEqual(['P']);
+      expect(fixture.repo.getFamily('F1')?.children).toEqual(['S']);
+
+      service.deletePerson(person('P', 'M'));
+      expect(fixture.repo.getFamily('F1')).toBeUndefined();
+
+      service.undo();
+      expect(service.getPerson('P')).toBeDefined();
+      expect(fixture.repo.getFamily('F1')?.partners).toEqual(['P']);
+      expect(fixture.repo.getFamily('F1')?.children).toEqual(['S']);
+      service.undo();
+      expect(service.getPerson('M')).toBeDefined();
+      expect(fixture.repo.getFamily('F1')?.partners).toEqual(expect.arrayContaining(['M', 'P']));
+      expect(fixture.repo.getFamily('F1')?.children).toEqual(['S']);
     } finally {
       cleanupRepo(fixture);
     }

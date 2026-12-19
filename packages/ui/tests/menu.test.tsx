@@ -214,6 +214,93 @@ describe('Menu', () => {
     expect(child).toHaveAccessibleDescription('Son or daughter');
   });
 
+  it('keeps the menu open for entries that own their step transition', () => {
+    const onClose = vi.fn();
+    const onStep = vi.fn();
+    renderUi(
+      <Menu
+        title="Step"
+        entries={[
+          { kind: 'item', id: 'step', label: 'Next', keepOpen: true, onSelect: onStep },
+          { kind: 'item', id: 'done', label: 'Done', onSelect: vi.fn() },
+        ]}
+        triggerId="menu-trigger"
+        onClose={onClose}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Next' }));
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Done' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports a header leading control, searchable before-list focus and an empty state', () => {
+    const onClose = vi.fn();
+    const onBack = vi.fn();
+    const { rerender } = renderUi(
+      <>
+        <Menu
+          title="Search"
+          subtitle="Pat Anchor"
+          headerLeading={
+            <button type="button" onClick={onBack}>
+              Back
+            </button>
+          }
+          beforeList={<input aria-label="Search people" />}
+          autoFocus={false}
+          entries={[{ kind: 'item', id: 'first', label: 'First', onSelect: vi.fn() }]}
+          triggerId="menu-trigger"
+          onClose={onClose}
+        />
+        <button id="menu-trigger" type="button">
+          Open
+        </button>
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    const back = screen.getByRole('button', { name: 'Back' });
+    const input = screen.getByRole('textbox', { name: 'Search people' });
+    input.focus();
+    fireEvent.keyDown(input, { key: 'Tab', shiftKey: true });
+    expect(back).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+
+    input.focus();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitem', { name: 'First' })).toHaveFocus();
+
+    const first = screen.getByRole('menuitem', { name: 'First' });
+    first.focus();
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+    expect(back).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+
+    input.focus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+
+    rerender(
+      <Menu
+        title="Search"
+        beforeList={<input aria-label="Search people" />}
+        autoFocus={false}
+        entries={[]}
+        emptyText="No matching people"
+        triggerId="menu-trigger"
+        onClose={onClose}
+      />,
+    );
+    expect(screen.getByText('No matching people')).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
+  });
+
   it('toggles the trigger expanded state', () => {
     renderUi(
       <MenuButton

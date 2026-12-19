@@ -115,6 +115,7 @@ describe('TreeCanvas pending reveal', () => {
     fireEvent.click(screen.getByRole('group', { name: PAT_NAME }));
     fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.addRelative') }));
     fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.spouse') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.createNew') }));
 
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.field.given')), { target: { value: 'Robin' } });
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.field.surname')), { target: { value: 'Reveal' } });
@@ -122,9 +123,10 @@ describe('TreeCanvas pending reveal', () => {
 
     await waitFor(() => expect(screen.getByText(nls.t('features.tree.viewRefreshFailed'))).toBeInTheDocument());
 
-    // Two spouse families make the Child row open a family submenu.
+    // Two spouse families make the Child → Create new person step ask for a family.
     fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.addRelative') }));
     fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.child') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.createNew') }));
     expect(screen.getByRole('menu', { name: CHILD_WITH })).toBeInTheDocument();
     expect(menuLeft()).toBeCloseTo(cardCenterX(PAT_NAME));
 

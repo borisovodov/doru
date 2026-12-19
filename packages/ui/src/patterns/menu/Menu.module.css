@@ -41,9 +41,41 @@
 
 .header {
   display: flex;
+  align-items: flex-start;
+  gap: var(--doru-space-3);
+  padding: var(--doru-space-3) var(--doru-space-4) var(--doru-space-2);
+}
+
+.heading {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--doru-space-1);
+  min-width: 0;
+}
+
+.headerLeading {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  margin-top: calc(-1 * var(--doru-space-1));
+  margin-left: calc(-1 * var(--doru-space-2));
+}
+
+.beforeList {
+  padding: 0 var(--doru-space-2) var(--doru-space-2);
+}
+
+.footer {
   padding: var(--doru-space-3) var(--doru-space-4) var(--doru-space-2);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--doru-space-6) var(--doru-space-4);
+  color: var(--doru-fg-muted);
+  font-size: var(--doru-font-size-sm);
+  text-align: center;
 }
 
 .title {

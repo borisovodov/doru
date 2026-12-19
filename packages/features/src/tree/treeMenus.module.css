@@ -4,6 +4,10 @@
   gap: var(--doru-space-1);
 }
 
+.pickerPanel {
+  width: 360px;
+}
+
 .overlayStack {
   display: flex;
   flex-direction: column;

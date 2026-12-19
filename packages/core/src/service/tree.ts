@@ -1,5 +1,6 @@
 import type {
   AddressRecord,
+  AttachmentsSnapshot,
   CitationDetails,
   CitationRecord,
   ContactRecord,
@@ -725,7 +726,8 @@ export class TreeService {
   /**
    * Deletes the person together with their family links and every
    * attachment (notes, citations, media links, contacts, …) — one undo
-   * step restores everything, attachments included.
+   * step restores everything, attachments included. Families left with fewer
+   * than two distinct members are deleted with the person.
    */
   deletePerson(person: NewRecord<PersonRecord>): UndoRedoState {
     return this.applyAfterCommit(() => {
@@ -733,16 +735,23 @@ export class TreeService {
       if (current === undefined) {
         return undefined;
       }
-      const links = this.repo.listFamiliesForPerson(current.id).map((family) => ({
-        before: family,
-        after: {
+      const links: Array<{ before: FamilyRecord; after: FamilyRecord }> = [];
+      const deletedFamilies: FamilyRecord[] = [];
+      for (const family of this.repo.listFamiliesForPerson(current.id)) {
+        const after: FamilyRecord = {
           ...family,
           partners: family.partners.filter((id) => id !== current.id),
           children: family.children.filter((id) => id !== current.id),
           partnerLinks: family.partnerLinks?.filter((link) => link.personId !== current.id),
           childLinks: family.childLinks?.filter((link) => link.childId !== current.id),
-        },
-      }));
+        };
+        const remaining = new Set([...after.partners, ...after.children]);
+        if (remaining.size < 2) {
+          deletedFamilies.push(family);
+        } else {
+          links.push({ before: family, after });
+        }
+      }
       const attachments = this.repo.listAttachmentsFor('person', current.id);
       const nested: NestedAttachments[] = [];
       for (const fact of current.facts) {
@@ -753,7 +762,14 @@ export class TreeService {
         });
       }
       return composeOps([
-        deletePersonOp(current, links, attachments, nested),
+        ...deletedFamilies.flatMap((family) => this.familyDeletionOps(family)),
+        deletePersonOp(
+          current,
+          links,
+          attachments,
+          nested,
+          deletedFamilies.map((family) => family.id),
+        ),
         ...this.addressDeletionOps(current.facts.map((fact) => fact.addressId)),
       ]);
     });
@@ -809,6 +825,7 @@ export class TreeService {
     const now = Date.now();
     if (resolved.kind === 'family') {
       const familyId = resolved.familyId;
+      let resolvedFamilyId = familyId;
       const state = this.applyAfterCommit(() => {
         const family = this.repo.getFamily(familyId);
         if (family === undefined) {
@@ -831,6 +848,18 @@ export class TreeService {
         if (relation === 'spouse') {
           this.assertSpousePairAvailable(anchorId, relativeId);
         }
+        if (relation === 'parent' && !family.children.includes(anchorId)) {
+          throw new Error('A parent can only be added to a family where the anchor is a child');
+        }
+        if (relation === 'parent' && family.partners.length === 1) {
+          const existingPartnerId = family.partners[0] as string;
+          const pairFamily = this.spouseFamily(this.repo, existingPartnerId, relativeId);
+          if (pairFamily !== undefined && pairFamily.id !== family.id) {
+            const merged = this.linkParentIntoPairFamily(family, pairFamily, relativeId, now);
+            resolvedFamilyId = merged.familyId;
+            return merged.op;
+          }
+        }
         const plan = this.planRelative(
           { relation, anchorPersonId: anchorId, target: { kind: 'family', familyId } },
           relativeId,
@@ -842,7 +871,7 @@ export class TreeService {
         }
         return this.familyEditOp(family, link.after);
       });
-      return { familyId, state };
+      return { familyId: resolvedFamilyId, state };
     }
     const plan = this.planRelative({ relation, anchorPersonId: anchorId, target: resolved }, relativeId, now);
     if (plan.created !== undefined) {
@@ -868,6 +897,169 @@ export class TreeService {
     if (existing !== undefined) {
       throw new Error(`Persons ${anchorId} and ${relativeId} are already partners in family ${existing.id}`);
     }
+  }
+
+  private attachmentsEmpty(snapshot: AttachmentsSnapshot): boolean {
+    return (
+      snapshot.notes.length === 0 &&
+      snapshot.citations.length === 0 &&
+      snapshot.citationAttachments.length === 0 &&
+      snapshot.mediaLinks.length === 0 &&
+      snapshot.mediaAttachments.length === 0 &&
+      snapshot.contacts.length === 0 &&
+      snapshot.taskLinks.length === 0
+    );
+  }
+
+  /** True when deleting the family would remove only its partner/child rows. */
+  private familyIsDisposable(family: FamilyRecord): boolean {
+    if (this.activeChildIds(family).length > 0) {
+      return false;
+    }
+    if (this.repo.listFactsForFamily(family.id).length > 0) {
+      return false;
+    }
+    if (this.repo.listFactsLinkedToFamily(family.id).length > 0) {
+      return false;
+    }
+    if (!this.attachmentsEmpty(this.repo.listAttachmentsFor('family', family.id))) {
+      return false;
+    }
+    for (const link of family.partnerLinks ?? []) {
+      if (!this.attachmentsEmpty(this.repo.listAttachmentsFor('family_partner', link.id))) {
+        return false;
+      }
+    }
+    for (const link of family.childLinks ?? []) {
+      if (!this.attachmentsEmpty(this.repo.listAttachmentsFor('family_child', link.id))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private familyChildLinksHaveAttachments(family: FamilyRecord): boolean {
+    return (family.childLinks ?? []).some(
+      (link) => !this.attachmentsEmpty(this.repo.listAttachmentsFor('family_child', link.id)),
+    );
+  }
+
+  private familyDeletionOps(family: FamilyRecord): Op[] {
+    const attachments = this.repo.listAttachmentsFor('family', family.id);
+    const facts = this.repo.listFactsForFamily(family.id);
+    const linkedFacts = this.repo.listFactsLinkedToFamily(family.id);
+    const nested: NestedAttachments[] = facts.map((fact) => ({
+      targetType: 'fact',
+      targetId: fact.id,
+      attachments: this.repo.listAttachmentsFor('fact', fact.id),
+    }));
+    return [
+      deleteFamilyOp(family, attachments, nested, facts, linkedFacts),
+      ...this.addressDeletionOps(facts.map((fact) => fact.addressId)),
+    ];
+  }
+
+  /**
+   * Adds `relativeId` as the second parent of `targetFamily` when that pair
+   * already has another union. An empty duplicate union is removed and the
+   * target family is completed; otherwise the children move to the existing
+   * pair union so the couple keeps one union record and one undo step
+   * restores the original layout.
+   */
+  private linkParentIntoPairFamily(
+    targetFamily: FamilyRecord,
+    pairFamily: FamilyRecord,
+    relativeId: string,
+    now: number,
+  ): { familyId: string; op: Op | undefined } {
+    if (this.familyIsDisposable(pairFamily)) {
+      const targetOp = this.familyEditOp(targetFamily, this.familyWithPartner(targetFamily, relativeId, now), [], now);
+      return {
+        familyId: targetFamily.id,
+        op: composeOps([...(targetOp === undefined ? [] : [targetOp]), ...this.familyDeletionOps(pairFamily)]),
+      };
+    }
+    if (this.familyChildLinksHaveAttachments(targetFamily)) {
+      throw new Error(
+        `Cannot link parent ${relativeId}: family ${targetFamily.id} has attached child evidence; edit the families instead`,
+      );
+    }
+    const pairChildLinks: FamilyChildLink[] = [
+      ...(pairFamily.childLinks ??
+        pairFamily.children.map((childId) => ({
+          id: crypto.randomUUID(),
+          childId,
+          parent1Relation: 'birth',
+          parent2Relation: 'birth',
+        }))),
+    ];
+    const targetChildLinks: FamilyChildLink[] =
+      targetFamily.childLinks ??
+      targetFamily.children.map((childId) => ({
+        id: crypto.randomUUID(),
+        childId,
+        parent1Relation: 'birth',
+        parent2Relation: 'birth',
+      }));
+    const targetLinks = new Map(targetChildLinks.map((link) => [link.childId, link]));
+    const pairChildren = new Set(this.activeChildIds(pairFamily));
+    const addedChildren: string[] = [];
+    for (const childId of this.activeChildIds(targetFamily)) {
+      if (pairChildren.has(childId)) {
+        continue;
+      }
+      const source = targetLinks.get(childId);
+      const sourcePartnerId = targetFamily.partners[0];
+      const relationFor = (partnerId: string | undefined): string | undefined => {
+        if (partnerId === undefined || source === undefined) {
+          return undefined;
+        }
+        if (partnerId === sourcePartnerId) {
+          return source.parent1Relation;
+        }
+        if (partnerId === relativeId) {
+          return source.parent2Relation;
+        }
+        return undefined;
+      };
+      const parent1Relation = relationFor(pairFamily.partners[0]);
+      const parent2Relation = relationFor(pairFamily.partners[1]);
+      pairChildLinks.push({
+        id: crypto.randomUUID(),
+        childId,
+        ...(parent1Relation === undefined ? {} : { parent1Relation }),
+        ...(parent2Relation === undefined ? {} : { parent2Relation }),
+      });
+      pairChildren.add(childId);
+      addedChildren.push(childId);
+    }
+    const pairOp =
+      addedChildren.length === 0
+        ? undefined
+        : this.familyEditOp(
+            pairFamily,
+            {
+              ...pairFamily,
+              children: [...pairFamily.children, ...addedChildren],
+              childLinks: pairChildLinks,
+            },
+            [],
+            now,
+          );
+    const targetAfter = this.orderFamily({ ...targetFamily, children: [], childLinks: [] });
+    if (this.familyIsDisposable(targetAfter)) {
+      // Delete the original target after moving its children, so the delete
+      // op keeps its own redo checks for facts, linked facts and attachments.
+      return {
+        familyId: pairFamily.id,
+        op: composeOps([...(pairOp === undefined ? [] : [pairOp]), ...this.familyDeletionOps(targetFamily)]),
+      };
+    }
+    const targetOp = this.familyEditOp(targetFamily, targetAfter, [], now);
+    return {
+      familyId: pairFamily.id,
+      op: composeOps([...(targetOp === undefined ? [] : [targetOp]), ...(pairOp === undefined ? [] : [pairOp])]),
+    };
   }
 
   private defaultFamilyTarget(relation: RelativeRelation, anchorId: string): FamilyTarget {
@@ -1351,6 +1543,7 @@ export class TreeService {
     current: FamilyRecord,
     candidateInput: FamilyRecord,
     relationEdits: readonly FamilyChildRelationEditInput[] = [],
+    now: number = Date.now(),
   ): Op | undefined {
     const candidate = this.orderFamily(candidateInput);
     // Validate against the graph inside the write transaction: another
@@ -1362,7 +1555,7 @@ export class TreeService {
     }
     return updateFamilyOp(
       current,
-      stampRecordEdit(current, candidate, Date.now()),
+      stampRecordEdit(current, candidate, now),
       this.removedFamilyLinkAttachments(current, candidate),
       relationEdits,
     );
@@ -1374,18 +1567,7 @@ export class TreeService {
       if (current === undefined) {
         return undefined;
       }
-      const attachments = this.repo.listAttachmentsFor('family', current.id);
-      const facts = this.repo.listFactsForFamily(current.id);
-      const linkedFacts = this.repo.listFactsLinkedToFamily(current.id);
-      const nested: NestedAttachments[] = facts.map((fact) => ({
-        targetType: 'fact',
-        targetId: fact.id,
-        attachments: this.repo.listAttachmentsFor('fact', fact.id),
-      }));
-      return composeOps([
-        deleteFamilyOp(current, attachments, nested, facts, linkedFacts),
-        ...this.addressDeletionOps(facts.map((fact) => fact.addressId)),
-      ]);
+      return composeOps(this.familyDeletionOps(current));
     });
   }
 

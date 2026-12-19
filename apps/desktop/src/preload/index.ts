@@ -28,6 +28,8 @@ const api = {
     ipcRenderer.invoke('tree:deletePerson', { projectPath, person }),
   addRelative: (projectPath: string, intent: unknown, person: unknown): Promise<unknown> =>
     ipcRenderer.invoke('tree:addRelative', { projectPath, intent, person }),
+  linkRelative: (projectPath: string, intent: unknown, relativeId: string): Promise<unknown> =>
+    ipcRenderer.invoke('tree:linkRelative', { projectPath, intent, relativeId }),
   exportGedcom: (projectPath: string, format?: 'ged' | 'gdz'): Promise<unknown> =>
     ipcRenderer.invoke('project:export', { projectPath, format }),
   sendChat: (projectPath: string, sessionId: string, text: string): Promise<unknown> =>
