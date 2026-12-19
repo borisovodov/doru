@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { copyFile, link, mkdir, open, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, link, mkdir, open, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 const SQLITE_SIDECAR_SUFFIXES = ['-journal', '-wal', '-shm'] as const;
@@ -11,6 +11,14 @@ export class DestinationExistsError extends Error {
   constructor(readonly destination: string) {
     super(`File already exists: ${destination}`);
     this.name = 'DestinationExistsError';
+  }
+}
+
+/** The destination directory already exists; staged media never replaces it. */
+export class DestinationDirectoryExistsError extends Error {
+  constructor(readonly destination: string) {
+    super(`Directory already exists: ${destination}`);
+    this.name = 'DestinationDirectoryExistsError';
   }
 }
 
@@ -172,8 +180,9 @@ export interface StagedDirectory {
 
 /**
  * Copies a directory of files into a sibling staging directory. The caller
- * commits it with a single rename (usually before the project database is
- * published, so a database never points at missing media).
+ * commits it by creating the destination directory exclusively and moving
+ * the staged files in (usually before the project database is published, so
+ * a database never points at missing media).
  */
 export async function stageDirectoryCopy(sourceDir: string, destinationDir: string): Promise<StagedDirectory> {
   const staging = siblingTempPath(destinationDir);
@@ -198,9 +207,31 @@ export async function stageDirectoryCopy(sourceDir: string, destinationDir: stri
       if (!active) {
         throw new Error('Staged directory is no longer active');
       }
-      await rename(staging, destination);
-      active = false;
+      try {
+        await mkdir(destination);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+          throw new DestinationDirectoryExistsError(destination);
+        }
+        throw error;
+      }
+      for (const entry of entries) {
+        const source = join(staging, entry);
+        const target = join(destination, entry);
+        try {
+          await link(source, target);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+            throw error;
+          }
+          // Another project raced to store the same content-addressed file;
+          // its copy is identical and the destination is shared.
+        }
+      }
+      await syncDirectory(destination);
       await syncDirectory(dirname(destination));
+      await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+      active = false;
     },
     async discard() {
       if (!active) {

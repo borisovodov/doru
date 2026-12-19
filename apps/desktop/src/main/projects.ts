@@ -15,6 +15,7 @@ import {
   assertNoSqliteSidecars,
   atomicCreateFile,
   AtomicPublishUnsupportedError,
+  DestinationDirectoryExistsError,
   DestinationExistsError,
   stageDirectoryCopy,
   type StagedDirectory,
@@ -542,6 +543,8 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
         } else {
           await showFileExistsError(parent, nls.t('project.dialog.save.title'));
         }
+      } else if (error instanceof DestinationDirectoryExistsError) {
+        await showMediaFolderExistsError(parent, nls.t('project.dialog.save.title'));
       } else if (error instanceof AtomicPublishUnsupportedError) {
         if (publishedMediaDir) {
           await showProjectDialogError(

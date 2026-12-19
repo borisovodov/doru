@@ -6,6 +6,7 @@ import {
   assertAtomicPublishSupported,
   assertNoSqliteSidecars,
   atomicCreateFile,
+  DestinationDirectoryExistsError,
   DestinationExistsError,
   siblingTempPath,
   stageDirectoryCopy,
@@ -208,7 +209,7 @@ describe('assertNoSqliteSidecars', () => {
 });
 
 describe('stageDirectoryCopy', () => {
-  it('stages files and commits them with a rename', async () => {
+  it('stages files and commits them into a newly created directory', async () => {
     await withTempDir(async (dir) => {
       const source = join(dir, 'source-media');
       const destination = join(dir, 'project', 'media');
@@ -223,6 +224,23 @@ describe('stageDirectoryCopy', () => {
 
       expect(await readFile(join(destination, 'one.jpg'), 'utf8')).toBe('one');
       expect(await readFile(join(destination, 'two.jpg'), 'utf8')).toBe('two');
+      expect(await readdir(join(dir, 'project'))).toEqual(['media']);
+    });
+  });
+
+  it('refuses to commit over an existing empty directory', async () => {
+    await withTempDir(async (dir) => {
+      const source = join(dir, 'source-media');
+      const destination = join(dir, 'project', 'media');
+      await mkdir(source);
+      await mkdir(join(dir, 'project'));
+      await mkdir(destination);
+      await writeFile(join(source, 'one.jpg'), 'one');
+
+      const staged = await stageDirectoryCopy(source, destination);
+      await expect(staged.commit(destination)).rejects.toBeInstanceOf(DestinationDirectoryExistsError);
+      expect(await readdir(destination)).toEqual([]);
+      await staged.discard();
       expect(await readdir(join(dir, 'project'))).toEqual(['media']);
     });
   });

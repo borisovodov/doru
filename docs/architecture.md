@@ -53,8 +53,9 @@ decisions about what we deliberately do **not** build, see
   directory is synced best-effort; a failure leaves existing files untouched
   and removes the temp file. An existing destination — including one the OS
   save dialog offered to replace — is refused with a clear error. On Save As,
-  a `media/` folder is staged first, its directory entries are synced, and it
-  is renamed into place before the database becomes the commit point (an
+  a `media/` folder is staged first, its directory entries are synced, then
+  the destination directory is created exclusively with `mkdir` and the staged
+  files are linked into it before the database becomes the commit point (an
   existing destination `media/` fails the save before anything is published).
   If the save fails or is interrupted after media was published, the media
   folder is left in place rather than deleted: another project in the same
