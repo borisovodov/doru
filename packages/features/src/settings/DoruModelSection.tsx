@@ -11,14 +11,6 @@ export interface DoruModelSectionProps {
   onCancel: () => void;
   /** Label of the initial download action; settings uses the short default. */
   downloadLabel?: string;
-  /**
-   * Shown instead of the settings-only remove link when the model is installed.
-   * The chat setup uses it to activate an already downloaded model.
-   */
-  installedAction?: {
-    label: string;
-    onClick: () => void;
-  };
   onDelete?: () => void;
 }
 
@@ -42,7 +34,7 @@ function doruModelErrorKey(error: DoruModelError | undefined): MessageKey | null
 /**
  * The "Dóru AI" download controls: one download button, no model choice. The
  * machine's RAM decides whether the model is offered at all. Settings and the
- * chat setup share the same states; only the installed action differs.
+ * chat setup share the same states; only settings offers removal.
  */
 export function DoruModelSection(props: DoruModelSectionProps) {
   const model = props.model;
@@ -63,13 +55,6 @@ export function DoruModelSection(props: DoruModelSectionProps) {
     );
   }
   if (model.installed) {
-    if (props.installedAction) {
-      return (
-        <Button variant="primary" onClick={props.installedAction.onClick}>
-          {props.installedAction.label}
-        </Button>
-      );
-    }
     if (props.onDelete) {
       return (
         <Button variant="link" onClick={props.onDelete}>

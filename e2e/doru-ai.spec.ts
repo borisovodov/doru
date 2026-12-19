@@ -233,7 +233,7 @@ test('the chat setup downloads, cancels, and hands the sidebar over to the chat'
     const setup = page.getByRole('region', { name: 'Set up the AI agent' });
     await expect(setup.getByRole('button', { name: 'Download Dóru AI' })).toBeVisible();
     await expect(setup.getByText('or', { exact: true })).toBeVisible();
-    await expect(setup.getByRole('button', { name: 'Choose your own agent in Settings' })).toBeVisible();
+    await expect(setup.getByRole('button', { name: 'Open Settings' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Message' })).toHaveCount(0);
 
     // Starting the download hides the local button and the settings
@@ -243,7 +243,7 @@ test('the chat setup downloads, cancels, and hands the sidebar over to the chat'
     await expect(progress).toBeVisible();
     await expect(setup.getByRole('button', { name: 'Download Dóru AI' })).toHaveCount(0);
     await expect(setup.getByText('or', { exact: true })).toHaveCount(0);
-    await expect(setup.getByRole('button', { name: 'Choose your own agent in Settings' })).toHaveCount(0);
+    await expect(setup.getByRole('button', { name: 'Open Settings' })).toHaveCount(0);
     await expect
       .poll(async () => progress.evaluate((el) => (el as HTMLProgressElement).value), { timeout: 10_000 })
       .toBeGreaterThan(0);
@@ -252,7 +252,7 @@ test('the chat setup downloads, cancels, and hands the sidebar over to the chat'
     await setup.getByRole('button', { name: 'Cancel download' }).click();
     await expect(setup.getByRole('button', { name: 'Download Dóru AI' })).toBeVisible();
     await expect(setup.getByText('or', { exact: true })).toBeVisible();
-    await expect(setup.getByRole('button', { name: 'Choose your own agent in Settings' })).toBeVisible();
+    await expect(setup.getByRole('button', { name: 'Open Settings' })).toBeVisible();
 
     // A second attempt finishes the download and opens the chat directly.
     await setup.getByRole('button', { name: 'Download Dóru AI' }).click();
@@ -276,8 +276,34 @@ test('the chat stays gated until the model exists and links to Settings', async 
     await expect(setup).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Message' })).toHaveCount(0);
 
-    await setup.getByRole('button', { name: 'Choose your own agent in Settings' }).click();
+    await setup.getByRole('button', { name: 'Open Settings' }).click();
     await expect(page.getByLabel('Provider')).toBeVisible();
+  } finally {
+    await app.close();
+  }
+});
+
+test('another unconfigured provider offers only the Settings action', async () => {
+  const userData = mkdtempSync(join(tmpdir(), 'doru-e2e-chat-other-provider-'));
+  const modelPath = join(userData, 'models', DORU_AI_MODEL.file);
+  mkdirSync(join(userData, 'models'), { recursive: true });
+  execFileSync('truncate', ['-s', String(DORU_AI_MODEL.sizeBytes), modelPath]);
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-e2e-chat-')), 'family.doru');
+  const { app, page } = await launchApp({ userData });
+  try {
+    await openProject(page, project);
+    await page.evaluate(() => window.doru.setAiSettings({ provider: 'ollama' }));
+
+    // Even with Dóru AI installed, another unconfigured provider gets no
+    // download or activation action here.
+    const setup = page.getByRole('region', { name: 'Set up the AI agent' });
+    await expect(
+      setup.getByText('The selected AI assistant is not configured yet. Set it up in Settings.'),
+    ).toBeVisible();
+    await expect(setup.getByRole('button', { name: 'Open Settings' })).toBeVisible();
+    await expect(setup.getByRole('button', { name: 'Download Dóru AI' })).toHaveCount(0);
+    await expect(setup.getByText('or', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Message' })).toHaveCount(0);
   } finally {
     await app.close();
   }

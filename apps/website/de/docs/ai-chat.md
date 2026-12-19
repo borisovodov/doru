@@ -1,5 +1,5 @@
 ---
-source-hash: e0b89564d9dc
+source-hash: b08c7f3b8201
 ---
 
 # KI-Chat
@@ -17,7 +17,7 @@ Ziehen Sie seinen linken Trenner, um die Größe zu ändern. Das Panel gilt für
 gesamte Fenster: Es bleibt gleich, wenn Sie Tabs wechseln. Es ist standardmäßig
 geöffnet, und sein geöffneter Zustand wird zwischen Starts nicht gemerkt.
 
-Wenn noch kein KI-Anbieter konfiguriert ist, bietet das Panel **Dóru AI herunterladen** für das lokale Modell und darunter **Eigenen Agenten in den Einstellungen wählen**. Während des Downloads werden an dieser Stelle Fortschritt und Abbrechen angezeigt; nach einem Abbruch erscheinen beide Optionen wieder, und nach der Installation öffnet sich der Chat.
+Wenn noch kein KI-Anbieter konfiguriert ist und Dóru AI ausgewählt ist, bietet das Panel **Dóru AI herunterladen** für das lokale Modell und darunter **Einstellungen öffnen**. Während des Downloads werden an dieser Stelle Fortschritt und Abbrechen angezeigt; nach einem Abbruch erscheinen beide Optionen wieder. Nach der Installation öffnet sich der Chat. Ist ein anderer, noch nicht konfigurierter Anbieter ausgewählt, zeigt das Panel nur **Einstellungen öffnen**.
 
 ## Chat-Sitzungen
 

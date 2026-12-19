@@ -1,5 +1,5 @@
 ---
-source-hash: e0b89564d9dc
+source-hash: b08c7f3b8201
 ---
 
 # Czat AI
@@ -17,7 +17,7 @@ zmienić rozmiar. Panel działa na poziomie okna: pozostaje ten sam przy
 przełączaniu kart. Jest domyślnie otwarty, a jego stan nie jest zapamiętywany
 między uruchomieniami.
 
-Jeśli dostawca AI nie jest jeszcze skonfigurowany, panel oferuje **Pobierz Dóru AI** dla lokalnego modelu, a pod nim **Wybierz własnego agenta w ustawieniach**. Podczas pobierania w tym miejscu widać postęp i anulowanie; po anulowaniu wracają obie opcje, a po zainstalowaniu modelu otwiera się czat.
+Jeśli dostawca AI nie jest jeszcze skonfigurowany i wybrano Dóru AI, panel oferuje **Pobierz Dóru AI** dla lokalnego modelu, a pod nim **Otwórz ustawienia**. Podczas pobierania w tym miejscu widać postęp i anulowanie; po anulowaniu wracają obie opcje. Po zainstalowaniu modelu otwiera się czat. Jeśli wybrano innego, jeszcze nieskonfigurowanego dostawcę, panel pokazuje tylko **Otwórz ustawienia**.
 
 ## Sesje czatu
 

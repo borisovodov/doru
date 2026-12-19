@@ -391,10 +391,10 @@ export function App() {
             />
           ) : (
             <ChatSetupPlaceholder
+              selectedProvider={ai.settings.provider}
               doruModel={ai.doruModel}
               onDownloadDoruModel={() => void ai.downloadDoruModel()}
               onCancelDoruModelDownload={() => void ai.cancelDoruModelDownload()}
-              onUseDoruAi={() => void ai.setProvider('doru')}
               onOpenSettings={tabs.openStatic.settings}
             />
           )

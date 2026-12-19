@@ -18,12 +18,12 @@ function modelState(overrides: Partial<DoruModelState> = {}): DoruModelState {
   };
 }
 
-function renderSetup(model: DoruModelState | null) {
+function renderSetup(model: DoruModelState | null, selectedProvider = 'doru') {
   const props = {
+    selectedProvider,
     doruModel: model,
     onDownloadDoruModel: vi.fn(),
     onCancelDoruModelDownload: vi.fn(),
-    onUseDoruAi: vi.fn(),
     onOpenSettings: vi.fn(),
   };
   const view = render(<ChatSetupPlaceholder {...props} />);
@@ -36,12 +36,12 @@ describe('ChatSetupPlaceholder', () => {
 
     expect(screen.getByRole('region', { name: nls.t('chat.setup.title') })).toBeInTheDocument();
     const download = screen.getByRole('button', { name: nls.t('chat.setup.download') });
-    const choose = screen.getByRole('button', { name: nls.t('chat.setup.chooseAgent') });
+    const openSettings = screen.getByRole('button', { name: nls.t('chat.setup.openSettings') });
     expect(screen.getByText(nls.t('chat.setup.or'))).toBeInTheDocument();
 
     fireEvent.click(download);
     expect(props.onDownloadDoruModel).toHaveBeenCalledOnce();
-    fireEvent.click(choose);
+    fireEvent.click(openSettings);
     expect(props.onOpenSettings).toHaveBeenCalledOnce();
   });
 
@@ -50,7 +50,7 @@ describe('ChatSetupPlaceholder', () => {
 
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: nls.t('chat.setup.download') })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: nls.t('chat.setup.chooseAgent') })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: nls.t('chat.setup.openSettings') })).not.toBeInTheDocument();
     expect(screen.queryByText(nls.t('chat.setup.or'))).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('settings.ai.doruModel.cancel') }));
@@ -60,7 +60,7 @@ describe('ChatSetupPlaceholder', () => {
     rerender(<ChatSetupPlaceholder {...props} doruModel={modelState({ error: 'aborted' })} />);
     expect(screen.getByRole('button', { name: nls.t('chat.setup.download') })).toBeInTheDocument();
     expect(screen.getByText(nls.t('chat.setup.or'))).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: nls.t('chat.setup.chooseAgent') })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: nls.t('chat.setup.openSettings') })).toBeInTheDocument();
   });
 
   it('shows the download error alongside the restored actions', () => {
@@ -68,21 +68,31 @@ describe('ChatSetupPlaceholder', () => {
 
     expect(screen.getByText(nls.t('settings.ai.doruModel.error.download'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: nls.t('chat.setup.download') })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: nls.t('chat.setup.chooseAgent') })).toBeInTheDocument();
-  });
-
-  it('offers to activate an already downloaded model', () => {
-    const { props } = renderSetup(modelState({ installed: true }));
-
-    fireEvent.click(screen.getByRole('button', { name: nls.t('chat.setup.useDoru') }));
-    expect(props.onUseDoruAi).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: nls.t('chat.setup.chooseAgent') })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: nls.t('chat.setup.openSettings') })).toBeInTheDocument();
   });
 
   it('keeps the settings alternative when the local model cannot run', () => {
     renderSetup(modelState({ ramGb: 4 }));
 
     expect(screen.getByRole('button', { name: nls.t('chat.setup.download') })).toBeDisabled();
-    expect(screen.getByRole('button', { name: nls.t('chat.setup.chooseAgent') })).toBeEnabled();
+    expect(screen.getByRole('button', { name: nls.t('chat.setup.openSettings') })).toBeEnabled();
+  });
+
+  it('shows only the Settings action when another provider is selected', () => {
+    const { rerender, props } = renderSetup(modelState({ installed: true }), 'ollama');
+
+    expect(screen.getByText(nls.t('chat.setup.selectedNotConfigured'))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: nls.t('chat.setup.download') })).not.toBeInTheDocument();
+    expect(screen.queryByText(nls.t('chat.setup.or'))).not.toBeInTheDocument();
+    const openSettings = screen.getByRole('button', { name: nls.t('chat.setup.openSettings') });
+    fireEvent.click(openSettings);
+    expect(props.onOpenSettings).toHaveBeenCalledOnce();
+
+    // Dóru AI downloading for another provider does not leak into this state.
+    rerender(
+      <ChatSetupPlaceholder {...props} selectedProvider="ollama" doruModel={modelState({ downloading: true })} />,
+    );
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: nls.t('chat.setup.openSettings') })).toBeInTheDocument();
   });
 });

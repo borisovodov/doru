@@ -1,5 +1,5 @@
 ---
-source-hash: e0b89564d9dc
+source-hash: b08c7f3b8201
 ---
 
 # MI-csevegés
@@ -18,7 +18,7 @@ be és ki. A bal oldali elválasztó húzásával méretezhető. A panel ablak s
 lapváltáskor ugyanaz marad. Alapértelmezés szerint nyitva van, és nyitott
 állapota nem marad meg az újraindítások között.
 
-Ha még nincs AI-szolgáltató beállítva, a panel a helyi modellhez a **Dóru AI letöltése** lehetőséget, alatta pedig a **Saját AI-ügynök kiválasztása a beállításokban** lehetőséget kínálja. Letöltés közben a helyén az előrehaladás és a megszakítás látható; megszakítás után mindkét választás visszatér, a modell telepítése után pedig megnyílik a csevegés.
+Ha még nincs AI-szolgáltató beállítva, és a Dóru AI van kiválasztva, a panel a helyi modellhez a **Dóru AI letöltése** lehetőséget, alatta pedig a **Beállítások megnyitása** lehetőséget kínálja. Letöltés közben a helyén az előrehaladás és a megszakítás látható; megszakítás után mindkét választás visszatér. A modell telepítése után megnyílik a csevegés. Ha egy másik, még be nem állított szolgáltató van kiválasztva, a panel csak a **Beállítások megnyitása** lehetőséget mutatja.
 
 ## Csevegési munkamenetek
 
