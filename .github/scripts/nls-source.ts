@@ -78,6 +78,24 @@ function propertyName(property: AstNode): string | undefined {
 }
 
 function collectFilterNameLiterals(node: AstNode, found: Array<{ node: AstNode; text: string }>): void {
+  if (node.type === 'ConditionalExpression') {
+    for (const key of ['consequent', 'alternate']) {
+      const child = node[key];
+      if (isNode(child)) {
+        collectFilterNameLiterals(child, found);
+      }
+    }
+    return;
+  }
+  if (node.type === 'LogicalExpression') {
+    for (const key of ['left', 'right']) {
+      const child = node[key];
+      if (isNode(child)) {
+        collectFilterNameLiterals(child, found);
+      }
+    }
+    return;
+  }
   if (node.type === 'ArrayExpression' && Array.isArray(node['elements'])) {
     for (const element of node['elements']) {
       if (isNode(element)) {

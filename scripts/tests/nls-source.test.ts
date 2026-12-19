@@ -97,9 +97,14 @@ describe('findHardcodedPresentationStrings', () => {
     const source = [
       "dialog.showOpenDialog(parent, { filters: [{ name: 'Images', extensions: ['png'] }] });",
       "dialog.showSaveDialog(parent, { filters: [{ name: nls.t('project.dialog.open.filter'), extensions: ['doru'] }] });",
+      "dialog.showOpenDialog(parent, { filters: compact ? [{ name: 'Raw images', extensions: ['png'] }] : [] });",
+      "dialog.showSaveDialog(parent, { filters: customFilters || [{ name: nls.t('project.dialog.open.filter'), extensions: ['doru'] }] });",
     ].join('\n');
 
-    expect(findHardcodedPresentationStrings('probe.ts', source)).toEqual([{ line: 1, text: 'Images' }]);
+    expect(findHardcodedPresentationStrings('probe.ts', source)).toEqual([
+      { line: 1, text: 'Images' },
+      { line: 3, text: 'Raw images' },
+    ]);
   });
 
   it('flags raw text in open/save dialogs and button arrays', () => {

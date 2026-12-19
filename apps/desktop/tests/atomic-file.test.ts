@@ -220,7 +220,11 @@ describe('stageDirectoryCopy', () => {
 
       const staged = await stageDirectoryCopy(source, destination);
       expect(staged.path).not.toBe(destination);
-      await staged.commit(destination);
+      let created = false;
+      await staged.commit(destination, () => {
+        created = true;
+      });
+      expect(created).toBe(true);
 
       expect(await readFile(join(destination, 'one.jpg'), 'utf8')).toBe('one');
       expect(await readFile(join(destination, 'two.jpg'), 'utf8')).toBe('two');
@@ -274,7 +278,13 @@ describe('stageDirectoryCopy', () => {
       await writeFile(join(source, 'one.jpg'), 'one');
 
       const staged = await stageDirectoryCopy(source, destination);
-      await expect(staged.commit(destination)).rejects.toBeInstanceOf(DestinationDirectoryExistsError);
+      let created = false;
+      await expect(
+        staged.commit(destination, () => {
+          created = true;
+        }),
+      ).rejects.toBeInstanceOf(DestinationDirectoryExistsError);
+      expect(created).toBe(false);
       expect(await readdir(destination)).toEqual([]);
       await staged.discard();
       expect(await readdir(join(dir, 'project'))).toEqual(['media']);

@@ -174,7 +174,7 @@ export async function assertAtomicPublishSupported(destination: string): Promise
 
 export interface StagedDirectory {
   readonly path: string;
-  commit(destination: string): Promise<void>;
+  commit(destination: string, onDirectoryCreated?: () => void): Promise<void>;
   discard(): Promise<void>;
 }
 
@@ -214,7 +214,7 @@ export async function stageDirectoryCopy(
   let active = true;
   return {
     path: staging,
-    async commit(destination) {
+    async commit(destination, onDirectoryCreated) {
       if (!active) {
         throw new Error('Staged directory is no longer active');
       }
@@ -226,6 +226,7 @@ export async function stageDirectoryCopy(
         }
         throw error;
       }
+      onDirectoryCreated?.();
       for (const entry of entries) {
         const source = join(staging, entry);
         const target = join(destination, entry);

@@ -513,19 +513,16 @@ export async function saveProject(projectKey: string): Promise<ProjectBinding | 
           throw new Error(nls.t('project.dialog.error.destinationMediaExists'));
         }
         stagedMedia = await stageDirectoryCopy(tempMediaDir, mediaDir, logMediaStagingCleanupError);
-        // commit creates mediaDir before linking the staged files; record it
-        // first so a partial folder is retained and reported.
-        publishedMediaDir = mediaDir;
-        await stagedMedia.commit(mediaDir);
+        await stagedMedia.commit(mediaDir, () => {
+          // commit creates mediaDir before linking files; record the claim so a
+          // partially populated folder is retained and reported.
+          publishedMediaDir = mediaDir;
+        });
       }
       // Publish the database last: it is the commit point of the transfer,
       // and the destination path must still be free.
       await atomicCreateFile(filePath, (tempPath) => fs.copyFile(untitled.tempPath, tempPath), logTempFileCleanupError);
     } catch (error) {
-      if (error instanceof DestinationDirectoryExistsError) {
-        // commit failed before creating the folder, so it is not ours.
-        publishedMediaDir = undefined;
-      }
       if (stagedMedia) {
         try {
           await stagedMedia.discard();
