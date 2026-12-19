@@ -161,6 +161,29 @@ describe('buildTreeGraph', () => {
     expect(view?.persons.filter((node) => node.key === view.focusKey)[0]?.hasHiddenRelatives).toBeUndefined();
   });
 
+  it('does not show duplicate relatives or false hints for equivalent parent unions', () => {
+    const persons = [person('M', 'M'), person('P', 'F'), person('C'), person('S')];
+    const families = [family('F1', ['M', 'P'], ['C', 'S']), family('F2', ['M', 'P'], ['C', 'S'])];
+    const partnerView = buildTreeGraph('M', persons, families);
+    expect(partnerView?.persons.filter((node) => node.personId === 'C')).toHaveLength(1);
+    expect(partnerView?.persons.filter((node) => node.personId === 'S')).toHaveLength(1);
+    expect(partnerView?.persons.every((node) => !node.hasHiddenRelatives)).toBe(true);
+
+    const childView = buildTreeGraph('C', persons, families);
+    expect(childView?.persons.filter((node) => node.personId === 'S')).toHaveLength(1);
+    expect(childView?.persons.find((node) => node.personId === 'S')?.hasHiddenRelatives).toBeFalsy();
+  });
+
+  it('hints at hidden children of a suppressed duplicate partner union', () => {
+    const persons = [person('C'), person('M', 'M'), person('P', 'F'), person('X')];
+    const families = [family('F1', ['M', 'P'], ['C']), family('F2', ['M', 'P'], ['X'])];
+    const view = buildTreeGraph('C', persons, families);
+
+    expect(view?.persons.some((node) => node.personId === 'X')).toBe(false);
+    expect(view?.unions.filter((entry) => entry.kind === 'ancestor')).toHaveLength(1);
+    expect(view?.persons.some((node) => node.role === 'ancestor' && node.hasHiddenRelatives)).toBe(true);
+  });
+
   it('hints at hidden siblings from a skipped duplicate parent union', () => {
     const persons = [person('C'), person('M', 'M'), person('P', 'F'), person('K')];
     const families = [family('F1', ['M', 'P'], ['C']), family('F2', ['M', 'P'], ['C', 'K'])];

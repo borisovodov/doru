@@ -353,6 +353,62 @@ describe('TreeService CRUD integrity', () => {
     }
   });
 
+  it('rejects sharing one address between facts and repositories', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('P1'));
+      service.addPerson(person('P2'));
+      service.addAddress({ id: 'AD1', city: 'Tula' });
+      service.addAddress({ id: 'AD2', city: 'Moscow' });
+      service.addAddress({ id: 'AD3', city: 'Kiev' });
+      service.addAddress({ id: 'AD4', city: 'Rome' });
+      service.addFact({ id: 'F1', personId: 'P1', type: 'RESI', addressId: 'AD1' });
+
+      expect(() => service.addFact({ id: 'F2', personId: 'P1', type: 'RESI', addressId: 'AD1' })).toThrow(
+        'address AD1 is already used by fact F1',
+      );
+      expect(() =>
+        service.addPerson(
+          person('P3', {
+            facts: [{ id: 'F3', personId: 'P3', type: 'RESI', addressId: 'AD1' }],
+          }),
+        ),
+      ).toThrow('address AD1 is already used by fact F1');
+      expect(() => service.addRepository({ id: 'R1', name: 'Archive', addressId: 'AD1' })).toThrow(
+        'address AD1 is already used by fact F1',
+      );
+
+      service.addRepository({ id: 'R1', name: 'Archive', addressId: 'AD2' });
+      expect(() => service.addFact({ id: 'F2', personId: 'P1', type: 'RESI', addressId: 'AD2' })).toThrow(
+        'address AD2 is already used by repository R1',
+      );
+      expect(() => service.addRepository({ id: 'R2', name: 'Library', addressId: 'AD2' })).toThrow(
+        'address AD2 is already used by repository R1',
+      );
+
+      service.addFact({ id: 'F3', personId: 'P1', type: 'RESI', addressId: 'AD3' });
+      const before = fixture.repo.getFact('F3')!;
+      expect(() => service.updateFact(before, { ...before, addressId: 'AD1' })).toThrow(
+        'address AD1 is already used by fact F1',
+      );
+      expect(() => service.updateFact(before, { ...before, addressId: 'AD2' })).toThrow(
+        'address AD2 is already used by repository R1',
+      );
+      expect(() =>
+        service.addPerson(
+          person('P4', {
+            facts: [
+              { id: 'F4', personId: 'P4', type: 'RESI', addressId: 'AD4' },
+              { id: 'F5', personId: 'P4', type: 'RESI', addressId: 'AD4' },
+            ],
+          }),
+        ),
+      ).toThrow('address AD4 is already used by another fact');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('does not overwrite a later assignment when undoing an address deletion', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;

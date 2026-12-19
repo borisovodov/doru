@@ -148,5 +148,6 @@ describe('TreeCanvas linking an existing relative', () => {
 
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.retry') }));
     await waitFor(() => expect(screen.queryByText(nls.t('features.tree.viewRefreshFailed'))).not.toBeInTheDocument());
+    await waitFor(() => expect(onFocusPerson).toHaveBeenCalledWith(sam.id));
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { FamilyRecord, FamilyTarget, NewRecord, PersonRecord, RelativeRelation } from '@doru/domain';
 import { foldCase, namePayload } from '@doru/domain';
@@ -59,7 +59,15 @@ export function ExistingRelativePicker({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [linkError, setLinkError] = useState(false);
   const pendingRef = useRef(false);
+  const activeRef = useRef(true);
   const repositionKey = `${viewport.x}:${viewport.y}:${viewport.zoom}`;
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+    };
+  }, []);
 
   const linkCandidate = useCallback(
     async (relativeId: string) => {
@@ -72,10 +80,16 @@ export function ExistingRelativePicker({
       try {
         await onLink(relation, target, relativeId);
         pendingRef.current = false;
+        if (!activeRef.current) {
+          return;
+        }
         setPendingId(null);
         onClose();
       } catch {
         pendingRef.current = false;
+        if (!activeRef.current) {
+          return;
+        }
         setPendingId(null);
         setLinkError(true);
       }

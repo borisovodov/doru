@@ -675,6 +675,7 @@ export class TreeService {
   addPerson(person: NewRecord<PersonRecord>): UndoRedoState {
     this.assertPersonFacts(person as PersonRecord);
     const normalized = this.normalizedPersonFacts(person as PersonRecord);
+    this.assertFactAddressesAvailable(normalized.facts);
     return this.apply(addPersonOp(stampNewRecord(normalized, Date.now())));
   }
 
@@ -700,6 +701,7 @@ export class TreeService {
       if (samePersonContent(current, normalized)) {
         return undefined;
       }
+      this.assertFactAddressesAvailable(normalized.facts);
       const removed: NestedAttachments[] = [];
       const nextFacts = new Map(normalized.facts.map((fact) => [fact.id, fact]));
       const removedAddresses: Array<string | undefined> = [];
@@ -794,6 +796,7 @@ export class TreeService {
     const current = person as PersonRecord;
     this.assertPersonFacts(current);
     const normalized = this.normalizedPersonFacts(current);
+    this.assertFactAddressesAvailable(normalized.facts);
     const resolved = target ?? this.defaultFamilyTarget(relation, anchorId);
     const plan = this.planRelative({ relation, anchorPersonId: anchorId, target: resolved }, person.id, now);
     return this.apply(addRelativeOp(stampNewRecord(normalized, now), plan.links, plan.created));
@@ -1002,28 +1005,62 @@ export class TreeService {
         parent2Relation: 'birth',
       }));
     const targetLinks = new Map(targetChildLinks.map((link) => [link.childId, link]));
+    const pairLinkIndex = new Map(pairChildLinks.map((link, index) => [link.childId, index]));
     const pairChildren = new Set(this.activeChildIds(pairFamily));
     const addedChildren: string[] = [];
+    let pairChanged = false;
+    const relationForParent = (family: FamilyRecord, link: FamilyChildLink, parentId: string): string | undefined => {
+      const slot = family.partners.indexOf(parentId);
+      return slot === 0 ? link.parent1Relation : slot === 1 ? link.parent2Relation : undefined;
+    };
     for (const childId of this.activeChildIds(targetFamily)) {
+      const source = targetLinks.get(childId);
       if (pairChildren.has(childId)) {
+        const pairIndex = pairLinkIndex.get(childId);
+        const pairLink = pairIndex === undefined ? undefined : pairChildLinks[pairIndex];
+        if (source !== undefined && pairLink !== undefined) {
+          let updatedLink = pairLink;
+          for (const parentId of targetFamily.partners) {
+            const slot = pairFamily.partners.indexOf(parentId);
+            if (slot !== 0 && slot !== 1) {
+              continue;
+            }
+            const sourceRelation = relationForParent(targetFamily, source, parentId);
+            if (sourceRelation === undefined) {
+              continue;
+            }
+            const pairRelation = relationForParent(pairFamily, updatedLink, parentId);
+            if (pairRelation === sourceRelation) {
+              continue;
+            }
+            if (pairRelation !== undefined) {
+              throw new Error(
+                `Cannot merge families ${targetFamily.id} and ${pairFamily.id}: child ${childId} has conflicting relation to parent ${parentId} ("${sourceRelation}" vs "${pairRelation}")`,
+              );
+            }
+            updatedLink =
+              slot === 0
+                ? { ...updatedLink, parent1Relation: sourceRelation }
+                : { ...updatedLink, parent2Relation: sourceRelation };
+            pairChanged = true;
+          }
+          if (pairIndex !== undefined) {
+            pairChildLinks[pairIndex] = updatedLink;
+          }
+        }
         continue;
       }
-      const source = targetLinks.get(childId);
-      const sourcePartnerId = targetFamily.partners[0];
-      const relationFor = (partnerId: string | undefined): string | undefined => {
+      const sourceRelationFor = (partnerId: string | undefined): string | undefined => {
         if (partnerId === undefined || source === undefined) {
           return undefined;
-        }
-        if (partnerId === sourcePartnerId) {
-          return source.parent1Relation;
         }
         if (partnerId === relativeId) {
           return source.parent2Relation;
         }
-        return undefined;
+        return relationForParent(targetFamily, source, partnerId);
       };
-      const parent1Relation = relationFor(pairFamily.partners[0]);
-      const parent2Relation = relationFor(pairFamily.partners[1]);
+      const parent1Relation = sourceRelationFor(pairFamily.partners[0]);
+      const parent2Relation = sourceRelationFor(pairFamily.partners[1]);
       pairChildLinks.push({
         id: crypto.randomUUID(),
         childId,
@@ -1034,13 +1071,13 @@ export class TreeService {
       addedChildren.push(childId);
     }
     const pairOp =
-      addedChildren.length === 0
+      addedChildren.length === 0 && !pairChanged
         ? undefined
         : this.familyEditOp(
             pairFamily,
             {
               ...pairFamily,
-              children: [...pairFamily.children, ...addedChildren],
+              children: addedChildren.length === 0 ? pairFamily.children : [...pairFamily.children, ...addedChildren],
               childLinks: pairChildLinks,
             },
             [],
@@ -1813,6 +1850,7 @@ export class TreeService {
       this.assertFactAdoptionInput(bound);
       const next = this.withExistingEventFamily(this.normalizedFactMetadata(bound));
       assertValidDateValue(next.date);
+      this.assertFactAddressesAvailable([next]);
       return addFactOp(next, this.factOwnerStamps([next], now));
     });
   }
@@ -1844,9 +1882,7 @@ export class TreeService {
       if (sameRecord(current, next)) {
         return undefined;
       }
-      if (next.addressId !== undefined && this.repo.getAddress(next.addressId) === undefined) {
-        throw new Error(`address ${next.addressId} no longer exists`);
-      }
+      this.assertFactAddressesAvailable([next]);
       const now = Date.now();
       return composeOps([
         updateFactOp(current, next, this.factOwnerStamps([current, next], now)),
@@ -1886,9 +1922,7 @@ export class TreeService {
       if (sameRecord(current, next)) {
         return undefined;
       }
-      if (next.addressId !== undefined && this.repo.getAddress(next.addressId) === undefined) {
-        throw new Error(`address ${next.addressId} no longer exists`);
-      }
+      this.assertFactAddressesAvailable([next]);
       const now = Date.now();
       return composeOps([
         addPlaceOp(stampNewRecord(place, now)),
@@ -2407,7 +2441,10 @@ export class TreeService {
   }
 
   addRepository(repository: NewRecord<RepositoryRecord>): UndoRedoState {
-    return this.apply(addRepositoryOp(stampNewRecord(repository, Date.now())));
+    return this.applyAfterCommit(() => {
+      this.assertAddressOwnerAvailable(repository.addressId, 'repository', repository.id);
+      return addRepositoryOp(stampNewRecord(repository, Date.now()));
+    });
   }
 
   updateRepository(before: NewRecord<RepositoryRecord>, after: NewRecord<RepositoryRecord>): UndoRedoState {
@@ -2416,6 +2453,7 @@ export class TreeService {
       if (sameRecordContent(current, after)) {
         return undefined;
       }
+      this.assertAddressOwnerAvailable(after.addressId, 'repository', current.id);
       return composeOps([
         updateRepositoryOp(current, stampRecordEdit(current, after, Date.now())),
         ...this.addressDeletionOps(current.addressId === after.addressId ? [] : [current.addressId]),
@@ -2566,6 +2604,46 @@ export class TreeService {
    * Compose the returned ops before the owner delete: the inverse restores the
    * owner first, then its address and attachments.
    */
+  private assertAddressOwnerAvailable(
+    addressId: string | undefined,
+    ownerKind: 'fact' | 'repository',
+    ownerId: string,
+  ): void {
+    if (addressId === undefined) {
+      return;
+    }
+    if (this.repo.getAddress(addressId) === undefined) {
+      throw new Error(`address ${addressId} no longer exists`);
+    }
+    const otherFactId = this.repo
+      .listFactIdsForAddress(addressId)
+      .find((factId) => !(ownerKind === 'fact' && factId === ownerId));
+    if (otherFactId !== undefined) {
+      throw new Error(`address ${addressId} is already used by fact ${otherFactId}`);
+    }
+    const otherRepository = this.repo
+      .listRepositories()
+      .find((entry) => entry.addressId === addressId && !(ownerKind === 'repository' && entry.id === ownerId));
+    if (otherRepository !== undefined) {
+      throw new Error(`address ${addressId} is already used by repository ${otherRepository.id}`);
+    }
+  }
+
+  private assertFactAddressesAvailable(facts: readonly FactRecord[]): void {
+    const seen = new Set<string>();
+    for (const fact of facts) {
+      const addressId = fact.addressId;
+      if (addressId === undefined) {
+        continue;
+      }
+      if (seen.has(addressId)) {
+        throw new Error(`address ${addressId} is already used by another fact`);
+      }
+      seen.add(addressId);
+      this.assertAddressOwnerAvailable(addressId, 'fact', fact.id);
+    }
+  }
+
   private addressDeletionOps(addressIds: readonly (string | undefined)[]): Op[] {
     const ops: Op[] = [];
     const seen = new Set<string>();

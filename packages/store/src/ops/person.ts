@@ -136,6 +136,16 @@ export function deletePersonOp(
   let attachmentBaseline = attachments;
   let baselineNestedAttachments = nestedAttachments;
   let adoptionIdentities: AdoptionIdentity[] = [];
+  const snapshotBaselines = (ctx: MutationContext): void => {
+    baselinePerson = ctx.repo.getPerson(stored.id) ?? stored;
+    attachmentBaseline = ctx.repo.listAttachmentsFor('person', stored.id);
+    baselineNestedAttachments = nestedAttachments
+      .filter((nested) => attachmentTargetExists(ctx, nested.targetType, nested.targetId))
+      .map((nested) => ({
+        ...nested,
+        attachments: ctx.repo.listAttachmentsFor(nested.targetType, nested.targetId),
+      }));
+  };
   return {
     id: crypto.randomUUID(),
     kind: 'person.delete',
@@ -223,15 +233,9 @@ export function deletePersonOp(
       for (const nested of nestedAttachments) {
         ctx.repo.restoreAttachments(nested.attachments);
       }
-      baselinePerson = ctx.repo.getPerson(stored.id) ?? stored;
-      attachmentBaseline = ctx.repo.listAttachmentsFor('person', stored.id);
-      baselineNestedAttachments = nestedAttachments
-        .filter((nested) => attachmentTargetExists(ctx, nested.targetType, nested.targetId))
-        .map((nested) => ({
-          ...nested,
-          attachments: ctx.repo.listAttachmentsFor(nested.targetType, nested.targetId),
-        }));
+      snapshotBaselines(ctx);
     },
+    refreshUndoBaseline: snapshotBaselines,
   };
 }
 

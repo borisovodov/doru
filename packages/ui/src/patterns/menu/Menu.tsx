@@ -81,6 +81,8 @@ function isActionable(entry: MenuEntry): entry is MenuItemData {
 /** Leaves a little air between the menu surface and the canvas edge. */
 const CANVAS_MARGIN = 8;
 const SUBMENU_GAP = 8;
+const FOCUSABLE_CONTROL_SELECTOR =
+  'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 function clampNumber(value: number, minimum: number, maximum: number): number {
   return Math.min(Math.max(value, minimum), Math.max(minimum, maximum));
@@ -142,15 +144,25 @@ export function Menu({
   };
 
   const focusHeaderLeading = (): boolean => {
-    const control = headerLeadingRef.current?.querySelector<HTMLElement>(
-      'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
-    );
+    const control = headerLeadingRef.current?.querySelector<HTMLElement>(FOCUSABLE_CONTROL_SELECTOR);
     if (control === undefined || control === null) {
       return false;
     }
     control.focus();
     return true;
   };
+
+  const focusBeforeList = (): boolean => {
+    const controls = beforeListRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_CONTROL_SELECTOR);
+    const control = controls?.[controls.length - 1];
+    if (control === undefined) {
+      return false;
+    }
+    control.focus();
+    return true;
+  };
+
+  const focusPreviousControl = (): boolean => focusBeforeList() || focusHeaderLeading();
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     const target = event.target;
@@ -218,7 +230,7 @@ export function Menu({
         autoFocus={autoFocus}
         emptyText={emptyText}
         onClose={onClose}
-        onFocusHeaderLeading={headerLeading === undefined ? undefined : focusHeaderLeading}
+        onFocusPrevious={beforeList === undefined && headerLeading === undefined ? undefined : focusPreviousControl}
         onRestoreTriggerFocus={restoreTriggerFocus}
         repositionKey={repositionKey}
         rootSurfaceRef={surfaceRef}
@@ -236,8 +248,8 @@ interface MenuListProps {
   baseId: string;
   autoFocus?: boolean | undefined;
   onClose(): void;
-  /** Moves focus to a header leading control on Shift+Tab; false when none can take focus. */
-  onFocusHeaderLeading?: (() => boolean) | undefined;
+  /** Moves focus to the control before the list on Shift+Tab; false when none can take focus. */
+  onFocusPrevious?: (() => boolean) | undefined;
   /** Called by Escape or ArrowLeft inside a submenu. */
   onCloseSubmenu?: (() => void) | undefined;
   /** Escape and submenu Tab return focus to the menu trigger. */
@@ -260,7 +272,7 @@ function MenuList({
   baseId,
   autoFocus = false,
   onClose,
-  onFocusHeaderLeading,
+  onFocusPrevious,
   onCloseSubmenu,
   onRestoreTriggerFocus,
   isSubmenu = false,
@@ -392,7 +404,7 @@ function MenuList({
         break;
       }
       case 'Tab':
-        if (onFocusHeaderLeading !== undefined && event.shiftKey && onFocusHeaderLeading()) {
+        if (onFocusPrevious !== undefined && event.shiftKey && onFocusPrevious()) {
           event.preventDefault();
           return;
         }

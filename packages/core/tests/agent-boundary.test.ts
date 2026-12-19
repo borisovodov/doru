@@ -264,6 +264,110 @@ describe('agent boundary invariants', () => {
     }
   });
 
+  it('redoes a person delete after undo restores a deleted family event reference', () => {
+    const { fixture, service } = makeService();
+    try {
+      service.addPerson(person('Parent'));
+      service.addPerson(person('Child'));
+      service.addFamily({
+        id: 'F1',
+        partners: ['Parent'],
+        children: ['Child'],
+        childLinks: [{ id: 'CL1', childId: 'Child', parent1Relation: 'birth' }],
+      });
+      const child = fixture.repo.getPerson('Child')!;
+      service.updatePerson(child, {
+        ...child,
+        facts: [{ id: 'B1', personId: 'Child', type: 'BIRT', eventFamilyId: 'F1' }],
+      });
+
+      service.deletePerson(fixture.repo.getPerson('Child')!);
+      expect(fixture.repo.getFamily('F1')).toBeUndefined();
+      service.undo();
+      expect(fixture.repo.getFamily('F1')).toBeDefined();
+      expect(fixture.repo.getFact('B1')).toMatchObject({ eventFamilyId: 'F1' });
+
+      const redo = service.redo();
+      expect(redo.redoBlocked).toBeUndefined();
+      expect(fixture.repo.getPerson('Child')).toBeUndefined();
+      expect(fixture.repo.getFamily('F1')).toBeUndefined();
+      expect(fixture.repo.getFact('B1')).toBeUndefined();
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('rejects a parent merge when an overlapping child has conflicting relations', () => {
+    const { fixture, service } = makeService();
+    try {
+      for (const id of ['M', 'P', 'D', 'C']) {
+        service.addPerson(person(id));
+      }
+      service.addFamily({
+        id: 'T',
+        partners: ['M'],
+        children: ['D', 'C'],
+        childLinks: [
+          { id: 'LD', childId: 'D', parent1Relation: 'birth', parent2Relation: 'birth' },
+          { id: 'LC', childId: 'C', parent1Relation: 'adopted', parent2Relation: 'birth' },
+        ],
+      });
+      service.addFamily({
+        id: 'F',
+        partners: ['M', 'P'],
+        children: ['C'],
+        childLinks: [{ id: 'FC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
+      });
+
+      expect(() => service.linkRelative('parent', 'D', 'P', { kind: 'family', familyId: 'T' })).toThrow(
+        /conflicting relation/,
+      );
+      expect(fixture.repo.getFamily('T')?.children).toEqual(expect.arrayContaining(['D', 'C']));
+      expect(fixture.repo.getFamily('T')?.childLinks?.find((link) => link.childId === 'C')?.parent1Relation).toBe(
+        'adopted',
+      );
+      expect(fixture.repo.getFamily('F')?.children).toEqual(['C']);
+      expect(fixture.repo.getFamily('F')?.childLinks?.find((link) => link.childId === 'C')?.parent1Relation).toBe(
+        'birth',
+      );
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('carries an overlapping child relation into the pair union when the pair link has none', () => {
+    const { fixture, service } = makeService();
+    try {
+      for (const id of ['M', 'P', 'D', 'C']) {
+        service.addPerson(person(id));
+      }
+      service.addFamily({
+        id: 'T',
+        partners: ['M'],
+        children: ['D', 'C'],
+        childLinks: [
+          { id: 'LD', childId: 'D', parent1Relation: 'birth', parent2Relation: 'birth' },
+          { id: 'LC', childId: 'C', parent1Relation: 'adopted', parent2Relation: 'birth' },
+        ],
+      });
+      service.addFamily({
+        id: 'F',
+        partners: ['M', 'P'],
+        children: ['C'],
+        childLinks: [{ id: 'FC', childId: 'C' }],
+      });
+
+      const linked = service.linkRelative('parent', 'D', 'P', { kind: 'family', familyId: 'T' });
+      expect(linked.familyId).toBe('F');
+      const merged = fixture.repo.getFamily('F');
+      expect(merged?.children).toEqual(expect.arrayContaining(['C', 'D']));
+      const link = merged?.childLinks?.find((entry) => entry.childId === 'C');
+      expect(merged?.partners.indexOf('M') === 0 ? link?.parent1Relation : link?.parent2Relation).toBe('adopted');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('keeps a family with its own facts when the empty spouse union is completed', () => {
     const { fixture, service } = makeService();
     try {

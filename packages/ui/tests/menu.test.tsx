@@ -278,6 +278,9 @@ describe('Menu', () => {
     const first = screen.getByRole('menuitem', { name: 'First' });
     first.focus();
     fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+    expect(input).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Tab', shiftKey: true });
     expect(back).toHaveFocus();
     expect(onClose).not.toHaveBeenCalled();
 

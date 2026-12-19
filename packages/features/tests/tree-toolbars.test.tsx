@@ -199,6 +199,43 @@ describe('union toolbar', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
+  it('does not close a menu when a dismissed picker finishes linking', async () => {
+    const ada = person('ada', 'Ada', 'One');
+    const bert = person('bert', 'Bert', 'Two');
+    let resolveLink: (() => void) | undefined;
+    const onLink = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveLink = resolve;
+        }),
+    );
+    const onClose = vi.fn();
+    const view = renderUi(
+      <CanvasProvider>
+        <ExistingRelativePicker
+          anchorPerson={ada}
+          relation="child"
+          target={{ kind: 'new-union', anchorPersonId: ada.id }}
+          families={[]}
+          personById={new Map([ada, bert].map((entry) => [entry.id, entry]))}
+          subtitle="Child · Ada One"
+          onLink={onLink}
+          onClose={onClose}
+          onBack={vi.fn()}
+          triggerId="picker-trigger"
+        />
+      </CanvasProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Bert Two' }));
+    expect(onLink).toHaveBeenCalledTimes(1);
+    view.unmount();
+    resolveLink?.();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('asks for an overlay remeasure when search results change', () => {
     const ada = person('ada', 'Ada', 'One');
     const bert = person('bert', 'Bert', 'Two');

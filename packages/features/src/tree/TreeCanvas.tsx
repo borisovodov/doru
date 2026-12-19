@@ -109,6 +109,13 @@ interface DraftCard {
   error?: string | undefined;
 }
 
+interface DeferredReveal {
+  personId: string;
+  generation: number;
+  selectedKey: string | null;
+  selectedUnionKey: string | null;
+}
+
 const IDLE_NEW_DRAFT: DraftCard = {
   id: DRAFT_CARD_ID,
   relation: 'new',
@@ -155,12 +162,19 @@ function TreeCanvasInner({
   // cannot clear a notice that belongs to a newer write. An older save that
   // finishes late does not bump it, so it cannot invalidate that Retry either.
   const relativeWriteGenerationRef = useRef(0);
+  // A link whose committed write could not refresh yet. Retry reveals it only
+  // if the user has not moved the selection since the link started.
+  const deferredRevealRef = useRef<DeferredReveal | null>(null);
   // The selection a save started from. An async save must not steal a selection
   // the user made while it was in flight.
   const selectionRef = useRef({ selectedKey, selectedUnionKey, menuOpen });
   useLayoutEffect(() => {
     selectionRef.current = { selectedKey, selectedUnionKey, menuOpen };
   }, [selectedKey, selectedUnionKey, menuOpen]);
+  const clearPendingReveal = useCallback(() => {
+    deferredRevealRef.current = null;
+    setPendingRevealPersonId(null);
+  }, []);
   const [countResult, setCountResult] = useState<{
     layout: TreeLayoutResult;
     counts: Record<string, PersonCounts>;
@@ -270,7 +284,7 @@ function TreeCanvasInner({
     ) => {
       // A new draft owns the canvas; a saved person that only shows up after a
       // later retry must not take the selection away from its anchor.
-      setPendingRevealPersonId(null);
+      clearPendingReveal();
       setDrafts((current) => [
         ...current,
         {
@@ -286,15 +300,15 @@ function TreeCanvasInner({
       ]);
       setMenuOpen(false);
     },
-    [],
+    [clearPendingReveal],
   );
 
   const handleToggleMenu = useCallback(() => {
     // Opening a menu is an action on the current selection: a reveal still
     // waiting for a failed refresh must not replace its anchor later.
-    setPendingRevealPersonId(null);
+    clearPendingReveal();
     setMenuOpen((current) => !current);
-  }, []);
+  }, [clearPendingReveal]);
 
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
@@ -306,19 +320,19 @@ function TreeCanvasInner({
 
   const handleEditPerson = useCallback(
     (personId: string) => {
-      setPendingRevealPersonId(null);
+      clearPendingReveal();
       setMenuOpen(false);
       openEditor(personId);
     },
-    [openEditor],
+    [clearPendingReveal, openEditor],
   );
 
   const handleAddRelative = useCallback(
     (personId: string, relation: RelativeRelation, target: FamilyTarget) => {
-      setPendingRevealPersonId(null);
+      clearPendingReveal();
       startDraft(relation, personId, effectiveSelectedKey ?? '', target);
     },
-    [effectiveSelectedKey, startDraft],
+    [clearPendingReveal, effectiveSelectedKey, startDraft],
   );
 
   const handleDraftSave = useCallback(
@@ -375,6 +389,7 @@ function TreeCanvasInner({
         currentSelection.selectedUnionKey === savedFrom.selectedUnionKey &&
         currentSelection.menuOpen === savedFrom.menuOpen
       ) {
+        deferredRevealRef.current = null;
         setPendingRevealPersonId(person.id);
       }
     },
@@ -391,6 +406,18 @@ function TreeCanvasInner({
       const published = await refreshTree();
       if (shouldClearStaleView(published, startedAt, relativeWriteGenerationRef.current)) {
         setViewStale(false);
+        const deferred = deferredRevealRef.current;
+        if (deferred !== null) {
+          deferredRevealRef.current = null;
+          const currentSelection = selectionRef.current;
+          if (
+            deferred.generation === startedAt &&
+            currentSelection.selectedKey === deferred.selectedKey &&
+            currentSelection.selectedUnionKey === deferred.selectedUnionKey
+          ) {
+            setPendingRevealPersonId(deferred.personId);
+          }
+        }
       }
     } catch {
       // Keep the stale-view notice visible; the button becomes available again.
@@ -417,36 +444,42 @@ function TreeCanvasInner({
     });
   }, []);
 
-  const handleSelect = useCallback((cardKey: string) => {
-    setSelectedKey(cardKey);
-    setSelectedUnionKey(null);
-    setMenuOpen(false);
-    setPendingRevealPersonId(null);
-  }, []);
+  const handleSelect = useCallback(
+    (cardKey: string) => {
+      setSelectedKey(cardKey);
+      setSelectedUnionKey(null);
+      setMenuOpen(false);
+      clearPendingReveal();
+    },
+    [clearPendingReveal],
+  );
 
   const handleClearSelection = useCallback(() => {
     setSelectedKey(null);
     setSelectedUnionKey(null);
     setMenuOpen(false);
-    setPendingRevealPersonId(null);
-  }, []);
+    clearPendingReveal();
+  }, [clearPendingReveal]);
 
-  const handleSelectUnion = useCallback((unionKey: string) => {
-    setSelectedKey(null);
-    setSelectedUnionKey(unionKey);
-    setMenuOpen(false);
-    setPendingRevealPersonId(null);
-  }, []);
+  const handleSelectUnion = useCallback(
+    (unionKey: string) => {
+      setSelectedKey(null);
+      setSelectedUnionKey(unionKey);
+      setMenuOpen(false);
+      clearPendingReveal();
+    },
+    [clearPendingReveal],
+  );
 
   const handleActivate = useCallback(
     (cardKey: string) => {
       const entry = view?.cards.find((card) => card.card.key === cardKey);
       if (entry) {
-        setPendingRevealPersonId(null);
+        clearPendingReveal();
         onFocusPerson(entry.person.id);
       }
     },
-    [view, onFocusPerson],
+    [clearPendingReveal, view, onFocusPerson],
   );
 
   const fitBounds = useMemo<Rect | undefined>(() => {
@@ -549,17 +582,28 @@ function TreeCanvasInner({
       const result = await linkRelative(intent, relativeId);
       if (result.isLatestWrite) {
         relativeWriteGenerationRef.current += 1;
+        const generation = relativeWriteGenerationRef.current;
         setViewStale(result.refreshFailed);
-      }
-      const currentSelection = selectionRef.current;
-      if (
-        result.isLatestWrite &&
-        !result.refreshFailed &&
-        currentSelection.selectedKey === savedFrom.selectedKey &&
-        currentSelection.selectedUnionKey === savedFrom.selectedUnionKey &&
-        currentSelection.menuOpen === savedFrom.menuOpen
-      ) {
-        setPendingRevealPersonId(relativeId);
+        const currentSelection = selectionRef.current;
+        if (
+          currentSelection.selectedKey === savedFrom.selectedKey &&
+          currentSelection.selectedUnionKey === savedFrom.selectedUnionKey &&
+          currentSelection.menuOpen === savedFrom.menuOpen
+        ) {
+          if (result.refreshFailed) {
+            deferredRevealRef.current = {
+              personId: relativeId,
+              generation,
+              selectedKey: savedFrom.selectedKey,
+              selectedUnionKey: savedFrom.selectedUnionKey,
+            };
+          } else {
+            deferredRevealRef.current = null;
+            setPendingRevealPersonId(relativeId);
+          }
+        } else {
+          deferredRevealRef.current = null;
+        }
       }
     },
     [linkRelative, selectedFamily, selectedUnion],
@@ -599,18 +643,29 @@ function TreeCanvasInner({
       // stale view and let Retry publish the linked person.
       if (result.isLatestWrite) {
         relativeWriteGenerationRef.current += 1;
+        const generation = relativeWriteGenerationRef.current;
         setViewStale(result.refreshFailed);
-      }
-      const currentSelection = selectionRef.current;
-      if (
-        result.isLatestWrite &&
-        !result.refreshFailed &&
-        savedFrom.selectedUnionKey === null &&
-        currentSelection.selectedKey === savedFrom.selectedKey &&
-        currentSelection.selectedUnionKey === savedFrom.selectedUnionKey &&
-        currentSelection.menuOpen === savedFrom.menuOpen
-      ) {
-        setPendingRevealPersonId(relativeId);
+        const currentSelection = selectionRef.current;
+        if (
+          savedFrom.selectedUnionKey === null &&
+          currentSelection.selectedKey === savedFrom.selectedKey &&
+          currentSelection.selectedUnionKey === savedFrom.selectedUnionKey &&
+          currentSelection.menuOpen === savedFrom.menuOpen
+        ) {
+          if (result.refreshFailed) {
+            deferredRevealRef.current = {
+              personId: relativeId,
+              generation,
+              selectedKey: savedFrom.selectedKey,
+              selectedUnionKey: savedFrom.selectedUnionKey,
+            };
+          } else {
+            deferredRevealRef.current = null;
+            setPendingRevealPersonId(relativeId);
+          }
+        } else {
+          deferredRevealRef.current = null;
+        }
       }
     },
     [linkRelative, selectedCard],
