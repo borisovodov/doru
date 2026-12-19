@@ -8,12 +8,11 @@ name is the project's name; moving or renaming the file moves or renames the
 project. There is one tree per project file.
 
 **Create New Project…** asks for a location and a name (default
-`Family Tree.doru`) and creates a fresh, empty project there. If you choose an
-existing file, the operating system asks before replacing it, and confirming
-creates a new empty project in its place — the `media/` folder next to it is
-left alone. **Open Project…** opens an existing `.doru` file. Opening a
-project that is already open in a window focuses that window instead of
-opening a second copy.
+`Family Tree.doru`) and creates a fresh, empty project there. Existing files are
+never replaced: if the chosen name is already taken, Dóru asks for another name
+and leaves the existing file untouched. **Open Project…** opens an existing
+`.doru` file. Opening a project that is already open in a window focuses that
+window instead of opening a second copy. Creating and saving a project requires a filesystem that supports hard links, such as a local NTFS, APFS, or ext4 drive; otherwise Dóru asks you to choose another folder.
 
 The start page lists up to ten recent projects, newest first. Remove an entry
 with its **Remove from recent** button.
@@ -35,9 +34,10 @@ you work:
 
 **Save** (`⌘S`, `Ctrl+S`, or the title bar button) is only used for a project
 started by opening a GEDCOM file. That project lives in a temporary location
-with a `•` mark in the title until you save it: the Save dialog asks for a
+with a `•` mark in the title until you save it: the Save dialog asks for a new
 `.doru` location, moves the project and its media there, and from then on the
-project autosaves like any other.
+project autosaves like any other. Existing files are not replaced; choose
+another name if the location is already taken.
 
 ## Windows
 

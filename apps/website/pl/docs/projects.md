@@ -1,5 +1,5 @@
 ---
-source-hash: 30a0e2c61a5a
+source-hash: 6e3a6d3766eb
 ---
 
 # Projekty, okna i linki
@@ -11,13 +11,7 @@ zwykłe pliki w folderze `media/` obok niego, tworzonym w razie potrzeby. Nazwa
 pliku to nazwa projektu; przeniesienie lub zmiana nazwy pliku przenosi lub
 zmienia nazwę projektu. Na plik projektu przypada jedno drzewo.
 
-**Utwórz nowy projekt…** pyta o lokalizację i nazwę (domyślnie
-`Family Tree.doru`) i tworzy tam nowy, pusty projekt. Jeśli wybierzesz istniejący
-plik, system operacyjny zapyta przed zastąpieniem, a potwierdzenie tworzy w jego
-miejscu nowy pusty projekt — folder `media/` obok niego pozostaje nietknięty.
-**Otwórz projekt…** otwiera istniejący plik `.doru`. Otwarcie projektu, który
-jest już otwarty w oknie, ustawia fokus na tym oknie zamiast otwierać drugą
-kopię.
+**Utwórz nowy projekt…** pyta o lokalizację i nazwę (domyślnie `Family Tree.doru`) i tworzy tam nowy, pusty projekt. Istniejące pliki nigdy nie są zastępowane: jeśli wybrana nazwa jest już zajęta, Dóru prosi o inną nazwę i pozostawia istniejący plik nietknięty. **Otwórz projekt…** otwiera istniejący plik `.doru`. Otwarcie projektu, który jest już otwarty w oknie, ustawia fokus na tym oknie zamiast otwierać drugą kopię. Utworzenie i zapisanie projektu wymaga systemu plików obsługującego twarde dowiązania, np. lokalnego dysku NTFS, APFS lub ext4; w przeciwnym razie Dóru poprosi o wybranie innego folderu.
 
 Strona startowa wymienia do dziesięciu ostatnich projektów, najnowsze pierwsze.
 Usuń wpis jego przyciskiem **Usuń z ostatnich**.
@@ -38,11 +32,7 @@ zapisywana w miarę pracy:
 - Wiele akcji można cofnąć za pomocą **Cofnij**; zobacz
   [Skróty klawiszowe](shortcuts.md).
 
-**Zapisz** (`⌘S`, `Ctrl+S` lub przycisk na pasku tytułu) jest używany tylko dla
-projektu rozpoczętego przez otwarcie pliku GEDCOM. Ten projekt żyje w tymczasowej
-lokalizacji ze znakiem `•` w tytule, dopóki go nie zapiszesz: okno zapisu pyta o
-lokalizację `.doru`, przenosi tam projekt i jego multimedia, a od tego momentu
-projekt zapisuje się automatycznie jak każdy inny.
+**Zapisz** (`⌘S`, `Ctrl+S` lub przycisk na pasku tytułu) jest używany tylko dla projektu rozpoczętego przez otwarcie pliku GEDCOM. Ten projekt żyje w tymczasowej lokalizacji ze znakiem `•` w tytule, dopóki go nie zapiszesz: okno zapisu pyta o nową lokalizację `.doru`, przenosi tam projekt i jego multimedia, a od tego momentu projekt zapisuje się automatycznie jak każdy inny. Istniejące pliki nie są zastępowane; jeśli lokalizacja jest już zajęta, wybierz inną nazwę.
 
 ## Okna
 

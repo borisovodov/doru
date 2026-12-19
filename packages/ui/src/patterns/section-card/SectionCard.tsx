@@ -12,7 +12,7 @@ export interface SectionCardProps {
 /** The raised card that groups one editor section. */
 export function SectionCard({ title, actions, className, children }: SectionCardProps) {
   return (
-    <section className={cx(styles['section'], className)} aria-label={title}>
+    <section className={cx(styles['section'], className)} aria-label={title} data-section-card>
       <header className={styles['header']}>
         <h3 className={styles['title']}>{title}</h3>
         {actions ? <div className={styles['actions']}>{actions}</div> : null}

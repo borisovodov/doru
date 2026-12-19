@@ -43,26 +43,29 @@ decisions about what we deliberately do **not** build, see
   There is no cross-process marker state that an overlapping opener could miss
   or clear too early, and no sidecar files are created next to the database;
   every opener re-checks the database itself. There is no user-invoked
-  verification command or automatic repair. Replacing a database that still
+  verification command or automatic repair. Publishing a database that still
   has SQLite recovery sidecars (`-journal`, `-wal`, `-shm`) is refused until
-  they are recovered; the check runs again immediately before the rename.
-- **Creating and Save As replace the `.doru` file atomically.** The new file
-  (or the saved copy of an untitled project) is staged next to the
-  destination, `fsync`ed and renamed over it, then the directory is synced
-  best-effort; a failure leaves the old file intact. On Save As, a `media/`
-  folder is staged first, its directory entries are synced, and it is renamed
-  into place before the database becomes the commit point (an existing
-  destination `media/` fails the save before anything is replaced). If the
-  save fails or is interrupted after media was published, the media folder is
-  left in place rather than deleted: another project in the same folder may
-  have reused its content-addressed files, so retry with a fresh folder.
-  An already-running MCP or ACP helper keeps its connection to the replaced
-  database's old inode after an atomic replace; stop external helpers before
-  overwriting a project path and let them reopen the new file.
-- **Creating** a project is the one deliberate exception to idempotency: the
-  Save dialog asks about replacing an existing file (every OS does this), and
-  the confirmed choice replaces the file with a new, empty project — like any
-  document app. The media directory next to the file is left alone.
+  they are recovered; the check runs again immediately before publishing.
+- **Creating and Save As only publish new `.doru` files and never replace an
+  existing path.** The new file (or the saved copy of an untitled project) is
+  staged next to the destination, `fsync`ed and published without replacement
+  (the atomic no-clobber link fails if the path already exists), then the
+  directory is synced best-effort; a failure leaves existing files untouched
+  and removes the temp file. An existing destination — including one the OS
+  save dialog offered to replace — is refused with a clear error. On Save As,
+  a `media/` folder is staged first, its directory entries are synced, then
+  the destination directory is created exclusively with `mkdir` and the staged
+  files are linked into it before the database becomes the commit point (an
+  existing destination `media/` fails the save before anything is published).
+  If the save fails or is interrupted after media was published, the media
+  folder is left in place rather than deleted: another project in the same
+  folder may have reused its content-addressed files, so retry with a fresh
+  folder. No-clobber publication requires filesystem hard-link support;
+  filesystems without it are refused with a clear error rather than falling
+  back to an unchecked rename. Because Dóru never replaces existing project
+  files, its own operations never detach an open GUI, MCP or ACP connection
+  from the database inode; external tools that replace a file behind Dóru can
+  still leave such connections on the old inode, so stop them before doing so.
 - The field-level table reference, domain diagrams, and the attachment/date
   conventions are in [db-schema.md](db-schema.md).
 
@@ -184,7 +187,10 @@ decisions about what we deliberately do **not** build, see
   the window shows the imported file's name with an unsaved marker. The
   first save asks for a `.doru` location, moves the store and media folder
   there and rebinds the window to the real path; from then on the project
-  autosaves like any other.
+  autosaves like any other. Save As owns the untitled runtime while it runs;
+  if its window closes before the save finishes and the save is refused or
+  fails, the abandoned runtime and temporary files are released rather than
+  retained for recovery.
 - **Media** follows the project-folder rule: GEDZIP bytes are written to
   the project's `media/` folder during import, and plain GEDCOM `FILE`
   paths are copied when the referenced file is reachable. Plain `http(s)`
@@ -204,8 +210,10 @@ decisions about what we deliberately do **not** build, see
   English first"), and a missing translation silently falls back to English.
 - Keys are resolved statically: call sites pass a literal `MessageKey` or a
   value from a typed `Record<Union, MessageKey>` map. `check:nls` rejects
-  interpolated template literals passed directly to `nls.t` and keys with no
-  TypeScript or TSX reference (prune them with `npm run fix:nls`). Test and demo references
+  interpolated template literals passed directly to `nls.t`, keys with no
+  TypeScript or TSX reference (prune them with `npm run fix:nls`), hardcoded
+  JSX text/attributes, and raw string literals passed to main-process `show*`
+  helpers or Electron dialog calls. Test and demo references
   count because they are typed against `MessageKey`; the check proves a
   compile-time reference, not runtime UI usage.
 - `resolveLocale` maps OS locales onto the 17 shipped bundles: exact match →
