@@ -11,11 +11,14 @@ export interface EditorPageProps {
   onBlur?: FocusEventHandler<HTMLElement> | undefined;
 }
 
-/** The shared width and padding of an entity editor tab. */
+/**
+ * The shared layout of an entity editor tab: full editor width, with section
+ * cards in one column or two on wide editors and everything else full-width.
+ */
 export function EditorPage({ label, children, className, onBlur }: EditorPageProps) {
   return (
     <section className={cx(styles['page'], className)} aria-label={label} onBlur={onBlur}>
-      {children}
+      <div className={styles['columns']}>{children}</div>
     </section>
   );
 }

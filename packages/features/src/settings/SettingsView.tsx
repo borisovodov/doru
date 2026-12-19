@@ -7,7 +7,7 @@ import { Field, Hint, IconButton, InlineError, InlineForm, Input, Progress, Sele
 import { nls } from '../nls';
 import { offeredReasoningLevels, REASONING_LABELS } from './reasoning';
 import type { AiProviderInfo, AiSettingsState, ModelFetchState } from './types';
-import './SettingsView.css';
+import styles from './SettingsView.module.css';
 
 export interface ThemeEntry {
   id: string;
@@ -70,37 +70,41 @@ export function SettingsView({
   ai,
 }: SettingsViewProps) {
   return (
-    <section className="settings-view" aria-label={nls.t('workbench.settings')}>
-      {ai ? <AiSettingsSection key={ai.settings.provider} {...ai} /> : null}
-      <div className="settings-section">
-        <h3>{nls.t('settings.theme.title')}</h3>
-        <Select
-          value={theme}
-          onChange={(event) => onThemeChange(event.target.value)}
-          aria-label={nls.t('settings.theme.title')}
-        >
-          {themes.map((entry) => (
-            <option key={entry.id} value={entry.id}>
-              {entry.name}
-            </option>
-          ))}
-        </Select>
-        <Button variant="link" onClick={onOpenThemesFolder}>
-          {nls.t('settings.theme.openThemesFolder')}
-        </Button>
-      </div>
-      <div className="settings-section">
-        <h3>{nls.t('settings.diagnostics.title')}</h3>
-        <Button variant="link" onClick={onOpenLogs}>
-          {nls.t('settings.diagnostics.openLog')}
-        </Button>
-      </div>
-      <div className="settings-section">
-        <h3>{nls.t('settings.about.title')}</h3>
-        <Hint>{nls.t('settings.about.version', version)}</Hint>
-        <Button variant="link" onClick={onOpenNotices}>
-          {nls.t('settings.about.notices')}
-        </Button>
+    <section className={styles['settingsView']} aria-label={nls.t('workbench.settings')}>
+      <div className={styles['settingsColumns']}>
+        {ai ? <AiSettingsSection key={ai.settings.provider} {...ai} /> : null}
+        <div className={styles['settingsColumn']}>
+          <div className={styles['settingsSection']}>
+            <h3>{nls.t('settings.theme.title')}</h3>
+            <Select
+              value={theme}
+              onChange={(event) => onThemeChange(event.target.value)}
+              aria-label={nls.t('settings.theme.title')}
+            >
+              {themes.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name}
+                </option>
+              ))}
+            </Select>
+            <Button variant="link" onClick={onOpenThemesFolder}>
+              {nls.t('settings.theme.openThemesFolder')}
+            </Button>
+          </div>
+          <div className={styles['settingsSection']}>
+            <h3>{nls.t('settings.diagnostics.title')}</h3>
+            <Button variant="link" onClick={onOpenLogs}>
+              {nls.t('settings.diagnostics.openLog')}
+            </Button>
+          </div>
+          <div className={styles['settingsSection']}>
+            <h3>{nls.t('settings.about.title')}</h3>
+            <Hint>{nls.t('settings.about.version', version)}</Hint>
+            <Button variant="link" onClick={onOpenNotices}>
+              {nls.t('settings.about.notices')}
+            </Button>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -174,7 +178,7 @@ function AiSettingsSection(props: AiSettingsSectionProps) {
   const fetching = modelFetch.status === 'loading';
   const fetchLabel = fetching ? nls.t('settings.ai.modelFetching') : nls.t('settings.ai.modelRefresh');
   const testRow = (
-    <div className="settings-test-row">
+    <div className={styles['settingsTestRow']}>
       <Button variant="secondary" onClick={props.onTest} disabled={test.status === 'testing'}>
         {test.status === 'testing' ? nls.t('settings.ai.testing') : nls.t('settings.ai.test')}
       </Button>
@@ -184,7 +188,7 @@ function AiSettingsSection(props: AiSettingsSectionProps) {
   );
 
   return (
-    <div className="settings-section">
+    <div className={styles['settingsSection']}>
       <h3>{nls.t('settings.ai.title')}</h3>
       {!settings.configured && provider?.id !== 'doru' ? <Hint>{nls.t('settings.ai.notConfigured')}</Hint> : null}
 
@@ -258,7 +262,7 @@ function AiSettingsSection(props: AiSettingsSectionProps) {
             </Field>
           )}
           {provider?.requiresKey || provider?.allowKey ? (
-            <div className="settings-field">
+            <div className={styles['settingsField']}>
               <span>{nls.t('settings.ai.apiKey')}</span>
               <InlineForm>
                 <Input
@@ -400,7 +404,7 @@ function DoruModelSection(props: {
   }
   if (model.downloading) {
     return (
-      <div className="settings-doru-progress">
+      <div className={styles['settingsDoruProgress']}>
         <Progress value={model.bytes ?? 0} max={model.totalBytes} />
         <IconButton
           size="sm"
