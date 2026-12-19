@@ -1015,17 +1015,26 @@ export class TreeService {
     };
     for (const childId of this.activeChildIds(targetFamily)) {
       const source = targetLinks.get(childId);
+      const sourceRelationForParent = (parentId: string | undefined): string | undefined => {
+        if (parentId === undefined || source === undefined) {
+          return undefined;
+        }
+        if (parentId === relativeId) {
+          return targetFamily.partners.length === 1 ? source.parent2Relation : undefined;
+        }
+        return relationForParent(targetFamily, source, parentId);
+      };
       if (pairChildren.has(childId)) {
         const pairIndex = pairLinkIndex.get(childId);
         const pairLink = pairIndex === undefined ? undefined : pairChildLinks[pairIndex];
-        if (source !== undefined && pairLink !== undefined) {
+        if (pairLink !== undefined) {
           let updatedLink = pairLink;
-          for (const parentId of targetFamily.partners) {
+          for (const parentId of pairFamily.partners) {
             const slot = pairFamily.partners.indexOf(parentId);
             if (slot !== 0 && slot !== 1) {
               continue;
             }
-            const sourceRelation = relationForParent(targetFamily, source, parentId);
+            const sourceRelation = sourceRelationForParent(parentId);
             if (sourceRelation === undefined) {
               continue;
             }
@@ -1050,17 +1059,8 @@ export class TreeService {
         }
         continue;
       }
-      const sourceRelationFor = (partnerId: string | undefined): string | undefined => {
-        if (partnerId === undefined || source === undefined) {
-          return undefined;
-        }
-        if (partnerId === relativeId) {
-          return source.parent2Relation;
-        }
-        return relationForParent(targetFamily, source, partnerId);
-      };
-      const parent1Relation = sourceRelationFor(pairFamily.partners[0]);
-      const parent2Relation = sourceRelationFor(pairFamily.partners[1]);
+      const parent1Relation = sourceRelationForParent(pairFamily.partners[0]);
+      const parent2Relation = sourceRelationForParent(pairFamily.partners[1]);
       pairChildLinks.push({
         id: crypto.randomUUID(),
         childId,

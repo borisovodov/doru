@@ -335,6 +335,74 @@ describe('agent boundary invariants', () => {
     }
   });
 
+  it('rejects a parent merge when the source second-parent relation conflicts', () => {
+    const { fixture, service } = makeService();
+    try {
+      for (const id of ['M', 'P', 'D', 'C']) {
+        service.addPerson(person(id));
+      }
+      service.addFamily({
+        id: 'T',
+        partners: ['M'],
+        children: ['D', 'C'],
+        childLinks: [
+          { id: 'LD', childId: 'D', parent1Relation: 'birth', parent2Relation: 'birth' },
+          { id: 'LC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'adopted' },
+        ],
+      });
+      service.addFamily({
+        id: 'F',
+        partners: ['M', 'P'],
+        children: ['C'],
+        childLinks: [{ id: 'FC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
+      });
+
+      expect(() => service.linkRelative('parent', 'D', 'P', { kind: 'family', familyId: 'T' })).toThrow(
+        /conflicting relation to parent P/,
+      );
+      expect(fixture.repo.getFamily('T')?.childLinks?.find((link) => link.childId === 'C')?.parent2Relation).toBe(
+        'adopted',
+      );
+      expect(fixture.repo.getFamily('F')?.childLinks?.find((link) => link.childId === 'C')?.parent2Relation).toBe(
+        'birth',
+      );
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('carries the source second-parent relation into an overlapping child in the pair union', () => {
+    const { fixture, service } = makeService();
+    try {
+      for (const id of ['M', 'P', 'D', 'C']) {
+        service.addPerson(person(id));
+      }
+      service.addFamily({
+        id: 'T',
+        partners: ['M'],
+        children: ['D', 'C'],
+        childLinks: [
+          { id: 'LD', childId: 'D', parent1Relation: 'birth', parent2Relation: 'birth' },
+          { id: 'LC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'adopted' },
+        ],
+      });
+      service.addFamily({
+        id: 'F',
+        partners: ['M', 'P'],
+        children: ['C'],
+        childLinks: [{ id: 'FC', childId: 'C', parent1Relation: 'birth' }],
+      });
+
+      const linked = service.linkRelative('parent', 'D', 'P', { kind: 'family', familyId: 'T' });
+      expect(linked.familyId).toBe('F');
+      const merged = fixture.repo.getFamily('F');
+      const link = merged?.childLinks?.find((entry) => entry.childId === 'C');
+      expect(merged?.partners.indexOf('P') === 0 ? link?.parent1Relation : link?.parent2Relation).toBe('adopted');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('carries an overlapping child relation into the pair union when the pair link has none', () => {
     const { fixture, service } = makeService();
     try {

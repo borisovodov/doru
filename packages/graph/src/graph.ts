@@ -454,16 +454,33 @@ export function buildTreeGraph(
         return key !== undefined && shownKeys.has(key);
       };
       const childParentFamilies = orderParentFamilies(index.byChild.get(childId) ?? [], childId, factsByFamily);
+      const nonRepresentedParentFamilies = childParentFamilies.filter((entry) => !representedParentFamily(entry));
+      const drawnChildIds = new Set<string>(childOccurrences.keys());
+      for (const family of nonRepresentedParentFamilies) {
+        for (const siblingId of family.children) {
+          drawnChildIds.add(siblingId);
+        }
+      }
+      const hiddenSiblingInRepresentedFamily = childParentFamilies.some(
+        (family) =>
+          representedParentFamily(family) &&
+          family.children.some(
+            (siblingId) =>
+              siblingId !== childId &&
+              personById.has(siblingId) &&
+              !path.has(siblingId) &&
+              !drawnChildIds.has(siblingId),
+          ),
+      );
       child.hasHiddenRelatives =
-        child.hasHiddenRelatives === true || childParentFamilies.some((entry) => !representedParentFamily(entry));
+        child.hasHiddenRelatives === true ||
+        nonRepresentedParentFamilies.length > 0 ||
+        hiddenSiblingInRepresentedFamily;
       // Siblings of every direct descendant are visible even when they come
       // from a parent family that is not one of the shown unions. They stay
       // non-recursive side cards.
       const childPath = new Set(path).add(childId);
-      for (const family of childParentFamilies) {
-        if (representedParentFamily(family)) {
-          continue;
-        }
+      for (const family of nonRepresentedParentFamilies) {
         addSiblingSideCards(child, family, shown, childPath);
       }
     }

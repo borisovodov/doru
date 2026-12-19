@@ -174,6 +174,16 @@ describe('buildTreeGraph', () => {
     expect(childView?.persons.find((node) => node.personId === 'S')?.hasHiddenRelatives).toBeFalsy();
   });
 
+  it('hints at a hidden sibling from a skipped duplicate parent family', () => {
+    const persons = [person('P', 'M'), person('Q', 'F'), person('C'), person('S')];
+    const families = [family('F1', ['P', 'Q'], ['C']), family('F2', ['P', 'Q'], ['C', 'S'])];
+    const view = buildTreeGraph('P', persons, families);
+
+    expect(view?.persons.some((node) => node.personId === 'S')).toBe(false);
+    expect(view?.persons.find((node) => node.personId === 'C')?.hasHiddenRelatives).toBe(true);
+    expect(view?.persons.find((node) => node.key === view.focusKey)?.hasHiddenRelatives).toBe(true);
+  });
+
   it('hints at hidden children of a suppressed duplicate partner union', () => {
     const persons = [person('C'), person('M', 'M'), person('P', 'F'), person('X')];
     const families = [family('F1', ['M', 'P'], ['C']), family('F2', ['M', 'P'], ['X'])];
