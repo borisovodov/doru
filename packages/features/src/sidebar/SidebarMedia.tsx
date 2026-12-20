@@ -1,6 +1,14 @@
 import { useMemo } from 'react';
 import { FileImage } from 'lucide-react';
-import { isImagePath, mediaDisplayName, type NewMediaRecord, type NewRecord, type PersonRecord } from '@doru/domain';
+import {
+  compareIds,
+  compareLabels,
+  isImagePath,
+  mediaDisplayName,
+  type NewMediaRecord,
+  type NewRecord,
+  type PersonRecord,
+} from '@doru/domain';
 import { displayName } from '@doru/ui/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
 import './sidebar.css';
@@ -25,10 +33,18 @@ export function SidebarMedia({
   selectedId?: string | undefined;
 }) {
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
+  const sortedMedia = useMemo(
+    () =>
+      [...media].sort(
+        (left, right) =>
+          compareLabels(mediaDisplayName(left) ?? '', mediaDisplayName(right) ?? '') || compareIds(left.id, right.id),
+      ),
+    [media],
+  );
 
   return (
     <SideBarList>
-      {media.map((item) => {
+      {sortedMedia.map((item) => {
         const owner =
           item.targetType === 'person' && item.targetId !== undefined
             ? displayName(personById.get(item.targetId))

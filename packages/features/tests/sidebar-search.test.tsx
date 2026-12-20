@@ -37,6 +37,38 @@ function renderSearch(facts: FactRecord[] = []) {
   return screen.getByRole('textbox', { name: nls.t('features.search.field') });
 }
 
+describe('SidebarSearch ordering', () => {
+  it('sorts people before the per-group limit', () => {
+    const surnames = ['G', 'A', 'F', 'B', 'E', 'C', 'D'];
+    const persons: NewRecord<PersonRecord>[] = surnames.map((surname, index) => ({
+      id: `p${index}`,
+      sex: 'U',
+      names: [{ id: `n${index}`, givenName: 'Ivan', surname }],
+      facts: [],
+    }));
+    renderUi(
+      <SidebarSearch
+        persons={persons}
+        families={[]}
+        sources={[]}
+        facts={[]}
+        places={[]}
+        focusNonce={0}
+        onOpenPerson={vi.fn()}
+        onOpenFamily={vi.fn()}
+        onOpenSource={vi.fn()}
+        onOpenPlace={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole('textbox', { name: nls.t('features.search.field') }), {
+      target: { value: 'Ivan' },
+    });
+    const titles = screen.getAllByText(/^Ivan [A-G]$/).map((node) => node.textContent);
+    expect(titles).toEqual(['Ivan A', 'Ivan B', 'Ivan C', 'Ivan D', 'Ivan E', 'Ivan F']);
+  });
+});
+
 describe('SidebarSearch person names', () => {
   it('matches the rebuilt display name across GIVN and SURN', () => {
     const field = renderSearch();
