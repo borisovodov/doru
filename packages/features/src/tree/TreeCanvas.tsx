@@ -816,7 +816,9 @@ function TreeCanvasInner({
               menuOpen={menuOpen}
               menuTriggerId={personMenuTriggerId}
               menuTriggerRef={menuTriggerRef}
+              isFocus={selectedCard.isFocus}
               onToggleMenu={handleToggleMenu}
+              onFocus={() => handleActivate(selectedCard.card.key)}
               onEdit={() => handleEditPerson(selectedCard.person.id)}
             />
           </CanvasOverlay>

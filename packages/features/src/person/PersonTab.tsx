@@ -90,6 +90,8 @@ export function PersonTab({
   places,
   factCounts,
   photo,
+  focusPersonId,
+  onFocusPerson,
   api,
   mediaApi,
   onOpenMedia,
@@ -104,6 +106,10 @@ export function PersonTab({
   factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   /** The person's main media photo, when one is linked. */
   photo?: string | undefined;
+  /** The effective focused person in the tree. */
+  focusPersonId: string | null;
+  /** Sets the tree focus on this person and activates the tree tab. */
+  onFocusPerson: (personId: string) => void;
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -126,6 +132,8 @@ export function PersonTab({
       places={places}
       factCounts={factCounts}
       photo={photo}
+      focusPersonId={focusPersonId}
+      onFocusPerson={onFocusPerson}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={onOpenMedia}
@@ -144,6 +152,8 @@ function PersonTabBody({
   places,
   factCounts,
   photo,
+  focusPersonId,
+  onFocusPerson,
   api,
   mediaApi,
   onOpenMedia,
@@ -158,6 +168,8 @@ function PersonTabBody({
   places: PlaceRecord[];
   factCounts: ReadonlyMap<string, FactAttachmentCounts>;
   photo?: string | undefined;
+  focusPersonId: string | null;
+  onFocusPerson: (personId: string) => void;
   api: PersonEditorApi;
   mediaApi: MediaTargetApi;
   onOpenMedia: (mediaId: string) => void;
@@ -322,6 +334,8 @@ function PersonTabBody({
       places={places}
       factCounts={factCounts}
       photo={photo}
+      isFocus={personId === focusPersonId}
+      onFocusPerson={isNew ? undefined : () => onFocusPerson(personId)}
       onChange={(next) => {
         setSaveError(false);
         setDraft(next);

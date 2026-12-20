@@ -670,12 +670,17 @@ test('shows one child card with two parent families', async () => {
   await app.close();
 });
 
-test('clicking a person in the People sidebar focuses the canvas', async () => {
+test('the People sidebar opens a person without changing focus; the person header focuses the tree', async () => {
   const project = join(mkdtempSync(join(tmpdir(), 'doru-sidebar-e2e-')), 'family.doru');
   const { app, page } = await launchApp({ project });
   await seedFamilyTree(page, project);
   await page.reload();
-  await expect(page.getByRole('group', { name: 'Ivan Ivanov', exact: true })).toBeVisible({ timeout: 20_000 });
+  const ivanCard = page.getByRole('group', { name: 'Ivan Ivanov', exact: true, includeHidden: true });
+  const petrCard = page.getByRole('group', { name: 'Petr Ivanov', exact: true, includeHidden: true });
+  const treeTab = page.getByRole('tab', { name: 'Family Tree' });
+  const personTab = page.getByRole('tab', { name: /Ivan Ivanov/ });
+  await expect(ivanCard).toBeVisible({ timeout: 20_000 });
+  await expect(petrCard).toHaveAttribute('aria-current', 'true');
 
   // Open the People view and click Ivan in the sidebar list.
   await page.getByRole('button', { name: 'People' }).click();
@@ -683,9 +688,47 @@ test('clicking a person in the People sidebar focuses the canvas', async () => {
   await expect(peopleList.getByRole('button').first()).toBeVisible();
   await peopleList.getByRole('button', { name: /Ivan Ivanov/ }).click();
 
-  // The canvas (kept alive in the hidden pane) refocuses on Ivan.
-  const ivanCard = page.getByRole('group', { name: 'Ivan Ivanov', exact: true, includeHidden: true });
+  // The person tab opens; the hidden canvas keeps its previous focus.
+  await expect(personTab).toHaveAttribute('aria-selected', 'true');
+  await expect(ivanCard).not.toHaveAttribute('aria-current', 'true');
+  await expect(petrCard).toHaveAttribute('aria-current', 'true');
+
+  // The header action focuses Ivan and activates the tree tab, keeping the person tab open.
+  const editor = page.getByRole('region', { name: 'Person editor' });
+  await editor.getByRole('button', { name: 'Focus on person', exact: true }).click();
+  await expect(treeTab).toHaveAttribute('aria-selected', 'true');
   await expect(ivanCard).toHaveAttribute('aria-current', 'true');
+  await expect(personTab).toBeVisible();
+  await app.close();
+});
+
+test('the card toolbar focuses a non-focused card and hides the action on the focused card', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-card-focus-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  const petr = page.getByRole('group', { name: 'Petr Ivanov', exact: true });
+  const focusButton = page.getByRole('button', { name: 'Focus on person', exact: true });
+  await expect(ivan).toBeVisible({ timeout: 20_000 });
+  await expect(petr).toHaveAttribute('aria-current', 'true');
+
+  // The focused card has no focus action in its toolbar.
+  await petr.click();
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+  await expect(focusButton).toHaveCount(0);
+
+  // A non-focused card offers the action between Add relative and Edit.
+  await ivan.click();
+  await expect(focusButton).toBeVisible();
+  const addRelativeBox = await page.getByRole('button', { name: 'Add relative', exact: true }).boundingBox();
+  const focusBox = await focusButton.boundingBox();
+  const editBox = await page.getByRole('button', { name: 'Edit', exact: true }).boundingBox();
+  expect(addRelativeBox?.x).toBeLessThan(focusBox?.x ?? 0);
+  expect(focusBox?.x).toBeLessThan(editBox?.x ?? 0);
+  await focusButton.click();
+  await expect(ivan).toHaveAttribute('aria-current', 'true');
+  await expect(focusButton).toHaveCount(0);
   await app.close();
 });
 
@@ -718,11 +761,14 @@ test('rename on the canvas and delete with undo from the person editor', async (
   await expect(page.getByRole('group', { name: 'Petr Ivanov', exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Petya Ivanov', exact: true })).toHaveCount(0);
 
-  // Focus Maria through the People sidebar, then return to the canvas.
+  // Open Maria from the People sidebar, then focus her from the person header.
   await page.getByRole('button', { name: 'People' }).click();
   const peopleList = page.getByRole('complementary', { name: 'People' }).getByRole('list');
   await peopleList.getByRole('button', { name: /Maria Ivanova/ }).click();
-  await page.getByRole('tab', { name: 'Family Tree' }).click();
+  await page
+    .getByRole('region', { name: 'Person editor' })
+    .getByRole('button', { name: 'Focus on person', exact: true })
+    .click();
   await expect(page.getByRole('group', { name: 'Maria Ivanova', exact: true })).toHaveAttribute('aria-current', 'true');
   await page.waitForTimeout(400);
 
