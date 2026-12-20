@@ -30,7 +30,7 @@
     "check:site-i18n": "node apps/website/scripts/check-site-i18n.ts",
     "stamp:site-i18n": "node apps/website/scripts/stamp-site-i18n.ts",
     "gallery": "npm run gallery --workspace @doru/ui",
-    "postinstall": "node node_modules/electron/install.js"
+    "postinstall": "patch-package && node node_modules/electron/install.js"
   },
   "devDependencies": {
     "@playwright/test": "1.64.0",
@@ -47,6 +47,7 @@
     "oxfmt": "0.78.0",
     "oxlint": "1.93.0",
     "oxlint-tsgolint": "7.0.2007",
+    "patch-package": "8.0.1",
     "sharp": "0.35.5",
     "stylelint": "17.16.0",
     "stylelint-config-standard": "40.0.0",

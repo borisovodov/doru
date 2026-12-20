@@ -1,0 +1,13 @@
+diff --git a/node_modules/app-builder-lib/out/targets/appimage/appImageUtil.js b/node_modules/app-builder-lib/out/targets/appimage/appImageUtil.js
+index 12f078a..c55ef49 100644
+--- a/node_modules/app-builder-lib/out/targets/appimage/appImageUtil.js
++++ b/node_modules/app-builder-lib/out/targets/appimage/appImageUtil.js
+@@ -220,7 +220,7 @@ NO_SANDBOX=()
+ #     In that case the shell will return exit code 127 ("command not found"), which will cause
+ #     us to add '--no-sandbox'. This is an intentional fail-safe: we prefer the app to start
+ #     without sandboxing rather than crash on startup.
+-if [ $HAVE_NO_SANDBOX -eq 0 ] && ! unshare -Ur true 2>/dev/null ; then
++if [ -z "\${ELECTRON_RUN_AS_NODE-}" ] && [ $HAVE_NO_SANDBOX -eq 0 ] && ! unshare -Ur true 2>/dev/null ; then
+   NO_SANDBOX=(--no-sandbox)
+ fi
+ 
