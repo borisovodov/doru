@@ -10,8 +10,9 @@ relatives around them.
   trackpad gesture. **Zoom** with `Ctrl`+scroll (`Cmd`+scroll on macOS) or a
   pinch gesture. The three buttons in the lower-left corner zoom out, zoom in,
   and **Fit to screen**.
-- **Refocus** on a person by double-clicking their card. The **People** view
-  opens a person's editor tab and also focuses that person on the canvas.
+- **Refocus** on a person by double-clicking their card or using the **Focus
+  on person** action in the card toolbar or the person editor header. The
+  **People** view only opens the person's editor tab.
 - **Back** and **Forward** in the title bar return to previous tabs and tree
   locations.
 
@@ -49,6 +50,9 @@ Select a card to reveal its toolbar:
   a submenu with the concrete family, plus a new-family option where it
   applies.
 - **Edit** opens the full person editor as a tab.
+- **Focus on person** makes this person the center of the chart. The same
+  action is in the person editor header, where it also switches to the
+  **Family Tree** tab.
 - Deleting a person is done in the person editor, not from the canvas.
 
 A new (empty) tree shows one draft card labelled **Add the first person**.

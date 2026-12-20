@@ -1,5 +1,5 @@
 ---
-source-hash: f6787f70d73a
+source-hash: 326e26edae28
 ---
 
 # Płótno drzewa genealogicznego
@@ -14,8 +14,9 @@ wyśrodkowanej osoby wokół niej.
   trackpada. **Powiększaj** za pomocą `Ctrl`+przewijanie (`Cmd`+przewijanie na
   macOS) lub gestem szczypania. Trzy przyciski w lewym dolnym rogu pomniejszają,
   powiększają i **Dopasowują do ekranu**.
-- **Ustaw fokus** na osobie, dwukrotnie klikając jej kartę. Widok **Osoby**
-  otwiera kartę edytora osoby i również ustawia fokus na tej osobie na płótnie.
+- **Ustaw fokus** na osobie, dwukrotnie klikając jej kartę lub korzystając z
+  akcji **Skup się na osobie** na pasku narzędzi karty albo w nagłówku edytora
+  osoby. Widok **Osoby** tylko otwiera kartę edytora osoby.
 - **Wstecz** i **Dalej** na pasku tytułu wracają do poprzednich kart i lokalizacji
   w drzewie.
 
@@ -51,6 +52,9 @@ Wybierz kartę, aby pokazać jej pasek narzędzi:
   kilka rodzin pasuje do dziecka, rodzica lub rodzeństwa, menu pokazuje podmenu z
   konkretną rodziną oraz opcję nowej rodziny, gdzie ma zastosowanie.
 - **Edytuj** otwiera pełny edytor osoby jako kartę.
+- **Skup się na osobie** umieszcza tę osobę w centrum diagramu. Ta sama akcja
+  jest w nagłówku edytora osoby, gdzie przełącza także na kartę **Drzewo
+  genealogiczne**.
 - Usuwanie osoby odbywa się w edytorze osoby, a nie na płótnie.
 
 Nowe (puste) drzewo pokazuje jedną kartę szkicu z etykietą **Dodaj pierwszą

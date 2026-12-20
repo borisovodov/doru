@@ -1,5 +1,5 @@
 ---
-source-hash: f6787f70d73a
+source-hash: 326e26edae28
 ---
 
 # Canevas de l'arbre généalogique
@@ -16,9 +16,10 @@ d'elle.
   (`Cmd`+défilement sous macOS) ou un geste de pincement. Les trois boutons dans
   le coin inférieur gauche zooment arrière, zooment avant et **Ajustent à
   l'écran**.
-- **Recentrer** sur une personne en double-cliquant sur sa carte. La vue
-  **Personnes** ouvre l'onglet de l'éditeur d'une personne et la cible aussi sur
-  le canevas.
+- **Recentrer** sur une personne en double-cliquant sur sa carte ou avec
+  l'action **Centrer sur la personne** dans la barre d'outils de la carte ou dans
+  l'en-tête de l'éditeur de la personne. La vue **Personnes** ouvre seulement
+  l'onglet de l'éditeur de la personne.
 - **Précédent** et **Suivant** dans la barre de titre reviennent aux onglets et
   positions de l'arbre précédents.
 
@@ -58,6 +59,9 @@ Sélectionnez une carte pour révéler sa barre d'outils :
   affiche un sous-menu avec la famille concrète, plus une option de nouvelle
   famille lorsque c'est applicable.
 - **Modifier** ouvre l'éditeur complet de la personne en onglet.
+- **Centrer sur la personne** place cette personne au centre du graphique. La
+  même action se trouve dans l'en-tête de l'éditeur de la personne, où elle passe
+  aussi à l'onglet **Arbre généalogique**.
 - La suppression d'une personne se fait dans l'éditeur de personne, pas depuis
   le canevas.
 
