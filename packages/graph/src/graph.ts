@@ -64,6 +64,7 @@ export function buildTreeGraph(
   }
   const factsByFamily = indexFamilyFacts(facts);
   const index = indexFamilies(families);
+  const familyById = new Map(families.map((family) => [family.id, family]));
   const pairKeyByFamilyId = new Map<string, string>();
   for (const family of families) {
     const partnerIds = family.partners.filter((id) => personById.has(id));
@@ -164,7 +165,15 @@ export function buildTreeGraph(
     );
     for (const siblingId of siblingIds) {
       const siblingKey = `${node.key}/sibling:${siblingId}`;
-      const hidden = hasHiddenRelativesForSibling(siblingId, drawnParentFamilyIds, index, pairKeyByFamilyId);
+      const hidden = hasHiddenRelativesForSibling(
+        siblingId,
+        drawnParentFamilyIds,
+        index,
+        pairKeyByFamilyId,
+        familyById,
+        personById,
+        path,
+      );
       keys.push(addSide(siblingId, siblingKey, node.key, 'sibling', node.generation, node.side, hidden).key);
     }
     return keys;
@@ -300,7 +309,16 @@ export function buildTreeGraph(
           'spouse',
           node.generation,
           null,
-          hiddenChildren || hasHiddenRelativesForSpouse(partnerId, family.id, index, pairKeyByFamilyId),
+          hiddenChildren ||
+            hasHiddenRelativesForSpouse(
+              partnerId,
+              family.id,
+              index,
+              pairKeyByFamilyId,
+              personById,
+              new Set(family.children),
+              path,
+            ),
         );
         partnerKeys.push(spouseKey);
       }
@@ -315,7 +333,7 @@ export function buildTreeGraph(
     }
   };
 
-  const addDescendantBoundarySpouses = (node: PersonOccurrence): void => {
+  const addDescendantBoundarySpouses = (node: PersonOccurrence, path: Set<string>): void => {
     const partnerFamilies = uniquePairFamilies(
       orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily),
     );
@@ -341,7 +359,16 @@ export function buildTreeGraph(
           'spouse',
           node.generation,
           null,
-          hiddenChildren || hasHiddenRelativesForSpouse(partnerId, family.id, index, pairKeyByFamilyId),
+          hiddenChildren ||
+            hasHiddenRelativesForSpouse(
+              partnerId,
+              family.id,
+              index,
+              pairKeyByFamilyId,
+              personById,
+              new Set(family.children),
+              path,
+            ),
         );
         partnerKeys.push(spouseKey);
       }
@@ -358,7 +385,7 @@ export function buildTreeGraph(
 
   const buildDescendants = (node: PersonOccurrence, path: Set<string>): void => {
     if (node.generation >= generations) {
-      addDescendantBoundarySpouses(node);
+      addDescendantBoundarySpouses(node, path);
       const hasHiddenChildren = (index.byPartner.get(node.personId) ?? []).some((family) =>
         family.children.some((childId) => personById.has(childId) && !path.has(childId)),
       );
@@ -402,7 +429,7 @@ export function buildTreeGraph(
           'spouse',
           node.generation,
           null,
-          hasHiddenRelativesForSpouse(partnerId, family.id, index, pairKeyByFamilyId),
+          hasHiddenRelativesForSpouse(partnerId, family.id, index, pairKeyByFamilyId, personById, shownChildren, path),
         );
         partnerKeys.push(spouseKey);
       }
@@ -571,12 +598,23 @@ function hasHiddenRelativesForSibling(
   drawnParentFamilyIds: ReadonlySet<string>,
   index: Index,
   pairKeyByFamilyId: ReadonlyMap<string, string>,
+  familyById: ReadonlyMap<string, NewRecord<FamilyRecord>>,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
+  path: ReadonlySet<string>,
 ): boolean {
   if ((index.byPartner.get(siblingId)?.length ?? 0) > 0) {
     return true;
   }
   const drawnKeys = new Set<string>();
+  const drawnChildIds = new Set<string>();
   for (const familyId of drawnParentFamilyIds) {
+    const family = familyById.get(familyId);
+    if (family === undefined) {
+      continue;
+    }
+    for (const childId of family.children) {
+      drawnChildIds.add(childId);
+    }
     const key = pairKeyByFamilyId.get(familyId);
     if (key !== undefined) {
       drawnKeys.add(key);
@@ -587,7 +625,13 @@ function hasHiddenRelativesForSibling(
       return false;
     }
     const key = pairKeyByFamilyId.get(family.id);
-    return key === undefined || !drawnKeys.has(key);
+    if (key === undefined || !drawnKeys.has(key)) {
+      return true;
+    }
+    return family.children.some(
+      (childId) =>
+        childId !== siblingId && personById.has(childId) && !path.has(childId) && !drawnChildIds.has(childId),
+    );
   });
 }
 
@@ -596,6 +640,9 @@ function hasHiddenRelativesForSpouse(
   shownFamilyId: string,
   index: Index,
   pairKeyByFamilyId: ReadonlyMap<string, string>,
+  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
+  representedChildIds: ReadonlySet<string>,
+  path: ReadonlySet<string>,
 ): boolean {
   if ((index.byChild.get(spouseId)?.length ?? 0) > 0) {
     return true;
@@ -606,6 +653,11 @@ function hasHiddenRelativesForSpouse(
       return false;
     }
     const key = pairKeyByFamilyId.get(family.id);
-    return shownKey === undefined || key !== shownKey;
+    if (shownKey === undefined || key !== shownKey) {
+      return true;
+    }
+    return family.children.some(
+      (childId) => personById.has(childId) && !path.has(childId) && !representedChildIds.has(childId),
+    );
   });
 }

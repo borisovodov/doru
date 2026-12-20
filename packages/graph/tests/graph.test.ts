@@ -184,6 +184,62 @@ describe('buildTreeGraph', () => {
     expect(view?.persons.find((node) => node.key === view.focusKey)?.hasHiddenRelatives).toBe(true);
   });
 
+  it('hints at an unseen sibling on a retained side-sibling card', () => {
+    const persons = [person('P', 'M'), person('Q', 'F'), person('C'), person('S'), person('K')];
+    const families = [family('F1', ['P', 'Q'], ['C', 'S']), family('F2', ['P', 'Q'], ['C', 'S', 'K'])];
+    const view = buildTreeGraph('C', persons, families);
+
+    expect(view?.persons.some((node) => node.personId === 'K')).toBe(false);
+    expect(view?.persons.find((node) => node.personId === 'C')?.hasHiddenRelatives).toBe(true);
+    const sibling = view?.persons.find((node) => node.personId === 'S');
+    expect(sibling).toMatchObject({ role: 'side', sideKind: 'sibling' });
+    expect(sibling?.hasHiddenRelatives).toBe(true);
+  });
+
+  it('hints at unseen children of a collapsed spouse family at the descendant boundary', () => {
+    const persons = [
+      person('R'),
+      person('A'),
+      person('B'),
+      person('C'),
+      person('P', 'M'),
+      person('Q', 'F'),
+      person('X'),
+    ];
+    const families = [
+      family('C1', ['R'], ['A']),
+      family('C2', ['A'], ['B']),
+      family('C3', ['B'], ['C']),
+      family('C4', ['C'], ['P']),
+      family('F1', ['P', 'Q'], []),
+      family('F2', ['P', 'Q'], ['X']),
+    ];
+    const view = buildTreeGraph('R', persons, families);
+
+    expect(view?.persons.some((node) => node.personId === 'X')).toBe(false);
+    expect(view?.persons.find((node) => node.personId === 'P')?.hasHiddenRelatives).toBe(true);
+    const spouse = view?.persons.find((node) => node.personId === 'Q');
+    expect(spouse).toMatchObject({ role: 'side', sideKind: 'spouse' });
+    expect(spouse?.hasHiddenRelatives).toBe(true);
+  });
+
+  it('does not hint at a collapsed spouse family when it has no unseen children', () => {
+    const persons = [person('R'), person('A'), person('B'), person('C'), person('P', 'M'), person('Q', 'F')];
+    const families = [
+      family('C1', ['R'], ['A']),
+      family('C2', ['A'], ['B']),
+      family('C3', ['B'], ['C']),
+      family('C4', ['C'], ['P']),
+      family('F1', ['P', 'Q'], []),
+      family('F2', ['P', 'Q'], []),
+    ];
+    const view = buildTreeGraph('R', persons, families);
+
+    const spouse = view?.persons.find((node) => node.personId === 'Q');
+    expect(spouse).toMatchObject({ role: 'side', sideKind: 'spouse' });
+    expect(spouse?.hasHiddenRelatives).toBe(false);
+  });
+
   it('hints at hidden children of a suppressed duplicate partner union', () => {
     const persons = [person('C'), person('M', 'M'), person('P', 'F'), person('X')];
     const families = [family('F1', ['M', 'P'], ['C']), family('F2', ['M', 'P'], ['X'])];
