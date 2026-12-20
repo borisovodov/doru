@@ -1,7 +1,7 @@
 import { useEffect, useState, type FocusEventHandler, type ReactNode } from 'react';
-import { BookOpenText, Image as ImageIcon, StickyNote } from 'lucide-react';
+import { BookOpenText, Focus, Image as ImageIcon, StickyNote } from 'lucide-react';
 import { Avatar } from '@doru/ui';
-import { Badge, Button, EditorPage, EntityViewCard, Field, SectionCard, Select } from '@doru/ui';
+import { Badge, Button, EditorPage, EntityViewCard, Field, IconButton, SectionCard, Select } from '@doru/ui';
 import { PERSON_FAMILIES_VISIBLE } from '@doru/platform';
 import { deathStatusOf, isEventFactType, isVisibleMedia } from '@doru/domain';
 import type {
@@ -51,6 +51,10 @@ export interface PersonEditorProps {
   onOpenFact?: ((factId: string) => void) | undefined;
   /** The person's main photo URL, when the media links provide one. */
   photo?: string | undefined;
+  /** Whether this person is already the tree focus; hides the focus action. */
+  isFocus?: boolean | undefined;
+  /** Sets the tree focus on this person; omitted for unsaved persons. */
+  onFocusPerson?: (() => void) | undefined;
   /** Inline notice rendered under the header (autosave failure). */
   notice?: ReactNode;
   /** Requests a save after a focused name-remove button disappears. */
@@ -78,6 +82,8 @@ export function PersonEditor({
   onOpenMedia,
   onOpenFact,
   photo,
+  isFocus = false,
+  onFocusPerson,
   notice,
   onNameRemoved,
   footer,
@@ -244,6 +250,13 @@ export function PersonEditor({
                 </Button>
               )}
             </>
+          ) : !isFocus && onFocusPerson !== undefined ? (
+            <IconButton
+              size="sm"
+              label={nls.t('tree.canvas.focusPerson')}
+              icon={<Focus size={14} aria-hidden="true" />}
+              onClick={onFocusPerson}
+            />
           ) : undefined
         }
       />

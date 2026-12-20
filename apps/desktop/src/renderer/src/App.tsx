@@ -239,14 +239,14 @@ export function App() {
     [tabs.openStatic.tree, projectPath],
   );
 
-  /** Opens the person editor and refocuses the tree canvas on that person. */
-  const openPersonAndFocus = useCallback(
+  /** Sets the tree focus on a person and activates the tree tab without opening the person tab. */
+  const focusPersonInTree = useCallback(
     (personId: string) => {
-      tabs.open.person(personId);
+      tabs.openStatic.tree();
       setTreeFocusPersonId(personId);
     },
     // oxlint-disable-next-line react/exhaustive-deps -- the tabs hook object changes every render
-    [tabs.open.person],
+    [tabs.openStatic.tree],
   );
 
   const tabContext: TabRenderContext = {
@@ -256,7 +256,7 @@ export function App() {
     personPhotos,
     treeFocusPersonId: effectiveTreeFocus,
     onFocusPerson: setTreeFocusPersonId,
-    openPersonAndFocus,
+    focusPersonInTree,
     theme,
     ai,
     project,
@@ -355,7 +355,7 @@ export function App() {
             addresses={tree.addresses}
             tasks={tree.tasks}
             targetPhotos={targetPhotos}
-            onOpenPerson={openPersonAndFocus}
+            onOpenPerson={tabs.open.person}
             onOpenMedia={tabs.open.media}
             onOpenFamily={tabs.open.family}
             onOpenSource={tabs.open.source}

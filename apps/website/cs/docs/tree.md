@@ -1,5 +1,5 @@
 ---
-source-hash: f6787f70d73a
+source-hash: 326e26edae28
 ---
 
 # Plátno rodokmenu
@@ -9,7 +9,7 @@ Strom se otevírá jako interaktivní plátno na kartě **Rodokmen**. Levý pane
 ## Pohyb po plátně
 
 - **Posouváním** táhněte pozadí nebo otáčejte kolečkem či gestem dvou prstů na trackpadu. **Přibližujte** pomocí `Ctrl`+kolečko (`Cmd`+kolečko na macOS) nebo gesta špetky. Tři tlačítka v levém dolním rohu oddalují, přibližují a **Přizpůsobit obrazovce**.
-- **Znovu zaostřete** na osobu dvojklikem na její kartu. Pohled **Osoby** otevře kartu editoru osoby a také tuto osobu zaostří na plátně.
+- **Znovu zaostřete** na osobu dvojklikem na její kartu nebo akcí **Zaměřit na osobu** na panelu nástrojů karty či v záhlaví editoru osoby. Pohled **Osoby** pouze otevře kartu editoru osoby.
 - **Zpět** a **Vpřed** v záhlaví okna se vracejí na předchozí karty a pozice ve stromu.
 
 ## Co graf zobrazuje
@@ -29,6 +29,7 @@ Vyberte kartu a zobrazí se její panel nástrojů:
 
 - **Přidat příbuzného** otevře nabídku s **Dítě**, **Manžel/ka**, **Rodič** a **Sourozenec**. Vedle osoby se objeví nová konceptová karta; napište jméno a příjmení, případně zvolte Žena nebo Muž, a potvrďte zaškrtnutím. Křížek koncept zahodí. **Manžel/ka** vždy vytvoří novou rodinu. Když dítěti, rodiči nebo sourozenci vyhovuje několik rodin, nabídka zobrazí podnabídku s konkrétní rodinou a navíc volbu nové rodiny, kde to má smysl.
 - **Upravit** otevře úplný editor osoby jako kartu.
+- **Zaměřit na osobu** umístí tuto osobu do středu grafu. Stejná akce je v záhlaví editoru osoby, kde také přepne na kartu **Rodokmen**.
 - Mazání osoby probíhá v editoru osoby, nikoli z plátna.
 
 Nový (prázdný) strom zobrazuje jednu konceptovou kartu s popiskem **Přidat první osobu**. Klikněte na ni (nebo stiskněte `Enter` či `Space`) pro otevření stejného malého formuláře; jeho uložením se vytvoří první osoba.

@@ -27,6 +27,7 @@ function person(id: string, given: string, surname: string): NewRecord<PersonRec
 
 function renderTree(persons: NewRecord<PersonRecord>[], families: NewRecord<FamilyRecord>[]) {
   const openFamily = vi.fn();
+  const onFocusPerson = vi.fn();
   const api = stubApi<TreeCanvasApi>({
     getPersonCounts: vi.fn(async () => ({})),
     openEditor: vi.fn(),
@@ -38,10 +39,10 @@ function renderTree(persons: NewRecord<PersonRecord>[], families: NewRecord<Fami
       families={families}
       api={api}
       focusPersonId={persons[0]?.id ?? null}
-      onFocusPerson={vi.fn()}
+      onFocusPerson={onFocusPerson}
     />,
   );
-  return { openFamily };
+  return { openFamily, onFocusPerson };
 }
 
 function openUnion(name: string): void {
@@ -264,6 +265,21 @@ describe('union toolbar', () => {
     expect(onLayoutChange).toHaveBeenCalledTimes(1);
     fireEvent.change(search, { target: { value: 'nobody' } });
     expect(onLayoutChange).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('person card toolbar', () => {
+  it('focuses a non-focused card and hides the action on the focused card', () => {
+    const ada = person('ada', 'Ada', 'One');
+    const bert = person('bert', 'Bert', 'One');
+    const { onFocusPerson } = renderTree([ada, bert], [{ id: 'F1', partners: [ada.id], children: [bert.id] }]);
+
+    fireEvent.click(screen.getByRole('group', { name: 'Ada One' }));
+    expect(screen.queryByRole('button', { name: nls.t('tree.canvas.focusPerson') })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('group', { name: 'Bert One' }));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.focusPerson') }));
+    expect(onFocusPerson).toHaveBeenCalledWith('bert');
   });
 });
 

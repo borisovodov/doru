@@ -1,5 +1,5 @@
 ---
-source-hash: f6787f70d73a
+source-hash: 326e26edae28
 ---
 
 # Aile ağacı tuvali
@@ -14,8 +14,9 @@ etrafında gösterir.
   hareketiyle kaydırın. `Ctrl`+kaydırma (`macOS'te Cmd`+kaydırma) veya sıkıştırma
   hareketiyle **yakınlaştırın**. Sol alt köşedeki üç düğme uzaklaştırır,
   yakınlaştırır ve **Ekrana sığdırır**.
-- Bir kişiye kartına çift tıklayarak **yeniden odaklanın**. **Kişiler** görünümü
-  bir kişinin düzenleyici sekmesini açar ve o kişiye tuvalde de odaklanır.
+- Bir kişiye kartına çift tıklayarak veya kart araç çubuğunda ya da kişi
+  düzenleyicisi başlığındaki **Kişiye odaklan** eylemiyle **yeniden odaklanın**.
+  **Kişiler** görünümü yalnızca kişinin düzenleyici sekmesini açar.
 - Başlık çubuğundaki **Geri** ve **İleri** önceki sekmelere ve ağaç konumlarına
   döner.
 
@@ -50,6 +51,8 @@ Araç çubuğunu göstermek için bir kart seçin:
   birden çok aile uyduğunda menü, ilgili aileyle bir alt menü ve
   uygulanabildiğinde yeni aile seçeneği gösterir.
 - **Düzenle** tam kişi düzenleyicisini sekme olarak açar.
+- **Kişiye odaklan**, bu kişiyi diyagramın merkezine yerleştirir. Aynı eylem kişi
+  düzenleyicisi başlığında da vardır ve orada **Aile ağacı** sekmesine de geçer.
 - Bir kişiyi silmek tuvalden değil, kişi düzenleyicisinde yapılır.
 
 Yeni (boş) bir ağaç, **İlk kişiyi ekle** etiketli bir taslak kart gösterir. Aynı

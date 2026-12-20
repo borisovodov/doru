@@ -1,5 +1,5 @@
 ---
-source-hash: f6787f70d73a
+source-hash: 326e26edae28
 ---
 
 # Tela da árvore genealógica
@@ -14,8 +14,9 @@ pessoa em foco ao redor dela.
   dedos do trackpad. **Aplique zoom** com `Ctrl`+rolagem (`Cmd`+rolagem no macOS)
   ou um gesto de pinça. Os três botões no canto inferior esquerdo diminuem o zoom,
   aumentam o zoom e **Ajustam à tela**.
-- **Refocalize** uma pessoa com um clique duplo no cartão dela. A visão **Pessoas**
-  abre uma aba do editor de pessoa e também foca essa pessoa na tela.
+- **Refocalize** uma pessoa com um clique duplo no cartão dela ou com a ação
+  **Focar na pessoa** na barra de ferramentas do cartão ou no cabeçalho do editor
+  de pessoa. A visão **Pessoas** apenas abre a aba do editor de pessoa.
 - **Voltar** e **Avançar** na barra de título retornam às abas e posições
   anteriores da árvore.
 
@@ -52,6 +53,9 @@ Selecione um cartão para revelar sua barra de ferramentas:
   mostra um submenu com a família concreta, além de uma opção de nova família
   quando se aplica.
 - **Editar** abre o editor completo da pessoa como uma aba.
+- **Focar na pessoa** coloca essa pessoa no centro do diagrama. A mesma ação está
+  no cabeçalho do editor de pessoa, onde também muda para a aba **Árvore
+  genealógica**.
 - Excluir uma pessoa é feito no editor de pessoa, não pela tela.
 
 Uma árvore nova (vazia) mostra um cartão de rascunho rotulado **Adicionar a

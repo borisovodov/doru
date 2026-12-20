@@ -461,6 +461,7 @@
   "tree.canvas.edit": "Edit",
   "tree.canvas.editFamily": "Edit family",
   "tree.canvas.fit": "Fit to screen",
+  "tree.canvas.focusPerson": "Focus on person",
   "tree.canvas.hiddenRelatives": "Has more relatives",
   "tree.canvas.newFamily": "New family",
   "tree.canvas.relative.alreadyChild": "Already a child in this family",

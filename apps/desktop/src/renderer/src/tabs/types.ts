@@ -86,7 +86,8 @@ export interface TabRenderContext {
   /** Focused person in the tree, owned by the window navigation history. */
   treeFocusPersonId: string | null;
   onFocusPerson: (personId: string) => void;
-  openPersonAndFocus: (personId: string) => void;
+  /** Sets the tree focus on a person and activates the tree tab without opening the person tab. */
+  focusPersonInTree: (personId: string) => void;
   theme: ReturnType<typeof useTheme>;
   ai: ReturnType<typeof useAiSettings>;
   project: ReturnType<typeof useProject>;

@@ -1,5 +1,5 @@
 ---
-source-hash: f6787f70d73a
+source-hash: 326e26edae28
 ---
 
 # Lienzo del árbol genealógico
@@ -14,9 +14,10 @@ muestra los familiares de la persona enfocada a su alrededor.
   el gesto de dos dedos del trackpad. **Zoom** con `Ctrl`+desplazamiento
   (`Cmd`+desplazamiento en macOS) o un gesto de pellizco. Los tres botones de la
   esquina inferior izquierda alejan, acercan y **Ajustan a pantalla**.
-- **Recentrar** en una persona haciendo doble clic en su tarjeta. La vista
-  **Personas** abre una pestaña del editor de la persona y también la enfoca en
-  el lienzo.
+- **Recentrar** en una persona haciendo doble clic en su tarjeta o usando la
+  acción **Enfocar en la persona** de la barra de herramientas de la tarjeta o de
+  la cabecera del editor de la persona. La vista **Personas** solo abre la
+  pestaña del editor de la persona.
 - **Atrás** y **Adelante** en la barra de título vuelven a las pestañas y
   ubicaciones anteriores del árbol.
 
@@ -55,6 +56,9 @@ Selecciona una tarjeta para mostrar su barra de herramientas:
   o hermano, el menú muestra un submenú con la familia concreta, más una opción
   de familia nueva cuando corresponde.
 - **Editar** abre el editor completo de la persona como pestaña.
+- **Enfocar en la persona** sitúa a esta persona en el centro del diagrama. La
+  misma acción está en la cabecera del editor de la persona, donde también cambia
+  a la pestaña **Árbol genealógico**.
 - Eliminar a una persona se hace en el editor de persona, no desde el lienzo.
 
 Un árbol nuevo (vacío) muestra una tarjeta de borrador con la etiqueta **Añadir

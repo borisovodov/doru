@@ -13,6 +13,8 @@ function renderTab(
     photo?: string;
     onClose?: () => void;
     onCreated?: (realId: string) => void;
+    focusPersonId?: string | null;
+    onFocusPerson?: (personId: string) => void;
     updatePerson?: (before: NewRecord<PersonRecord>, after: NewRecord<PersonRecord>) => Promise<void>;
   } = {},
 ) {
@@ -41,6 +43,7 @@ function renderTab(
     getMediaFor: async () => [],
     getAllMedia: async () => [],
   });
+  const onFocusPerson = overrides.onFocusPerson ?? vi.fn();
 
   const render = (persons: NewRecord<PersonRecord>[]) => (
     <PersonTab
@@ -49,6 +52,8 @@ function renderTab(
       places={[]}
       factCounts={new Map()}
       photo={overrides.photo}
+      focusPersonId={overrides.focusPersonId ?? null}
+      onFocusPerson={onFocusPerson}
       api={api}
       mediaApi={mediaApi}
       onOpenMedia={vi.fn()}
@@ -64,6 +69,7 @@ function renderTab(
     addPerson,
     updatePerson,
     container: result.container,
+    onFocusPerson,
     rerender: (persons: NewRecord<PersonRecord>[]) => result.rerender(render(persons)),
   };
 }
@@ -289,5 +295,38 @@ describe('PersonTab', () => {
   it('shows a missing-person message for an unknown id', () => {
     renderTab({ entityId: 'missing' });
     expect(screen.getByText(nls.t('features.tree.personNotFound'))).toBeInTheDocument();
+  });
+
+  it('offers the focus action in the header for a saved person who is not focused', () => {
+    const person: NewRecord<PersonRecord> = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts: [],
+    };
+    const onFocusPerson = vi.fn();
+    renderTab({ entityId: 'P1', persons: [person], focusPersonId: 'P2', onFocusPerson });
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.focusPerson') }));
+
+    expect(onFocusPerson).toHaveBeenCalledWith('P1');
+  });
+
+  it('hides the focus action for the focused person', () => {
+    const person: NewRecord<PersonRecord> = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts: [],
+    };
+    renderTab({ entityId: 'P1', persons: [person], focusPersonId: 'P1' });
+
+    expect(screen.queryByRole('button', { name: nls.t('tree.canvas.focusPerson') })).not.toBeInTheDocument();
+  });
+
+  it('hides the focus action for a new person', () => {
+    renderTab({ entityId: 'new:1', persons: [], focusPersonId: null });
+
+    expect(screen.queryByRole('button', { name: nls.t('tree.canvas.focusPerson') })).not.toBeInTheDocument();
   });
 });

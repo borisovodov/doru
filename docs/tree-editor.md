@@ -57,7 +57,9 @@ lives in GitHub issues.
   **Edit family** for everything else. The family tab is the place for link
   metadata, marriage events and structural edits.
 - Focus is window navigation state: `App` owns the focused person and the
-  Back/Forward history, while the canvas only reports a double-click. The
+  Back/Forward history. The canvas reports a card double-click or the card
+  toolbar focus action; the person tab header offers the same focus action and
+  activates the tree tab. The People sidebar only opens the person tab. The
   history covers tab switches and tree focus changes.
 - Default focus is `suggestFocusPerson`: a childless child (youngest
   generation), then any child, then the first person.

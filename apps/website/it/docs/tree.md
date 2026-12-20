@@ -1,5 +1,5 @@
 ---
-source-hash: f6787f70d73a
+source-hash: 326e26edae28
 ---
 
 # Tela dell'albero genealogico
@@ -15,9 +15,10 @@ mostra i parenti della persona in focus attorno a lei.
   (`Cmd`+scorrimento su macOS) o con un gesto di pizzicamento. I tre pulsanti
   nell'angolo in basso a sinistra riducono, ingrandiscono e **Adatta allo
   schermo**.
-- **Rifocalizza** una persona facendo doppio clic sulla sua scheda. La vista
-  **Persone** apre una scheda dell'editor persona e mette anche quella persona a
-  fuoco sulla tela.
+- **Rifocalizza** una persona facendo doppio clic sulla sua scheda o con
+  l'azione **Metti a fuoco la persona** nella barra degli strumenti della scheda
+  o nell'intestazione dell'editor persona. La vista **Persone** apre solo la
+  scheda dell'editor persona.
 - **Indietro** e **Avanti** nella barra del titolo tornano alle schede e alle
   posizioni precedenti dell'albero.
 
@@ -55,6 +56,9 @@ Seleziona una scheda per rivelare la sua barra degli strumenti:
   menu mostra un sottomenu con la famiglia concreta, più un'opzione di nuova
   famiglia dove si applica.
 - **Modifica** apre l'editor completo della persona come scheda.
+- **Metti a fuoco la persona** porta questa persona al centro del grafico. La
+  stessa azione è nell'intestazione dell'editor persona, dove passa anche alla
+  scheda **Albero genealogico**.
 - L'eliminazione di una persona si fa nell'editor della persona, non dalla tela.
 
 Un albero nuovo (vuoto) mostra una scheda di bozza etichettata **Aggiungi la

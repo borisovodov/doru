@@ -1,5 +1,5 @@
 ---
-source-hash: f6787f70d73a
+source-hash: 326e26edae28
 ---
 
 # Stammbaum-Leinwand
@@ -15,9 +15,10 @@ Verwandten der Person im Fokus um sie herum.
   (`Cmd`+Scrollen unter macOS) oder einer Pinch-Geste. Die drei Schaltflächen in
   der linken unteren Ecke verkleinern, vergrößern und **passen an den Bildschirm
   an**.
-- **Neu fokussieren** auf eine Person durch Doppelklick auf ihre Karte. Die
-  Ansicht **Personen** öffnet einen Tab mit dem Personen-Editor und fokussiert
-  diese Person auch auf der Leinwand.
+- **Neu fokussieren** auf eine Person durch Doppelklick auf ihre Karte oder
+  über die Aktion **Auf Person fokussieren** in der Karten-Werkzeugleiste oder
+  im Kopfbereich des Personen-Editors. Die Ansicht **Personen** öffnet nur den
+  Tab mit dem Personen-Editor.
 - **Zurück** und **Vorwärts** in der Titelleiste kehren zu vorherigen Tabs und
   Stammbaumpositionen zurück.
 
@@ -57,6 +58,9 @@ Wählen Sie eine Karte aus, um ihre Werkzeugleiste einzublenden:
   Untermenü mit der konkreten Familie sowie, wo es zutrifft, eine Option für eine
   neue Familie.
 - **Bearbeiten** öffnet den vollständigen Personen-Editor als Tab.
+- **Auf Person fokussieren** stellt diese Person in den Mittelpunkt des
+  Stammbaums. Dieselbe Aktion gibt es im Kopfbereich des Personen-Editors, wo
+  sie auch zum Tab **Stammbaum** wechselt.
 - Das Löschen einer Person erfolgt im Personen-Editor, nicht auf der Leinwand.
 
 Ein neuer (leerer) Stammbaum zeigt eine Entwurfskarte mit der Beschriftung

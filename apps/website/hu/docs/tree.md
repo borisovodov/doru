@@ -1,5 +1,5 @@
 ---
-source-hash: f6787f70d73a
+source-hash: 326e26edae28
 ---
 
 # A családfa vászna
@@ -14,8 +14,10 @@ rokonait mutatja körülötte.
   érintőpad-mozdulattal. **Nagyítás** `Ctrl`+görgetéssel (`Cmd`+görgetés macOS-en)
   vagy csippentő mozdulattal. A bal alsó sarok három gombja kicsinyít, nagyít és
   **Képernyőhöz igazít**.
-- **Fókuszálás** egy személyre a kártyájára való dupla kattintással. A **Személyek**
-  nézet megnyitja egy személy szerkesztőlapját, és a vásznon is fókuszál rá.
+- **Fókuszálás** egy személyre a kártyájára való dupla kattintással vagy a
+  **Központosítás a személyre** művelettel a kártya eszköztárában vagy a
+  személyszerkesztő fejlécében. A **Személyek** nézet csak megnyitja a személy
+  szerkesztőlapját.
 - **Vissza** és **Előre** a címsorban visszatér a korábbi lapokra és fahelyzetekre.
 
 ## Mit mutat a diagram
@@ -50,6 +52,9 @@ Válasszon ki egy kártyát az eszköztárának megjelenítéséhez:
   testvérhez, a menü almenüt mutat a konkrét családdal, valamint új család
   lehetőséggel, ahol alkalmazható.
 - A **Szerkesztés** a teljes személyszerkesztőt nyitja meg lapként.
+- A **Központosítás a személyre** a diagram közepére helyezi ezt a személyt.
+  Ugyanez a művelet a személyszerkesztő fejlécében is megtalálható, ahol a
+  **Családfa** lapra is vált.
 - Egy személy törlése a személyszerkesztőben történik, nem a vásznon.
 
 Egy új (üres) fa egyetlen vázlatkártyát mutat **Első személy hozzáadása** címkével.
