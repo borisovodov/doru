@@ -154,6 +154,18 @@ describe('downloadModel', () => {
     expect(existsSync(join(dir, 'model.gguf.part'))).toBe(false);
   });
 
+  it('restarts from scratch after discarding a corrupt full-size partial', async () => {
+    const server = await startServer();
+    servers.push(server);
+    const dir = await makeDir();
+    await writeFile(join(dir, 'model.gguf.part'), randomBytes(PAYLOAD.length));
+
+    await downloadModel(options(dir, { url: server.baseUrl }));
+
+    expect(server.rangeRequests).toEqual([]);
+    expect((await readFile(join(dir, 'model.gguf'))).equals(PAYLOAD)).toBe(true);
+  });
+
   it('rejects on a size mismatch and keeps the partial for resuming', async () => {
     const server = await startServer();
     server.truncate = PAYLOAD.length - 100;

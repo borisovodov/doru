@@ -4,8 +4,39 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ModelDownloadError, downloadModel } from '../src';
+
+const verifyReadHook = vi.hoisted(() => ({ onFirstChunk: null as (() => void) | null }));
+
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...actual,
+    createReadStream(...args: Parameters<typeof actual.createReadStream>) {
+      const stream = actual.createReadStream(...args);
+      const hook = verifyReadHook.onFirstChunk;
+      if (hook === null) {
+        return stream;
+      }
+      const iterate = stream[Symbol.asyncIterator].bind(stream);
+      let fired = false;
+      Object.defineProperty(stream, Symbol.asyncIterator, {
+        configurable: true,
+        value: async function* () {
+          for await (const chunk of iterate()) {
+            if (!fired) {
+              fired = true;
+              hook();
+            }
+            yield chunk;
+          }
+        },
+      });
+      return stream;
+    },
+  };
+});
 
 const PAYLOAD = randomBytes(64 * 1024);
 const PAYLOAD_SHA = createHash('sha256').update(PAYLOAD).digest('hex');
@@ -20,6 +51,7 @@ describe('downloadModel edge cases', () => {
   }
 
   afterEach(async () => {
+    verifyReadHook.onFirstChunk = null;
     await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
   });
 
@@ -47,10 +79,11 @@ describe('downloadModel edge cases', () => {
     const dir = await makeDir();
     await writeFile(join(dir, 'model.gguf.part'), PAYLOAD);
     const controller = new AbortController();
+    verifyReadHook.onFirstChunk = () => controller.abort();
 
-    const download = downloadModel(options(dir, { signal: controller.signal }));
-    controller.abort();
-    await expect(download).rejects.toMatchObject<Pick<ModelDownloadError, 'code'>>({ code: 'aborted' });
+    await expect(downloadModel(options(dir, { signal: controller.signal }))).rejects.toMatchObject<
+      Pick<ModelDownloadError, 'code'>
+    >({ code: 'aborted' });
     expect(existsSync(join(dir, 'model.gguf'))).toBe(false);
     expect(existsSync(join(dir, 'model.gguf.part'))).toBe(true);
   });

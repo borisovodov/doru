@@ -108,8 +108,12 @@ export async function downloadModel(options: ModelDownloadOptions): Promise<void
     await rm(part, { force: true });
     existing = 0;
   }
-  if (existing === expectedSize && (await verifyExisting(part, destination, expectedSize, expectedSha256, signal))) {
-    return;
+  if (existing === expectedSize) {
+    if (await verifyExisting(part, destination, expectedSize, expectedSha256, signal)) {
+      return;
+    }
+    // verifyExisting removed the corrupt partial; restart from byte zero.
+    existing = 0;
   }
 
   const needed = expectedSize - existing;
@@ -136,6 +140,7 @@ export async function downloadModel(options: ModelDownloadOptions): Promise<void
     if (response.status === 416 && (await verifyExisting(part, destination, expectedSize, expectedSha256, signal))) {
       return;
     }
+    throwIfAborted(signal);
     throw new ModelDownloadError('http', `Download failed: HTTP ${response.status}`);
   }
   if (response.body === null) {
