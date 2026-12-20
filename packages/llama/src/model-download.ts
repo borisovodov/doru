@@ -187,6 +187,7 @@ export async function downloadModel(options: ModelDownloadOptions): Promise<void
   if (digest !== expectedSha256) {
     // Corrupted bytes are not worth resuming; drop them so a retry restarts.
     await rm(part, { force: true });
+    throwIfAborted(signal);
     throw new ModelDownloadError('sha256-mismatch', `SHA-256 mismatch: got ${digest}`);
   }
   throwIfAborted(signal);
