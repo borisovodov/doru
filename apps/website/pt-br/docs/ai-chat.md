@@ -1,5 +1,5 @@
 ---
-source-hash: 4e441530497d
+source-hash: b08c7f3b8201
 ---
 
 # Chat de IA
@@ -18,8 +18,7 @@ redimensioná-lo. O painel é de nível de janela: fica igual quando você troca
 aba. Ele fica aberto por padrão, e seu estado aberto não é lembrado entre
 execuções.
 
-Se nenhum provedor ainda estiver configurado, o painel mostra **Configurar o
-agente de IA** e um botão **Abrir configurações**.
+Se nenhum provedor de IA ainda estiver configurado e Dóru AI estiver selecionado, o painel oferece **Baixar Dóru AI** para o modelo local e, abaixo, **Abrir configurações**. Durante o download, o progresso e o cancelamento aparecem no lugar; ao cancelar, as duas opções voltam. Com o modelo instalado, o chat é aberto. Se outro provedor estiver selecionado, mas ainda não configurado, o painel mostra apenas **Abrir configurações**.
 
 ## Sessões de chat
 

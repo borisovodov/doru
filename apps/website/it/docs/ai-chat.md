@@ -1,5 +1,5 @@
 ---
-source-hash: 4e441530497d
+source-hash: b08c7f3b8201
 ---
 
 # Chat IA
@@ -19,8 +19,7 @@ a livello di finestra: resta lo stesso quando cambi scheda. È aperto per
 impostazione predefinita e il suo stato non viene ricordato tra un avvio e
 l'altro.
 
-Se nessun provider è ancora configurato, il pannello mostra **Configura l'agente
-IA** e un pulsante **Apri impostazioni**.
+Se nessun provider di IA è ancora configurato e Dóru AI è selezionato, il pannello offre **Scarica Dóru AI** per il modello locale e, sotto, **Apri impostazioni**. Durante il download mostrano al suo posto avanzamento e annullamento; dopo l'annullamento tornano entrambe le scelte. A modello installato, si apre la chat. Se è selezionato un altro provider non ancora configurato, il pannello mostra solo **Apri impostazioni**.
 
 ## Sessioni di chat
 

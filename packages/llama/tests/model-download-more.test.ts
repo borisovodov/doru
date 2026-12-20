@@ -4,8 +4,53 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ModelDownloadError, downloadModel } from '../src';
+
+const verifyReadHook = vi.hoisted(() => ({ onFirstChunk: null as (() => void) | null }));
+const removeHook = vi.hoisted(() => ({ onRemove: null as (() => void) | null }));
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    async rm(...args: Parameters<typeof actual.rm>) {
+      if (existsSync(String(args[0]))) {
+        removeHook.onRemove?.();
+      }
+      return actual.rm(...args);
+    },
+  };
+});
+
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...actual,
+    createReadStream(...args: Parameters<typeof actual.createReadStream>) {
+      const stream = actual.createReadStream(...args);
+      const hook = verifyReadHook.onFirstChunk;
+      if (hook === null) {
+        return stream;
+      }
+      const iterate = stream[Symbol.asyncIterator].bind(stream);
+      let fired = false;
+      Object.defineProperty(stream, Symbol.asyncIterator, {
+        configurable: true,
+        value: async function* () {
+          for await (const chunk of iterate()) {
+            if (!fired) {
+              fired = true;
+              hook();
+            }
+            yield chunk;
+          }
+        },
+      });
+      return stream;
+    },
+  };
+});
 
 const PAYLOAD = randomBytes(64 * 1024);
 const PAYLOAD_SHA = createHash('sha256').update(PAYLOAD).digest('hex');
@@ -20,6 +65,8 @@ describe('downloadModel edge cases', () => {
   }
 
   afterEach(async () => {
+    verifyReadHook.onFirstChunk = null;
+    removeHook.onRemove = null;
     await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
   });
 
@@ -40,6 +87,50 @@ describe('downloadModel edge cases', () => {
     await downloadModel(options(dir, { url: 'http://127.0.0.1:1/model.gguf' }));
 
     expect((await readFile(join(dir, 'model.gguf'))).equals(PAYLOAD)).toBe(true);
+    expect(existsSync(join(dir, 'model.gguf.part'))).toBe(false);
+  });
+
+  it('honors cancellation while verifying a complete partial', async () => {
+    const dir = await makeDir();
+    await writeFile(join(dir, 'model.gguf.part'), PAYLOAD);
+    const controller = new AbortController();
+    verifyReadHook.onFirstChunk = () => controller.abort();
+
+    await expect(downloadModel(options(dir, { signal: controller.signal }))).rejects.toMatchObject<
+      Pick<ModelDownloadError, 'code'>
+    >({ code: 'aborted' });
+    expect(existsSync(join(dir, 'model.gguf'))).toBe(false);
+    expect(existsSync(join(dir, 'model.gguf.part'))).toBe(true);
+  });
+
+  it('reports cancellation while removing a corrupt download', async () => {
+    const dir = await makeDir();
+    const server = createHttpServer((_req, res) => {
+      res.writeHead(200, { 'content-length': String(PAYLOAD.length) });
+      res.end(PAYLOAD);
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    const port = address !== null && typeof address === 'object' ? address.port : 0;
+    const controller = new AbortController();
+    removeHook.onRemove = () => controller.abort();
+
+    try {
+      await expect(
+        downloadModel(
+          options(dir, {
+            url: `http://127.0.0.1:${port}/model.gguf`,
+            expectedSha256: '0'.repeat(64),
+            signal: controller.signal,
+          }),
+        ),
+      ).rejects.toMatchObject<Pick<ModelDownloadError, 'code'>>({ code: 'aborted' });
+    } finally {
+      removeHook.onRemove = null;
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+
+    expect(existsSync(join(dir, 'model.gguf'))).toBe(false);
     expect(existsSync(join(dir, 'model.gguf.part'))).toBe(false);
   });
 

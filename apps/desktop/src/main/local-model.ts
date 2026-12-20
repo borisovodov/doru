@@ -30,6 +30,8 @@ const modelEntry = {
 };
 
 let abort: AbortController | undefined;
+/** The single in-flight download; concurrent callers share its result. */
+let activeDownload: Promise<DoruModelState> | undefined;
 let state: DoruModelState = {
   installed: false,
   downloading: false,
@@ -96,15 +98,13 @@ function onProgress(bytes: number, totalBytes: number): void {
   }
 }
 
-export async function downloadDoruModel(): Promise<DoruModelState> {
-  if (state.downloading) {
-    return state;
-  }
+async function runDownload(): Promise<DoruModelState> {
   await refreshInstalled();
   if (state.installed) {
     return state;
   }
-  abort = new AbortController();
+  const controller = new AbortController();
+  abort = controller;
   const starting: DoruModelState = { ...state, downloading: true, bytes: 0 };
   delete starting.error;
   state = starting;
@@ -117,7 +117,7 @@ export async function downloadDoruModel(): Promise<DoruModelState> {
       destination: doruModelFilePath(),
       expectedSize: modelEntry.sizeBytes,
       expectedSha256: modelEntry.sha256,
-      signal: abort.signal,
+      signal: controller.signal,
       onProgress,
     });
     const done: DoruModelState = { ...state, downloading: false, installed: true, outdated: false };
@@ -131,10 +131,31 @@ export async function downloadDoruModel(): Promise<DoruModelState> {
     const code: DoruModelError = error instanceof ModelDownloadError ? error.code : 'network';
     state = { ...state, downloading: false, error: code };
   } finally {
-    abort = undefined;
+    if (abort === controller) {
+      abort = undefined;
+    }
   }
   broadcast();
   return state;
+}
+
+async function runActiveDownload(): Promise<DoruModelState> {
+  try {
+    return await runDownload();
+  } finally {
+    activeDownload = undefined;
+  }
+}
+
+export function downloadDoruModel(): Promise<DoruModelState> {
+  // Claim the attempt before the first await: the installed check yields to
+  // the event loop, and another surface may request a download in that window.
+  if (activeDownload !== undefined) {
+    return activeDownload;
+  }
+  const attempt = runActiveDownload();
+  activeDownload = attempt;
+  return attempt;
 }
 
 export function cancelDoruModelDownload(): void {

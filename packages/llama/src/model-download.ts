@@ -30,8 +30,17 @@ export interface ModelDownloadOptions {
   expectedSha256: string;
   /** Reports bytes downloaded so far (including a resumed prefix). */
   onProgress?: (downloadedBytes: number, totalBytes: number) => void;
-  /** Aborts the download; the partial file stays for resuming. */
+  /**
+   * Aborts the download or verification; the partial file stays for resuming.
+   * Renaming the verified file into place is the commit point.
+   */
   signal?: AbortSignal;
+}
+
+function throwIfAborted(signal: AbortSignal | undefined): void {
+  if (signal?.aborted === true) {
+    throw new ModelDownloadError('aborted', 'Download cancelled');
+  }
 }
 
 async function fileSize(path: string): Promise<number> {
@@ -47,12 +56,15 @@ async function freeBytes(directory: string): Promise<number> {
   return info.bavail * info.bsize;
 }
 
-async function sha256File(path: string): Promise<string> {
+async function sha256File(path: string, signal: AbortSignal | undefined): Promise<string> {
+  throwIfAborted(signal);
   const hash = createHash('sha256');
   const stream = createReadStream(path);
   for await (const chunk of stream) {
+    throwIfAborted(signal);
     hash.update(chunk as Buffer);
   }
+  throwIfAborted(signal);
   return hash.digest('hex');
 }
 
@@ -62,15 +74,18 @@ async function verifyExisting(
   destination: string,
   expectedSize: number,
   expectedSha256: string,
+  signal: AbortSignal | undefined,
 ): Promise<boolean> {
+  throwIfAborted(signal);
   if ((await fileSize(part)) !== expectedSize) {
     return false;
   }
-  const digest = await sha256File(part);
+  const digest = await sha256File(part, signal);
   if (digest !== expectedSha256) {
     await rm(part, { force: true });
     return false;
   }
+  throwIfAborted(signal);
   await rename(part, destination);
   return true;
 }
@@ -79,23 +94,31 @@ export async function downloadModel(options: ModelDownloadOptions): Promise<void
   const { url, destination, expectedSize, expectedSha256, onProgress, signal } = options;
   const part = `${destination}.part`;
 
+  throwIfAborted(signal);
   // A completed previous attempt (or a finished file renamed in flight).
   if ((await fileSize(destination)) === expectedSize) {
     return;
   }
+  throwIfAborted(signal);
 
   let existing = await fileSize(part);
+  throwIfAborted(signal);
   if (existing > expectedSize) {
     // A corrupt or superseded partial: start over.
     await rm(part, { force: true });
     existing = 0;
   }
-  if (existing === expectedSize && (await verifyExisting(part, destination, expectedSize, expectedSha256))) {
-    return;
+  if (existing === expectedSize) {
+    if (await verifyExisting(part, destination, expectedSize, expectedSha256, signal)) {
+      return;
+    }
+    // verifyExisting removed the corrupt partial; restart from byte zero.
+    existing = 0;
   }
 
   const needed = expectedSize - existing;
   const free = await freeBytes(dirname(destination));
+  throwIfAborted(signal);
   if (free < needed) {
     throw new ModelDownloadError('disk-space', `Need ${needed} more bytes, ${free} free`);
   }
@@ -114,9 +137,10 @@ export async function downloadModel(options: ModelDownloadOptions): Promise<void
   }
   if (!response.ok) {
     // 416 means the partial already covers the file — verify and finish.
-    if (response.status === 416 && (await verifyExisting(part, destination, expectedSize, expectedSha256))) {
+    if (response.status === 416 && (await verifyExisting(part, destination, expectedSize, expectedSha256, signal))) {
       return;
     }
+    throwIfAborted(signal);
     throw new ModelDownloadError('http', `Download failed: HTTP ${response.status}`);
   }
   if (response.body === null) {
@@ -153,15 +177,19 @@ export async function downloadModel(options: ModelDownloadOptions): Promise<void
     throw error;
   }
 
+  throwIfAborted(signal);
   const finalSize = await fileSize(part);
+  throwIfAborted(signal);
   if (finalSize !== expectedSize) {
     throw new ModelDownloadError('size-mismatch', `Downloaded ${finalSize} bytes, expected ${expectedSize}`);
   }
-  const digest = await sha256File(part);
+  const digest = await sha256File(part, signal);
   if (digest !== expectedSha256) {
     // Corrupted bytes are not worth resuming; drop them so a retry restarts.
     await rm(part, { force: true });
+    throwIfAborted(signal);
     throw new ModelDownloadError('sha256-mismatch', `SHA-256 mismatch: got ${digest}`);
   }
+  throwIfAborted(signal);
   await rename(part, destination);
 }
