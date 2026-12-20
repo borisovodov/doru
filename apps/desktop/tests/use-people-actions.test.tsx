@@ -25,6 +25,50 @@ function deferred<T = undefined>() {
   return { promise, resolve };
 }
 
+describe('usePeopleActions.linkRelative', () => {
+  it('links an existing person and reports a failed reload without repeating the write', async () => {
+    const linkRelative = vi.fn(async () => undefined);
+    window.doru = { linkRelative } as unknown as typeof window.doru;
+    const refreshTree = vi.fn(async () => {
+      throw new Error('refresh failed');
+    });
+
+    const { result } = renderHook(() => usePeopleActions('/project.doru', refreshTree));
+
+    await act(async () => {
+      await expect(result.current.linkRelative(intent, 'p2')).resolves.toEqual({
+        refreshFailed: true,
+        isLatestWrite: true,
+      });
+    });
+    expect(linkRelative).toHaveBeenCalledWith('/project.doru', intent, 'p2');
+    expect(refreshTree).toHaveBeenCalledTimes(2);
+  });
+
+  it('propagates a failed link without refreshing and ignores a missing project', async () => {
+    const linkRelative = vi.fn(async () => {
+      throw new Error('link failed');
+    });
+    window.doru = { linkRelative } as unknown as typeof window.doru;
+    const refreshTree = vi.fn(async () => true);
+
+    const first = renderHook(() => usePeopleActions('/project.doru', refreshTree));
+    await act(async () => {
+      await expect(first.result.current.linkRelative(intent, 'p2')).rejects.toThrow('link failed');
+    });
+    expect(refreshTree).not.toHaveBeenCalled();
+
+    const second = renderHook(() => usePeopleActions(null, refreshTree));
+    await act(async () => {
+      await expect(second.result.current.linkRelative(intent, 'p2')).resolves.toEqual({
+        refreshFailed: false,
+        isLatestWrite: true,
+      });
+    });
+    expect(linkRelative).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('usePeopleActions.addRelative', () => {
   it('reports a failed reload after the committed write without repeating it', async () => {
     const addRelative = vi.fn(async () => undefined);

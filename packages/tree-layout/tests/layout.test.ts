@@ -699,21 +699,54 @@ describe('layoutFamilyTree', () => {
     expect(layout.unions.every((entry) => entry.childBus?.drops[0]?.childKey === 'focus')).toBe(true);
   });
 
-  it('draws a virtual bus for a parentless family', () => {
+  it('does not draw a dangling bus for a parentless single-child family', () => {
     const nodes: TreeLayoutNode[] = [
       node({ key: 'focus', personId: 'C', role: 'focus', generation: 0, parentUnionKeys: ['F1'] }),
     ];
     const unions = [union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: [], childKeys: ['focus'] })];
     const layout = layoutFamilyTree(nodes, unions, 'focus');
-    expect(layout.unions[0]?.partnerPath).toBeUndefined();
-    expect(layout.unions[0]?.childBus?.drops).toEqual([expect.objectContaining({ childKey: 'focus' })]);
+    expect(layout.unions).toEqual([]);
+  });
+
+  it('draws only a horizontal bus between parentless siblings', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({ key: 'focus', personId: 'C', role: 'focus', generation: 0, parentUnionKeys: ['F1'] }),
+      node({
+        key: 'sibling',
+        personId: 'S',
+        role: 'side',
+        generation: 0,
+        sideOfKey: 'focus',
+        sideKind: 'sibling',
+      }),
+    ];
+    const unions = [
+      union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: [], childKeys: ['focus', 'sibling'] }),
+    ];
+    const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const placed = layout.unions[0];
+
+    expect(placed?.partnerPath).toBeUndefined();
+    expect(placed?.childBus?.drops.map((drop) => drop.childKey).sort()).toEqual(['focus', 'sibling']);
+    expect(placed?.childBus?.from.y).toBe(placed?.childBus?.busY);
+    expect(placed?.anchor.y).toBe(placed?.childBus?.busY);
   });
 
   it('includes union anchors and child buses in the vertical bounds', () => {
     const nodes: TreeLayoutNode[] = [
       node({ key: 'focus', personId: 'C', role: 'focus', generation: 0, parentUnionKeys: ['F1'] }),
+      node({
+        key: 'sibling',
+        personId: 'S',
+        role: 'side',
+        generation: 0,
+        sideOfKey: 'focus',
+        sideKind: 'sibling',
+      }),
     ];
-    const unions = [union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: [], childKeys: ['focus'] })];
+    const unions = [
+      union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: [], childKeys: ['focus', 'sibling'] }),
+    ];
     const layout = layoutFamilyTree(nodes, unions, 'focus');
     const placed = layout.unions.find((entry) => entry.key === 'F1');
 
@@ -832,13 +865,21 @@ describe('layoutFamilyTree', () => {
     expect(overlaps(rect(uncle), rect(father))).toBe(false);
   });
 
-  it('keeps a parentless family bus out of the other parent family', () => {
+  it('keeps a parentless sibling bus out of the other parent family', () => {
     const nodes: TreeLayoutNode[] = [
       node({ key: 'focus', personId: 'C', role: 'focus', generation: 0, parentUnionKeys: ['F1', 'F2'] }),
+      node({
+        key: 'sibling',
+        personId: 'S',
+        role: 'side',
+        generation: 0,
+        sideOfKey: 'focus',
+        sideKind: 'sibling',
+      }),
       node({ key: 'parent', personId: 'A', role: 'ancestor', generation: -1, partnerUnionKeys: ['F2'] }),
     ];
     const unions = [
-      union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: [], childKeys: ['focus'] }),
+      union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: [], childKeys: ['focus', 'sibling'] }),
       union({ key: 'F2', familyId: 'F2', kind: 'ancestor', partnerKeys: ['parent'], childKeys: ['focus'] }),
     ];
     const layout = layoutFamilyTree(nodes, unions, 'focus');
@@ -847,8 +888,8 @@ describe('layoutFamilyTree', () => {
 
     expect(bus).toBeDefined();
     if (bus) {
-      const stemEnd = { x: bus.from.x, y: bus.busY };
-      expect(segmentHitsRect(bus.from, stemEnd, rect(parent))).toBe(false);
+      expect(bus.from.y).toBe(bus.busY);
+      expect(segmentHitsRect(bus.from, { x: bus.from.x, y: bus.busY }, rect(parent))).toBe(false);
       expect(segmentHitsRect({ x: bus.left, y: bus.busY }, { x: bus.right, y: bus.busY }, rect(parent))).toBe(false);
     }
     expectNoCardOverlaps(layout);

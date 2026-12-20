@@ -53,6 +53,7 @@ declare global {
       ): Promise<UndoRedoState>;
       deletePerson(projectPath: string, person: NewRecord<PersonRecord>): Promise<UndoRedoState>;
       addRelative(projectPath: string, intent: RelativeIntent, person: NewRecord<PersonRecord>): Promise<UndoRedoState>;
+      linkRelative(projectPath: string, intent: RelativeIntent, relativeId: string): Promise<UndoRedoState>;
       exportGedcom(projectPath: string, format?: 'ged' | 'gdz'): Promise<{ path: string } | null>;
       sendChat(projectPath: string, sessionId: string, text: string): Promise<ChatSendResult>;
       cancelChat(projectPath: string, sessionId: string): void;
