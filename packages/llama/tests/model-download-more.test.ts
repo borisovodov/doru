@@ -43,6 +43,18 @@ describe('downloadModel edge cases', () => {
     expect(existsSync(join(dir, 'model.gguf.part'))).toBe(false);
   });
 
+  it('honors cancellation while verifying a complete partial', async () => {
+    const dir = await makeDir();
+    await writeFile(join(dir, 'model.gguf.part'), PAYLOAD);
+    const controller = new AbortController();
+
+    const download = downloadModel(options(dir, { signal: controller.signal }));
+    controller.abort();
+    await expect(download).rejects.toMatchObject<Pick<ModelDownloadError, 'code'>>({ code: 'aborted' });
+    expect(existsSync(join(dir, 'model.gguf'))).toBe(false);
+    expect(existsSync(join(dir, 'model.gguf.part'))).toBe(true);
+  });
+
   it('drops a wrong-hash partial and downloads from scratch', async () => {
     const dir = await makeDir();
     await writeFile(join(dir, 'model.gguf.part'), randomBytes(PAYLOAD.length));
