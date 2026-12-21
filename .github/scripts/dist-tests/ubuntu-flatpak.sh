@@ -246,15 +246,22 @@ xvfb-run --auto-servernum dbus-run-session -- bash -c '
 flatpak kill org.doru.doru 2>/dev/null || true
 echo "::endgroup::"
 
-echo "::group::MCP server over stdio (Node mode, staged entry)"
+echo "::group::MCP external agent (stdio, Node mode, staged entry)"
 test -f "$FIRST_RUN/mcp/mcp.js" || fail "the Flatpak did not stage the MCP entry at $FIRST_RUN/mcp/mcp.js"
-MCP_DIR=$(mktemp -d "$HOME/doru-mcp-smoke.XXXXXX")
+MCP_DIR=$(mktemp -d "$HOME/doru-mcp-test.XXXXXX")
 MCP_PROJECT="$MCP_DIR/Family Tree.doru"
 # zypak-helper needs a session bus even when Electron runs in Node mode; the
 # GUI launches above run under dbus-run-session for the same reason.
-dbus-run-session -- python3 "$WORKSPACE/.github/scripts/dist-tests/mcp-smoke.py" "$MCP_PROJECT" -- \
+dbus-run-session -- node "$WORKSPACE/.github/scripts/dist-tests/mcp-agent-test.mjs" "$MCP_PROJECT" -- \
   flatpak run --env=ELECTRON_RUN_AS_NODE=1 org.doru.doru "$FIRST_RUN/mcp/mcp.js" "$MCP_PROJECT"
 rm -rf "$MCP_DIR"
+echo "::endgroup::"
+
+echo "::group::AI chat providers (ACP and OpenAI-compatible)"
+xvfb-run --auto-servernum dbus-run-session -- node "$WORKSPACE/.github/scripts/dist-tests/chat-integration-test.mjs" acp \
+  --flatpak-app org.doru.doru --app-arg --disable-gpu
+xvfb-run --auto-servernum dbus-run-session -- node "$WORKSPACE/.github/scripts/dist-tests/chat-integration-test.mjs" openai \
+  --flatpak-app org.doru.doru --app-arg --disable-gpu
 echo "::endgroup::"
 
 echo "Ubuntu · Flatpak install verified."

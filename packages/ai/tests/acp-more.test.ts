@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { agent, RequestError } from '@agentclientprotocol/sdk';
+import { agent, PROTOCOL_VERSION, RequestError } from '@agentclientprotocol/sdk';
 import { AcpAgentClient } from '../src/acp';
 import { AcpError } from '../src/errors';
 
 function mockAgentApp() {
   return agent({ name: 'mock-agent' })
+    .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
     .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
     .onRequest('session/prompt', async ({ params, client }) => {
       await client.notify('session/update', {
@@ -41,6 +42,7 @@ describe('AcpAgentClient edge cases', () => {
   it('cancels permission requests without an allow option', async () => {
     let answered: unknown = null;
     const app = agent({ name: 'permission-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
       .onRequest('session/prompt', async ({ params, client }) => {
         answered = await client.request('session/request_permission', {
@@ -60,6 +62,7 @@ describe('AcpAgentClient edge cases', () => {
 
   it('ignores unknown session updates', async () => {
     const app = agent({ name: 'noise-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
       .onRequest('session/prompt', async ({ params, client }) => {
         await client.notify('session/update', {
@@ -80,9 +83,11 @@ describe('AcpAgentClient edge cases', () => {
   });
 
   it('wraps a session-level RequestError as acp-agent-error', async () => {
-    const app = agent({ name: 'error-agent' }).onRequest('session/new', async () => {
-      throw new RequestError(-32603, 'agent-side JSON-RPC failure');
-    });
+    const app = agent({ name: 'error-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
+      .onRequest('session/new', async () => {
+        throw new RequestError(-32603, 'agent-side JSON-RPC failure');
+      });
 
     const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
     const error: unknown = await client.startWithAgent(app).catch((err: unknown) => err);
@@ -92,6 +97,7 @@ describe('AcpAgentClient edge cases', () => {
 
   it('wraps a crash of the agent mid-turn as a local AcpError', async () => {
     const app = agent({ name: 'crash-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
       .onRequest('session/prompt', async () => {
         throw new Error('the agent process died');

@@ -1,10 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "treatConfigHintsAsErrors": true,
-  "ignoreBinaries": ["sips", "truncate"],
+  "ignoreBinaries": ["flatpak", "sips", "truncate"],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.ts"]
+      "entry": ["scripts/*.ts", ".github/scripts/dist-tests/*.mjs"]
     },
     "apps/website": {
       "entry": ["scripts/og-main.mjs"]

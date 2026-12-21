@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { agent } from '@agentclientprotocol/sdk';
+import { agent, PROTOCOL_VERSION } from '@agentclientprotocol/sdk';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { AcpAgentClient } from '../src/acp';
@@ -7,6 +9,7 @@ import { AcpError } from '../src/errors';
 
 function mockAgentApp() {
   return agent({ name: 'mock-agent' })
+    .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
     .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
     .onRequest('session/prompt', async ({ params, client }) => {
       const sessionId = params.sessionId;
@@ -44,6 +47,266 @@ function mockAgentApp() {
 }
 
 describe('AcpAgentClient', () => {
+  it('initializes the connection before creating a session', async () => {
+    const calls: string[] = [];
+    const app = agent({ name: 'handshake-agent' })
+      .onRequest('initialize', async () => {
+        calls.push('initialize');
+        return { protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} };
+      })
+      .onRequest('session/new', async () => {
+        calls.push('session/new');
+        return { sessionId: 'sess-1' };
+      });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    await client.startWithAgent(app);
+    expect(calls).toEqual(['initialize', 'session/new']);
+    await client.close();
+  });
+
+  it('rejects an unsupported negotiated protocol version before creating a session', async () => {
+    const calls: string[] = [];
+    const app = agent({ name: 'future-agent' })
+      .onRequest('initialize', async () => ({
+        protocolVersion: PROTOCOL_VERSION + 1,
+        agentCapabilities: {},
+      }))
+      .onRequest('session/new', async () => {
+        calls.push('session/new');
+        return { sessionId: 'sess-1' };
+      });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    const error: unknown = await client.startWithAgent(app).catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(AcpError);
+    expect((error as AcpError).code).toBe('acp-agent-error');
+    expect((error as AcpError).message).toContain('unsupported protocol version');
+    expect(calls).toEqual([]);
+    await client.close();
+  });
+
+  it('kills a live agent process when initialization is refused', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'doru-acp-refused-'));
+    const pidFile = join(dir, 'pid');
+    const script = `
+      const fs = require('node:fs');
+      const readline = require('node:readline');
+      fs.writeFileSync(process.argv[1], String(process.pid));
+      readline.createInterface({ input: process.stdin }).on('line', (line) => {
+        const message = JSON.parse(line);
+        if (message.method === 'initialize') {
+          process.stdout.write(JSON.stringify({
+            jsonrpc: '2.0',
+            id: message.id,
+            error: { code: -32603, message: 'initialize refused' },
+          }) + '\\n');
+        }
+      });
+      setInterval(() => {}, 1000);
+    `;
+    let pid = 0;
+    try {
+      const client = new AcpAgentClient({
+        command: process.execPath,
+        args: ['-e', script, pidFile],
+        cwd: '/tmp',
+        mcpServers: [],
+        startTimeoutMs: 5_000,
+      });
+      const error: unknown = await client.start().catch((err: unknown) => err);
+      await vi.waitFor(() => expect(existsSync(pidFile)).toBe(true), { timeout: 5_000 });
+      pid = Number(readFileSync(pidFile, 'utf8'));
+      expect(error).toBeInstanceOf(AcpError);
+      expect((error as AcpError).code).toBe('acp-agent-error');
+      expect((error as AcpError).message).toContain('initialize refused');
+      await vi.waitFor(
+        () => {
+          expect(() => process.kill(pid, 0)).toThrow();
+        },
+        { timeout: 5_000 },
+      );
+    } finally {
+      let targetPid = pid;
+      if (targetPid === 0 && existsSync(pidFile)) {
+        targetPid = Number(readFileSync(pidFile, 'utf8'));
+      }
+      if (targetPid > 0) {
+        try {
+          process.kill(targetPid, 'SIGKILL');
+        } catch {
+          // Already gone.
+        }
+      }
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps a startup that completes during the timeout grace period alive', async () => {
+    let prompts = 0;
+    const app = agent({ name: 'slow-agent' })
+      .onRequest('initialize', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return { protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} };
+      })
+      .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
+      .onRequest('session/prompt', async ({ params, client }) => {
+        prompts += 1;
+        await client.notify('session/update', {
+          sessionId: params.sessionId,
+          update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'ok' } },
+        });
+        return { stopReason: 'end_turn' };
+      });
+    const client = new AcpAgentClient({
+      command: 'unused',
+      args: [],
+      cwd: '/tmp',
+      mcpServers: [],
+      startTimeoutMs: 50,
+    });
+    await client.startWithAgent(app);
+    // The timeout callback is already pending during its diagnostics grace;
+    // wait past it and verify it did not close the successfully started client.
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    const result = await client.prompt([{ type: 'text', text: 'still alive' }]);
+    expect(result.finalText).toBe('ok');
+    expect(prompts).toBe(1);
+    await client.close();
+  });
+
+  it('does not spawn the agent when the signal is already aborted', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'doru-acp-aborted-start-'));
+    const marker = join(dir, 'spawned');
+    const client = new AcpAgentClient({
+      command: process.execPath,
+      args: [
+        '-e',
+        "require('node:fs').writeFileSync(process.argv[1], 'spawned'); setInterval(() => {}, 1000);",
+        marker,
+      ],
+      cwd: '/tmp',
+      mcpServers: [],
+    });
+    const controller = new AbortController();
+    controller.abort();
+    try {
+      await expect(client.start(controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(existsSync(marker)).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not spawn a missing executable when the signal is already aborted', async () => {
+    const client = new AcpAgentClient({
+      command: '/nonexistent/doru-acp-agent',
+      args: [],
+      cwd: '/tmp',
+      mcpServers: [],
+    });
+    const controller = new AbortController();
+    controller.abort();
+    await expect(client.start(controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('does not initialize when the signal is already aborted', async () => {
+    let initializeCalls = 0;
+    const app = agent({ name: 'aborted-agent' }).onRequest('initialize', async () => {
+      initializeCalls += 1;
+      return { protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} };
+    });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    const controller = new AbortController();
+    controller.abort();
+    await expect(client.startWithAgent(app, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(initializeCalls).toBe(0);
+  });
+
+  it('does not create a session when reset is already aborted', async () => {
+    let sessions = 0;
+    const app = agent({ name: 'aborted-reset-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
+      .onRequest('session/new', async () => {
+        sessions += 1;
+        return { sessionId: `sess-${sessions}` };
+      });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    await client.startWithAgent(app);
+    const controller = new AbortController();
+    controller.abort();
+    await expect(client.resetSession(controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(sessions).toBe(1);
+    await expect(client.resetSession()).rejects.toMatchObject({ code: 'acp-connection-closed' });
+  });
+
+  it('does not create a session when an aborted initialize replies later', async () => {
+    let initializeStarted = false;
+    let releaseInitialize: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      releaseInitialize = () => resolve();
+    });
+    let sessions = 0;
+    const app = agent({ name: 'late-initialize-agent' })
+      .onRequest('initialize', async () => {
+        initializeStarted = true;
+        await gate;
+        return { protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} };
+      })
+      .onRequest('session/new', async () => {
+        sessions += 1;
+        return { sessionId: 'sess-1' };
+      });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    const controller = new AbortController();
+    const pending = client.startWithAgent(app, controller.signal);
+    await vi.waitFor(() => expect(initializeStarted).toBe(true));
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    releaseInitialize();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sessions).toBe(0);
+    await expect(client.resetSession()).rejects.toMatchObject({ code: 'acp-connection-closed' });
+  });
+
+  it('aborts a pending start and closes the connection', async () => {
+    let started = false;
+    const app = agent({ name: 'slow-start-agent' }).onRequest('initialize', async () => {
+      started = true;
+      await new Promise(() => {});
+      return { protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} };
+    });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    const controller = new AbortController();
+    const pending = client.startWithAgent(app, controller.signal);
+    await vi.waitFor(() => expect(started).toBe(true));
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(client.resetSession()).rejects.toMatchObject({ code: 'acp-connection-closed' });
+  });
+
+  it('aborts a pending session reset and closes the connection', async () => {
+    let sessions = 0;
+    let secondStarted = false;
+    const app = agent({ name: 'slow-reset-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
+      .onRequest('session/new', async () => {
+        sessions += 1;
+        if (sessions > 1) {
+          secondStarted = true;
+          await new Promise(() => {});
+        }
+        return { sessionId: `sess-${sessions}` };
+      });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    await client.startWithAgent(app);
+    const controller = new AbortController();
+    const pending = client.resetSession(controller.signal);
+    await vi.waitFor(() => expect(secondStarted).toBe(true));
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(client.resetSession()).rejects.toMatchObject({ code: 'acp-connection-closed' });
+  });
+
   it('runs a prompt turn and collects text and tool steps', async () => {
     const client = new AcpAgentClient({
       command: 'unused',
@@ -93,6 +356,7 @@ describe('AcpAgentClient', () => {
 
   it('records failed tool calls as tool errors', async () => {
     const agentApp = agent({ name: 'mock-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
       .onRequest('session/prompt', async ({ params, client }) => {
         await client.notify('session/update', {
@@ -226,6 +490,7 @@ describe('AcpAgentClient', () => {
   it('prepends the system instructions as a leading prompt block', async () => {
     let received: unknown = null;
     const capturing = agent({ name: 'capturing-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
       .onRequest('session/prompt', async ({ params, client }) => {
         received = params.prompt;
@@ -252,6 +517,7 @@ describe('AcpAgentClient', () => {
   it('resets the agent session on demand', async () => {
     const sessionIds: string[] = [];
     const multi = agent({ name: 'multi-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => {
         const sessionId = `sess-${sessionIds.length + 1}`;
         sessionIds.push(sessionId);
@@ -280,6 +546,7 @@ describe('AcpAgentClient', () => {
   it('auto-allows permission requests from the agent', async () => {
     let asked = false;
     const agentApp = agent({ name: 'mock-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
       .onRequest('session/prompt', async ({ params, client }) => {
         asked = true;
