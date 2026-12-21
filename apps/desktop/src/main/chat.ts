@@ -182,8 +182,10 @@ export async function sendChat(options: {
     const transcript = chatSessions().transcript(options.projectPath, options.sessionId);
 
     if (settings.provider.kind === 'acp') {
+      let activeClient: AcpAgentClient | null = null;
       try {
         const client = await ensureAcpClient(options.projectPath, settings);
+        activeClient = client;
         // One agent session serves the currently open chat session; opening
         // another chat session resets the agent session and replays the
         // whole transcript into it (Dóru owns the history, so the agent
@@ -201,12 +203,16 @@ export async function sendChat(options: {
       } catch (error) {
         // A cancelled or failed turn can leave the agent session or the
         // whole process unusable; drop both so the next turn starts fresh.
-        const acp = acpClients.get(options.projectPath);
-        if (acp) {
-          void acp.close();
-          acpClients.delete(options.projectPath);
+        // Only a client this turn actually used may be dropped: a pending
+        // older start that fails after a close/reopen must not tear down the
+        // healthy client cached for the new turn under the same project key.
+        if (activeClient !== null) {
+          if (acpClients.get(options.projectPath) === activeClient) {
+            acpClients.delete(options.projectPath);
+            acpSessionOwner.delete(options.projectPath);
+          }
+          void activeClient.close();
         }
-        acpSessionOwner.delete(options.projectPath);
         if (abort.signal.aborted) {
           log.debug('chat: run cancelled', runContext);
           result = cancelled([]);
