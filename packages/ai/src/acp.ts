@@ -79,13 +79,22 @@ export class AcpAgentClient {
     this.registerPermissionHandler();
     const stream = this.spawnStream();
     this.connection = this.app.connect(stream);
-    await this.withStartGuard(this.openSession());
+    await this.startGuarded();
   }
 
   async startWithAgent(agentApp: AgentApp): Promise<void> {
     this.registerPermissionHandler();
     this.connection = this.app.connect(agentApp);
-    await this.withStartGuard(this.openSession());
+    await this.startGuarded();
+  }
+
+  private async startGuarded(): Promise<void> {
+    try {
+      await this.withStartGuard(this.openSession());
+    } catch (error) {
+      await this.close();
+      throw error;
+    }
   }
 
   /**

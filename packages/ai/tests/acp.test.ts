@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { agent, PROTOCOL_VERSION } from '@agentclientprotocol/sdk';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { AcpAgentClient } from '../src/acp';
@@ -80,6 +82,58 @@ describe('AcpAgentClient', () => {
     expect((error as AcpError).message).toContain('unsupported protocol version');
     expect(calls).toEqual([]);
     await client.close();
+  });
+
+  it('kills a live agent process when initialization is refused', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'doru-acp-refused-'));
+    const pidFile = join(dir, 'pid');
+    const script = `
+      const fs = require('node:fs');
+      const readline = require('node:readline');
+      fs.writeFileSync(process.argv[1], String(process.pid));
+      readline.createInterface({ input: process.stdin }).on('line', (line) => {
+        const message = JSON.parse(line);
+        if (message.method === 'initialize') {
+          process.stdout.write(JSON.stringify({
+            jsonrpc: '2.0',
+            id: message.id,
+            error: { code: -32603, message: 'initialize refused' },
+          }) + '\\n');
+        }
+      });
+      setInterval(() => {}, 1000);
+    `;
+    let pid = 0;
+    try {
+      const client = new AcpAgentClient({
+        command: process.execPath,
+        args: ['-e', script, pidFile],
+        cwd: '/tmp',
+        mcpServers: [],
+        startTimeoutMs: 5_000,
+      });
+      const error: unknown = await client.start().catch((err: unknown) => err);
+      expect(error).toBeInstanceOf(AcpError);
+      expect((error as AcpError).code).toBe('acp-agent-error');
+      expect((error as AcpError).message).toContain('initialize refused');
+      await vi.waitFor(() => expect(existsSync(pidFile)).toBe(true));
+      pid = Number(readFileSync(pidFile, 'utf8'));
+      await vi.waitFor(
+        () => {
+          expect(() => process.kill(pid, 0)).toThrow();
+        },
+        { timeout: 5_000 },
+      );
+    } finally {
+      if (pid > 0) {
+        try {
+          process.kill(pid, 'SIGKILL');
+        } catch {
+          // Already gone.
+        }
+      }
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('runs a prompt turn and collects text and tool steps', async () => {
