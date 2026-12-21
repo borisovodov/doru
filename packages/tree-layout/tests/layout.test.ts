@@ -906,6 +906,43 @@ describe('layoutFamilyTree', () => {
     expectEdgesClearOfForeignCards(layout);
   });
 
+  it('assigns sibling sides from the measured centre of the owning parent union', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({ key: 'focus', personId: 'C', role: 'focus', generation: 0, parentUnionKeys: ['F0', 'F1', 'F2'] }),
+      node({ key: 'p0a', personId: 'P0A', role: 'ancestor', generation: -1 }),
+      node({ key: 'p0b', personId: 'P0B', role: 'ancestor', generation: -1 }),
+      node({ key: 'p1a', personId: 'P1A', role: 'ancestor', generation: -1 }),
+      node({ key: 'p1b', personId: 'P1B', role: 'ancestor', generation: -1 }),
+      node({ key: 'p2a', personId: 'P2A', role: 'ancestor', generation: -1 }),
+      node({ key: 'p2b', personId: 'P2B', role: 'ancestor', generation: -1 }),
+      node({
+        key: 'p0a-sibling',
+        personId: 'P0AS',
+        role: 'side',
+        generation: -1,
+        sideOfKey: 'p0a',
+        sideKind: 'sibling',
+      }),
+      node({ key: 's0', personId: 'S0', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'sibling' }),
+      node({ key: 's1', personId: 'S1', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'sibling' }),
+      node({ key: 's2', personId: 'S2', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'sibling' }),
+    ];
+    const unions = [
+      union({ key: 'F0', familyId: 'F0', kind: 'ancestor', partnerKeys: ['p0a', 'p0b'], childKeys: ['focus', 's0'] }),
+      union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: ['p1a', 'p1b'], childKeys: ['focus', 's1'] }),
+      union({ key: 'F2', familyId: 'F2', kind: 'ancestor', partnerKeys: ['p2a', 'p2b'], childKeys: ['focus', 's2'] }),
+    ];
+    const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const focus = card(layout, 'focus');
+
+    expect(card(layout, 's0').x).toBeLessThan(focus.x);
+    expect(card(layout, 's1').x).toBeGreaterThan(focus.x);
+    expect(card(layout, 's2').x).toBeGreaterThan(focus.x);
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectEdgesClearOfForeignCards(layout);
+  });
+
   it('does not draw a dangling bus for a parentless single-child family', () => {
     const nodes: TreeLayoutNode[] = [
       node({ key: 'focus', personId: 'C', role: 'focus', generation: 0, parentUnionKeys: ['F1'] }),

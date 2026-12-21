@@ -487,10 +487,20 @@ function rowSides(context: LayoutContext, node: TreeLayoutNode): RowSides {
     if (parents.length <= 1) {
       leftSiblings.push(...siblings);
     } else {
-      const leftLimit = parents.length / 2;
+      const widths = parents.map((union) => measureUnion(context, union, 'ancestor'));
+      const gap = context.options.columnGap;
+      const total = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, parents.length - 1);
+      let cursor = -total / 2;
+      const centers = widths.map((width) => {
+        const center = cursor + width / 2;
+        cursor += width + gap;
+        return center;
+      });
       for (const sibling of siblings) {
-        const ownerIndices = parents.flatMap((union, index) => (union.childKeys.includes(sibling.key) ? [index] : []));
-        const onLeft = ownerIndices.length === 0 || ownerIndices.some((index) => index < leftLimit);
+        const ownerCenters = parents.flatMap((union, index) =>
+          union.childKeys.includes(sibling.key) ? [centers[index] ?? 0] : [],
+        );
+        const onLeft = ownerCenters.length === 0 || ownerCenters.some((center) => center <= 0);
         if (onLeft) {
           leftSiblings.push(sibling);
         } else {
