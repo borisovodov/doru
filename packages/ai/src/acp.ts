@@ -142,6 +142,7 @@ export class AcpAgentClient {
   private async withStartGuard(attach: Promise<void>): Promise<void> {
     const timeoutMs = this.options.startTimeoutMs ?? DEFAULT_START_TIMEOUT_MS;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let settled = false;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         void (async () => {
@@ -149,6 +150,9 @@ export class AcpAgentClient {
           // built: the child may flush its diagnostics right at the
           // deadline (see HANDSHAKE_DRAIN_GRACE_MS).
           await new Promise((resolve) => setTimeout(resolve, HANDSHAKE_DRAIN_GRACE_MS));
+          if (settled) {
+            return;
+          }
           void this.close();
           reject(
             new AcpError(
@@ -176,6 +180,7 @@ export class AcpAgentClient {
     try {
       await Promise.race([guardedAttach, timeout, this.spawnFailed ?? new Promise<never>(() => {})]);
     } finally {
+      settled = true;
       clearTimeout(timer);
     }
   }

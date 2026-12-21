@@ -113,11 +113,11 @@ describe('AcpAgentClient', () => {
         startTimeoutMs: 5_000,
       });
       const error: unknown = await client.start().catch((err: unknown) => err);
+      await vi.waitFor(() => expect(existsSync(pidFile)).toBe(true), { timeout: 5_000 });
+      pid = Number(readFileSync(pidFile, 'utf8'));
       expect(error).toBeInstanceOf(AcpError);
       expect((error as AcpError).code).toBe('acp-agent-error');
       expect((error as AcpError).message).toContain('initialize refused');
-      await vi.waitFor(() => expect(existsSync(pidFile)).toBe(true));
-      pid = Number(readFileSync(pidFile, 'utf8'));
       await vi.waitFor(
         () => {
           expect(() => process.kill(pid, 0)).toThrow();
@@ -125,15 +125,52 @@ describe('AcpAgentClient', () => {
         { timeout: 5_000 },
       );
     } finally {
-      if (pid > 0) {
+      let targetPid = pid;
+      if (targetPid === 0 && existsSync(pidFile)) {
+        targetPid = Number(readFileSync(pidFile, 'utf8'));
+      }
+      if (targetPid > 0) {
         try {
-          process.kill(pid, 'SIGKILL');
+          process.kill(targetPid, 'SIGKILL');
         } catch {
           // Already gone.
         }
       }
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('keeps a startup that completes during the timeout grace period alive', async () => {
+    let prompts = 0;
+    const app = agent({ name: 'slow-agent' })
+      .onRequest('initialize', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return { protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} };
+      })
+      .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
+      .onRequest('session/prompt', async ({ params, client }) => {
+        prompts += 1;
+        await client.notify('session/update', {
+          sessionId: params.sessionId,
+          update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'ok' } },
+        });
+        return { stopReason: 'end_turn' };
+      });
+    const client = new AcpAgentClient({
+      command: 'unused',
+      args: [],
+      cwd: '/tmp',
+      mcpServers: [],
+      startTimeoutMs: 50,
+    });
+    await client.startWithAgent(app);
+    // The timeout callback is already pending during its diagnostics grace;
+    // wait past it and verify it did not close the successfully started client.
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    const result = await client.prompt([{ type: 'text', text: 'still alive' }]);
+    expect(result.finalText).toBe('ok');
+    expect(prompts).toBe(1);
+    await client.close();
   });
 
   it('runs a prompt turn and collects text and tool steps', async () => {
