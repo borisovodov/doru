@@ -341,6 +341,27 @@ function includeFailureContext(error, context) {
   return new Error(`${String(error)}\n${context}`);
 }
 
+function readAcpReport(reportPath) {
+  try {
+    return JSON.parse(readFileSync(reportPath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function readAcpReportText(reportPath) {
+  try {
+    const raw = readFileSync(reportPath, 'utf8');
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2);
+    } catch {
+      return raw;
+    }
+  } catch {
+    return '';
+  }
+}
+
 function removeTestRoot(root) {
   try {
     rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -394,7 +415,8 @@ async function runAcp(options) {
     );
     assertTranscript(setup.transcript, ACP_PROMPT, 'ACP reply: MCP tool completed.');
 
-    report = JSON.parse(readFileSync(reportPath, 'utf8'));
+    report = readAcpReport(reportPath);
+    assert(report !== null, `mock ACP agent did not write a readable report at ${reportPath}`);
     assert(report.initialize !== null, `mock ACP agent never received initialize: ${JSON.stringify(report)}`);
     assert(report.sessions.length >= 1, `mock ACP agent never received session/new: ${JSON.stringify(report)}`);
     const sessionParams = report.sessions[0];
@@ -447,9 +469,10 @@ async function runAcp(options) {
     );
     console.log(`ACP provider integration test passed for ${project}`);
   } catch (error) {
+    const reportText = report === null ? readAcpReportText(reportPath) : JSON.stringify(report, null, 2);
     const context = [
       run ? run.logs() : '',
-      report ? `--- ACP report ---\n${JSON.stringify(report, null, 2)}` : '',
+      reportText !== '' ? `--- ACP report ---\n${reportText}` : '',
       setup
         ? `--- chat result ---\n${JSON.stringify({ result: setup.result, transcript: setup.transcript }, null, 2)}`
         : '',

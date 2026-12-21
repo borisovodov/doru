@@ -87,11 +87,16 @@ function startMcpClient(command, args, env) {
   let stderr = '';
   let nextId = 1;
   let exitInfo = null;
+  let stdinError = null;
   const waiters = new Map();
   const messages = new Map();
 
   child.stderr.on('data', (chunk) => {
     stderr += String(chunk);
+  });
+  child.stdin.on('error', (error) => {
+    stdinError = error;
+    failWaiters(`MCP server stdin error: ${error.message}`);
   });
   child.on('error', (error) => {
     failWaiters(`could not start MCP server: ${error.message}`);
@@ -138,6 +143,10 @@ function startMcpClient(command, args, env) {
       if (existing) {
         messages.delete(id);
         resolve(existing);
+        return;
+      }
+      if (stdinError !== null) {
+        reject(new Error(`MCP server stdin error: ${stdinError.message}`));
         return;
       }
       if (exitInfo !== null) {

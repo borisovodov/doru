@@ -97,10 +97,16 @@ export class AcpAgentClient {
     if (!connection) {
       throw new AcpError('acp-connection-closed', 'The ACP connection is not started');
     }
-    await connection.agent.request('initialize', {
+    const initialized = await connection.agent.request('initialize', {
       protocolVersion: PROTOCOL_VERSION,
       clientCapabilities: {},
     });
+    if (initialized.protocolVersion !== PROTOCOL_VERSION) {
+      throw new AcpError(
+        'acp-agent-error',
+        `ACP agent negotiated unsupported protocol version ${String(initialized.protocolVersion)} (expected ${PROTOCOL_VERSION})`,
+      );
+    }
     await this.attach(connection.agent);
   }
 

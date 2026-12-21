@@ -62,6 +62,26 @@ describe('AcpAgentClient', () => {
     await client.close();
   });
 
+  it('rejects an unsupported negotiated protocol version before creating a session', async () => {
+    const calls: string[] = [];
+    const app = agent({ name: 'future-agent' })
+      .onRequest('initialize', async () => ({
+        protocolVersion: PROTOCOL_VERSION + 1,
+        agentCapabilities: {},
+      }))
+      .onRequest('session/new', async () => {
+        calls.push('session/new');
+        return { sessionId: 'sess-1' };
+      });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    const error: unknown = await client.startWithAgent(app).catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(AcpError);
+    expect((error as AcpError).code).toBe('acp-agent-error');
+    expect((error as AcpError).message).toContain('unsupported protocol version');
+    expect(calls).toEqual([]);
+    await client.close();
+  });
+
   it('runs a prompt turn and collects text and tool steps', async () => {
     const client = new AcpAgentClient({
       command: 'unused',
