@@ -46,7 +46,7 @@ function parseArgs(argv) {
   const projectPath = argv[0];
   const env = {};
   const separator = argv.indexOf('--');
-  if (!projectPath || separator < 2) {
+  if (!projectPath || separator < 1) {
     usage();
   }
   for (let index = 1; index < separator; index += 1) {
