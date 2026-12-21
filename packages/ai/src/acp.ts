@@ -50,6 +50,10 @@ type ActiveAcpSession = Awaited<ReturnType<SessionBuilder['start']>>;
 /** Default ACP handshake timeout: generous enough for slow agent boots. */
 const DEFAULT_START_TIMEOUT_MS = 60_000;
 
+function abortError(): DOMException {
+  return new DOMException('The operation was aborted', 'AbortError');
+}
+
 /**
  * After the handshake deadline the failure message is built only after a
  * short drain: the child may flush its startup output (a version banner,
@@ -76,21 +80,27 @@ export class AcpAgentClient {
   }
 
   async start(signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) {
+      throw abortError();
+    }
     this.registerPermissionHandler();
     const stream = this.spawnStream();
     this.connection = this.app.connect(stream);
-    await this.startGuarded(signal);
+    await this.startGuarded(() => this.openSession(signal), signal);
   }
 
   async startWithAgent(agentApp: AgentApp, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) {
+      throw abortError();
+    }
     this.registerPermissionHandler();
     this.connection = this.app.connect(agentApp);
-    await this.startGuarded(signal);
+    await this.startGuarded(() => this.openSession(signal), signal);
   }
 
-  private async startGuarded(signal?: AbortSignal): Promise<void> {
+  private async startGuarded(start: () => Promise<void>, signal?: AbortSignal): Promise<void> {
     try {
-      await this.withStartGuard(this.openSession(), signal);
+      await this.withStartGuard(start, signal);
     } catch (error) {
       await this.close();
       throw error;
@@ -101,7 +111,7 @@ export class AcpAgentClient {
    * ACP starts with initialize, then creates the first session on the same
    * connection. The connection stays open for later resetSession() calls.
    */
-  private async openSession(): Promise<void> {
+  private async openSession(signal?: AbortSignal): Promise<void> {
     const connection = this.connection;
     if (!connection) {
       throw new AcpError('acp-connection-closed', 'The ACP connection is not started');
@@ -110,13 +120,19 @@ export class AcpAgentClient {
       protocolVersion: PROTOCOL_VERSION,
       clientCapabilities: {},
     });
+    if (signal?.aborted) {
+      throw abortError();
+    }
+    if (this.connection !== connection) {
+      throw new AcpError('acp-connection-closed', 'The ACP connection closed while starting');
+    }
     if (initialized.protocolVersion !== PROTOCOL_VERSION) {
       throw new AcpError(
         'acp-agent-error',
         `ACP agent negotiated unsupported protocol version ${String(initialized.protocolVersion)} (expected ${PROTOCOL_VERSION})`,
       );
     }
-    await this.attach(connection.agent);
+    await this.attach(connection.agent, signal);
   }
 
   /**
@@ -130,9 +146,13 @@ export class AcpAgentClient {
     if (!connection) {
       throw new AcpError('acp-connection-closed', 'The ACP connection is not started');
     }
+    if (signal?.aborted) {
+      await this.close();
+      throw abortError();
+    }
     this.captureStdout = true;
     try {
-      await this.withStartGuard(this.attach(connection.agent), signal);
+      await this.withStartGuard(() => this.attach(connection.agent, signal), signal);
     } catch (error) {
       if (signal?.aborted) {
         await this.close();
@@ -146,9 +166,9 @@ export class AcpAgentClient {
    * sit in interactive mode forever) or cannot be spawned. Fail with the
    * agent's own diagnostics instead of hanging the chat turn.
    */
-  private async withStartGuard(attach: Promise<void>, signal?: AbortSignal): Promise<void> {
+  private async withStartGuard(start: () => Promise<void>, signal?: AbortSignal): Promise<void> {
     if (signal?.aborted) {
-      throw new DOMException('The operation was aborted', 'AbortError');
+      throw abortError();
     }
     const timeoutMs = this.options.startTimeoutMs ?? DEFAULT_START_TIMEOUT_MS;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -163,7 +183,7 @@ export class AcpAgentClient {
           return;
         }
         void this.close();
-        reject(new DOMException('The operation was aborted', 'AbortError'));
+        reject(abortError());
       };
       signal.addEventListener('abort', onAbort, { once: true });
     });
@@ -187,6 +207,17 @@ export class AcpAgentClient {
         })();
       }, timeoutMs);
     });
+    let attach: Promise<void>;
+    try {
+      attach = start();
+    } catch (error) {
+      settled = true;
+      clearTimeout(timer);
+      if (signal && onAbort) {
+        signal.removeEventListener('abort', onAbort);
+      }
+      throw error;
+    }
     const guardedAttach = attach.catch((error: unknown) => {
       // The agent died or rejected the session setup; the raw text stays on
       // the error for the log, the code picks the localized UI message.
@@ -221,8 +252,11 @@ export class AcpAgentClient {
     return `The ACP agent command ('${command}') ${detail}.${suffix}`;
   }
 
-  private async attach(ctx: ClientContext): Promise<void> {
-    this.session = await ctx
+  private async attach(ctx: ClientContext, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) {
+      throw abortError();
+    }
+    const session = await ctx
       .buildSession({
         cwd: this.options.cwd,
         mcpServers: this.options.mcpServers.map((server) => ({
@@ -233,6 +267,10 @@ export class AcpAgentClient {
         })),
       })
       .start();
+    if (signal?.aborted) {
+      throw abortError();
+    }
+    this.session = session;
     // The handshake is done: stop keeping raw stdout for diagnostics —
     // from here on it carries the session protocol (family data).
     this.captureStdout = false;
@@ -289,9 +327,20 @@ export class AcpAgentClient {
         }
       },
     });
+    let stdoutClosed = false;
     const input = new ReadableStream<Uint8Array>({
       start: (controller) => {
+        const close = () => {
+          if (stdoutClosed) {
+            return;
+          }
+          stdoutClosed = true;
+          controller.close();
+        };
         child.stdout.on('data', (chunk: Uint8Array) => {
+          if (stdoutClosed) {
+            return;
+          }
           // Pre-handshake stdout is startup noise (version, help, banners);
           // keep a short tail for handshake-failure diagnostics only.
           if (this.captureStdout) {
@@ -299,7 +348,10 @@ export class AcpAgentClient {
           }
           controller.enqueue(chunk);
         });
-        child.stdout.on('end', () => controller.close());
+        child.stdout.on('end', close);
+      },
+      cancel: () => {
+        stdoutClosed = true;
       },
     });
     return ndJsonStream(output, input);
@@ -403,8 +455,11 @@ export class AcpAgentClient {
 
   async close(): Promise<void> {
     this.session = null;
+    const connection = this.connection;
     this.connection = null;
+    connection?.close();
     this.child?.kill();
     this.child = null;
+    this.captureStdout = false;
   }
 }

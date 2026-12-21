@@ -173,6 +173,101 @@ describe('AcpAgentClient', () => {
     await client.close();
   });
 
+  it('does not spawn the agent when the signal is already aborted', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'doru-acp-aborted-start-'));
+    const marker = join(dir, 'spawned');
+    const client = new AcpAgentClient({
+      command: process.execPath,
+      args: [
+        '-e',
+        "require('node:fs').writeFileSync(process.argv[1], 'spawned'); setInterval(() => {}, 1000);",
+        marker,
+      ],
+      cwd: '/tmp',
+      mcpServers: [],
+    });
+    const controller = new AbortController();
+    controller.abort();
+    try {
+      await expect(client.start(controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(existsSync(marker)).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not spawn a missing executable when the signal is already aborted', async () => {
+    const client = new AcpAgentClient({
+      command: '/nonexistent/doru-acp-agent',
+      args: [],
+      cwd: '/tmp',
+      mcpServers: [],
+    });
+    const controller = new AbortController();
+    controller.abort();
+    await expect(client.start(controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('does not initialize when the signal is already aborted', async () => {
+    let initializeCalls = 0;
+    const app = agent({ name: 'aborted-agent' }).onRequest('initialize', async () => {
+      initializeCalls += 1;
+      return { protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} };
+    });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    const controller = new AbortController();
+    controller.abort();
+    await expect(client.startWithAgent(app, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(initializeCalls).toBe(0);
+  });
+
+  it('does not create a session when reset is already aborted', async () => {
+    let sessions = 0;
+    const app = agent({ name: 'aborted-reset-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
+      .onRequest('session/new', async () => {
+        sessions += 1;
+        return { sessionId: `sess-${sessions}` };
+      });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    await client.startWithAgent(app);
+    const controller = new AbortController();
+    controller.abort();
+    await expect(client.resetSession(controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(sessions).toBe(1);
+    await expect(client.resetSession()).rejects.toMatchObject({ code: 'acp-connection-closed' });
+  });
+
+  it('does not create a session when an aborted initialize replies later', async () => {
+    let initializeStarted = false;
+    let releaseInitialize: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      releaseInitialize = () => resolve();
+    });
+    let sessions = 0;
+    const app = agent({ name: 'late-initialize-agent' })
+      .onRequest('initialize', async () => {
+        initializeStarted = true;
+        await gate;
+        return { protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} };
+      })
+      .onRequest('session/new', async () => {
+        sessions += 1;
+        return { sessionId: 'sess-1' };
+      });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    const controller = new AbortController();
+    const pending = client.startWithAgent(app, controller.signal);
+    await vi.waitFor(() => expect(initializeStarted).toBe(true));
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    releaseInitialize();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sessions).toBe(0);
+    await expect(client.resetSession()).rejects.toMatchObject({ code: 'acp-connection-closed' });
+  });
+
   it('aborts a pending start and closes the connection', async () => {
     let started = false;
     const app = agent({ name: 'slow-start-agent' }).onRequest('initialize', async () => {
