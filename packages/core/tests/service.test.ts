@@ -251,60 +251,32 @@ describe('TreeService', () => {
     }
   });
 
-  it('allows metadata edits and partner removal on a legacy over-limit family', () => {
+  it('refuses to update a family to more than two partners, even when it is already over the limit', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
       for (const id of ['P1', 'P2', 'P3', 'P4']) {
         service.addPerson(person(id));
       }
-      repo.insertFamily({ id: 'F1', partners: ['P1', 'P2', 'P3'], children: [] });
-
+      service.addFamily({ id: 'F1', partners: ['P1', 'P2'], children: [] });
       const before = repo.getFamily('F1')!;
-      service.updateFamily(before, {
-        ...before,
-        partnerLinks: before.partners.map((personId, index) => ({
-          id: `L${index}`,
-          personId,
-        })),
-      });
-      expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2', 'P3']);
-
-      const overLimit = repo.getFamily('F1')!;
-      expect(() => service.updateFamily(overLimit, { ...overLimit, partners: ['P1', 'P2', 'P3', 'P4'] })).toThrow(
-        FamilyPartnerLimitError,
-      );
-
-      const current = repo.getFamily('F1')!;
-      service.updateFamily(current, { ...current, partners: ['P1', 'P2'] });
-      expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
-
-      const reduced = repo.getFamily('F1')!;
-      expect(() => service.updateFamily(reduced, { ...reduced, partners: ['P1', 'P2', 'P4'] })).toThrow(
+      expect(() => service.updateFamily(before, { ...before, partners: ['P1', 'P2', 'P3'] })).toThrow(
         FamilyPartnerLimitError,
       );
       expect(repo.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
-    } finally {
-      cleanupRepo(fixture);
-    }
-  });
 
-  it('rejects swapping in a new partner on a legacy over-limit family', () => {
-    const { fixture, service } = makeService();
-    const { repo } = fixture;
-    try {
-      for (const id of ['P1', 'P2', 'P3', 'P4']) {
-        service.addPerson(person(id));
-      }
-      repo.insertFamily({ id: 'F1', partners: ['P1', 'P2', 'P3'], children: [] });
-
-      const before = repo.getFamily('F1')!;
-      expect(() => service.updateFamily(before, { ...before, partners: ['P1', 'P4'] })).toThrow(
+      repo.insertFamily({ id: 'F2', partners: ['P1', 'P2', 'P3'], children: [] });
+      const overLimit = repo.getFamily('F2')!;
+      expect(() =>
+        service.updateFamily(overLimit, {
+          ...overLimit,
+          partnerLinks: overLimit.partners.map((personId, index) => ({ id: `L${index}`, personId })),
+        }),
+      ).toThrow(FamilyPartnerLimitError);
+      expect(() => service.updateFamily(overLimit, { ...overLimit, partners: ['P1', 'P2', 'P4'] })).toThrow(
         FamilyPartnerLimitError,
       );
-      const stored = repo.getFamily('F1')!;
-      expect(stored.partners).toEqual(['P1', 'P2', 'P3']);
-      expect(stored.partnerLinks?.map((link) => link.personId)).toEqual(['P1', 'P2', 'P3']);
+      expect(repo.getFamily('F2')?.partners).toEqual(['P1', 'P2', 'P3']);
     } finally {
       cleanupRepo(fixture);
     }

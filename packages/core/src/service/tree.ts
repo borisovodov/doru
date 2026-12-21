@@ -1585,7 +1585,7 @@ export class TreeService {
     const candidate = this.orderFamily(candidateInput);
     // Validate against the graph inside the write transaction: another
     // connection must not close a cycle between the check and the write.
-    this.assertPartnerUpdateLimit(current, candidate);
+    this.assertPartnerLimit(candidate);
     this.assertFamilyAcyclic(candidate);
     if (sameRecordContent(current, candidate)) {
       return undefined;
@@ -2682,34 +2682,6 @@ export class TreeService {
     if (family.partners.length > 2 || (family.partnerLinks?.length ?? 0) > 2) {
       throw new FamilyPartnerLimitError(family.id);
     }
-  }
-
-  /**
-   * Updates may keep a legacy family that already has more than two partners,
-   * but only for metadata edits and membership reductions. Introducing a new
-   * partner (even by swapping one out) or growing the link set stays rejected.
-   */
-  private assertPartnerUpdateLimit(current: FamilyRecord, next: FamilyRecord): void {
-    const currentPartners = this.partnerIds(current);
-    const nextPartners = this.partnerIds(next);
-    const currentLinks = current.partnerLinks?.length ?? 0;
-    const nextLinks = next.partnerLinks?.length ?? 0;
-    const currentSet = new Set(currentPartners);
-    const introducesPartner = nextPartners.some((personId) => !currentSet.has(personId));
-    const currentOverLimit = currentPartners.length > 2 || currentLinks > 2;
-    // A legacy over-limit family may only be metadata-edited or reduced, so a
-    // swap such as [P1, P2, P3] -> [P1, P4] is rejected even though the
-    // candidate itself is within the limit.
-    if (currentOverLimit && introducesPartner) {
-      throw new FamilyPartnerLimitError(next.id);
-    }
-    if (nextPartners.length <= 2 && nextLinks <= 2) {
-      return;
-    }
-    if (currentOverLimit && nextLinks <= currentLinks) {
-      return;
-    }
-    throw new FamilyPartnerLimitError(next.id);
   }
 
   /**

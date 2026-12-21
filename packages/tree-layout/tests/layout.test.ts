@@ -177,6 +177,53 @@ function focusSpousesLayout(childCounts: readonly number[]): TreeLayoutResult {
   return layoutFamilyTree(nodes, unions, 'focus');
 }
 
+function twoParentFamiliesLayout(
+  firstSiblings: readonly string[],
+  secondSiblings: readonly string[],
+): TreeLayoutResult {
+  const nodes: TreeLayoutNode[] = [
+    node({ key: 'focus', personId: 'C', role: 'focus', generation: 0, parentUnionKeys: ['F1', 'F2'] }),
+    node({ key: 'a', personId: 'A', role: 'ancestor', generation: -1 }),
+    node({ key: 'b', personId: 'B', role: 'ancestor', generation: -1 }),
+    node({ key: 'd', personId: 'D', role: 'ancestor', generation: -1 }),
+    node({ key: 'e', personId: 'E', role: 'ancestor', generation: -1 }),
+  ];
+  const addSibling = (key: string): void => {
+    if (nodes.some((entry) => entry.key === key)) {
+      return;
+    }
+    nodes.push(
+      node({
+        key,
+        personId: key.toUpperCase(),
+        role: 'side',
+        generation: 0,
+        sideOfKey: 'focus',
+        sideKind: 'sibling',
+      }),
+    );
+  };
+  firstSiblings.forEach(addSibling);
+  secondSiblings.forEach(addSibling);
+  const unions = [
+    union({
+      key: 'F1',
+      familyId: 'F1',
+      kind: 'ancestor',
+      partnerKeys: ['a', 'b'],
+      childKeys: ['focus', ...firstSiblings],
+    }),
+    union({
+      key: 'F2',
+      familyId: 'F2',
+      kind: 'ancestor',
+      partnerKeys: ['d', 'e'],
+      childKeys: ['focus', ...secondSiblings],
+    }),
+  ];
+  return layoutFamilyTree(nodes, unions, 'focus');
+}
+
 function expectChildBusesDisjoint(layout: TreeLayoutResult): void {
   const rightBus = layout.unions.find((entry) => entry.key === 'F1')?.childBus;
   const leftBus = layout.unions.find((entry) => entry.key === 'F2')?.childBus;
@@ -294,12 +341,28 @@ interface TestEdgeSegment {
   kind: 'partner' | 'bus';
   from: TreeLayoutPoint;
   to: TreeLayoutPoint;
+  childKey?: string;
+  sourceKey?: string;
 }
 
 function edgeSegmentsOf(layout: TreeLayoutResult): TestEdgeSegment[] {
   const segments: TestEdgeSegment[] = [];
-  const add = (unionKey: string, kind: 'partner' | 'bus', from: TreeLayoutPoint, to: TreeLayoutPoint): void => {
-    segments.push({ unionKey, kind, from, to });
+  const add = (
+    unionKey: string,
+    kind: 'partner' | 'bus',
+    from: TreeLayoutPoint,
+    to: TreeLayoutPoint,
+    childKey?: string,
+    sourceKey?: string,
+  ): void => {
+    segments.push({
+      unionKey,
+      kind,
+      from,
+      to,
+      ...(childKey !== undefined ? { childKey } : {}),
+      ...(sourceKey !== undefined ? { sourceKey } : {}),
+    });
   };
   for (const union of layout.unions) {
     if (union.partnerPath) {
@@ -313,10 +376,11 @@ function edgeSegmentsOf(layout: TreeLayoutResult): TestEdgeSegment[] {
     }
     const bus = union.childBus;
     if (bus) {
-      add(union.key, 'bus', bus.from, { x: bus.from.x, y: bus.busY });
+      const sourceKey = union.partnerKeys.length > 0 ? [...union.partnerKeys].sort().join('\u0000') : undefined;
+      add(union.key, 'bus', bus.from, { x: bus.from.x, y: bus.busY }, undefined, sourceKey);
       add(union.key, 'bus', { x: bus.left, y: bus.busY }, { x: bus.right, y: bus.busY });
       for (const drop of bus.drops) {
-        add(union.key, 'bus', { x: drop.x, y: bus.busY }, { x: drop.x, y: drop.y });
+        add(union.key, 'bus', { x: drop.x, y: bus.busY }, { x: drop.x, y: drop.y }, drop.childKey);
       }
     }
   }
@@ -343,6 +407,7 @@ function segmentsCross(first: TestEdgeSegment, second: TestEdgeSegment): boolean
 
 function expectNoEdgeCollisions(layout: TreeLayoutResult): void {
   const segments = edgeSegmentsOf(layout);
+  const unionByKey = new Map(layout.unions.map((union) => [union.key, union]));
   for (let first = 0; first < segments.length; first += 1) {
     for (let second = first + 1; second < segments.length; second += 1) {
       const a = segments[first];
@@ -357,8 +422,48 @@ function expectNoEdgeCollisions(layout: TreeLayoutResult): void {
         const xOverlap =
           Math.max(Math.min(a.from.x, a.to.x), Math.min(b.from.x, b.to.x)) <
           Math.min(Math.max(a.from.x, a.to.x), Math.max(b.from.x, b.to.x));
-        expect(sameBand && xOverlap, `${a.unionKey} and ${b.unionKey} share a horizontal band`).toBe(false);
+        const unionA = unionByKey.get(a.unionKey);
+        const unionB = unionByKey.get(b.unionKey);
+        const sharedLaneAllowed = (): boolean => {
+          if (a.kind !== 'bus' || b.kind !== 'bus') {
+            return false;
+          }
+          const firstDrops = unionA?.childBus?.drops ?? [];
+          const secondDrops = unionB?.childBus?.drops ?? [];
+          const secondChildren = new Set(secondDrops.map((drop) => drop.childKey));
+          const sharedChildren = new Set(
+            firstDrops.flatMap((drop) => (secondChildren.has(drop.childKey) ? [drop.childKey] : [])),
+          );
+          if (sharedChildren.size === 0) {
+            return false;
+          }
+          const left = Math.max(Math.min(a.from.x, a.to.x), Math.min(b.from.x, b.to.x));
+          const right = Math.min(Math.max(a.from.x, a.to.x), Math.max(b.from.x, b.to.x));
+          if (right < left) {
+            return false;
+          }
+          return ![...firstDrops, ...secondDrops].some(
+            (drop) => !sharedChildren.has(drop.childKey) && drop.x >= left - 12 && drop.x <= right + 12,
+          );
+        };
+        if (!(sameBand && xOverlap && sharedLaneAllowed())) {
+          expect(sameBand && xOverlap, `${a.unionKey} and ${b.unionKey} share a horizontal band`).toBe(false);
+        }
       } else if (!aHorizontal && !bHorizontal) {
+        if (a.childKey !== undefined && a.childKey === b.childKey) {
+          continue;
+        }
+        if (a.sourceKey !== undefined && a.sourceKey === b.sourceKey) {
+          continue;
+        }
+        const dropsA = new Set((unionByKey.get(a.unionKey)?.childBus?.drops ?? []).map((drop) => drop.childKey));
+        const dropsB = new Set((unionByKey.get(b.unionKey)?.childBus?.drops ?? []).map((drop) => drop.childKey));
+        if (
+          (a.sourceKey !== undefined && b.childKey !== undefined && dropsA.has(b.childKey)) ||
+          (b.sourceKey !== undefined && a.childKey !== undefined && dropsB.has(a.childKey))
+        ) {
+          continue;
+        }
         const sameBand = Math.abs(a.from.x - b.from.x) < 12;
         const yOverlap =
           Math.max(Math.min(a.from.y, a.to.y), Math.min(b.from.y, b.to.y)) <
@@ -379,6 +484,63 @@ function expectPartnerPathsDisjoint(layout: TreeLayoutResult): void {
       if (a?.partnerPath && b?.partnerPath) {
         expect(pathsShareSegment(a.partnerPath, b.partnerPath), `${a.key} shares a segment with ${b.key}`).toBe(false);
       }
+    }
+  }
+}
+
+function expectNoForeignEdgeCrossings(layout: TreeLayoutResult): void {
+  const segments = edgeSegmentsOf(layout);
+  const dropKeys = new Map<string, Set<string>>();
+  for (const union of layout.unions) {
+    dropKeys.set(union.key, new Set(union.childBus?.drops.map((drop) => drop.childKey) ?? []));
+  }
+  for (let first = 0; first < segments.length; first += 1) {
+    for (let second = first + 1; second < segments.length; second += 1) {
+      const a = segments[first];
+      const b = segments[second];
+      if (!a || !b || a.unionKey === b.unionKey) {
+        continue;
+      }
+      const aHorizontal = a.from.y === a.to.y;
+      const bHorizontal = b.from.y === b.to.y;
+      if (aHorizontal === bHorizontal) {
+        continue;
+      }
+      const horizontal = aHorizontal ? a : b;
+      const vertical = aHorizontal ? b : a;
+      const y = horizontal.from.y;
+      const x = vertical.from.x;
+      const crosses =
+        x > Math.min(horizontal.from.x, horizontal.to.x) &&
+        x < Math.max(horizontal.from.x, horizontal.to.x) &&
+        y > Math.min(vertical.from.y, vertical.to.y) &&
+        y < Math.max(vertical.from.y, vertical.to.y);
+      if (!crosses) {
+        continue;
+      }
+      if (vertical.childKey !== undefined && dropKeys.get(horizontal.unionKey)?.has(vertical.childKey) === true) {
+        continue;
+      }
+      expect(false, `${vertical.unionKey} ${vertical.kind} crosses ${horizontal.unionKey} ${horizontal.kind}`).toBe(
+        true,
+      );
+    }
+  }
+}
+
+function expectEdgesClearOfForeignCards(layout: TreeLayoutResult): void {
+  const unionByKey = new Map(layout.unions.map((union) => [union.key, union]));
+  for (const segment of edgeSegmentsOf(layout)) {
+    const union = unionByKey.get(segment.unionKey);
+    const ownKeys = new Set([...(union?.partnerKeys ?? []), ...(union?.childKeys ?? [])]);
+    for (const placed of layout.cards) {
+      if (ownKeys.has(placed.key)) {
+        continue;
+      }
+      expect(
+        segmentHitsRect(segment.from, segment.to, rect(placed)),
+        `${segment.unionKey} ${segment.kind} hits ${placed.key}`,
+      ).toBe(false);
     }
   }
 }
@@ -697,6 +859,51 @@ describe('layoutFamilyTree', () => {
     expect(layout.cards.filter((card) => card.personId === 'C')).toHaveLength(1);
     expect(layout.unions).toHaveLength(2);
     expect(layout.unions.every((entry) => entry.childBus?.drops[0]?.childKey === 'focus')).toBe(true);
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
+  });
+
+  it('places a sibling of the second parent family on the second family side', () => {
+    const layout = twoParentFamiliesLayout([], ['s']);
+    const focus = card(layout, 'focus');
+    const sibling = card(layout, 's');
+
+    expect(sibling.x).toBeGreaterThan(focus.x);
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectNoForeignEdgeCrossings(layout);
+    expectEdgesClearOfForeignCards(layout);
+  });
+
+  it('splits siblings of two parent families between the left and right family sides', () => {
+    const layout = twoParentFamiliesLayout(['s1'], ['s2']);
+    const focus = card(layout, 'focus');
+
+    expect(card(layout, 's1').x).toBeLessThan(focus.x);
+    expect(card(layout, 's2').x).toBeGreaterThan(focus.x);
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectNoForeignEdgeCrossings(layout);
+    expectEdgesClearOfForeignCards(layout);
+  });
+
+  it('keeps one shared sibling card connected to both parent-family buses', () => {
+    const layout = twoParentFamiliesLayout(['s'], ['s']);
+    const focus = card(layout, 'focus');
+    const sibling = card(layout, 's');
+
+    expect(layout.cards.filter((entry) => entry.key === 's')).toHaveLength(1);
+    expect(sibling.x).toBeLessThan(focus.x);
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
+    for (const unionKey of ['F1', 'F2']) {
+      const drops = layout.unions.find((entry) => entry.key === unionKey)?.childBus?.drops.map((drop) => drop.childKey);
+      expect(drops).toEqual(expect.arrayContaining(['focus', 's']));
+    }
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectNoForeignEdgeCrossings(layout);
+    expectEdgesClearOfForeignCards(layout);
   });
 
   it('does not draw a dangling bus for a parentless single-child family', () => {
@@ -883,9 +1090,11 @@ describe('layoutFamilyTree', () => {
       union({ key: 'F2', familyId: 'F2', kind: 'ancestor', partnerKeys: ['parent'], childKeys: ['focus'] }),
     ];
     const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const focus = card(layout, 'focus');
     const parent = card(layout, 'parent');
     const bus = layout.unions.find((entry) => entry.key === 'F1')?.childBus;
 
+    expect(card(layout, 'sibling').x).toBeLessThan(focus.x);
     expect(bus).toBeDefined();
     if (bus) {
       expect(bus.from.y).toBe(bus.busY);
@@ -893,6 +1102,9 @@ describe('layoutFamilyTree', () => {
       expect(segmentHitsRect({ x: bus.left, y: bus.busY }, { x: bus.right, y: bus.busY }, rect(parent))).toBe(false);
     }
     expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectNoForeignEdgeCrossings(layout);
+    expectEdgesClearOfForeignCards(layout);
   });
 
   it('orders descendant groups by the spouse side and separates child buses', () => {
@@ -958,9 +1170,221 @@ describe('layoutFamilyTree', () => {
       union({ key: 'F2', familyId: 'F2', kind: 'descendant', partnerKeys: ['focus', 'w2'], childKeys: ['child'] }),
     ];
     const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const focus = card(layout, 'focus');
+    const child = card(layout, 'child');
 
     expect(layout.cards.filter((entry) => entry.personId === 'K')).toHaveLength(1);
+    expect(child.x).toBeCloseTo(focus.x);
     expect(layout.unions.every((entry) => entry.childBus?.drops[0]?.childKey === 'child')).toBe(true);
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
     expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectNoForeignEdgeCrossings(layout);
+    expectEdgesClearOfForeignCards(layout);
+  });
+
+  it('centers a shared child between exclusive children of both unions', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, partnerUnionKeys: ['F1', 'F2'] }),
+      node({ key: 'w1', personId: 'W1', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+      node({ key: 'w2', personId: 'W2', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+      node({ key: 'k', personId: 'K', role: 'descendant', generation: 1, parentUnionKeys: ['F1', 'F2'] }),
+      node({ key: 'a', personId: 'A', role: 'descendant', generation: 1, parentUnionKeys: ['F1'] }),
+      node({ key: 'b', personId: 'B', role: 'descendant', generation: 1, parentUnionKeys: ['F2'] }),
+    ];
+    const unions = [
+      union({ key: 'F1', familyId: 'F1', kind: 'descendant', partnerKeys: ['focus', 'w1'], childKeys: ['k', 'a'] }),
+      union({ key: 'F2', familyId: 'F2', kind: 'descendant', partnerKeys: ['focus', 'w2'], childKeys: ['k', 'b'] }),
+    ];
+    const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const focus = card(layout, 'focus');
+    const shared = card(layout, 'k');
+    const rightChild = card(layout, 'a');
+    const leftChild = card(layout, 'b');
+
+    expect(leftChild.x).toBeLessThan(shared.x);
+    expect(shared.x).toBeLessThan(rightChild.x);
+    expect(shared.x).toBeCloseTo(focus.x);
+    expect(
+      layout.unions
+        .find((entry) => entry.key === 'F1')
+        ?.childBus?.drops.map((drop) => drop.childKey)
+        .sort(),
+    ).toEqual(['a', 'k']);
+    expect(
+      layout.unions
+        .find((entry) => entry.key === 'F2')
+        ?.childBus?.drops.map((drop) => drop.childKey)
+        .sort(),
+    ).toEqual(['b', 'k']);
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
+    expect(layout.minX).toBeCloseTo(leftChild.x - CARD_WIDTH / 2);
+    expect(layout.minX + layout.width).toBeCloseTo(rightChild.x + CARD_WIDTH / 2);
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectNoForeignEdgeCrossings(layout);
+    expectEdgesClearOfForeignCards(layout);
+  });
+
+  it('centers a shared child together with its spouse and subtree', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, partnerUnionKeys: ['F1', 'F2'] }),
+      node({ key: 'w1', personId: 'W1', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+      node({ key: 'w2', personId: 'W2', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+      node({
+        key: 'k',
+        personId: 'K',
+        role: 'descendant',
+        generation: 1,
+        parentUnionKeys: ['F1', 'F2'],
+        partnerUnionKeys: ['F3'],
+      }),
+      node({ key: 'ks', personId: 'KS', role: 'side', generation: 1, sideOfKey: 'k', sideKind: 'spouse' }),
+      node({ key: 'g', personId: 'G', role: 'descendant', generation: 2, parentUnionKeys: ['F3'] }),
+    ];
+    const unions = [
+      union({ key: 'F1', familyId: 'F1', kind: 'descendant', partnerKeys: ['focus', 'w1'], childKeys: ['k'] }),
+      union({ key: 'F2', familyId: 'F2', kind: 'descendant', partnerKeys: ['focus', 'w2'], childKeys: ['k'] }),
+      union({ key: 'F3', familyId: 'F3', kind: 'descendant', partnerKeys: ['k', 'ks'], childKeys: ['g'] }),
+    ];
+    const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const focus = card(layout, 'focus');
+    const shared = card(layout, 'k');
+    const spouse = card(layout, 'ks');
+    const grandchild = card(layout, 'g');
+
+    expect(layout.cards.filter((entry) => entry.personId === 'K')).toHaveLength(1);
+    expect(layout.cards.filter((entry) => entry.personId === 'G')).toHaveLength(1);
+    expect(spouse.x).toBeGreaterThan(shared.x);
+    expect(shared.x + spouse.x).toBeCloseTo(focus.x * 2);
+    expect(grandchild.x).toBeCloseTo(shared.x);
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectNoForeignEdgeCrossings(layout);
+    expectEdgesClearOfForeignCards(layout);
+  });
+
+  it('keeps several shared children in one central block', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, partnerUnionKeys: ['F1', 'F2'] }),
+      node({ key: 'w1', personId: 'W1', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+      node({ key: 'w2', personId: 'W2', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+      node({ key: 'k1', personId: 'K1', role: 'descendant', generation: 1, parentUnionKeys: ['F1', 'F2'] }),
+      node({ key: 'k2', personId: 'K2', role: 'descendant', generation: 1, parentUnionKeys: ['F1', 'F2'] }),
+      node({ key: 'a', personId: 'A', role: 'descendant', generation: 1, parentUnionKeys: ['F1'] }),
+      node({ key: 'b', personId: 'B', role: 'descendant', generation: 1, parentUnionKeys: ['F2'] }),
+    ];
+    const unions = [
+      union({
+        key: 'F1',
+        familyId: 'F1',
+        kind: 'descendant',
+        partnerKeys: ['focus', 'w1'],
+        childKeys: ['k1', 'k2', 'a'],
+      }),
+      union({
+        key: 'F2',
+        familyId: 'F2',
+        kind: 'descendant',
+        partnerKeys: ['focus', 'w2'],
+        childKeys: ['k1', 'k2', 'b'],
+      }),
+    ];
+    const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const leftChild = card(layout, 'b');
+    const firstShared = card(layout, 'k1');
+    const secondShared = card(layout, 'k2');
+    const rightChild = card(layout, 'a');
+
+    expect(leftChild.x).toBeLessThan(firstShared.x);
+    expect(firstShared.x).toBeLessThan(secondShared.x);
+    expect(secondShared.x).toBeLessThan(rightChild.x);
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
+    for (const unionKey of ['F1', 'F2']) {
+      const drops = layout.unions
+        .find((entry) => entry.key === unionKey)
+        ?.childBus?.drops.map((drop) => drop.childKey)
+        .sort();
+      expect(drops).toEqual(unionKey === 'F1' ? ['a', 'k1', 'k2'] : ['b', 'k1', 'k2']);
+    }
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectNoForeignEdgeCrossings(layout);
+    expectEdgesClearOfForeignCards(layout);
+  });
+
+  it('places a shared child in the central block when two of three unions share it', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, partnerUnionKeys: ['F1', 'F2', 'F3'] }),
+      node({ key: 'w1', personId: 'W1', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+      node({ key: 'w2', personId: 'W2', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+      node({ key: 'w3', personId: 'W3', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'spouse' }),
+      node({ key: 'k', personId: 'K', role: 'descendant', generation: 1, parentUnionKeys: ['F1', 'F2'] }),
+      node({ key: 'a', personId: 'A', role: 'descendant', generation: 1, parentUnionKeys: ['F1'] }),
+      node({ key: 'b', personId: 'B', role: 'descendant', generation: 1, parentUnionKeys: ['F2'] }),
+      node({ key: 'c', personId: 'C', role: 'descendant', generation: 1, parentUnionKeys: ['F3'] }),
+    ];
+    const unions = [
+      union({ key: 'F1', familyId: 'F1', kind: 'descendant', partnerKeys: ['focus', 'w1'], childKeys: ['k', 'a'] }),
+      union({ key: 'F2', familyId: 'F2', kind: 'descendant', partnerKeys: ['focus', 'w2'], childKeys: ['k', 'b'] }),
+      union({ key: 'F3', familyId: 'F3', kind: 'descendant', partnerKeys: ['focus', 'w3'], childKeys: ['c'] }),
+    ];
+    const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const focus = card(layout, 'focus');
+    const shared = card(layout, 'k');
+    const rightChild = card(layout, 'a');
+    const leftChild = card(layout, 'b');
+    const thirdChild = card(layout, 'c');
+
+    expect(leftChild.x).toBeLessThan(shared.x);
+    expect(shared.x).toBeLessThan(rightChild.x);
+    expect(rightChild.x).toBeLessThan(thirdChild.x);
+    expect(shared.x).toBeCloseTo(focus.x);
+    expect(layout.unions.find((entry) => entry.key === 'F3')?.childBus?.drops.map((drop) => drop.childKey)).toEqual([
+      'c',
+    ]);
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectNoForeignEdgeCrossings(layout);
+    expectEdgesClearOfForeignCards(layout);
+  });
+
+  it('keeps shared single-parent buses on separate lanes instead of covering an exclusive child', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, partnerUnionKeys: ['F1', 'F2'] }),
+      node({ key: 'k', personId: 'K', role: 'descendant', generation: 1, parentUnionKeys: ['F1', 'F2'] }),
+      node({ key: 'a', personId: 'A', role: 'descendant', generation: 1, parentUnionKeys: ['F1'] }),
+      node({ key: 'b', personId: 'B', role: 'descendant', generation: 1, parentUnionKeys: ['F2'] }),
+    ];
+    const unions = [
+      union({ key: 'F1', familyId: 'F1', kind: 'descendant', partnerKeys: ['focus'], childKeys: ['k', 'a'] }),
+      union({ key: 'F2', familyId: 'F2', kind: 'descendant', partnerKeys: ['focus'], childKeys: ['k', 'b'] }),
+    ];
+    const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const first = layout.unions.find((entry) => entry.key === 'F1');
+    const second = layout.unions.find((entry) => entry.key === 'F2');
+
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
+    expect(first?.childBus?.busY).not.toBe(second?.childBus?.busY);
+    expect(card(layout, 'k').x).toBeCloseTo(card(layout, 'focus').x);
+    expect(card(layout, 'a').x).toBeLessThan(card(layout, 'b').x);
+    // The longer bus must not cross the other union's exclusive drop.
+    expect(first?.childBus?.busY).toBeGreaterThan(second?.childBus?.busY ?? 0);
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+    expectNoForeignEdgeCrossings(layout);
+    expectEdgesClearOfForeignCards(layout);
+  });
+
+  it('keeps the single-union descendant layout unchanged', () => {
+    const layout = focusSpousesLayout([2]);
+    const focus = card(layout, 'focus');
+
+    expect(focus.x).toBe(0);
+    expect(card(layout, 'k0_0').x).toBe(-106);
+    expect(card(layout, 'k0_1').x).toBe(106);
+    expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
   });
 });

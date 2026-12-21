@@ -898,36 +898,27 @@ describe('agent boundary invariants', () => {
     }
   });
 
-  it('rejects relation edits for a legacy third partner unless removals move them into a slot', () => {
+  it('updates child relations within the two stored parent slots', () => {
     const { fixture, service } = makeService();
     try {
-      for (const id of ['P1', 'P2', 'P3', 'C']) {
-        service.addPerson(person(id, { names: [] }));
-      }
-      fixture.repo.insertFamily({
+      service.addPerson(person('P1', { sex: 'M' }));
+      service.addPerson(person('P2', { sex: 'F' }));
+      service.addPerson(person('C'));
+      service.addFamily({
         id: 'F1',
-        partners: ['P1', 'P2', 'P3'],
+        partners: ['P1', 'P2'],
         children: ['C'],
         partnerLinks: [
           { id: 'PPL1', personId: 'P1' },
           { id: 'PPL2', personId: 'P2' },
-          { id: 'PPL3', personId: 'P3' },
         ],
         childLinks: [{ id: 'CL', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
-      expect(service.getFamily('F1')?.partners).toEqual(['P1', 'P2', 'P3']);
-
-      expect(() =>
-        service.updateFamilyMembers('F1', {
-          childRelations: [{ childId: 'C', parentId: 'P3', relation: 'adopted' }],
-        }),
-      ).toThrow('does not occupy a stored parent slot');
+      expect(service.getFamily('F1')?.partners).toEqual(['P1', 'P2']);
 
       service.updateFamilyMembers('F1', {
-        removePartners: [{ personId: 'P1', linkId: 'PPL1' }],
-        childRelations: [{ childId: 'C', parentId: 'P3', relation: 'adopted' }],
+        childRelations: [{ childId: 'C', parentId: 'P2', relation: 'adopted' }],
       });
-      expect(service.getFamily('F1')?.partners).toEqual(['P2', 'P3']);
       expect(service.getFamily('F1')?.childLinks?.find((link) => link.childId === 'C')).toMatchObject({
         id: 'CL',
         parent1Relation: 'birth',

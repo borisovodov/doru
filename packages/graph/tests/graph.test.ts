@@ -175,21 +175,23 @@ describe('buildTreeGraph', () => {
   });
 
   it('hints at a hidden sibling from a skipped duplicate parent family', () => {
-    const persons = [person('P', 'M'), person('Q', 'F'), person('C'), person('S')];
-    const families = [family('F1', ['P', 'Q'], ['C']), family('F2', ['P', 'Q'], ['C', 'S'])];
+    const persons = [person('P', 'M'), person('Q', 'F'), person('C'), person('S'), person('K')];
+    const families = [family('F1', ['P', 'Q'], ['C', 'S']), family('F2', ['P', 'Q'], ['C', 'K'])];
     const view = buildTreeGraph('P', persons, families);
 
-    expect(view?.persons.some((node) => node.personId === 'S')).toBe(false);
+    expect(view?.persons.some((node) => node.personId === 'S')).toBe(true);
+    expect(view?.persons.some((node) => node.personId === 'K')).toBe(false);
     expect(view?.persons.find((node) => node.personId === 'C')?.hasHiddenRelatives).toBe(true);
     expect(view?.persons.find((node) => node.key === view.focusKey)?.hasHiddenRelatives).toBe(true);
   });
 
   it('hints at an unseen sibling on a retained side-sibling card', () => {
-    const persons = [person('P', 'M'), person('Q', 'F'), person('C'), person('S'), person('K')];
-    const families = [family('F1', ['P', 'Q'], ['C', 'S']), family('F2', ['P', 'Q'], ['C', 'S', 'K'])];
+    const persons = [person('P', 'M'), person('Q', 'F'), person('C'), person('S'), person('K1'), person('K2')];
+    const families = [family('F1', ['P', 'Q'], ['C', 'S', 'K1']), family('F2', ['P', 'Q'], ['C', 'S', 'K2'])];
     const view = buildTreeGraph('C', persons, families);
 
-    expect(view?.persons.some((node) => node.personId === 'K')).toBe(false);
+    expect(view?.persons.some((node) => node.personId === 'K1')).toBe(true);
+    expect(view?.persons.some((node) => node.personId === 'K2')).toBe(false);
     expect(view?.persons.find((node) => node.personId === 'C')?.hasHiddenRelatives).toBe(true);
     const sibling = view?.persons.find((node) => node.personId === 'S');
     expect(sibling).toMatchObject({ role: 'side', sideKind: 'sibling' });
@@ -221,6 +223,7 @@ describe('buildTreeGraph', () => {
     const spouse = view?.persons.find((node) => node.personId === 'Q');
     expect(spouse).toMatchObject({ role: 'side', sideKind: 'spouse' });
     expect(spouse?.hasHiddenRelatives).toBe(true);
+    expect(view?.unions.find((entry) => entry.kind === 'side' && entry.familyId === 'F2')).toBeDefined();
   });
 
   it('does not hint at a collapsed spouse family when it has no unseen children', () => {
@@ -251,13 +254,15 @@ describe('buildTreeGraph', () => {
   });
 
   it('hints at hidden siblings from a skipped duplicate parent union', () => {
-    const persons = [person('C'), person('M', 'M'), person('P', 'F'), person('K')];
-    const families = [family('F1', ['M', 'P'], ['C']), family('F2', ['M', 'P'], ['C', 'K'])];
+    const persons = [person('C'), person('M', 'M'), person('P', 'F'), person('K'), person('X')];
+    const families = [family('F1', ['M', 'P'], ['C', 'K']), family('F2', ['M', 'P'], ['C', 'X'])];
     const view = buildTreeGraph('C', persons, families);
 
     expect(view?.persons.filter((node) => node.role === 'ancestor')).toHaveLength(2);
     expect(view?.unions.filter((entry) => entry.kind === 'ancestor')).toHaveLength(1);
-    expect(view?.persons.some((node) => node.personId === 'K')).toBe(false);
+    expect(view?.unions.filter((entry) => entry.kind === 'ancestor')[0]?.familyId).toBe('F1');
+    expect(view?.persons.some((node) => node.personId === 'K')).toBe(true);
+    expect(view?.persons.some((node) => node.personId === 'X')).toBe(false);
     expect(view?.persons.find((node) => node.key === view.focusKey)?.hasHiddenRelatives).toBe(true);
   });
 
@@ -326,7 +331,7 @@ describe('buildTreeGraph', () => {
     expect(view?.persons.find((node) => node.personId === 'A')).toBeUndefined();
   });
 
-  it("shows siblings from a descendant's other parent families", () => {
+  it("does not show orphan sibling cards from a descendant's other parent families", () => {
     const persons = [
       person('P'),
       person('Q'),
@@ -347,14 +352,7 @@ describe('buildTreeGraph', () => {
     const child = view?.persons.find((node) => node.personId === 'C');
     expect(child).toMatchObject({ role: 'descendant', generation: 1 });
     expect(child?.hasHiddenRelatives).toBe(true);
-    const sibling = view?.persons.find((node) => node.personId === 'H');
-    expect(sibling).toMatchObject({
-      role: 'side',
-      sideKind: 'sibling',
-      generation: 1,
-      sideOfKey: child?.key,
-    });
-    expect(sibling?.hasHiddenRelatives).toBe(true);
+    expect(view?.persons.find((node) => node.personId === 'H')).toBeUndefined();
     expect(view?.persons.find((node) => node.personId === 'A')).toBeUndefined();
     expect(view?.persons.find((node) => node.personId === 'B')).toBeUndefined();
     expect(view?.persons.find((node) => node.personId === 'W')).toBeUndefined();
@@ -362,7 +360,7 @@ describe('buildTreeGraph', () => {
     expect(view?.unions.find((entry) => entry.familyId === 'F2')).toBeUndefined();
   });
 
-  it('shows a boundary sibling but stops above four ancestor generations', () => {
+  it('hints at a boundary sibling and stops above four ancestor generations', () => {
     const persons = [
       person('focus'),
       person('p1'),
@@ -388,20 +386,14 @@ describe('buildTreeGraph', () => {
 
     const boundaryAnchor = view?.persons.find((node) => node.personId === 'gggp1');
     expect(boundaryAnchor).toMatchObject({ role: 'ancestor', generation: -4, hasHiddenRelatives: true });
-    const sibling = view?.persons.find((node) => node.personId === 'boundarySibling');
-    expect(sibling).toMatchObject({
-      role: 'side',
-      sideKind: 'sibling',
-      generation: -4,
-      sideOfKey: boundaryAnchor?.key,
-    });
-    expect(sibling?.hasHiddenRelatives).toBe(true);
+    expect(view?.persons.find((node) => node.personId === 'boundarySibling')).toBeUndefined();
+    expect(view?.unions.find((entry) => entry.familyId === 'F5')).toBeUndefined();
     expect(view?.persons.some((node) => node.generation < -4)).toBe(false);
     expect(view?.persons.find((node) => node.personId === 'fifth1')).toBeUndefined();
     expect(view?.persons.find((node) => node.personId === 'fifth2')).toBeUndefined();
   });
 
-  it('does not hint at a boundary ancestor whose parent family has no partners', () => {
+  it('hints at a hidden boundary sibling in a parentless parent family', () => {
     const persons = ['focus', 'p1', 'p2', 'gp1', 'gp2', 'ggp1', 'ggp2', 'gggp1', 'gggp2', 'boundarySibling'].map((id) =>
       person(id),
     );
@@ -411,6 +403,24 @@ describe('buildTreeGraph', () => {
       family('F3', ['ggp1', 'ggp2'], ['gp1']),
       family('F4', ['gggp1', 'gggp2'], ['ggp1']),
       family('F5', [], ['gggp1', 'boundarySibling']),
+    ];
+    const view = buildTreeGraph('focus', persons, families);
+    const boundary = view?.persons.find((node) => node.personId === 'gggp1');
+
+    expect(boundary).toMatchObject({ role: 'ancestor', generation: -4, hasHiddenRelatives: true });
+    expect(view?.persons.find((node) => node.personId === 'boundarySibling')).toBeUndefined();
+    expect(view?.unions.find((entry) => entry.familyId === 'F5')).toBeUndefined();
+    expect(view?.persons.some((node) => node.generation < -4)).toBe(false);
+  });
+
+  it('does not hint at a boundary ancestor whose parentless parent family has no other people', () => {
+    const persons = ['focus', 'p1', 'p2', 'gp1', 'gp2', 'ggp1', 'ggp2', 'gggp1', 'gggp2'].map((id) => person(id));
+    const families = [
+      family('F1', ['p1', 'p2'], ['focus']),
+      family('F2', ['gp1', 'gp2'], ['p1']),
+      family('F3', ['ggp1', 'ggp2'], ['gp1']),
+      family('F4', ['gggp1', 'gggp2'], ['ggp1']),
+      family('F5', [], ['gggp1']),
     ];
     const view = buildTreeGraph('focus', persons, families);
     const boundary = view?.persons.find((node) => node.personId === 'gggp1');
@@ -430,7 +440,7 @@ describe('buildTreeGraph', () => {
     expect(boundary?.hasHiddenRelatives).not.toBe(true);
   });
 
-  it('shows a boundary spouse but stops below four descendant generations', () => {
+  it('shows a boundary spouse and stops below four descendant generations', () => {
     const persons = [
       person('focus'),
       person('w1'),
@@ -472,15 +482,32 @@ describe('buildTreeGraph', () => {
     expect(view?.persons.find((node) => node.personId === 'c5')).toBeUndefined();
     expect(view?.persons.some((node) => node.generation > 4)).toBe(false);
 
-    const sibling = view?.persons.find((node) => node.personId === 'boundarySibling');
-    expect(sibling).toMatchObject({
-      role: 'side',
-      sideKind: 'sibling',
-      generation: 4,
-      sideOfKey: boundary?.key,
-    });
+    expect(view?.persons.find((node) => node.personId === 'boundarySibling')).toBeUndefined();
+    expect(view?.unions.find((entry) => entry.familyId === 'F6')).toBeUndefined();
     expect(view?.persons.find((node) => node.personId === 'otherParentA')).toBeUndefined();
     expect(view?.persons.find((node) => node.personId === 'otherParentB')).toBeUndefined();
+  });
+
+  it('does not hint at an unrepresented parentless family that only contains the child', () => {
+    const persons = [person('P'), person('C')];
+    const families = [family('F1', ['P'], ['C']), family('F2', [], ['C'])];
+    const view = buildTreeGraph('P', persons, families);
+    const child = view?.persons.find((node) => node.personId === 'C');
+
+    expect(child).toMatchObject({ role: 'descendant', generation: 1 });
+    expect(child?.hasHiddenRelatives).not.toBe(true);
+    expect(view?.unions.find((entry) => entry.familyId === 'F2')).toBeUndefined();
+  });
+
+  it('hints at a hidden sibling in an unrepresented parentless family', () => {
+    const persons = [person('P'), person('C'), person('H')];
+    const families = [family('F1', ['P'], ['C']), family('F2', [], ['C', 'H'])];
+    const view = buildTreeGraph('P', persons, families);
+    const child = view?.persons.find((node) => node.personId === 'C');
+
+    expect(child?.hasHiddenRelatives).toBe(true);
+    expect(view?.persons.find((node) => node.personId === 'H')).toBeUndefined();
+    expect(view?.unions.find((entry) => entry.familyId === 'F2')).toBeUndefined();
   });
 
   it('hints at a boundary descendant whose hidden child has no shown spouse', () => {
@@ -537,5 +564,113 @@ describe('buildTreeGraph', () => {
     ];
     const view = buildTreeGraph('F', persons, families, 4, facts);
     expect(view?.unions.map((union) => union.familyId)).toEqual(['F3', 'F2', 'F1']);
+  });
+
+  it('prefers a duplicate partner family with children regardless of creation order', () => {
+    const persons = [person('P', 'M'), person('Q', 'F'), person('S'), person('T')];
+    const emptyFirst = [
+      family('F1', ['P', 'Q'], [], { createdAt: 1 }),
+      family('F2', ['P', 'Q'], ['S', 'T'], { createdAt: 2 }),
+    ];
+    const checkRichFamily = (families: NewRecord<FamilyRecord>[], focusId: string, familyId: string): void => {
+      const view = buildTreeGraph(focusId, persons, families);
+      const union = view?.unions.find((entry) => entry.kind === 'descendant');
+      expect(union?.familyId).toBe(familyId);
+      expect(view?.persons.filter((node) => node.personId === 'S')).toHaveLength(1);
+      expect(view?.persons.filter((node) => node.personId === 'T')).toHaveLength(1);
+      expect(view?.persons.every((node) => !node.hasHiddenRelatives)).toBe(true);
+    };
+
+    checkRichFamily(emptyFirst, 'P', 'F2');
+    checkRichFamily(emptyFirst, 'Q', 'F2');
+    checkRichFamily(
+      [family('F1', ['P', 'Q'], ['S', 'T'], { createdAt: 2 }), family('F2', ['P', 'Q'], [], { createdAt: 1 })],
+      'P',
+      'F1',
+    );
+  });
+
+  it('chooses the duplicate partner family by existing children, facts, then stable order', () => {
+    const persons = [person('P', 'M'), person('Q', 'F'), person('S'), person('T'), person('U')];
+    const moreChildren = buildTreeGraph('P', persons, [
+      family('F1', ['P', 'Q'], ['S'], { createdAt: 1 }),
+      family('F2', ['P', 'Q'], ['T', 'U'], { createdAt: 2 }),
+    ]);
+    expect(moreChildren?.unions.find((entry) => entry.kind === 'descendant')?.familyId).toBe('F2');
+    expect(moreChildren?.persons.find((node) => node.personId === 'S')).toBeUndefined();
+    expect(moreChildren?.persons.filter((node) => node.personId === 'T')).toHaveLength(1);
+    expect(moreChildren?.persons.filter((node) => node.personId === 'U')).toHaveLength(1);
+    expect(moreChildren?.persons.find((node) => node.key === moreChildren.focusKey)?.hasHiddenRelatives).toBe(true);
+
+    const existingOnly = buildTreeGraph('P', persons, [
+      family('F1', ['P', 'Q'], ['missing'], { createdAt: 1 }),
+      family('F2', ['P', 'Q'], ['S'], { createdAt: 2 }),
+    ]);
+    expect(existingOnly?.unions.find((entry) => entry.kind === 'descendant')?.familyId).toBe('F2');
+    expect(existingOnly?.persons.filter((node) => node.personId === 'S')).toHaveLength(1);
+
+    const facts: FactRecord[] = [
+      { id: 'D1', familyId: 'F2', type: 'MARR', date: { kind: 'exact', component: { year: 1950 } } },
+    ];
+    const moreFacts = buildTreeGraph(
+      'P',
+      persons,
+      [family('F1', ['P', 'Q'], ['S'], { createdAt: 1 }), family('F2', ['P', 'Q'], ['T'], { createdAt: 2 })],
+      4,
+      facts,
+    );
+    expect(moreFacts?.unions.find((entry) => entry.kind === 'descendant')?.familyId).toBe('F2');
+    expect(moreFacts?.persons.find((node) => node.personId === 'S')).toBeUndefined();
+    expect(moreFacts?.persons.filter((node) => node.personId === 'T')).toHaveLength(1);
+
+    const stable = buildTreeGraph('P', persons, [
+      family('F1', ['P', 'Q'], ['T'], { createdAt: 2 }),
+      family('F2', ['P', 'Q'], ['S'], { createdAt: 1 }),
+    ]);
+    expect(stable?.unions.find((entry) => entry.kind === 'descendant')?.familyId).toBe('F2');
+    expect(stable?.persons.find((node) => node.personId === 'T')).toBeUndefined();
+    expect(stable?.persons.filter((node) => node.personId === 'S')).toHaveLength(1);
+  });
+
+  it('keeps parent family rank above the duplicate content score', () => {
+    const persons = [person('C'), person('P', 'M'), person('Q', 'F'), person('S')];
+    const facts: FactRecord[] = [
+      { id: 'D1', familyId: 'F2', type: 'MARR', date: { kind: 'exact', component: { year: 1950 } } },
+    ];
+    const families = [
+      family('F1', ['P', 'Q'], ['C'], {
+        childLinks: [{ id: 'L1', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
+        createdAt: 1,
+      }),
+      family('F2', ['P', 'Q'], ['C', 'S'], {
+        childLinks: [{ id: 'L2', childId: 'C', parent1Relation: 'adopted', parent2Relation: 'adopted' }],
+        createdAt: 2,
+      }),
+    ];
+    const view = buildTreeGraph('C', persons, families, 4, facts);
+    const ancestorUnion = view?.unions.find((entry) => entry.kind === 'ancestor');
+
+    expect(ancestorUnion?.familyId).toBe('F1');
+    expect(view?.persons.find((node) => node.personId === 'S')).toBeUndefined();
+    expect(view?.persons.find((node) => node.key === view.focusKey)?.hasHiddenRelatives).toBe(true);
+  });
+
+  it('keeps hidden hints for uncovered duplicate children and drops them when covered', () => {
+    const persons = [person('C'), person('P', 'M'), person('Q', 'F'), person('S'), person('K')];
+    const different = buildTreeGraph('C', persons, [
+      family('F1', ['P', 'Q'], ['C', 'S']),
+      family('F2', ['P', 'Q'], ['C', 'K']),
+    ]);
+    expect(different?.persons.filter((node) => node.personId === 'S')).toHaveLength(1);
+    expect(different?.persons.some((node) => node.personId === 'K')).toBe(false);
+    expect(different?.persons.find((node) => node.key === different.focusKey)?.hasHiddenRelatives).toBe(true);
+
+    const covered = buildTreeGraph('C', persons, [
+      family('F1', ['P', 'Q'], ['C', 'S', 'K']),
+      family('F2', ['P', 'Q'], ['C', 'S']),
+    ]);
+    expect(covered?.persons.filter((node) => node.personId === 'S')).toHaveLength(1);
+    expect(covered?.persons.filter((node) => node.personId === 'K')).toHaveLength(1);
+    expect(covered?.persons.every((node) => !node.hasHiddenRelatives)).toBe(true);
   });
 });
