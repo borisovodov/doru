@@ -296,6 +296,25 @@ describe('buildTreeGraph', () => {
     expect(view?.unions.find((entry) => entry.familyId === 'F2' && entry.kind === 'side')?.childKeys).toEqual([]);
   });
 
+  it('uses the canonical duplicate side-spouse family while retaining hidden hints from the rest', () => {
+    const persons = ['C', 'F', 'M', 'W', 'X', 'A', 'B'].map((id) => person(id));
+    const families = [
+      family('F1', ['F', 'M'], ['C']),
+      family('F2', ['F', 'W'], ['X', 'A'], { createdAt: 1 }),
+      family('F3', ['F', 'W'], ['X', 'B'], { createdAt: 2 }),
+    ];
+    const facts: FactRecord[] = [
+      { id: 'D1', familyId: 'F3', type: 'MARR', date: { kind: 'exact', component: { year: 1950 } } },
+    ];
+    const view = buildTreeGraph('C', persons, families, 4, facts);
+    const sideUnion = view?.unions.find((entry) => entry.kind === 'side');
+    const father = view?.persons.find((node) => node.personId === 'F');
+
+    expect(sideUnion?.familyId).toBe('F3');
+    expect(father?.hasHiddenRelatives).toBe(true);
+    expect(view?.persons.find((node) => node.personId === 'X')).toBeUndefined();
+  });
+
   it('hides a parentless family when only one child remains', () => {
     const persons = [person('C')];
     const families = [family('F1', [], ['C'])];

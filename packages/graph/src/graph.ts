@@ -289,7 +289,12 @@ export function buildTreeGraph(
     if (currentKey !== undefined) {
       shownChildrenByKey.set(currentKey, new Set(currentFamily.children));
     }
-    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
+    const chronologicalFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
+    const canonicalIds = new Set(uniquePairFamilies(chronologicalFamilies).map((family) => family.id));
+    const partnerFamilies = [
+      ...chronologicalFamilies.filter((family) => canonicalIds.has(family.id)),
+      ...chronologicalFamilies.filter((family) => !canonicalIds.has(family.id)),
+    ];
     for (const family of partnerFamilies) {
       if (family.id === currentFamily.id) {
         continue;
