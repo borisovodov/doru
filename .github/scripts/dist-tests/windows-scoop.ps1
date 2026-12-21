@@ -216,56 +216,33 @@ Write-Host "cold-start link opened: $testFile"
 Get-Process -Name 'doru' -ErrorAction SilentlyContinue | Stop-Process -Force
 Write-Host '::endgroup::'
 
-Write-Host '::group::MCP server over stdio (Node mode)'
-$mcpDir = Join-Path $env:USERPROFILE 'doru-mcp-smoke'
+Write-Host '::group::MCP external agent (stdio, Node mode)'
+$mcpDir = Join-Path $env:USERPROFILE 'doru-mcp-test'
 $mcpProject = Join-Path $mcpDir 'Family Tree.doru'
 New-Item -ItemType Directory -Force $mcpDir | Out-Null
 Remove-Item -Force $mcpProject -ErrorAction SilentlyContinue
-$psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = Join-Path $appDir 'doru.exe'
-$psi.Arguments = '"' + (Join-Path $appDir 'resources\app.asar\out\main\mcp.js') + '" "' + $mcpProject + '"'
-$psi.UseShellExecute = $false
-$psi.RedirectStandardInput = $true
-$psi.RedirectStandardOutput = $true
-$psi.RedirectStandardError = $true
-$psi.EnvironmentVariables['ELECTRON_RUN_AS_NODE'] = '1'
-$mcp = [System.Diagnostics.Process]::Start($psi)
+$mcpArgs = @(
+    (Join-Path $workspace '.github/scripts/dist-tests/mcp-agent-test.mjs'),
+    $mcpProject,
+    '--env', 'ELECTRON_RUN_AS_NODE=1',
+    '--',
+    (Join-Path $appDir 'doru.exe'),
+    (Join-Path $appDir 'resources\app.asar\out\main\mcp.js'),
+    $mcpProject
+)
+node @mcpArgs
+if ($LASTEXITCODE -ne 0) { Fail "MCP external agent test failed (exit $LASTEXITCODE)" }
+Remove-Item -Recurse -Force $mcpDir -ErrorAction SilentlyContinue
+Write-Host 'MCP external agent test passed'
+Write-Host '::endgroup::'
 
-function Read-McpLine {
-    $task = $mcp.StandardOutput.ReadLineAsync()
-    if (-not $task.Wait(30000)) {
-        $mcp.Kill()
-        Fail 'MCP server timed out answering over stdio'
-    }
-    return $task.Result
-}
-
-$init = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"dist-test","version":"1.0"}}}'
-$mcp.StandardInput.WriteLine($init)
-$mcp.StandardInput.Flush()
-$response = Read-McpLine
-if ($null -eq $response -or $response -notmatch '"serverInfo".*"name":"doru"') {
-    $mcp.Kill()
-    Fail "MCP initialize failed: '$response' (stderr: $($mcp.StandardError.ReadToEnd()))"
-}
-$mcp.StandardInput.WriteLine('{"jsonrpc":"2.0","method":"notifications/initialized"}')
-$mcp.StandardInput.WriteLine('{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}')
-$mcp.StandardInput.Flush()
-$tools = Read-McpLine
-if ($null -eq $tools -or $tools -notmatch '"name":"tree_stats"') {
-    $mcp.Kill()
-    Fail "MCP tools/list failed: '$tools'"
-}
-$mcp.StandardInput.Close()
-if (-not $mcp.WaitForExit(15000)) {
-    $mcp.Kill()
-    Fail 'MCP server did not exit after stdin closed'
-}
-if ($mcp.ExitCode -ne 0) {
-    Fail "MCP server exited with code $($mcp.ExitCode) after stdin closed"
-}
-Remove-Item -Force $mcpProject -ErrorAction SilentlyContinue
-Write-Host 'MCP stdio smoke passed'
+Write-Host '::group::AI chat providers (ACP and OpenAI-compatible)'
+$chatScript = Join-Path $workspace '.github/scripts/dist-tests/chat-integration-test.mjs'
+$exe = Join-Path $appDir 'doru.exe'
+node $chatScript acp --exe $exe --app-arg '--disable-gpu'
+if ($LASTEXITCODE -ne 0) { Fail "ACP provider integration test failed (exit $LASTEXITCODE)" }
+node $chatScript openai --exe $exe --app-arg '--disable-gpu'
+if ($LASTEXITCODE -ne 0) { Fail "OpenAI provider integration test failed (exit $LASTEXITCODE)" }
 Write-Host '::endgroup::'
 
 Write-Host 'Windows · Scoop install verified.'

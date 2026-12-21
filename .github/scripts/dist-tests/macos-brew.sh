@@ -211,12 +211,19 @@ echo "::endgroup::"
 kill "$APP_PID" 2>/dev/null || true
 echo "::endgroup::"
 
-echo "::group::MCP server over stdio (Node mode)"
-MCP_DIR=$(mktemp -d "$HOME/doru-mcp-smoke.XXXXXX")
+echo "::group::MCP external agent (stdio, Node mode)"
+MCP_DIR=$(mktemp -d "$HOME/doru-mcp-test.XXXXXX")
 MCP_PROJECT="$MCP_DIR/Family Tree.doru"
-python3 "$WORKSPACE/.github/scripts/dist-tests/mcp-smoke.py" "$MCP_PROJECT" -- \
+node "$WORKSPACE/.github/scripts/dist-tests/mcp-agent-test.mjs" "$MCP_PROJECT" --env ELECTRON_RUN_AS_NODE=1 -- \
   "$APP/Contents/MacOS/Doru" "$APP/Contents/Resources/app.asar/out/main/mcp.js" "$MCP_PROJECT"
 rm -rf "$MCP_DIR"
+echo "::endgroup::"
+
+echo "::group::AI chat providers (ACP and OpenAI-compatible)"
+node "$WORKSPACE/.github/scripts/dist-tests/chat-integration-test.mjs" acp \
+  --exe "$APP/Contents/MacOS/Doru" --app-arg --disable-gpu
+node "$WORKSPACE/.github/scripts/dist-tests/chat-integration-test.mjs" openai \
+  --exe "$APP/Contents/MacOS/Doru" --app-arg --disable-gpu
 echo "::endgroup::"
 
 echo "macOS · Homebrew cask install verified."

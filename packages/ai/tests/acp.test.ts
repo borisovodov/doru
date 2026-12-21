@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { agent } from '@agentclientprotocol/sdk';
+import { agent, PROTOCOL_VERSION } from '@agentclientprotocol/sdk';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { AcpAgentClient } from '../src/acp';
@@ -7,6 +7,7 @@ import { AcpError } from '../src/errors';
 
 function mockAgentApp() {
   return agent({ name: 'mock-agent' })
+    .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
     .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
     .onRequest('session/prompt', async ({ params, client }) => {
       const sessionId = params.sessionId;
@@ -44,6 +45,23 @@ function mockAgentApp() {
 }
 
 describe('AcpAgentClient', () => {
+  it('initializes the connection before creating a session', async () => {
+    const calls: string[] = [];
+    const app = agent({ name: 'handshake-agent' })
+      .onRequest('initialize', async () => {
+        calls.push('initialize');
+        return { protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} };
+      })
+      .onRequest('session/new', async () => {
+        calls.push('session/new');
+        return { sessionId: 'sess-1' };
+      });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    await client.startWithAgent(app);
+    expect(calls).toEqual(['initialize', 'session/new']);
+    await client.close();
+  });
+
   it('runs a prompt turn and collects text and tool steps', async () => {
     const client = new AcpAgentClient({
       command: 'unused',
@@ -93,6 +111,7 @@ describe('AcpAgentClient', () => {
 
   it('records failed tool calls as tool errors', async () => {
     const agentApp = agent({ name: 'mock-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
       .onRequest('session/prompt', async ({ params, client }) => {
         await client.notify('session/update', {
@@ -226,6 +245,7 @@ describe('AcpAgentClient', () => {
   it('prepends the system instructions as a leading prompt block', async () => {
     let received: unknown = null;
     const capturing = agent({ name: 'capturing-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
       .onRequest('session/prompt', async ({ params, client }) => {
         received = params.prompt;
@@ -252,6 +272,7 @@ describe('AcpAgentClient', () => {
   it('resets the agent session on demand', async () => {
     const sessionIds: string[] = [];
     const multi = agent({ name: 'multi-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => {
         const sessionId = `sess-${sessionIds.length + 1}`;
         sessionIds.push(sessionId);
@@ -280,6 +301,7 @@ describe('AcpAgentClient', () => {
   it('auto-allows permission requests from the agent', async () => {
     let asked = false;
     const agentApp = agent({ name: 'mock-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
       .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
       .onRequest('session/prompt', async ({ params, client }) => {
         asked = true;

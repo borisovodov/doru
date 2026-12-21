@@ -285,13 +285,22 @@ xvfb-run --auto-servernum dbus-run-session -- bash -c '
 pkill -f '^/tmp/.mount_Doru' 2>/dev/null || true
 echo "::endgroup::"
 
-echo "::group::MCP server over stdio (Node mode, staged entry)"
+echo "::group::MCP external agent (stdio, Node mode, staged entry)"
 test -f "$FIRST_RUN/mcp/mcp.js" || fail "the AppImage did not stage the MCP entry at $FIRST_RUN/mcp/mcp.js"
-MCP_DIR=$(mktemp -d "$HOME/doru-mcp-smoke.XXXXXX")
+MCP_DIR=$(mktemp -d "$HOME/doru-mcp-test.XXXXXX")
 MCP_PROJECT="$MCP_DIR/Family Tree.doru"
-python3 "$WORKSPACE/.github/scripts/dist-tests/mcp-smoke.py" "$MCP_PROJECT" -- \
+node "$WORKSPACE/.github/scripts/dist-tests/mcp-agent-test.mjs" "$MCP_PROJECT" --env ELECTRON_RUN_AS_NODE=1 -- \
   "$INSTALLED" "$FIRST_RUN/mcp/mcp.js" "$MCP_PROJECT"
 rm -rf "$MCP_DIR"
+echo "::endgroup::"
+
+echo "::group::AI chat providers (ACP and OpenAI-compatible)"
+xvfb-run --auto-servernum dbus-run-session -- env LIBGL_ALWAYS_SOFTWARE=1 \
+  node "$WORKSPACE/.github/scripts/dist-tests/chat-integration-test.mjs" acp \
+  --exe "$INSTALLED" --app-arg --disable-gpu
+xvfb-run --auto-servernum dbus-run-session -- env LIBGL_ALWAYS_SOFTWARE=1 \
+  node "$WORKSPACE/.github/scripts/dist-tests/chat-integration-test.mjs" openai \
+  --exe "$INSTALLED" --app-arg --disable-gpu
 echo "::endgroup::"
 
 echo "Ubuntu · Homebrew cask install verified."

@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import {
   client,
   ndJsonStream,
+  PROTOCOL_VERSION,
   RequestError,
   type AgentApp,
   type ClientApp,
@@ -78,13 +79,29 @@ export class AcpAgentClient {
     this.registerPermissionHandler();
     const stream = this.spawnStream();
     this.connection = this.app.connect(stream);
-    await this.withStartGuard(this.attach(this.connection.agent));
+    await this.withStartGuard(this.openSession());
   }
 
   async startWithAgent(agentApp: AgentApp): Promise<void> {
     this.registerPermissionHandler();
     this.connection = this.app.connect(agentApp);
-    await this.withStartGuard(this.attach(this.connection.agent));
+    await this.withStartGuard(this.openSession());
+  }
+
+  /**
+   * ACP starts with initialize, then creates the first session on the same
+   * connection. The connection stays open for later resetSession() calls.
+   */
+  private async openSession(): Promise<void> {
+    const connection = this.connection;
+    if (!connection) {
+      throw new AcpError('acp-connection-closed', 'The ACP connection is not started');
+    }
+    await connection.agent.request('initialize', {
+      protocolVersion: PROTOCOL_VERSION,
+      clientCapabilities: {},
+    });
+    await this.attach(connection.agent);
   }
 
   /**
