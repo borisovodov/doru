@@ -430,6 +430,18 @@ describe('buildTreeGraph', () => {
     expect(view?.persons.some((node) => node.generation < -4)).toBe(false);
   });
 
+  it('does not hint at already shown people as hidden boundary siblings', () => {
+    const persons = [person('A'), person('B'), person('C')];
+    const families = [family('F1', ['A', 'B'], ['C']), family('F2', [], ['A', 'B'])];
+    const view = buildTreeGraph('C', persons, families, 1);
+
+    for (const personId of ['A', 'B']) {
+      const ancestor = view?.persons.find((node) => node.personId === personId);
+      expect(ancestor).toMatchObject({ role: 'ancestor', generation: -1 });
+      expect(ancestor?.hasHiddenRelatives).not.toBe(true);
+    }
+  });
+
   it('does not hint at a boundary child that only closes a cycle', () => {
     const persons = [person('A'), person('B')];
     const families = [family('F1', ['A'], ['B']), family('F2', ['B'], ['A'])];
@@ -672,5 +684,27 @@ describe('buildTreeGraph', () => {
     expect(covered?.persons.filter((node) => node.personId === 'S')).toHaveLength(1);
     expect(covered?.persons.filter((node) => node.personId === 'K')).toHaveLength(1);
     expect(covered?.persons.every((node) => !node.hasHiddenRelatives)).toBe(true);
+  });
+
+  it('preserves chronological order of distinct partner and parent unions with different content', () => {
+    const spousePersons = [person('P'), person('S1'), person('S2'), person('K')];
+    const spouseView = buildTreeGraph('P', spousePersons, [
+      family('F1', ['P', 'S1'], [], { createdAt: 1 }),
+      family('F2', ['P', 'S2'], ['K'], { createdAt: 2 }),
+    ]);
+    expect(spouseView?.persons.find((node) => node.key === spouseView.focusKey)?.partnerUnionKeys).toEqual([
+      'focus/union:F1',
+      'focus/union:F2',
+    ]);
+
+    const parentPersons = [person('C'), person('P'), person('Q'), person('A'), person('B'), person('S')];
+    const parentView = buildTreeGraph('C', parentPersons, [
+      family('F1', ['P', 'Q'], ['C'], { createdAt: 1 }),
+      family('F2', ['A', 'B'], ['C', 'S'], { createdAt: 2 }),
+    ]);
+    const ancestorFamilyIds = parentView?.unions
+      .filter((entry) => entry.kind === 'ancestor')
+      .map((entry) => entry.familyId);
+    expect(ancestorFamilyIds).toEqual(['F1', 'F2']);
   });
 });

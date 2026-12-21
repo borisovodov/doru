@@ -72,7 +72,30 @@ export function buildTreeGraph(
       pairKeyByFamilyId.set(family.id, [...partnerIds].sort().join('\u0000'));
     }
   }
-  const uniquePairFamilies = (list: readonly NewRecord<FamilyRecord>[]): NewRecord<FamilyRecord>[] => {
+  const compareCanonicalFamily = (
+    left: NewRecord<FamilyRecord>,
+    right: NewRecord<FamilyRecord>,
+    childId: string | undefined,
+  ): number => {
+    const rankDifference =
+      childId === undefined ? 0 : parentFamilyRank(left, childId) - parentFamilyRank(right, childId);
+    return rankDifference || compareFamilyContent(left, right, personById, factsByFamily);
+  };
+  const uniquePairFamilies = (
+    list: readonly NewRecord<FamilyRecord>[],
+    childId?: string,
+  ): NewRecord<FamilyRecord>[] => {
+    const canonicalByKey = new Map<string, NewRecord<FamilyRecord>>();
+    for (const family of list) {
+      const key = pairKeyByFamilyId.get(family.id);
+      if (key === undefined) {
+        continue;
+      }
+      const current = canonicalByKey.get(key);
+      if (current === undefined || compareCanonicalFamily(family, current, childId) < 0) {
+        canonicalByKey.set(key, family);
+      }
+    }
     const seen = new Set<string>();
     const unique: NewRecord<FamilyRecord>[] = [];
     for (const family of list) {
@@ -81,7 +104,7 @@ export function buildTreeGraph(
         unique.push(family);
         continue;
       }
-      if (seen.has(key)) {
+      if (seen.has(key) || canonicalByKey.get(key) !== family) {
         continue;
       }
       seen.add(key);
@@ -91,6 +114,12 @@ export function buildTreeGraph(
   };
   const nodes = new Map<string, PersonOccurrence>();
   const unions = new Map<string, UnionOccurrence>();
+  const hiddenBoundaryRelatives: Array<{ node: PersonOccurrence; relatives: string[] }> = [];
+  const hiddenDescendantFamilies: Array<{
+    child: PersonOccurrence;
+    childId: string;
+    families: NewRecord<FamilyRecord>[];
+  }> = [];
 
   const addDirect = (
     personId: string,
@@ -180,13 +209,8 @@ export function buildTreeGraph(
   };
 
   const buildAncestors = (node: PersonOccurrence, path: Set<string>): void => {
-    const allParentFamilies = orderParentFamilies(
-      index.byChild.get(node.personId) ?? [],
-      node.personId,
-      factsByFamily,
-      personById,
-    );
-    const parentFamilies = uniquePairFamilies(allParentFamilies);
+    const allParentFamilies = orderParentFamilies(index.byChild.get(node.personId) ?? [], node.personId, factsByFamily);
+    const parentFamilies = uniquePairFamilies(allParentFamilies, node.personId);
     const shownParentFamilies = new Set(parentFamilies);
     const shownChildren = new Set(parentFamilies.flatMap((family) => family.children));
     for (const family of allParentFamilies) {
@@ -203,14 +227,17 @@ export function buildTreeGraph(
     }
     if (node.generation <= -generations) {
       // The next parent row is outside the chart, so partners and siblings in
-      // the boundary parent families are only advertised as a hint.
-      const hasHiddenRelatives = parentFamilies.some(
-        (family) =>
-          family.partners.some((partnerId) => partnerId !== node.personId && personById.has(partnerId)) ||
-          family.children.some((siblingId) => siblingId !== node.personId && personById.has(siblingId)),
-      );
-      if (hasHiddenRelatives) {
-        node.hasHiddenRelatives = true;
+      // the boundary parent families are advertised only if they stay unseen.
+      const relatives = [
+        ...new Set(
+          parentFamilies.flatMap((family) => [
+            ...family.partners.filter((partnerId) => partnerId !== node.personId && personById.has(partnerId)),
+            ...family.children.filter((siblingId) => siblingId !== node.personId && personById.has(siblingId)),
+          ]),
+        ),
+      ];
+      if (relatives.length > 0) {
+        hiddenBoundaryRelatives.push({ node, relatives });
       }
       return;
     }
@@ -262,7 +289,7 @@ export function buildTreeGraph(
     if (currentKey !== undefined) {
       shownChildrenByKey.set(currentKey, new Set(currentFamily.children));
     }
-    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily, personById);
+    const partnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
     for (const family of partnerFamilies) {
       if (family.id === currentFamily.id) {
         continue;
@@ -338,7 +365,7 @@ export function buildTreeGraph(
 
   const addDescendantBoundarySpouses = (node: PersonOccurrence, path: Set<string>): void => {
     const partnerFamilies = uniquePairFamilies(
-      orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily, personById),
+      orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily),
     );
     for (const family of partnerFamilies) {
       const partners = orderPartners(
@@ -399,11 +426,7 @@ export function buildTreeGraph(
       // the parent's child loop, once every shown parent union is known.
       return;
     }
-    const allPartnerFamilies = orderPartnerFamilies(
-      index.byPartner.get(node.personId) ?? [],
-      factsByFamily,
-      personById,
-    );
+    const allPartnerFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
     const partnerFamilies = uniquePairFamilies(allPartnerFamilies);
     const shownPartnerFamilies = new Set(partnerFamilies);
     const shownChildren = new Set(partnerFamilies.flatMap((family) => family.children));
@@ -487,12 +510,7 @@ export function buildTreeGraph(
         const key = pairKeyByFamilyId.get(family.id);
         return key !== undefined && shownKeys.has(key);
       };
-      const childParentFamilies = orderParentFamilies(
-        index.byChild.get(childId) ?? [],
-        childId,
-        factsByFamily,
-        personById,
-      );
+      const childParentFamilies = orderParentFamilies(index.byChild.get(childId) ?? [], childId, factsByFamily);
       const nonRepresentedParentFamilies = childParentFamilies.filter((entry) => !representedParentFamily(entry));
       const drawnChildIds = new Set<string>(childOccurrences.keys());
       const hiddenSiblingInRepresentedFamily = childParentFamilies.some(
@@ -513,19 +531,18 @@ export function buildTreeGraph(
     }
   };
 
-  const hiddenDescendantFamilies: Array<{
-    child: PersonOccurrence;
-    childId: string;
-    families: NewRecord<FamilyRecord>[];
-  }> = [];
-
   const focus = addDirect(focusId, 'focus', 'focus', 0, null);
   buildAncestors(focus, new Set([focusId]));
   buildDescendants(focus, new Set([focusId]));
 
-  // A non-represented parent family only warrants a hidden-relative hint when
-  // it contains another existing person that is not already on the canvas.
+  // Hidden relatives only warrant a hint when at least one of them is an
+  // existing person that is not already shown on the canvas.
   const shownPersonIds = new Set([...nodes.values()].map((node) => node.personId));
+  for (const { node, relatives } of hiddenBoundaryRelatives) {
+    if (relatives.some((personId) => !shownPersonIds.has(personId))) {
+      node.hasHiddenRelatives = true;
+    }
+  }
   for (const { child, childId, families } of hiddenDescendantFamilies) {
     const hasHiddenPerson = families.some((family) =>
       [...family.partners, ...family.children].some(
@@ -596,21 +613,17 @@ function orderParentFamilies(
   families: readonly NewRecord<FamilyRecord>[],
   childId: string,
   factsByFamily: ReadonlyMap<string, readonly FactRecord[]>,
-  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
 ): NewRecord<FamilyRecord>[] {
   return [...families].sort(
-    (a, b) =>
-      parentFamilyRank(a, childId) - parentFamilyRank(b, childId) ||
-      compareFamilyContent(a, b, personById, factsByFamily),
+    (a, b) => parentFamilyRank(a, childId) - parentFamilyRank(b, childId) || compareFamilyUnions(a, b, factsByFamily),
   );
 }
 
 function orderPartnerFamilies(
   families: readonly NewRecord<FamilyRecord>[],
   factsByFamily: ReadonlyMap<string, readonly FactRecord[]>,
-  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
 ): NewRecord<FamilyRecord>[] {
-  return [...families].sort((a, b) => compareFamilyContent(a, b, personById, factsByFamily));
+  return [...families].sort((a, b) => compareFamilyUnions(a, b, factsByFamily));
 }
 
 function orderPartners(ids: string[], personById: ReadonlyMap<string, NewRecord<PersonRecord>>): string[] {
