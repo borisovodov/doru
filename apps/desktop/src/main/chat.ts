@@ -4,6 +4,7 @@ import type { ToolSet } from 'ai';
 import { SYSTEM_PROMPT, TreeMcpBackend } from '@doru/agent-tools';
 import {
   AcpAgentClient,
+  AcpError,
   DORU_AI_MODEL,
   DORU_CHAT_PROVIDER_OPTIONS,
   buildLanguageModel,
@@ -195,6 +196,12 @@ export async function sendChat(options: {
             ? [{ type: 'text', text: options.text }]
             : await (async () => {
                 await client.resetSession();
+                if (acpClients.get(options.projectPath) !== client) {
+                  throw new AcpError(
+                    'acp-connection-closed',
+                    'The ACP client was replaced or closed while resetting the session',
+                  );
+                }
                 acpSessionOwner.set(options.projectPath, options.sessionId);
                 return acpPromptBlocks(SYSTEM_PROMPT, transcript, options.text);
               })();
@@ -284,7 +291,9 @@ export async function sendChat(options: {
       result = fail(error);
     }
   } finally {
-    chatAborts.delete(options.sessionId);
+    if (chatAborts.get(options.sessionId) === abort) {
+      chatAborts.delete(options.sessionId);
+    }
   }
 
   if (!result.cancelled) {
