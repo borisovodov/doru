@@ -52,7 +52,11 @@ function doruMcpServerEntry(projectPath: string): AcpMcpServerEntry {
   };
 }
 
-async function ensureAcpClient(projectPath: string, settings: ResolvedAiSettings): Promise<AcpAgentClient> {
+async function ensureAcpClient(
+  projectPath: string,
+  settings: ResolvedAiSettings,
+  signal?: AbortSignal,
+): Promise<AcpAgentClient> {
   const existing = acpClients.get(projectPath);
   if (existing) {
     return existing;
@@ -63,7 +67,7 @@ async function ensureAcpClient(projectPath: string, settings: ResolvedAiSettings
     cwd: dirname(projectPath),
     mcpServers: [doruMcpServerEntry(projectPath)],
   });
-  await client.start();
+  await client.start(signal);
   acpClients.set(projectPath, client);
   return client;
 }
@@ -185,7 +189,7 @@ export async function sendChat(options: {
     if (settings.provider.kind === 'acp') {
       let activeClient: AcpAgentClient | null = null;
       try {
-        const client = await ensureAcpClient(options.projectPath, settings);
+        const client = await ensureAcpClient(options.projectPath, settings, abort.signal);
         activeClient = client;
         // One agent session serves the currently open chat session; opening
         // another chat session resets the agent session and replays the
@@ -195,7 +199,7 @@ export async function sendChat(options: {
           acpSessionOwner.get(options.projectPath) === options.sessionId
             ? [{ type: 'text', text: options.text }]
             : await (async () => {
-                await client.resetSession();
+                await client.resetSession(abort.signal);
                 if (acpClients.get(options.projectPath) !== client) {
                   throw new AcpError(
                     'acp-connection-closed',

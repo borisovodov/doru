@@ -173,6 +173,45 @@ describe('AcpAgentClient', () => {
     await client.close();
   });
 
+  it('aborts a pending start and closes the connection', async () => {
+    let started = false;
+    const app = agent({ name: 'slow-start-agent' }).onRequest('initialize', async () => {
+      started = true;
+      await new Promise(() => {});
+      return { protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} };
+    });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    const controller = new AbortController();
+    const pending = client.startWithAgent(app, controller.signal);
+    await vi.waitFor(() => expect(started).toBe(true));
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(client.resetSession()).rejects.toMatchObject({ code: 'acp-connection-closed' });
+  });
+
+  it('aborts a pending session reset and closes the connection', async () => {
+    let sessions = 0;
+    let secondStarted = false;
+    const app = agent({ name: 'slow-reset-agent' })
+      .onRequest('initialize', async () => ({ protocolVersion: PROTOCOL_VERSION, agentCapabilities: {} }))
+      .onRequest('session/new', async () => {
+        sessions += 1;
+        if (sessions > 1) {
+          secondStarted = true;
+          await new Promise(() => {});
+        }
+        return { sessionId: `sess-${sessions}` };
+      });
+    const client = new AcpAgentClient({ command: 'unused', args: [], cwd: '/tmp', mcpServers: [] });
+    await client.startWithAgent(app);
+    const controller = new AbortController();
+    const pending = client.resetSession(controller.signal);
+    await vi.waitFor(() => expect(secondStarted).toBe(true));
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(client.resetSession()).rejects.toMatchObject({ code: 'acp-connection-closed' });
+  });
+
   it('runs a prompt turn and collects text and tool steps', async () => {
     const client = new AcpAgentClient({
       command: 'unused',

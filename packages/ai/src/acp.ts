@@ -75,22 +75,22 @@ export class AcpAgentClient {
     this.app = client({ name: 'doru' });
   }
 
-  async start(): Promise<void> {
+  async start(signal?: AbortSignal): Promise<void> {
     this.registerPermissionHandler();
     const stream = this.spawnStream();
     this.connection = this.app.connect(stream);
-    await this.startGuarded();
+    await this.startGuarded(signal);
   }
 
-  async startWithAgent(agentApp: AgentApp): Promise<void> {
+  async startWithAgent(agentApp: AgentApp, signal?: AbortSignal): Promise<void> {
     this.registerPermissionHandler();
     this.connection = this.app.connect(agentApp);
-    await this.startGuarded();
+    await this.startGuarded(signal);
   }
 
-  private async startGuarded(): Promise<void> {
+  private async startGuarded(signal?: AbortSignal): Promise<void> {
     try {
-      await this.withStartGuard(this.openSession());
+      await this.withStartGuard(this.openSession(), signal);
     } catch (error) {
       await this.close();
       throw error;
@@ -125,13 +125,20 @@ export class AcpAgentClient {
    * when the user switches chat sessions, so the agent never needs
    * `session/resume` bookkeeping.
    */
-  async resetSession(): Promise<void> {
+  async resetSession(signal?: AbortSignal): Promise<void> {
     const connection = this.connection;
     if (!connection) {
       throw new AcpError('acp-connection-closed', 'The ACP connection is not started');
     }
     this.captureStdout = true;
-    await this.withStartGuard(this.attach(connection.agent));
+    try {
+      await this.withStartGuard(this.attach(connection.agent), signal);
+    } catch (error) {
+      if (signal?.aborted) {
+        await this.close();
+      }
+      throw error;
+    }
   }
 
   /**
@@ -139,10 +146,27 @@ export class AcpAgentClient {
    * sit in interactive mode forever) or cannot be spawned. Fail with the
    * agent's own diagnostics instead of hanging the chat turn.
    */
-  private async withStartGuard(attach: Promise<void>): Promise<void> {
+  private async withStartGuard(attach: Promise<void>, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted) {
+      throw new DOMException('The operation was aborted', 'AbortError');
+    }
     const timeoutMs = this.options.startTimeoutMs ?? DEFAULT_START_TIMEOUT_MS;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let settled = false;
+    let onAbort: (() => void) | undefined;
+    const aborted = new Promise<never>((_, reject) => {
+      if (!signal) {
+        return;
+      }
+      onAbort = () => {
+        if (settled) {
+          return;
+        }
+        void this.close();
+        reject(new DOMException('The operation was aborted', 'AbortError'));
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+    });
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         void (async () => {
@@ -178,10 +202,13 @@ export class AcpAgentClient {
       );
     });
     try {
-      await Promise.race([guardedAttach, timeout, this.spawnFailed ?? new Promise<never>(() => {})]);
+      await Promise.race([guardedAttach, timeout, aborted, this.spawnFailed ?? new Promise<never>(() => {})]);
     } finally {
       settled = true;
       clearTimeout(timer);
+      if (signal && onAbort) {
+        signal.removeEventListener('abort', onAbort);
+      }
     }
   }
 
