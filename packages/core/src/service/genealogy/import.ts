@@ -183,6 +183,9 @@ function prepareImport(data: GenealogyImportData): PreparedImport {
       links.push({ ...link, ...linkTimes, mediaId: normalized.id });
     }
     const { links: normalizedLinks, targetType, targetId, ...mediaBase } = normalized;
+    if (targetType !== undefined || targetId !== undefined) {
+      throw invalidError('targetType', 'Imported media targets must be provided through links.');
+    }
     const linkList = [...links];
     if (normalizedLinks !== undefined) {
       const seenTargets = new Set<string>();
@@ -197,22 +200,11 @@ function prepareImport(data: GenealogyImportData): PreparedImport {
       }
       linkList.length = 0;
       linkList.push(...kept);
-    } else if (targetType !== undefined && targetId !== undefined) {
-      linkList.push({
-        id: crypto.randomUUID(),
-        mediaId: normalized.id,
-        targetType,
-        targetId,
-        createdAt: times.createdAt,
-        updatedAt: times.updatedAt,
-      });
     }
     media.push({
       ...mediaBase,
       ...times,
       ...(normalizedLinks !== undefined || linkList.length > 0 ? { links: linkList } : {}),
-      ...(targetType !== undefined ? { targetType } : {}),
-      ...(targetId !== undefined ? { targetId } : {}),
     });
   }
   const citations = readImportArray(data.citations, 'citations').map((raw, index) => {
@@ -424,23 +416,6 @@ function prepareImport(data: GenealogyImportData): PreparedImport {
     }
   };
   for (const record of media) {
-    if ((record.targetType === undefined) !== (record.targetId === undefined)) {
-      throw invalidError('targetType', 'A media target needs both targetType and targetId.');
-    }
-    if (record.targetType !== undefined && record.targetId !== undefined) {
-      if (!isAttachmentTargetAllowed('mediaLink', record.targetType)) {
-        throw new GenealogyError(
-          { code: 'target-not-allowed', field: 'targetType' },
-          `A mediaLink cannot target a ${record.targetType}.`,
-        );
-      }
-      if (!mediaLinkTargetExists(record.targetType, record.targetId)) {
-        throw notFoundError('targetId', `Target ${record.targetType} ${record.targetId} does not exist.`, {
-          targetType: record.targetType,
-          targetId: record.targetId,
-        });
-      }
-    }
     for (const link of record.links ?? []) {
       if (!isAttachmentTargetAllowed('mediaLink', link.targetType)) {
         throw new GenealogyError(

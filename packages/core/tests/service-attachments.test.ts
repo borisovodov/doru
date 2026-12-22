@@ -1032,21 +1032,18 @@ describe('GenealogyService attachments', () => {
     }
   });
 
-  it('cleans and restores address attachments on delete', () => {
+  it('cleans and restores address consumers on delete', () => {
     const { fixture, service } = makeService();
     try {
       service.addAddress(address());
       service.addRepository({ id: 'RP1', name: 'Archive', addressId: 'AD1' });
-      fixture.repo.insertNote(note({ targetType: 'address', targetId: 'AD1' }));
       service.deleteAddress(address());
       expect(fixture.repo.getAddress('AD1')).toBeUndefined();
       expect(fixture.repo.getRepository('RP1')?.addressId).toBeUndefined();
-      expect(fixture.repo.listNotesFor('address', 'AD1')).toEqual([]);
 
       service.undo();
       expect(fixture.repo.getAddress('AD1')).toBeDefined();
       expect(fixture.repo.getRepository('RP1')?.addressId).toBe('AD1');
-      expect(fixture.repo.listNotesFor('address', 'AD1').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }

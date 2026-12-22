@@ -8,13 +8,12 @@ import {
   stampRecordEdit,
   stampStoredRecord,
 } from '@doru/domain';
-import { addFamilyOp, composeOps, updateFamilyOp, type NestedAttachments, type Op } from '@doru/store/internal';
+import { addFamilyOp, composeOps, updateFamilyOp, type Op } from '@doru/store/internal';
 import {
   activeChildIds,
   applyAfterCommit,
   assertFamilyAcyclic,
   assertPartnerLimit,
-  familyChildLinksHaveAttachments,
   familyDeletionOps,
   familyHasCycle,
   familyIsDisposable,
@@ -298,7 +297,7 @@ export function updateFamilyMembers(ctx: ServiceContext, familyId: string, edit:
       removeChildren.add(entry.childId);
     }
     const partners = current.partners.filter((id) => !removePartners.has(id));
-    const storedParents = partners.slice(0, 2);
+    const storedParents = partners;
     const relationByParent = new Map<string, Map<string, string | null>>();
     for (const entry of childRelations) {
       if (!current.children.includes(entry.childId)) {
@@ -401,35 +400,6 @@ function remappedChildLink(
   };
 }
 
-function removedFamilyLinkAttachments(
-  ctx: ServiceContext,
-  before: FamilyRecord,
-  after: FamilyRecord,
-): NestedAttachments[] {
-  const removed: NestedAttachments[] = [];
-  const afterPartnerLinks = new Set((after.partnerLinks ?? []).map((link) => link.id));
-  for (const link of before.partnerLinks ?? []) {
-    if (!afterPartnerLinks.has(link.id)) {
-      removed.push({
-        targetType: 'family_partner',
-        targetId: link.id,
-        attachments: ctx.repo.listAttachmentsFor('family_partner', link.id),
-      });
-    }
-  }
-  const afterChildLinks = new Set((after.childLinks ?? []).map((link) => link.id));
-  for (const link of before.childLinks ?? []) {
-    if (!afterChildLinks.has(link.id)) {
-      removed.push({
-        targetType: 'family_child',
-        targetId: link.id,
-        attachments: ctx.repo.listAttachmentsFor('family_child', link.id),
-      });
-    }
-  }
-  return removed;
-}
-
 export function familyEditOp(
   ctx: ServiceContext,
   current: FamilyRecord,
@@ -450,12 +420,7 @@ export function familyEditOp(
   if (sameRecordContent(current, ordered)) {
     return undefined;
   }
-  return updateFamilyOp(
-    current,
-    stampRecordEdit(current, ordered, now),
-    removedFamilyLinkAttachments(ctx, current, ordered),
-    relationEdits,
-  );
+  return updateFamilyOp(current, stampRecordEdit(current, ordered, now), relationEdits);
 }
 
 export function deleteFamily(ctx: ServiceContext, family: NewRecord<FamilyRecord>) {
@@ -488,12 +453,6 @@ export function linkParentIntoPairFamily(
       familyId: targetFamily.id,
       op: composeOps([...(targetOp === undefined ? [] : [targetOp]), ...familyDeletionOps(ctx, pairFamily)]),
     };
-  }
-  if (familyChildLinksHaveAttachments(ctx, targetFamily)) {
-    throw invalidError(
-      'familyId',
-      `Cannot link parent ${relativeId}: family ${targetFamily.id} has attached child evidence; edit the families instead`,
-    );
   }
   const pairChildLinks: FamilyChildLink[] = [
     ...(pairFamily.childLinks ??

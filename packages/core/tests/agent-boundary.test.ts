@@ -677,7 +677,7 @@ describe('agent boundary invariants', () => {
     }
   });
 
-  it('restores family-link attachments on undo and blocks stale link redo', () => {
+  it('restores removed family children on undo and blocks stale link redo', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson(person('P1'));
@@ -689,12 +689,10 @@ describe('agent boundary invariants', () => {
         children: ['P3'],
         childLinks: [{ id: 'CL3', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
-      fixture.repo.insertNote({ id: 'LINKNOTE', text: 'evidence', targetType: 'family_child', targetId: 'CL3' });
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'P3', linkId: 'CL3' }] });
-      expect(fixture.repo.getNote('LINKNOTE')).toBeUndefined();
+      expect(service.getFamily('F1')?.children).not.toContain('P3');
       service.undo();
       expect(service.getFamily('F1')?.children).toContain('P3');
-      expect(fixture.repo.getNote('LINKNOTE')?.text).toBe('evidence');
 
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'P3', linkId: 'CL3' }] });
       service.undo();
@@ -966,12 +964,6 @@ describe('agent boundary invariants', () => {
           { id: 'CLC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' },
         ],
       });
-      fixture.repo.insertNote({
-        id: 'CLNOTE',
-        text: 'old evidence',
-        targetType: 'family_child',
-        targetId: 'CLC',
-      });
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'C', linkId: 'CLC' }] });
       const other = new GenealogyService(fixture.repo, new OpQueue());
       other.linkRelative('child', 'A', 'D');
@@ -981,7 +973,6 @@ describe('agent boundary invariants', () => {
       expect(family.children).toEqual(expect.arrayContaining(['B', 'C', 'D']));
       expect(family.childLinks?.map((link) => link.childId)).toEqual(expect.arrayContaining(['B', 'C', 'D']));
       expect(family.childLinks?.find((link) => link.childId === 'C')?.id).toBe('CLC');
-      expect(fixture.repo.getNote('CLNOTE')?.text).toBe('old evidence');
 
       service.linkRelative('child', 'A', 'E');
       other.linkRelative('child', 'A', 'F');
@@ -994,7 +985,7 @@ describe('agent boundary invariants', () => {
     }
   });
 
-  it('blocks family undo when a removed member vanished and does not restore orphan attachments', () => {
+  it('blocks family undo when a removed member vanished', () => {
     const { fixture, service } = makeService();
     try {
       for (const id of ['A', 'C']) {
@@ -1007,20 +998,12 @@ describe('agent boundary invariants', () => {
         partnerLinks: [{ id: 'PLA', personId: 'A' }],
         childLinks: [{ id: 'CLC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
-      fixture.repo.insertNote({
-        id: 'LINKNOTE',
-        text: 'evidence',
-        targetType: 'family_child',
-        targetId: 'CLC',
-      });
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'C', linkId: 'CLC' }] });
-      expect(fixture.repo.getNote('LINKNOTE')).toBeUndefined();
       fixture.repo.deletePerson('C');
 
       const state = service.undo();
       expect(state.undoBlocked).toBe(true);
       expect(service.getFamily('F1')?.children).not.toContain('C');
-      expect(fixture.repo.getNote('LINKNOTE')).toBeUndefined();
     } finally {
       cleanupRepo(fixture);
     }
@@ -1063,29 +1046,15 @@ describe('agent boundary invariants', () => {
         partnerLinks: [{ id: 'PLA', personId: 'A' }],
         childLinks: [{ id: 'CLC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
-      fixture.repo.insertNote({
-        id: 'OLDNOTE',
-        text: 'old evidence',
-        targetType: 'family_child',
-        targetId: 'CLC',
-      });
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'C', linkId: 'CLC' }] });
       const other = new GenealogyService(fixture.repo, new OpQueue());
       other.linkRelative('child', 'A', 'C');
       const replacement = service.getFamily('F1')?.childLinks?.find((link) => link.childId === 'C');
       expect(replacement?.id).not.toBe('CLC');
-      fixture.repo.insertNote({
-        id: 'NEWNOTE',
-        text: 'fresh evidence',
-        targetType: 'family_child',
-        targetId: replacement!.id,
-      });
 
       const state = service.undo();
       expect(state.undoBlocked).toBe(true);
       expect(service.getFamily('F1')?.childLinks?.find((link) => link.childId === 'C')?.id).toBe(replacement?.id);
-      expect(fixture.repo.getNote('OLDNOTE')).toBeUndefined();
-      expect(fixture.repo.getNote('NEWNOTE')?.text).toBe('fresh evidence');
     } finally {
       cleanupRepo(fixture);
     }

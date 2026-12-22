@@ -225,8 +225,6 @@ export function attachmentTargetExists(ctx: MutationContext, targetType: string,
       return ctx.repo.getSource(targetId) !== undefined;
     case 'repository':
       return ctx.repo.getRepository(targetId) !== undefined;
-    case 'address':
-      return ctx.repo.getAddress(targetId) !== undefined;
     case 'citation':
       return ctx.repo.getCitation(targetId) !== undefined;
     default:

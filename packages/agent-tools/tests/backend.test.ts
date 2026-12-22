@@ -838,7 +838,7 @@ describe('AgentToolBackend', () => {
   it('update_family rejects a stale membership linkId instead of deleting its replacement', async () => {
     const fixture = makeAiFixture();
     try {
-      const { repo, service } = fixture;
+      const { service } = fixture;
       for (const [id, name, sex] of [
         ['P1', 'Ivan', 'M'],
         ['P3', 'Peter', 'M'],
@@ -864,12 +864,6 @@ describe('AgentToolBackend', () => {
       const replacement = service.getFamily('F1')?.childLinks?.find((link) => link.childId === 'P3');
       expect(replacement?.id).toBeDefined();
       expect(replacement?.id).not.toBe('CL3');
-      repo.insertNote({
-        id: 'NEWNOTE',
-        text: 'fresh evidence',
-        targetType: 'family_child',
-        targetId: replacement!.id,
-      });
 
       await expect(
         backend.invoke('update_family', {
@@ -878,7 +872,7 @@ describe('AgentToolBackend', () => {
         }),
       ).rejects.toThrow('Child link for P3 in family F1 changed; read get_family again');
       expect(service.getFamily('F1')?.children).toContain('P3');
-      expect(repo.getNote('NEWNOTE')?.text).toBe('fresh evidence');
+      expect(service.getFamily('F1')?.childLinks?.find((link) => link.childId === 'P3')?.id).toBe(replacement?.id);
     } finally {
       cleanupAiFixture(fixture);
     }

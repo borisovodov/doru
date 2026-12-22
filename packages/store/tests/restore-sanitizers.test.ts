@@ -251,7 +251,7 @@ describe('undo restore sanitizers', () => {
       repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertAddress({ id: 'A1', address: 'Line' });
 
-      expect(attachmentTargetExists(ctx, 'address', 'A1')).toBe(true);
+      expect(attachmentTargetExists(ctx, 'address', 'A1')).toBe(false);
       expect(attachmentTargetExists(ctx, 'family_partner', 'FP1')).toBe(false);
       expect(attachmentTargetExists(ctx, 'family_child', 'FC1')).toBe(false);
     } finally {
@@ -268,7 +268,6 @@ describe('undo restore sanitizers', () => {
       repo.insertFamily({ id: 'F1', partners: ['P1'], children: [] });
       repo.insertSource({ id: 'S1', title: 'Book' });
       repo.insertRepository({ id: 'R1', name: 'Archive' });
-      repo.insertAddress({ id: 'A1' });
       repo.insertTask({ id: 'T1', text: 'Task', targets: [] });
       repo.insertFact({ id: 'FACT1', personId: 'P1', type: 'BIRT' });
       repo.insertMedia({ id: 'M1', path: 'media/m1.jpg', targetType: 'person', targetId: 'P1' });
@@ -282,7 +281,6 @@ describe('undo restore sanitizers', () => {
         ['task', 'T1'],
         ['source', 'S1'],
         ['repository', 'R1'],
-        ['address', 'A1'],
       ] as const) {
         expect(attachmentTargetExists(ctx, type, id)).toBe(true);
       }

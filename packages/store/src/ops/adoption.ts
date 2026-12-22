@@ -227,7 +227,7 @@ export function adopterIdsForMarker(
     return [partners[0] as string];
   }
   if (adoptedBy === 'BOTH') {
-    return partners.slice(0, 2);
+    return [...partners];
   }
   const index = adoptedBy === 'HUSB' ? 0 : 1;
   const personId = partners[index];

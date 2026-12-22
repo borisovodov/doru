@@ -267,12 +267,11 @@ export function addressDeletionOps(ctx: ServiceContext, addressIds: readonly (st
     if (address === undefined) {
       continue;
     }
-    const attachments = ctx.repo.listAttachmentsFor('address', address.id);
     const consumers = {
       repositories: ctx.repo.listRepositories().filter((entry) => entry.addressId === address.id),
       factIds: ctx.repo.listFactIdsForAddress(address.id),
     };
-    ops.push(deleteAddressOp(address, attachments, consumers));
+    ops.push(deleteAddressOp(address, consumers));
   }
   return ops;
 }
@@ -420,23 +419,7 @@ export function familyIsDisposable(ctx: ServiceContext, family: FamilyRecord): b
   if (!attachmentsEmpty(ctx.repo.listAttachmentsFor('family', family.id))) {
     return false;
   }
-  for (const link of family.partnerLinks ?? []) {
-    if (!attachmentsEmpty(ctx.repo.listAttachmentsFor('family_partner', link.id))) {
-      return false;
-    }
-  }
-  for (const link of family.childLinks ?? []) {
-    if (!attachmentsEmpty(ctx.repo.listAttachmentsFor('family_child', link.id))) {
-      return false;
-    }
-  }
   return true;
-}
-
-export function familyChildLinksHaveAttachments(ctx: ServiceContext, family: FamilyRecord): boolean {
-  return (family.childLinks ?? []).some(
-    (link) => !attachmentsEmpty(ctx.repo.listAttachmentsFor('family_child', link.id)),
-  );
 }
 
 export function familyDeletionOps(ctx: ServiceContext, family: FamilyRecord): Op[] {

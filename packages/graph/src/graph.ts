@@ -68,7 +68,7 @@ export function buildTreeGraph(
   const pairKeyByFamilyId = new Map<string, string>();
   for (const family of families) {
     const partnerIds = family.partners.filter((id) => personById.has(id));
-    if (partnerIds.length >= 2) {
+    if (partnerIds.length === 2) {
       pairKeyByFamilyId.set(family.id, [...partnerIds].sort().join('\u0000'));
     }
   }

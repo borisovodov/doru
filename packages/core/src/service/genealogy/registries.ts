@@ -122,12 +122,11 @@ export function deleteAddress(ctx: ServiceContext, address: NewRecord<AddressRec
     if (current === undefined) {
       return undefined;
     }
-    const attachments = ctx.repo.listAttachmentsFor('address', current.id);
     const consumers = {
       repositories: ctx.repo.listRepositories().filter((entry) => entry.addressId === current.id),
       factIds: ctx.repo.listFactIdsForAddress(current.id),
     };
-    return deleteAddressOp(current, attachments, consumers);
+    return deleteAddressOp(current, consumers);
   });
 }
 

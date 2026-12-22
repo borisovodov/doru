@@ -5,7 +5,7 @@ export interface RecentProject {
   /**
    * Base64 security-scoped bookmark data (macOS). Lets a sandboxed MAS build
    * reopen the file without making the user pick it again. Absent on other
-   * platforms and for entries recorded before bookmarks were introduced.
+   * platforms.
    */
   bookmark?: string;
 }
