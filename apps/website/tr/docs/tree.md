@@ -1,5 +1,5 @@
 ---
-source-hash: 326e26edae28
+source-hash: 5842427b76e7
 ---
 
 # Aile ağacı tuvali
@@ -25,8 +25,10 @@ etrafında gösterir.
 - **Atalar ve torunlar** birlikte gösterilir: odak kişinin üstünde dört nesil ve
   altında dört nesil.
 - Her doğrudan kişinin **kardeşleri ve eşleri** kartının yanında, bir seviye
-  derinlikte görünür. Bir karttaki `···` işareti, açılmamış daha fazla akrabası
-  olduğunu gösterir.
+  derinlikte görünür. Şemanın dışında daha fazla akraba varsa kartın kenarındaki
+  kısa bir ok yönlerini gösterir: yukarıda gizli ebeveynler, aşağıda gizli
+  çocuklar, yanlarda gizli kardeşler veya eşler. Ok yalnızca bir ipucudur ve
+  hiçbir şey açmaz.
 - Birden çok birlikteliği veya birden çok ebeveyn ailesi olan bir kişi ayrı aile
   çizgileriyle görünür; her birliktelik ve her ebeveyn ailesi açıkça çizilir.
 - Tuvalin boş bir kısmına tıklamak seçimi temizler. Kartlar otomatik olarak

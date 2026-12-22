@@ -21,8 +21,10 @@ relatives around them.
 - **Ancestors and descendants** are shown together: four generations above
   the focus and four below.
 - **Siblings and spouses** of each direct person appear beside their card, one
-  level deep. A `···` mark on a card means it has more relatives that are not
-  expanded.
+  level deep. When more relatives lie outside the chart, a short arrow at the
+  card edge points in their direction: up for hidden parents, down for hidden
+  children, and sideways for hidden siblings or spouses. The arrow is only a
+  hint and does not open anything.
 - A person with several unions or several parent families appears with
   separate family lines; each union and each parent family is drawn
   explicitly.

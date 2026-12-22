@@ -1,5 +1,5 @@
 ---
-source-hash: 326e26edae28
+source-hash: 5842427b76e7
 ---
 
 # Plátno rodokmenu
@@ -15,7 +15,7 @@ Strom se otevírá jako interaktivní plátno na kartě **Rodokmen**. Levý pane
 ## Co graf zobrazuje
 
 - **Předci a potomci** se zobrazují společně: čtyři generace nad fokusem a čtyři pod ním.
-- **Sourozenci a manželé/manželky** každé přímé osoby se zobrazují vedle její karty, do jedné úrovně. Značka `···` na kartě znamená, že má další nerozbalené příbuzné.
+- **Sourozenci a manželé/manželky** každé přímé osoby se zobrazují vedle její karty, do jedné úrovně. Pokud jsou další příbuzní mimo schéma, krátká šipka u okraje karty ukazuje jejich směr: nahoru — skrytí rodiče, dolů — skryté děti, do strany — skrytí sourozenci nebo manželé/manželky. Šipka je jen nápověda a nic neotevírá.
 - Osoba s několika svazky nebo několika rodičovskými rodinami se zobrazuje s oddělenými rodinnými liniemi; každý svazek a každá rodičovská rodina se kreslí výslovně.
 - Kliknutím na prázdnou část plátna vymažete výběr. Karty se rozmísťují automaticky a nelze je přetahovat; neexistuje nastavení sbalení/rozbalení.
 

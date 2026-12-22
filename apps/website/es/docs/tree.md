@@ -1,5 +1,5 @@
 ---
-source-hash: 326e26edae28
+source-hash: 5842427b76e7
 ---
 
 # Lienzo del árbol genealógico
@@ -26,8 +26,10 @@ muestra los familiares de la persona enfocada a su alrededor.
 - **Antepasados y descendientes** se muestran juntos: cuatro generaciones
   encima del foco y cuatro debajo.
 - **Hermanos y cónyuges** de cada persona directa aparecen junto a su tarjeta,
-  un nivel de profundidad. Una marca `···` en una tarjeta significa que tiene
-  más familiares sin expandir.
+  un nivel de profundidad. Cuando hay más familiares fuera del diagrama, una
+  flecha corta en el borde de la tarjeta indica su dirección: hacia arriba para
+  progenitores ocultos, hacia abajo para hijos ocultos y hacia los lados para
+  hermanos o cónyuges ocultos. La flecha es solo una pista y no abre nada.
 - Una persona con varias uniones o varias familias de progenitores aparece con
   líneas de familia separadas; cada unión y cada familia de progenitores se
   dibuja explícitamente.

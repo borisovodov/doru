@@ -1,9 +1,45 @@
 import { memo, type KeyboardEvent } from 'react';
-import type { PlacedCard } from '@doru/tree-layout';
+import type { PlacedCard, TreeLayoutHiddenRelative } from '@doru/tree-layout';
+import type { MessageKey } from '@doru/platform';
 import type { NewRecord, PersonCounts, PersonRecord } from '@doru/domain';
 import { CanvasItem } from '@doru/canvas';
 import { PersonCardView } from '@doru/ui/domain';
+import { nls } from '../nls';
 import { CARD_HEIGHT, CARD_WIDTH } from './sizes';
+
+const HIDDEN_RELATIVE_KEYS: Record<TreeLayoutHiddenRelative, MessageKey> = {
+  parents: 'tree.canvas.hiddenParents',
+  children: 'tree.canvas.hiddenChildren',
+  siblings: 'tree.canvas.hiddenSiblings',
+  spouses: 'tree.canvas.hiddenSpouses',
+};
+
+/** Builds the visually hidden card description from the card's hidden kinds. */
+export function describeHiddenRelatives(
+  hiddenRelatives: readonly TreeLayoutHiddenRelative[] | undefined,
+): string | undefined {
+  if (!hiddenRelatives || hiddenRelatives.length === 0) {
+    return undefined;
+  }
+  const kinds = new Set(hiddenRelatives);
+  const phrases: string[] = [];
+  if (kinds.has('parents')) {
+    phrases.push(nls.t(HIDDEN_RELATIVE_KEYS.parents));
+  }
+  if (kinds.has('children')) {
+    phrases.push(nls.t(HIDDEN_RELATIVE_KEYS.children));
+  }
+  const hasSiblings = kinds.has('siblings');
+  const hasSpouses = kinds.has('spouses');
+  if (hasSiblings && hasSpouses) {
+    phrases.push(nls.t('tree.canvas.hiddenSiblingsOrSpouses'));
+  } else if (hasSiblings) {
+    phrases.push(nls.t(HIDDEN_RELATIVE_KEYS.siblings));
+  } else if (hasSpouses) {
+    phrases.push(nls.t(HIDDEN_RELATIVE_KEYS.spouses));
+  }
+  return phrases.length > 0 ? phrases.join('; ') : undefined;
+}
 
 export interface PersonCardProps {
   card: PlacedCard;
@@ -65,7 +101,7 @@ export const PersonCard = memo(function PersonCard({
         line={card.side}
         isFocus={isFocus}
         counts={counts}
-        hint={card.hasHiddenRelatives === true}
+        description={describeHiddenRelatives(card.hiddenRelatives)}
         {...(photo === undefined ? {} : { photo })}
         selected={selected}
         tabIndex={0}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlacedCard, PlacedUnion, TreeLayoutResult } from '@doru/tree-layout';
+import type { PlacedCard, PlacedHint, PlacedUnion, TreeLayoutResult } from '@doru/tree-layout';
 import type { PersonRecord, NewRecord } from '@doru/domain';
 import type { PersonCounts } from '../src/tree/types';
 import { buildTreeView } from '../src/tree/view';
@@ -26,6 +26,7 @@ function layout(overrides: Partial<TreeLayoutResult> = {}): TreeLayoutResult {
     focusKey: 'focus',
     cards: [],
     unions: [],
+    hints: [],
     bands: [],
     rowHeight: 112,
     width: 360,
@@ -96,5 +97,22 @@ describe('buildTreeView', () => {
     };
     const view = buildTreeView(layout({ unions: [union] }), [], {}, new Map());
     expect(view.unions).toEqual([union]);
+  });
+
+  it('passes the precomputed hints through unchanged', () => {
+    const hint: PlacedHint = {
+      key: 'left:focus',
+      direction: 'left',
+      cardKeys: ['focus'],
+      from: { x: -90, y: 0 },
+      lineEnd: { x: -112, y: 0 },
+      head: [
+        { x: -120, y: 0 },
+        { x: -112, y: -4.5 },
+        { x: -112, y: 4.5 },
+      ],
+    };
+    const view = buildTreeView(layout({ hints: [hint] }), [], {}, new Map());
+    expect(view.hints).toEqual([hint]);
   });
 });

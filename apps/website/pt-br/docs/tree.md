@@ -1,5 +1,5 @@
 ---
-source-hash: 326e26edae28
+source-hash: 5842427b76e7
 ---
 
 # Tela da árvore genealógica
@@ -25,8 +25,10 @@ pessoa em foco ao redor dela.
 - **Ancestrais e descendentes** são exibidos juntos: quatro gerações acima do foco
   e quatro abaixo.
 - **Irmãos e cônjuges** de cada pessoa direta aparecem ao lado do cartão dela, um
-  nível de profundidade. Uma marca `···` em um cartão significa que ele tem mais
-  parentes não expandidos.
+  nível de profundidade. Quando há mais parentes fora do diagrama, uma seta
+  curta na borda do cartão indica a direção: para cima para pais ocultos, para
+  baixo para filhos ocultos e para o lado para irmãos ou cônjuges ocultos. A seta
+  é apenas uma dica e não abre nada.
 - Uma pessoa com várias uniões ou várias famílias de origem aparece com linhas de
   família separadas; cada união e cada família de origem é desenhada explicitamente.
 - Clicar em uma parte vazia da tela limpa a seleção. Os cartões são posicionados

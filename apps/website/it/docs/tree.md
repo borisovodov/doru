@@ -1,5 +1,5 @@
 ---
-source-hash: 326e26edae28
+source-hash: 5842427b76e7
 ---
 
 # Tela dell'albero genealogico
@@ -27,8 +27,11 @@ mostra i parenti della persona in focus attorno a lei.
 - **Antenati e discendenti** sono mostrati insieme: quattro generazioni sopra il
   focus e quattro sotto.
 - **Fratelli, sorelle e coniugi** di ogni persona diretta compaiono accanto alla
-  sua scheda, a un livello di profondità. Un segno `···` su una scheda indica che
-  ha altri parenti non espansi.
+  sua scheda, a un livello di profondità. Quando ci sono altri parenti fuori
+  dallo schema, una breve freccia sul bordo della scheda ne indica la direzione:
+  in alto per i genitori nascosti, in basso per i figli nascosti e di lato per
+  fratelli, sorelle o coniugi nascosti. La freccia è solo un indizio e non apre
+  nulla.
 - Una persona con più unioni o più famiglie di origine compare con linee di
   famiglia separate; ogni unione e ogni famiglia di origine è disegnata
   esplicitamente.

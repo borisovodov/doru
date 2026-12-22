@@ -1,0 +1,16 @@
+.hints {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.shaft {
+  fill: none;
+  stroke: var(--doru-border-strong);
+  stroke-width: 1.5;
+}
+
+.head {
+  fill: var(--doru-border-strong);
+  stroke: none;
+}
