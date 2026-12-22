@@ -58,16 +58,11 @@ function canonicalName(person: NewRecord<PersonRecord> | undefined): string {
   return foldCase(name === undefined ? '' : namePayload(name));
 }
 
-function effectiveFactDate(fact: FactRecord | undefined): { date: FactRecord['date']; hint: boolean } {
-  return { date: fact?.date, hint: false };
-}
-
 function birthSortKey(person: NewRecord<PersonRecord> | undefined): DateSortKey | undefined {
   if (person === undefined) {
     return undefined;
   }
-  const effective = effectiveFactDate(factOf(person, 'BIRT'));
-  return dateSortKey(effective.date, effective.hint);
+  return dateSortKey(factOf(person, 'BIRT')?.date);
 }
 
 function childBirthSortKey(person: NewRecord<PersonRecord> | undefined): DateSortKey | undefined {
@@ -75,8 +70,7 @@ function childBirthSortKey(person: NewRecord<PersonRecord> | undefined): DateSor
     return undefined;
   }
   for (const type of ['BIRT', 'CHR', 'BAPM'] as const) {
-    const effective = effectiveFactDate(factOf(person, type));
-    const key = dateSortKey(effective.date, effective.hint);
+    const key = dateSortKey(factOf(person, type)?.date);
     if (key !== undefined) {
       return key;
     }
@@ -191,8 +185,7 @@ export function familyUnionSortKey(
     if (fact.type !== 'MARR') {
       continue;
     }
-    const effective = effectiveFactDate(fact);
-    const key = dateSortKey(effective.date, effective.hint);
+    const key = dateSortKey(fact.date);
     if (key !== undefined && (earliestMarriage === undefined || compareDateSortKeys(key, earliestMarriage) < 0)) {
       earliestMarriage = key;
     }
@@ -202,8 +195,7 @@ export function familyUnionSortKey(
   }
   let earliest: DateSortKey | undefined;
   for (const fact of dated) {
-    const effective = effectiveFactDate(fact);
-    const key = dateSortKey(effective.date, effective.hint);
+    const key = dateSortKey(fact.date);
     if (key !== undefined && (earliest === undefined || compareDateSortKeys(key, earliest) < 0)) {
       earliest = key;
     }

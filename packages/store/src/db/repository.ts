@@ -400,26 +400,7 @@ export class SqliteRecordRepository implements RecordRepository {
   }
 
   updateFamily(family: NewRecord<FamilyRecord>): void {
-    this.transactions.run(() => {
-      const before = this.families.getFamily(family.id);
-      this.families.updateFamily(family);
-      const after = this.families.getFamily(family.id);
-      if (!before || !after) {
-        return;
-      }
-      const afterPartners = new Set((after.partnerLinks ?? []).map((link) => link.id));
-      for (const link of before.partnerLinks ?? []) {
-        if (!afterPartners.has(link.id)) {
-          this.deleteAttachmentsFor('family_partner', link.id);
-        }
-      }
-      const afterChildren = new Set((after.childLinks ?? []).map((link) => link.id));
-      for (const link of before.childLinks ?? []) {
-        if (!afterChildren.has(link.id)) {
-          this.deleteAttachmentsFor('family_child', link.id);
-        }
-      }
-    });
+    this.families.updateFamily(family);
   }
 
   getFamily(id: string): FamilyRecord | undefined {
@@ -456,14 +437,6 @@ export class SqliteRecordRepository implements RecordRepository {
 
   deleteFamily(id: string): boolean {
     return this.transactions.run(() => {
-      const family = this.families.getFamily(id);
-      // Link rows cascade with the family; their attachments must go too.
-      for (const link of family?.partnerLinks ?? []) {
-        this.deleteAttachmentsFor('family_partner', link.id);
-      }
-      for (const link of family?.childLinks ?? []) {
-        this.deleteAttachmentsFor('family_child', link.id);
-      }
       for (const fact of this.facts.listFactsForFamily(id)) {
         this.deleteAttachmentsFor('fact', fact.id);
       }
@@ -788,10 +761,7 @@ export class SqliteRecordRepository implements RecordRepository {
   }
 
   deleteAddress(id: string): boolean {
-    return this.transactions.run(() => {
-      this.deleteAttachmentsFor('address', id);
-      return this.addresses.deleteAddress(id);
-    });
+    return this.addresses.deleteAddress(id);
   }
 
   insertContact(contact: NewRecord<ContactRecord>): void {

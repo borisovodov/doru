@@ -196,16 +196,6 @@ function undoConflict(familyId: string, reason: string): Error {
   return new Error(`Family ${familyId} cannot be undone safely: ${reason}`);
 }
 
-function familyLinkPresent(family: NewRecord<FamilyRecord>, targetType: string, targetId: string): boolean {
-  if (targetType === 'family_partner') {
-    return (family.partnerLinks ?? []).some((link) => link.id === targetId);
-  }
-  if (targetType === 'family_child') {
-    return (family.childLinks ?? []).some((link) => link.id === targetId);
-  }
-  return false;
-}
-
 function familyLinkIdInUse(ctx: MutationContext, targetType: 'family_partner' | 'family_child', id: string): boolean {
   for (const family of ctx.repo.listFamiliesForGraph()) {
     if (targetType === 'family_partner') {
@@ -309,8 +299,7 @@ function mergedFamilyForUndo(
       resultPartners.delete(personId);
     }
   }
-  const maxPartners = Math.max(2, beforePartners.links.length);
-  if (resultPartners.size > maxPartners) {
+  if (resultPartners.size > 2) {
     finish('restoring the removed partner would exceed the partner limit');
   }
   const partnerPersons = new Map<string, PersonRecord>();
@@ -459,7 +448,6 @@ function mergedFamilyForUndo(
 export function updateFamilyOp(
   before: NewRecord<FamilyRecord>,
   after: NewRecord<FamilyRecord>,
-  removedAttachments: NestedAttachments[] = [],
   relationEdits: readonly FamilyChildRelationEdit[] = [],
 ): Op {
   let adoptionIdentities: AdoptionIdentity[] = [];
@@ -530,7 +518,6 @@ export function updateFamilyOp(
     kind: 'family.update',
     timestamp: new Date().toISOString(),
     change: { targetType: 'family', targetId: before.id, kind: 'changed' },
-    snapshots: removedAttachments.map((nested) => nested.attachments),
     apply(ctx) {
       const liveFromPartners = partnerIds(ctx.repo.getFamily(before.id) ?? before);
       adoptionIdentities = adoptionIdentitiesForFamilies(ctx, [before.id]);
@@ -554,11 +541,6 @@ export function updateFamilyOp(
       }
       if (!familyMembersExist(ctx, after)) {
         return false;
-      }
-      for (const nested of removedAttachments) {
-        if (!attachmentsMatch(ctx, nested.targetType, nested.targetId, nested.attachments)) {
-          return false;
-        }
       }
       const graph = [...ctx.repo.listFamiliesForGraph().filter((entry) => entry.id !== after.id), after];
       return !familyHasCycle(after, graph);
@@ -627,11 +609,6 @@ export function updateFamilyOp(
               adoptionPhrase: fact.adoptionPhrase,
             });
           }
-        }
-      }
-      for (const nested of removedAttachments) {
-        if (familyLinkPresent(target, nested.targetType, nested.targetId)) {
-          ctx.repo.restoreAttachments(nested.attachments);
         }
       }
     },

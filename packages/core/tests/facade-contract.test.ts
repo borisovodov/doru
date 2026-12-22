@@ -616,6 +616,22 @@ describe('genealogy facade contract: bulk import validation and write hook', () 
       expectError(
         () =>
           service.importTree({
+            persons: [{ id: 'P1', sex: 'U', names: [], facts: [], ...times }],
+            media: [
+              {
+                id: 'M1',
+                path: 'media/a.avif',
+                targetType: 'person',
+                targetId: 'P1',
+                ...times,
+              },
+            ],
+          }),
+        'invalid',
+      );
+      expectError(
+        () =>
+          service.importTree({
             addresses: [{ id: 'A1', address: '12 Main', ...times }],
             persons: [
               {

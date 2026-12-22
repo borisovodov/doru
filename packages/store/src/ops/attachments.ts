@@ -760,7 +760,6 @@ export function updateAddressOp(before: NewRecord<AddressRecord>, after: NewReco
 
 export function deleteAddressOp(
   address: NewRecord<AddressRecord>,
-  attachments: AttachmentsSnapshot = emptyAttachments(),
   consumers: {
     repositories?: NewRecord<RepositoryRecord>[];
     factIds?: string[];
@@ -771,13 +770,11 @@ export function deleteAddressOp(
     repositories: consumers.repositories ?? [],
     factIds: consumers.factIds ?? [],
   };
-  let attachmentBaseline = attachments;
   const snapshotBaselines = (ctx: MutationContext): void => {
     baselineConsumers = {
       repositories: ctx.repo.listRepositories().filter((entry) => entry.addressId === stored.id),
       factIds: ctx.repo.listFactIdsForAddress(stored.id),
     };
-    attachmentBaseline = ctx.repo.listAttachmentsFor('address', stored.id);
   };
   return {
     ...op(
@@ -786,7 +783,6 @@ export function deleteAddressOp(
       (ctx) => ctx.repo.deleteAddress(stored.id),
       (ctx) => {
         ctx.repo.insertAddress(stored);
-        ctx.repo.restoreAttachments(attachments);
         for (const repository of consumers.repositories ?? []) {
           ctx.repo.setRepositoryAddressId(repository.id, stored.id);
         }
@@ -798,13 +794,9 @@ export function deleteAddressOp(
     ),
     refreshUndoBaseline: snapshotBaselines,
     change: { targetType: 'address', targetId: stored.id, kind: 'changed' },
-    snapshots: [attachments],
     redoSafe(ctx) {
       const current = ctx.repo.getAddress(stored.id);
       if (current === undefined || !sameRecord(current, stored)) {
-        return false;
-      }
-      if (!attachmentsMatch(ctx, 'address', stored.id, attachmentBaseline)) {
         return false;
       }
       const repositories = new Set(baselineConsumers.repositories.map((entry) => entry.id));

@@ -17,18 +17,6 @@ export interface DateSortKey {
   bound: number;
 }
 
-/** Extension calendars are opaque; their SDATE cannot position a date. */
-export function hasRecognisedCalendar(date: DateValue): boolean {
-  const calendar = date.calendar;
-  return (
-    calendar === undefined ||
-    calendar === '' ||
-    calendar === 'julian' ||
-    calendar === 'french_republican' ||
-    calendar === 'hebrew'
-  );
-}
-
 /** Compares two sort keys; undefined keys sort last. */
 export function compareDateSortKeys(left: DateSortKey | undefined, right: DateSortKey | undefined): number {
   if (left === undefined) {
@@ -41,12 +29,12 @@ export function compareDateSortKeys(left: DateSortKey | undefined, right: DateSo
 }
 
 /**
- * The recommended SDATE shape is `[[day] month] year`, but the wire type is
- * DateValue. Missing month/day compare at the start of the known interval;
- * BEF sorts before its component and AFT after it. Ranges use their start,
- * or their end when the start is open.
+ * Orders DateValue records by their effective sort value. Missing month/day
+ * compare at the start of the known interval; BEF sorts before its component
+ * and AFT after it. Ranges use their start, or their end when the start is
+ * open.
  */
-export function dateSortKey(date: DateValue | undefined, hint = false): DateSortKey | undefined {
+export function dateSortKey(date: DateValue | undefined): DateSortKey | undefined {
   if (date === undefined) {
     return undefined;
   }
@@ -64,10 +52,7 @@ export function dateSortKey(date: DateValue | undefined, hint = false): DateSort
     return undefined;
   }
   let normalizedYear = year;
-  let month = monthPosition(date.calendar, component.year, component.month, hint);
-  if (month === undefined) {
-    return undefined;
-  }
+  let month = monthPosition(date.calendar, component.year, component.month);
   let day = component.day ?? 1;
   const bound = date.kind === 'before' ? 0 : date.kind === 'after' ? 2 : 1;
   let hasExactDay = component.day !== undefined;
@@ -114,33 +99,28 @@ function julianToGregorian(year: number, month: number, day: number): { year: nu
 }
 
 /** Month codes are calendar-specific; unknown extension calendars stay opaque. */
-function monthPosition(
-  calendar: string | undefined,
-  year: number,
-  month: string | undefined,
-  hint: boolean,
-): number | undefined {
+function monthPosition(calendar: string | undefined, year: number, month: string | undefined): number {
   if (month === undefined) {
     return 1;
   }
   const code = month.toUpperCase();
   if (calendar === 'french_republican') {
     const index = (FRENCH_REPUBLICAN_MONTH_CODES as readonly string[]).indexOf(code);
-    return index === -1 ? (hint ? undefined : 1) : index + 1;
+    return index === -1 ? 1 : index + 1;
   }
   if (calendar === 'hebrew') {
     const index = (
       (isHebrewLeapYear(year) ? HEBREW_LEAP_MONTH_CODES : HEBREW_COMMON_MONTH_CODES) as readonly string[]
     ).indexOf(code);
-    return index === -1 ? (hint ? undefined : 1) : index + 1;
+    return index === -1 ? 1 : index + 1;
   }
   if (calendar !== undefined && calendar !== 'julian') {
-    // Opaque calendars still order display dates by year; an SDATE hint
-    // with an unresolved month cannot position the fact.
-    return hint ? undefined : 1;
+    // Opaque calendars still order display dates by year; an unresolved
+    // month sorts at the start of the year.
+    return 1;
   }
   const index = (GREGORIAN_MONTH_CODES as readonly string[]).indexOf(code);
-  return index === -1 ? (hint ? undefined : 1) : index + 1;
+  return index === -1 ? 1 : index + 1;
 }
 
 /** The final sortable month/day of a calendar year. */

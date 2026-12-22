@@ -90,7 +90,7 @@ describe('GenealogyService CRUD integrity', () => {
     }
   });
 
-  it('restores a fact address attachment on undo', () => {
+  it('restores a fact address on undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
@@ -101,20 +101,17 @@ describe('GenealogyService CRUD integrity', () => {
       };
       service.addAddress(address);
       service.addPerson(person('P1', { facts: [{ id: 'F1', personId: 'P1', type: 'RESI', addressId: 'AD1' }] }));
-      repo.insertNote(note('N1', 'address', 'AD1'));
 
       service.deleteAddress(repo.getAddress('AD1')!);
 
       expect(repo.getAddress('AD1')).toBeUndefined();
       expect(repo.getPerson('P1')).toBeDefined();
       expect(repo.getFact('F1')?.addressId).toBeUndefined();
-      expect(repo.listNotesFor('address', 'AD1')).toEqual([]);
 
       service.undo();
 
       expect(repo.getAddress('AD1')?.address).toBe('12 Archive Lane\nBuilding 3');
       expect(repo.getFact('F1')?.addressId).toBe('AD1');
-      expect(repo.listNotesFor('address', 'AD1').map((entry) => entry.id)).toEqual(['N1']);
     } finally {
       cleanupRepo(fixture);
     }
