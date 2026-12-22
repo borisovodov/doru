@@ -144,6 +144,17 @@ interface RowSides {
   rightSiblings: TreeLayoutNode[];
 }
 
+interface DescendantChildGroup {
+  union: TreeLayoutUnion;
+  children: TreeLayoutNode[];
+}
+
+interface DescendantChildrenSplit {
+  sharedChildren: TreeLayoutNode[];
+  leftUnions: DescendantChildGroup[];
+  rightUnions: DescendantChildGroup[];
+}
+
 interface LayoutContext {
   nodes: Map<string, TreeLayoutNode>;
   unions: Map<string, TreeLayoutUnion>;
@@ -273,10 +284,10 @@ function measureFocus(context: LayoutContext, focusKey: string): Extent {
   context.measuring.add(focusKey);
   const row = measureRow(context, focusKey);
   const ancestorWidth = measureUnionGroup(context, parentUnionsOf(context, focus), 'ancestor');
-  const descendantWidth = measureUnionGroup(context, descendantUnionsOf(context, focus), 'descendant');
+  const descendant = measureDescendantExtent(context, focus);
   const extent = {
-    left: Math.max(row.left, ancestorWidth / 2, descendantWidth / 2),
-    right: Math.max(row.right, ancestorWidth / 2, descendantWidth / 2),
+    left: Math.max(row.left, ancestorWidth / 2, descendant.left),
+    right: Math.max(row.right, ancestorWidth / 2, descendant.right),
   };
   context.measures.set(focusKey, extent);
   context.measuring.delete(focusKey);
@@ -321,10 +332,10 @@ function measureDescendant(context: LayoutContext, key: string): Extent {
   }
   context.measuring.add(key);
   const row = measureRow(context, key);
-  const descendantWidth = measureUnionGroup(context, descendantUnionsOf(context, node), 'descendant');
+  const descendant = measureDescendantExtent(context, node);
   const extent = {
-    left: Math.max(row.left, descendantWidth / 2),
-    right: Math.max(row.right, descendantWidth / 2),
+    left: Math.max(row.left, descendant.left),
+    right: Math.max(row.right, descendant.right),
   };
   context.measures.set(key, extent);
   context.measuring.delete(key);
@@ -340,6 +351,56 @@ function measureUnionGroup(context: LayoutContext, unions: TreeLayoutUnion[], ki
     width += measureUnion(context, union, kind);
   }
   return width + context.options.columnGap * (unions.length - 1);
+}
+
+function measureDescendantExtent(context: LayoutContext, node: TreeLayoutNode): Extent {
+  const unions = descendantUnionsOf(context, node);
+  if (unions.length === 0) {
+    return { left: 0, right: 0 };
+  }
+  const split = splitDescendantChildren(context, node, unions);
+  if (split.sharedChildren.length === 0) {
+    const width = measureUnionGroup(context, unions, 'descendant');
+    return { left: width / 2, right: width / 2 };
+  }
+  const gap = context.options.columnGap;
+  const sharedWidth = measureChildBlock(context, split.sharedChildren);
+  const leftCount = split.leftUnions.filter((group) => group.children.length > 0).length;
+  const rightCount = split.rightUnions.filter((group) => group.children.length > 0).length;
+  const leftWidth = measureChildGroups(context, split.leftUnions);
+  const rightWidth = measureChildGroups(context, split.rightUnions);
+  return {
+    left: sharedWidth / 2 + (leftCount > 0 ? gap + leftWidth : 0),
+    right: sharedWidth / 2 + (rightCount > 0 ? gap + rightWidth : 0),
+  };
+}
+
+function measureChildBlock(context: LayoutContext, children: readonly TreeLayoutNode[]): number {
+  if (children.length === 0) {
+    return 0;
+  }
+  let width = 0;
+  for (const child of children) {
+    const extent = measureDescendant(context, child.key);
+    width += extent.left + extent.right;
+  }
+  return width + context.options.columnGap * (children.length - 1);
+}
+
+function measureChildGroups(context: LayoutContext, groups: readonly DescendantChildGroup[]): number {
+  let width = 0;
+  let count = 0;
+  for (const group of groups) {
+    if (group.children.length === 0) {
+      continue;
+    }
+    if (count > 0) {
+      width += context.options.columnGap;
+    }
+    width += measureChildBlock(context, group.children);
+    count += 1;
+  }
+  return width;
 }
 
 function measureUnion(context: LayoutContext, union: TreeLayoutUnion, kind: 'ancestor' | 'descendant'): number {
@@ -395,6 +456,11 @@ function measureRow(context: LayoutContext, key: string): Extent {
  * card has no direct partner in the same row. When it does — an ancestor card
  * beside its co-parent — all side cards move to the side away from that
  * partner, so partner lines never run through a side card.
+ *
+ * Siblings from several parent families follow the side of the parent union
+ * they belong to, so their bus does not cross the other family's block. A
+ * sibling shared by several families stays on the first (leftmost) owning
+ * side; with a single parent family the old default side is kept.
  */
 function rowSides(context: LayoutContext, node: TreeLayoutNode): RowSides {
   const sides = context.sideByDirect.get(node.key) ?? [];
@@ -410,12 +476,44 @@ function rowSides(context: LayoutContext, node: TreeLayoutNode): RowSides {
   } else {
     spouses.forEach((spouse, index) => (index % 2 === 0 ? rightSpouses : leftSpouses).push(spouse));
   }
-  const siblingsOnRight = partnerSide === 'left';
+  const leftSiblings: TreeLayoutNode[] = [];
+  const rightSiblings: TreeLayoutNode[] = [];
+  if (partnerSide === 'left') {
+    rightSiblings.push(...siblings);
+  } else if (partnerSide === 'right' || partnerSide === 'both') {
+    leftSiblings.push(...siblings);
+  } else if (siblings.length > 0) {
+    const parents = parentUnionsOf(context, node);
+    if (parents.length <= 1) {
+      leftSiblings.push(...siblings);
+    } else {
+      const widths = parents.map((union) => measureUnion(context, union, 'ancestor'));
+      const gap = context.options.columnGap;
+      const total = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, parents.length - 1);
+      let cursor = -total / 2;
+      const centers = widths.map((width) => {
+        const center = cursor + width / 2;
+        cursor += width + gap;
+        return center;
+      });
+      for (const sibling of siblings) {
+        const ownerCenters = parents.flatMap((union, index) =>
+          union.childKeys.includes(sibling.key) ? [centers[index] ?? 0] : [],
+        );
+        const onLeft = ownerCenters.length === 0 || ownerCenters.some((center) => center <= 0);
+        if (onLeft) {
+          leftSiblings.push(sibling);
+        } else {
+          rightSiblings.push(sibling);
+        }
+      }
+    }
+  }
   return {
     leftSpouses,
     rightSpouses,
-    leftSiblings: siblingsOnRight ? [] : siblings,
-    rightSiblings: siblingsOnRight ? siblings : [],
+    leftSiblings,
+    rightSiblings,
   };
 }
 
@@ -466,11 +564,8 @@ function placeFocus(context: LayoutContext, focusKey: string): void {
 
   const ancestors = parentUnionsOf(context, focus);
   const ancestorWidth = measureUnionGroup(context, ancestors, 'ancestor');
-  placeUnionGroup(context, ancestors, 'ancestor', focusCard.x, ancestorWidth);
-
-  const descendants = descendantUnionsOf(context, focus);
-  const descendantWidth = measureUnionGroup(context, descendants, 'descendant');
-  placeUnionGroup(context, descendants, 'descendant', focusCard.x, descendantWidth);
+  placeAncestorGroup(context, ancestors, focusCard.x, ancestorWidth);
+  placeDescendantGroup(context, focus, focusCard.x);
 }
 
 function placeAncestor(context: LayoutContext, key: string, centerX: number): void {
@@ -485,7 +580,7 @@ function placeAncestor(context: LayoutContext, key: string, centerX: number): vo
   }
   const parents = parentUnionsOf(context, node);
   const parentWidth = measureUnionGroup(context, parents, 'ancestor');
-  placeUnionGroup(context, parents, 'ancestor', centerX, parentWidth);
+  placeAncestorGroup(context, parents, centerX, parentWidth);
 }
 
 function placeDescendant(context: LayoutContext, key: string, centerX: number): void {
@@ -498,33 +593,169 @@ function placeDescendant(context: LayoutContext, key: string, centerX: number): 
   if (!card) {
     return;
   }
-  const descendants = descendantUnionsOf(context, node);
-  const descendantWidth = measureUnionGroup(context, descendants, 'descendant');
-  placeUnionGroup(context, descendants, 'descendant', centerX, descendantWidth);
+  placeDescendantGroup(context, node, centerX);
 }
 
-function placeUnionGroup(
+function placeAncestorGroup(
   context: LayoutContext,
   unions: TreeLayoutUnion[],
-  kind: 'ancestor' | 'descendant',
   centerX: number,
   groupWidth: number,
 ): void {
   if (unions.length === 0) {
     return;
   }
-  const ordered = kind === 'descendant' ? orderDescendantUnions(context, unions) : unions;
   let cursor = centerX - groupWidth / 2;
-  for (const union of ordered) {
-    const width = measureUnion(context, union, kind);
-    const unionCenter = cursor + width / 2;
-    if (kind === 'ancestor') {
-      placeAncestorUnion(context, union, unionCenter);
-    } else {
-      placeDescendantUnion(context, union, unionCenter);
-    }
+  for (const union of unions) {
+    const width = measureUnion(context, union, 'ancestor');
+    placeAncestorUnion(context, union, cursor + width / 2);
     cursor += width + context.options.columnGap;
   }
+}
+
+function placeDescendantGroup(context: LayoutContext, node: TreeLayoutNode, centerX: number): void {
+  const unions = descendantUnionsOf(context, node);
+  if (unions.length === 0) {
+    return;
+  }
+  const ordered = orderDescendantUnions(context, unions);
+  const split = splitDescendantChildren(context, node, ordered);
+  const gap = context.options.columnGap;
+  if (split.sharedChildren.length === 0) {
+    const groupWidth = measureUnionGroup(context, unions, 'descendant');
+    let cursor = centerX - groupWidth / 2;
+    for (const union of ordered) {
+      const width = measureUnion(context, union, 'descendant');
+      placeDescendantUnion(context, union, cursor + width / 2);
+      cursor += width + gap;
+    }
+    return;
+  }
+  const sharedWidth = measureChildBlock(context, split.sharedChildren);
+  let cursor = centerX - sharedWidth / 2;
+  for (const child of split.sharedChildren) {
+    const extent = measureDescendant(context, child.key);
+    placeDescendant(context, child.key, cursor + extent.left);
+    cursor += extent.left + extent.right + gap;
+  }
+  let leftCursor = centerX - sharedWidth / 2 - gap;
+  const leftGroups = split.leftUnions.filter((group) => group.children.length > 0);
+  for (let index = leftGroups.length - 1; index >= 0; index -= 1) {
+    const group = leftGroups[index];
+    if (!group) {
+      continue;
+    }
+    const width = measureChildBlock(context, group.children);
+    leftCursor -= width;
+    placeDescendantChildren(context, group.children, leftCursor + width / 2);
+    leftCursor -= gap;
+  }
+  let rightCursor = centerX + sharedWidth / 2 + gap;
+  for (const group of split.rightUnions) {
+    if (group.children.length === 0) {
+      continue;
+    }
+    const width = measureChildBlock(context, group.children);
+    placeDescendantChildren(context, group.children, rightCursor + width / 2);
+    rightCursor += width + gap;
+  }
+}
+
+function splitDescendantChildren(
+  context: LayoutContext,
+  node: TreeLayoutNode,
+  orderedUnions: readonly TreeLayoutUnion[],
+): DescendantChildrenSplit {
+  const eligibleByUnion = new Map<TreeLayoutUnion, TreeLayoutNode[]>();
+  const occurrences = new Map<string, number>();
+  const firstSeen = new Map<string, { unionIndex: number; childIndex: number; key: string }>();
+  const nodesByKey = new Map<string, TreeLayoutNode>();
+  orderedUnions.forEach((union, unionIndex) => {
+    const seenInUnion = new Set<string>();
+    const children: TreeLayoutNode[] = [];
+    union.childKeys.forEach((key, childIndex) => {
+      const child = context.nodes.get(key);
+      if (!child || child.role === 'side') {
+        return;
+      }
+      children.push(child);
+      nodesByKey.set(child.key, child);
+      if (seenInUnion.has(child.key)) {
+        return;
+      }
+      seenInUnion.add(child.key);
+      occurrences.set(child.key, (occurrences.get(child.key) ?? 0) + 1);
+      if (!firstSeen.has(child.key)) {
+        firstSeen.set(child.key, { unionIndex, childIndex, key: child.key });
+      }
+    });
+    eligibleByUnion.set(union, children);
+  });
+  const sharedEntries = [...occurrences.entries()]
+    .filter(([, count]) => count >= 2)
+    .flatMap(([key]) => {
+      const entry = firstSeen.get(key);
+      return entry ? [entry] : [];
+    })
+    .sort((a, b) => a.unionIndex - b.unionIndex || a.childIndex - b.childIndex || a.key.localeCompare(b.key));
+  const sharedKeys = new Set(sharedEntries.map((entry) => entry.key));
+  const sharedChildren = sharedEntries.flatMap((entry) => {
+    const child = nodesByKey.get(entry.key);
+    return child ? [child] : [];
+  });
+  const leftUnions: DescendantChildGroup[] = [];
+  const rightUnions: DescendantChildGroup[] = [];
+  for (const union of orderedUnions) {
+    const children = (eligibleByUnion.get(union) ?? []).filter((child) => !sharedKeys.has(child.key));
+    const group: DescendantChildGroup = { union, children };
+    if (unionSideOfNode(context, node, union) === 'left') {
+      leftUnions.push(group);
+    } else {
+      rightUnions.push(group);
+    }
+  }
+  return { sharedChildren, leftUnions, rightUnions };
+}
+
+/**
+ * Which side of the direct card a descendant union's other partner sits on.
+ * Side spouses are assigned to a row stack deterministically before cards are
+ * placed, so the measurement and placement passes agree on the split.
+ */
+function unionSideOfNode(context: LayoutContext, node: TreeLayoutNode, union: TreeLayoutUnion): 'left' | 'right' {
+  const sides = rowSides(context, node);
+  const leftKeys = new Set(sides.leftSpouses.map((spouse) => spouse.key));
+  const rightKeys = new Set(sides.rightSpouses.map((spouse) => spouse.key));
+  for (const key of union.partnerKeys) {
+    if (key === node.key) {
+      continue;
+    }
+    if (leftKeys.has(key)) {
+      return 'left';
+    }
+    if (rightKeys.has(key)) {
+      return 'right';
+    }
+  }
+  const nodeCard = context.cards.get(node.key);
+  if (nodeCard) {
+    let sum = 0;
+    let count = 0;
+    for (const key of union.partnerKeys) {
+      if (key === node.key) {
+        continue;
+      }
+      const card = context.cards.get(key);
+      if (card) {
+        sum += card.x;
+        count += 1;
+      }
+    }
+    if (count > 0) {
+      return sum / count < nodeCard.x ? 'left' : 'right';
+    }
+  }
+  return 'right';
 }
 
 /**
@@ -585,6 +816,10 @@ function placeDescendantUnion(context: LayoutContext, union: TreeLayoutUnion, ce
   const children = union.childKeys
     .map((key) => context.nodes.get(key))
     .filter((node): node is TreeLayoutNode => node !== undefined && node.role !== 'side');
+  placeDescendantChildren(context, children, centerX);
+}
+
+function placeDescendantChildren(context: LayoutContext, children: readonly TreeLayoutNode[], centerX: number): void {
   if (children.length === 0) {
     return;
   }
@@ -940,6 +1175,18 @@ function chooseChildBusAnchor(
 const EDGE_CLEARANCE = 12;
 const EDGE_MARGIN = EDGE_CLEARANCE;
 
+interface EdgeVertical {
+  x: number;
+  top: number;
+  bottom: number;
+  /** Child card a bus drop ends at; shared drops merge into one trunk. */
+  childKey?: string;
+  /** All child cards served by a bus stem, for shared stem/drop trunk checks. */
+  childKeys?: readonly string[];
+  /** Parent cards a bus stem leaves from; unions sharing a source share a trunk. */
+  sourceKey?: string;
+}
+
 interface EdgeSegment {
   union: PlacedUnion;
   kind: 'partner' | 'bus';
@@ -949,7 +1196,7 @@ interface EdgeSegment {
   right: number;
   preferredEdge: 'bottom' | 'top';
   apply(y: number): void;
-  verticalAt(y: number): Array<{ x: number; top: number; bottom: number }>;
+  verticalAt(y: number): EdgeVertical[];
 }
 
 /**
@@ -1002,6 +1249,7 @@ function edgeSegments(unions: PlacedUnion[], options: ResolvedTreeLayoutOptions)
     if (bus && drop) {
       const gapTop = drop.y;
       const gapBottom = gapTop - options.rowGap;
+      const sourceKey = union.partnerKeys.length > 0 ? [...union.partnerKeys].sort().join('\u0000') : undefined;
       segments.push({
         union,
         kind: 'bus',
@@ -1018,11 +1266,18 @@ function edgeSegments(unions: PlacedUnion[], options: ResolvedTreeLayoutOptions)
           }
         },
         verticalAt: (y) => [
-          { x: bus.from.x, top: gapBottom, bottom: Math.max(gapBottom, y) },
+          {
+            x: bus.from.x,
+            top: gapBottom,
+            bottom: Math.max(gapBottom, y),
+            childKeys: bus.drops.map((entry) => entry.childKey),
+            ...(sourceKey === undefined ? {} : { sourceKey }),
+          },
           ...bus.drops.map((entry) => ({
             x: entry.x,
             top: Math.min(y, entry.y),
             bottom: Math.max(y, entry.y),
+            childKey: entry.childKey,
           })),
         ],
       });
@@ -1061,6 +1316,33 @@ function edgeConflict(first: EdgeSegment, second: EdgeSegment): boolean {
   return first.left < second.right + EDGE_CLEARANCE && first.right + EDGE_CLEARANCE > second.left;
 }
 
+function sharedChildBuses(first: EdgeSegment, second: EdgeSegment): boolean {
+  if (first.kind !== 'bus' || second.kind !== 'bus') {
+    return false;
+  }
+  const firstDrops = first.union.childBus?.drops ?? [];
+  const secondDrops = second.union.childBus?.drops ?? [];
+  const secondChildren = new Set(secondDrops.map((drop) => drop.childKey));
+  const sharedChildren = new Set(
+    firstDrops.flatMap((drop) => (secondChildren.has(drop.childKey) ? [drop.childKey] : [])),
+  );
+  if (sharedChildren.size === 0) {
+    return false;
+  }
+  // Shared-child unions may only merge lanes over the part of their span that
+  // belongs to both of them. If the overlap reaches an exclusive child's drop,
+  // the buses must stay on separate lanes so the line does not attach that
+  // child to both unions.
+  const left = Math.max(first.left, second.left);
+  const right = Math.min(first.right, second.right);
+  if (right < left) {
+    return false;
+  }
+  return ![...firstDrops, ...secondDrops].some(
+    (drop) => !sharedChildren.has(drop.childKey) && drop.x >= left - EDGE_CLEARANCE && drop.x <= right + EDGE_CLEARANCE,
+  );
+}
+
 function edgeOverlap(first: EdgeSegment, second: EdgeSegment): number {
   return Math.max(0, Math.min(first.right, second.right) - Math.max(first.left, second.left));
 }
@@ -1070,40 +1352,85 @@ interface EdgeAssignment {
   y: number;
 }
 
+function sharesChildDrop(segment: EdgeSegment, childKey: string | undefined): boolean {
+  if (childKey === undefined || segment.kind !== 'bus') {
+    return false;
+  }
+  return segment.union.childBus?.drops.some((drop) => drop.childKey === childKey) ?? false;
+}
+
+function sharesBusSource(segment: EdgeSegment, sourceKey: string | undefined): boolean {
+  if (sourceKey === undefined || segment.kind !== 'bus' || segment.union.partnerKeys.length === 0) {
+    return false;
+  }
+  return [...segment.union.partnerKeys].sort().join('\u0000') === sourceKey;
+}
+
 function edgeCrosses(segment: EdgeSegment, y: number, other: EdgeSegment, otherY: number): boolean {
   if (segment.union === other.union) {
     return false;
   }
   for (const vertical of other.verticalAt(otherY)) {
-    if (vertical.x > segment.left && vertical.x < segment.right && y > vertical.top && y < vertical.bottom) {
+    if (
+      vertical.x > segment.left &&
+      vertical.x < segment.right &&
+      y > vertical.top &&
+      y < vertical.bottom &&
+      !sharesChildDrop(segment, vertical.childKey) &&
+      !sharesBusSource(segment, vertical.sourceKey)
+    ) {
       return true;
     }
   }
   for (const vertical of segment.verticalAt(y)) {
-    if (vertical.x > other.left && vertical.x < other.right && otherY > vertical.top && otherY < vertical.bottom) {
+    if (
+      vertical.x > other.left &&
+      vertical.x < other.right &&
+      otherY > vertical.top &&
+      otherY < vertical.bottom &&
+      !sharesChildDrop(other, vertical.childKey) &&
+      !sharesBusSource(other, vertical.sourceKey)
+    ) {
       return true;
     }
   }
   return false;
 }
 
+function verticalsConflict(first: EdgeVertical, second: EdgeVertical): boolean {
+  if (first.childKey !== undefined && first.childKey === second.childKey) {
+    return false;
+  }
+  if (first.sourceKey !== undefined && first.sourceKey === second.sourceKey) {
+    return false;
+  }
+  if (
+    (first.sourceKey !== undefined &&
+      second.childKey !== undefined &&
+      first.childKeys?.includes(second.childKey) === true) ||
+    (second.sourceKey !== undefined &&
+      first.childKey !== undefined &&
+      second.childKeys?.includes(first.childKey) === true)
+  ) {
+    return false;
+  }
+  return (
+    Math.abs(first.x - second.x) < EDGE_CLEARANCE &&
+    Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom)
+  );
+}
+
 function edgeConflicts(segment: EdgeSegment, y: number, assigned: readonly EdgeAssignment[]): boolean {
   const verticals = segment.verticalAt(y);
   return assigned.some((other) => {
-    if (other.y === y && edgeConflict(segment, other.segment)) {
+    if (other.y === y && edgeConflict(segment, other.segment) && !sharedChildBuses(segment, other.segment)) {
       return true;
     }
     if (edgeCrosses(segment, y, other.segment, other.y)) {
       return true;
     }
     const otherVerticals = other.segment.verticalAt(other.y);
-    return verticals.some((first) =>
-      otherVerticals.some(
-        (second) =>
-          Math.abs(first.x - second.x) < EDGE_CLEARANCE &&
-          Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom),
-      ),
-    );
+    return verticals.some((first) => otherVerticals.some((second) => verticalsConflict(first, second)));
   });
 }
 
@@ -1111,7 +1438,7 @@ function edgeConflictScore(segment: EdgeSegment, y: number, assigned: readonly E
   const verticals = segment.verticalAt(y);
   let score = 0;
   for (const other of assigned) {
-    if (other.y === y && edgeConflict(segment, other.segment)) {
+    if (other.y === y && edgeConflict(segment, other.segment) && !sharedChildBuses(segment, other.segment)) {
       score += edgeOverlap(segment, other.segment) + 1;
     }
     if (edgeCrosses(segment, y, other.segment, other.y)) {
@@ -1120,10 +1447,7 @@ function edgeConflictScore(segment: EdgeSegment, y: number, assigned: readonly E
     const otherVerticals = other.segment.verticalAt(other.y);
     for (const first of verticals) {
       for (const second of otherVerticals) {
-        if (
-          Math.abs(first.x - second.x) < EDGE_CLEARANCE &&
-          Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom)
-        ) {
+        if (verticalsConflict(first, second)) {
           score += 1;
         }
       }

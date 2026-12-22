@@ -230,11 +230,11 @@ describe('SqliteTreeRepository', () => {
     const fixture = makeRepo();
     try {
       const { repo } = fixture;
-      for (const id of ['A', 'B', 'C']) {
+      for (const id of ['A', 'C']) {
         repo.insertPerson({ id, names: [], sex: 'U', facts: [] });
       }
-      repo.insertFamily({ id: 'F1', partners: ['C', 'A', 'B'], children: [] });
-      expect(repo.getFamily('F1')?.partners).toEqual(['A', 'B', 'C']);
+      repo.insertFamily({ id: 'F1', partners: ['C', 'A'], children: [] });
+      expect(repo.getFamily('F1')?.partners).toEqual(['A', 'C']);
     } finally {
       cleanupRepo(fixture);
     }

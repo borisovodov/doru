@@ -403,8 +403,7 @@ function mapRelationToVendor(relation: string | undefined): string | undefined {
 function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): GedcomFamilyRecord {
   const partnerLinks = family.partnerLinks ?? [];
   const [first, second] = partnerLinks;
-  // The GEDCOM model has exactly two partner slots (HUSB/WIFE in both
-  // versions); families with more partners export the first two.
+  // The GEDCOM model has exactly two partner slots (HUSB/WIFE in both versions).
   const husband: FamilyPartnerLink | undefined =
     first !== undefined
       ? {
