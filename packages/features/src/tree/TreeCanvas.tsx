@@ -34,6 +34,7 @@ import { CardToolbar } from './CardToolbar';
 import { PersonCard } from './PersonCard';
 import { PersonRelativeMenu } from './PersonRelativeMenu';
 import { TreeEdges } from './TreeEdges';
+import { TreeHints } from './TreeHints';
 import { UnionAddMenu } from './UnionAddMenu';
 import { UnionToolbar } from './UnionToolbar';
 import { unionAddRelations } from './relativeTargets';
@@ -865,18 +866,29 @@ function TreeCanvasInner({
               />
             ))}
           {layout && view && (
-            <TreeEdges
-              unions={view.unions}
-              bounds={{
-                minX: layout.minX,
-                minY: layout.minY,
-                width: layout.width,
-                height: layout.height,
-              }}
-              selectedUnionKey={effectiveUnionKey}
-              labels={unionLabels}
-              onSelectUnion={handleSelectUnion}
-            />
+            <>
+              <TreeEdges
+                unions={view.unions}
+                bounds={{
+                  minX: layout.minX,
+                  minY: layout.minY,
+                  width: layout.width,
+                  height: layout.height,
+                }}
+                selectedUnionKey={effectiveUnionKey}
+                labels={unionLabels}
+                onSelectUnion={handleSelectUnion}
+              />
+              <TreeHints
+                hints={view.hints}
+                bounds={{
+                  minX: layout.minX,
+                  minY: layout.minY,
+                  width: layout.width,
+                  height: layout.height,
+                }}
+              />
+            </>
           )}
           {view?.cards.map((entry) => (
             <PersonCard

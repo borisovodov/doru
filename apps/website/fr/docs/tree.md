@@ -1,5 +1,5 @@
 ---
-source-hash: 326e26edae28
+source-hash: 5842427b76e7
 ---
 
 # Canevas de l'arbre généalogique
@@ -28,8 +28,11 @@ d'elle.
 - **Ancêtres et descendants** sont affichés ensemble : quatre générations
   au-dessus du focus et quatre en dessous.
 - **Frères et sœurs et conjoints** de chaque personne directe apparaissent à
-  côté de sa carte, sur un niveau de profondeur. Une marque `···` sur une carte
-  signifie qu'elle a d'autres proches non développés.
+  côté de sa carte, sur un niveau de profondeur. Lorsque d'autres proches se
+  trouvent hors du schéma, une courte flèche sur le bord de la carte indique
+  leur direction : vers le haut pour les parents masqués, vers le bas pour les
+  enfants masqués et sur le côté pour les frères, sœurs ou conjoints masqués. La
+  flèche n'est qu'un indice et n'ouvre rien.
 - Une personne ayant plusieurs unions ou plusieurs familles de parents apparaît
   avec des lignes familiales distinctes ; chaque union et chaque famille de
   parents est dessinée explicitement.

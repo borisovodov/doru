@@ -1013,12 +1013,13 @@ describe('layoutFamilyTree', () => {
         generation: 0,
         sideOfKey: 'focus',
         sideKind: 'sibling',
-        hasHiddenRelatives: true,
+        hiddenRelatives: ['siblings'],
       }),
     ];
     const layout = layoutFamilyTree(nodes, [], 'focus');
     expect(layout.cards).toHaveLength(2);
-    expect(layout.cards.find((card) => card.key === 'sibling')?.hasHiddenRelatives).toBe(true);
+    expect(layout.cards.find((card) => card.key === 'sibling')?.hiddenRelatives).toEqual(['siblings']);
+    expect(layout.hints).toEqual([expect.objectContaining({ direction: 'left', cardKeys: ['sibling'] })]);
   });
 
   it('keeps an ancestor side spouse out of the co-parent line', () => {
@@ -1423,5 +1424,438 @@ describe('layoutFamilyTree', () => {
     expect(card(layout, 'k0_0').x).toBe(-106);
     expect(card(layout, 'k0_1').x).toBe(106);
     expect(layout.rowHeight).toBe(CARD_HEIGHT + 64);
+  });
+  it('draws hidden-relative arrows with the agreed geometry and directions', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({
+        key: 'focus',
+        personId: 'P',
+        role: 'focus',
+        generation: 0,
+        hiddenRelatives: ['parents', 'children', 'siblings', 'spouses'],
+      }),
+    ];
+    const layout = layoutFamilyTree(nodes, [], 'focus');
+    const focus = card(layout, 'focus');
+    const up = layout.hints.find((hint) => hint.direction === 'up');
+    const down = layout.hints.find((hint) => hint.direction === 'down');
+    const lateral = layout.hints.filter((hint) => hint.direction === 'left' || hint.direction === 'right');
+
+    expect(up).toBeDefined();
+    expect(down).toBeDefined();
+    expect(lateral).toHaveLength(1);
+    if (up) {
+      expect(up.from).toEqual({ x: focus.x, y: focus.y - CARD_HEIGHT / 2 });
+      expect(up.lineEnd).toEqual({ x: focus.x, y: focus.y - CARD_HEIGHT / 2 - 22 });
+      expect(up.head[0]).toEqual({ x: focus.x, y: focus.y - CARD_HEIGHT / 2 - 30 });
+      expect(up.head[1].y).toBe(up.lineEnd.y);
+      expect(up.head[2].y).toBe(up.lineEnd.y);
+      expect(Math.abs(up.head[1].x - up.head[2].x)).toBeCloseTo(9);
+      expect(Math.abs(up.head[0].y - up.lineEnd.y)).toBeCloseTo(8);
+      expect(Math.abs(focus.y - CARD_HEIGHT / 2 - up.head[0].y)).toBeCloseTo(30);
+      expect(up.cardKeys).toEqual(['focus']);
+    }
+    if (down) {
+      expect(down.from).toEqual({ x: focus.x, y: focus.y + CARD_HEIGHT / 2 });
+      expect(down.lineEnd).toEqual({ x: focus.x, y: focus.y + CARD_HEIGHT / 2 + 22 });
+      expect(down.head[0]).toEqual({ x: focus.x, y: focus.y + CARD_HEIGHT / 2 + 30 });
+      expect(Math.abs(down.head[1].x - down.head[2].x)).toBeCloseTo(9);
+      expect(Math.abs(down.head[0].y - down.lineEnd.y)).toBeCloseTo(8);
+      expect(down.cardKeys).toEqual(['focus']);
+    }
+    if (lateral[0]) {
+      const hint = lateral[0];
+      const sign = hint.direction === 'left' ? -1 : 1;
+      const edgeX = focus.x + sign * (CARD_WIDTH / 2);
+      expect(hint.from).toEqual({ x: edgeX, y: focus.y });
+      expect(hint.lineEnd).toEqual({ x: edgeX + sign * 22, y: focus.y });
+      expect(hint.head[0]).toEqual({ x: edgeX + sign * 30, y: focus.y });
+      expect(Math.abs(hint.head[1].y - hint.head[2].y)).toBeCloseTo(9);
+      expect(Math.abs(hint.head[0].x - hint.lineEnd.x)).toBeCloseTo(8);
+      expect(hint.cardKeys).toEqual(['focus']);
+    }
+  });
+
+  it('keeps a single lateral arrow for siblings and spouses together', () => {
+    const siblings = layoutFamilyTree(
+      [node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, hiddenRelatives: ['siblings'] })],
+      [],
+      'focus',
+    );
+    expect(siblings.hints).toHaveLength(1);
+    expect(siblings.hints[0]).toMatchObject({ direction: 'left', cardKeys: ['focus'] });
+
+    const spouses = layoutFamilyTree(
+      [node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, hiddenRelatives: ['spouses'] })],
+      [],
+      'focus',
+    );
+    expect(spouses.hints).toHaveLength(1);
+    expect(spouses.hints[0]?.direction === 'left' || spouses.hints[0]?.direction === 'right').toBe(true);
+
+    const both = layoutFamilyTree(
+      [
+        node({
+          key: 'focus',
+          personId: 'P',
+          role: 'focus',
+          generation: 0,
+          hiddenRelatives: ['siblings', 'spouses'],
+        }),
+      ],
+      [],
+      'focus',
+    );
+    expect(both.hints).toHaveLength(1);
+    expect(both.hints[0]?.direction === 'left' || both.hints[0]?.direction === 'right').toBe(true);
+  });
+
+  it('chooses the lateral side from shown siblings or the free side', () => {
+    const focus = card(
+      layoutFamilyTree(
+        [node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, hiddenRelatives: ['siblings'] })],
+        [],
+        'focus',
+      ),
+      'focus',
+    );
+    const defaultHint = layoutFamilyTree(
+      [node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, hiddenRelatives: ['siblings'] })],
+      [],
+      'focus',
+    ).hints[0];
+    expect(defaultHint).toMatchObject({ direction: 'left' });
+    expect(defaultHint?.from.x).toBeCloseTo(focus.x - CARD_WIDTH / 2);
+
+    const leftPartner = layoutFamilyTree(
+      [
+        node({ key: 'focus', personId: 'C', role: 'focus', generation: 0, parentUnionKeys: ['F1'] }),
+        node({ key: 'father', personId: 'F', role: 'ancestor', generation: -1, partnerUnionKeys: ['F1'] }),
+        node({
+          key: 'mother',
+          personId: 'M',
+          role: 'ancestor',
+          generation: -1,
+          partnerUnionKeys: ['F1'],
+          hiddenRelatives: ['siblings'],
+        }),
+      ],
+      [union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: ['father', 'mother'], childKeys: ['focus'] })],
+      'focus',
+    );
+    const mother = card(leftPartner, 'mother');
+    const motherHint = leftPartner.hints.find((hint) => hint.cardKeys.includes('mother'));
+    expect(motherHint).toMatchObject({ direction: 'right' });
+    expect(motherHint?.from.x).toBeCloseTo(mother.x + CARD_WIDTH / 2);
+
+    const rightSibling = twoParentFamiliesLayout([], ['s']);
+    const focusNode = rightSibling.cards.find((entry) => entry.key === 'focus');
+    expect(focusNode).toBeDefined();
+    const withHidden = layoutFamilyTree(
+      [
+        node({
+          key: 'focus',
+          personId: 'C',
+          role: 'focus',
+          generation: 0,
+          parentUnionKeys: ['F1', 'F2'],
+          hiddenRelatives: ['siblings'],
+        }),
+        node({ key: 'p1', personId: 'P1', role: 'ancestor', generation: -1 }),
+        node({ key: 'p2', personId: 'P2', role: 'ancestor', generation: -1 }),
+        node({ key: 'p3', personId: 'P3', role: 'ancestor', generation: -1 }),
+        node({ key: 'p4', personId: 'P4', role: 'ancestor', generation: -1 }),
+        node({ key: 's', personId: 'S', role: 'side', generation: 0, sideOfKey: 'focus', sideKind: 'sibling' }),
+      ],
+      [
+        union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: ['p1', 'p2'], childKeys: ['focus'] }),
+        union({ key: 'F2', familyId: 'F2', kind: 'ancestor', partnerKeys: ['p3', 'p4'], childKeys: ['focus', 's'] }),
+      ],
+      'focus',
+    );
+    const outerSibling = card(withHidden, 's');
+    const withHiddenFocus = card(withHidden, 'focus');
+    expect(outerSibling.x).toBeGreaterThan(withHiddenFocus.x);
+    const rightHint = withHidden.hints.find((hint) => hint.cardKeys.includes('focus'));
+    expect(rightHint).toMatchObject({ direction: 'right' });
+    expect(rightHint?.from.x).toBeCloseTo(outerSibling.x + CARD_WIDTH / 2);
+  });
+
+  it('deduplicates lateral arrows for one row group and attaches to the outer edge', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({ key: 'focus', personId: 'C', role: 'focus', generation: 0 }),
+      node({
+        key: 's1',
+        personId: 'S1',
+        role: 'side',
+        generation: 0,
+        sideOfKey: 'focus',
+        sideKind: 'sibling',
+        hiddenRelatives: ['siblings'],
+      }),
+      node({
+        key: 's2',
+        personId: 'S2',
+        role: 'side',
+        generation: 0,
+        sideOfKey: 'focus',
+        sideKind: 'sibling',
+        hiddenRelatives: ['spouses'],
+      }),
+    ];
+    const layout = layoutFamilyTree(nodes, [], 'focus');
+    const lateral = layout.hints.filter((hint) => hint.direction === 'left' || hint.direction === 'right');
+    const outer = layout.cards.filter((entry) => entry.x < card(layout, 'focus').x).sort((a, b) => a.x - b.x)[0];
+
+    expect(lateral).toHaveLength(1);
+    expect(lateral[0]).toMatchObject({ direction: 'left', cardKeys: ['s1', 's2'] });
+    expect(outer).toBeDefined();
+    expect(lateral[0]?.from.x).toBeCloseTo((outer?.x ?? 0) - CARD_WIDTH / 2);
+  });
+
+  it('moves vertical hint ports away from real connection ports', () => {
+    const parentDropLayout = layoutFamilyTree(
+      [
+        node({
+          key: 'focus',
+          personId: 'C',
+          role: 'focus',
+          generation: 0,
+          parentUnionKeys: ['F1'],
+          hiddenRelatives: ['parents'],
+        }),
+        node({ key: 'parent', personId: 'P', role: 'ancestor', generation: -1, partnerUnionKeys: ['F1'] }),
+      ],
+      [union({ key: 'F1', familyId: 'F1', kind: 'ancestor', partnerKeys: ['parent'], childKeys: ['focus'] })],
+      'focus',
+    );
+    const focus = card(parentDropLayout, 'focus');
+    const parentHint = parentDropLayout.hints.find((hint) => hint.direction === 'up');
+    expect(parentHint).toBeDefined();
+    expect(parentHint?.from.y).toBeCloseTo(focus.y - CARD_HEIGHT / 2);
+    expect(parentHint?.from.x).not.toBeCloseTo(focus.x);
+    expect(Math.abs((parentHint?.from.x ?? 0) - focus.x)).toBeGreaterThanOrEqual(16);
+    expect(Math.abs((parentHint?.from.x ?? 0) - focus.x)).toBeLessThanOrEqual(56);
+
+    const childStemLayout = layoutFamilyTree(
+      [
+        node({
+          key: 'focus',
+          personId: 'P',
+          role: 'focus',
+          generation: 0,
+          partnerUnionKeys: ['F1'],
+          hiddenRelatives: ['children'],
+        }),
+        node({ key: 'k', personId: 'K', role: 'descendant', generation: 1, parentUnionKeys: ['F1'] }),
+      ],
+      [union({ key: 'F1', familyId: 'F1', kind: 'descendant', partnerKeys: ['focus'], childKeys: ['k'] })],
+      'focus',
+    );
+    const childFocus = card(childStemLayout, 'focus');
+    const childHint = childStemLayout.hints.find((hint) => hint.direction === 'down');
+    expect(childHint).toBeDefined();
+    expect(childHint?.from.y).toBeCloseTo(childFocus.y + CARD_HEIGHT / 2);
+    expect(childHint?.from.x).not.toBeCloseTo(childFocus.x);
+    const stemX = childStemLayout.unions[0]?.childBus?.from.x ?? 0;
+    expect(childHint?.from.x).not.toBeCloseTo(stemX);
+    expect(parentDropLayout.hints.some((hint) => hint.direction === 'up')).toBe(true);
+  });
+
+  it('shares one lower arrow under an adjacent pair where both partners have hidden children', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({
+        key: 'focus',
+        personId: 'C',
+        role: 'focus',
+        generation: 0,
+        partnerUnionKeys: ['F1'],
+        hiddenRelatives: ['children'],
+      }),
+      node({
+        key: 'spouse',
+        personId: 'S',
+        role: 'side',
+        generation: 0,
+        sideOfKey: 'focus',
+        sideKind: 'spouse',
+        partnerUnionKeys: ['F1'],
+        hiddenRelatives: ['children'],
+      }),
+    ];
+    const unions = [
+      union({ key: 'F1', familyId: 'F1', kind: 'side', partnerKeys: ['focus', 'spouse'], childKeys: [] }),
+    ];
+    const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const focus = card(layout, 'focus');
+    const spouse = card(layout, 'spouse');
+    const downHints = layout.hints.filter((hint) => hint.direction === 'down');
+
+    expect(downHints).toHaveLength(1);
+    expect(downHints[0]).toMatchObject({ direction: 'down', cardKeys: ['focus', 'spouse'] });
+    expect(downHints[0]?.from.x).toBeCloseTo((focus.x + spouse.x) / 2);
+    expect(downHints[0]?.from.y).toBeCloseTo(focus.y + CARD_HEIGHT / 2);
+
+    const single = layoutFamilyTree(
+      nodes.map((entry) => (entry.key === 'focus' ? { ...entry, hiddenRelatives: undefined } : entry)),
+      unions,
+      'focus',
+    );
+    const spouseHint = single.hints.find((hint) => hint.direction === 'down');
+    expect(spouseHint).toMatchObject({ direction: 'down', cardKeys: ['spouse'] });
+  });
+
+  it('keeps lower arrows on the cards when a visible child bus leaves the pair midpoint', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({
+        key: 'focus',
+        personId: 'P',
+        role: 'focus',
+        generation: 0,
+        partnerUnionKeys: ['F1'],
+        hiddenRelatives: ['children'],
+      }),
+      node({
+        key: 'spouse',
+        personId: 'S',
+        role: 'side',
+        generation: 0,
+        sideOfKey: 'focus',
+        sideKind: 'spouse',
+        partnerUnionKeys: ['F1'],
+        hiddenRelatives: ['children'],
+      }),
+      node({ key: 'child', personId: 'K', role: 'descendant', generation: 1, parentUnionKeys: ['F1'] }),
+    ];
+    const unions = [
+      union({
+        key: 'F1',
+        familyId: 'F1',
+        kind: 'descendant',
+        partnerKeys: ['focus', 'spouse'],
+        childKeys: ['child'],
+      }),
+    ];
+    const layout = layoutFamilyTree(nodes, unions, 'focus');
+    const bus = layout.unions[0]?.childBus;
+    const downHints = layout.hints.filter((hint) => hint.direction === 'down');
+
+    expect(bus).toBeDefined();
+    expect(downHints).toHaveLength(2);
+    expect(downHints.map((hint) => hint.cardKeys)).toEqual([['focus'], ['spouse']]);
+    for (const hint of downHints) {
+      expect(Math.abs(hint.from.x - (bus?.from.x ?? 0))).toBeGreaterThan(8);
+    }
+  });
+
+  it('reserves horizontal room for a lateral arrow before neighboring blocks', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, partnerUnionKeys: ['F1'] }),
+      node({ key: 'k1', personId: 'K1', role: 'descendant', generation: 1, parentUnionKeys: ['F1'] }),
+      node({
+        key: 'k2',
+        personId: 'K2',
+        role: 'descendant',
+        generation: 1,
+        parentUnionKeys: ['F1'],
+        hiddenRelatives: ['siblings'],
+      }),
+    ];
+    const layout = layoutFamilyTree(
+      nodes,
+      [union({ key: 'F1', familyId: 'F1', kind: 'descendant', partnerKeys: ['focus'], childKeys: ['k1', 'k2'] })],
+      'focus',
+    );
+    const first = card(layout, 'k1');
+    const second = card(layout, 'k2');
+    const hint = layout.hints.find((entry) => entry.cardKeys.includes('k2'));
+    expect(hint?.direction).toBe('left');
+    if (hint) {
+      const firstRight = first.x + CARD_WIDTH / 2;
+      const secondLeft = second.x - CARD_WIDTH / 2;
+      expect(secondLeft - firstRight).toBeGreaterThanOrEqual(38);
+      expect(hint.head[0].x).toBeLessThan(secondLeft);
+      expect(firstRight).toBeLessThanOrEqual(hint.head[0].x - 8);
+    }
+  });
+
+  it('keeps edge lanes out of vertical hint corridors and grows the row gap', () => {
+    const nodes: TreeLayoutNode[] = [
+      node({
+        key: 'focus',
+        personId: 'P',
+        role: 'focus',
+        generation: 0,
+        partnerUnionKeys: ['F1'],
+        hiddenRelatives: ['children'],
+      }),
+      node({
+        key: 'k1',
+        personId: 'K1',
+        role: 'descendant',
+        generation: 1,
+        parentUnionKeys: ['F1'],
+        hiddenRelatives: ['parents'],
+      }),
+      node({ key: 'k2', personId: 'K2', role: 'descendant', generation: 1, parentUnionKeys: ['F1'] }),
+    ];
+    const layout = layoutFamilyTree(
+      nodes,
+      [union({ key: 'F1', familyId: 'F1', kind: 'descendant', partnerKeys: ['focus'], childKeys: ['k1', 'k2'] })],
+      'focus',
+    );
+    const gap = layout.rowHeight - CARD_HEIGHT;
+
+    expect(gap).toBeGreaterThan(76);
+    expect(layout.hints.some((hint) => hint.direction === 'down')).toBe(true);
+    expect(layout.hints.filter((hint) => hint.direction === 'up')).toHaveLength(1);
+    const verticalHints = layout.hints.filter((hint) => hint.direction === 'down' || hint.direction === 'up');
+    for (const segment of edgeSegmentsOf(layout)) {
+      if (segment.from.y !== segment.to.y) {
+        continue;
+      }
+      const y = segment.from.y;
+      const left = Math.min(segment.from.x, segment.to.x);
+      const right = Math.max(segment.from.x, segment.to.x);
+      for (const hint of verticalHints) {
+        const corridorLeft = hint.from.x - 8;
+        const corridorRight = hint.from.x + 8;
+        const near = hint.direction === 'down';
+        const corridorTop = near ? hint.from.y : hint.from.y - 38;
+        const corridorBottom = near ? hint.from.y + 38 : hint.from.y;
+        const intersects = y >= corridorTop && y <= corridorBottom && left <= corridorRight && right >= corridorLeft;
+        expect(intersects, `${segment.unionKey} crosses ${hint.key}`).toBe(false);
+      }
+    }
+    expectNoCardOverlaps(layout);
+    expectNoEdgeCollisions(layout);
+  });
+
+  it('includes every hint point in the layout bounds', () => {
+    const vertical = layoutFamilyTree(
+      [
+        node({
+          key: 'focus',
+          personId: 'P',
+          role: 'focus',
+          generation: 0,
+          hiddenRelatives: ['parents', 'children'],
+        }),
+      ],
+      [],
+      'focus',
+    );
+    expect(vertical.minY).toBeCloseTo(-CARD_HEIGHT / 2 - 30);
+    expect(vertical.minY + vertical.height).toBeCloseTo(CARD_HEIGHT / 2 + 30);
+    expect(vertical.height).toBeCloseTo(CARD_HEIGHT + 60);
+
+    const lateral = layoutFamilyTree(
+      [node({ key: 'focus', personId: 'P', role: 'focus', generation: 0, hiddenRelatives: ['siblings'] })],
+      [],
+      'focus',
+    );
+    expect(lateral.minX).toBeCloseTo(-CARD_WIDTH / 2 - 30);
+    expect(lateral.minX + lateral.width).toBeCloseTo(CARD_WIDTH / 2);
+    expect(lateral.width).toBeCloseTo(CARD_WIDTH + 30);
   });
 });

@@ -1,4 +1,4 @@
-import type { PlacedCard, PlacedUnion, TreeLayoutBand, TreeLayoutResult } from '@doru/tree-layout';
+import type { PlacedCard, PlacedHint, PlacedUnion, TreeLayoutBand, TreeLayoutResult } from '@doru/tree-layout';
 import type { NewRecord, PersonRecord } from '@doru/domain';
 import type { PersonCounts } from './types';
 
@@ -14,6 +14,7 @@ export interface TreeView {
   bands: TreeLayoutBand[];
   cards: TreeCardView[];
   unions: PlacedUnion[];
+  hints: PlacedHint[];
 }
 
 const EMPTY_COUNTS: PersonCounts = { notes: 0, sources: 0, media: 0 };
@@ -41,5 +42,5 @@ export function buildTreeView(
       counts: counts[card.personId] ?? EMPTY_COUNTS,
     };
   });
-  return { bands: layout.bands, cards, unions: layout.unions };
+  return { bands: layout.bands, cards, unions: layout.unions, hints: layout.hints };
 }

@@ -10,6 +10,7 @@ export type TreeLayoutRole = 'focus' | 'ancestor' | 'descendant' | 'side';
 export type TreeLayoutLine = 'paternal' | 'maternal' | null;
 export type TreeLayoutSideKind = 'sibling' | 'spouse';
 export type TreeLayoutUnionKind = 'ancestor' | 'descendant' | 'side';
+export type TreeLayoutHiddenRelative = 'parents' | 'children' | 'siblings' | 'spouses';
 
 export interface TreeLayoutNode {
   /** Unique card occurrence key. */
@@ -24,8 +25,8 @@ export interface TreeLayoutNode {
   /** Side cards sit next to a direct card. */
   sideOfKey?: string | undefined;
   sideKind?: TreeLayoutSideKind | undefined;
-  /** A side card has additional relatives that are not shown. */
-  hasHiddenRelatives?: boolean | undefined;
+  /** Kinds of additional relatives that are not shown. */
+  hiddenRelatives?: readonly TreeLayoutHiddenRelative[] | undefined;
   /** Unions above this card where the card is a child. */
   parentUnionKeys: readonly string[];
   /** Unions at this card's row where the card is a partner. */
@@ -78,6 +79,30 @@ export interface TreeLayoutPoint {
   y: number;
 }
 
+const HINT_SHAFT = 22;
+const HINT_HEAD_LENGTH = 8;
+const HINT_HEAD_HALF_WIDTH = 4.5;
+const HINT_REACH = HINT_SHAFT + HINT_HEAD_LENGTH;
+const HINT_CLEARANCE = 8;
+const HINT_PORT_GAP = 16;
+const HINT_CORNER_MARGIN = 16;
+const HINT_EXTENT = HINT_REACH + HINT_CLEARANCE;
+const HINT_PORT_OFFSETS = [0, 36, -36, 56, -56] as const;
+const HINT_DIRECTION_ORDER: Record<TreeLayoutHintDirection, number> = {
+  up: 0,
+  down: 1,
+  left: 2,
+  right: 3,
+};
+
+function hasHiddenKind(node: TreeLayoutNode, kind: TreeLayoutHiddenRelative): boolean {
+  return node.hiddenRelatives?.includes(kind) ?? false;
+}
+
+function hasLateralHiddenKind(node: TreeLayoutNode): boolean {
+  return hasHiddenKind(node, 'siblings') || hasHiddenKind(node, 'spouses');
+}
+
 export interface PlacedCard extends TreeLayoutNode {
   /** Card center. */
   x: number;
@@ -119,10 +144,26 @@ export interface TreeLayoutBand {
   y: number;
 }
 
+export type TreeLayoutHintDirection = 'up' | 'down' | 'left' | 'right';
+
+export interface PlacedHint {
+  key: string;
+  direction: TreeLayoutHintDirection;
+  /** Cards that caused the hint to appear (for tests and dedupe). */
+  cardKeys: readonly string[];
+  /** Start of the shaft on the card/row edge. */
+  from: TreeLayoutPoint;
+  /** Joint between the shaft and the arrowhead. */
+  lineEnd: TreeLayoutPoint;
+  /** The three vertices of the filled arrowhead. */
+  head: readonly [TreeLayoutPoint, TreeLayoutPoint, TreeLayoutPoint];
+}
+
 export interface TreeLayoutResult {
   focusKey: string;
   cards: PlacedCard[];
   unions: PlacedUnion[];
+  hints: PlacedHint[];
   bands: TreeLayoutBand[];
   /** Card-center distance between generations used by this layout. */
   rowHeight: number;
@@ -185,18 +226,21 @@ export function layoutFamilyTree(
     columnGap: options.columnGap ?? DEFAULT_TREE_LAYOUT_OPTIONS.columnGap,
     sideGap: options.sideGap ?? DEFAULT_TREE_LAYOUT_OPTIONS.sideGap,
   };
+  const hasVerticalHints = nodes.some((node) => hasHiddenKind(node, 'parents') || hasHiddenKind(node, 'children'));
+  const initialRowGap = hasVerticalHints ? Math.max(merged.rowGap, 2 * HINT_EXTENT) : merged.rowGap;
+  const probeOptions: ResolvedTreeLayoutOptions = { ...merged, rowGap: initialRowGap };
 
   // The probe pass finds the horizontal edge demand from the card positions.
   // Card x positions do not depend on the vertical gap, so the required gap
   // can be computed once and used for the final pass.
-  const probe = buildFamilyTreeLayout(nodes, unions, focusKey, merged);
-  const demand = maxEdgeLaneDemand(probe.layout.unions, merged);
-  let rowGap = Math.max(merged.rowGap, 24 * demand + 12);
-  if (rowGap === merged.rowGap && probe.capacityOk) {
+  const probe = buildFamilyTreeLayout(nodes, unions, focusKey, probeOptions);
+  const demand = maxEdgeLaneDemand(probe.layout.unions, probeOptions);
+  let rowGap = Math.max(initialRowGap, 24 * demand + 12);
+  if (rowGap === probeOptions.rowGap && probe.capacityOk) {
     return probe.layout;
   }
   let built = buildFamilyTreeLayout(nodes, unions, focusKey, { ...merged, rowGap });
-  for (let attempt = 0; attempt < 2 && !built.capacityOk; attempt += 1) {
+  for (let attempt = 0; attempt < 32 && !built.capacityOk; attempt += 1) {
     rowGap += 12;
     built = buildFamilyTreeLayout(nodes, unions, focusKey, { ...merged, rowGap });
   }
@@ -248,7 +292,8 @@ function buildFamilyTreeLayout(
     .filter((union): union is PlacedUnion => union !== undefined)
     .sort((a, b) => a.key.localeCompare(b.key));
   routePartnerPaths(context, placedUnions);
-  const capacityOk = assignEdgeLanes(context, placedUnions);
+  const hints = placeHints(context, placedUnions, cards);
+  const capacityOk = assignEdgeLanes(context, placedUnions, hints);
 
   const bandMap = new Map<number, number>();
   for (const card of cards) {
@@ -258,12 +303,13 @@ function buildFamilyTreeLayout(
   }
   const bands = [...bandMap.entries()].map(([generation, y]) => ({ generation, y })).sort((a, b) => a.y - b.y);
 
-  const bounds = boundsOf(cards, placedUnions, merged);
+  const bounds = boundsOf(cards, placedUnions, merged, hints);
   return {
     layout: {
       focusKey,
       cards,
       unions: placedUnions,
+      hints,
       bands,
       rowHeight: context.rowHeight,
       ...bounds,
@@ -436,17 +482,52 @@ function measureUnion(context: LayoutContext, union: TreeLayoutUnion, kind: 'anc
 function measureRow(context: LayoutContext, key: string): Extent {
   const node = context.nodes.get(key);
   const sides = node ? rowSides(context, node) : undefined;
-  if (!sides) {
+  if (!node || !sides) {
     return { left: context.options.cardWidth / 2, right: context.options.cardWidth / 2 };
   }
   const cardWidth = context.options.cardWidth;
   const sideGap = context.options.sideGap;
   const extent = (count: number): number =>
     count === 0 ? cardWidth / 2 : Math.max(cardWidth / 2, (count + 0.5) * cardWidth + count * sideGap);
+  const left = extent(sides.leftSpouses.length + sides.leftSiblings.length);
+  const right = extent(sides.rightSpouses.length + sides.rightSiblings.length);
+  const hintSide = lateralHintSide(context, node, sides);
   return {
-    left: extent(sides.leftSpouses.length + sides.leftSiblings.length),
-    right: extent(sides.rightSpouses.length + sides.rightSiblings.length),
+    left: left + (hintSide === 'left' ? HINT_EXTENT : 0),
+    right: right + (hintSide === 'right' ? HINT_EXTENT : 0),
   };
+}
+
+function lateralHintSide(context: LayoutContext, node: TreeLayoutNode, sides: RowSides): 'left' | 'right' | null {
+  const sideCards = context.sideByDirect.get(node.key) ?? [];
+  const contributors = [node, ...sideCards].filter(hasLateralHiddenKind);
+  if (contributors.length === 0) {
+    return null;
+  }
+  const leftShown = sides.leftSiblings.length > 0;
+  const rightShown = sides.rightSiblings.length > 0;
+  if (leftShown || rightShown) {
+    return rightShown && !leftShown ? 'right' : 'left';
+  }
+  if (
+    contributors.some((card) => hasHiddenKind(card, 'spouses')) ||
+    sides.leftSpouses.length + sides.rightSpouses.length > 0
+  ) {
+    return nextSideSpouseSide(context, node, sides);
+  }
+  return directPartnerSide(context, node) === 'left' ? 'right' : 'left';
+}
+
+function nextSideSpouseSide(context: LayoutContext, node: TreeLayoutNode, sides: RowSides): 'left' | 'right' {
+  const partnerSide = directPartnerSide(context, node);
+  if (partnerSide === 'right') {
+    return 'left';
+  }
+  if (partnerSide === 'left') {
+    return 'right';
+  }
+  const spouseCount = sides.leftSpouses.length + sides.rightSpouses.length;
+  return spouseCount % 2 === 0 ? 'right' : 'left';
 }
 
 /**
@@ -1172,6 +1253,343 @@ function chooseChildBusAnchor(
   return { x: target, y: lane.y };
 }
 
+interface HintCorridor {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+interface VerticalEdgePorts {
+  top: Set<number>;
+  bottom: Set<number>;
+}
+
+interface SharedChildPair {
+  left: PlacedCard;
+  right: PlacedCard;
+}
+
+function buildHint(
+  direction: TreeLayoutHintDirection,
+  cardKeys: readonly string[],
+  fromX: number,
+  fromY: number,
+): PlacedHint {
+  const dx = direction === 'left' ? -1 : direction === 'right' ? 1 : 0;
+  const dy = direction === 'up' ? -1 : direction === 'down' ? 1 : 0;
+  const lineEnd: TreeLayoutPoint = {
+    x: fromX + dx * HINT_SHAFT,
+    y: fromY + dy * HINT_SHAFT,
+  };
+  const tip: TreeLayoutPoint = {
+    x: fromX + dx * HINT_REACH,
+    y: fromY + dy * HINT_REACH,
+  };
+  const head: readonly [TreeLayoutPoint, TreeLayoutPoint, TreeLayoutPoint] =
+    dx !== 0
+      ? [
+          tip,
+          { x: lineEnd.x, y: lineEnd.y - HINT_HEAD_HALF_WIDTH },
+          { x: lineEnd.x, y: lineEnd.y + HINT_HEAD_HALF_WIDTH },
+        ]
+      : [
+          tip,
+          { x: lineEnd.x - HINT_HEAD_HALF_WIDTH, y: lineEnd.y },
+          { x: lineEnd.x + HINT_HEAD_HALF_WIDTH, y: lineEnd.y },
+        ];
+  const sortedKeys = [...cardKeys].sort((a, b) => a.localeCompare(b));
+  return {
+    key: `${direction}:${sortedKeys.join('+')}`,
+    direction,
+    cardKeys: sortedKeys,
+    from: { x: fromX, y: fromY },
+    lineEnd,
+    head,
+  };
+}
+
+function occupiedEdgePorts(
+  context: LayoutContext,
+  unions: readonly PlacedUnion[],
+  cards: readonly PlacedCard[],
+): Map<string, VerticalEdgePorts> {
+  const ports = new Map<string, VerticalEdgePorts>();
+  const { cardWidth, cardHeight } = context.options;
+  const ensure = (key: string): VerticalEdgePorts => {
+    const existing = ports.get(key);
+    if (existing) {
+      return existing;
+    }
+    const created: VerticalEdgePorts = { top: new Set<number>(), bottom: new Set<number>() };
+    ports.set(key, created);
+    return created;
+  };
+  const addPort = (card: PlacedCard, x: number, edge: 'top' | 'bottom'): void => {
+    ensure(card.key)[edge].add(x);
+  };
+  const edgePortsAt = (x: number, y: number): void => {
+    for (const card of cards) {
+      if (x < card.x - cardWidth / 2 - 1e-6 || x > card.x + cardWidth / 2 + 1e-6) {
+        continue;
+      }
+      if (Math.abs(y - (card.y - cardHeight / 2)) < 1e-6) {
+        addPort(card, x, 'top');
+      } else if (Math.abs(y - (card.y + cardHeight / 2)) < 1e-6) {
+        addPort(card, x, 'bottom');
+      }
+    }
+  };
+  const crossingPorts = (x: number, y1: number, y2: number): void => {
+    const top = Math.min(y1, y2);
+    const bottom = Math.max(y1, y2);
+    if (bottom - top < 1e-6) {
+      return;
+    }
+    for (const card of cards) {
+      if (x < card.x - cardWidth / 2 - 1e-6 || x > card.x + cardWidth / 2 + 1e-6) {
+        continue;
+      }
+      const cardTop = card.y - cardHeight / 2;
+      const cardBottom = card.y + cardHeight / 2;
+      if (bottom > cardTop + 1e-6 && top < cardTop - 1e-6) {
+        addPort(card, x, 'top');
+      }
+      if (bottom > cardBottom + 1e-6 && top < cardBottom - 1e-6) {
+        addPort(card, x, 'bottom');
+      }
+    }
+  };
+
+  for (const union of unions) {
+    const bus = union.childBus;
+    if (bus) {
+      for (const drop of bus.drops) {
+        edgePortsAt(drop.x, drop.y);
+      }
+      crossingPorts(bus.from.x, bus.from.y, bus.busY);
+    }
+    const path = union.partnerPath;
+    if (path && path.length === 4) {
+      const first = path[0];
+      const second = path[1];
+      const third = path[2];
+      const fourth = path[3];
+      if (first && second && third && fourth) {
+        edgePortsAt(first.x, first.y);
+        edgePortsAt(fourth.x, fourth.y);
+        crossingPorts(first.x, first.y, second.y);
+        crossingPorts(fourth.x, fourth.y, third.y);
+      }
+    }
+  }
+  return ports;
+}
+
+function chooseVerticalPortX(
+  card: PlacedCard,
+  edge: 'top' | 'bottom',
+  occupied: VerticalEdgePorts | undefined,
+  options: ResolvedTreeLayoutOptions,
+): number {
+  const existing = [...(edge === 'top' ? (occupied?.top ?? []) : (occupied?.bottom ?? []))];
+  const leftLimit = card.x - options.cardWidth / 2 + HINT_CORNER_MARGIN;
+  const rightLimit = card.x + options.cardWidth / 2 - HINT_CORNER_MARGIN;
+  let bestX = card.x;
+  let bestClearance = -Infinity;
+  for (const offset of HINT_PORT_OFFSETS) {
+    const x = card.x + offset;
+    if (x < leftLimit - 1e-6 || x > rightLimit + 1e-6) {
+      continue;
+    }
+    const clearance =
+      existing.length === 0 ? Infinity : Math.min(...existing.map((existingX) => Math.abs(existingX - x)));
+    if (clearance >= HINT_PORT_GAP - 1e-6) {
+      return x;
+    }
+    if (clearance > bestClearance) {
+      bestClearance = clearance;
+      bestX = x;
+    }
+  }
+  return bestX;
+}
+
+function sharedChildPairs(
+  context: LayoutContext,
+  unions: readonly PlacedUnion[],
+  cards: readonly PlacedCard[],
+): SharedChildPair[] {
+  const cardByKey = new Map(cards.map((card) => [card.key, card]));
+  const { cardWidth } = context.options;
+  const pairs = new Map<string, SharedChildPair>();
+  for (const union of unions) {
+    if (union.partnerKeys.length !== 2) {
+      continue;
+    }
+    const firstKey = union.partnerKeys[0];
+    const secondKey = union.partnerKeys[1];
+    const first = firstKey === undefined ? undefined : cardByKey.get(firstKey);
+    const second = secondKey === undefined ? undefined : cardByKey.get(secondKey);
+    if (!first || !second || first.y !== second.y) {
+      continue;
+    }
+    const [left, right] = first.x <= second.x ? [first, second] : [second, first];
+    if (!hasHiddenKind(left, 'children') || !hasHiddenKind(right, 'children')) {
+      continue;
+    }
+    const gapStart = left.x + cardWidth / 2;
+    const gapEnd = right.x - cardWidth / 2;
+    if (gapEnd <= gapStart) {
+      continue;
+    }
+    const blocked = cards.some(
+      (card) =>
+        card.key !== left.key &&
+        card.key !== right.key &&
+        card.y === left.y &&
+        card.x + cardWidth / 2 > gapStart &&
+        card.x - cardWidth / 2 < gapEnd,
+    );
+    if (blocked) {
+      continue;
+    }
+    // A shared arrow would sit on a visible child-bus stem leaving the same
+    // midpoint. Keep separate arrows on the two cards instead.
+    const midX = (left.x + right.x) / 2;
+    const corridorTop = left.y + context.options.cardHeight / 2;
+    const corridorBottom = corridorTop + HINT_EXTENT;
+    const busBlocksMidpoint = unions.some((union) => {
+      const bus = union.childBus;
+      if (!bus) {
+        return false;
+      }
+      const stemTop = Math.min(bus.from.y, bus.busY);
+      const stemBottom = Math.max(bus.from.y, bus.busY);
+      return (
+        Math.abs(bus.from.x - midX) < HINT_HEAD_HALF_WIDTH + HINT_CLEARANCE &&
+        stemBottom > corridorTop &&
+        stemTop < corridorBottom
+      );
+    });
+    if (busBlocksMidpoint) {
+      continue;
+    }
+    const pairKey = `${left.key}\u0000${right.key}`;
+    if (!pairs.has(pairKey)) {
+      pairs.set(pairKey, { left, right });
+    }
+  }
+  return [...pairs.values()].sort(
+    (a, b) => a.left.key.localeCompare(b.left.key) || a.right.key.localeCompare(b.right.key),
+  );
+}
+
+function placeHints(
+  context: LayoutContext,
+  unions: readonly PlacedUnion[],
+  cards: readonly PlacedCard[],
+): PlacedHint[] {
+  const hints = new Map<string, PlacedHint>();
+  const addHint = (hint: PlacedHint): void => {
+    if (!hints.has(hint.key)) {
+      hints.set(hint.key, hint);
+    }
+  };
+  const cardByKey = new Map(cards.map((card) => [card.key, card]));
+  const occupied = occupiedEdgePorts(context, unions, cards);
+  const { cardWidth, cardHeight } = context.options;
+
+  const sharedCards = new Set<string>();
+  const pairs = sharedChildPairs(context, unions, cards);
+  for (const pair of pairs) {
+    if (sharedCards.has(pair.left.key) || sharedCards.has(pair.right.key)) {
+      continue;
+    }
+    sharedCards.add(pair.left.key);
+    sharedCards.add(pair.right.key);
+    addHint(
+      buildHint(
+        'down',
+        [pair.left.key, pair.right.key],
+        (pair.left.x + pair.right.x) / 2,
+        pair.left.y + cardHeight / 2,
+      ),
+    );
+  }
+
+  for (const card of cards) {
+    if (hasHiddenKind(card, 'parents')) {
+      const x = chooseVerticalPortX(card, 'top', occupied.get(card.key), context.options);
+      addHint(buildHint('up', [card.key], x, card.y - cardHeight / 2));
+    }
+    if (hasHiddenKind(card, 'children') && !sharedCards.has(card.key)) {
+      const x = chooseVerticalPortX(card, 'bottom', occupied.get(card.key), context.options);
+      addHint(buildHint('down', [card.key], x, card.y + cardHeight / 2));
+    }
+  }
+
+  const anchors = [...context.nodes.values()]
+    .filter((node) => node.role !== 'side' && cardByKey.has(node.key))
+    .sort((a, b) => a.key.localeCompare(b.key));
+  for (const anchor of anchors) {
+    const anchorCard = cardByKey.get(anchor.key);
+    if (!anchorCard) {
+      continue;
+    }
+    const sideCards = context.sideByDirect.get(anchor.key) ?? [];
+    const contributors = [anchor, ...sideCards].filter(hasLateralHiddenKind);
+    if (contributors.length === 0) {
+      continue;
+    }
+    const sides = rowSides(context, anchor);
+    const side = lateralHintSide(context, anchor, sides);
+    if (side === null) {
+      continue;
+    }
+    const cardsOnSide =
+      side === 'left' ? [...sides.leftSpouses, ...sides.leftSiblings] : [...sides.rightSpouses, ...sides.rightSiblings];
+    const outerNode = cardsOnSide[cardsOnSide.length - 1] ?? anchor;
+    const outerCard = cardByKey.get(outerNode.key) ?? anchorCard;
+    const fromX = side === 'left' ? outerCard.x - cardWidth / 2 : outerCard.x + cardWidth / 2;
+    addHint(
+      buildHint(
+        side,
+        contributors.map((card) => card.key),
+        fromX,
+        outerCard.y,
+      ),
+    );
+  }
+
+  return [...hints.values()].sort(
+    (a, b) => HINT_DIRECTION_ORDER[a.direction] - HINT_DIRECTION_ORDER[b.direction] || a.key.localeCompare(b.key),
+  );
+}
+
+function hintCorridors(hints: readonly PlacedHint[]): HintCorridor[] {
+  const corridors: HintCorridor[] = [];
+  for (const hint of hints) {
+    if (hint.direction !== 'up' && hint.direction !== 'down') {
+      continue;
+    }
+    corridors.push({
+      left: hint.from.x - HINT_CLEARANCE,
+      right: hint.from.x + HINT_CLEARANCE,
+      top: hint.direction === 'up' ? hint.from.y - HINT_REACH - HINT_CLEARANCE : hint.from.y,
+      bottom: hint.direction === 'up' ? hint.from.y : hint.from.y + HINT_REACH + HINT_CLEARANCE,
+    });
+  }
+  return corridors;
+}
+
+function corridorConflicts(segment: EdgeSegment, y: number, corridors: readonly HintCorridor[]): boolean {
+  return corridors.some(
+    (corridor) =>
+      y >= corridor.top && y <= corridor.bottom && segment.left <= corridor.right && segment.right >= corridor.left,
+  );
+}
+
 const EDGE_CLEARANCE = 12;
 const EDGE_MARGIN = EDGE_CLEARANCE;
 
@@ -1460,10 +1878,16 @@ function preferredSlots(segment: EdgeSegment, slots: readonly number[]): number[
   return segment.preferredEdge === 'bottom' ? [...slots] : [...slots].reverse();
 }
 
-function greedyAssign(order: readonly EdgeSegment[], slots: readonly number[]): EdgeAssignment[] | null {
+function greedyAssign(
+  order: readonly EdgeSegment[],
+  slots: readonly number[],
+  corridors: readonly HintCorridor[],
+): EdgeAssignment[] | null {
   const assigned: EdgeAssignment[] = [];
   for (const segment of order) {
-    const chosen = preferredSlots(segment, slots).find((y) => !edgeConflicts(segment, y, assigned));
+    const chosen = preferredSlots(segment, slots).find(
+      (y) => !corridorConflicts(segment, y, corridors) && !edgeConflicts(segment, y, assigned),
+    );
     if (chosen === undefined) {
       return null;
     }
@@ -1472,14 +1896,18 @@ function greedyAssign(order: readonly EdgeSegment[], slots: readonly number[]): 
   return assigned;
 }
 
-function fallbackAssign(order: readonly EdgeSegment[], slots: readonly number[]): EdgeAssignment[] {
+function fallbackAssign(
+  order: readonly EdgeSegment[],
+  slots: readonly number[],
+  corridors: readonly HintCorridor[],
+): EdgeAssignment[] {
   const assigned: EdgeAssignment[] = [];
   for (const segment of order) {
     const options = preferredSlots(segment, slots);
     let chosen = options[0] ?? 0;
     let bestScore = Number.POSITIVE_INFINITY;
     for (const y of options) {
-      const score = edgeConflictScore(segment, y, assigned);
+      const score = edgeConflictScore(segment, y, assigned) + (corridorConflicts(segment, y, corridors) ? 1000 : 0);
       if (score < bestScore) {
         bestScore = score;
         chosen = y;
@@ -1518,7 +1946,11 @@ function groupOrders(group: { segments: EdgeSegment[] }): EdgeSegment[][] {
   return orders;
 }
 
-function backtrackingAssign(group: { segments: EdgeSegment[] }, slots: readonly number[]): EdgeAssignment[] | null {
+function backtrackingAssign(
+  group: { segments: EdgeSegment[] },
+  slots: readonly number[],
+  corridors: readonly HintCorridor[],
+): EdgeAssignment[] | null {
   if (group.segments.length > 12) {
     return null;
   }
@@ -1539,7 +1971,9 @@ function backtrackingAssign(group: { segments: EdgeSegment[] }, slots: readonly 
       if (!segment) {
         continue;
       }
-      const options = preferredSlots(segment, slots).filter((y) => !edgeConflicts(segment, y, assigned));
+      const options = preferredSlots(segment, slots).filter(
+        (y) => !corridorConflicts(segment, y, corridors) && !edgeConflicts(segment, y, assigned),
+      );
       if (options.length === 0) {
         return null;
       }
@@ -1575,7 +2009,8 @@ function backtrackingAssign(group: { segments: EdgeSegment[] }, slots: readonly 
  * tracks. Returns false when the gap is too small, so the caller can retry
  * with a larger dynamic rowGap.
  */
-function assignEdgeLanes(context: LayoutContext, unions: PlacedUnion[]): boolean {
+function assignEdgeLanes(context: LayoutContext, unions: PlacedUnion[], hints: readonly PlacedHint[]): boolean {
+  const corridors = hintCorridors(hints);
   const groups = new Map<string, { bottom: number; top: number; segments: EdgeSegment[] }>();
   for (const segment of edgeSegments(unions, context.options)) {
     const key = `${segment.gapBottom}:${segment.gapTop}`;
@@ -1612,19 +2047,20 @@ function assignEdgeLanes(context: LayoutContext, unions: PlacedUnion[]): boolean
 
     let assignment: EdgeAssignment[] | null = null;
     for (const order of groupOrders(group)) {
-      assignment = greedyAssign(order, slots);
+      assignment = greedyAssign(order, slots, corridors);
       if (assignment) {
         break;
       }
     }
     if (!assignment) {
-      assignment = backtrackingAssign(group, slots);
+      assignment = backtrackingAssign(group, slots, corridors);
     }
     if (!assignment) {
       capacityOk = false;
       assignment = fallbackAssign(
         [...group.segments].sort((a, b) => a.left - b.left),
         slots,
+        corridors,
       );
     }
     for (const { segment, y } of assignment) {
@@ -1638,6 +2074,7 @@ function boundsOf(
   cards: PlacedCard[],
   unions: PlacedUnion[],
   options: ResolvedTreeLayoutOptions,
+  hints: readonly PlacedHint[],
 ): { width: number; height: number; minX: number; minY: number } {
   if (cards.length === 0) {
     return { width: 0, height: 0, minX: 0, minY: 0 };
@@ -1676,6 +2113,14 @@ function boundsOf(
         minY = Math.min(minY, drop.y);
         maxY = Math.max(maxY, drop.y);
       }
+    }
+  }
+  for (const hint of hints) {
+    for (const point of [hint.from, hint.lineEnd, ...hint.head]) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
     }
   }
   return { width: maxX - minX, height: maxY - minY, minX, minY };

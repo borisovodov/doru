@@ -1,5 +1,5 @@
 ---
-source-hash: 326e26edae28
+source-hash: 5842427b76e7
 ---
 
 # A családfa vászna
@@ -24,8 +24,10 @@ rokonait mutatja körülötte.
 
 - **Ősök és utódok** együtt láthatók: négy generáció a fókusz felett és négy alatta.
 - **Testvérek és házastársak** minden közvetlen személy kártyája mellett jelennek
-  meg, egy szint mélységig. A `···` jel a kártyán azt jelzi, hogy vannak további,
-  ki nem bontott rokonai.
+  meg, egy szint mélységig. Ha további rokonok vannak a diagramon kívül, a kártya
+  szélén lévő rövid nyíl jelzi az irányukat: felfelé a rejtett szülők, lefelé a
+  rejtett gyermekek, oldalra a rejtett testvérek vagy házastársak felé. A nyíl
+  csak jelzés, semmit sem nyit meg.
 - Egy személy, akinek több uniója vagy több szülői családja van, külön
   családvonalakkal jelenik meg; minden unió és minden szülői család explicit
   megrajzolódik.

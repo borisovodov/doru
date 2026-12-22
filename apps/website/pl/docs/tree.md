@@ -1,5 +1,5 @@
 ---
-source-hash: 326e26edae28
+source-hash: 5842427b76e7
 ---
 
 # Płótno drzewa genealogicznego
@@ -25,8 +25,10 @@ wyśrodkowanej osoby wokół niej.
 - **Przodkowie i potomkowie** są pokazywani razem: cztery pokolenia nad fokusem i
   cztery pod nim.
 - **Rodzeństwo i małżonkowie** każdej bezpośredniej osoby pojawiają się obok jej
-  karty, jeden poziom w głąb. Znak `···` na karcie oznacza, że ma więcej
-  nierozwiniętych krewnych.
+  karty, jeden poziom w głąb. Gdy poza schematem są kolejni krewni, krótka
+  strzałka przy krawędzi karty wskazuje ich kierunek: w górę dla ukrytych
+  rodziców, w dół dla ukrytych dzieci, w bok dla ukrytego rodzeństwa lub
+  małżonków. Strzałka jest tylko podpowiedzią i niczego nie otwiera.
 - Osoba z kilkoma związkami lub kilkoma rodzinami rodziców pojawia się z
   osobnymi liniami rodziny; każdy związek i każda rodzina rodziców są rysowane
   jawnie.

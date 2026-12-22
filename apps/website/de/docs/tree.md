@@ -1,5 +1,5 @@
 ---
-source-hash: 326e26edae28
+source-hash: 5842427b76e7
 ---
 
 # Stammbaum-Leinwand
@@ -27,8 +27,11 @@ Verwandten der Person im Fokus um sie herum.
 - **Vorfahren und Nachkommen** werden zusammen angezeigt: vier Generationen über
   dem Fokus und vier darunter.
 - **Geschwister und Ehepartner** jeder direkten Person erscheinen neben ihrer
-  Karte, eine Ebene tief. Eine Markierung `···` auf einer Karte bedeutet, dass
-  sie weitere nicht aufgeklappte Verwandte hat.
+  Karte, eine Ebene tief. Liegen weitere Verwandte außerhalb des Diagramms,
+  zeigt ein kurzer Pfeil am Kartenrand ihre Richtung an: nach oben für
+  verborgene Eltern, nach unten für verborgene Kinder und zur Seite für
+  verborgene Geschwister oder Ehepartner. Der Pfeil ist nur ein Hinweis und
+  öffnet nichts.
 - Eine Person mit mehreren Partnerschaften oder mehreren Herkunftsfamilien
   erscheint mit getrennten Familienlinien; jede Partnerschaft und jede
   Herkunftsfamilie wird ausdrücklich gezeichnet.
