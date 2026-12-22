@@ -146,6 +146,37 @@ describe('media metadata', () => {
     }
   });
 
+  it('keeps a crop on an external image URL link', () => {
+    const fixture = makeRepo();
+    try {
+      const parsed = parseDataset(
+        [
+          '0 HEAD',
+          '1 GEDC',
+          '2 VERS 7.0',
+          '0 @I1@ INDI',
+          '1 NAME One /Test/',
+          '1 OBJE',
+          '2 FILE https://example.com/photos/a.jpg?token=1',
+          '2 FORM image/jpeg',
+          '2 CROP',
+          '3 TOP 1',
+          '3 LEFT 2',
+          '3 HEIGHT 3',
+          '3 WIDTH 4',
+          '0 TRLR',
+        ].join('\n'),
+      );
+      importGedcomDataset(parsed, fixture.service);
+      const person = fixture.repo.listAllPersons()[0]!;
+      const link = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks[0]!;
+      expect(link.media.path).toBe('https://example.com/photos/a.jpg?token=1');
+      expect(link.link.crop).toEqual({ top: 1, left: 2, height: 3, width: 4 });
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('still assigns a primary when the only imported link is excluded from diagrams', () => {
     const fixture = makeRepo();
     try {

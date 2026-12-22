@@ -41,6 +41,7 @@ import {
   isFactTypeForOwner,
   isImagePath,
   isProjectMediaPath,
+  isRemoteImagePath,
   mediaTitleFromPath,
   mergeDateBounds,
   namePayload,
@@ -3035,7 +3036,7 @@ function importMediaRecords(records: GedcomRecord[], ctx: ImportContext): void {
       importNotes(record.notes, 'media', id, ctx);
       if (record.xref !== undefined) {
         const ids = ctx.mediaIds.get(record.xref) ?? [];
-        ids.push({ id, image: isImagePath(mediaPath) });
+        ids.push({ id, image: isImagePath(mediaPath) || isRemoteImagePath(mediaPath) });
         ctx.mediaIds.set(record.xref, ids);
       }
     }

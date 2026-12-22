@@ -729,6 +729,9 @@ export type NewMediaRecord = Omit<NewRecord<MediaRecord>, 'links'> & {
  */
 export const IMAGE_EXTENSIONS = ['avif'] as const;
 
+/** Image extensions recognized in external media URLs (not local storage). */
+export const REMOTE_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif'] as const;
+
 /** Input extensions accepted for new media; the stored copy is always AVIF. */
 export const MEDIA_INGEST_EXTENSIONS = ['jpg', 'jpeg', 'avif'] as const;
 
@@ -748,6 +751,15 @@ function mediaExtension(path: string | undefined): string | undefined {
 export function isImagePath(path: string | undefined): boolean {
   const extension = mediaExtension(path);
   return extension !== undefined && (IMAGE_EXTENSIONS as readonly string[]).includes(extension);
+}
+
+/** True for an external URL whose path has an image extension. */
+export function isRemoteImagePath(path: string | undefined): boolean {
+  if (path === undefined || !isExternalMediaPath(path)) {
+    return false;
+  }
+  const extension = mediaExtension(path);
+  return extension !== undefined && (REMOTE_IMAGE_EXTENSIONS as readonly string[]).includes(extension);
 }
 
 /** True for input files the media ingestion policy accepts. */
