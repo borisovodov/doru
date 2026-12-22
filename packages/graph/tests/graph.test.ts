@@ -608,6 +608,23 @@ describe('buildTreeGraph', () => {
     expect(view?.persons.find((node) => node.personId === 'c5')).toBeUndefined();
   });
 
+  it('does not hint at a boundary descendant child that is already shown under the focus person', () => {
+    const persons = ['P', 'Q', 'W', 'A', 'X'].map((id) => person(id));
+    const families = [
+      family('F1', ['P', 'Q'], ['A', 'X'], { createdAt: 1 }),
+      family('F2', ['A', 'W'], ['X'], { createdAt: 2 }),
+    ];
+    const view = buildTreeGraph('P', persons, families, 1);
+    const boundary = view?.persons.find((node) => node.personId === 'A');
+    const spouse = view?.persons.find((node) => node.personId === 'W');
+
+    expect(boundary).toMatchObject({ role: 'descendant', generation: 1 });
+    expect(boundary?.hasHiddenRelatives).not.toBe(true);
+    expect(spouse).toMatchObject({ role: 'side', sideKind: 'spouse' });
+    expect(spouse?.hasHiddenRelatives).not.toBe(true);
+    expect(view?.persons.some((node) => node.personId === 'X' && node.role === 'descendant')).toBe(true);
+  });
+
   it('stops on cycles without adding see-also edges', () => {
     const persons = [person('A'), person('B')];
     const families = [family('F1', ['A'], ['B']), family('F2', ['B'], ['A'])];
