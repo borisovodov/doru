@@ -114,7 +114,7 @@ export function buildTreeGraph(
   };
   const nodes = new Map<string, PersonOccurrence>();
   const unions = new Map<string, UnionOccurrence>();
-  const hiddenBoundaryRelatives: Array<{ node: PersonOccurrence; relatives: string[] }> = [];
+  const deferredHiddenRelatives: Array<{ node: PersonOccurrence; relatives: string[] }> = [];
   const hiddenDescendantFamilies: Array<{
     child: PersonOccurrence;
     childId: string;
@@ -213,17 +213,16 @@ export function buildTreeGraph(
     const parentFamilies = uniquePairFamilies(allParentFamilies, node.personId);
     const shownParentFamilies = new Set(parentFamilies);
     const shownChildren = new Set(parentFamilies.flatMap((family) => family.children));
-    for (const family of allParentFamilies) {
-      if (
-        !shownParentFamilies.has(family) &&
-        family.children.some(
+    const hiddenParentFamilyChildren = allParentFamilies
+      .filter((family) => !shownParentFamilies.has(family))
+      .flatMap((family) =>
+        family.children.filter(
           (childId) =>
             childId !== node.personId && personById.has(childId) && !path.has(childId) && !shownChildren.has(childId),
-        )
-      ) {
-        node.hasHiddenRelatives = true;
-        break;
-      }
+        ),
+      );
+    if (hiddenParentFamilyChildren.length > 0) {
+      deferredHiddenRelatives.push({ node, relatives: [...new Set(hiddenParentFamilyChildren)] });
     }
     if (node.generation <= -generations) {
       // The next parent row is outside the chart, so partners and siblings in
@@ -237,7 +236,7 @@ export function buildTreeGraph(
         ),
       ];
       if (relatives.length > 0) {
-        hiddenBoundaryRelatives.push({ node, relatives });
+        deferredHiddenRelatives.push({ node, relatives });
       }
       return;
     }
@@ -289,21 +288,18 @@ export function buildTreeGraph(
     if (currentKey !== undefined) {
       shownChildrenByKey.set(currentKey, new Set(currentFamily.children));
     }
-    const chronologicalFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily);
-    const canonicalIds = new Set(uniquePairFamilies(chronologicalFamilies).map((family) => family.id));
+    // Exclude the current family and families connecting to the direct child
+    // before canonical selection, so an excluded canonical record cannot
+    // reorder the side unions that remain eligible.
+    const eligibleFamilies = orderPartnerFamilies(index.byPartner.get(node.personId) ?? [], factsByFamily).filter(
+      (family) => family.id !== currentFamily.id && !family.children.some((childId) => path.has(childId)),
+    );
+    const canonicalIds = new Set(uniquePairFamilies(eligibleFamilies).map((family) => family.id));
     const partnerFamilies = [
-      ...chronologicalFamilies.filter((family) => canonicalIds.has(family.id)),
-      ...chronologicalFamilies.filter((family) => !canonicalIds.has(family.id)),
+      ...eligibleFamilies.filter((family) => canonicalIds.has(family.id)),
+      ...eligibleFamilies.filter((family) => !canonicalIds.has(family.id)),
     ];
     for (const family of partnerFamilies) {
-      if (family.id === currentFamily.id) {
-        continue;
-      }
-      // The other family may also connect to the direct child; don't turn it
-      // into a second parent view for this card.
-      if (family.children.some((childId) => path.has(childId))) {
-        continue;
-      }
       const partners = orderPartners(
         family.partners.filter((id) => id !== node.personId && personById.has(id)),
         personById,
@@ -318,12 +314,11 @@ export function buildTreeGraph(
       // spouse card beside a partner who is already in the shown union.
       if (duplicateOfCurrent || duplicateOfShown) {
         const represented = partnerKey === undefined ? undefined : shownChildrenByKey.get(partnerKey);
-        if (
-          family.children.some(
-            (childId) => personById.has(childId) && !path.has(childId) && !(represented?.has(childId) ?? false),
-          )
-        ) {
-          node.hasHiddenRelatives = true;
+        const hiddenChildren = family.children.filter(
+          (childId) => personById.has(childId) && !path.has(childId) && !(represented?.has(childId) ?? false),
+        );
+        if (hiddenChildren.length > 0) {
+          deferredHiddenRelatives.push({ node, relatives: hiddenChildren });
         }
         continue;
       }
@@ -435,14 +430,15 @@ export function buildTreeGraph(
     const partnerFamilies = uniquePairFamilies(allPartnerFamilies);
     const shownPartnerFamilies = new Set(partnerFamilies);
     const shownChildren = new Set(partnerFamilies.flatMap((family) => family.children));
-    for (const family of allPartnerFamilies) {
-      if (
-        !shownPartnerFamilies.has(family) &&
-        family.children.some((childId) => personById.has(childId) && !path.has(childId) && !shownChildren.has(childId))
-      ) {
-        node.hasHiddenRelatives = true;
-        break;
-      }
+    const hiddenPartnerFamilyChildren = allPartnerFamilies
+      .filter((family) => !shownPartnerFamilies.has(family))
+      .flatMap((family) =>
+        family.children.filter(
+          (childId) => personById.has(childId) && !path.has(childId) && !shownChildren.has(childId),
+        ),
+      );
+    if (hiddenPartnerFamilyChildren.length > 0) {
+      deferredHiddenRelatives.push({ node, relatives: [...new Set(hiddenPartnerFamilyChildren)] });
     }
     // One card per child even when the child belongs to several unions of this
     // person; every one of those unions connects to the same card.
@@ -543,7 +539,7 @@ export function buildTreeGraph(
   // Hidden relatives only warrant a hint when at least one of them is an
   // existing person that is not already shown on the canvas.
   const shownPersonIds = new Set([...nodes.values()].map((node) => node.personId));
-  for (const { node, relatives } of hiddenBoundaryRelatives) {
+  for (const { node, relatives } of deferredHiddenRelatives) {
     if (relatives.some((personId) => !shownPersonIds.has(personId))) {
       node.hasHiddenRelatives = true;
     }

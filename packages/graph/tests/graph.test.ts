@@ -315,6 +315,42 @@ describe('buildTreeGraph', () => {
     expect(view?.persons.find((node) => node.personId === 'X')).toBeUndefined();
   });
 
+  it('preserves side-union order when the canonical duplicate is excluded by the path guard', () => {
+    const persons = ['C', 'F', 'M', 'W', 'V', 'X', 'Y'].map((id) => person(id));
+    const families = [
+      family('F1', ['F', 'M'], ['C'], { createdAt: 0 }),
+      family('F2', ['F', 'W'], ['X'], { createdAt: 1 }),
+      family('F3', ['F', 'V'], [], { createdAt: 2 }),
+      family('F4', ['F', 'W'], ['C', 'Y'], { createdAt: 3 }),
+    ];
+    const view = buildTreeGraph('C', persons, families);
+    const sideUnderF1 = view?.unions
+      .filter((entry) => entry.kind === 'side' && entry.key.startsWith('focus/parents:F1/p:F/side-union:'))
+      .map((entry) => entry.familyId);
+
+    expect(sideUnderF1).toEqual(['F2', 'F3']);
+    expect(view?.unions.some((entry) => entry.kind === 'side' && entry.familyId === 'F4')).toBe(false);
+  });
+
+  it('does not keep an early ancestor hint for a hidden duplicate child that is shown as a descendant', () => {
+    const persons = ['C', 'A', 'B', 'P', 'Q', 'W', 'X', 'Y', 'Z'].map((id) => person(id));
+    const families = [
+      family('F0', ['A', 'B'], ['C'], { createdAt: 0 }),
+      family('F1', ['P', 'Q'], ['A', 'X', 'Z'], { createdAt: 1 }),
+      family('F2', ['P', 'Q'], ['A', 'X', 'Y'], { createdAt: 2 }),
+      family('F3', ['C', 'W'], ['Z'], { createdAt: 3 }),
+    ];
+    const facts: FactRecord[] = [
+      { id: 'D1', familyId: 'F2', type: 'MARR', date: { kind: 'exact', component: { year: 1950 } } },
+    ];
+    const view = buildTreeGraph('C', persons, families, 4, facts);
+    const ancestor = view?.persons.find((node) => node.personId === 'A');
+
+    expect(ancestor).toMatchObject({ role: 'ancestor', generation: -1 });
+    expect(ancestor?.hasHiddenRelatives).not.toBe(true);
+    expect(view?.persons.some((node) => node.personId === 'Z' && node.role === 'descendant')).toBe(true);
+  });
+
   it('hides a parentless family when only one child remains', () => {
     const persons = [person('C')];
     const families = [family('F1', [], ['C'])];
