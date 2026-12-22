@@ -301,7 +301,7 @@ export const doruTools: readonly ToolDefinition[] = [
   {
     name: 'get_person',
     description:
-      'Read one person with names, facts (type, date, value), direct parents, siblings, spouses and children, and role-labelled families. In a family with personRole "child", parents are the family partners and siblings are its other children; in a family with personRole "partner", spouses are its other partners and children are its children. The person is never listed in their own parents, siblings, spouses or children. Child entries expose child-to-parent relations as child.parentRelations (parentId -> relation). Family facts (e.g. MARR) belong to the family and its partners, not to each child.',
+      'Read one person with names, facts (type, date, value), direct parents, siblings, spouses and children, and role-labelled families. In a family with personRole "child", parents are the family partners, siblings are its other children, and parentRelations/linkId describe the queried person\'s own links in that family; in a family with personRole "partner", spouses are its other partners and children are its children. The person is never listed in their own parents, siblings, spouses or children. Child entries expose child-to-parent relations as child.parentRelations (parentId -> relation). Family facts (e.g. MARR) belong to the family and its partners, not to each child; spouses are family partners, so a marriage is confirmed by a MARR fact rather than by the spouses list alone.',
     schema: treeGetSchema,
   },
   {
@@ -330,7 +330,7 @@ export const doruTools: readonly ToolDefinition[] = [
   {
     name: 'get_family',
     description:
-      'Read one family with named partners and children (including membership linkId), child relations, and the family facts. Child relations are available via child.parentRelations (parentId -> relation). Family facts (e.g. MARR) belong to the family and its partners, not to each child.',
+      'Read one family with named partners and children (including membership linkId), child relations, and the family facts. Child relations are available via child.parentRelations (parentId -> relation). Family facts (e.g. MARR) belong to the family and its partners, not to each child; partners are not proof of marriage without a MARR fact.',
     schema: familyGetSchema,
   },
   {

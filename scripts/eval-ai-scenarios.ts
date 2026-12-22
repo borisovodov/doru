@@ -30,6 +30,8 @@ export interface EvalScenario {
   seed: 'ru' | 'en';
   /** Expected tool calls (subsequence; extra calls are allowed). */
   mustCall: ExpectedCall[];
+  /** Reject any tool call outside query/get reads. */
+  readOnly?: boolean;
   /** Hard gate: assertions on the tree after the run. Returns failure messages. */
   checkState: (repo: RecordRepository) => string[];
   /** Soft metric: final text should contain at least one of these (case-insensitive). */
@@ -586,6 +588,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     prompt: 'Кто дети Ивана Петрова?',
     seed: 'ru',
     mustCall: [{ name: 'get_person', check: getPersonOf('@I1@') }],
+    readOnly: true,
     checkState: (repo) =>
       repo.countPersons() === SEEDS.ru.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
     mentions: ['пётр', 'петр', 'pyotr'],
@@ -595,6 +598,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     prompt: 'Who are the parents of Pyotr Petrov?',
     seed: 'en',
     mustCall: [{ name: 'get_person', check: getPersonOf('@I5@') }],
+    readOnly: true,
     checkState: (repo) =>
       repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
     mentions: ['ivan', 'иван'],
@@ -604,6 +608,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     prompt: 'Does Ivan Petrov have a spouse in this tree?',
     seed: 'en',
     mustCall: [{ name: 'get_person', check: getPersonOf('@I1@') }],
+    readOnly: true,
     checkState: (repo) =>
       repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
     mentions: [

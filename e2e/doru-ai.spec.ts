@@ -98,6 +98,15 @@ function startModelServer(chunkSize = 64 * 1024, chunkCount = 8, delayMs = 50): 
   });
 }
 
+function modelDownloadEnv(model: ModelServer, ramGb = '16'): Record<string, string> {
+  return {
+    DORU_AI_DOWNLOAD_URL: `http://127.0.0.1:${model.port}/model.gguf`,
+    DORU_AI_MODEL_SHA256: model.sha256,
+    DORU_AI_MODEL_SIZE_BYTES: String(model.size),
+    DORU_AI_RAM_GB: ramGb,
+  };
+}
+
 async function openSettings(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const settings = page.getByRole('region', { name: 'Settings' });
@@ -111,11 +120,7 @@ test('the Dóru AI step downloads, resumes, and removes the model', async () => 
 
   const { app, page } = await launchApp({
     userData,
-    env: {
-      DORU_AI_DOWNLOAD_URL: `http://127.0.0.1:${model.port}/model.gguf`,
-      DORU_AI_MODEL_SHA256: model.sha256,
-      DORU_AI_MODEL_SIZE_BYTES: String(model.size),
-    },
+    env: modelDownloadEnv(model),
   });
 
   try {
@@ -193,11 +198,7 @@ test('an older manifest model shows the update nudge and updates in place', asyn
 
   const { app, page } = await launchApp({
     userData,
-    env: {
-      DORU_AI_DOWNLOAD_URL: `http://127.0.0.1:${model.port}/model.gguf`,
-      DORU_AI_MODEL_SHA256: model.sha256,
-      DORU_AI_MODEL_SIZE_BYTES: String(model.size),
-    },
+    env: modelDownloadEnv(model),
   });
 
   try {
@@ -219,17 +220,44 @@ test('an older manifest model shows the update nudge and updates in place', asyn
   }
 });
 
+test('a low-RAM host cannot update an outdated model', async () => {
+  const model = await startModelServer();
+  const userData = mkdtempSync(join(tmpdir(), 'doru-e2e-low-ram-'));
+  const modelPath = join(userData, 'models', DORU_AI_MODEL.file);
+  mkdirSync(join(userData, 'models'), { recursive: true });
+  execFileSync('truncate', ['-s', String(DORU_AI_MODEL.sizeBytes - 1), modelPath]);
+
+  const { app, page } = await launchApp({
+    userData,
+    env: modelDownloadEnv(model, '8'),
+  });
+
+  try {
+    const settings = await openSettings(page);
+    await expect(settings.getByText('An updated model is available.')).toBeVisible();
+    const update = settings.getByRole('button', { name: 'Update' });
+    await expect(update).toBeVisible();
+    await expect(update).toBeDisabled();
+    await expect(settings.getByText(/Dóru AI needs at least 16 GB of RAM/)).toBeVisible();
+
+    // Direct IPC is also refused by the main-process RAM guard.
+    const state = await page.evaluate(() => window.doru.downloadDoruModel());
+    expect(state).toMatchObject({ downloading: false, installed: false });
+    expect(statSync(modelPath).size).toBe(DORU_AI_MODEL.sizeBytes - 1);
+    expect(model.requestCount()).toBe(0);
+  } finally {
+    await model.close();
+    await app.close();
+  }
+});
+
 test('the chat setup downloads, cancels, and hands the sidebar over to the chat', async () => {
   const model = await startModelServer(64 * 1024, 12, 80);
   const userData = mkdtempSync(join(tmpdir(), 'doru-e2e-chat-download-'));
   const project = join(mkdtempSync(join(tmpdir(), 'doru-e2e-chat-')), 'family.doru');
   const { app, page } = await launchApp({
     userData,
-    env: {
-      DORU_AI_DOWNLOAD_URL: `http://127.0.0.1:${model.port}/model.gguf`,
-      DORU_AI_MODEL_SHA256: model.sha256,
-      DORU_AI_MODEL_SIZE_BYTES: String(model.size),
-    },
+    env: modelDownloadEnv(model),
   });
 
   try {
@@ -318,11 +346,7 @@ test('concurrent download requests share one transfer and cancel stops it', asyn
   const userData = mkdtempSync(join(tmpdir(), 'doru-e2e-chat-concurrent-'));
   const { app, page } = await launchApp({
     userData,
-    env: {
-      DORU_AI_DOWNLOAD_URL: `http://127.0.0.1:${model.port}/model.gguf`,
-      DORU_AI_MODEL_SHA256: model.sha256,
-      DORU_AI_MODEL_SIZE_BYTES: String(model.size),
-    },
+    env: modelDownloadEnv(model),
   });
   try {
     const downloads = page.evaluate(async () => {

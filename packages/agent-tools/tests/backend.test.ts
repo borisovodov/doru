@@ -392,6 +392,11 @@ describe('AgentToolBackend', () => {
       const childFamily: PersonFamilyView | undefined = result.families.find((family) => family.id === 'PARENTS');
       expect(childFamily).toMatchObject({
         personRole: 'child',
+        linkId: expect.any(String),
+        parentRelations: [
+          { parentId: 'VIKTOR', relation: 'birth' },
+          { parentId: 'IRINA', relation: 'birth' },
+        ],
         parents: [{ id: 'VIKTOR' }, { id: 'IRINA' }],
         siblings: [{ id: 'AGNIA' }, { id: 'ALEXANDRA' }],
         facts: [{ type: 'MARR', date: '1990' }],

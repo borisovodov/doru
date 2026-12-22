@@ -32,6 +32,8 @@ import { EVAL_SCENARIOS, seedFixture, type EvalScenario } from './eval-ai-scenar
 
 type EvalMode = 'thinking' | 'plain';
 
+const READ_ONLY_TOOLS = new Set(['query_persons', 'get_person', 'get_stats', 'get_family']);
+
 interface EvalConfig {
   dir: string;
   binary: string;
@@ -430,9 +432,16 @@ async function runScenario(
         messages.push({ role: 'tool', tool_call_id: call.id, content: resultText });
       }
     }
+    const readOnlyFailures =
+      scenario.readOnly === true
+        ? calls
+            .filter((call) => !READ_ONLY_TOOLS.has(call.name))
+            .map((call) => `read-only scenario called tool "${call.name}"`)
+        : [];
     const failures = [
       ...(aborted !== undefined ? [aborted] : []),
       ...checkMustCall(scenario, calls),
+      ...readOnlyFailures,
       ...scenario.checkState(fixture.repo),
     ];
     const mentionsOk =

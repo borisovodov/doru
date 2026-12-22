@@ -14,8 +14,10 @@ import { log } from './log';
 /**
  * Test/mirror hooks: the e2e suite points the download at a local server
  * with a small payload (DORU_AI_DOWNLOAD_URL / DORU_AI_MODEL_SHA256 /
- * DORU_AI_MODEL_SIZE_BYTES). Production uses the manifest unchanged — the
- * download is always verified against the pinned size and SHA-256.
+ * DORU_AI_MODEL_SIZE_BYTES) and can pin the reported RAM with
+ * DORU_AI_RAM_GB so download flows do not depend on the host machine.
+ * Production uses the manifest unchanged — the download is always verified
+ * against the pinned size and SHA-256.
  */
 const modelEntry = {
   url:
@@ -29,6 +31,14 @@ const modelEntry = {
   sha256: process.env['DORU_AI_MODEL_SHA256'] ?? DORU_AI_MODEL.sha256,
 };
 
+function reportedRamGb(): number {
+  const override = Number(process.env['DORU_AI_RAM_GB'] ?? '');
+  if (Number.isFinite(override) && override > 0) {
+    return Math.round(override);
+  }
+  return Math.round(totalmem() / 1024 ** 3);
+}
+
 let abort: AbortController | undefined;
 /** The single in-flight download; concurrent callers share its result. */
 let activeDownload: Promise<DoruModelState> | undefined;
@@ -37,7 +47,7 @@ let state: DoruModelState = {
   downloading: false,
   outdated: false,
   totalBytes: modelEntry.sizeBytes,
-  ramGb: Math.round(totalmem() / 1024 ** 3),
+  ramGb: reportedRamGb(),
   minRamGb: DORU_AI_MODEL.minRamGb,
   license: DORU_AI_MODEL.license,
   licenseUrl: DORU_AI_MODEL.licenseUrl,
@@ -148,6 +158,10 @@ async function runActiveDownload(): Promise<DoruModelState> {
 }
 
 export function downloadDoruModel(): Promise<DoruModelState> {
+  if (state.ramGb < state.minRamGb) {
+    log.warn('doru model download blocked by RAM floor', { ramGb: state.ramGb, minRamGb: state.minRamGb });
+    return Promise.resolve(state);
+  }
   // Claim the attempt before the first await: the installed check yields to
   // the event loop, and another surface may request a download in that window.
   if (activeDownload !== undefined) {

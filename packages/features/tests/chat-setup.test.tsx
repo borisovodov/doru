@@ -87,6 +87,13 @@ describe('ChatSetupPlaceholder', () => {
     expect(props.onDownloadDoruModel).toHaveBeenCalledOnce();
   });
 
+  it('disables updating an outdated model below the RAM floor', () => {
+    renderSetup(modelState({ outdated: true, ramGb: 8 }));
+
+    expect(screen.getByRole('button', { name: nls.t('settings.ai.doruModel.update') })).toBeDisabled();
+    expect(screen.getByText(nls.t('settings.ai.doruModel.tooWeak', '16'))).toBeInTheDocument();
+  });
+
   it('shows only the Settings action when another provider is selected', () => {
     const { rerender, props } = renderSetup(modelState({ installed: true }), 'ollama');
 

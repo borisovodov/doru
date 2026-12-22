@@ -58,6 +58,8 @@ export type PersonFamilyView =
   | {
       id: string;
       personRole: 'child';
+      linkId?: string;
+      parentRelations: ParentRelationView[];
       parents: PartnerSummary[];
       siblings: ChildSummary[];
       facts: FactView[];
@@ -178,9 +180,12 @@ export function personRelationsView(service: GenealogyService, person: PersonRec
   for (const family of service.listFamiliesForPerson(person.id)) {
     const view = familyView(service, family);
     if (family.children.includes(person.id)) {
+      const ownEntry = view.children.find((child) => child.id === person.id);
       families.push({
         id: family.id,
         personRole: 'child',
+        ...(ownEntry?.linkId !== undefined ? { linkId: ownEntry.linkId } : {}),
+        parentRelations: ownEntry?.parentRelations ?? [],
         parents: view.partners,
         siblings: view.children.filter((child) => child.id !== person.id),
         facts: view.facts,
