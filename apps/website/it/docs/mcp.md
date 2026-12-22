@@ -1,5 +1,5 @@
 ---
-source-hash: aa74b89c73a1
+source-hash: b5d0d77a0f74
 ---
 
 # Server MCP e agenti esterni
@@ -75,22 +75,22 @@ Il server espone gli stessi strumenti della chat integrata:
 
 | Strumento          | Cosa fa                                                                                                  |
 | ------------------ | --------------------------------------------------------------------------------------------------------- |
-| `tree_query`       | Cerca persone per nome, sesso, fatti e date, con paginazione; restituisce riepiloghi compatti                   |
-| `tree_get`         | Legge una persona con nomi, fatti e famiglie                                                               |
-| `tree_stats`       | Restituisce i conteggi di persone e famiglie                                                               |
-| `person_add`       | Aggiunge una persona autonoma con nomi e sesso                                                             |
-| `person_update`    | Cambia il sesso, modifica o aggiunge nomi, oppure elimina nomi                                             |
-| `tree_add_relative`| Crea o collega un figlio, un coniuge, un genitore o un fratello/sorella; scegli una famiglia quando ce ne sono diverse |
-| `family_get`       | Legge una famiglia con partner, figli, relazioni e fatti                                                    |
-| `family_update`    | Rimuove partner o figli, oppure cambia il tipo di relazione di un figlio                                   |
-| `fact_add`         | Aggiunge un evento della vita o un attributo a una persona o famiglia; accetta date in testo intuitivo     |
-| `fact_update`      | Modifica un fatto esistente; i campi omessi mantengono i loro valori                                       |
-| `fact_delete`      | Elimina un fatto dalla sua persona o famiglia                                                               |
+| `query_persons`       | Cerca persone per nome, sesso, fatti e date, con paginazione; restituisce riepiloghi compatti                   |
+| `get_person`         | Legge una persona con nomi, fatti e famiglie                                                               |
+| `get_stats`       | Restituisce i conteggi di persone e famiglie                                                               |
+| `add_person`       | Aggiunge una persona autonoma con nomi e sesso                                                             |
+| `update_person`    | Cambia il sesso, modifica o aggiunge nomi, oppure elimina nomi                                             |
+| `add_relative`| Crea o collega un figlio, un coniuge, un genitore o un fratello/sorella; scegli una famiglia quando ce ne sono diverse |
+| `get_family`       | Legge una famiglia con partner, figli, relazioni e fatti                                                    |
+| `update_family`    | Rimuove partner o figli, oppure cambia il tipo di relazione di un figlio                                   |
+| `add_fact`         | Aggiunge un evento della vita o un attributo a una persona o famiglia; accetta date in testo intuitivo     |
+| `update_fact`      | Modifica un fatto esistente; i campi omessi mantengono i loro valori                                       |
+| `delete_fact`      | Elimina un fatto dalla sua persona o famiglia                                                               |
 
 I nomi degli strumenti restano in inglese indipendentemente dalla lingua
 dell'interfaccia. Gli argomenti degli strumenti vengono validati prima
 dell'esecuzione; molti strumenti richiedono id esatti da un precedente
-risultato di `tree_query`, `tree_get` o `family_get`. La copertura è limitata a
+risultato di `query_persons`, `get_person` o `get_family`. La copertura è limitata a
 persone, nomi, famiglie e fatti: note, fonti, citazioni, media, luoghi,
 indirizzi, archivi e attività non sono modificabili tramite gli strumenti MCP.
 

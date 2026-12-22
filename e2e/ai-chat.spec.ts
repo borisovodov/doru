@@ -62,15 +62,15 @@ test('AI chat works end-to-end against a real HTTP provider', async () => {
     await chat.input.fill('Find Ivan');
     await page.getByRole('button', { name: 'Send' }).click();
 
-    // The mock calls tree_query, then person_add — tools run without a
+    // The mock calls query_persons, then add_person — tools run without a
     // permission prompt, so the final reply streams straight in.
     const assistant = chat.assistantMessages.last();
     await expect(assistant.getByText('Done.')).toBeVisible({ timeout: 15_000 });
 
     // Tool activity is visible as steps, and the person was added with a
     // server-generated id.
-    await expect(assistant.getByText('Tool: tree_query')).toBeVisible();
-    await expect(assistant.getByText('Tool: person_add')).toBeVisible();
+    await expect(assistant.getByText('Tool: query_persons')).toBeVisible();
+    await expect(assistant.getByText('Tool: add_person')).toBeVisible();
     const persons = await page.evaluate(({ projectPath }) => window.doru.listPersons(projectPath), {
       projectPath: project,
     });

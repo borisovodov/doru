@@ -283,7 +283,7 @@ reviews:
         - Drag simulations must first `mouse.move` past the 4px gesture
           threshold and assert with retrying `expect(locator).toHaveText`
           instead of one-shot reads.
-        - Close `TreeStore` before removing temp directories; Windows fails
+        - Close `GenealogyStore` before removing temp directories; Windows fails
           with `EPERM` on open files.
 
     - path: 'docs/**'

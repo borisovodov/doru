@@ -1,5 +1,5 @@
 ---
-source-hash: aa74b89c73a1
+source-hash: b5d0d77a0f74
 ---
 
 # Serwer MCP i zewnętrzni agenci
@@ -75,22 +75,22 @@ Serwer udostępnia te same narzędzia co czat w aplikacji:
 
 | Narzędzie | Co robi |
 | --- | --- |
-| `tree_query` | Wyszukuje osoby po imieniu, płci, faktach i datach, ze stronicowaniem; zwraca zwięzłe podsumowania |
-| `tree_get` | Czyta jedną osobę z imionami, faktami i rodzinami |
-| `tree_stats` | Zwraca liczbę osób i rodzin |
-| `person_add` | Dodaje samodzielną osobę z imionami i płcią |
-| `person_update` | Zmienia płeć, edytuje lub dodaje imiona albo usuwa imiona |
-| `tree_add_relative`| Tworzy lub łączy dziecko, małżonka, rodzica albo rodzeństwo; wybiera rodzinę, gdy jest ich kilka |
-| `family_get` | Czyta jedną rodzinę z partnerami, dziećmi, relacjami i faktami |
-| `family_update` | Usuwa partnerów lub dzieci albo zmienia typ relacji dziecka |
-| `fact_add` | Dodaje wydarzenie życiowe lub atrybut do osoby albo rodziny; akceptuje przyjazny tekst daty |
-| `fact_update` | Edytuje istniejący fakt; pominięte pola zachowują swoje wartości |
-| `fact_delete` | Usuwa fakt z jego osoby lub rodziny |
+| `query_persons` | Wyszukuje osoby po imieniu, płci, faktach i datach, ze stronicowaniem; zwraca zwięzłe podsumowania |
+| `get_person` | Czyta jedną osobę z imionami, faktami i rodzinami |
+| `get_stats` | Zwraca liczbę osób i rodzin |
+| `add_person` | Dodaje samodzielną osobę z imionami i płcią |
+| `update_person` | Zmienia płeć, edytuje lub dodaje imiona albo usuwa imiona |
+| `add_relative`| Tworzy lub łączy dziecko, małżonka, rodzica albo rodzeństwo; wybiera rodzinę, gdy jest ich kilka |
+| `get_family` | Czyta jedną rodzinę z partnerami, dziećmi, relacjami i faktami |
+| `update_family` | Usuwa partnerów lub dzieci albo zmienia typ relacji dziecka |
+| `add_fact` | Dodaje wydarzenie życiowe lub atrybut do osoby albo rodziny; akceptuje przyjazny tekst daty |
+| `update_fact` | Edytuje istniejący fakt; pominięte pola zachowują swoje wartości |
+| `delete_fact` | Usuwa fakt z jego osoby lub rodziny |
 
 Nazwy narzędzi pozostają po angielsku niezależnie od języka interfejsu.
 Argumenty narzędzi są walidowane przed wykonaniem; wiele narzędzi wymaga
-dokładnych identyfikatorów z poprzedniego wyniku `tree_query`, `tree_get` lub
-`family_get`. Zakres ogranicza się do osób, imion, rodzin i faktów: notatki,
+dokładnych identyfikatorów z poprzedniego wyniku `query_persons`, `get_person` lub
+`get_family`. Zakres ogranicza się do osób, imion, rodzin i faktów: notatki,
 źródła, cytowania, multimedia, miejsca, adresy, repozytoria i zadania nie są
 edytowalne przez narzędzia MCP.
 

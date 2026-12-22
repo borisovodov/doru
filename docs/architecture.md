@@ -90,8 +90,51 @@ decisions about what we deliberately do **not** build, see
 
 - Every change goes through **ops** (command pattern with inverse), giving a
   single path for undo/redo and (potentially) sync. SQLite is
-  the single source of truth; the in-memory `TreeDocument` exists only as an
+  the single source of truth; the in-memory `GenealogyDocument` exists only as an
   import/export DTO.
+- **One tree data path.** `@doru/domain` owns the record shapes, text
+  normalizers, allowed-value tables, structural validators (dates, media
+  paths, crops, place coordinates), the attachment target policy and the
+  structured `GenealogyError` (`code`, optional `field`, `params`); it stays
+  pure and renderer-safe. `@doru/core`'s `GenealogyService` — built by
+  `createGenealogyService(store, { onWrite? })` — is the only public read/write
+  facade: every command normalizes its input, validates the complete final
+  record and all cross-record invariants before writing, and applies ops
+  inside a transaction; every read goes through its query methods. The
+  facade ignores caller-supplied `createdAt`/`updatedAt` on ordinary
+  create/update commands and sets them itself; only bulk import (and undo
+  restore) accepts explicit integer timestamps with
+  `updatedAt >= createdAt`. A no-op update neither moves `updatedAt` nor adds
+  an undo step. Duplicate SQLite constraints are mapped to the same domain
+  error codes as the pre-checks. Adapters (IPC, agent tools, GEDCOM mapping)
+  only map arguments and results; UI forms may reuse the domain validators
+  for advisory state but do not own a second copy of the rules.
+- **Store boundary.** `@doru/store` owns SQLite, the repositories, ops and
+  `OpQueue`; its root entry exposes only the file-level classes and types
+  (`GenealogyStore`, `ProjectOpener`, `RecentProjects`, `IFileSystem`, schema
+  constants). The repository, ops and `OpQueue` are exported from
+  `@doru/store/internal`, imported only by `@doru/core` (and test fixtures).
+  The store contains no product rules: SQL constraints remain the last line
+  of defense.
+- **GEDCOM is a converter, not a bypass.** `@doru/gedcom-mapping` reads and
+  writes through `GenealogyService` only. Bulk import is one transaction with
+  no undo entries and no import-only validation exceptions. The mapper
+  canonicalizes representable values (sex → `U`, name types → `aka`, child
+  relations → the allowed enum or absent, task status/priority and dates via
+  the domain helpers) and drops unrepresentable/broken fragments before the
+  facade with `droppedStructures`/`droppedFacts` counters (invalid dates,
+  unknown fact types, non-standard citation quality, empty notes/tasks/
+  contacts/addresses/repositories, broken family references, unresolved-local
+  media; external URLs remain valid paths). A parent cycle rejects the whole
+  import. Place coordinates are accumulated in memory and only a complete
+  valid pair is emitted. Export reads only the facade read API.
+- **Place coordinates** obey one model invariant independent of the UI flag:
+  both axes are finite and in range (`latitude` −90…90, `longitude`
+  −180…180), or both are absent. The facade rejects a partial/invalid pair on
+  every write. When `PLACE_COORDINATES_VISIBLE` is false the editor hides the
+  fields and never blocks saving; a stored valid pair survives text edits.
+  When true the editor shows the fields, accepts comma decimals, requires a
+  complete valid pair and allows clearing both.
 - Existing entity editors **autosave when a field loses focus**: the tab
   compares the draft with the persisted record, coalesces field-to-field
   movement, and skips the explicit Create/Delete controls. There is no Save
@@ -102,9 +145,10 @@ decisions about what we deliberately do **not** build, see
 - Repository transactions are **reentrant** (SQLite cannot nest `BEGIN`):
   outer op transactions can freely call repository methods that use their own
   transaction.
-- Family links are filtered against existing persons at write time — foreign
-  keys protect referential integrity without hard-failing on GEDCOM files that
-  contain dangling references.
+- Every family write validates all participant ids exist, are unique, stay
+  within the two-partner limit, use known child relations and do not create a
+  parent cycle; the facade rejects dangling members with `not-found` before
+  the store writes, and SQL foreign keys remain the last line of defense.
 - Person search is a temporary **in-memory substring scan** over the stored
   name fields; the dedicated search layer (index, ranking, query syntax) is not
   built yet. An empty query lists persons without searching.
@@ -129,16 +173,15 @@ decisions about what we deliberately do **not** build, see
   characters of the SHA-256 of the stored AVIF plus `.avif`. Identical bytes
   therefore share one file, and several `media` rows may point at the same
   path. Deleting a row removes the file only when no other row references it.
-  Existing projects may still contain older UUID names and non-AVIF
-  displayable formats; they are left untouched.
 - The media add control offers a file picker and a direct link. URL media is
   downloaded by the main process with the same content-type and byte checks
   as remote GEDCOM media, then stored as a normal content-addressed AVIF copy;
   the source URL is not persisted on the media record.
 - The renderer's `isImagePath` is a display capability, not the ingest policy:
-  it includes formats Chromium can render directly and excludes TIFF/HEIC,
-  which Electron cannot display. TIFF and HEIC are not accepted for new media
-  at this stage.
+  it accepts the stored AVIF format used for local media; remote URLs keep
+  their own extension in the path and render as external placeholders when no
+  local preview exists. TIFF and HEIC are not accepted for new media at this
+  stage.
 - A media record can be linked to several targets or to none. Detaching a
   link leaves the record in the library; only an explicit delete removes the
   record and its file copy. Deleting a target removes only that target's
@@ -174,12 +217,14 @@ decisions about what we deliberately do **not** build, see
   format package itself stays storage-free.
 - The GEDCOM-to-tree and tree-to-GEDCOM mapping lives in
   `@doru/gedcom-mapping`: it is the single place where the wire model and the
-  tree model meet, and it reads and writes the tree through `@doru/store`.
-  `@doru/gedcom` remains independent; the dependency points from the mapping
-  package to the format package, never the other way around.
-  The mapping is intentionally lossy: fields the tree model does not
-  represent are dropped. The format package, not the tree database, owns
-  wire-level fidelity.
+  tree model meet, and it reads and writes the tree through `@doru/core`
+  (`GenealogyService`), never through the store repository. `@doru/gedcom`
+  remains independent; the dependency points from the mapping package to the
+  format package and core, never the other way around. The mapping is
+  intentionally lossy: fields the tree model does not represent are dropped
+  and counted, and the import writes the transformed tree in one facade
+  transaction. The format package, not the tree database, owns wire-level
+  fidelity.
 - The app registers `.ged`/`.gdz` file associations (next to `.doru`) and
   routes every opened file by extension. Opening a GEDCOM file imports it
   into a new **not-yet-saved project**: the data lives in a temporary
@@ -494,17 +539,19 @@ decisions about what we deliberately do **not** build, see
   agents go through IPC/MCP tools. `store`, `core` and `platform` must stay
   free of Electron imports — that is the guarantee that keeps a future mobile
   client (and a plugin host) possible.
-- The pure tree model lives in `@doru/domain`: record shapes, date and media
-  helpers, the polymorphic attachment target policy, parent-cycle validation
-  and the service DTOs (`TreeStats`, `UndoRedoState`, `PersonCounts`). Project
+- The pure tree model lives in `@doru/domain`: record shapes, text
+  normalizers and structural rules, date and media helpers, the polymorphic
+  attachment target policy, parent-cycle validation, structured errors and
+  display formatters, and the service DTOs (`GenealogyStats`, `UndoRedoState`,
+  `PersonCounts`). Project
   identity and file-layout DTOs (`ProjectBinding`, `ProjectSummary`,
   `RecentProject`, `TREE_FILE_EXTENSION`, `MEDIA_DIR_NAME`) live in the
   dependency-free `@doru/project`. Both packages are renderer-safe; neither
   imports Node, Electron, React or another `@doru/*` package. The pure view
   graph and pedigree walk live in `@doru/graph`, which imports only
   `@doru/domain`. The Node-only `@doru/store` owns the SQLite tree file, its
-  repositories and the mutation ops, and consumes those shapes; the thin
-  `@doru/core` service facade builds on the store. The Node-only
+  repositories and the mutation ops, and consumes those shapes; the
+  `@doru/core` service facade is the single public tree API over the store. The Node-only
   `@doru/media` package owns image ingest, SSRF-safe remote downloads and
   media path containment, the Node-only `@doru/llama` package owns the
   llama.cpp sidecar lifecycle and the resumable, verified model download, and

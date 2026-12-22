@@ -51,7 +51,7 @@ describe('contact ownership', () => {
   it('hoists 5.5.1 address contacts onto their owning records', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(ADDRESS_CONTACTS_551), fixture.repo);
+      importGedcomDataset(parseDataset(ADDRESS_CONTACTS_551), fixture.service);
 
       const repository = fixture.repo.listRepositories()[0]!;
       const person = fixture.repo.listAllPersons()[0]!;
@@ -86,8 +86,8 @@ describe('contact ownership', () => {
   it('keeps repository contacts in ADDRESS and person contacts at the owner', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(ADDRESS_CONTACTS_551), fixture.repo);
-      const dataset = buildGedcomDataset(fixture.repo);
+      importGedcomDataset(parseDataset(ADDRESS_CONTACTS_551), fixture.service);
+      const dataset = buildGedcomDataset(fixture.service);
 
       const serialized551 = serializeGedcom551(dataset);
       expect(serialized551.ok).toBe(true);
@@ -166,7 +166,7 @@ describe('canonical website and handles', () => {
   it('imports direct websites as www and ignores submitter handles', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(DIRECT_CONTACTS), fixture.repo);
+      importGedcomDataset(parseDataset(DIRECT_CONTACTS), fixture.service);
       const person = fixture.repo.listAllPersons()[0]!;
       const repository = fixture.repo.listRepositories()[0]!;
 
@@ -185,8 +185,8 @@ describe('canonical website and handles', () => {
   it('exports a person website as _URL without submitter handles', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(DIRECT_CONTACTS), fixture.repo);
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      importGedcomDataset(parseDataset(DIRECT_CONTACTS), fixture.service);
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -203,7 +203,7 @@ describe('canonical website and handles', () => {
     }
   });
 
-  it('treats a legacy url row as a website on export', () => {
+  it('exports only the canonical www contact kind as a website', () => {
     const fixture = makeRepo();
     try {
       fixture.repo.insertPerson({ id: 'P1', sex: 'U', names: [], facts: [] });
@@ -211,15 +211,23 @@ describe('canonical website and handles', () => {
         id: 'C1',
         targetType: 'person',
         targetId: 'P1',
-        kind: 'url',
-        value: 'https://legacy.example',
+        kind: 'www',
+        value: 'https://example.org',
       });
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      fixture.repo.insertContact({
+        id: 'C2',
+        targetType: 'person',
+        targetId: 'P1',
+        kind: 'matrix',
+        value: 'https://unmapped.example',
+      });
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
       }
-      expect(serialized.value).toContain('1 _URL https://legacy.example');
+      expect(serialized.value).toContain('1 _URL https://example.org');
+      expect(serialized.value).not.toContain('https://unmapped.example');
     } finally {
       cleanupRepo(fixture);
     }

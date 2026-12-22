@@ -148,9 +148,8 @@ export function MediaSection({
   const hasDisplayableFile = (item: MediaWithPath): boolean =>
     item.absolutePath !== '' || isExternalMediaPath(item.path);
   const visibleMedia = media.filter(hasDisplayableFile).slice();
-  // The stored flag wins; older projects that predate the primary invariant
-  // still show exactly one main photo, the first visible one.
-  const primaryMedia = visibleMedia.find((item) => linkOf(item)?.primary === true) ?? visibleMedia[0];
+  // The repository/facade guarantees exactly one primary link per target.
+  const primaryMedia = visibleMedia.find((item) => linkOf(item)?.primary === true);
   const orderedMedia =
     primaryMedia === undefined
       ? visibleMedia

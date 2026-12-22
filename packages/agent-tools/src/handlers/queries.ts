@@ -1,5 +1,5 @@
 import type { FactType } from '@doru/domain';
-import { isFactType, parseDateValueText } from '@doru/domain';
+import { GenealogyError, normalizeText, parseDateValueText } from '@doru/domain';
 import { factView, personSummary, type FamilyView } from '../present';
 import { familyView } from './family';
 import type { Handler } from './types';
@@ -15,38 +15,36 @@ function normalizeSearch(query: string | undefined): string | undefined {
   return trimmed.replace(/[*?%]/g, ' ').trim() || undefined;
 }
 
-function normalizedFactType(value: string | undefined): FactType | undefined {
-  const trimmed = value?.trim();
-  if (trimmed === undefined || trimmed === '') {
+function parseOptionalDateText(
+  value: string | undefined,
+  field: 'dateBefore' | 'dateAfter',
+): ReturnType<typeof parseDateValueText> | undefined {
+  const text = normalizeText(value, field);
+  if (text === undefined) {
     return undefined;
   }
-  const upper = trimmed.toUpperCase();
-  if (!isFactType(upper)) {
-    throw new Error(`Unknown fact type: ${trimmed}`);
+  try {
+    return parseDateValueText(text);
+  } catch (error) {
+    throw new GenealogyError({ code: 'invalid-date', field }, error instanceof Error ? error.message : String(error));
   }
-  return upper;
 }
 
-export const treeQuery: Handler<'tree_query'> = (service, args) => {
+export const queryPersons: Handler<'query_persons'> = (service, args) => {
   const search = normalizeSearch(args.query);
   const limit = args.limit ?? 20;
   const offset = args.offset ?? 0;
-  const factType = normalizedFactType(args.factType);
-  const factValue = args.factValue?.trim();
-  const dateBeforeText = args.dateBefore?.trim();
-  const dateAfterText = args.dateAfter?.trim();
-  const dateBefore = dateBeforeText ? parseDateValueText(dateBeforeText) : undefined;
-  const dateAfter = dateAfterText ? parseDateValueText(dateAfterText) : undefined;
+  const dateBefore = parseOptionalDateText(args.dateBefore, 'dateBefore');
+  const dateAfter = parseOptionalDateText(args.dateAfter, 'dateAfter');
+  const factType = normalizeText(args.factType, 'factType');
+  const factValue = normalizeText(args.factValue, 'factValue');
   const hasFactFilters =
-    factType !== undefined ||
-    (factValue !== undefined && factValue !== '') ||
-    dateBefore !== undefined ||
-    dateAfter !== undefined;
+    factType !== undefined || factValue !== undefined || dateBefore !== undefined || dateAfter !== undefined;
   const result = service.searchPersons({
     ...(search !== undefined ? { search } : {}),
     ...(args.sex !== undefined ? { sex: args.sex } : {}),
-    ...(factType !== undefined ? { factType } : {}),
-    ...(factValue !== undefined && factValue !== '' ? { factValue } : {}),
+    ...(factType !== undefined ? { factType: factType as FactType } : {}),
+    ...(factValue !== undefined ? { factValue } : {}),
     ...(dateBefore !== undefined ? { dateBefore } : {}),
     ...(dateAfter !== undefined ? { dateAfter } : {}),
     limit,
@@ -63,10 +61,13 @@ export const treeQuery: Handler<'tree_query'> = (service, args) => {
   };
 };
 
-export const treeGet: Handler<'tree_get'> = (service, args) => {
+export const getPerson: Handler<'get_person'> = (service, args) => {
   const person = service.getPerson(args.personId);
   if (person === undefined) {
-    throw new Error(`Person not found: ${args.personId}`);
+    throw new GenealogyError(
+      { code: 'not-found', field: 'personId', params: { personId: args.personId } },
+      `Person not found: ${args.personId}`,
+    );
   }
   const families: FamilyView[] = service.listFamiliesForPerson(person.id).map((family) => familyView(service, family));
   return {
@@ -80,12 +81,15 @@ export const treeGet: Handler<'tree_get'> = (service, args) => {
   };
 };
 
-export const treeStats: Handler<'tree_stats'> = (service) => service.stats();
+export const getStats: Handler<'get_stats'> = (service) => service.stats();
 
-export const familyGet: Handler<'family_get'> = (service, args) => {
+export const getFamily: Handler<'get_family'> = (service, args) => {
   const family = service.getFamily(args.familyId);
   if (family === undefined) {
-    throw new Error(`Family not found: ${args.familyId}`);
+    throw new GenealogyError(
+      { code: 'not-found', field: 'familyId', params: { familyId: args.familyId } },
+      `Family not found: ${args.familyId}`,
+    );
   }
   return { family: familyView(service, family) };
 };

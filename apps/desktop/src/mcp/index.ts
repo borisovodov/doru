@@ -1,7 +1,7 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { DoruMcpServer, TreeMcpBackend } from '@doru/agent-tools';
-import { TreeService } from '@doru/core';
-import { OpQueue, ProjectOpener, SqliteTreeRepository, TreeStore } from '@doru/store';
+import { DoruMcpServer, AgentToolBackend } from '@doru/agent-tools';
+import { createGenealogyService } from '@doru/core';
+import { GenealogyStore, ProjectOpener } from '@doru/store';
 import desktopPackage from '../../package.json';
 import { NodeFileSystem } from '../main/filesystem';
 
@@ -20,11 +20,11 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const opener = new ProjectOpener(new NodeFileSystem(), { open: (path) => TreeStore.open(path) });
+  const opener = new ProjectOpener(new NodeFileSystem(), { open: (path) => GenealogyStore.open(path) });
   const { store } = await opener.open(projectPath);
   try {
-    const service = new TreeService(new SqliteTreeRepository(store.db), new OpQueue());
-    const server = new DoruMcpServer(new TreeMcpBackend(service), desktopPackage.version);
+    const service = createGenealogyService(store);
+    const server = new DoruMcpServer(new AgentToolBackend(service), desktopPackage.version);
 
     let closing = false;
     const shutdown = (): void => {

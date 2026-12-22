@@ -42,8 +42,8 @@ describe('buildGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parsed.value.dataset, fixture.repo);
-      const dataset = buildGedcomDataset(fixture.repo);
+      importGedcomDataset(parsed.value.dataset, fixture.service);
+      const dataset = buildGedcomDataset(fixture.service);
       for (const serialize of [serializeGedcom70, serializeGedcom551]) {
         const serialized = serialize(dataset);
         expect(serialized.ok).toBe(true);
@@ -60,7 +60,7 @@ describe('buildGedcomDataset', () => {
   it('skips place rows with no place text or structured fields', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPlace({ id: 'PL1', place: '' });
       repo.insertPerson({
         id: 'P1',
@@ -69,7 +69,7 @@ describe('buildGedcomDataset', () => {
         facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' }],
       });
 
-      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -83,7 +83,7 @@ describe('buildGedcomDataset', () => {
   it('keeps an adoption phrase when no adopting parent is selected', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertFamily({ id: 'F1', partners: [], children: ['P1'] });
       repo.updatePerson({
@@ -100,7 +100,7 @@ describe('buildGedcomDataset', () => {
           },
         ],
       });
-      const text = serializeGedcom70(buildGedcomDataset(repo));
+      const text = serializeGedcom70(buildGedcomDataset(service));
       expect(text.ok).toBe(true);
       if (!text.ok) {
         return;
@@ -114,11 +114,11 @@ describe('buildGedcomDataset', () => {
   it('skips media links whose media has no path', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertMedia({ id: 'M1', path: '', title: 'Fileless', targetType: 'person', targetId: 'P1' });
 
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
       expect(dataset.records.some((record) => record.tag === 'OBJE')).toBe(false);
       expect(serializeGedcom70(dataset).ok).toBe(true);
     } finally {
@@ -129,7 +129,7 @@ describe('buildGedcomDataset', () => {
   it('does not export media links attached to a name', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({
         id: 'P1',
         sex: 'U',
@@ -139,7 +139,7 @@ describe('buildGedcomDataset', () => {
       repo.insertMedia({ id: 'M1', path: 'media/a.jpg' });
       repo.addMediaLink('M1', { id: 'ML1', mediaId: 'M1', targetType: 'name', targetId: 'N1' });
 
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
       const person = dataset.records.find((record): record is IndividualRecord => record.tag === 'INDI');
       expect(person?.names?.[0]?.media).toBeUndefined();
       expect(dataset.records.some((record) => record.tag === 'OBJE')).toBe(true);
@@ -151,7 +151,7 @@ describe('buildGedcomDataset', () => {
   it('does not export notes or citations attached to a name', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({
         id: 'P1',
         sex: 'U',
@@ -162,7 +162,7 @@ describe('buildGedcomDataset', () => {
       repo.insertNote({ id: 'NN1', text: 'name note', targetType: 'name', targetId: 'N1' });
       repo.addSourceCitation('S1', 'name', 'N1');
 
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
       const person = dataset.records.find((record): record is IndividualRecord => record.tag === 'INDI');
       expect(person?.names?.[0]).not.toHaveProperty('notes');
       expect(person?.names?.[0]).not.toHaveProperty('citations');
@@ -179,10 +179,10 @@ describe('buildGedcomDataset', () => {
   it('exports every note inline and never emits SNOTE records', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertNote({ id: 'NN1', text: 'inline note', targetType: 'person', targetId: 'P1' });
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
 
       expect(dataset.records.some((record) => record.tag === 'SNOTE')).toBe(false);
       const person = dataset.records.find((record) => record.tag === 'INDI');
@@ -195,7 +195,7 @@ describe('buildGedcomDataset', () => {
   it('exports notes on sub-targets through their enclosing NOTE slot', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPlace({ id: 'PL2', place: 'Russia' });
       repo.insertPlace({ id: 'PL1', place: 'Moscow' });
       repo.insertAddress({ id: 'AD1', address: '1 Main Street' });
@@ -223,13 +223,13 @@ describe('buildGedcomDataset', () => {
         });
       }
       repo.insertNote({
-        id: 'N_legacy_address',
-        text: 'legacy address note',
+        id: 'N_address_only',
+        text: 'address note not exported',
         targetType: 'address',
         targetId: 'AD1',
       });
 
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
       const person = dataset.records.find((record): record is IndividualRecord => record.tag === 'INDI');
       const name = person?.names?.[0];
       expect(name).not.toHaveProperty('translations');
@@ -247,7 +247,7 @@ describe('buildGedcomDataset', () => {
       for (const note of notes) {
         expect(serialized.value).toContain(note.text);
       }
-      expect(serialized.value).not.toContain('legacy address note');
+      expect(serialized.value).not.toContain('address note not exported');
     } finally {
       cleanupRepo(fixture);
     }
@@ -256,7 +256,7 @@ describe('buildGedcomDataset', () => {
   it('round-trips persons, facts, dates, families, sources, citations and notes', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const source: NewRecord<SourceRecord> = { id: 'S1', title: 'Parish register', author: 'Church' };
       const person: NewRecord<PersonRecord> = {
         id: 'P1',
@@ -302,7 +302,7 @@ describe('buildGedcomDataset', () => {
       repo.insertNote({ id: 'NN1', text: 'inline note', targetType: 'person', targetId: 'P1' });
       repo.addSourceCitation('S1', 'note', 'NN1');
 
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
       const serialized = serializeGedcom70(dataset);
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
@@ -316,7 +316,7 @@ describe('buildGedcomDataset', () => {
 
       const target = makeRepo();
       try {
-        importGedcomDataset(reparsed.value.dataset, target.repo);
+        importGedcomDataset(reparsed.value.dataset, target.service);
         const persons = target.repo.listAllPersons();
         expect(persons).toHaveLength(2);
         const ivan = persons.find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Ivan');
@@ -368,7 +368,7 @@ describe('buildGedcomDataset', () => {
   it('writes one citation text and no vendor templates', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({
         id: 'P1',
         names: [],
@@ -385,7 +385,7 @@ describe('buildGedcomDataset', () => {
         text: 'extract',
       });
 
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
       const serialized = serializeGedcom70(dataset);
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
@@ -402,13 +402,13 @@ describe('buildGedcomDataset', () => {
   it('assigns fresh xrefs to every record', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
       repo.insertFamily({ id: 'F1', partners: ['P1', 'P2'], children: [] });
       repo.insertSource({ id: 'S1', title: 'Book' });
 
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
       const xrefs = dataset.records.map((record) => record.xref).filter((xref) => xref !== undefined);
       expect(xrefs.sort()).toEqual(['@F1@', '@I1@', '@I2@', '@S1@']);
     } finally {
@@ -419,11 +419,11 @@ describe('buildGedcomDataset', () => {
   it('generates unique media xrefs', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertMedia({ id: 'A', path: 'media/a.jpg' });
       repo.insertMedia({ id: 'B', path: 'media/b.jpg' });
 
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
       const xrefs = dataset.records.filter((record) => record.tag === 'OBJE').map((record) => record.xref);
       expect(xrefs).toHaveLength(2);
       expect(new Set(xrefs).size).toBe(2);
@@ -436,7 +436,7 @@ describe('buildGedcomDataset', () => {
   it('round-trips calendar, modifier and range dates', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const facts: FactRecord[] = [
         {
           id: 'J1',
@@ -475,7 +475,7 @@ describe('buildGedcomDataset', () => {
         facts,
       });
 
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
       const serialized = serializeGedcom70(dataset);
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
@@ -487,7 +487,7 @@ describe('buildGedcomDataset', () => {
       }
       const target = makeRepo();
       try {
-        importGedcomDataset(reparsed.value.dataset, target.repo);
+        importGedcomDataset(reparsed.value.dataset, target.service);
         const person = target.repo.listAllPersons()[0];
         expect(person?.facts.find((fact) => fact.type === 'BIRT')?.date).toEqual({
           id: expect.any(String),
@@ -536,7 +536,7 @@ describe('buildGedcomDataset', () => {
         ],
       });
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -562,7 +562,7 @@ describe('buildGedcomDataset', () => {
         },
       });
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -606,7 +606,7 @@ describe('buildGedcomDataset', () => {
         publicationPlace: 'Paris',
       });
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -628,7 +628,7 @@ describe('buildGedcomDataset', () => {
         publicationDate: { kind: 'exact', component: { month: 'JAN', day: 5 } },
       });
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -651,7 +651,7 @@ describe('buildGedcomDataset', () => {
         fixture.repo.insertSource({ id, title: id, publication: id, publicationDate: date });
       }
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;

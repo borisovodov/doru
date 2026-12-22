@@ -43,8 +43,9 @@ in its README; that guarantee does not extend to the tree database.
 - Empty "stub" entities (for example `person` in the family diagram) show
   only the referenced key; the full table appears in its own diagram.
 - SQLite storage classes are used as types (`TEXT`, `INTEGER`, `REAL`).
-  Domain-level enums are still `TEXT` so unknown future values do not make a
-  file unreadable.
+  Closed domain enums are still stored as `TEXT` and enforced by the domain
+  validators; forward-compatible open fields (task status/priority, contact
+  kind) normalize unknown values at the facade.
 - Polymorphic targets (`target_type` + `target_id`) cannot be drawn as
   ordinary foreign-key lines; they are called out in the text. Date slots are
   ordinary forward foreign keys and appear as normal `FK` columns.
@@ -593,8 +594,7 @@ the op layer, not by SQLite foreign keys.
 A media record is a one-file metadata container. File bytes live outside
 SQLite; the `path` is either a project-relative path under `media/` or an
 external URL. New media is accepted only as JPEG or AVIF and stored as an
-AVIF copy, so a new row's local path always ends in `.avif`; existing projects
-may still contain older displayable formats. New file names are the first 32
+AVIF copy, so a local path always ends in `.avif`. New file names are the first 32
 hex characters of the SHA-256 of the stored AVIF: identical bytes share one
 file, and several media rows may reference the same path.
 Each media record may be linked to several targets, but only once per target:
@@ -720,7 +720,7 @@ erDiagram
         TEXT id PK
         TEXT target_type "NOT NULL, polymorphic target"
         TEXT target_id "NOT NULL, UUID"
-        TEXT kind "NOT NULL: email, phone, fax, www, skype, jabber (url = legacy alias)"
+        TEXT kind "NOT NULL: email, phone, fax, www, skype, jabber, or open spelling"
         TEXT value "NOT NULL"
         INTEGER created_at "epoch milliseconds"
         INTEGER updated_at "epoch milliseconds"
@@ -812,7 +812,7 @@ them on import and Dóru never writes them. A note record is not itself a target
 type either: it is a leaf annotation and no attachment may point at a note.
 Likewise `family_partner` and `family_child` link rows are not attachment
 targets: notes on `INDI.FAMC`/`INDI.FAMS` links are dropped on import and never
-written on export, and legacy rows are ignored without migration.
+written on export.
 
 `task_link` stores one task's links to any number of targets. A task may point
 at a source (for example, "check this source"), the records the work concerns,
@@ -829,7 +829,7 @@ assertion, while a task is a work item that asserts nothing. A citation also
 never targets another source, citation, media link, or repository: a source
 and a repository are records, not assertions, and citing either from another
 source would only duplicate the original citation. The task tab therefore has
-no sources section, and `TreeService` rejects a citation whose target type is
+no sources section, and `GenealogyService` rejects a citation whose target type is
 `source`, `task`, `citation`, `media_link`, or `repository`.
 
 A citation is itself a target only for notes. Media and tasks attach to its
@@ -849,10 +849,10 @@ serializer merges them back into the owner's address when one exists. A person
 has no address row, so direct person contacts are written as the existing
 vendor direct tags on 5.5.1 export. Direct `INDI` contact spellings are a
 vendor extension Dóru keeps on a person. `kind` stays open (`email`,
-`phone`, `fax`, `www`, `skype`, `jabber`, an unknown value, or the legacy `url`
-alias for `www`), and the same kinds are offered on every supported target.
+`phone`, `fax`, `www`, `skype`, `jabber`, or an unknown future spelling), and
+the same kinds are offered on every supported target.
 Contacts intentionally have no uniqueness constraint: multiple rows with the
-same target, kind and value are allowed, like notes. `TreeService` rejects a
+same target, kind and value are allowed, like notes. `GenealogyService` rejects a
 contact on any other target; the table itself remains polymorphic and cannot
 enforce the rule with a foreign key.
 
@@ -972,7 +972,7 @@ When adding a table or column, keep the following checklist:
 
 - There is no `fact_type` dictionary table. The closed list of concrete
   GEDCOM 7 fact types lives in `@doru/domain` (`factTypes.ts`); the `fact.type`
-  column stays plain `TEXT` and the import, editor and `TreeService` write path
+  column stays plain `TEXT` and the import, editor and `GenealogyService` write path
   validate against that list.
 - Event-level vendor fields are parsed by `@doru/gedcom` but not stored:
   `_FLGS`, `_PRI`, `_PPFX`, `_EVN`, `_LENGTH`, `_WEIGHT`, `CEME`, `_FNA`,

@@ -1,5 +1,5 @@
 ---
-source-hash: b08c7f3b8201
+source-hash: f2260b91f10c
 ---
 
 # AI 聊天
@@ -33,11 +33,11 @@ source-hash: b08c7f3b8201
 
 聊天和外部 MCP 用戶端共用同一套工具：
 
-- `tree_query`、`tree_get`、`tree_stats` 讀取人物和家庭。
-- `person_add` 和 `person_update` 新增人物或編輯性別和姓名。
-- `tree_add_relative` 建立或關聯子女、配偶、父母或兄弟姊妹。
-- `family_get` 和 `family_update` 讀取家庭，並移除伴侶或子女，或變更子女的關係類型。
-- `fact_add`、`fact_update` 和 `fact_delete` 在人物或家庭上新增、編輯和刪除事實與事件。
+- `query_persons`、`get_person`、`get_stats` 讀取人物和家庭。
+- `add_person` 和 `update_person` 新增人物或編輯性別和姓名。
+- `add_relative` 建立或關聯子女、配偶、父母或兄弟姊妹。
+- `get_family` 和 `update_family` 讀取家庭，並移除伴侶或子女，或變更子女的關係類型。
+- `add_fact`、`update_fact` 和 `delete_fact` 在人物或家庭上新增、編輯和刪除事實與事件。
 
 工具僅涵蓋人物、姓名、家庭和事實。它們無法編輯來源、筆記、引用、媒體、地點、地址、存放庫或任務。代理人不會自動看到您開啟的分頁或焦點人物；它透過自己的工具進行查找。工具引數在執行前會經過檢查，但沒有確認或權限提示——編輯會立即生效。
 

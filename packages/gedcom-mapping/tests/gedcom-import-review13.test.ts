@@ -12,7 +12,7 @@ function importText(lines: string[]) {
   }
   const fixture = makeRepo();
   try {
-    importGedcomDataset(result.value.dataset, fixture.repo);
+    importGedcomDataset(result.value.dataset, fixture.service);
   } catch (error) {
     cleanupRepo(fixture);
     throw error;
@@ -48,7 +48,7 @@ describe('GEDCOM import edge slots', () => {
       expect(fixture.repo.listFamilies()[0]).not.toHaveProperty('witnesses');
 
       for (const serialize of [serializeGedcom70, serializeGedcom551]) {
-        const serialized = serialize(buildGedcomDataset(fixture.repo));
+        const serialized = serialize(buildGedcomDataset(fixture.service));
         expect(serialized.ok).toBe(true);
         if (!serialized.ok) {
           continue;

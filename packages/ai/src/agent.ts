@@ -123,7 +123,7 @@ export function repairToolInput(raw: string): string | null {
 }
 
 /**
- * Normalizes sloppy `tree_query` inputs from small models: a free-text query
+ * Normalizes sloppy `query_persons` inputs from small models: a free-text query
  * that is really a sex filter (`sex:M`, `gender: female`, …) is moved into
  * the proper `sex` field. Anything else passes through untouched.
  */
@@ -169,7 +169,7 @@ export async function runAgent(options: RunAgentOptions): Promise<AgentRunResult
       return repaired === null ? null : { ...toolCall, input: repaired };
     },
     experimental_refineToolInput: {
-      tree_query: refineTreeQueryInput,
+      query_persons: refineTreeQueryInput,
     },
     onError: ({ error }: { error: unknown }) => {
       streamError = {

@@ -13,7 +13,7 @@ function parseDataset(lines: string[]) {
 
 function importLines(lines: string[]) {
   const fixture = makeRepo();
-  importGedcomDataset(parseDataset(lines), fixture.repo);
+  importGedcomDataset(parseDataset(lines), fixture.service);
   return fixture;
 }
 
@@ -50,7 +50,7 @@ describe('GEDCOM 7 address mapping', () => {
     }
   });
 
-  it('folds a legacy structured-only address into the address text', () => {
+  it('folds a structured-only address into the address text', () => {
     const fixture = importLines([
       ...HEADER,
       ...PERSON,
@@ -93,7 +93,7 @@ describe('GEDCOM 7 address mapping', () => {
       expect(fact).toMatchObject({ type: 'RESI', personId: person.id });
       expect(fixture.repo.getAddress(fact.addressId!)?.address).toBe('3 Person Lane\nApt 2');
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -196,7 +196,7 @@ describe('GEDCOM 7 address mapping', () => {
       '3 CTRY USA',
     ]);
     try {
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;

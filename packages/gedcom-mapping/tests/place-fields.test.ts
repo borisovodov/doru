@@ -33,7 +33,7 @@ describe('place fields', () => {
           '3 FORM Place,Municipality,County,State,Country',
           '0 TRLR',
         ]),
-        fixture.repo,
+        fixture.service,
       );
 
       expect(fixture.repo.listPlaces()).toEqual([
@@ -65,7 +65,7 @@ describe('place fields', () => {
           '2 PLAC Tving',
           '0 TRLR',
         ]),
-        fixture.repo,
+        fixture.service,
       );
 
       expect(result.importedPlaces).toBe(1);
@@ -84,7 +84,7 @@ describe('place fields', () => {
         id: 'PL1',
         place: '  Golzow, Amt Brück, Potsdam Mittelmark, Brandenburg, Deutschland  ',
       });
-      const dataset = buildGedcomDataset(fixture.repo);
+      const dataset = buildGedcomDataset(fixture.service);
       const record = dataset.records.find((entry) => entry.tag === '_PLAC') as PlaceCard;
       expect(record.payload).toBe('  Golzow, Amt Brück, Potsdam Mittelmark, Brandenburg, Deutschland  ');
       expect(record.form).toBeUndefined();
@@ -95,7 +95,7 @@ describe('place fields', () => {
         names: [],
         facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' }],
       });
-      const event = buildGedcomDataset(fixture.repo)
+      const event = buildGedcomDataset(fixture.service)
         .records.filter((entry) => entry.tag === 'INDI')
         .flatMap((entry) => (entry as { events?: EventWithPlace[] }).events ?? [])
         .find((entry) => entry.tag === 'BIRT');
@@ -118,7 +118,7 @@ describe('place fields', () => {
         state: 'Brandenburg',
         country: 'Deutschland',
       });
-      const dataset = buildGedcomDataset(fixture.repo);
+      const dataset = buildGedcomDataset(fixture.service);
       const record = dataset.records.find((entry) => entry.tag === '_PLAC') as PlaceCard;
       expect(record.payload).toBe('Golzow, Amt Brück, Potsdam Mittelmark, Brandenburg, Deutschland');
       expect(record.form).toBe('Place, Municipality, County, State, Country');
@@ -129,7 +129,7 @@ describe('place fields', () => {
         names: [],
         facts: [{ id: 'F1', personId: 'P1', type: 'BIRT', placeId: 'PL1' }],
       });
-      const event = buildGedcomDataset(fixture.repo)
+      const event = buildGedcomDataset(fixture.service)
         .records.filter((entry) => entry.tag === 'INDI')
         .flatMap((entry) => (entry as { events?: EventWithPlace[] }).events ?? [])
         .find((entry) => entry.tag === 'BIRT');
@@ -161,7 +161,7 @@ describe('place fields', () => {
         municipality: 'Amt Brück, Nord',
         country: 'Deutschland',
       });
-      const dataset = buildGedcomDataset(fixture.repo);
+      const dataset = buildGedcomDataset(fixture.service);
       const record = dataset.records.find((entry) => entry.tag === '_PLAC') as PlaceCard;
       expect(record.payload).toBe('Golzow, Amt Brück, Nord, Deutschland');
       expect(record.form).toBeUndefined();
@@ -186,7 +186,7 @@ describe('place fields', () => {
           '1 _LOC @PL1@',
           '0 TRLR',
         ]),
-        fixture.repo,
+        fixture.service,
       );
 
       const child = fixture.repo.listPlaces().find((place) => place.place === 'Child')!;

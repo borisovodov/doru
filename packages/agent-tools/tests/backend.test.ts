@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonRecord, NewRecord } from '@doru/domain';
-import { TreeMcpBackend } from '../src';
+import { AgentToolBackend } from '../src';
 import { cleanupAiFixture, makeAiFixture } from './helpers';
 
 const ivan: NewRecord<PersonRecord> = {
@@ -16,7 +16,7 @@ const ivan: NewRecord<PersonRecord> = {
   facts: [],
 };
 
-describe('TreeMcpBackend', () => {
+describe('AgentToolBackend', () => {
   it('queries compact summaries with paging and reports stats', async () => {
     const fixture = makeAiFixture();
     try {
@@ -31,9 +31,9 @@ describe('TreeMcpBackend', () => {
         facts: [],
       });
       fixture.repo.insertPerson({ id: '@I3@', names: [{ id: 'N3', givenName: 'Maria' }], sex: 'F', facts: [] });
-      const backend = new TreeMcpBackend(fixture.service);
+      const backend = new AgentToolBackend(fixture.service);
 
-      const first = (await backend.invoke('tree_query', { query: 'ivan' })) as {
+      const first = (await backend.invoke('query_persons', { query: 'ivan' })) as {
         items: Array<{ id: string; name: string; sex: string; birthYear?: number }>;
         offset: number;
         limit: number;
@@ -52,14 +52,14 @@ describe('TreeMcpBackend', () => {
       expect(first.items[0]).not.toHaveProperty('facts');
       expect(first.items[0]).not.toHaveProperty('matchedFacts');
 
-      const page = (await backend.invoke('tree_query', { query: 'ivan', limit: 1, offset: 0 })) as {
+      const page = (await backend.invoke('query_persons', { query: 'ivan', limit: 1, offset: 0 })) as {
         items: Array<{ id: string }>;
         hasMore: boolean;
       };
       expect(page.items.map((entry) => entry.id)).toEqual(['@I1@']);
       expect(page.hasMore).toBe(true);
 
-      const next = (await backend.invoke('tree_query', { query: 'ivan', limit: 1, offset: 1 })) as {
+      const next = (await backend.invoke('query_persons', { query: 'ivan', limit: 1, offset: 1 })) as {
         items: Array<{ id: string }>;
         offset: number;
         hasMore: boolean;
@@ -68,7 +68,7 @@ describe('TreeMcpBackend', () => {
       expect(next.offset).toBe(1);
       expect(next.hasMore).toBe(false);
 
-      expect(await backend.invoke('tree_stats', {})).toEqual({ persons: 3, families: 0 });
+      expect(await backend.invoke('get_stats', {})).toEqual({ persons: 3, families: 0 });
     } finally {
       cleanupAiFixture(fixture);
     }
@@ -95,9 +95,9 @@ describe('TreeMcpBackend', () => {
         sex: 'X',
         facts: [],
       });
-      const backend = new TreeMcpBackend(fixture.service);
+      const backend = new AgentToolBackend(fixture.service);
       const ids = async (args: Record<string, unknown>): Promise<string[]> => {
-        const result = (await backend.invoke('tree_query', args)) as { items: Array<{ id: string }> };
+        const result = (await backend.invoke('query_persons', args)) as { items: Array<{ id: string }> };
         return result.items.map((entry) => entry.id);
       };
 
@@ -113,7 +113,7 @@ describe('TreeMcpBackend', () => {
     }
   });
 
-  it('tree_query filters persons by facts, values and dates', async () => {
+  it('query_persons filters persons by facts, values and dates', async () => {
     const fixture = makeAiFixture();
     try {
       const { service } = fixture;
@@ -178,7 +178,7 @@ describe('TreeMcpBackend', () => {
           { id: 'F8', personId: 'P4', type: 'DEAT', negation: true },
         ],
       });
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
       type Result = {
         items: Array<{
           id: string;
@@ -189,7 +189,7 @@ describe('TreeMcpBackend', () => {
         offset: number;
       };
 
-      const before1850 = (await backend.invoke('tree_query', {
+      const before1850 = (await backend.invoke('query_persons', {
         factType: 'birt',
         dateBefore: '1850',
       })) as Result;
@@ -201,36 +201,36 @@ describe('TreeMcpBackend', () => {
       expect(before1850.items[0]).not.toHaveProperty('place');
       expect(before1850.hasMore).toBe(false);
 
-      const after1850 = (await backend.invoke('tree_query', {
+      const after1850 = (await backend.invoke('query_persons', {
         factType: 'BIRT',
         dateAfter: '1850',
       })) as Result;
       expect(after1850.items.map((item) => item.id)).toEqual(['P4']);
 
-      const teacher = (await backend.invoke('tree_query', {
+      const teacher = (await backend.invoke('query_persons', {
         factType: 'OCCU',
         factValue: 'TEACHER',
       })) as Result;
       expect(teacher.items.map((item) => item.id)).toEqual(['P1']);
       expect(teacher.items[0]?.matchedFacts).toEqual([{ id: 'F2', type: 'OCCU', value: 'School teacher' }]);
 
-      const deaths = (await backend.invoke('tree_query', { factType: 'DEAT' })) as Result;
+      const deaths = (await backend.invoke('query_persons', { factType: 'DEAT' })) as Result;
       expect(deaths.items.map((item) => item.id)).toEqual(['P2']);
 
-      const named = (await backend.invoke('tree_query', {
+      const named = (await backend.invoke('query_persons', {
         query: 'peter',
         factType: 'BIRT',
       })) as Result;
       expect(named.items.map((item) => item.id)).toEqual(['P3']);
 
-      const femaleBefore = (await backend.invoke('tree_query', {
+      const femaleBefore = (await backend.invoke('query_persons', {
         sex: 'F',
         factType: 'BIRT',
         dateBefore: '1850',
       })) as Result;
       expect(femaleBefore.items).toEqual([]);
 
-      const page = (await backend.invoke('tree_query', {
+      const page = (await backend.invoke('query_persons', {
         factType: 'BIRT',
         dateBefore: '1850',
         limit: 1,
@@ -238,16 +238,16 @@ describe('TreeMcpBackend', () => {
       expect(page.items.map((item) => item.id)).toEqual(['P3']);
       expect(page.hasMore).toBe(true);
 
-      await expect(backend.invoke('tree_query', { factType: 'NOT_A_TAG' })).rejects.toThrow(
+      await expect(backend.invoke('query_persons', { factType: 'NOT_A_TAG' })).rejects.toThrow(
         'Unknown fact type: NOT_A_TAG',
       );
-      await expect(backend.invoke('tree_query', { dateBefore: 'not a date' })).rejects.toThrow('Invalid date');
+      await expect(backend.invoke('query_persons', { dateBefore: 'not a date' })).rejects.toThrow('Invalid date');
     } finally {
       cleanupAiFixture(fixture);
     }
   });
 
-  it('tree_get returns names, facts and named relatives without removed areas', async () => {
+  it('get_person returns names, facts and named relatives without removed areas', async () => {
     const fixture = makeAiFixture();
     try {
       const { service, repo } = fixture;
@@ -279,9 +279,9 @@ describe('TreeMcpBackend', () => {
       });
       service.addNote({ id: 'NOTE1', text: 'Check the archive', targetType: 'person', targetId: 'P1' });
       service.addSource({ id: 'S1', title: '1897 census' }, 'person', 'P1');
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
 
-      const result = (await backend.invoke('tree_get', { personId: 'P1' })) as {
+      const result = (await backend.invoke('get_person', { personId: 'P1' })) as {
         person: {
           id: string;
           sex: string;
@@ -322,18 +322,18 @@ describe('TreeMcpBackend', () => {
       expect(result).not.toHaveProperty('tasks');
       expect(Object.keys(result)).toEqual(['person', 'families']);
 
-      await expect(backend.invoke('tree_get', { personId: 'missing' })).rejects.toThrow('Person not found: missing');
+      await expect(backend.invoke('get_person', { personId: 'missing' })).rejects.toThrow('Person not found: missing');
       expect(repo.getPerson('P1')).toBeDefined();
     } finally {
       cleanupAiFixture(fixture);
     }
   });
 
-  it('person_add lets the server generate the id and validates the payload', async () => {
+  it('add_person lets the server generate the id and validates the payload', async () => {
     const fixture = makeAiFixture();
     try {
-      const backend = new TreeMcpBackend(fixture.service);
-      const result = (await backend.invoke('person_add', {
+      const backend = new AgentToolBackend(fixture.service);
+      const result = (await backend.invoke('add_person', {
         id: '@HACK@',
         names: [{ givenName: 'Elena', surname: 'Smirnova' }],
         sex: 'F',
@@ -348,22 +348,29 @@ describe('TreeMcpBackend', () => {
       expect(typeof stored?.names[0]?.id).toBe('string');
       expect(fixture.service.undo().canUndo).toBe(false);
 
-      await expect(backend.invoke('person_add', { names: [{ givenName: 'Bad' }], sex: 'male' })).rejects.toThrow(
-        'Invalid arguments for person_add (sex)',
+      await expect(backend.invoke('add_person', { names: [{ givenName: 'Bad' }], sex: 'male' })).rejects.toThrow(
+        'Invalid arguments for add_person (sex)',
       );
-      await expect(backend.invoke('person_add', { names: [], sex: 'M' })).rejects.toThrow(
-        'Invalid arguments for person_add (names)',
-      );
-      await expect(backend.invoke('person_add', { names: [{ givenName: '  ' }], sex: 'M' })).rejects.toThrow(
-        'at least one name',
-      );
-      expect(fixture.repo.countPersons()).toBe(0);
+      const nameless = (await backend.invoke('add_person', { names: [], sex: 'M' })) as {
+        ok: boolean;
+        id: string;
+        person: { name: string };
+      };
+      expect(nameless.ok).toBe(true);
+      expect(nameless.person.name).toBe(nameless.id);
+      expect(fixture.repo.getPerson(nameless.id)?.names).toEqual([]);
+      const blankName = (await backend.invoke('add_person', { names: [{ givenName: '  ' }], sex: 'M' })) as {
+        ok: boolean;
+        id: string;
+      };
+      expect(blankName.ok).toBe(true);
+      expect(fixture.repo.getPerson(blankName.id)?.names).toEqual([]);
     } finally {
       cleanupAiFixture(fixture);
     }
   });
 
-  it('person_update edits names, removes names by id and validates changes', async () => {
+  it('update_person edits names, removes names by id and validates changes', async () => {
     const fixture = makeAiFixture();
     try {
       fixture.repo.insertPerson({
@@ -372,9 +379,9 @@ describe('TreeMcpBackend', () => {
         sex: 'M',
         facts: [{ id: 'F1', personId: 'P1', type: 'BIRT' }],
       });
-      const backend = new TreeMcpBackend(fixture.service);
+      const backend = new AgentToolBackend(fixture.service);
 
-      const renamed = (await backend.invoke('person_update', {
+      const renamed = (await backend.invoke('update_person', {
         personId: 'P1',
         names: [{ id: 'N1', surname: 'Sidorov' }],
       })) as { ok: boolean; person: { name: string } };
@@ -383,7 +390,7 @@ describe('TreeMcpBackend', () => {
       expect(stored.names).toEqual([{ id: 'N1', givenName: 'Ivan', surname: 'Sidorov' }]);
       expect(stored.facts).toHaveLength(1);
 
-      await backend.invoke('person_update', {
+      await backend.invoke('update_person', {
         personId: 'P1',
         names: [{ type: 'aka', givenName: 'Vanya' }],
       });
@@ -393,64 +400,74 @@ describe('TreeMcpBackend', () => {
       const alias = withAlias.names.find((name) => name.type === 'aka');
       expect(alias).toMatchObject({ givenName: 'Vanya' });
 
-      await backend.invoke('person_update', {
+      await backend.invoke('update_person', {
         personId: 'P1',
         names: [{ id: 'N1', surname: '' }],
       });
       expect(fixture.repo.getPerson('P1')?.names.find((name) => name.id === 'N1')?.surname).toBeUndefined();
 
       // Delete one name by id; other names stay untouched.
-      await backend.invoke('person_update', { personId: 'P1', removeNameIds: [alias!.id] });
+      await backend.invoke('update_person', { personId: 'P1', removeNameIds: [alias!.id] });
       expect(fixture.repo.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N1']);
 
-      await expect(backend.invoke('person_update', { personId: 'P1', removeNameIds: ['N1'] })).rejects.toThrow(
-        'must keep at least one name',
-      );
-      expect(fixture.repo.getPerson('P1')?.names).toHaveLength(1);
+      // Removing the last name leaves a valid nameless person.
+      await backend.invoke('update_person', { personId: 'P1', removeNameIds: ['N1'] });
+      expect(fixture.repo.getPerson('P1')?.names).toEqual([]);
 
-      await expect(backend.invoke('person_update', { personId: 'P1', removeNameIds: ['missing'] })).rejects.toThrow(
+      const added = (await backend.invoke('update_person', {
+        personId: 'P1',
+        names: [{ givenName: 'Ivan', surname: 'New' }],
+      })) as { person: { name: string } };
+      expect(added.person.name).toBe('Ivan New');
+      withAlias = fixture.repo.getPerson('P1')!;
+      expect(withAlias.names).toHaveLength(1);
+      expect(withAlias.names[0]).toMatchObject({ givenName: 'Ivan', surname: 'New' });
+      const newNameId = withAlias.names[0]!.id;
+      expect(newNameId).not.toBe('N1');
+
+      await expect(backend.invoke('update_person', { personId: 'P1', removeNameIds: ['missing'] })).rejects.toThrow(
         'Unknown name id "missing"',
       );
-      await expect(backend.invoke('person_update', { personId: 'P1', removeNameIds: ['N1', 'N1'] })).rejects.toThrow(
-        'Duplicate name id in removeNameIds: N1',
-      );
       await expect(
-        backend.invoke('person_update', {
+        backend.invoke('update_person', { personId: 'P1', removeNameIds: [newNameId, newNameId] }),
+      ).rejects.toThrow(`Duplicate name id in removeNameIds: ${newNameId}`);
+      await expect(
+        backend.invoke('update_person', {
           personId: 'P1',
-          names: [{ id: 'N1', givenName: 'Changed' }],
-          removeNameIds: ['N1'],
+          names: [{ id: newNameId, givenName: 'Changed' }],
+          removeNameIds: [newNameId],
         }),
       ).rejects.toThrow('cannot be edited and removed');
 
-      // Replacing the last name in one call is allowed.
-      await backend.invoke('person_update', {
+      // Replacing a name in one call is allowed.
+      await backend.invoke('update_person', {
         personId: 'P1',
         names: [{ givenName: 'Ivan', surname: 'New' }],
-        removeNameIds: ['N1'],
+        removeNameIds: [newNameId],
       });
       withAlias = fixture.repo.getPerson('P1')!;
       expect(withAlias.names).toHaveLength(1);
       expect(withAlias.names[0]).toMatchObject({ givenName: 'Ivan', surname: 'New' });
-      expect(withAlias.names[0]?.id).not.toBe('N1');
+      expect(withAlias.names[0]?.id).not.toBe(newNameId);
 
-      await expect(backend.invoke('person_update', { personId: 'P1', sex: 'male' })).rejects.toThrow(
-        'Invalid arguments for person_update (sex)',
+      await expect(backend.invoke('update_person', { personId: 'P1', sex: 'male' })).rejects.toThrow(
+        'Invalid arguments for update_person (sex)',
       );
       expect(fixture.repo.getPerson('P1')?.sex).toBe('M');
 
       await expect(
-        backend.invoke('person_update', { personId: 'P1', names: [{ id: 'missing', givenName: 'X' }] }),
+        backend.invoke('update_person', { personId: 'P1', names: [{ id: 'missing', givenName: 'X' }] }),
       ).rejects.toThrow('Unknown name id "missing"');
-      await expect(backend.invoke('person_update', { personId: 'P1' })).rejects.toThrow(
+      await expect(backend.invoke('update_person', { personId: 'P1' })).rejects.toThrow(
         'requires "sex", "names" or "removeNameIds"',
       );
-      await expect(backend.invoke('person_update', { personId: 'missing', sex: 'F' })).rejects.toThrow(
+      await expect(backend.invoke('update_person', { personId: 'missing', sex: 'F' })).rejects.toThrow(
         'Person not found: missing',
       );
 
       // A GEDCOM person without names can still receive a sex-only edit.
       fixture.repo.insertPerson({ id: 'P2', names: [], sex: 'U', facts: [] });
-      const sexOnly = (await backend.invoke('person_update', { personId: 'P2', sex: 'F' })) as {
+      const sexOnly = (await backend.invoke('update_person', { personId: 'P2', sex: 'F' })) as {
         ok: boolean;
         person: { sex: string };
       };
@@ -459,7 +476,7 @@ describe('TreeMcpBackend', () => {
       expect(fixture.repo.getPerson('P2')).toMatchObject({ sex: 'F', names: [] });
 
       // Raw facts are not accepted on this tool; stored facts stay intact.
-      await backend.invoke('person_update', {
+      await backend.invoke('update_person', {
         personId: 'P1',
         sex: 'F',
         facts: [{ id: 'F1', personId: 'P1', type: 'NOT_A_TYPE' }],
@@ -474,13 +491,13 @@ describe('TreeMcpBackend', () => {
     }
   });
 
-  it('tree_add_relative creates new relatives for child, spouse, parent and sibling', async () => {
+  it('add_relative creates new relatives for child, spouse, parent and sibling', async () => {
     const fixture = makeAiFixture();
     try {
       fixture.repo.insertPerson({ id: 'A', names: [{ id: 'NA', givenName: 'Anchor' }], sex: 'U', facts: [] });
-      const backend = new TreeMcpBackend(fixture.service);
+      const backend = new AgentToolBackend(fixture.service);
       const add = async (relation: string, givenName: string, sex: string) =>
-        (await backend.invoke('tree_add_relative', {
+        (await backend.invoke('add_relative', {
           relation,
           anchorId: 'A',
           person: { names: [{ givenName }], sex },
@@ -505,11 +522,11 @@ describe('TreeMcpBackend', () => {
       expect(fixture.repo.getFamily(sibling.familyId!)?.children).toEqual(['A', sibling.personId]);
       expect(fixture.repo.getPerson(spouse.personId)?.names[0]?.id).toBeTypeOf('string');
 
-      await expect(backend.invoke('tree_add_relative', { relation: 'child', anchorId: 'A' })).rejects.toThrow(
+      await expect(backend.invoke('add_relative', { relation: 'child', anchorId: 'A' })).rejects.toThrow(
         'exactly one of "person"',
       );
       await expect(
-        backend.invoke('tree_add_relative', {
+        backend.invoke('add_relative', {
           relation: 'child',
           anchorId: 'A',
           person: { names: [{ givenName: 'Both' }], sex: 'U' },
@@ -517,27 +534,27 @@ describe('TreeMcpBackend', () => {
         }),
       ).rejects.toThrow('exactly one of "person"');
       await expect(
-        backend.invoke('tree_add_relative', {
+        backend.invoke('add_relative', {
           relation: 'child',
           anchorId: 'missing',
           person: { names: [{ givenName: 'X' }], sex: 'U' },
         }),
-      ).rejects.toThrow('Person not found: missing');
+      ).rejects.toThrow('Cannot add a relative: person missing does not exist');
     } finally {
       cleanupAiFixture(fixture);
     }
   });
 
-  it('tree_add_relative links existing people and honors an explicit family', async () => {
+  it('add_relative links existing people and honors an explicit family', async () => {
     const fixture = makeAiFixture();
     try {
       const { repo, service } = fixture;
       for (const id of ['A', 'B', 'B2', 'C']) {
         repo.insertPerson({ id, names: [{ id: `N${id}`, givenName: id }], sex: 'U', facts: [] });
       }
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
 
-      const spouse = (await backend.invoke('tree_add_relative', {
+      const spouse = (await backend.invoke('add_relative', {
         relation: 'spouse',
         anchorId: 'A',
         relativeId: 'B',
@@ -545,7 +562,7 @@ describe('TreeMcpBackend', () => {
       expect(spouse).toMatchObject({ ok: true, relativeId: 'B', person: { name: 'B' } });
       expect(repo.getFamily(spouse.familyId)?.partners).toEqual(['A', 'B']);
 
-      const child = (await backend.invoke('tree_add_relative', {
+      const child = (await backend.invoke('add_relative', {
         relation: 'child',
         anchorId: 'A',
         relativeId: 'C',
@@ -554,23 +571,23 @@ describe('TreeMcpBackend', () => {
       expect(repo.getFamily(spouse.familyId)?.children).toEqual(['C']);
 
       await expect(
-        backend.invoke('tree_add_relative', { relation: 'child', anchorId: 'A', relativeId: 'C' }),
+        backend.invoke('add_relative', { relation: 'child', anchorId: 'A', relativeId: 'C' }),
       ).rejects.toThrow('already a child in family');
       await expect(
-        backend.invoke('tree_add_relative', { relation: 'child', anchorId: 'A', relativeId: 'missing' }),
+        backend.invoke('add_relative', { relation: 'child', anchorId: 'A', relativeId: 'missing' }),
       ).rejects.toThrow('Cannot link a relative: person missing does not exist');
       await expect(
-        backend.invoke('tree_add_relative', { relation: 'spouse', anchorId: 'A', relativeId: 'A' }),
+        backend.invoke('add_relative', { relation: 'spouse', anchorId: 'A', relativeId: 'A' }),
       ).rejects.toThrow('as their own spouse');
 
       // A second union for A; the child can be directed to it by familyId.
-      const secondSpouse = (await backend.invoke('tree_add_relative', {
+      const secondSpouse = (await backend.invoke('add_relative', {
         relation: 'spouse',
         anchorId: 'A',
         relativeId: 'B2',
       })) as { familyId: string };
       expect(secondSpouse.familyId).not.toBe(spouse.familyId);
-      const secondChild = await backend.invoke('tree_add_relative', {
+      const secondChild = await backend.invoke('add_relative', {
         relation: 'child',
         anchorId: 'A',
         relativeId: 'C',
@@ -583,7 +600,7 @@ describe('TreeMcpBackend', () => {
     }
   });
 
-  it('family_get returns named members, child relations and family facts', async () => {
+  it('get_family returns named members, child relations and family facts', async () => {
     const fixture = makeAiFixture();
     try {
       const { repo, service } = fixture;
@@ -610,8 +627,8 @@ describe('TreeMcpBackend', () => {
         type: 'MARR',
         date: { kind: 'exact', component: { year: 1910, month: 'MAY', day: 3 } },
       });
-      const backend = new TreeMcpBackend(service);
-      const result = (await backend.invoke('family_get', { familyId: 'F1' })) as {
+      const backend = new AgentToolBackend(service);
+      const result = (await backend.invoke('get_family', { familyId: 'F1' })) as {
         family: {
           id: string;
           partners: Array<{ id: string; name: string; sex: string }>;
@@ -632,13 +649,13 @@ describe('TreeMcpBackend', () => {
       });
       expect(result.family.facts[0]).toMatchObject({ type: 'MARR', date: '3 MAY 1910' });
 
-      await expect(backend.invoke('family_get', { familyId: 'missing' })).rejects.toThrow('Family not found: missing');
+      await expect(backend.invoke('get_family', { familyId: 'missing' })).rejects.toThrow('Family not found: missing');
     } finally {
       cleanupAiFixture(fixture);
     }
   });
 
-  it('family_update removes members, updates child relations by parent id and validates input', async () => {
+  it('update_family removes members, updates child relations by parent id and validates input', async () => {
     const fixture = makeAiFixture();
     try {
       const { repo, service } = fixture;
@@ -670,9 +687,9 @@ describe('TreeMcpBackend', () => {
         children: ['P5'],
         childLinks: [{ id: 'CL5', childId: 'P5', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
 
-      const updated = (await backend.invoke('family_update', {
+      const updated = (await backend.invoke('update_family', {
         familyId: 'F1',
         removePartners: [{ personId: 'P2', linkId: 'PL2' }],
         removeChildren: [{ childId: 'P4', linkId: 'CL4' }],
@@ -714,7 +731,7 @@ describe('TreeMcpBackend', () => {
 
       // Removing the first partner whose old relation equals the requested
       // relation for the surviving partner must still keep the explicit edit.
-      const remapped = (await backend.invoke('family_update', {
+      const remapped = (await backend.invoke('update_family', {
         familyId: 'F1',
         removePartners: [{ personId: 'P1', linkId: 'PL1' }],
         childRelations: [{ childId: 'P3', parentId: 'P2', relation: 'birth' }],
@@ -736,24 +753,24 @@ describe('TreeMcpBackend', () => {
       service.undo();
 
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F1',
           removePartners: [{ personId: 'P2', linkId: 'PL2' }],
           childRelations: [{ childId: 'P3', parentId: 'P2', relation: 'adopted' }],
         }),
       ).rejects.toThrow('relation to removed partner P2 cannot be updated in the same call');
 
-      await expect(backend.invoke('family_update', { familyId: 'F1' })).rejects.toThrow(
+      await expect(backend.invoke('update_family', { familyId: 'F1' })).rejects.toThrow(
         'requires "removePartners", "removeChildren" or "childRelations"',
       );
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F1',
           removePartners: [{ personId: 'unknown', linkId: 'PLX' }],
         }),
       ).rejects.toThrow('Person unknown is not a partner in family F1');
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F1',
           removePartners: [
             { personId: 'P1', linkId: 'PL1' },
@@ -762,25 +779,25 @@ describe('TreeMcpBackend', () => {
         }),
       ).rejects.toThrow('Duplicate person id in removePartners: P1');
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F1',
           removeChildren: [{ childId: 'P1', linkId: 'CL1' }],
         }),
       ).rejects.toThrow('Person P1 is not a child in family F1');
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F1',
           childRelations: [{ childId: 'P1', parentId: 'P1', relation: 'birth' }],
         }),
       ).rejects.toThrow('Person P1 is not a child in family F1');
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F1',
           childRelations: [{ childId: 'P3', parentId: 'P5', relation: 'birth' }],
         }),
       ).rejects.toThrow('Person P5 is not a partner in family F1');
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F1',
           childRelations: [
             { childId: 'P3', parentId: 'P1', relation: 'adopted' },
@@ -789,26 +806,26 @@ describe('TreeMcpBackend', () => {
         }),
       ).rejects.toThrow('Duplicate child relation for child P3 and parent P1');
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F1',
           childRelations: [{ childId: 'P3', parentId: 'P1', relation: 'unknown' }],
         }),
-      ).rejects.toThrow('Invalid arguments for family_update (childRelations.0.relation)');
+      ).rejects.toThrow('Invalid arguments for update_family (childRelations.0.relation)');
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F1',
           removeChildren: [{ childId: 'P3', linkId: 'CL3' }],
           childRelations: [{ childId: 'P3', parentId: 'P1', relation: 'adopted' }],
         }),
       ).rejects.toThrow('cannot be updated and removed');
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F2',
           removeChildren: [{ childId: 'P5', linkId: 'CL5' }],
         }),
       ).rejects.toThrow('cannot leave a family with no partners or children');
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'missing',
           removePartners: [{ personId: 'P1', linkId: 'PL1' }],
         }),
@@ -818,7 +835,7 @@ describe('TreeMcpBackend', () => {
     }
   });
 
-  it('family_update rejects a stale membership linkId instead of deleting its replacement', async () => {
+  it('update_family rejects a stale membership linkId instead of deleting its replacement', async () => {
     const fixture = makeAiFixture();
     try {
       const { repo, service } = fixture;
@@ -835,9 +852,9 @@ describe('TreeMcpBackend', () => {
         partnerLinks: [{ id: 'PL1', personId: 'P1' }],
         childLinks: [{ id: 'CL3', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
 
-      const before = (await backend.invoke('family_get', { familyId: 'F1' })) as {
+      const before = (await backend.invoke('get_family', { familyId: 'F1' })) as {
         family: { children: Array<{ id: string; linkId?: string }> };
       };
       expect(before.family.children[0]?.linkId).toBe('CL3');
@@ -855,11 +872,11 @@ describe('TreeMcpBackend', () => {
       });
 
       await expect(
-        backend.invoke('family_update', {
+        backend.invoke('update_family', {
           familyId: 'F1',
           removeChildren: [{ childId: 'P3', linkId: 'CL3' }],
         }),
-      ).rejects.toThrow('Child link for P3 in family F1 changed; read family_get again');
+      ).rejects.toThrow('Child link for P3 in family F1 changed; read get_family again');
       expect(service.getFamily('F1')?.children).toContain('P3');
       expect(repo.getNote('NEWNOTE')?.text).toBe('fresh evidence');
     } finally {
@@ -870,17 +887,25 @@ describe('TreeMcpBackend', () => {
   it('validates tool arguments, removes retired tools and rejects unknown tools', async () => {
     const fixture = makeAiFixture();
     try {
-      const backend = new TreeMcpBackend(fixture.service);
+      const backend = new AgentToolBackend(fixture.service);
       await expect(backend.invoke('nope', {})).rejects.toThrow('Unknown tool: nope');
       await expect(backend.invoke('sources_add', { title: 'x' })).rejects.toThrow('Unknown tool: sources_add');
       await expect(backend.invoke('notes_write', { text: 'x', targetType: 'person', targetId: 'P1' })).rejects.toThrow(
         'Unknown tool: notes_write',
       );
       await expect(backend.invoke('places_query', {})).rejects.toThrow('Unknown tool: places_query');
-      await expect(backend.invoke('tree_query', { limit: 0 })).rejects.toThrow('Invalid arguments for tree_query');
-      await expect(backend.invoke('tree_query', { limit: 101 })).rejects.toThrow('Invalid arguments for tree_query');
-      await expect(backend.invoke('tree_query', { limit: 1.5 })).rejects.toThrow('Invalid arguments for tree_query');
-      await expect(backend.invoke('tree_query', { sex: 'male' })).rejects.toThrow('Invalid arguments for tree_query');
+      await expect(backend.invoke('query_persons', { limit: 0 })).rejects.toThrow(
+        'Invalid arguments for query_persons',
+      );
+      await expect(backend.invoke('query_persons', { limit: 101 })).rejects.toThrow(
+        'Invalid arguments for query_persons',
+      );
+      await expect(backend.invoke('query_persons', { limit: 1.5 })).rejects.toThrow(
+        'Invalid arguments for query_persons',
+      );
+      await expect(backend.invoke('query_persons', { sex: 'male' })).rejects.toThrow(
+        'Invalid arguments for query_persons',
+      );
       await expect(backend.invoke('facts_add', {})).rejects.toThrow('Unknown tool: facts_add');
     } finally {
       cleanupAiFixture(fixture);

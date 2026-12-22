@@ -30,7 +30,7 @@ interface ChildRow {
  * Families and their partner/child link rows. Links are addressable rows
  * with their own ids; the flat `partners`/`children` arrays on the model are
  * projections of them. No row position is stored: the repository returns the
- * unordered link set and `TreeRepository` applies the derived display order.
+ * unordered link set and `RecordRepository` applies the derived display order.
  * Updates sync links by person id: a surviving link keeps its id, and the
  * link object is authoritative for its fields — an absent optional field
  * clears the stored value. The editors always send the full link, so changing

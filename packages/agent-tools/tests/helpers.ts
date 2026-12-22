@@ -1,23 +1,24 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { TreeService } from '@doru/core';
-import { OpQueue, SqliteTreeRepository, TreeStore } from '@doru/store';
+import { GenealogyService } from '@doru/core';
+import { OpQueue, SqliteRecordRepository } from '@doru/store/internal';
+import { GenealogyStore } from '@doru/store';
 
 export interface AiFixture {
-  repo: SqliteTreeRepository;
+  repo: SqliteRecordRepository;
   queue: OpQueue;
-  service: TreeService;
-  store: TreeStore;
+  service: GenealogyService;
+  store: GenealogyStore;
   dir: string;
 }
 
 export function makeAiFixture(): AiFixture {
   const dir = mkdtempSync(join(tmpdir(), 'doru-ai-'));
-  const store = TreeStore.open(join(dir, 'tree.doru'));
-  const repo = new SqliteTreeRepository(store.db);
+  const store = GenealogyStore.open(join(dir, 'tree.doru'));
+  const repo = new SqliteRecordRepository(store.db);
   const queue = new OpQueue();
-  return { repo, queue, service: new TreeService(repo, queue), store, dir };
+  return { repo, queue, service: new GenealogyService(repo, queue), store, dir };
 }
 
 export function cleanupAiFixture(fixture: AiFixture): void {

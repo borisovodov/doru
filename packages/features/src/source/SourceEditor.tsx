@@ -7,6 +7,7 @@ import { Field, FieldGrid } from '@doru/ui';
 import { AttachExisting, AttachmentRow, IconButton, RowList } from '@doru/ui';
 import { BookOpenText, Unlink } from 'lucide-react';
 import type { NewRecord, RepositoryRecord } from '@doru/domain';
+import { normalizeText } from '@doru/domain';
 import { nls } from '../nls';
 import '../sidebar/sidebar.css';
 import './SourceEditor.css';
@@ -50,9 +51,12 @@ export function SourceEditor({
   const titleRef = useAutoFocusSelect<HTMLInputElement>(isNew);
   const set = (patch: Partial<SourceDraft>) => onChange({ ...draft, ...patch });
 
-  const subtitle = [draft.author.trim(), draft.publication.trim()].filter((part) => part !== '').join(' · ');
-  const displayTitle =
-    draft.title.trim() !== '' ? draft.title.trim() : isNew ? nls.t('features.tree.source.newSource') : '—';
+  const authorText = normalizeText(draft.author, 'author') ?? '';
+  const publicationText = normalizeText(draft.publication, 'publication') ?? '';
+  const titleText = normalizeText(draft.title, 'title') ?? '';
+  const abbreviationText = normalizeText(draft.abbreviation, 'abbreviation') ?? '';
+  const subtitle = [authorText, publicationText].filter((part) => part !== '').join(' · ');
+  const displayTitle = titleText !== '' ? titleText : isNew ? nls.t('features.tree.source.newSource') : '—';
   const selectedRepository = repositories.find((repository) => repository.id === draft.repositoryId);
   const repositoryUnresolved = draft.repositoryId !== '' && selectedRepository === undefined;
 
@@ -64,8 +68,8 @@ export function SourceEditor({
         subtitle={
           <>
             {subtitle !== '' ? subtitle : null}
-            {subtitle !== '' && draft.abbreviation.trim() !== '' ? <br /> : null}
-            {draft.abbreviation.trim() !== '' ? draft.abbreviation.trim() : null}
+            {subtitle !== '' && abbreviationText !== '' ? <br /> : null}
+            {abbreviationText !== '' ? abbreviationText : null}
           </>
         }
         actions={
@@ -194,13 +198,13 @@ function NewRepositoryInput({
   const [name, setName] = useState('');
   const [failed, setFailed] = useState(false);
   const create = async () => {
-    const trimmed = name.trim();
-    if (trimmed === '') {
+    const repositoryName = normalizeText(name, 'name');
+    if (repositoryName === undefined) {
       return;
     }
     setFailed(false);
     try {
-      await onAddRepository({ id: crypto.randomUUID(), name: trimmed });
+      await onAddRepository({ id: crypto.randomUUID(), name: repositoryName });
       setName('');
     } catch {
       setFailed(true);
@@ -216,7 +220,7 @@ function NewRepositoryInput({
           setName(event.target.value);
         }}
       />
-      <Button variant="secondary" disabled={name.trim() === ''} onClick={() => void create()}>
+      <Button variant="secondary" disabled={normalizeText(name, 'name') === undefined} onClick={() => void create()}>
         {nls.t('features.tree.repository.add')}
       </Button>
       {failed ? <InlineError>{nls.t('features.tree.autosaveFailed')}</InlineError> : null}

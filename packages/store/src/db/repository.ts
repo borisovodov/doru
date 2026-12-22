@@ -19,7 +19,7 @@ import type {
   SourceRecord,
   TaskRecord,
   TaskTargetLink,
-  TreeDocument,
+  GenealogyDocument,
 } from '@doru/domain';
 import { compareFamilyUnions, emptyAttachments, parentFamilyRank, sortFamilyLinks } from '@doru/domain';
 import { AddressRepo } from './addressRepo';
@@ -39,7 +39,7 @@ import { TransactionScope } from './transaction';
 
 export type { PersonQuery } from './personRepo';
 
-export interface TreeRepository {
+export interface RecordRepository {
   insertPerson(person: NewRecord<PersonRecord>): void;
   updatePerson(person: NewRecord<PersonRecord>): void;
   getPerson(id: string): PersonRecord | undefined;
@@ -198,7 +198,7 @@ export interface TreeRepository {
   restoreAttachments(snapshot: AttachmentsSnapshot): void;
   /** Binds a snapshot tree to the current application's removal set. */
   bindSnapshots(snapshot: AttachmentsSnapshot): void;
-  toTreeDocument(): TreeDocument;
+  toGenealogyDocument(): GenealogyDocument;
   transaction<T>(fn: () => T): T;
 }
 
@@ -208,7 +208,7 @@ export interface TreeRepository {
  * facade also composes the aggregates: the person row plus names (NameRepo)
  * and facts (FactRepo), and the attachment snapshots used by ops.
  */
-export class SqliteTreeRepository implements TreeRepository {
+export class SqliteRecordRepository implements RecordRepository {
   private readonly db: DatabaseSync;
   private readonly transactions: TransactionScope;
   private readonly snapshotMarkers = new WeakMap<object, Set<string>>();
@@ -1114,7 +1114,7 @@ export class SqliteTreeRepository implements TreeRepository {
     }
   }
 
-  toTreeDocument(): TreeDocument {
+  toGenealogyDocument(): GenealogyDocument {
     return {
       persons: new Map(this.listAllPersons().map((person) => [person.id, person])),
       families: new Map(this.listFamiliesForGraph().map((family) => [family.id, family])),

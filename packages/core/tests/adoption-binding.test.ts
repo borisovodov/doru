@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { OpQueue } from '@doru/store';
-import { TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { GenealogyService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 function setup() {
   const fixture = makeRepo();
-  const service = new TreeService(fixture.repo, new OpQueue());
+  const service = new GenealogyService(fixture.repo, new OpQueue());
   service.addPerson({ id: 'C', names: [{ id: 'NC', givenName: 'Child' }], sex: 'U', facts: [] });
   service.addPerson({ id: 'A', names: [{ id: 'NA', givenName: 'Anna' }], sex: 'U', facts: [] });
   service.addPerson({ id: 'B', names: [{ id: 'NB', givenName: 'Boris' }], sex: 'U', facts: [] });

@@ -36,7 +36,7 @@ project store.
 
 - Node-only: `sharp`, `undici` and Node built-ins;
 - no `@doru/*` imports, no Electron, React or DOM APIs;
-- no `TreeService`, media records, IPC or project layout constants — callers
+- no `GenealogyService`, media records, IPC or project layout constants — callers
   pass the media directory explicitly;
 - never imported by the renderer.
 

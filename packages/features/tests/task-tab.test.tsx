@@ -29,7 +29,6 @@ const emptyTargetData = {
   facts: [],
   citations: [],
   media: [],
-  addresses: [],
 };
 
 function taskElement(entityId: string, tasks: NewRecord<TaskRecord>[], api: TaskEditorApi) {

@@ -1,5 +1,4 @@
 import type {
-  AddressRecord,
   CitationRecord,
   FactRecord,
   FamilyRecord,
@@ -12,7 +11,7 @@ import type {
   TaskRecord,
 } from '@doru/domain';
 import { mediaDisplayName, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
-import { displayName, factOwnerName, familyLabel, formatAddress, formatDate } from '../format/format';
+import { displayName, factOwnerName, familyLabel, formatDate } from '../format/format';
 import { factTypeLabel } from '../fact/factTypeLabels';
 
 /**
@@ -32,7 +31,6 @@ export interface TaskTargetData {
   facts: FactRecord[];
   citations: NewRecord<CitationRecord>[];
   media: NewMediaRecord[];
-  addresses: NewRecord<AddressRecord>[];
   tasks: NewRecord<TaskRecord>[];
 }
 
@@ -89,8 +87,6 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
       return data.places.map((place) => ({ id: place.id, label: placeName(place) }));
     case 'repository':
       return data.repositories.map((repository) => ({ id: repository.id, label: repository.name }));
-    case 'address':
-      return data.addresses.map((address) => ({ id: address.id, label: formatAddress(address) || address.id }));
     case 'task':
       return data.tasks.map((task) => ({ id: task.id, label: truncate(task.text) }));
     default:
@@ -105,8 +101,8 @@ export function taskTargetLabel(type: string, id: string, data: TaskTargetData):
 
 /**
  * The closest record with its own tab for a target. Sub-record targets open
- * their owner (a fact opens its person or family, a place name opens its
- * place, and so on); targets without a tab resolve to undefined.
+ * their owner (a fact opens its person or family, a citation its source, and
+ * so on); targets without a tab resolve to undefined.
  */
 export function resolveTargetRecord(target: TargetRef, data: TargetData): TargetRef | undefined {
   const ref = (targetType: string, targetId: string): TargetRef => ({ targetType, targetId });
@@ -119,18 +115,6 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
     case 'repository':
     case 'task':
       return target;
-    case 'address': {
-      const address = data.addresses.find((entry) => entry.id === target.targetId);
-      if (address === undefined) {
-        return undefined;
-      }
-      const repository = data.repositories.find((entry) => entry.addressId === address.id);
-      if (repository !== undefined) {
-        return ref('repository', repository.id);
-      }
-      const fact = data.facts.find((entry) => entry.addressId === address.id);
-      return fact === undefined ? undefined : resolveTargetRecord(ref('fact', fact.id), data);
-    }
     case 'fact': {
       const fact = data.facts.find((entry) => entry.id === target.targetId);
       if (fact?.personId !== undefined) {
@@ -150,7 +134,7 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
 /**
  * A label lookup that builds each target type's options at most once. Use it
  * for lists with many references instead of calling taskTargetLabel per row.
- * A legacy `name` reference is not resolved and falls back to `type:id`.
+ * An unresolved reference falls back to `type:id` while data is loading.
  */
 export function createTaskTargetLabeler(data: TaskTargetData): (type: string, id: string) => string {
   const byType = new Map<string, Map<string, string>>();

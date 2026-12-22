@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FactRecord, PlaceRecord, NewRecord } from '@doru/domain';
-import { addPlaceOp, deletePlaceOp, OpQueue, updatePlaceOp } from '@doru/store';
-import { TreeService } from '../src/service/tree';
+import { addPlaceOp, deletePlaceOp, OpQueue, updatePlaceOp } from '@doru/store/internal';
+import { GenealogyService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const moscow: NewRecord<PlaceRecord> = {
@@ -11,7 +11,7 @@ const moscow: NewRecord<PlaceRecord> = {
 
 function makeService() {
   const fixture = makeRepo();
-  const service = new TreeService(fixture.repo, new OpQueue());
+  const service = new GenealogyService(fixture.repo, new OpQueue());
   return { fixture, service };
 }
 

@@ -9,13 +9,13 @@ import type {
   SourceRecord,
   NewRecord,
 } from '@doru/domain';
-import { OpQueue } from '@doru/store';
-import { TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { GenealogyService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 function makeService() {
   const fixture = makeRepo();
-  const service = new TreeService(fixture.repo, new OpQueue());
+  const service = new GenealogyService(fixture.repo, new OpQueue());
   return { fixture, service };
 }
 
@@ -63,7 +63,7 @@ const address = (overrides: Partial<AddressRecord> = {}): NewRecord<AddressRecor
   ...overrides,
 });
 
-describe('TreeService attachments', () => {
+describe('GenealogyService attachments', () => {
   it('adds, updates and deletes notes with undo', () => {
     const { fixture, service } = makeService();
     try {
@@ -133,7 +133,7 @@ describe('TreeService attachments', () => {
   it('requires a target for a note', () => {
     const { service } = makeService();
     expect(() => service.addNote({ id: 'N1', text: 'orphan', targetType: '', targetId: '' })).toThrow(
-      'A note must have a target.',
+      'targetType is required.',
     );
   });
 

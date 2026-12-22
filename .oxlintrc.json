@@ -380,9 +380,11 @@
                   "!@doru/domain",
                   "!@doru/domain/**",
                   "!@doru/store",
-                  "!@doru/store/**"
+                  "!@doru/store/**",
+                  "!@doru/store/internal",
+                  "!@doru/store/internal/**"
                 ],
-                "message": "@doru/core may only import @doru/core, @doru/domain and @doru/store."
+                "message": "@doru/core may only import @doru/core, @doru/domain and @doru/store (including the internal store entry)."
               },
               {
                 "group": ["electron", "react", "react-dom"],
@@ -412,14 +414,14 @@
               {
                 "group": [
                   "@doru/**",
+                  "!@doru/core",
+                  "!@doru/core/**",
                   "!@doru/domain",
                   "!@doru/domain/**",
                   "!@doru/gedcom",
-                  "!@doru/gedcom/**",
-                  "!@doru/store",
-                  "!@doru/store/**"
+                  "!@doru/gedcom/**"
                 ],
-                "message": "@doru/gedcom-mapping may only import @doru/domain, @doru/gedcom and @doru/store."
+                "message": "@doru/gedcom-mapping may only import @doru/core, @doru/domain and @doru/gedcom."
               },
               {
                 "group": ["electron", "react", "react-dom"],
@@ -705,22 +707,70 @@
         ],
         "no-restricted-globals": [
           "error",
-          { "name": "window", "message": "@doru/date-text must stay free of DOM APIs." },
-          { "name": "document", "message": "@doru/date-text must stay free of DOM APIs." },
-          { "name": "navigator", "message": "@doru/date-text must stay free of DOM APIs." },
-          { "name": "localStorage", "message": "@doru/date-text must stay free of DOM APIs." },
-          { "name": "sessionStorage", "message": "@doru/date-text must stay free of DOM APIs." },
-          { "name": "indexedDB", "message": "@doru/date-text must stay free of DOM APIs." },
-          { "name": "HTMLElement", "message": "@doru/date-text must stay free of DOM APIs." },
-          { "name": "requestAnimationFrame", "message": "@doru/date-text must stay free of DOM APIs." },
-          { "name": "cancelAnimationFrame", "message": "@doru/date-text must stay free of DOM APIs." },
-          { "name": "process", "message": "@doru/date-text must stay free of Node APIs." },
-          { "name": "Buffer", "message": "@doru/date-text must stay free of Node APIs." },
-          { "name": "global", "message": "@doru/date-text must stay free of Node APIs." },
-          { "name": "__dirname", "message": "@doru/date-text must stay free of Node APIs." },
-          { "name": "__filename", "message": "@doru/date-text must stay free of Node APIs." },
-          { "name": "require", "message": "@doru/date-text must stay free of Node APIs." },
-          { "name": "module", "message": "@doru/date-text must stay free of Node APIs." }
+          {
+            "name": "window",
+            "message": "@doru/date-text must stay free of DOM APIs."
+          },
+          {
+            "name": "document",
+            "message": "@doru/date-text must stay free of DOM APIs."
+          },
+          {
+            "name": "navigator",
+            "message": "@doru/date-text must stay free of DOM APIs."
+          },
+          {
+            "name": "localStorage",
+            "message": "@doru/date-text must stay free of DOM APIs."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "@doru/date-text must stay free of DOM APIs."
+          },
+          {
+            "name": "indexedDB",
+            "message": "@doru/date-text must stay free of DOM APIs."
+          },
+          {
+            "name": "HTMLElement",
+            "message": "@doru/date-text must stay free of DOM APIs."
+          },
+          {
+            "name": "requestAnimationFrame",
+            "message": "@doru/date-text must stay free of DOM APIs."
+          },
+          {
+            "name": "cancelAnimationFrame",
+            "message": "@doru/date-text must stay free of DOM APIs."
+          },
+          {
+            "name": "process",
+            "message": "@doru/date-text must stay free of Node APIs."
+          },
+          {
+            "name": "Buffer",
+            "message": "@doru/date-text must stay free of Node APIs."
+          },
+          {
+            "name": "global",
+            "message": "@doru/date-text must stay free of Node APIs."
+          },
+          {
+            "name": "__dirname",
+            "message": "@doru/date-text must stay free of Node APIs."
+          },
+          {
+            "name": "__filename",
+            "message": "@doru/date-text must stay free of Node APIs."
+          },
+          {
+            "name": "require",
+            "message": "@doru/date-text must stay free of Node APIs."
+          },
+          {
+            "name": "module",
+            "message": "@doru/date-text must stay free of Node APIs."
+          }
         ]
       },
       "plugins": ["typescript"]
@@ -749,15 +799,42 @@
         ],
         "no-restricted-globals": [
           "error",
-          { "name": "window", "message": "@doru/chat-store must stay free of DOM APIs." },
-          { "name": "document", "message": "@doru/chat-store must stay free of DOM APIs." },
-          { "name": "navigator", "message": "@doru/chat-store must stay free of DOM APIs." },
-          { "name": "localStorage", "message": "@doru/chat-store must stay free of DOM APIs." },
-          { "name": "sessionStorage", "message": "@doru/chat-store must stay free of DOM APIs." },
-          { "name": "indexedDB", "message": "@doru/chat-store must stay free of DOM APIs." },
-          { "name": "HTMLElement", "message": "@doru/chat-store must stay free of DOM APIs." },
-          { "name": "requestAnimationFrame", "message": "@doru/chat-store must stay free of DOM APIs." },
-          { "name": "cancelAnimationFrame", "message": "@doru/chat-store must stay free of DOM APIs." }
+          {
+            "name": "window",
+            "message": "@doru/chat-store must stay free of DOM APIs."
+          },
+          {
+            "name": "document",
+            "message": "@doru/chat-store must stay free of DOM APIs."
+          },
+          {
+            "name": "navigator",
+            "message": "@doru/chat-store must stay free of DOM APIs."
+          },
+          {
+            "name": "localStorage",
+            "message": "@doru/chat-store must stay free of DOM APIs."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "@doru/chat-store must stay free of DOM APIs."
+          },
+          {
+            "name": "indexedDB",
+            "message": "@doru/chat-store must stay free of DOM APIs."
+          },
+          {
+            "name": "HTMLElement",
+            "message": "@doru/chat-store must stay free of DOM APIs."
+          },
+          {
+            "name": "requestAnimationFrame",
+            "message": "@doru/chat-store must stay free of DOM APIs."
+          },
+          {
+            "name": "cancelAnimationFrame",
+            "message": "@doru/chat-store must stay free of DOM APIs."
+          }
         ]
       },
       "plugins": ["typescript"]
@@ -998,6 +1075,10 @@
           {
             "patterns": [
               {
+                "group": ["@doru/store/internal", "@doru/store/internal/**"],
+                "message": "The main process may use the file-level @doru/store entry only; repository, ops and OpQueue internals belong to @doru/core."
+              },
+              {
                 "group": [
                   "@doru/**",
                   "!@doru/core",
@@ -1007,7 +1088,6 @@
                   "!@doru/project",
                   "!@doru/project/**",
                   "!@doru/store",
-                  "!@doru/store/**",
                   "!@doru/agent-tools",
                   "!@doru/agent-tools/**",
                   "!@doru/ai",
@@ -1034,6 +1114,50 @@
               {
                 "group": ["**/renderer/**", "**/renderer"],
                 "message": "The main process cannot import the renderer bundle."
+              },
+              {
+                "group": ["@doru/*/src/**"],
+                "message": "Import packages through their public exports, not their src paths."
+              }
+            ]
+          }
+        ]
+      },
+      "plugins": ["typescript"]
+    },
+    {
+      "files": ["apps/desktop/src/mcp/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@doru/store/internal", "@doru/store/internal/**"],
+                "message": "The MCP entry may use the file-level @doru/store entry only; build the service facade through @doru/core."
+              },
+              {
+                "group": [
+                  "@doru/**",
+                  "!@doru/core",
+                  "!@doru/core/**",
+                  "!@doru/domain",
+                  "!@doru/domain/**",
+                  "!@doru/project",
+                  "!@doru/project/**",
+                  "!@doru/store",
+                  "!@doru/agent-tools",
+                  "!@doru/agent-tools/**"
+                ],
+                "message": "The MCP entry may only import the core, store (file-level), domain, project and agent-tools packages."
+              },
+              {
+                "group": ["electron", "react", "react-dom"],
+                "message": "The MCP entry must stay free of Electron and React."
+              },
+              {
+                "group": ["**/renderer/**", "**/renderer"],
+                "message": "The MCP entry cannot import the renderer bundle."
               },
               {
                 "group": ["@doru/*/src/**"],

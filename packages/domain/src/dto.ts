@@ -1,5 +1,5 @@
 /** Counts of the whole tree for the welcome page and the tree header. */
-export interface TreeStats {
+export interface GenealogyStats {
   persons: number;
   families: number;
 }

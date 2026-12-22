@@ -1,4 +1,5 @@
 import type { NewRecord, PlaceRecord } from '@doru/domain';
+import { normalizeText, parsePlaceCoordinateText } from '@doru/domain';
 import { PLACE_COORDINATES_VISIBLE } from '@doru/platform';
 
 /** The editable form of a place: full text plus optional structured fields. */
@@ -29,23 +30,32 @@ export function emptyPlaceDraft(): PlaceDraft {
 /** True when none of the five place text fields has content. */
 export function placeDraftContentMissing(draft: PlaceDraft): boolean {
   return [draft.place, draft.municipality, draft.county, draft.state, draft.country].every(
-    (value) => value.trim() === '',
+    (value) => normalizeText(value, 'place') === undefined,
   );
 }
 
 /** True when exactly one of the two coordinates is filled. */
 export function placeDraftCoordinatesIncomplete(draft: PlaceDraft): boolean {
-  return (draft.latitude.trim() === '') !== (draft.longitude.trim() === '');
+  return (
+    (normalizeText(draft.latitude, 'latitude') === undefined) !==
+    (normalizeText(draft.longitude, 'longitude') === undefined)
+  );
 }
 
 /** True when a filled latitude is not a number in -90…90. */
 export function placeDraftLatitudeInvalid(draft: PlaceDraft): boolean {
-  return draft.latitude.trim() !== '' && parseCoordinate(draft.latitude, MIN_LATITUDE, MAX_LATITUDE) === undefined;
+  return (
+    normalizeText(draft.latitude, 'latitude') !== undefined &&
+    parsePlaceCoordinateText(draft.latitude, 'latitude') === undefined
+  );
 }
 
 /** True when a filled longitude is not a number in -180…180. */
 export function placeDraftLongitudeInvalid(draft: PlaceDraft): boolean {
-  return draft.longitude.trim() !== '' && parseCoordinate(draft.longitude, MIN_LONGITUDE, MAX_LONGITUDE) === undefined;
+  return (
+    normalizeText(draft.longitude, 'longitude') !== undefined &&
+    parsePlaceCoordinateText(draft.longitude, 'longitude') === undefined
+  );
 }
 
 /** True when either filled coordinate is unparseable or out of range. */
@@ -53,16 +63,17 @@ export function placeDraftCoordinatesInvalid(draft: PlaceDraft): boolean {
   return placeDraftLatitudeInvalid(draft) || placeDraftLongitudeInvalid(draft);
 }
 
-/** True when the draft can be written: it has content and, while the
- *  coordinates are editable, a valid coordinate pair. Hidden coordinates are
- *  never validated, so they cannot block saving an otherwise valid place. */
-export function placeDraftValid(draft: PlaceDraft): boolean {
+/**
+ * True when the draft can be written: it has content and, when the
+ * coordinates are visible/editable, a complete valid coordinate pair.
+ * Hidden coordinate fields never block saving; the stored data already obeys
+ * the strict pair invariant, and a stored valid pair survives text edits.
+ */
+export function placeDraftValid(draft: PlaceDraft, coordinatesVisible: boolean = PLACE_COORDINATES_VISIBLE): boolean {
   if (placeDraftContentMissing(draft)) {
     return false;
   }
-  return (
-    !PLACE_COORDINATES_VISIBLE || (!placeDraftCoordinatesIncomplete(draft) && !placeDraftCoordinatesInvalid(draft))
-  );
+  return !coordinatesVisible || (!placeDraftCoordinatesIncomplete(draft) && !placeDraftCoordinatesInvalid(draft));
 }
 
 export function placeToDraft(place: NewRecord<PlaceRecord>): PlaceDraft {
@@ -80,15 +91,20 @@ export function placeToDraft(place: NewRecord<PlaceRecord>): PlaceDraft {
 
 /** Builds the place record for a save; empty structured fields are dropped. */
 export function placeDraftToRecord(draft: PlaceDraft): NewRecord<PlaceRecord> {
-  const latitude = parseCoordinate(draft.latitude, MIN_LATITUDE, MAX_LATITUDE);
-  const longitude = parseCoordinate(draft.longitude, MIN_LONGITUDE, MAX_LONGITUDE);
+  const latitude = parsePlaceCoordinateText(draft.latitude, 'latitude');
+  const longitude = parsePlaceCoordinateText(draft.longitude, 'longitude');
+  const place = normalizeText(draft.place, 'place') ?? '';
+  const municipality = normalizeText(draft.municipality, 'municipality');
+  const county = normalizeText(draft.county, 'county');
+  const state = normalizeText(draft.state, 'state');
+  const country = normalizeText(draft.country, 'country');
   return {
     id: draft.id,
-    place: draft.place.trim(),
-    ...(draft.municipality.trim() !== '' ? { municipality: draft.municipality.trim() } : {}),
-    ...(draft.county.trim() !== '' ? { county: draft.county.trim() } : {}),
-    ...(draft.state.trim() !== '' ? { state: draft.state.trim() } : {}),
-    ...(draft.country.trim() !== '' ? { country: draft.country.trim() } : {}),
+    place,
+    ...(municipality !== undefined ? { municipality } : {}),
+    ...(county !== undefined ? { county } : {}),
+    ...(state !== undefined ? { state } : {}),
+    ...(country !== undefined ? { country } : {}),
     // The coordinates are a pair: a partial or invalid pair is never written.
     ...(latitude !== undefined && longitude !== undefined ? { latitude, longitude } : {}),
   };
@@ -112,8 +128,6 @@ export function mergePlaceDraft(
   const next = placeToDraft(refreshed);
   const submissionBaseline = pendingBaseline ?? previousDraft;
   const scalar = <K extends keyof PlaceDraft>(key: K): PlaceDraft[K] => {
-    // A field touched by an in-flight write keeps the current (possibly
-    // reverted) value until the write is confirmed.
     if (pending !== undefined && JSON.stringify(pending[key]) !== JSON.stringify(submissionBaseline[key])) {
       return draft[key];
     }
@@ -134,7 +148,7 @@ export function mergePlaceDraft(
 /** The joined display form of the draft: non-empty fields in fixed order. */
 export function placeDraftName(draft: PlaceDraft): string {
   return [draft.place, draft.municipality, draft.county, draft.state, draft.country]
-    .map((value) => value.trim())
+    .map((value) => normalizeText(value, 'place') ?? '')
     .filter((value) => value !== '')
     .join(', ');
 }
@@ -152,19 +166,4 @@ export function placeDraftMatches(draft: PlaceDraft, place: NewRecord<PlaceRecor
     draft.latitude === other.latitude &&
     draft.longitude === other.longitude
   );
-}
-
-const MIN_LATITUDE = -90;
-const MAX_LATITUDE = 90;
-const MIN_LONGITUDE = -180;
-const MAX_LONGITUDE = 180;
-
-function parseCoordinate(value: string, min: number, max: number): number | undefined {
-  const trimmed = value.trim();
-  if (trimmed === '') {
-    return undefined;
-  }
-  // The UI follows the OS locale, so accept both decimal separators.
-  const number = Number(trimmed.replace(',', '.'));
-  return Number.isFinite(number) && number >= min && number <= max ? number : undefined;
 }

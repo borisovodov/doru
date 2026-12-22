@@ -19,7 +19,7 @@ describe('nameTypeRank', () => {
     ).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
-  it('ranks unknown leftovers after every known type', () => {
+  it('ranks unknown values after every known type', () => {
     expect(nameTypeRank('other')).toBe(8);
     expect(nameTypeRank('nick')).toBe(8);
     expect(nameTypeRank(' Custom ')).toBe(8);

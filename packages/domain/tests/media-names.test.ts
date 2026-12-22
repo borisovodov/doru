@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isImagePath,
   isIngestMediaPath,
+  isRemoteImagePath,
   mediaDisplayName,
   mediaFileName,
   mediaTitleFromPath,
@@ -58,12 +59,20 @@ describe('media names', () => {
     expect(isIngestMediaPath('/photos/Family#1920.jpg')).toBe(true);
 
     expect(isImagePath('media/a.avif')).toBe(true);
-    expect(isImagePath('media/a.bmp')).toBe(true);
-    expect(isImagePath('media/a.png')).toBe(true);
+    expect(isImagePath('media/a.bmp')).toBe(false);
+    expect(isImagePath('media/a.png')).toBe(false);
+    expect(isImagePath('media/a.jpg')).toBe(false);
     expect(isImagePath('media/a.heic')).toBe(false);
     expect(isImagePath('media/a.tiff')).toBe(false);
-    expect(isImagePath('https://example.com/a.jpg?token=1')).toBe(true);
-    expect(isImagePath('/photos/Family#1920.jpg')).toBe(true);
+    expect(isImagePath('https://example.com/a.avif?token=1')).toBe(true);
+    expect(isImagePath('https://example.com/a.jpg?token=1')).toBe(false);
+    expect(isImagePath('/photos/Family#1920.jpg')).toBe(false);
+
+    expect(isRemoteImagePath('https://example.com/a.jpg?token=1')).toBe(true);
+    expect(isRemoteImagePath('https://example.com/a.png')).toBe(true);
+    expect(isRemoteImagePath('https://example.com/a.avif')).toBe(true);
+    expect(isRemoteImagePath('https://example.com/a.txt')).toBe(false);
+    expect(isRemoteImagePath('media/a.jpg')).toBe(false);
   });
 
   it('normalizes user-entered media links', () => {

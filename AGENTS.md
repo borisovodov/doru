@@ -58,7 +58,7 @@ non-goals: [docs/decisions.md](docs/decisions.md).
 - MCP tool names and other machine identifiers stay in English; only their
   human-readable descriptions are localized.
 - MCP tool names must match `^[a-zA-Z0-9_-]+$` — use underscore separators
-  (`tree_query`, `sources_add`, `tree_add_relative`). Strict providers (e.g.
+  (`query_persons`, `add_fact`, `add_relative`). Strict providers (e.g.
   DeepSeek) reject dots and colons.
 - Breaking our own APIs — including MCP tool names and website URLs — is
   fine before 1.0.0; do not add compatibility shims.
@@ -263,7 +263,7 @@ non-goals: [docs/decisions.md](docs/decisions.md).
 - Drag simulations in e2e: first `mouse.move` past the 4px gesture threshold
   before the real drag, and assert with retrying `expect(locator).toHaveText`
   instead of one-shot reads — pointer events need both.
-- In tests, close the `TreeStore` before removing temp dirs — Windows fails
+- In tests, close the `GenealogyStore` before removing temp dirs — Windows fails
   with `EPERM` on open files.
 - Validate workflow changes with `actionlint .github/workflows/…` before
   pushing; the `lint` job runs the pinned actionlint on every pull request.

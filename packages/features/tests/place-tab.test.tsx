@@ -33,7 +33,6 @@ function targetDirectory(overrides: Partial<TaskTargetData> = {}): TaskTargetDat
     facts: [fact],
     citations: [],
     media: [],
-    addresses: [],
     tasks: [],
     ...overrides,
   };

@@ -1,5 +1,5 @@
 ---
-source-hash: b08c7f3b8201
+source-hash: f2260b91f10c
 ---
 
 # AI 聊天
@@ -33,11 +33,11 @@ source-hash: b08c7f3b8201
 
 聊天和外部 MCP 客户端共用同一套工具：
 
-- `tree_query`、`tree_get`、`tree_stats` 读取人物和家庭。
-- `person_add` 和 `person_update` 添加人物或编辑性别和姓名。
-- `tree_add_relative` 创建或关联子女、配偶、父母或兄弟姐妹。
-- `family_get` 和 `family_update` 读取家庭，并移除伴侣或子女，或更改子女的关系类型。
-- `fact_add`、`fact_update` 和 `fact_delete` 在人物或家庭上添加、编辑和删除事实与事件。
+- `query_persons`、`get_person`、`get_stats` 读取人物和家庭。
+- `add_person` 和 `update_person` 添加人物或编辑性别和姓名。
+- `add_relative` 创建或关联子女、配偶、父母或兄弟姐妹。
+- `get_family` 和 `update_family` 读取家庭，并移除伴侣或子女，或更改子女的关系类型。
+- `add_fact`、`update_fact` 和 `delete_fact` 在人物或家庭上添加、编辑和删除事实与事件。
 
 工具仅覆盖人物、姓名、家庭和事实。它们无法编辑来源、笔记、引用、媒体、地点、地址、存储库或任务。智能体不会自动看到您打开的标签页或焦点人物；它通过自己的工具进行查找。工具参数在执行前会经过检查，但没有确认或权限提示——编辑会立即生效。
 

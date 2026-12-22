@@ -56,7 +56,7 @@ describe('generic and vendor facts are dropped', () => {
     }
     const fixture = makeRepo();
     try {
-      const result = importGedcomDataset(parsed.value.dataset, fixture.repo);
+      const result = importGedcomDataset(parsed.value.dataset, fixture.service);
       expect(result.droppedFacts).toBe(4);
 
       const person = fixture.repo.listAllPersons()[0]!;
@@ -64,7 +64,7 @@ describe('generic and vendor facts are dropped', () => {
       expect(person.facts[0]).toMatchObject({ type: 'BIRT' });
       expect(person.facts[1]).toMatchObject({ type: 'MARR', negation: true });
 
-      const serialized = buildGedcomDataset(fixture.repo);
+      const serialized = buildGedcomDataset(fixture.service);
       const individual = serialized.records.find((record) => record.tag === 'INDI');
       const events = 'events' in individual! ? individual.events : undefined;
       expect(events?.[0]).toMatchObject({

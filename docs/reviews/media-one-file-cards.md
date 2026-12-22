@@ -127,4 +127,4 @@ were fixed:
 
 Two review concerns were kept as deliberate product decisions: remote media is
 downloaded silently at import, and the schema bump intentionally rejects files
-written by older versions before 1.0.
+from another schema version before 1.0.

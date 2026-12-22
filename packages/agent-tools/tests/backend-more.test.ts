@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { TreeMcpBackend } from '../src';
+import { AgentToolBackend } from '../src';
 import { cleanupAiFixture, makeAiFixture } from './helpers';
 
-describe('TreeMcpBackend facts', () => {
-  it('fact_add captures dates, values and metadata for persons and families', async () => {
+describe('AgentToolBackend facts', () => {
+  it('add_fact captures dates, values and metadata for persons and families', async () => {
     const fixture = makeAiFixture();
     try {
       const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [{ id: 'N1', givenName: 'Ivan' }], sex: 'M', facts: [] });
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
 
-      const first = (await backend.invoke('fact_add', {
+      const first = (await backend.invoke('add_fact', {
         ownerType: 'person',
         ownerId: 'P1',
         type: 'BIRT',
@@ -44,7 +44,7 @@ describe('TreeMcpBackend facts', () => {
       });
 
       service.addFamily({ id: 'F1', partners: ['P1'], children: [] });
-      const marriage = (await backend.invoke('fact_add', {
+      const marriage = (await backend.invoke('add_fact', {
         ownerType: 'family',
         ownerId: 'F1',
         type: 'MARR',
@@ -53,7 +53,7 @@ describe('TreeMcpBackend facts', () => {
       expect(marriage.fact.date).toBe('12 MAR 1890');
       expect(repo.getFact(marriage.fact.id)).toMatchObject({ familyId: 'F1', type: 'MARR' });
 
-      const negated = (await backend.invoke('fact_add', {
+      const negated = (await backend.invoke('add_fact', {
         ownerType: 'person',
         ownerId: 'P1',
         type: 'DEAT',
@@ -63,7 +63,7 @@ describe('TreeMcpBackend facts', () => {
       expect(repo.getFact(negated.fact.id)).toMatchObject({ negation: true });
 
       await expect(
-        backend.invoke('fact_add', {
+        backend.invoke('add_fact', {
           ownerType: 'person',
           ownerId: 'P1',
           type: 'BIRT',
@@ -71,28 +71,28 @@ describe('TreeMcpBackend facts', () => {
         }),
       ).rejects.toThrow('Invalid date');
       await expect(
-        backend.invoke('fact_add', { ownerType: 'person', ownerId: 'P1', type: 'NOT_A_TAG' }),
+        backend.invoke('add_fact', { ownerType: 'person', ownerId: 'P1', type: 'NOT_A_TAG' }),
       ).rejects.toThrow('fact type NOT_A_TAG is not valid for person facts');
       await expect(
-        backend.invoke('fact_add', { ownerType: 'person', ownerId: 'missing', type: 'BIRT' }),
+        backend.invoke('add_fact', { ownerType: 'person', ownerId: 'missing', type: 'BIRT' }),
       ).rejects.toThrow('Person not found: missing');
       await expect(
-        backend.invoke('fact_add', { ownerType: 'family', ownerId: 'missing', type: 'MARR' }),
+        backend.invoke('add_fact', { ownerType: 'family', ownerId: 'missing', type: 'MARR' }),
       ).rejects.toThrow('Family not found: missing');
       await expect(
-        backend.invoke('fact_add', { ownerType: 'person', ownerId: 'P1', type: 'OCCU', negation: true }),
+        backend.invoke('add_fact', { ownerType: 'person', ownerId: 'P1', type: 'OCCU', negation: true }),
       ).rejects.toThrow('fact type OCCU cannot carry a negation');
     } finally {
       cleanupAiFixture(fixture);
     }
   });
 
-  it('fact_add parses the accepted date text forms', async () => {
+  it('add_fact parses the accepted date text forms', async () => {
     const fixture = makeAiFixture();
     try {
       const { service } = fixture;
       service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
       const cases: Array<[string, string]> = [
         ['1890', '1890'],
         ['1890-05-06', '6 MAY 1890'],
@@ -111,7 +111,7 @@ describe('TreeMcpBackend facts', () => {
         ['12 марта 1890', '12 MAR 1890'],
       ];
       for (const [input, expected] of cases) {
-        const result = (await backend.invoke('fact_add', {
+        const result = (await backend.invoke('add_fact', {
           ownerType: 'person',
           ownerId: 'P1',
           type: 'CENS',
@@ -120,14 +120,14 @@ describe('TreeMcpBackend facts', () => {
         expect(result.fact.date).toBe(expected);
       }
       await expect(
-        backend.invoke('fact_add', { ownerType: 'person', ownerId: 'P1', type: 'CENS', date: '1890-13' }),
+        backend.invoke('add_fact', { ownerType: 'person', ownerId: 'P1', type: 'CENS', date: '1890-13' }),
       ).rejects.toThrow('invalid month 13');
     } finally {
       cleanupAiFixture(fixture);
     }
   });
 
-  it('fact_update patches fields and clears nullable values', async () => {
+  it('update_fact patches fields and clears nullable values', async () => {
     const fixture = makeAiFixture();
     try {
       const { repo, service } = fixture;
@@ -139,9 +139,9 @@ describe('TreeMcpBackend facts', () => {
         date: { kind: 'exact', component: { year: 1900 } },
         value: 'old',
       });
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
 
-      const updated = (await backend.invoke('fact_update', {
+      const updated = (await backend.invoke('update_fact', {
         factId: 'FACT1',
         date: '1899-05-06',
         value: 'new',
@@ -156,26 +156,26 @@ describe('TreeMcpBackend facts', () => {
       const stored = repo.getFact('FACT1')!;
       expect(stored.date).toMatchObject({ kind: 'exact', component: { year: 1899, month: 'MAY', day: 6 } });
 
-      await backend.invoke('fact_update', { factId: 'FACT1', date: null, value: '' });
+      await backend.invoke('update_fact', { factId: 'FACT1', date: null, value: '' });
       const cleared = repo.getFact('FACT1')!;
       expect(cleared.date).toBeUndefined();
       expect(cleared.value).toBeUndefined();
       expect(cleared.agency).toBe('Archive');
 
-      await backend.invoke('fact_update', { factId: 'FACT1', type: 'DEAT', negation: true });
+      await backend.invoke('update_fact', { factId: 'FACT1', type: 'DEAT', negation: true });
       expect(repo.getFact('FACT1')).toMatchObject({ type: 'DEAT', negation: true });
-      await backend.invoke('fact_update', { factId: 'FACT1', negation: false });
+      await backend.invoke('update_fact', { factId: 'FACT1', negation: false });
       expect(repo.getFact('FACT1')?.negation).toBeUndefined();
-      await expect(backend.invoke('fact_update', { factId: 'FACT1', type: 'MARR' })).rejects.toThrow(
+      await expect(backend.invoke('update_fact', { factId: 'FACT1', type: 'MARR' })).rejects.toThrow(
         'fact type MARR is not valid for person facts',
       );
       expect(repo.getFact('FACT1')).toMatchObject({ type: 'DEAT' });
       expect(repo.getFact('FACT1')?.negation).toBeUndefined();
 
-      await expect(backend.invoke('fact_update', { factId: 'missing', value: 'x' })).rejects.toThrow(
+      await expect(backend.invoke('update_fact', { factId: 'missing', value: 'x' })).rejects.toThrow(
         'Fact not found: missing',
       );
-      await expect(backend.invoke('fact_update', { factId: 'FACT1', date: 'not a date' })).rejects.toThrow(
+      await expect(backend.invoke('update_fact', { factId: 'FACT1', date: 'not a date' })).rejects.toThrow(
         'Invalid date',
       );
     } finally {
@@ -203,26 +203,26 @@ describe('TreeMcpBackend facts', () => {
         adoptedBy: 'HUSB',
         adoptionPhrase: 'custom',
       });
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
 
-      const person = (await backend.invoke('tree_get', { personId: 'P1' })) as {
+      const person = (await backend.invoke('get_person', { personId: 'P1' })) as {
         person: { facts: Array<{ id: string; date?: string }> };
       };
       expect(person.person.facts.find((fact) => fact.id === 'JUL1')?.date).toBe('[julian] 12 MAR 1890');
-      await backend.invoke('fact_update', { factId: 'JUL1', date: '[julian] 12 MAR 1890' });
+      await backend.invoke('update_fact', { factId: 'JUL1', date: '[julian] 12 MAR 1890' });
       expect(repo.getFact('JUL1')?.date).toMatchObject({
         calendar: 'julian',
         component: { year: 1890, month: 'MAR', day: 12 },
       });
 
-      await backend.invoke('fact_update', { factId: 'ADOP1', type: 'OCCU', value: 'farmer' });
+      await backend.invoke('update_fact', { factId: 'ADOP1', type: 'OCCU', value: 'farmer' });
       const changed = repo.getFact('ADOP1')!;
       expect(changed).toMatchObject({ type: 'OCCU', value: 'farmer' });
       expect(changed.adoptedBy).toBeUndefined();
       expect(changed.adoptionPhrase).toBeUndefined();
       expect(changed.eventFamilyId).toBeUndefined();
 
-      const extension = (await backend.invoke('fact_add', {
+      const extension = (await backend.invoke('add_fact', {
         ownerType: 'person',
         ownerId: 'P1',
         type: 'BIRT',
@@ -234,13 +234,13 @@ describe('TreeMcpBackend facts', () => {
         calendar: '_FOO',
         component: { year: 1234, month: '_BAR', day: 32 },
       });
-      const extensionRead = (await backend.invoke('tree_get', { personId: 'P1' })) as {
+      const extensionRead = (await backend.invoke('get_person', { personId: 'P1' })) as {
         person: { facts: Array<{ id: string; date?: string }> };
       };
       expect(extensionRead.person.facts.find((fact) => fact.id === extension.fact.id)?.date).toBe(
         '[_FOO] 32 _BAR 1234',
       );
-      await backend.invoke('fact_update', {
+      await backend.invoke('update_fact', {
         factId: extension.fact.id,
         date: '[_FOO] 32 _BAR 1234',
         value: 'kept',
@@ -250,7 +250,7 @@ describe('TreeMcpBackend facts', () => {
         date: { calendar: '_FOO', component: { year: 1234, month: '_BAR', day: 32 } },
       });
 
-      const hebrew = (await backend.invoke('fact_add', {
+      const hebrew = (await backend.invoke('add_fact', {
         ownerType: 'person',
         ownerId: 'P1',
         type: 'BIRT',
@@ -266,16 +266,16 @@ describe('TreeMcpBackend facts', () => {
       cleanupAiFixture(fixture);
     }
   });
-  it('fact_delete removes a fact and leaves undo to the service', async () => {
+  it('delete_fact removes a fact and leaves undo to the service', async () => {
     const fixture = makeAiFixture();
     try {
       const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       service.addFact({ id: 'FACT1', personId: 'P1', type: 'BIRT' });
       service.addNote({ id: 'NOTE1', text: 'evidence', targetType: 'fact', targetId: 'FACT1' });
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
 
-      expect(await backend.invoke('fact_delete', { factId: 'FACT1' })).toEqual({ ok: true, id: 'FACT1' });
+      expect(await backend.invoke('delete_fact', { factId: 'FACT1' })).toEqual({ ok: true, id: 'FACT1' });
       expect(repo.getFact('FACT1')).toBeUndefined();
       expect(repo.listNotesFor('fact', 'FACT1')).toEqual([]);
 
@@ -283,14 +283,14 @@ describe('TreeMcpBackend facts', () => {
       expect(repo.getFact('FACT1')).toBeDefined();
       expect(repo.listNotesFor('fact', 'FACT1').map((note) => note.id)).toEqual(['NOTE1']);
 
-      await expect(backend.invoke('fact_delete', { factId: 'missing' })).rejects.toThrow('Fact not found: missing');
+      await expect(backend.invoke('delete_fact', { factId: 'missing' })).rejects.toThrow('Fact not found: missing');
     } finally {
       cleanupAiFixture(fixture);
     }
   });
 });
 
-describe('TreeMcpBackend adoption metadata', () => {
+describe('AgentToolBackend adoption metadata', () => {
   it('sets, reads and clears adoption/event-family fields on fact tools', async () => {
     const fixture = makeAiFixture();
     try {
@@ -303,9 +303,9 @@ describe('TreeMcpBackend adoption metadata', () => {
       expect(first).toBeDefined();
       expect(second).toBeDefined();
       const firstLink = family.partnerLinks!.find((link) => link.personId === first)!.id;
-      const backend = new TreeMcpBackend(service);
+      const backend = new AgentToolBackend(service);
 
-      const added = (await backend.invoke('fact_add', {
+      const added = (await backend.invoke('add_fact', {
         ownerType: 'person',
         ownerId: 'P1',
         type: 'ADOP',
@@ -325,7 +325,7 @@ describe('TreeMcpBackend adoption metadata', () => {
         adoptedBy: 'HUSB',
         adoptionPhrase: 'raised by',
       });
-      const read = (await backend.invoke('tree_get', { personId: 'P1' })) as {
+      const read = (await backend.invoke('get_person', { personId: 'P1' })) as {
         person: { facts: Array<{ id: string; eventFamilyId?: string; adoptedBy?: string; adoptionPhrase?: string }> };
       };
       expect(read.person.facts.find((fact) => fact.id === added.fact.id)).toMatchObject({
@@ -334,7 +334,7 @@ describe('TreeMcpBackend adoption metadata', () => {
         adoptionPhrase: 'raised by',
       });
 
-      const birth = (await backend.invoke('fact_add', {
+      const birth = (await backend.invoke('add_fact', {
         ownerType: 'person',
         ownerId: 'P1',
         type: 'BIRT',
@@ -342,26 +342,26 @@ describe('TreeMcpBackend adoption metadata', () => {
       })) as { fact: { id: string; eventFamilyId?: string } };
       expect(repo.getFact(birth.fact.id)).toMatchObject({ type: 'BIRT', eventFamilyId: 'F1' });
 
-      const wife = (await backend.invoke('fact_update', {
+      const wife = (await backend.invoke('update_fact', {
         factId: added.fact.id,
         adoptedByPersonIds: [second],
       })) as { fact: { adoptedBy?: string } };
       expect(wife.fact.adoptedBy).toBe('WIFE');
 
-      const updated = (await backend.invoke('fact_update', {
+      const updated = (await backend.invoke('update_fact', {
         factId: added.fact.id,
         adoptedByPersonIds: [first, second],
         adoptionPhrase: 'both parents',
       })) as { fact: { adoptedBy?: string; adoptionPhrase?: string } };
       expect(updated.fact).toMatchObject({ adoptedBy: 'BOTH', adoptionPhrase: 'both parents' });
 
-      await backend.invoke('fact_update', { factId: added.fact.id, adoptedByPersonIds: null, adoptionPhrase: '' });
+      await backend.invoke('update_fact', { factId: added.fact.id, adoptedByPersonIds: null, adoptionPhrase: '' });
       expect(repo.getFact(added.fact.id)).toMatchObject({ eventFamilyId: 'F1' });
       expect(repo.getFact(added.fact.id)?.adoptedBy).toBeUndefined();
       expect(repo.getFact(added.fact.id)?.adoptionPhrase).toBeUndefined();
 
       await expect(
-        backend.invoke('fact_add', {
+        backend.invoke('add_fact', {
           ownerType: 'person',
           ownerId: 'P1',
           type: 'ADOP',
@@ -369,7 +369,7 @@ describe('TreeMcpBackend adoption metadata', () => {
         }),
       ).rejects.toThrow('adoptedByPersonIds requires an eventFamilyId');
       await expect(
-        backend.invoke('fact_add', {
+        backend.invoke('add_fact', {
           ownerType: 'person',
           ownerId: 'P1',
           type: 'ADOP',
@@ -378,16 +378,16 @@ describe('TreeMcpBackend adoption metadata', () => {
         }),
       ).rejects.toThrow('Adopter is not a current partner of family F1');
       await expect(
-        backend.invoke('fact_add', { ownerType: 'person', ownerId: 'P1', type: 'OCCU', eventFamilyId: 'F1' }),
+        backend.invoke('add_fact', { ownerType: 'person', ownerId: 'P1', type: 'OCCU', eventFamilyId: 'F1' }),
       ).rejects.toThrow('eventFamilyId is only valid for a person ADOP, BIRT or CHR fact');
       await expect(
-        backend.invoke('fact_add', { ownerType: 'family', ownerId: 'F1', type: 'MARR', eventFamilyId: 'F1' }),
+        backend.invoke('add_fact', { ownerType: 'family', ownerId: 'F1', type: 'MARR', eventFamilyId: 'F1' }),
       ).rejects.toThrow('eventFamilyId is only valid for a person ADOP, BIRT or CHR fact');
       await expect(
-        backend.invoke('fact_add', { ownerType: 'person', ownerId: 'P1', type: 'BIRT', eventFamilyId: 'missing' }),
+        backend.invoke('add_fact', { ownerType: 'person', ownerId: 'P1', type: 'BIRT', eventFamilyId: 'missing' }),
       ).rejects.toThrow('Family not found: missing');
       await expect(
-        backend.invoke('fact_add', {
+        backend.invoke('add_fact', {
           ownerType: 'person',
           ownerId: 'P1',
           type: 'BIRT',
@@ -395,17 +395,17 @@ describe('TreeMcpBackend adoption metadata', () => {
           adoptedByPersonIds: [first],
         }),
       ).rejects.toThrow('adoptedByPersonIds is only valid for a person ADOP fact');
-      await expect(backend.invoke('fact_update', { factId: birth.fact.id, eventFamilyId: 'missing' })).rejects.toThrow(
+      await expect(backend.invoke('update_fact', { factId: birth.fact.id, eventFamilyId: 'missing' })).rejects.toThrow(
         'Family not found: missing',
       );
       await expect(
-        backend.invoke('fact_update', { factId: birth.fact.id, adoptedByPersonIds: [first] }),
+        backend.invoke('update_fact', { factId: birth.fact.id, adoptedByPersonIds: [first] }),
       ).rejects.toThrow('adoptedByPersonIds is only valid for a person ADOP fact');
 
-      await backend.invoke('fact_update', { factId: added.fact.id, eventFamilyId: null });
+      await backend.invoke('update_fact', { factId: added.fact.id, eventFamilyId: null });
       expect(repo.getFact(added.fact.id)?.eventFamilyId).toBeUndefined();
 
-      await backend.invoke('fact_update', {
+      await backend.invoke('update_fact', {
         factId: birth.fact.id,
         type: 'ADOP',
         eventFamilyId: 'F1',
@@ -417,7 +417,7 @@ describe('TreeMcpBackend adoption metadata', () => {
         removePartners: [{ personId: first!, linkId: firstLink }],
       });
       await expect(
-        backend.invoke('fact_add', {
+        backend.invoke('add_fact', {
           ownerType: 'person',
           ownerId: 'P2',
           type: 'ADOP',
@@ -439,8 +439,8 @@ describe('TreeMcpBackend adoption metadata', () => {
       repo.insertPerson({ id: 'B', names: [{ id: 'NB', givenName: 'Boris' }], sex: 'U', facts: [] });
       service.addFamily({ id: 'F1', partners: ['A', 'B'], children: [] });
       service.addFamily({ id: 'F2', partners: ['A', 'B'], children: [] });
-      const backend = new TreeMcpBackend(service);
-      const added = (await backend.invoke('fact_add', {
+      const backend = new AgentToolBackend(service);
+      const added = (await backend.invoke('add_fact', {
         ownerType: 'person',
         ownerId: 'C',
         type: 'ADOP',
@@ -450,7 +450,7 @@ describe('TreeMcpBackend adoption metadata', () => {
       })) as { fact: { id: string } };
       expect(repo.getFact(added.fact.id)).toMatchObject({ adoptedBy: 'HUSB', adoptionPhrase: 'old phrase' });
 
-      await backend.invoke('fact_update', {
+      await backend.invoke('update_fact', {
         factId: added.fact.id,
         eventFamilyId: 'F2',
         adoptedByPersonIds: null,

@@ -126,7 +126,7 @@ describe('GEDCOM import timestamps', () => {
     vi.setSystemTime(IMPORT_TIME);
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parsed.value.dataset, fixture.repo);
+      importGedcomDataset(parsed.value.dataset, fixture.service, new Map([['photo.jpg', 'media/photo.avif']]));
 
       const persons = fixture.repo.listPersons();
       const first = persons.find((entry) => entry.names.some((name) => nameField(name, 'SURN') === 'Doe'))!;

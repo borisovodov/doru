@@ -1,5 +1,5 @@
 ---
-source-hash: b08c7f3b8201
+source-hash: f2260b91f10c
 ---
 
 # Chat s AI
@@ -33,11 +33,11 @@ Záhlaví panelu spravuje konverzace uložené pro každý projekt:
 
 Chat a externí klienti MCP sdílejí jednu sadu nástrojů:
 
-- `tree_query`, `tree_get`, `tree_stats` čtou osoby a rodiny.
-- `person_add` a `person_update` přidají osobu nebo upraví pohlaví a jména.
-- `tree_add_relative` vytvoří nebo propojí dítě, manžela/manželku, rodiče nebo sourozence.
-- `family_get` a `family_update` čtou rodinu a odebírají partnery nebo děti nebo mění typy vztahů dětí.
-- `fact_add`, `fact_update` a `fact_delete` přidávají, upravují a mažou fakta a události osoby nebo rodiny.
+- `query_persons`, `get_person`, `get_stats` čtou osoby a rodiny.
+- `add_person` a `update_person` přidají osobu nebo upraví pohlaví a jména.
+- `add_relative` vytvoří nebo propojí dítě, manžela/manželku, rodiče nebo sourozence.
+- `get_family` a `update_family` čtou rodinu a odebírají partnery nebo děti nebo mění typy vztahů dětí.
+- `add_fact`, `update_fact` a `delete_fact` přidávají, upravují a mažou fakta a události osoby nebo rodiny.
 
 Nástroje pokrývají pouze osoby, jména, rodiny a fakta. Nemohou upravovat prameny, poznámky, citace, média, místa, adresy, archivy ani úkoly. Agent automaticky nevidí vaši otevřenou kartu ani osobu ve fokusu; informace si vyhledá svými nástroji. Argumenty nástrojů se před spuštěním zkontrolují, ale neexistují výzvy k potvrzení ani oprávnění — úpravy se provedou okamžitě.
 

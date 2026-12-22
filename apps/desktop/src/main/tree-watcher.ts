@@ -1,6 +1,5 @@
 import { existsSync, statSync, watch, type FSWatcher } from 'node:fs';
 import { basename, dirname } from 'node:path';
-import { OpQueue, type Op } from '@doru/store';
 import { log } from './log';
 import { projectWindows } from './state';
 
@@ -8,7 +7,8 @@ import { projectWindows } from './state';
  * Watches open project files for external changes — another Dóru instance,
  * an ACP agent, or any MCP client writing through its own connection — and
  * tells the bound window to reload. The app's own writes are stamped through
- * `trackedQueue`, and the watcher echoes they produce are ignored.
+ * the service write hook (`createGenealogyService({ onWrite })`), and the
+ * watcher echoes they produce are ignored.
  */
 
 /** Timestamps of the app's own latest write, per project path. */
@@ -37,38 +37,6 @@ export function markSelfWrite(projectPath: string): void {
 export function isSelfWriteEcho(projectPath: string, now: number): boolean {
   const stamp = selfWrites.get(projectPath);
   return stamp !== undefined && now - stamp < SELF_WRITE_GRACE_MS;
-}
-
-/**
- * A project op queue that stamps the project as self-written on every
- * mutation made by the app itself — ops are the only write path. A subclass
- * of `OpQueue`, so runtimes keep working with the same nominal type.
- */
-export class StampedOpQueue extends OpQueue {
-  constructor(private readonly onWrite: () => void) {
-    super();
-  }
-
-  override push(op: Op): void {
-    super.push(op);
-    this.onWrite();
-  }
-
-  override commitUndo(): Op | undefined {
-    const op = super.commitUndo();
-    if (op) {
-      this.onWrite();
-    }
-    return op;
-  }
-
-  override commitRedo(): Op | undefined {
-    const op = super.commitRedo();
-    if (op) {
-      this.onWrite();
-    }
-    return op;
-  }
 }
 
 function notify(projectPath: string): void {

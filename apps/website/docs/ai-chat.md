@@ -58,12 +58,12 @@ The panel header manages conversations saved per project:
 
 The chat and external MCP clients share one tool set:
 
-- `tree_query`, `tree_get`, `tree_stats` read persons and families.
-- `person_add` and `person_update` add a person or edit sex and names.
-- `tree_add_relative` creates or links a child, spouse, parent, or sibling.
-- `family_get` and `family_update` read a family and remove partners or
+- `query_persons`, `get_person`, `get_stats` read persons and families.
+- `add_person` and `update_person` add a person or edit sex and names.
+- `add_relative` creates or links a child, spouse, parent, or sibling.
+- `get_family` and `update_family` read a family and remove partners or
   children or change child relationship types.
-- `fact_add`, `fact_update`, and `fact_delete` add, edit, and delete facts and
+- `add_fact`, `update_fact`, and `delete_fact` add, edit, and delete facts and
   events on a person or family.
 
 Tools cover persons, names, families, and facts only. They cannot edit

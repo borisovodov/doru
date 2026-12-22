@@ -40,24 +40,23 @@ describe('ContactsSection', () => {
       nls.t('features.tree.contacts.kind.skype'),
       nls.t('features.tree.contacts.kind.jabber'),
     ]);
-    expect(labels).not.toContain(nls.t('features.tree.contacts.kind.url'));
   });
 
-  it('shows a legacy url with the URL label and edits it as a website', () => {
+  it('shows an unknown contact kind verbatim', () => {
     renderUi(
       section('person', [
-        { id: 'C1', targetType: 'person', targetId: 'X1', kind: 'url', value: 'https://legacy.example' },
+        { id: 'C1', targetType: 'person', targetId: 'X1', kind: 'matrix', value: '@anna:example.org' },
       ]),
     );
 
-    expect(screen.getByText(nls.t('features.tree.contacts.kind.url'))).toBeInTheDocument();
+    expect(screen.getByText('matrix')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.contacts.edit') }));
 
     const editKind = screen.getByRole('combobox', { name: nls.t('features.tree.contacts.editKind') });
     const addKind = screen.getByRole('combobox', { name: nls.t('features.tree.contacts.kindField') });
-    expect((editKind as HTMLSelectElement).value).toBe('www');
+    expect((editKind as HTMLSelectElement).value).toBe('matrix');
     expect((addKind as HTMLSelectElement).value).toBe('email');
-    expect(screen.queryByRole('option', { name: nls.t('features.tree.contacts.kind.url') })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'matrix' })).toBeInTheDocument();
   });
 
   it('disables adding and editing while the required value is empty', () => {

@@ -52,7 +52,6 @@ const meta = {
     facts: [],
     citations: [],
     media: [],
-    addresses: [],
     onOpenTask: () => undefined,
   },
   decorators: [

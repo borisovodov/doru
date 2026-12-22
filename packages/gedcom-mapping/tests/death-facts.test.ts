@@ -20,7 +20,7 @@ function individual(lines: string[]): string[] {
 function withImported(lines: string[], check: (fixture: RepoFixture, person: NewRecord<PersonRecord>) => void): void {
   const fixture = makeRepo();
   try {
-    importGedcomDataset(parseDataset(lines), fixture.repo);
+    importGedcomDataset(parseDataset(lines), fixture.service);
     const person = fixture.repo.listAllPersons()[0];
     if (person === undefined) {
       throw new Error('fixture imported no person');
@@ -31,8 +31,8 @@ function withImported(lines: string[], check: (fixture: RepoFixture, person: New
   }
 }
 
-function exportTexts(repo: Parameters<typeof buildGedcomDataset>[0]): { text70: string; text551: string } {
-  const dataset = buildGedcomDataset(repo);
+function exportTexts(service: Parameters<typeof buildGedcomDataset>[0]): { text70: string; text551: string } {
+  const dataset = buildGedcomDataset(service);
   const text70 = serializeGedcom70(dataset);
   const text551 = serializeGedcom551(dataset);
   if (!text70.ok || !text551.ok) {
@@ -51,7 +51,7 @@ describe('death facts from person-level GEDCOM flags', () => {
       const facts = deathFacts(person);
       expect(facts).toHaveLength(1);
       expect(facts[0]).toMatchObject({ type: 'DEAT', negation: undefined });
-      const { text70, text551 } = exportTexts(fixture.repo);
+      const { text70, text551 } = exportTexts(fixture.service);
       for (const text of [text70, text551]) {
         expect(text).toMatch(/^1 DEAT Y$/m);
         expect(text).not.toContain('ISDEAD');
@@ -63,7 +63,7 @@ describe('death facts from person-level GEDCOM flags', () => {
     withImported(individual(['0 @I1@ INDI', '1 NAME Ivan /Petrov/', '1 ISDEAD N']), (fixture, person) => {
       expect(deathFacts(person)).toEqual([expect.objectContaining({ type: 'DEAT', negation: true })]);
       expect(deathStatusOf(person)).toBe('alive');
-      const { text70, text551 } = exportTexts(fixture.repo);
+      const { text70, text551 } = exportTexts(fixture.service);
       expect(text70).toMatch(/^1 NO DEAT$/m);
       expect(text551).toMatch(/^1 _NLIV$/m);
     });
@@ -78,7 +78,7 @@ describe('death facts from person-level GEDCOM flags', () => {
         expect(facts).toContainEqual(expect.objectContaining({ type: 'DEAT', negation: undefined }));
         expect(facts).toContainEqual(expect.objectContaining({ type: 'DEAT', negation: true }));
         expect(deathStatusOf(person)).toBe('dead');
-        const { text70, text551 } = exportTexts(fixture.repo);
+        const { text70, text551 } = exportTexts(fixture.service);
         expect(text70).toMatch(/^1 DEAT$/m);
         expect(text70).toMatch(/^1 NO DEAT$/m);
         expect(text551).toMatch(/^1 DEAT$/m);
@@ -93,7 +93,7 @@ describe('death facts from person-level GEDCOM flags', () => {
         expect(person.facts).toHaveLength(1);
         expect(person.facts[0]).toMatchObject({ type: 'DEAT', negation: true });
         expect(deathStatusOf(person)).toBe('alive');
-        const { text70, text551 } = exportTexts(fixture.repo);
+        const { text70, text551 } = exportTexts(fixture.service);
         expect(text70).toMatch(/^1 NO DEAT$/m);
         expect(text70).not.toMatch(/^1 FACT$/m);
         expect(text551).toMatch(/^1 _NLIV$/m);
@@ -107,7 +107,7 @@ describe('death facts from person-level GEDCOM flags', () => {
       (fixture, person) => {
         expect(deathFacts(person)).toHaveLength(2);
         expect(deathStatusOf(person)).toBe('dead');
-        const { text70, text551 } = exportTexts(fixture.repo);
+        const { text70, text551 } = exportTexts(fixture.service);
         expect(text70).toMatch(/^1 DEAT$/m);
         expect(text70).toMatch(/^1 NO DEAT$/m);
         expect(text551).toMatch(/^1 DEAT$/m);
@@ -165,7 +165,7 @@ describe('positive DEAT export', () => {
       const facts = deathFacts(person);
       expect(facts).toHaveLength(1);
       expect(facts[0]).toMatchObject({ type: 'DEAT', negation: undefined, value: undefined });
-      const { text70, text551 } = exportTexts(fixture.repo);
+      const { text70, text551 } = exportTexts(fixture.service);
       expect(text70).toMatch(/^1 DEAT Y$/m);
       expect(text551).toMatch(/^1 DEAT Y$/m);
     });
@@ -180,7 +180,7 @@ describe('positive DEAT export', () => {
         names: [],
         facts: [{ id: 'F1', personId: 'P1', type: 'DEAT', value: '' }],
       });
-      const { text70, text551 } = exportTexts(fixture.repo);
+      const { text70, text551 } = exportTexts(fixture.service);
       for (const text of [text70, text551]) {
         expect(text).toMatch(/^1 DEAT Y$/m);
       }
@@ -191,7 +191,7 @@ describe('positive DEAT export', () => {
 
   it('does not add Y when the death has a date', () => {
     withImported(individual(['0 @I1@ INDI', '1 NAME Ivan /Petrov/', '1 DEAT', '2 DATE 1990']), (fixture) => {
-      const { text70, text551 } = exportTexts(fixture.repo);
+      const { text70, text551 } = exportTexts(fixture.service);
       for (const text of [text70, text551]) {
         expect(text).not.toMatch(/^1 DEAT Y$/m);
         expect(text).toMatch(/^1 DEAT\r?\n2 DATE 1990$/m);
@@ -201,7 +201,7 @@ describe('positive DEAT export', () => {
 
   it('writes DEAT Y when the death carries only a note', () => {
     withImported(individual(['0 @I1@ INDI', '1 NAME Ivan /Petrov/', '1 DEAT', '2 NOTE cause unknown']), (fixture) => {
-      const { text70, text551 } = exportTexts(fixture.repo);
+      const { text70, text551 } = exportTexts(fixture.service);
       for (const text of [text70, text551]) {
         expect(text).toMatch(/^1 DEAT Y$/m);
         expect(text).toMatch(/^2 NOTE cause unknown$/m);
@@ -215,7 +215,7 @@ describe('negated DEAT export', () => {
     withImported(individual(['0 @I1@ INDI', '1 NAME Ivan /Petrov/', '1 NO DEAT']), (fixture, person) => {
       expect(deathFacts(person)).toEqual([expect.objectContaining({ type: 'DEAT', negation: true })]);
       expect(deathStatusOf(person)).toBe('alive');
-      const { text70, text551 } = exportTexts(fixture.repo);
+      const { text70, text551 } = exportTexts(fixture.service);
       expect(text70).toMatch(/^1 NO DEAT$/m);
       expect(text551).toMatch(/^1 _NLIV$/m);
     });
@@ -233,7 +233,7 @@ describe('negated DEAT export', () => {
           negation: true,
           date: { kind: 'period', component: { year: 1900 }, end: { year: 1990 } },
         });
-        const { text70, text551 } = exportTexts(fixture.repo);
+        const { text70, text551 } = exportTexts(fixture.service);
         expect(text70).toMatch(/^1 NO DEAT$/m);
         expect(text70).toMatch(/^2 DATE FROM 1900 TO 1990$/m);
         // The 5.5.1 NO rule keeps only a bare claim; a dated one is dropped.

@@ -3,7 +3,6 @@ import { comparePersonsByName, isVisibleMedia } from '@doru/domain';
 import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type {
-  AddressRecord,
   CitationRecord,
   FactRecord,
   FamilyRecord,
@@ -42,7 +41,6 @@ export function SidebarView({
   citations,
   places,
   repositories,
-  addresses,
   tasks,
   targetPhotos,
   onOpenPerson,
@@ -75,7 +73,6 @@ export function SidebarView({
   citations: CitationRecord[];
   places: PlaceRecord[];
   repositories: RepositoryRecord[];
-  addresses: AddressRecord[];
   tasks: TaskRecord[];
   /** Primary media URLs grouped by target type. */
   targetPhotos: TargetPhotos;
@@ -222,7 +219,6 @@ export function SidebarView({
             facts={facts}
             citations={citations}
             media={media}
-            addresses={addresses}
             onOpenTask={onOpenTask}
             selectedId={selectedId('task')}
           />

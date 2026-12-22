@@ -1,5 +1,5 @@
 ---
-source-hash: b08c7f3b8201
+source-hash: f2260b91f10c
 ---
 
 # YZ sohbeti
@@ -61,14 +61,14 @@ Panel başlığı, proje başına kaydedilen konuşmaları yönetir:
 
 Sohbet ve harici MCP istemcileri tek bir araç kümesini paylaşır:
 
-- `tree_query`, `tree_get`, `tree_stats` kişileri ve aileleri okur.
-- `person_add` ve `person_update` bir kişi ekler veya cinsiyeti ve adları
+- `query_persons`, `get_person`, `get_stats` kişileri ve aileleri okur.
+- `add_person` ve `update_person` bir kişi ekler veya cinsiyeti ve adları
   düzenler.
-- `tree_add_relative` bir çocuk, eş, ebeveyn veya kardeş oluşturur ya da
+- `add_relative` bir çocuk, eş, ebeveyn veya kardeş oluşturur ya da
   bağlar.
-- `family_get` ve `family_update` bir aileyi okur, eş veya çocukları kaldırır
+- `get_family` ve `update_family` bir aileyi okur, eş veya çocukları kaldırır
   ya da çocuk ilişki türlerini değiştirir.
-- `fact_add`, `fact_update` ve `fact_delete` bir kişi veya ailedeki olayları
+- `add_fact`, `update_fact` ve `delete_fact` bir kişi veya ailedeki olayları
   ve bilgileri ekler, düzenler ve siler.
 
 Araçlar yalnızca kişileri, adları, aileleri ve bilgileri kapsar. Kaynakları,

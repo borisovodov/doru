@@ -1,5 +1,5 @@
 ---
-source-hash: b08c7f3b8201
+source-hash: f2260b91f10c
 ---
 
 # KI-Chat
@@ -60,14 +60,14 @@ Der Kopf des Panels verwaltet pro Projekt gespeicherte Unterhaltungen:
 
 Der Chat und externe MCP-Clients teilen sich einen Werkzeugsatz:
 
-- `tree_query`, `tree_get`, `tree_stats` lesen Personen und Familien.
-- `person_add` und `person_update` fügen eine Person hinzu oder bearbeiten
+- `query_persons`, `get_person`, `get_stats` lesen Personen und Familien.
+- `add_person` und `update_person` fügen eine Person hinzu oder bearbeiten
   Geschlecht und Namen.
-- `tree_add_relative` erstellt oder verknüpft ein Kind, einen Ehepartner, ein
+- `add_relative` erstellt oder verknüpft ein Kind, einen Ehepartner, ein
   Elternteil oder ein Geschwister.
-- `family_get` und `family_update` lesen eine Familie und entfernen Partner oder
+- `get_family` und `update_family` lesen eine Familie und entfernen Partner oder
   Kinder oder ändern die Beziehungsarten von Kindern.
-- `fact_add`, `fact_update` und `fact_delete` fügen Fakten und Ereignisse an einer
+- `add_fact`, `update_fact` und `delete_fact` fügen Fakten und Ereignisse an einer
   Person oder Familie hinzu, bearbeiten und löschen sie.
 
 Die Werkzeuge decken nur Personen, Namen, Familien und Fakten ab. Sie können keine

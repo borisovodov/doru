@@ -12,6 +12,7 @@ import { SourceLink } from './SourceLink';
 import { useRef, useState, type ReactNode } from 'react';
 import { Pencil, Plus, Unlink } from 'lucide-react';
 import type { CitationDetails, CitationRecord, NewRecord, SourceRecord } from '@doru/domain';
+import { normalizeMultilineText, normalizeText } from '@doru/domain';
 import { nls } from '../../nls';
 import { CitationEditor, CitationFields, type CitationFieldValues } from '../citation';
 import styles from './SourcesSection.module.css';
@@ -40,10 +41,12 @@ const emptyCitationFields = (): CitationFieldValues => ({ page: '', text: '', qu
 
 /** Stored citation fields of the add form; blank values stay absent. */
 function citationDetails(fields: CitationFieldValues): CitationDetails | undefined {
+  const page = normalizeText(fields.page, 'page');
+  const text = normalizeMultilineText(fields.text, 'text');
   const details: CitationDetails = {
-    page: fields.page.trim() || undefined,
-    text: fields.text.trim() || undefined,
-    quality: fields.quality === '' ? undefined : fields.quality,
+    ...(page !== undefined ? { page } : {}),
+    ...(text !== undefined ? { text } : {}),
+    ...(fields.quality !== '' ? { quality: fields.quality } : {}),
   };
   return details.page === undefined && details.text === undefined && details.quality === undefined
     ? undefined
@@ -96,11 +99,13 @@ export function SourcesSection({
     setSourceError(false);
     try {
       if (selectedSourceId === '') {
-        const trimmed = title.trim();
-        if (!trimmed) {
-          return;
-        }
-        const source = { id: crypto.randomUUID(), title: trimmed, author: author.trim() || undefined };
+        const titleText = normalizeText(title, 'title');
+        const authorText = normalizeText(author, 'author');
+        const source = {
+          id: crypto.randomUUID(),
+          ...(titleText !== undefined ? { title: titleText } : {}),
+          ...(authorText !== undefined ? { author: authorText } : {}),
+        };
         await onAddSource(source, targetType, targetId, citationDetails(citation));
       } else {
         await onAttachSource(selectedSourceId, targetType, targetId, citationDetails(citation));

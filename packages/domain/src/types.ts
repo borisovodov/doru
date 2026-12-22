@@ -314,9 +314,11 @@ export function namePayload(name: NameParts): string {
  * list. The values are the GEDCOM 7 `NAME.TYPE` enum except `OTHER`, plus
  * `religious`: GEDCOM has no enum value for it, so it travels as a
  * user-defined `TYPE` value on 5.5.1 and as `OTHER` + `PHRASE` on 7.0.
- * Removed or unknown incoming types fall back to `aka` on import.
+ * Unknown incoming types are rejected; GEDCOM import canonizes them to `aka`.
  */
 export const NAME_TYPES = ['birth', 'maiden', 'married', 'immigrant', 'aka', 'professional', 'religious'] as const;
+
+export type NameType = (typeof NAME_TYPES)[number];
 
 /**
  * One name of a person. A person can carry several names (birth name,
@@ -343,10 +345,8 @@ export type NameOrderable = NameParts & {
 /**
  * The display rank of a name type. An untyped name is the ordinary
  * hand-entered default and ranks first; a birth name follows. The rest run
- * from the most identity-bearing to the least. Unknown values (leftovers
- * from older files) rank after `religious`, so they never become the
- * default. Comparison is case-insensitive so a `Birth` still ranks as
- * `birth`.
+ * from the most identity-bearing to the least. Comparison is
+ * case-insensitive so a `Birth` still ranks as `birth`.
  */
 export function nameTypeRank(type: string | undefined): number {
   switch ((type ?? '').trim().toLowerCase()) {
@@ -420,6 +420,23 @@ export function defaultName<T extends NameOrderable>(names: readonly T[]): T | u
     }
   }
   return best;
+}
+
+/**
+ * The public display form of a person: the canonically first name with a
+ * non-empty payload, falling back to the person id while the person has no
+ * usable name. `undefined` (a missing record) displays as `?`.
+ */
+export function displayPersonName(person: NewRecord<PersonRecord> | undefined): string {
+  if (person === undefined) {
+    return '?';
+  }
+  const name = defaultName(person.names);
+  if (name === undefined) {
+    return person.id;
+  }
+  const payload = namePayload(name);
+  return payload !== '' ? payload : person.id;
 }
 
 /** Which parent(s) in a family adopted the subject (GEDCOM `ADOP`). */
@@ -707,11 +724,13 @@ export type NewMediaRecord = Omit<NewRecord<MediaRecord>, 'links'> & {
 };
 
 /**
- * Media extensions the renderer can display directly. This is a capability
- * list, not an ingestion policy: existing projects may still contain these
- * files even though new media is stored as AVIF.
+ * Media extensions the renderer can display directly. Every local file is
+ * stored as AVIF; remote URLs keep their own extension.
  */
-export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif'] as const;
+export const IMAGE_EXTENSIONS = ['avif'] as const;
+
+/** Image extensions recognized in external media URLs (not local storage). */
+export const REMOTE_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif'] as const;
 
 /** Input extensions accepted for new media; the stored copy is always AVIF. */
 export const MEDIA_INGEST_EXTENSIONS = ['jpg', 'jpeg', 'avif'] as const;
@@ -732,6 +751,15 @@ function mediaExtension(path: string | undefined): string | undefined {
 export function isImagePath(path: string | undefined): boolean {
   const extension = mediaExtension(path);
   return extension !== undefined && (IMAGE_EXTENSIONS as readonly string[]).includes(extension);
+}
+
+/** True for an external URL whose path has an image extension. */
+export function isRemoteImagePath(path: string | undefined): boolean {
+  if (path === undefined || !isExternalMediaPath(path)) {
+    return false;
+  }
+  const extension = mediaExtension(path);
+  return extension !== undefined && (REMOTE_IMAGE_EXTENSIONS as readonly string[]).includes(extension);
 }
 
 /** True for input files the media ingestion policy accepts. */
@@ -890,7 +918,7 @@ export interface RepositoryRecord extends RecordTimestamps {
  * A contact detail on a target that GEDCOM can carry one for (see
  * `CONTACT_TARGET_TYPES` in `targetPolicy.ts`). `kind` is deliberately open:
  * every kind is offered on every supported target, and unknown values survive
- * a round trip. `www` is the canonical website kind; `url` is a legacy alias.
+ * a round trip. `www` is the canonical website kind.
  */
 export interface ContactRecord extends RecordTimestamps {
   id: string;
@@ -1094,11 +1122,11 @@ export interface RelativeIntent {
  * The whole tree as plain maps — the shape the validator and one-shot
  * analyses consume. The repository builds it on demand.
  */
-export interface TreeDocument {
+export interface GenealogyDocument {
   persons: Map<string, PersonRecord>;
   families: Map<string, FamilyRecord>;
 }
 
-export function emptyDocument(): TreeDocument {
+export function emptyDocument(): GenealogyDocument {
   return { persons: new Map(), families: new Map() };
 }

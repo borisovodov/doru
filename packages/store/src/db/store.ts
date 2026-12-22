@@ -73,7 +73,7 @@ function validateExistingFile(path: string): void {
   throw new Error(`Not a Dóru project: application_id ${identity.applicationId}, schema version ${identity.version}`);
 }
 
-export interface ITreeStore {
+export interface IGenealogyStore {
   readonly path: string;
   readonly db: DatabaseSync;
   userVersion(): number;
@@ -106,7 +106,7 @@ export function quickCheck(db: DatabaseSync): IntegrityCheckResult {
   }
 }
 
-export class TreeStore implements ITreeStore {
+export class GenealogyStore implements IGenealogyStore {
   readonly db: DatabaseSync;
 
   private constructor(
@@ -116,7 +116,7 @@ export class TreeStore implements ITreeStore {
     this.db = db;
   }
 
-  static open(path: string): TreeStore {
+  static open(path: string): GenealogyStore {
     validateExistingFile(path);
     const db = new DatabaseSync(path);
     try {
@@ -199,7 +199,7 @@ export class TreeStore implements ITreeStore {
       if (!check.ok) {
         throw new Error(`Project database integrity check failed: ${check.messages.join('; ')}`);
       }
-      return new TreeStore(db, path);
+      return new GenealogyStore(db, path);
     } catch (error) {
       try {
         db.close();
@@ -219,6 +219,6 @@ export class TreeStore implements ITreeStore {
   }
 }
 
-export interface TreeStoreFactory {
-  open(path: string): ITreeStore;
+export interface GenealogyStoreFactory {
+  open(path: string): IGenealogyStore;
 }

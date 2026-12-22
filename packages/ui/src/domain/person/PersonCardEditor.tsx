@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from 'react';
 import { Check, X } from 'lucide-react';
 import type { NewRecord, PersonRecord, Sex } from '@doru/domain';
+import { normalizeText } from '@doru/domain';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { Input } from '../../atoms/form/Input';
 import { cx } from '../../lib/cx';
@@ -31,20 +32,19 @@ export function PersonCardEditor({
 
   const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmedGiven = given.trim();
-    const trimmedSurname = surname.trim();
-    if (!trimmedGiven && !trimmedSurname) {
-      return;
-    }
+    const hasContent =
+      normalizeText(given, 'givenName') !== undefined || normalizeText(surname, 'surname') !== undefined;
     onSave({
       id: crypto.randomUUID(),
-      names: [
-        {
-          id: crypto.randomUUID(),
-          ...(trimmedGiven !== '' ? { givenName: trimmedGiven } : {}),
-          ...(trimmedSurname !== '' ? { surname: trimmedSurname } : {}),
-        },
-      ],
+      names: hasContent
+        ? [
+            {
+              id: crypto.randomUUID(),
+              ...(given !== '' ? { givenName: given } : {}),
+              ...(surname !== '' ? { surname } : {}),
+            },
+          ]
+        : [],
       sex,
       facts: [],
     });
@@ -93,7 +93,7 @@ export function PersonCardEditor({
           size="sm"
           label={nls.t('features.tree.save')}
           icon={<Check size={14} aria-hidden="true" />}
-          disabled={saving || (!given.trim() && !surname.trim())}
+          disabled={saving}
         />
         <IconButton
           type="button"

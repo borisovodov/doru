@@ -1,4 +1,4 @@
-import type { TreeRepository } from '../db/repository';
+import type { RecordRepository } from '../db/repository';
 import type { AttachmentsSnapshot } from '@doru/domain';
 
 /** Attachments of a nested entity (a fact, a citation, …) captured for undo. */
@@ -22,7 +22,7 @@ export interface AttachmentTransfer {
 }
 
 export interface MutationContext {
-  repo: TreeRepository;
+  repo: RecordRepository;
 }
 
 /**
@@ -111,6 +111,13 @@ export class OpQueue {
   private readonly undoStack: Op[] = [];
   private readonly redoStack: Op[] = [];
 
+  constructor(private readonly onWrite?: () => void) {}
+
+  /** Signals a committed write that bypasses the undo stack (bulk import). */
+  markWritten(): void {
+    this.onWrite?.();
+  }
+
   apply(op: Op, ctx: MutationContext): void {
     op.apply(ctx);
     this.push(op);
@@ -120,6 +127,7 @@ export class OpQueue {
   push(op: Op): void {
     this.undoStack.push(op);
     this.redoStack.length = 0;
+    this.onWrite?.();
   }
 
   undo(ctx: MutationContext): Op | undefined {
@@ -159,6 +167,7 @@ export class OpQueue {
     const op = this.undoStack.pop();
     if (op !== undefined) {
       this.redoStack.push(op);
+      this.onWrite?.();
     }
     return op;
   }
@@ -168,6 +177,7 @@ export class OpQueue {
     const op = this.redoStack.pop();
     if (op !== undefined) {
       this.undoStack.push(op);
+      this.onWrite?.();
     }
     return op;
   }

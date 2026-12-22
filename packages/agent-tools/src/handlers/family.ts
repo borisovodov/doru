@@ -1,10 +1,10 @@
 import type { FamilyRecord } from '@doru/domain';
-import type { TreeService } from '@doru/core';
+import type { GenealogyService } from '@doru/core';
 import { childSummary, factView, personSummary, type FamilyView } from '../present';
 import type { Handler } from './types';
 
-/** Builds the shared family reply used by family_get and family_update. */
-export function familyView(service: TreeService, family: FamilyRecord): FamilyView {
+/** Builds the shared family reply used by get_family and update_family. */
+export function familyView(service: GenealogyService, family: FamilyRecord): FamilyView {
   const partnerLinks = new Map((family.partnerLinks ?? []).map((link) => [link.personId, link]));
   const childLinks = new Map((family.childLinks ?? []).map((link) => [link.childId, link]));
   return {
@@ -21,7 +21,7 @@ export function familyView(service: TreeService, family: FamilyRecord): FamilyVi
   };
 }
 
-export const familyUpdate: Handler<'family_update'> = (service, args) => {
+export const updateFamily: Handler<'update_family'> = (service, args) => {
   service.updateFamilyMembers(args.familyId, {
     ...(args.removePartners !== undefined ? { removePartners: args.removePartners } : {}),
     ...(args.removeChildren !== undefined ? { removeChildren: args.removeChildren } : {}),

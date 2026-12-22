@@ -11,7 +11,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SYSTEM_PROMPT, TreeMcpBackend } from '@doru/agent-tools';
+import { SYSTEM_PROMPT, AgentToolBackend } from '@doru/agent-tools';
 import { DORU_AI_MODEL, DORU_CHAT_PROVIDER_OPTIONS, buildLanguageModel, doruToolSet, runAgent } from '@doru/ai';
 import { LlamaServer } from '@doru/llama';
 import { cleanupAiFixture, makeAiFixture } from '../packages/agent-tools/tests/helpers';
@@ -40,7 +40,7 @@ describe('Dóru AI production path smoke (4B, non-thinking)', () => {
     const fixture = makeAiFixture();
     try {
       seedFixture(fixture.queue, fixture.repo, 'en');
-      const backend = new TreeMcpBackend(fixture.service);
+      const backend = new AgentToolBackend(fixture.service);
       const model = buildLanguageModel({
         providerId: 'doru',
         baseUrl: server.baseUrl,
@@ -55,7 +55,7 @@ describe('Dóru AI production path smoke (4B, non-thinking)', () => {
         providerOptions: DORU_CHAT_PROVIDER_OPTIONS,
       });
       expect(result.error).toBeUndefined();
-      expect(result.steps.some((step) => step.type === 'toolCall' && step.name === 'tree_stats')).toBe(true);
+      expect(result.steps.some((step) => step.type === 'toolCall' && step.name === 'get_stats')).toBe(true);
       expect(result.finalText.toLowerCase()).toMatch(/5|five/);
     } finally {
       cleanupAiFixture(fixture);
@@ -69,7 +69,7 @@ describe('Dóru AI production path smoke (4B, non-thinking)', () => {
     const fixture = makeAiFixture();
     try {
       seedFixture(fixture.queue, fixture.repo, 'en');
-      const backend = new TreeMcpBackend(fixture.service);
+      const backend = new AgentToolBackend(fixture.service);
       const model = buildLanguageModel({
         providerId: 'doru',
         baseUrl: server.baseUrl,

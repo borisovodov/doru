@@ -32,7 +32,7 @@ import type {
   SpouseFamilyLink,
   PedigreeStructure,
 } from '@doru/gedcom';
-import type { TreeRepository } from '@doru/store';
+import type { GenealogyService } from '@doru/core';
 import {
   defaultName,
   FAMILY_ATTRIBUTE_TYPES,
@@ -84,20 +84,20 @@ const NAME_TYPE_CODES: Record<string, string> = {
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 /** Builds the GEDCOM dataset for the whole tree with fresh xrefs. */
-export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
+export function buildGedcomDataset(service: GenealogyService): GedcomDataset {
   const xrefs = new Xrefs();
-  const persons = repo.listAllPersons();
-  const families = repo.listFamilies();
-  const sources = repo.listSources();
-  const repositories = repo.listRepositories();
-  const places = repo.listPlaces().filter((place) => placeLines(place).length > 0);
-  const media = repo.listAllMedia().filter((entry) => entry.path !== '');
+  const persons = service.listAllPersons();
+  const families = service.listFamilies();
+  const sources = service.listSources();
+  const repositories = service.listRepositories();
+  const places = service.listPlaces().filter((place) => placeLines(place).length > 0);
+  const media = service.listAllMedia().filter((entry) => entry.path !== '');
   // Only free-standing tasks become top-level `_TODO` records. Person and
   // family targets carry embedded structures; tasks whose targets have no
   // GEDCOM embedding slot (source, place, …) are deliberately omitted. A
   // `_TODO.REPO` link is never imported, so a task imported with only that
   // slot is free-standing and exports here without a repository pointer.
-  const tasks = repo.listTasks().filter((task) => task.targets.length === 0);
+  const tasks = service.listTasks().filter((task) => task.targets.length === 0);
 
   for (const person of persons) {
     xrefs.assign('I', person.id);
@@ -119,13 +119,13 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
   }
 
   const records: GedcomRecord[] = [
-    ...places.map((place) => buildPlaceRecord(place, repo, xrefs)),
-    ...media.map((entry) => buildMediaRecord(entry, repo, xrefs)),
-    ...repositories.map((repository) => buildRepository(repository, repo, xrefs)),
-    ...sources.map((source) => buildSource(source, repo, xrefs)),
-    ...persons.map((person) => buildPerson(person, repo, xrefs)),
-    ...families.map((family) => buildFamily(family, repo, xrefs)),
-    ...tasks.map((task) => buildGedcomTodoRecord(task, repo)),
+    ...places.map((place) => buildPlaceRecord(place, service, xrefs)),
+    ...media.map((entry) => buildMediaRecord(entry, service, xrefs)),
+    ...repositories.map((repository) => buildRepository(repository, service, xrefs)),
+    ...sources.map((source) => buildSource(source, service, xrefs)),
+    ...persons.map((person) => buildPerson(person, service, xrefs)),
+    ...families.map((family) => buildFamily(family, service, xrefs)),
+    ...tasks.map((task) => buildGedcomTodoRecord(task, service)),
   ];
   // The schema keeps no header table: the export synthesizes a fresh
   // GEDCOM header naming this app as the source.
@@ -144,30 +144,30 @@ export function buildGedcomDataset(repo: TreeRepository): GedcomDataset {
 // Persons
 // ---------------------------------------------------------------------------
 
-function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): IndividualRecord {
+function buildPerson(person: PersonRecord, service: GenealogyService, xrefs: Xrefs): IndividualRecord {
   const events: IndividualEventStructure[] = [];
   const attributes: IndividualAttributeStructure[] = [];
   const nonEvents: NonEventStructure[] = [];
   for (const fact of person.facts) {
     if (fact.negation === true) {
-      const citations = withCitationList(repo, 'fact', fact.id, xrefs);
+      const citations = withCitationList(service, 'fact', fact.id, xrefs);
       nonEvents.push({
         tag: 'NO',
         payload: fact.type as NonEventStructure['payload'],
         ...(fact.date !== undefined ? { date: buildDatePeriod(fact.date) } : {}),
         ...(citations.citations.length > 0 ? citations : {}),
-        ...withNoteListIfPresent(repo, 'fact', fact.id),
+        ...withNoteListIfPresent(service, 'fact', fact.id),
       });
       continue;
     }
-    const mapped = buildPersonFact(fact, repo, xrefs);
+    const mapped = buildPersonFact(fact, service, xrefs);
     if (mapped.kind === 'event') {
       events.push(mapped.structure);
     } else {
       attributes.push(mapped.structure);
     }
   }
-  const { www: websites, ...contacts } = withContacts(repo, 'person', person.id);
+  const { www: websites, ...contacts } = withContacts(service, 'person', person.id);
   // The store returns the canonical order, but a payload-empty name can sort
   // first. GEDCOM readers treat the first NAME as preferred, so write the
   // derived default name first and keep the remaining names in canonical
@@ -187,12 +187,12 @@ function buildPerson(person: PersonRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...contacts,
     ...(websites?.[0] !== undefined ? { url: websites[0] } : {}),
     ...(websites !== undefined && websites.length > 1 ? { www: websites.slice(1) } : {}),
-    ...withCitationList(repo, 'person', person.id, xrefs),
-    ...withNoteList(repo, 'person', person.id),
-    ...withMediaLinks(repo, 'person', person.id, xrefs),
-    ...withGedcomTodoStructures(repo, 'person', person.id),
-    ...withChildFamilies(repo, person.id, xrefs),
-    ...withSpouseFamilies(repo, person.id, xrefs),
+    ...withCitationList(service, 'person', person.id, xrefs),
+    ...withNoteList(service, 'person', person.id),
+    ...withMediaLinks(service, 'person', person.id, xrefs),
+    ...withGedcomTodoStructures(service, 'person', person.id),
+    ...withChildFamilies(service, person.id, xrefs),
+    ...withSpouseFamilies(service, person.id, xrefs),
   };
 }
 
@@ -249,8 +249,8 @@ function eventFamilyFields(
   return {};
 }
 
-function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): MappedPersonFact {
-  let detail = buildDetail(fact, repo, xrefs);
+function buildPersonFact(fact: FactRecord, service: GenealogyService, xrefs: Xrefs): MappedPersonFact {
+  let detail = buildDetail(fact, service, xrefs);
   if (
     fact.type === 'ADOP' &&
     fact.eventFamilyId !== undefined &&
@@ -266,7 +266,7 @@ function buildPersonFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
     } as typeof detail;
   }
   const singlePartner =
-    fact.eventFamilyId !== undefined && (repo.getFamily(fact.eventFamilyId)?.partners.length ?? 0) <= 1;
+    fact.eventFamilyId !== undefined && (service.getFamily(fact.eventFamilyId)?.partners.length ?? 0) <= 1;
   const familyFields = eventFamilyFields(fact, xrefs, singlePartner);
   // A bare positive DEAT is an assertion with no detail. Write the GEDCOM 7
   // `Y` marker so the claim survives both target versions; a date, place or
@@ -323,10 +323,11 @@ function buildName(name: PersonName): PersonalNameStructure {
     ...(surname !== '' ? { surname } : {}),
     ...(suffix !== '' ? { suffix } : {}),
   };
+  const type = name.type !== undefined ? mapNameType(name.type) : undefined;
   return {
     tag: 'NAME',
     payload,
-    ...(name.type !== undefined ? { type: mapNameType(name.type) } : {}),
+    ...(type !== undefined ? { type } : {}),
     ...(name.patronymic !== undefined ? { patronymic: name.patronymic } : {}),
     pieces,
   };
@@ -358,28 +359,19 @@ function piecesFromName(name: PersonName): PersonalNamePieces {
  * Maps the tree name type onto the GEDCOM `NAME.TYPE` structure. The seven
  * stored types are the GEDCOM 7 enum (without OTHER) plus `religious`;
  * `religious` has no enum value, so it travels as OTHER + PHRASE (the 5.5.1
- * serializer writes the phrase as the user-defined TYPE value). A leftover
- * unknown value is preserved the same way instead of being dropped.
+ * serializer writes the phrase as the user-defined TYPE value). Missing or
+ * unknown values write no TYPE structure.
  */
-function mapNameType(type: string): NameTypeStructure {
+function mapNameType(type: string): NameTypeStructure | undefined {
   const lower = type.trim().toLowerCase();
-  if (lower === '') {
-    return { payload: 'OTHER' };
-  }
   const otherPhrase = Object.prototype.hasOwnProperty.call(NAME_TYPE_OTHER_PHRASES, lower)
     ? NAME_TYPE_OTHER_PHRASES[lower]
     : undefined;
   if (otherPhrase !== undefined) {
     return { payload: 'OTHER', phrase: otherPhrase };
   }
-  if (lower === 'other') {
-    return { payload: 'OTHER' };
-  }
   const code = Object.prototype.hasOwnProperty.call(NAME_TYPE_CODES, lower) ? NAME_TYPE_CODES[lower] : undefined;
-  if (code !== undefined) {
-    return { payload: code } as NameTypeStructure;
-  }
-  return { payload: 'OTHER', phrase: type };
+  return code === undefined ? undefined : ({ payload: code } as NameTypeStructure);
 }
 
 // ---------------------------------------------------------------------------
@@ -400,7 +392,7 @@ function mapRelationToVendor(relation: string | undefined): string | undefined {
   return RELATION_VENDOR_VALUES[relation] ?? relation;
 }
 
-function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): GedcomFamilyRecord {
+function buildFamily(family: FamilyRecord, service: GenealogyService, xrefs: Xrefs): GedcomFamilyRecord {
   const partnerLinks = family.partnerLinks ?? [];
   const [first, second] = partnerLinks;
   // The GEDCOM model has exactly two partner slots (HUSB/WIFE in both versions).
@@ -429,19 +421,19 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
   const events: FamilyEventStructure[] = [];
   const attributes: FamilyAttributeStructure[] = [];
   const nonEvents: NonEventStructure[] = [];
-  for (const fact of repo.listFactsForFamily(family.id)) {
+  for (const fact of service.listFactsFor(undefined, family.id)) {
     if (fact.negation === true) {
-      const citations = withCitationList(repo, 'fact', fact.id, xrefs);
+      const citations = withCitationList(service, 'fact', fact.id, xrefs);
       nonEvents.push({
         tag: 'NO',
         payload: fact.type as NonEventStructure['payload'],
         ...(fact.date !== undefined ? { date: buildDatePeriod(fact.date) } : {}),
         ...(citations.citations.length > 0 ? citations : {}),
-        ...withNoteListIfPresent(repo, 'fact', fact.id),
+        ...withNoteListIfPresent(service, 'fact', fact.id),
       });
       continue;
     }
-    const mapped = buildFamilyFact(fact, repo, xrefs);
+    const mapped = buildFamilyFact(fact, service, xrefs);
     if (mapped.kind === 'event') {
       events.push(mapped.structure);
     } else {
@@ -457,15 +449,15 @@ function buildFamily(family: FamilyRecord, repo: TreeRepository, xrefs: Xrefs): 
     ...(events.length > 0 ? { events } : {}),
     ...(attributes.length > 0 ? { attributes } : {}),
     ...(nonEvents.length > 0 ? { nonEvents } : {}),
-    ...withCitationList(repo, 'family', family.id, xrefs),
-    ...withNoteList(repo, 'family', family.id),
-    ...withMediaLinks(repo, 'family', family.id, xrefs),
-    ...withGedcomTodoStructures(repo, 'family', family.id),
+    ...withCitationList(service, 'family', family.id, xrefs),
+    ...withNoteList(service, 'family', family.id),
+    ...withMediaLinks(service, 'family', family.id, xrefs),
+    ...withGedcomTodoStructures(service, 'family', family.id),
   };
 }
 
-function buildFamilyFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): MappedFamilyFact {
-  const detail = buildDetail(fact, repo, xrefs);
+function buildFamilyFact(fact: FactRecord, service: GenealogyService, xrefs: Xrefs): MappedFamilyFact {
+  const detail = buildDetail(fact, service, xrefs);
   // FamilyEventDetail nests the shared EventDetail.
   const familyDetail: import('@doru/gedcom').FamilyEventDetail | undefined =
     detail !== undefined ? { detail } : undefined;
@@ -495,17 +487,17 @@ function buildFamilyFact(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): 
 
 function buildRepository(
   repository: import('@doru/domain').RepositoryRecord,
-  repo: TreeRepository,
+  service: GenealogyService,
   xrefs: Xrefs,
 ): GedcomRecord {
-  const address = repository.addressId !== undefined ? repo.getAddress(repository.addressId) : undefined;
+  const address = repository.addressId !== undefined ? service.getAddress(repository.addressId) : undefined;
   const record = {
     tag: 'REPO',
     xref: xrefs.of(repository.id),
     name: repository.name,
     ...(address !== undefined ? { address: buildAddress(address) } : {}),
-    ...withContacts(repo, 'repository', repository.id),
-    ...withNoteList(repo, 'repository', repository.id),
+    ...withContacts(service, 'repository', repository.id),
+    ...withNoteList(service, 'repository', repository.id),
   } as GedcomRecord;
   return record;
 }
@@ -516,7 +508,7 @@ function gedcomTaskStatus(status: string | undefined): string {
   return normalized === 'waiting' ? 'Waiting' : normalized;
 }
 
-function buildGedcomTodoRecord(task: TaskRecord, repo: TreeRepository): GedcomRecord {
+function buildGedcomTodoRecord(task: TaskRecord, service: GenealogyService): GedcomRecord {
   // _TODO.REPO is deliberately not written: repository is not a task target.
   // _TODO._CAT, _TODO._LOCL, _TODO._TTIL, _TODO.TYPE, and _TODO.DATA have no
   // Dóru fields; _TODO._UID is parsed by @doru/gedcom but never written.
@@ -529,7 +521,7 @@ function buildGedcomTodoRecord(task: TaskRecord, repo: TreeRepository): GedcomRe
     status: gedcomTaskStatus(task.status),
     ...(createdDate !== undefined ? { createdDate } : {}),
     ...(reminderDate !== undefined ? { reminderDate } : {}),
-    ...withNoteList(repo, 'task', task.id),
+    ...withNoteList(service, 'task', task.id),
   };
 }
 
@@ -613,12 +605,12 @@ function synthesizedPedigree(
 }
 
 function withChildFamilies(
-  repo: TreeRepository,
+  service: GenealogyService,
   personId: string,
   xrefs: Xrefs,
 ): { childFamilies?: ChildFamilyLink[] } {
   const links: ChildFamilyLink[] = [];
-  for (const family of repo.listFamiliesForPerson(personId)) {
+  for (const family of service.listFamiliesForPerson(personId)) {
     const link = family.childLinks?.find((entry) => entry.childId === personId);
     if (link === undefined) {
       continue;
@@ -637,12 +629,12 @@ function withChildFamilies(
 }
 
 function withSpouseFamilies(
-  repo: TreeRepository,
+  service: GenealogyService,
   personId: string,
   xrefs: Xrefs,
 ): { spouseFamilies?: SpouseFamilyLink[] } {
   const links: SpouseFamilyLink[] = [];
-  for (const family of repo.listFamiliesForPerson(personId)) {
+  for (const family of service.listFamiliesForPerson(personId)) {
     const link = family.partnerLinks?.find((entry) => entry.personId === personId);
     if (link === undefined) {
       continue;
@@ -659,6 +651,7 @@ function withSpouseFamilies(
 // ---------------------------------------------------------------------------
 
 const MIME_BY_EXTENSION = new Map<string, string>([
+  ['avif', 'image/avif'],
   ['bmp', 'image/bmp'],
   ['gif', 'image/gif'],
   ['heic', 'image/heic'],
@@ -699,7 +692,7 @@ function normalizeMediaPath(path: string): string {
   return path.replaceAll('\\', '/');
 }
 
-function buildMediaRecord(media: MediaRecord, repo: TreeRepository, xrefs: Xrefs): MultimediaRecord {
+function buildMediaRecord(media: MediaRecord, service: GenealogyService, xrefs: Xrefs): MultimediaRecord {
   const date = buildDate(media.date);
   return {
     tag: 'OBJE',
@@ -714,8 +707,8 @@ function buildMediaRecord(media: MediaRecord, repo: TreeRepository, xrefs: Xrefs
         ...(media.title !== undefined ? { title: media.title } : {}),
       },
     ],
-    ...withCitationList(repo, 'media', media.id, xrefs),
-    ...withNoteTargets(repo, [{ targetType: 'media', targetId: media.id }]),
+    ...withCitationList(service, 'media', media.id, xrefs),
+    ...withNoteTargets(service, [{ targetType: 'media', targetId: media.id }]),
   };
 }
 
@@ -738,12 +731,12 @@ function buildMediaLink(link: MediaLinkRecord, xrefs: Xrefs): MultimediaLink {
 }
 
 function withMediaLinks(
-  repo: TreeRepository,
+  service: GenealogyService,
   targetType: string,
   targetId: string,
   xrefs: Xrefs,
 ): { media?: MultimediaLink[] } {
-  const links = repo
+  const links = service
     .listMediaLinksFor(targetType, targetId)
     .filter((entry) => entry.media.path !== '')
     .map((entry) => buildMediaLink(entry.link, xrefs));
@@ -755,15 +748,14 @@ function withMediaLinks(
 // ---------------------------------------------------------------------------
 
 function withContacts(
-  repo: TreeRepository,
+  service: GenealogyService,
   targetType: string,
   targetId: string,
 ): { email?: string[]; phone?: string[]; fax?: string[]; www?: string[] } {
-  const contacts = repo.listContactsFor(targetType, targetId);
+  const contacts = service.listContactsFor(targetType, targetId);
   const ofKind = (kind: string): string[] =>
     contacts.filter((contact) => contact.kind === kind).map((contact) => contact.value);
-  // `url` is the legacy kind; the canonical spelling is `www` (the GEDCOM tag).
-  const websites = [...ofKind('www'), ...ofKind('url')];
+  const websites = ofKind('www');
   return {
     ...(ofKind('email').length > 0 ? { email: ofKind('email') } : {}),
     ...(ofKind('phone').length > 0 ? { phone: ofKind('phone') } : {}),
@@ -773,18 +765,22 @@ function withContacts(
 }
 
 function withCitationList(
-  repo: TreeRepository,
+  service: GenealogyService,
   targetType: string,
   targetId: string,
   xrefs: Xrefs,
 ): { citations: SourceCitation[] } {
-  const citations: SourceCitation[] = repo
+  const citations: SourceCitation[] = service
     .listCitationRecordsFor(targetType, targetId)
-    .map((row) => buildCitation(row, repo, xrefs));
+    .map((row) => buildCitation(row, service, xrefs));
   return { citations };
 }
 
-function buildCitation(row: import('@doru/domain').CitationRecord, repo: TreeRepository, xrefs: Xrefs): SourceCitation {
+function buildCitation(
+  row: import('@doru/domain').CitationRecord,
+  service: GenealogyService,
+  xrefs: Xrefs,
+): SourceCitation {
   return {
     tag: 'SOUR',
     source: xrefs.of(row.sourceId),
@@ -797,12 +793,12 @@ function buildCitation(row: import('@doru/domain').CitationRecord, repo: TreeRep
           },
         }
       : {}),
-    ...withNoteList(repo, 'citation', row.id),
+    ...withNoteList(service, 'citation', row.id),
   } as unknown as SourceCitation;
 }
 
-function withNoteList(repo: TreeRepository, targetType: string, targetId: string): { notes: NoteStructure[] } {
-  const notes: NoteStructure[] = repo.listNotesFor(targetType, targetId).map((note) => ({
+function withNoteList(service: GenealogyService, targetType: string, targetId: string): { notes: NoteStructure[] } {
+  const notes: NoteStructure[] = service.listNotesFor(targetType, targetId).map((note) => ({
     tag: 'NOTE',
     payload: note.text,
   }));
@@ -815,11 +811,11 @@ function withNoteList(repo: TreeRepository, targetType: string, targetId: string
  * claim look annotated (it would be dropped instead of written as _NLIV).
  */
 function withNoteListIfPresent(
-  repo: TreeRepository,
+  service: GenealogyService,
   targetType: string,
   targetId: string,
 ): { notes?: NoteStructure[] } {
-  const notes = withNoteList(repo, targetType, targetId).notes;
+  const notes = withNoteList(service, targetType, targetId).notes;
   return notes.length > 0 ? { notes } : {};
 }
 
@@ -834,8 +830,8 @@ interface NoteTarget {
  * slot. Import attaches them back to that parent, so the note text round-trips
  * but the fine-grained target does not.
  */
-function withNoteTargets(repo: TreeRepository, targets: readonly NoteTarget[]): { notes: NoteStructure[] } {
-  return { notes: targets.flatMap((target) => withNoteList(repo, target.targetType, target.targetId).notes) };
+function withNoteTargets(service: GenealogyService, targets: readonly NoteTarget[]): { notes: NoteStructure[] } {
+  return { notes: targets.flatMap((target) => withNoteList(service, target.targetType, target.targetId).notes) };
 }
 
 function placeNoteTargets(place: PlaceRecord): NoteTarget[] {
@@ -843,14 +839,14 @@ function placeNoteTargets(place: PlaceRecord): NoteTarget[] {
 }
 
 function withGedcomTodoStructures(
-  repo: TreeRepository,
+  service: GenealogyService,
   targetType: string,
   targetId: string,
 ): { todos?: Array<import('@doru/gedcom').TodoStructure> } {
   // _TODO.REPO is deliberately not written: repository is not a task target.
   // _TODO._CAT and _TODO._LOCL are also not written; see
   // buildGedcomTodoRecord.
-  const structures = repo.listTasksFor(targetType, targetId).map((task): import('@doru/gedcom').TodoStructure => {
+  const structures = service.listTasksFor(targetType, targetId).map((task): import('@doru/gedcom').TodoStructure => {
     const createdDate = formatTaskTimestamp(task.createdAt);
     const reminderDate = taskTimestampToDateStructure(task.remindAt);
     return {
@@ -869,7 +865,7 @@ function withGedcomTodoStructures(
 // Sources
 // ---------------------------------------------------------------------------
 
-function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): GedcomSourceRecord {
+function buildSource(source: SourceRecord, service: GenealogyService, xrefs: Xrefs): GedcomSourceRecord {
   const data = {
     ...(source.agency !== undefined ? { agency: source.agency } : {}),
   };
@@ -901,8 +897,8 @@ function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): 
           ],
         }
       : {}),
-    ...withNoteList(repo, 'source', source.id),
-    ...withMediaLinks(repo, 'source', source.id, xrefs),
+    ...withNoteList(service, 'source', source.id),
+    ...withMediaLinks(service, 'source', source.id, xrefs),
   };
 }
 
@@ -910,16 +906,16 @@ function buildSource(source: SourceRecord, repo: TreeRepository, xrefs: Xrefs): 
 // Dates and places
 // ---------------------------------------------------------------------------
 
-function buildDetail(fact: FactRecord, repo: TreeRepository, xrefs: Xrefs): EventDetail | undefined {
+function buildDetail(fact: FactRecord, service: GenealogyService, xrefs: Xrefs): EventDetail | undefined {
   const date = buildDate(fact.date);
   const place: PlaceStructure | undefined =
-    fact.placeId !== undefined ? buildPlace(repo, fact.placeId, xrefs) : undefined;
-  const addressRecord = fact.addressId !== undefined ? repo.getAddress(fact.addressId) : undefined;
+    fact.placeId !== undefined ? buildPlace(service, fact.placeId, xrefs) : undefined;
+  const addressRecord = fact.addressId !== undefined ? service.getAddress(fact.addressId) : undefined;
   const address = addressRecord !== undefined ? buildAddress(addressRecord) : undefined;
-  const citations = withCitationList(repo, 'fact', fact.id, xrefs).citations;
-  const notes = withNoteList(repo, 'fact', fact.id).notes;
-  const media = withMediaLinks(repo, 'fact', fact.id, xrefs).media;
-  const contacts = withContacts(repo, 'fact', fact.id);
+  const citations = withCitationList(service, 'fact', fact.id, xrefs).citations;
+  const notes = withNoteList(service, 'fact', fact.id).notes;
+  const media = withMediaLinks(service, 'fact', fact.id, xrefs).media;
+  const contacts = withContacts(service, 'fact', fact.id);
   if (
     date === undefined &&
     place === undefined &&
@@ -975,8 +971,8 @@ function placeExportParts(place: PlaceRecord): { lines: string[]; form?: string[
   return { lines, ...(form !== undefined ? { form } : {}) };
 }
 
-function buildPlace(repo: TreeRepository, placeId: string, xrefs: Xrefs): PlaceStructure | undefined {
-  const place = repo.getPlace(placeId);
+function buildPlace(service: GenealogyService, placeId: string, xrefs: Xrefs): PlaceStructure | undefined {
+  const place = service.getPlace(placeId);
   if (place === undefined || placeLines(place).length === 0) {
     return undefined;
   }
@@ -997,7 +993,7 @@ function buildPlace(repo: TreeRepository, placeId: string, xrefs: Xrefs): PlaceS
   };
 }
 
-function buildPlaceRecord(place: PlaceRecord, repo: TreeRepository, xrefs: Xrefs): GedcomPlaceRecord {
+function buildPlaceRecord(place: PlaceRecord, service: GenealogyService, xrefs: Xrefs): GedcomPlaceRecord {
   const parts = placeExportParts(place);
   return {
     tag: '_PLAC',
@@ -1012,9 +1008,9 @@ function buildPlaceRecord(place: PlaceRecord, repo: TreeRepository, xrefs: Xrefs
           },
         }
       : {}),
-    ...withCitationList(repo, 'place', place.id, xrefs),
-    ...withNoteTargets(repo, placeNoteTargets(place)),
-    ...withMediaLinks(repo, 'place', place.id, xrefs),
+    ...withCitationList(service, 'place', place.id, xrefs),
+    ...withNoteTargets(service, placeNoteTargets(place)),
+    ...withMediaLinks(service, 'place', place.id, xrefs),
   };
 }
 

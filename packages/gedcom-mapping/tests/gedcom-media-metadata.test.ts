@@ -53,14 +53,14 @@ describe('media metadata', () => {
           '1 GEDC',
           '2 VERS 7.0',
           '0 OBJE',
-          '1 FILE photos/a.jpg',
+          '1 FILE https://example.com/a.avif',
           '1 SOUR @S1@',
           '0 @S1@ SOUR',
           '1 TITL Source',
           '0 TRLR',
         ].join('\n'),
       );
-      importGedcomDataset(parsed, fixture.repo);
+      importGedcomDataset(parsed, fixture.service);
       const media = fixture.repo.listAllMedia()[0]!;
       const source = fixture.repo.listSources()[0]!;
       expect(fixture.repo.listCitationRecordsFor('media', media.id).map((citation) => citation.sourceId)).toEqual([
@@ -93,11 +93,19 @@ describe('media metadata', () => {
           '0 TRLR',
         ].join('\n'),
       );
-      importGedcomDataset(parsed, fixture.repo);
+      importGedcomDataset(
+        parsed,
+        fixture.service,
+        new Map([
+          ['photos/family-1920.jpg', 'media/family-1920.avif'],
+          ['photos/a.jpg', 'media/a.avif'],
+          ['photos/record.jpg', 'media/record.avif'],
+        ]),
+      );
       const byPath = new Map(fixture.repo.listAllMedia().map((media) => [media.path, media]));
-      expect(byPath.get('photos/family-1920.jpg')?.title).toBe('family-1920');
-      expect(byPath.get('photos/a.jpg')?.title).toBe('File title');
-      expect(byPath.get('photos/record.jpg')?.title).toBe('Record title');
+      expect(byPath.get('media/family-1920.avif')?.title).toBe('family-1920');
+      expect(byPath.get('media/a.avif')?.title).toBe('File title');
+      expect(byPath.get('media/record.avif')?.title).toBe('Record title');
       expect(byPath.get('https://example.com/photos/Portrait%20of%20Anna.jpg?token=1')?.title).toBe('Portrait of Anna');
     } finally {
       cleanupRepo(fixture);
@@ -128,11 +136,42 @@ describe('media metadata', () => {
           '0 TRLR',
         ].join('\n'),
       );
-      importGedcomDataset(parsed, fixture.repo);
+      importGedcomDataset(parsed, fixture.service, new Map([['photos/a.jpg', 'media/a.avif']]));
       const person = fixture.repo.listAllPersons()[0]!;
       const link = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks[0]!.link;
       expect(link.crop).toEqual({ left: 1, top: 2, width: 3, height: 4 });
       expect(link.primary).toBe(true);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
+  it('keeps a crop on an external image URL link', () => {
+    const fixture = makeRepo();
+    try {
+      const parsed = parseDataset(
+        [
+          '0 HEAD',
+          '1 GEDC',
+          '2 VERS 7.0',
+          '0 @I1@ INDI',
+          '1 NAME One /Test/',
+          '1 OBJE',
+          '2 FILE https://example.com/photos/a.jpg?token=1',
+          '2 FORM image/jpeg',
+          '2 CROP',
+          '3 TOP 1',
+          '3 LEFT 2',
+          '3 HEIGHT 3',
+          '3 WIDTH 4',
+          '0 TRLR',
+        ].join('\n'),
+      );
+      importGedcomDataset(parsed, fixture.service);
+      const person = fixture.repo.listAllPersons()[0]!;
+      const link = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks[0]!;
+      expect(link.media.path).toBe('https://example.com/photos/a.jpg?token=1');
+      expect(link.link.crop).toEqual({ top: 1, left: 2, height: 3, width: 4 });
     } finally {
       cleanupRepo(fixture);
     }
@@ -158,7 +197,7 @@ describe('media metadata', () => {
           '0 TRLR',
         ].join('\n'),
       );
-      importGedcomDataset(parsed, fixture.repo);
+      importGedcomDataset(parsed, fixture.service, new Map([['photos/a.jpg', 'media/a.avif']]));
       const person = fixture.repo.listAllPersons()[0]!;
       const link = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks[0]!.link;
       // The exclusion flag is not stored in the tree model; a target with
@@ -172,11 +211,11 @@ describe('media metadata', () => {
   it('imports the media title and date and drops the historical metadata', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
+      importGedcomDataset(parseDataset(GEDCOM), fixture.service, new Map([['photos/a.jpg', 'media/a.avif']]));
       const media = fixture.repo.listAllMedia()[0]!;
       expect(media).toMatchObject({
         title: 'File title',
-        path: 'photos/a.jpg',
+        path: 'media/a.avif',
       });
       expect(media).not.toHaveProperty('place');
       expect(media).not.toHaveProperty('placeId');
@@ -196,7 +235,7 @@ describe('media metadata', () => {
       expect(fixture.repo.listCitationRecordsFor('media_link', link.id)).toEqual([]);
 
       for (const serialize of [serializeGedcom70, serializeGedcom551]) {
-        const serialized = serialize(buildGedcomDataset(fixture.repo));
+        const serialized = serialize(buildGedcomDataset(fixture.service));
         expect(serialized.ok).toBe(true);
         if (!serialized.ok) {
           continue;
@@ -214,21 +253,27 @@ describe('media metadata', () => {
 
         const target = makeRepo();
         try {
-          importGedcomDataset(parseDataset(text), target.repo);
-          const imported = target.repo.listAllMedia()[0]!;
-          expect(imported).toMatchObject({
-            title: 'File title',
-            path: 'photos/a.jpg',
-          });
-          expect(imported.date).toMatchObject({ component: { year: 1900 } });
-          expect(target.repo.listNotesFor('media', imported.id).map((note) => note.text)).toEqual(['Record note']);
-          const importedSource = target.repo.listSources()[0]!;
-          expect(target.repo.listCitationRecordsFor('media', imported.id).map((citation) => citation.sourceId)).toEqual(
-            [importedSource.id],
-          );
-          const importedPerson = target.repo.listAllPersons()[0]!;
-          const importedLink = target.repo.listAttachmentsFor('person', importedPerson.id).mediaLinks[0]!.link;
-          expect(target.repo.listCitationRecordsFor('media_link', importedLink.id)).toEqual([]);
+          importGedcomDataset(parseDataset(text), target.service);
+          if (serialize === serializeGedcom70) {
+            const imported = target.repo.listAllMedia()[0]!;
+            expect(imported).toMatchObject({
+              title: 'File title',
+              path: 'media/a.avif',
+            });
+            expect(imported.date).toMatchObject({ component: { year: 1900 } });
+            expect(target.repo.listNotesFor('media', imported.id).map((note) => note.text)).toEqual(['Record note']);
+            const importedSource = target.repo.listSources()[0]!;
+            expect(
+              target.repo.listCitationRecordsFor('media', imported.id).map((citation) => citation.sourceId),
+            ).toEqual([importedSource.id]);
+            const importedPerson = target.repo.listAllPersons()[0]!;
+            const importedLink = target.repo.listAttachmentsFor('person', importedPerson.id).mediaLinks[0]!.link;
+            expect(target.repo.listCitationRecordsFor('media_link', importedLink.id)).toEqual([]);
+          } else {
+            // GEDCOM 5.5.1 has no AVIF format code, so the media record is
+            // intentionally omitted from that projection.
+            expect(target.repo.listAllMedia()).toEqual([]);
+          }
         } finally {
           cleanupRepo(target);
         }
@@ -267,11 +312,16 @@ describe('multi-FILE media links', () => {
             '0 TRLR',
           ].join('\n'),
         ),
-        fixture.repo,
+        fixture.service,
+        new Map([
+          ['sounds/a.mp3', 'media/sound.bin'],
+          ['photos/a.jpg', 'media/a.avif'],
+          ['photos/b.jpg', 'media/b.avif'],
+        ]),
       );
       const person = fixture.repo.listAllPersons()[0]!;
       const links = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks;
-      expect(links.map((entry) => entry.media.path)).toEqual(['sounds/a.mp3', 'photos/a.jpg', 'photos/b.jpg']);
+      expect(links.map((entry) => entry.media.path)).toEqual(['media/sound.bin', 'media/a.avif', 'media/b.avif']);
       expect(links[0]?.link.crop).toBeUndefined();
       expect(links[1]?.link.crop).toEqual({ top: 1, left: 2, height: 3, width: 4 });
       expect(links[2]?.link.crop).toBeUndefined();

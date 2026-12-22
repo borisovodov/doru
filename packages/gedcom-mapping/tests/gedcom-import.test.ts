@@ -89,7 +89,7 @@ describe('importGedcomDataset dropped counters', () => {
         '0 _RAW value',
         '0 TRLR',
       ].join('\n');
-      const result = importGedcomDataset(parseDataset(text), fixture.repo);
+      const result = importGedcomDataset(parseDataset(text), fixture.service);
       expect(result.droppedStructures).toBe(0);
     } finally {
       cleanupRepo(fixture);
@@ -156,7 +156,7 @@ describe('imported source and citation subset', () => {
         '3 _RINI me',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       const source = fixture.repo.listSources()[0]!;
       expect(source).toMatchObject({
@@ -246,7 +246,7 @@ describe('imported source and citation subset', () => {
     ].join('\n');
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
       const sources = fixture.repo.listSources();
       expect(sources.find((source) => source.title === 'Empty publication')?.publicationDate).toEqual({
         id: expect.any(String),
@@ -290,7 +290,7 @@ describe('vendor TITL records', () => {
         '1 TEXT source extract',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       const source = fixture.repo.listSources()[0]!;
       expect(source).toMatchObject({
@@ -322,7 +322,7 @@ describe('vendor TITL records', () => {
         '1 TITL @T1@',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       expect(fixture.repo.listSources()[0]?.author).toBe('John William Doe');
     } finally {
@@ -346,7 +346,7 @@ describe('vendor TITL records', () => {
         '1 TITL @T1@',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       expect(fixture.repo.listSources()[0]?.author).toBe('Ivan Ivanovich Petrov');
     } finally {
@@ -370,7 +370,7 @@ describe('vendor TITL records', () => {
         '1 TITL @T1@',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       expect(fixture.repo.listSources()[0]?.author).toBe('Ivan Ivanovich Petrov');
     } finally {
@@ -395,7 +395,7 @@ describe('vendor TITL records', () => {
         '1 TITL @T1@',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       expect(fixture.repo.listSources()[0]?.author).toBe('Ivan Ivanovich Petrov');
     } finally {
@@ -430,7 +430,7 @@ describe('vendor TITL records', () => {
         '1 TITL @T1@',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       const source = fixture.repo.listSources().find((entry) => entry.title === 'Own title')!;
       expect(source).toMatchObject({ title: 'Own title', author: 'Own Author' });
@@ -464,7 +464,7 @@ describe('vendor TITL records', () => {
         '1 TITL @T1@',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       expect(fixture.repo.listSources()[0]?.author).toBe('John van Doe');
     } finally {
@@ -488,7 +488,7 @@ describe('vendor TITL records', () => {
         '1 TITL @T1@',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       expect(fixture.repo.listSources()[0]?.author).toBe('John van Doe');
     } finally {
@@ -512,7 +512,7 @@ describe('vendor TITL records', () => {
         '1 TITL @T2@',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       expect(fixture.repo.listSources()).toEqual([expect.objectContaining({ title: 'Bad repository title' })]);
       expect(fixture.repo.listSources()[0]?.repositoryId).toBeUndefined();
@@ -536,7 +536,7 @@ describe('importGedcomDataset validation', () => {
         '2 DATE 31 NOV 1900',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
       const person = fixture.repo.listPersons()[0]!;
       expect(person.facts).toHaveLength(1);
       expect(person.facts[0]).toMatchObject({ type: 'BIRT' });
@@ -569,7 +569,7 @@ describe('importGedcomDataset validation', () => {
         '1 CHIL @I1@',
         '0 TRLR',
       ].join('\n');
-      expect(() => importGedcomDataset(parseDataset(cyclic), fixture.repo)).toThrow(/parent cycle/);
+      expect(() => importGedcomDataset(parseDataset(cyclic), fixture.service)).toThrow(/parent cycle/);
       expect(fixture.repo.countPersons()).toBe(0);
       expect(fixture.repo.listFamilies()).toEqual([]);
     } finally {
@@ -596,7 +596,7 @@ describe('importGedcomDataset media', () => {
   it('skips OBJE records without a non-empty FILE instead of failing the import', () => {
     const fixture = makeRepo();
     try {
-      const result = importGedcomDataset(parseDataset(MEDIA_WITHOUT_FILE), fixture.repo);
+      const result = importGedcomDataset(parseDataset(MEDIA_WITHOUT_FILE), fixture.service);
       expect(result.importedMedia).toBe(0);
       expect(fixture.repo.listAllMedia()).toEqual([]);
 
@@ -612,12 +612,12 @@ describe('importGedcomDataset media', () => {
     const fixture = makeRepo();
     try {
       const dataset = parseDataset(MEDIA);
-      const result = importGedcomDataset(dataset, fixture.repo, new Map([['photos/a.jpg', 'media/prepared.jpg']]));
+      const result = importGedcomDataset(dataset, fixture.service, new Map([['photos/a.jpg', 'media/prepared.avif']]));
       expect(result.importedMedia).toBe(1);
       const media = fixture.repo.listAllMedia();
       expect(media).toHaveLength(1);
       expect(media[0]).toMatchObject({ title: 'Portrait' });
-      expect(media[0]?.path).toBe('media/prepared.jpg');
+      expect(media[0]?.path).toBe('media/prepared.avif');
 
       const person = fixture.repo.listAllPersons()[0]!;
       const links = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks;
@@ -648,12 +648,12 @@ describe('importGedcomDataset media', () => {
           '0 TRLR',
         ].join('\n'),
       );
-      importGedcomDataset(dataset, fixture.repo, new Map([['photos/a.jpg', 'media/prepared.jpg']]));
+      importGedcomDataset(dataset, fixture.service, new Map([['photos/a.jpg', 'media/prepared.avif']]));
 
       const person = fixture.repo.listAllPersons()[0]!;
       const links = fixture.repo.listAttachmentsFor('person', person.id).mediaLinks;
       expect(links).toHaveLength(1);
-      expect(links[0]?.media.path).toBe('media/prepared.jpg');
+      expect(links[0]?.media.path).toBe('media/prepared.avif');
     } finally {
       cleanupRepo(fixture);
     }
@@ -677,7 +677,7 @@ describe('importGedcomDataset media', () => {
           '0 TRLR',
         ].join('\n'),
       );
-      const result = importGedcomDataset(dataset, fixture.repo, new Map([[url, url]]), {
+      const result = importGedcomDataset(dataset, fixture.service, new Map([[url, url]]), {
         requirePreparedMedia: true,
       });
       expect(result.importedMedia).toBe(1);
@@ -696,7 +696,7 @@ describe('importGedcomDataset media', () => {
     const fixture = makeRepo();
     try {
       const dataset = parseDataset(MEDIA);
-      const result = importGedcomDataset(dataset, fixture.repo, new Map(), { requirePreparedMedia: true });
+      const result = importGedcomDataset(dataset, fixture.service, new Map(), { requirePreparedMedia: true });
       expect(result.importedMedia).toBe(0);
       expect(fixture.repo.listAllMedia()).toEqual([]);
 
@@ -722,7 +722,7 @@ describe('importGedcomDataset duplicate note references', () => {
         '0 @N1@ SNOTE Shared note text',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       const person = fixture.repo.listAllPersons()[0]!;
       const notes = fixture.repo.listNotesFor('person', person.id);
@@ -749,7 +749,7 @@ describe('importGedcomDataset duplicate note references', () => {
         '0 @N1@ SNOTE Shared note text',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(text), fixture.repo);
+      importGedcomDataset(parseDataset(text), fixture.service);
 
       const [first, second] = fixture.repo.listAllPersons();
       const firstNotes = fixture.repo.listNotesFor('person', first!.id);
@@ -768,8 +768,8 @@ describe('importGedcomDataset', () => {
   it('maps persons, names, facts, dates, families, sources, citations and notes', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
-      const result = importGedcomDataset(parseDataset(), repo);
+      const { repo, service } = fixture;
+      const result = importGedcomDataset(parseDataset(), service);
       expect(result).toEqual({
         importedPersons: 3,
         importedFamilies: 1,
@@ -852,7 +852,7 @@ describe('importGedcomDataset', () => {
   it('keeps the first citation text and drops extra texts, templates and citation media', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const gedcom = [
         '0 HEAD',
         '1 GEDC',
@@ -883,7 +883,7 @@ describe('importGedcomDataset', () => {
         '3 VALUE Parish register',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(gedcom), repo);
+      importGedcomDataset(parseDataset(gedcom), service);
 
       const person = repo.listAllPersons()[0]!;
       const birth = repo.listFactsForPerson(person.id).find((fact) => fact.type === 'BIRT')!;
@@ -910,7 +910,7 @@ describe('importGedcomDataset', () => {
   it('drops non-standard and extension QUAY values but keeps the citations', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const gedcom = [
         '0 HEAD',
         '1 GEDC',
@@ -928,7 +928,7 @@ describe('importGedcomDataset', () => {
         '1 TITL Parish register',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(gedcom), repo);
+      importGedcomDataset(parseDataset(gedcom), service);
 
       const person = repo.listAllPersons()[0]!;
       const birth = repo.listFactsForPerson(person.id).find((fact) => fact.type === 'BIRT')!;
@@ -936,7 +936,7 @@ describe('importGedcomDataset', () => {
       expect(citations).toHaveLength(2);
       expect(citations.map((citation) => citation.quality)).toEqual([undefined, undefined]);
 
-      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -950,7 +950,7 @@ describe('importGedcomDataset', () => {
   it('keeps the first source text and drops extra texts and metadata', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const gedcom = [
         '0 HEAD',
         '1 GEDC',
@@ -963,7 +963,7 @@ describe('importGedcomDataset', () => {
         '1 TEXT second source text',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(gedcom), repo);
+      importGedcomDataset(parseDataset(gedcom), service);
 
       const source = repo.listSources()[0]!;
       expect(source.text).toBe('first source text');
@@ -996,7 +996,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const person = fixture.repo.listAllPersons()[0];
       expect(person?.facts.find((fact) => fact.type === 'BIRT')?.date).toEqual({
         id: expect.any(String),
@@ -1039,7 +1039,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const person = fixture.repo.listAllPersons()[0];
       expect(person?.facts.find((fact) => fact.type === 'BIRT')?.date).toEqual({
         id: expect.any(String),
@@ -1096,7 +1096,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const note = fixture.repo.listNotes().find((entry) => entry.text === 'Shared note text')!;
       expect(fixture.repo.listCitationRecordsFor('note', note.id)).toEqual([]);
       const person = fixture.repo.listAllPersons()[0]!;
@@ -1131,7 +1131,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const source = fixture.repo.listSources()[0]!;
       const place = fixture.repo.listPlaces()[0]!;
       expect(fixture.repo.listCitationRecordsFor('place', place.id).map((entry) => entry.sourceId)).toEqual([
@@ -1163,7 +1163,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const parent = fixture.repo.listPlaces().find((place) => place.place === 'Parent')!;
       const child = fixture.repo.listPlaces().find((place) => place.place === 'Child')!;
       expect(parent.place).toBe('Parent');
@@ -1177,7 +1177,7 @@ describe('importGedcomDataset', () => {
   it('drops the Legacy _VERI place flag on import and export', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const gedcom = [
         '0 HEAD',
         '1 GEDC',
@@ -1191,7 +1191,7 @@ describe('importGedcomDataset', () => {
         '1 _VERI Y',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(gedcom), repo);
+      importGedcomDataset(parseDataset(gedcom), service);
 
       const places = repo.listPlaces();
       expect(places.map((place) => place.place).sort()).toEqual(['Moscow', 'Tula']);
@@ -1199,7 +1199,7 @@ describe('importGedcomDataset', () => {
         expect(place).not.toHaveProperty('verified');
       }
 
-      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -1213,7 +1213,7 @@ describe('importGedcomDataset', () => {
   it('does not create a place for an empty PLAC payload', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const gedcom = [
         '0 HEAD',
         '1 GEDC',
@@ -1224,8 +1224,9 @@ describe('importGedcomDataset', () => {
         '2 PLAC',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(gedcom), repo);
+      const result = importGedcomDataset(parseDataset(gedcom), service);
 
+      expect(result.droppedStructures).toBe(1);
       expect(repo.listPlaces()).toEqual([]);
       const person = repo.listAllPersons()[0]!;
       expect(repo.listFactsForPerson(person.id).find((fact) => fact.type === 'BIRT')?.placeId).toBeUndefined();
@@ -1237,7 +1238,7 @@ describe('importGedcomDataset', () => {
   it('merges coordinates and attachments from repeated place occurrences', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const gedcom = [
         '0 HEAD',
         '1 GEDC',
@@ -1259,7 +1260,7 @@ describe('importGedcomDataset', () => {
         '1 TITL Parish register',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(gedcom), repo);
+      importGedcomDataset(parseDataset(gedcom), service);
 
       const places = repo.listPlaces();
       expect(places).toHaveLength(1);
@@ -1275,7 +1276,7 @@ describe('importGedcomDataset', () => {
   it('dedupes repeated shared-note references in place citations and notes', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const gedcom = [
         '0 HEAD',
         '1 GEDC',
@@ -1300,7 +1301,7 @@ describe('importGedcomDataset', () => {
         '3 NOTE @N1@',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(gedcom), repo);
+      importGedcomDataset(parseDataset(gedcom), service);
 
       const places = repo.listPlaces();
       expect(places).toHaveLength(1);
@@ -1317,7 +1318,7 @@ describe('importGedcomDataset', () => {
   it('merges event place data into a shared _LOC card', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const gedcom = [
         '0 HEAD',
         '1 GEDC',
@@ -1338,7 +1339,7 @@ describe('importGedcomDataset', () => {
         '1 TITL Parish register',
         '0 TRLR',
       ].join('\n');
-      importGedcomDataset(parseDataset(gedcom), repo);
+      importGedcomDataset(parseDataset(gedcom), service);
 
       const places = repo.listPlaces();
       expect(places).toHaveLength(1);
@@ -1374,7 +1375,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const family = fixture.repo.listFamilies()[0]!;
       const child = fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === 'Child')!;
       const link = family.childLinks?.[0];
@@ -1448,7 +1449,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const family = fixture.repo.listFamilies()[0]!;
       const personId = (given: string): string =>
         fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === given)!.id;
@@ -1495,7 +1496,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const family = fixture.repo.listFamilies()[0]!;
       const partnerNames = family.partnerLinks?.map((link) =>
         nameField(fixture.repo.getPerson(link.personId)!.names[0]!, 'GIVN'),
@@ -1539,7 +1540,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const family = fixture.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
         parent1Relation: 'birth',
@@ -1573,7 +1574,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const family = fixture.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
         parent1Relation: 'adopted',
@@ -1609,7 +1610,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const family = fixture.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
         parent1Relation: 'birth',
@@ -1643,7 +1644,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const family = fixture.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
         parent1Relation: 'adopted',
@@ -1681,7 +1682,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const family = fixture.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
         parent1Relation: 'adopted',
@@ -1744,7 +1745,7 @@ describe('importGedcomDataset', () => {
 
     const fixture = makeRepo();
     try {
-      importGedcomDataset(result.value.dataset, fixture.repo);
+      importGedcomDataset(result.value.dataset, fixture.service);
       const invalid = fixture.repo.listTasks().find((task) => task.text === 'Invalid date')!;
       const leap = fixture.repo.listTasks().find((task) => task.text === 'Leap date')!;
       const encoded = fixture.repo.listTasks().find((task) => task.text === 'Encoded date')!;
@@ -1810,7 +1811,7 @@ describe('importGedcomDataset', () => {
     }
     const fixture = makeRepo();
     try {
-      const imported = importGedcomDataset(result.value.dataset, fixture.repo);
+      const imported = importGedcomDataset(result.value.dataset, fixture.service);
       const p1 = fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === 'P1')!;
       const families = fixture.repo.listFamilies();
       expect(families.some((family) => family.childLinks?.some((link) => link.childId === p1.id))).toBe(false);
@@ -1855,13 +1856,20 @@ describe('importGedcomDataset media splitting', () => {
       if (!result.ok || result.value.kind !== 'dataset') {
         throw new Error('fixture failed to parse');
       }
-      const imported = importGedcomDataset(result.value.dataset, fixture.repo);
+      const imported = importGedcomDataset(
+        result.value.dataset,
+        fixture.service,
+        new Map([
+          ['photos/a.jpg', 'media/front.avif'],
+          ['audio/b.mp3', 'media/sound.bin'],
+        ]),
+      );
       expect(imported.importedMedia).toBe(2);
 
       const media = fixture.repo.listAllMedia().sort((a, b) => a.path.localeCompare(b.path));
       expect(media).toHaveLength(2);
-      expect(media.map((entry) => entry.path)).toEqual(['audio/b.mp3', 'photos/a.jpg']);
-      expect(media.map((entry) => entry.title)).toEqual(['Sound', 'Front']);
+      expect(media.map((entry) => entry.path)).toEqual(['media/front.avif', 'media/sound.bin']);
+      expect(media.map((entry) => entry.title)).toEqual(['Front', 'Sound']);
 
       for (const entry of media) {
         expect(fixture.repo.listNotesFor('media', entry.id).map((note) => note.text)).toEqual(['Shared media note']);

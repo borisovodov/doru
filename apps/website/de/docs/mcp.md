@@ -1,5 +1,5 @@
 ---
-source-hash: aa74b89c73a1
+source-hash: b5d0d77a0f74
 ---
 
 # MCP-Server und externe Agenten
@@ -75,21 +75,21 @@ Der Server stellt dieselben Werkzeuge bereit wie der Chat in der App:
 
 | Werkzeug           | Was es tut                                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------- |
-| `tree_query`       | Sucht Personen nach Name, Geschlecht, Fakten und Daten mit Paging; liefert kompakte Zusammenfassungen      |
-| `tree_get`         | Liest eine Person mit Namen, Fakten und Familien                                                            |
-| `tree_stats`       | Liefert die Anzahl von Personen und Familien                                                                    |
-| `person_add`       | Fügt eine eigenständige Person mit Namen und Geschlecht hinzu                                                                 |
-| `person_update`    | Ändert das Geschlecht, bearbeitet oder fügt Namen hinzu oder löscht Namen                                                             |
-| `tree_add_relative`| Erstellt oder verknüpft ein Kind, einen Ehepartner, ein Elternteil oder ein Geschwister; wählt eine Familie, wenn es mehrere gibt                 |
-| `family_get`       | Liest eine Familie mit Partnern, Kindern, Beziehungen und Fakten                                              |
-| `family_update`    | Entfernt Partner oder Kinder oder ändert die Beziehungsart eines Kindes                                         |
-| `fact_add`         | Fügt einer Person oder Familie ein Lebensereignis oder Attribut hinzu; akzeptiert freundlichen Datumstext                            |
-| `fact_update`      | Bearbeitet einen bestehenden Fakt; weggelassene Felder behalten ihre Werte                                                    |
-| `fact_delete`      | Löscht einen Fakt von seiner Person oder Familie                                                                    |
+| `query_persons`       | Sucht Personen nach Name, Geschlecht, Fakten und Daten mit Paging; liefert kompakte Zusammenfassungen      |
+| `get_person`         | Liest eine Person mit Namen, Fakten und Familien                                                            |
+| `get_stats`       | Liefert die Anzahl von Personen und Familien                                                                    |
+| `add_person`       | Fügt eine eigenständige Person mit Namen und Geschlecht hinzu                                                                 |
+| `update_person`    | Ändert das Geschlecht, bearbeitet oder fügt Namen hinzu oder löscht Namen                                                             |
+| `add_relative`| Erstellt oder verknüpft ein Kind, einen Ehepartner, ein Elternteil oder ein Geschwister; wählt eine Familie, wenn es mehrere gibt                 |
+| `get_family`       | Liest eine Familie mit Partnern, Kindern, Beziehungen und Fakten                                              |
+| `update_family`    | Entfernt Partner oder Kinder oder ändert die Beziehungsart eines Kindes                                         |
+| `add_fact`         | Fügt einer Person oder Familie ein Lebensereignis oder Attribut hinzu; akzeptiert freundlichen Datumstext                            |
+| `update_fact`      | Bearbeitet einen bestehenden Fakt; weggelassene Felder behalten ihre Werte                                                    |
+| `delete_fact`      | Löscht einen Fakt von seiner Person oder Familie                                                                    |
 
 Werkzeugnamen bleiben unabhängig von der Oberflächensprache auf Englisch.
 Werkzeugargumente werden vor der Ausführung validiert; viele Werkzeuge benötigen
-exakte IDs aus einem vorherigen `tree_query`-, `tree_get`- oder `family_get`-Ergebnis.
+exakte IDs aus einem vorherigen `query_persons`-, `get_person`- oder `get_family`-Ergebnis.
 Der Umfang beschränkt sich auf Personen, Namen, Familien und Fakten: Notizen,
 Quellen, Zitate, Medien, Orte, Adressen, Archive und Aufgaben sind über
 MCP-Werkzeuge nicht bearbeitbar.

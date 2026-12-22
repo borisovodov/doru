@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2, Unlink } from 'lucide-react';
 import type { NewRecord, TaskRecord, TaskTargetLink } from '@doru/domain';
-import { isAttachmentTargetAllowed, normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
+import {
+  isAttachmentTargetAllowed,
+  normalizeMultilineText,
+  normalizeTaskPriority,
+  normalizeTaskStatus,
+} from '@doru/domain';
 import { Button } from '../../atoms/button/Button';
 import { Chip } from '../../atoms/display/Chip';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
@@ -79,8 +84,8 @@ export function TasksSection({
   }, [load]);
 
   const add = async () => {
-    const text = draft.trim();
-    if (text === '') {
+    const text = normalizeMultilineText(draft, 'text');
+    if (text === undefined) {
       return;
     }
     setActionError(false);
@@ -145,7 +150,7 @@ export function TasksSection({
       (a, b) => Number(normalizeTaskStatus(a.status) === 'closed') - Number(normalizeTaskStatus(b.status) === 'closed'),
     );
   // A target that cannot own tasks (a task or media link) hides
-  // the empty section; legacy links stay visible.
+  // the empty section; unresolved links stay visible.
   if (!canAdd && sorted.length === 0) {
     return null;
   }
@@ -209,7 +214,11 @@ export function TasksSection({
             placeholder={nls.t('features.tasks.newTask')}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <Button variant="secondary" disabled={draft.trim() === ''} onClick={() => void add()}>
+          <Button
+            variant="secondary"
+            disabled={normalizeMultilineText(draft, 'text') === undefined}
+            onClick={() => void add()}
+          >
             {nls.t('features.tasks.add')}
           </Button>
         </div>

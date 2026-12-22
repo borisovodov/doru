@@ -15,7 +15,7 @@ describe('P1 GEDCOM export gaps', () => {
   it('round-trips family non-events, place metadata and tasks', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertRepository({ id: 'R1', name: 'State Archive' });
       repo.insertSource({ id: 'S1', title: 'Register' });
       repo.insertPlace({ id: 'PL1', place: 'Moscow' });
@@ -71,7 +71,7 @@ describe('P1 GEDCOM export gaps', () => {
         [serializeGedcom70, true],
         [serializeGedcom551, false],
       ] as const) {
-        const serialized = serialize(buildGedcomDataset(repo));
+        const serialized = serialize(buildGedcomDataset(service));
         expect(serialized.ok).toBe(true);
         if (!serialized.ok) {
           continue;
@@ -86,7 +86,7 @@ describe('P1 GEDCOM export gaps', () => {
 
         const target = makeRepo();
         try {
-          importGedcomDataset(parseDataset(text), target.repo);
+          importGedcomDataset(parseDataset(text), target.service);
           const person = target.repo.listAllPersons().find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Ivan')!;
           const family = target.repo.listFamilies()[0]!;
 
@@ -123,7 +123,7 @@ describe('P1 GEDCOM export gaps', () => {
   it('omits task timestamps outside the Date range instead of throwing', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const outside = 8_640_000_000_000_001;
       const expandedYear = new Date(0);
       expandedYear.setUTCFullYear(10_000, 0, 1);
@@ -139,7 +139,7 @@ describe('P1 GEDCOM export gaps', () => {
       });
 
       for (const serialize of [serializeGedcom70, serializeGedcom551]) {
-        const serialized = serialize(buildGedcomDataset(repo));
+        const serialized = serialize(buildGedcomDataset(service));
         expect(serialized.ok).toBe(true);
         if (!serialized.ok) {
           continue;
@@ -158,7 +158,7 @@ describe('P1 GEDCOM export gaps', () => {
   it('omits zoned task instants from GEDCOM 5.5.1 but keeps them in 7.0', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const createdAt = Date.UTC(2026, 0, 1, 8, 0);
       const remindAt = Date.UTC(2026, 1, 3, 10, 0);
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
@@ -171,7 +171,7 @@ describe('P1 GEDCOM export gaps', () => {
         remindAt,
       });
 
-      const dataset = buildGedcomDataset(repo);
+      const dataset = buildGedcomDataset(service);
       const serialized70 = serializeGedcom70(dataset);
       expect(serialized70.ok).toBe(true);
       if (!serialized70.ok) {
@@ -206,7 +206,7 @@ describe('P1 GEDCOM export gaps', () => {
   it('ties the adoption marker to the exported partner slot', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertPerson({ id: 'P2', names: [], sex: 'F', facts: [] });
       repo.insertPerson({ id: 'P3', names: [], sex: 'F', facts: [] });
@@ -235,7 +235,7 @@ describe('P1 GEDCOM export gaps', () => {
       });
 
       for (const serialize of [serializeGedcom70, serializeGedcom551]) {
-        const serialized = serialize(buildGedcomDataset(repo));
+        const serialized = serialize(buildGedcomDataset(service));
         expect(serialized.ok).toBe(true);
         if (!serialized.ok) {
           continue;
@@ -257,7 +257,7 @@ describe('P1 GEDCOM export gaps', () => {
     const fixture = makeRepo();
     const target = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertFamily({ id: 'F1', partners: [], children: ['P1'] });
       repo.updatePerson({
@@ -274,14 +274,14 @@ describe('P1 GEDCOM export gaps', () => {
           },
         ],
       });
-      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
       }
       expect(serialized.value).toContain('_DORU_ADOP raised together');
 
-      importGedcomDataset(parseDataset(serialized.value), target.repo);
+      importGedcomDataset(parseDataset(serialized.value), target.service);
       const child = target.repo.listAllPersons().find((entry) => entry.facts.some((fact) => fact.type === 'ADOP'))!;
       const fact = child.facts.find((entry) => entry.type === 'ADOP')!;
       expect(fact.adoptionPhrase).toBe('raised together');
@@ -296,7 +296,7 @@ describe('P1 GEDCOM export gaps', () => {
     const fixture = makeRepo();
     const target = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertPerson({ id: 'C1', names: [], sex: 'U', facts: [] });
       repo.insertFamily({
@@ -312,7 +312,7 @@ describe('P1 GEDCOM export gaps', () => {
           },
         ],
       });
-      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -322,7 +322,7 @@ describe('P1 GEDCOM export gaps', () => {
       expect(serialized.value).toContain('2 PEDI OTHER');
       expect(serialized.value).toContain('3 PHRASE parent 1: step; parent 2: birth');
 
-      importGedcomDataset(parseDataset(serialized.value), target.repo);
+      importGedcomDataset(parseDataset(serialized.value), target.service);
       const family = target.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
         parent1Relation: 'step',
@@ -338,7 +338,7 @@ describe('P1 GEDCOM export gaps', () => {
     const fixture = makeRepo();
     const target = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertPerson({ id: 'C1', names: [], sex: 'U', facts: [] });
       repo.insertFamily({
@@ -354,7 +354,7 @@ describe('P1 GEDCOM export gaps', () => {
           },
         ],
       });
-      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -362,7 +362,7 @@ describe('P1 GEDCOM export gaps', () => {
       expect(serialized.value).toContain('2 PEDI BIRTH');
       expect(serialized.value).not.toContain('2 PEDI OTHER');
 
-      importGedcomDataset(parseDataset(serialized.value), target.repo);
+      importGedcomDataset(parseDataset(serialized.value), target.service);
       const family = target.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
         parent1Relation: 'birth',
@@ -378,7 +378,7 @@ describe('P1 GEDCOM export gaps', () => {
     const fixture = makeRepo();
     const target = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertPerson({ id: 'C1', names: [], sex: 'U', facts: [] });
       repo.insertFamily({
@@ -387,7 +387,7 @@ describe('P1 GEDCOM export gaps', () => {
         children: ['C1'],
         childLinks: [{ id: 'CL1', childId: 'C1' }],
       });
-      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -395,7 +395,7 @@ describe('P1 GEDCOM export gaps', () => {
       expect(serialized.value).toContain('2 PEDI OTHER');
       expect(serialized.value).toContain('3 PHRASE parent 1: unspecified; parent 2: unspecified');
 
-      importGedcomDataset(parseDataset(serialized.value), target.repo);
+      importGedcomDataset(parseDataset(serialized.value), target.service);
       const family = target.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
         parent1Relation: undefined,
@@ -411,7 +411,7 @@ describe('P1 GEDCOM export gaps', () => {
     const fixture = makeRepo();
     const target = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       repo.insertPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
       repo.insertPerson({ id: 'C1', names: [], sex: 'U', facts: [] });
       repo.insertFamily({
@@ -420,7 +420,7 @@ describe('P1 GEDCOM export gaps', () => {
         children: ['C1'],
         childLinks: [{ id: 'CL1', childId: 'C1', parent2Relation: 'adopted' }],
       });
-      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -429,7 +429,7 @@ describe('P1 GEDCOM export gaps', () => {
       expect(serialized.value).toContain('2 _MREL Adopted');
       expect(serialized.value).toContain('3 PHRASE parent 1: unspecified; parent 2: adopted');
 
-      importGedcomDataset(parseDataset(serialized.value), target.repo);
+      importGedcomDataset(parseDataset(serialized.value), target.service);
       const family = target.repo.listFamilies()[0]!;
       expect(family.childLinks?.[0]).toMatchObject({
         parent1Relation: undefined,
@@ -463,12 +463,12 @@ describe('P1 GEDCOM export gaps', () => {
             '0 TRLR',
           ].join('\n'),
         ),
-        fixture.repo,
+        fixture.service,
       );
       const child = fixture.repo.listAllPersons().find((person) => nameField(person.names[0]!, 'GIVN') === 'Child')!;
       expect(child.facts[0]?.adoptedBy).toBe('HUSB');
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (serialized.ok) {
         expect(serialized.value).toMatch(/1 ADOP\r?\n2 FAMC @F1@\r?\n3 ADOP HUSB/);

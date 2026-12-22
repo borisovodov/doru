@@ -30,7 +30,7 @@ const maria: NewRecord<PersonRecord> = {
   facts: [],
 };
 
-describe('SqliteTreeRepository', () => {
+describe('SqliteRecordRepository', () => {
   it('stamps a new media row and its initial link with one instant', () => {
     const fixture = makeRepo();
     const spy = vi.spyOn(Date, 'now').mockReturnValueOnce(1000).mockReturnValueOnce(2000);

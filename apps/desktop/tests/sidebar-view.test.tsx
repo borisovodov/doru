@@ -31,7 +31,6 @@ function renderPeople(persons: PersonRecord[]) {
       citations={[]}
       places={[]}
       repositories={[]}
-      addresses={[]}
       tasks={[]}
       targetPhotos={new Map()}
       onOpenPerson={vi.fn()}

@@ -156,8 +156,8 @@ describe('importGedcomDataset edge coverage', () => {
   it('maps contacts, changes, links and vendor records', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
-      const result = importGedcomDataset(parseDataset(), repo);
+      const { repo, service } = fixture;
+      const result = importGedcomDataset(parseDataset(), service);
       expect(result.droppedStructures).toBeGreaterThan(0);
 
       const persons = repo.listAllPersons();
@@ -198,7 +198,7 @@ describe('importGedcomDataset edge coverage', () => {
       // Associations and record-level aliases are dropped. The ALIA pointer
       // must not turn into a name, and export must not restore it.
       expect(ivan.names.map((name) => nameFieldValues(name, 'GIVN'))).toEqual([['Ivan']]);
-      const exported = buildGedcomDataset(repo);
+      const exported = buildGedcomDataset(service);
       const serialized = serializeGedcom70(exported);
       expect(serialized.ok).toBe(true);
       if (serialized.ok) {
@@ -229,8 +229,8 @@ describe('importGedcomDataset edge coverage', () => {
     }
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
-      importGedcomDataset(result.value.dataset, repo);
+      const { repo, service } = fixture;
+      importGedcomDataset(result.value.dataset, service);
 
       const persons = repo.listAllPersons();
       const ivan = persons.find((person) => nameField(person.names[0]!, 'GIVN') === 'Ivan')!;
@@ -288,11 +288,11 @@ describe('importGedcomDataset edge coverage', () => {
     }
     const fixture = makeRepo();
     try {
-      const summary = importGedcomDataset(parsed.value.dataset, fixture.repo);
+      const summary = importGedcomDataset(parsed.value.dataset, fixture.service);
       expect(summary.droppedStructures).toBe(1);
       expect(fixture.repo.listAllPersons()).toHaveLength(1);
 
-      const exported = buildGedcomDataset(fixture.repo);
+      const exported = buildGedcomDataset(fixture.service);
       expect(exported.records.some((record) => record.tag === '_TAG')).toBe(false);
       const serialized = serializeGedcom70(exported);
       expect(serialized.ok).toBe(true);
@@ -333,7 +333,7 @@ describe('importGedcomDataset edge coverage', () => {
     }
     const fixture = makeRepo();
     try {
-      const summary = importGedcomDataset(result.value.dataset, fixture.repo);
+      const summary = importGedcomDataset(result.value.dataset, fixture.service);
       // The five records are counted as deliberately dropped.
       expect(summary.droppedStructures).toBe(5);
       expect(fixture.repo.listAllPersons()).toHaveLength(1);

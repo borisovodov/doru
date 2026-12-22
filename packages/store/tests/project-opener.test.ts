@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { DORU_APPLICATION_ID, SCHEMA_VERSION } from '../src/db/schema';
-import { TreeStore } from '../src/db/store';
+import { GenealogyStore } from '../src/db/store';
 import type { IFileSystem } from '../src/fs';
 import { ProjectOpener } from '../src/project/opener';
 
@@ -41,7 +41,7 @@ describe('ProjectOpener', () => {
     const folder = await mkdtemp(join(tmpdir(), 'doru-new-'));
     try {
       const filePath = join(folder, 'family.doru');
-      const opener = new ProjectOpener(fsImpl, { open: (p) => TreeStore.open(p) });
+      const opener = new ProjectOpener(fsImpl, { open: (p) => GenealogyStore.open(p) });
       const { summary, store } = await opener.open(filePath);
 
       expect(summary.path).toBe(filePath);
@@ -64,7 +64,7 @@ describe('ProjectOpener', () => {
     const folder = await mkdtemp(join(tmpdir(), 'doru-parent-'));
     try {
       const filePath = join(folder, 'nested', 'deeper', 'family.doru');
-      const opener = new ProjectOpener(fsImpl, { open: (p) => TreeStore.open(p) });
+      const opener = new ProjectOpener(fsImpl, { open: (p) => GenealogyStore.open(p) });
       const { summary, store } = await opener.open(filePath);
 
       expect(summary.created).toBe(true);
@@ -79,7 +79,7 @@ describe('ProjectOpener', () => {
     const folder = await mkdtemp(join(tmpdir(), 'doru-reopen-'));
     try {
       const filePath = join(folder, 'family.doru');
-      const opener = new ProjectOpener(fsImpl, { open: (p) => TreeStore.open(p) });
+      const opener = new ProjectOpener(fsImpl, { open: (p) => GenealogyStore.open(p) });
       const first = await opener.open(filePath);
       first.store.close();
       const second = await opener.open(filePath);

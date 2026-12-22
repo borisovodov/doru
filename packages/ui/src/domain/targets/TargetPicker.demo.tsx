@@ -56,14 +56,6 @@ const data: TargetData = {
       path: 'media/ivanova-1908.jpg',
     },
   ],
-  addresses: [
-    {
-      id: 'A1',
-      address: '3 Sadovaya Street',
-      city: 'Tula',
-      country: 'Russia',
-    },
-  ],
   tasks: [{ id: 'TASK1', text: 'Find the parish register', targets: [] }],
 };
 

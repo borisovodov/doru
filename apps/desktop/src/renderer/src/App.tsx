@@ -352,7 +352,6 @@ export function App() {
             citations={tree.citations}
             places={tree.places}
             repositories={tree.repositories}
-            addresses={tree.addresses}
             tasks={tree.tasks}
             targetPhotos={targetPhotos}
             onOpenPerson={tabs.open.person}

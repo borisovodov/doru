@@ -24,7 +24,7 @@ describe('ChatSessionsStore', () => {
         assistant: {
           role: 'assistant',
           content: 'Done.',
-          steps: [{ type: 'toolCall', name: 'tree_query', arguments: {} }],
+          steps: [{ type: 'toolCall', name: 'query_persons', arguments: {} }],
         },
       });
       const sessions = store.list('p1');
@@ -63,7 +63,7 @@ describe('ChatSessionsStore', () => {
         assistant: {
           role: 'assistant',
           content: 'hi',
-          steps: [{ type: 'toolResult', name: 'tree_stats', result: { persons: 2 } }],
+          steps: [{ type: 'toolResult', name: 'get_stats', result: { persons: 2 } }],
         },
       });
       store.appendExchange('p1', created.id, {
@@ -75,7 +75,7 @@ describe('ChatSessionsStore', () => {
         {
           role: 'assistant',
           content: 'hi',
-          steps: [{ type: 'toolResult', name: 'tree_stats', result: { persons: 2 } }],
+          steps: [{ type: 'toolResult', name: 'get_stats', result: { persons: 2 } }],
         },
         { role: 'user', content: 'again' },
         { role: 'assistant', content: '', error: 'boom' },

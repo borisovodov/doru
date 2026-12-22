@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
-import { OpQueue } from '@doru/store';
-import { TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { GenealogyService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const person = (id: string): NewRecord<PersonRecord> => ({ id, names: [], sex: 'U', facts: [] });
@@ -14,7 +14,7 @@ const family = (id: string, overrides: Partial<FamilyRecord> = {}): NewRecord<Fa
 
 function makeService() {
   const fixture = makeRepo();
-  return { fixture, service: new TreeService(fixture.repo, new OpQueue()) };
+  return { fixture, service: new GenealogyService(fixture.repo, new OpQueue()) };
 }
 
 describe('redo guards for nested attachment targets', () => {
@@ -205,8 +205,8 @@ describe('redo guards for nested attachment targets', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
     try {
-      service.addAddress({ id: 'A1' });
-      service.addAddress({ id: 'A2' });
+      service.addAddress({ id: 'A1', address: '1 Main Street' });
+      service.addAddress({ id: 'A2', address: '2 Main Street' });
       service.addRepository({ id: 'R1', name: 'Archive', addressId: 'A1' });
       service.deleteAddress(repo.getAddress('A1')!);
       repo.updateRepository({ ...repo.getRepository('R1')!, addressId: 'A2' });

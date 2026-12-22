@@ -1,5 +1,5 @@
 ---
-source-hash: aa74b89c73a1
+source-hash: b5d0d77a0f74
 ---
 
 # MCP-kiszolgáló és külső ügynökök
@@ -76,21 +76,21 @@ A kiszolgáló ugyanazokat az eszközöket teszi elérhetővé, mint az alkalmaz
 
 | Eszköz | Mit tesz |
 | --- | --- |
-| `tree_query` | Személyek keresése név, nem, tények és dátumok szerint, lapozással; tömör összefoglalókat ad vissza |
-| `tree_get` | Egy személy olvasása nevekkel, tényekkel és családokkal |
-| `tree_stats` | Személy- és családszámok visszaadása |
-| `person_add` | Önálló személy hozzáadása nevekkel és nemmel |
-| `person_update` | Nem módosítása, nevek szerkesztése vagy hozzáadása, illetve nevek törlése |
-| `tree_add_relative`| Gyermek, házastárs, szülő vagy testvér létrehozása vagy kapcsolása; család kiválasztása, ha több van |
-| `family_get` | Egy család olvasása partnerekkel, gyermekekkel, kapcsolatokkal és tényekkel |
-| `family_update` | Partnerek vagy gyermekek eltávolítása, illetve gyermek kapcsolattípusának módosítása |
-| `fact_add` | Életesemény vagy attribútum hozzáadása személyhez vagy családhoz; barátságos dátumszöveget fogad el |
-| `fact_update` | Meglévő tény szerkesztése; a kihagyott mezők megtartják értéküket |
-| `fact_delete` | Tény törlése annak személyéről vagy családjáról |
+| `query_persons` | Személyek keresése név, nem, tények és dátumok szerint, lapozással; tömör összefoglalókat ad vissza |
+| `get_person` | Egy személy olvasása nevekkel, tényekkel és családokkal |
+| `get_stats` | Személy- és családszámok visszaadása |
+| `add_person` | Önálló személy hozzáadása nevekkel és nemmel |
+| `update_person` | Nem módosítása, nevek szerkesztése vagy hozzáadása, illetve nevek törlése |
+| `add_relative`| Gyermek, házastárs, szülő vagy testvér létrehozása vagy kapcsolása; család kiválasztása, ha több van |
+| `get_family` | Egy család olvasása partnerekkel, gyermekekkel, kapcsolatokkal és tényekkel |
+| `update_family` | Partnerek vagy gyermekek eltávolítása, illetve gyermek kapcsolattípusának módosítása |
+| `add_fact` | Életesemény vagy attribútum hozzáadása személyhez vagy családhoz; barátságos dátumszöveget fogad el |
+| `update_fact` | Meglévő tény szerkesztése; a kihagyott mezők megtartják értéküket |
+| `delete_fact` | Tény törlése annak személyéről vagy családjáról |
 
 Az eszköznevek az UI nyelvétől függetlenül angolul maradnak. Az
 eszközargumentumok futtatás előtt ellenőrzésre kerülnek; sok eszköz pontos
-azonosítókat igényel egy korábbi `tree_query`, `tree_get` vagy `family_get`
+azonosítókat igényel egy korábbi `query_persons`, `get_person` vagy `get_family`
 eredményéből. A lefedettség személyekre, nevekre, családokra és tényekre
 korlátozódik: jegyzetek, források, hivatkozások, média, helyek, címek, levéltárak
 és feladatok nem szerkeszthetők MCP-eszközökkel.

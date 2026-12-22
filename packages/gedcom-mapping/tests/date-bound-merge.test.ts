@@ -185,7 +185,7 @@ describe('GEDCOM date-slot folding', () => {
       if (!parsed.ok || parsed.value.kind !== 'dataset') {
         return;
       }
-      importGedcomDataset(parsed.value.dataset, fixture.repo);
+      importGedcomDataset(parsed.value.dataset, fixture.service);
       const person = fixture.repo
         .listAllPersons()
         .find((entry) => entry.names.some((name) => nameField(name, 'GIVN') === 'Ivan'));
@@ -194,7 +194,7 @@ describe('GEDCOM date-slot folding', () => {
         component: { year: 1900 },
       });
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -229,7 +229,7 @@ describe('GEDCOM date-slot folding', () => {
         ],
       });
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -261,7 +261,7 @@ describe('GEDCOM date-slot folding', () => {
       if (!parsed.ok || parsed.value.kind !== 'dataset') {
         return;
       }
-      importGedcomDataset(parsed.value.dataset, fixture.repo);
+      importGedcomDataset(parsed.value.dataset, fixture.service);
       const person = fixture.repo
         .listAllPersons()
         .find((entry) => entry.names.some((name) => nameField(name, 'GIVN') === 'Ivan'));
@@ -292,7 +292,7 @@ describe('GEDCOM date-slot folding', () => {
       if (!parsed.ok || parsed.value.kind !== 'dataset') {
         return;
       }
-      importGedcomDataset(parsed.value.dataset, fixture.repo);
+      importGedcomDataset(parsed.value.dataset, fixture.service);
       const person = fixture.repo
         .listAllPersons()
         .find((entry) => entry.names.some((name) => nameField(name, 'GIVN') === 'Ivan'));
@@ -312,7 +312,7 @@ describe('GEDCOM date-slot folding', () => {
       if (!parsed.ok || parsed.value.kind !== 'dataset') {
         return;
       }
-      importGedcomDataset(parsed.value.dataset, fixture.repo);
+      importGedcomDataset(parsed.value.dataset, fixture.service);
       const person = fixture.repo
         .listAllPersons()
         .find((entry) => entry.names.some((name) => nameField(name, 'GIVN') === 'Ivan'));
@@ -321,7 +321,7 @@ describe('GEDCOM date-slot folding', () => {
         component: { year: 1900 },
         end: { year: 1910 },
       });
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;

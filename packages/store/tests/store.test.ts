@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { DORU_APPLICATION_ID, SCHEMA_VERSION } from '../src/db/schema';
-import { quickCheck, TreeStore } from '../src/db/store';
+import { quickCheck, GenealogyStore } from '../src/db/store';
 
 function withTempDir(run: (dir: string) => void): void {
   const dir = mkdtempSync(join(tmpdir(), 'doru-store-'));
@@ -25,7 +25,7 @@ function withTempDir(run: (dir: string) => void): void {
 }
 
 function createDamagedProject(path: string): Buffer {
-  const store = TreeStore.open(path);
+  const store = GenealogyStore.open(path);
   store.db.exec('CREATE TABLE data (id INTEGER PRIMARY KEY, body TEXT)');
   for (let index = 0; index < 200; index += 1) {
     store.db.prepare('INSERT INTO data (body) VALUES (?)').run(`row ${index}`.repeat(20));
@@ -41,7 +41,7 @@ function createDamagedProject(path: string): Buffer {
   return healthy;
 }
 
-describe('TreeStore', () => {
+describe('GenealogyStore', () => {
   it('refuses files written by a different schema version without modifying them', () => {
     withTempDir((dir) => {
       const path = join(dir, 'other.doru');
@@ -52,7 +52,7 @@ describe('TreeStore', () => {
       db.close();
       const before = readFileSync(path);
 
-      expect(() => TreeStore.open(path)).toThrow(/schema version/);
+      expect(() => GenealogyStore.open(path)).toThrow(/schema version/);
       expect(readFileSync(path)).toEqual(before);
     });
   });
@@ -65,14 +65,14 @@ describe('TreeStore', () => {
       db.exec(`PRAGMA user_version = ${SCHEMA_VERSION + 7}`);
       db.close();
 
-      expect(() => TreeStore.open(path)).toThrow(/schema version/);
+      expect(() => GenealogyStore.open(path)).toThrow(/schema version/);
     });
   });
 
   it('creates a fresh file without the removed fact-detail tables', () => {
     withTempDir((dir) => {
       const path = join(dir, 'no-details.doru');
-      const store = TreeStore.open(path);
+      const store = GenealogyStore.open(path);
       const names = store.db
         .prepare("SELECT name FROM sqlite_master WHERE name IN ('fact_age', 'fact_participant', 'family_witness')")
         .all() as unknown as { name: string }[];
@@ -84,12 +84,12 @@ describe('TreeStore', () => {
   it('creates a fresh file at the current version and reopens it', () => {
     withTempDir((dir) => {
       const path = join(dir, 'new.doru');
-      const store = TreeStore.open(path);
+      const store = GenealogyStore.open(path);
       expect(store.userVersion()).toBe(SCHEMA_VERSION);
       store.close();
 
       // Reopening a file of the current version must keep working.
-      const reopened = TreeStore.open(path);
+      const reopened = GenealogyStore.open(path);
       expect(reopened.userVersion()).toBe(SCHEMA_VERSION);
       reopened.close();
     });
@@ -100,7 +100,7 @@ describe('TreeStore', () => {
       const path = join(dir, 'empty.doru');
       writeFileSync(path, '');
 
-      const store = TreeStore.open(path);
+      const store = GenealogyStore.open(path);
       expect(store.userVersion()).toBe(SCHEMA_VERSION);
       const identity = store.db.prepare('SELECT (SELECT application_id FROM pragma_application_id) AS app').get() as {
         app: number;
@@ -117,7 +117,7 @@ describe('TreeStore', () => {
       db.exec(`PRAGMA application_id = ${DORU_APPLICATION_ID}`);
       db.close();
 
-      const store = TreeStore.open(path);
+      const store = GenealogyStore.open(path);
       expect(store.userVersion()).toBe(SCHEMA_VERSION);
       expect(store.db.prepare("SELECT name FROM sqlite_master WHERE name = 'person'").get()).toBeDefined();
       store.close();
@@ -134,7 +134,7 @@ describe('TreeStore', () => {
       db.close();
       const before = readFileSync(path);
 
-      expect(() => TreeStore.open(path)).toThrow(/Not a Dóru project/);
+      expect(() => GenealogyStore.open(path)).toThrow(/Not a Dóru project/);
       expect(readFileSync(path)).toEqual(before);
     });
   });
@@ -148,7 +148,7 @@ describe('TreeStore', () => {
       db.close();
       const before = readFileSync(path);
 
-      expect(() => TreeStore.open(path)).toThrow(/Not a Dóru project/);
+      expect(() => GenealogyStore.open(path)).toThrow(/Not a Dóru project/);
       expect(readFileSync(path)).toEqual(before);
 
       const inspect = new DatabaseSync(path);
@@ -164,7 +164,7 @@ describe('TreeStore', () => {
       writeFileSync(path, 'this is not a database');
       const before = readFileSync(path);
 
-      expect(() => TreeStore.open(path)).toThrow(/not a SQLite database/);
+      expect(() => GenealogyStore.open(path)).toThrow(/not a SQLite database/);
       expect(readFileSync(path)).toEqual(before);
     });
   });
@@ -194,7 +194,7 @@ describe('TreeStore', () => {
       const journalBefore = readFileSync(`${path}-journal`);
       expect(existsSync(`${path}-journal`)).toBe(true);
 
-      expect(() => TreeStore.open(path)).toThrow(/Not a Dóru project/);
+      expect(() => GenealogyStore.open(path)).toThrow(/Not a Dóru project/);
       expect(readFileSync(path)).toEqual(before);
       expect(existsSync(`${path}-journal`)).toBe(true);
       expect(readFileSync(`${path}-journal`)).toEqual(journalBefore);
@@ -204,7 +204,7 @@ describe('TreeStore', () => {
   it('hardens the connection without breaking schema creation', () => {
     withTempDir((dir) => {
       const path = join(dir, 'hardened.doru');
-      const store = TreeStore.open(path);
+      const store = GenealogyStore.open(path);
       const trusted = store.db.prepare('PRAGMA trusted_schema').get() as { trusted_schema: number };
       expect(trusted.trusted_schema).toBe(0);
 
@@ -219,7 +219,7 @@ describe('TreeStore', () => {
   it('runs quick_check on healthy and corrupted databases', () => {
     withTempDir((dir) => {
       const path = join(dir, 'check.doru');
-      const store = TreeStore.open(path);
+      const store = GenealogyStore.open(path);
       expect(quickCheck(store.db)).toEqual({ ok: true, messages: [] });
       store.db.exec('CREATE TABLE data (id INTEGER PRIMARY KEY, body TEXT)');
       for (let index = 0; index < 200; index += 1) {
@@ -244,10 +244,10 @@ describe('TreeStore', () => {
       const path = join(dir, 'damaged.doru');
       const healthy = createDamagedProject(path);
 
-      expect(() => TreeStore.open(path)).toThrow(/integrity check failed/);
+      expect(() => GenealogyStore.open(path)).toThrow(/integrity check failed/);
 
       writeFileSync(path, healthy);
-      const reopened = TreeStore.open(path);
+      const reopened = GenealogyStore.open(path);
       reopened.close();
     });
   });
@@ -256,7 +256,7 @@ describe('TreeStore', () => {
     withTempDir((dir) => {
       const source = join(dir, 'source.doru');
       let corruptRootPage = 0;
-      const store = TreeStore.open(source);
+      const store = GenealogyStore.open(source);
       store.db.exec('CREATE TABLE corrupt_me (id INTEGER PRIMARY KEY, body TEXT)');
       const insertCorrupt = store.db.prepare('INSERT INTO corrupt_me (body) VALUES (?)');
       for (let index = 0; index < 50; index += 1) {
@@ -292,7 +292,7 @@ describe('TreeStore', () => {
       const alias = join(dir, 'alias.doru');
       symlinkSync(real, alias);
 
-      expect(() => TreeStore.open(alias)).toThrow(/integrity check failed/);
+      expect(() => GenealogyStore.open(alias)).toThrow(/integrity check failed/);
       expect(existsSync(`${real}-journal`)).toBe(false);
     });
   });
