@@ -31,21 +31,27 @@ import type {
 import { isFamilyRecord, isIndividualRecord, isPlaceRecord } from '@doru/gedcom';
 import { isCalendarExplicit } from '@doru/gedcom';
 import type { TodoRecord as GedcomTodoRecord, TodoStructure } from '@doru/gedcom';
-import type { TreeRepository } from '@doru/store';
+import type { GenealogyService, GenealogyImportData } from '@doru/core';
 import {
-  detectParentCycles,
+  ADOPTED_BY_VALUES,
+  compareFamilyPartners,
   foldCase,
   isEventFactType,
+  isExternalMediaPath,
   isFactTypeForOwner,
   isImagePath,
+  isProjectMediaPath,
   mediaTitleFromPath,
   mergeDateBounds,
   namePayload,
   normalizeTaskPriority,
   normalizeTaskStatus,
+  placeCoordinatesIssue,
+  sortFamilyLinks,
   validateDateValue,
 } from '@doru/domain';
 import type {
+  AddressRecord,
   CitationQuality,
   CitationRecord,
   ContactRecord,
@@ -55,7 +61,15 @@ import type {
   FactType,
   FamilyChildLink,
   FamilyPartnerLink,
+  FamilyRecord,
+  MediaLinkRecord,
+  MediaRecord,
+  NoteRecord,
   PersonName,
+  PersonRecord,
+  PlaceRecord,
+  RepositoryRecord,
+  SourceRecord,
   Sex,
   TaskRecord,
 } from '@doru/domain';
@@ -69,7 +83,8 @@ import type {
  * Deliberately not imported:
  * - media bytes are not read here: the host prepares project-relative paths
  *   (GEDZIP bytes, resolvable FILE paths) and passes them as `mediaPaths`;
- *   unresolved paths stay external references.
+ *   unresolved local paths are dropped and counted, while external URLs stay
+ *   valid external references.
  * - the evidence/research records (`_EVID`, `_RDOC`, `_RACT`), the
  *   MagiKey census record (`_CENR`), the Legacy custom event definitions
  *   (`_EVENT_DEFN`), the organisational tag records (`_TAG`) and the LDS
@@ -100,10 +115,11 @@ import type {
  * spellings fill the root's `createdAt`/`updatedAt` when they carry a complete
  * exact date. Typed fields win; the same tags left in generic extensions are
  * read as a fallback. The values stay Dóru-local and are never written back.
- * Whole dropped vendor record types are counted into `droppedStructures`;
- * individual dropped facts are counted into `droppedFacts`. HEAD/SUBN/SUBM,
- * SCHMA and raw extension/unknown structures are wire metadata and are not
- * counted.
+ * Whole dropped fragments (vendor records, invalid dates, empty required
+ * records, broken references, unresolved local media, …) are counted into
+ * `droppedStructures`; individual dropped facts are counted into
+ * `droppedFacts`. HEAD/SUBN/SUBM, SCHMA and raw extension/unknown structures
+ * are wire metadata and are not counted.
  */
 
 export interface GedcomImportResult {
@@ -114,9 +130,10 @@ export interface GedcomImportResult {
   importedMedia: number;
   totalPersons: number;
   /**
-   * Whole vendor record families that were deliberately not imported.
-   * HEAD/SUBN/SUBM, SCHMA and raw extension/unknown structures are wire
-   * metadata and are not counted.
+   * Whole fragments that were deliberately not imported (vendor records,
+   * invalid dates, empty required records, broken references, unresolved
+   * local media, …). HEAD/SUBN/SUBM, SCHMA and raw extension/unknown
+   * structures are wire metadata and are not counted.
    */
   droppedStructures: number;
   /**
@@ -154,7 +171,6 @@ interface ChildLinkDetails {
 }
 
 interface ImportContext {
-  repo: TreeRepository;
   /** The declared GEDCOM version, which selects the name-piece grammar. */
   gedcomVersion: '7.0' | '5.5.1';
   /** One instant shared by every GEDCOM row the import creates. */
@@ -208,12 +224,37 @@ interface ImportContext {
   dropped: number;
   /** Facts skipped because their type is not stored (generic/vendor/IDNO). */
   droppedFacts: number;
+
+  // Collected model records, written through the facade in one bulk command.
+  addresses: AddressRecord[];
+  repositories: RepositoryRecord[];
+  places: PlaceRecord[];
+  sources: SourceRecord[];
+  persons: PersonRecord[];
+  families: FamilyRecord[];
+  familyFacts: FactRecord[];
+  media: MediaRecord[];
+  citations: CitationRecord[];
+  notes: NoteRecord[];
+  contacts: ContactRecord[];
+  tasks: TaskRecord[];
+  personById: Map<string, PersonRecord>;
+  familyById: Map<string, FamilyRecord>;
+  placeById: Map<string, PlaceRecord>;
+  mediaById: Map<string, MediaRecord>;
+  factById: Map<string, FactRecord>;
+  /** Accumulated per-place coordinates (emitted only as a complete valid pair). */
+  placeCoordinates: Map<string, { latitude?: number | undefined; longitude?: number | undefined }>;
+  /** Places where an invalid coordinate fragment was seen (counted as dropped). */
+  invalidPlaceCoordinates: Set<string>;
+  /** targetType\0targetId → media ids already linked to that target. */
+  mediaLinkTargets: Map<string, Set<string>>;
 }
 
 /**
- * Writes the dataset into the repository in one transaction. Record ids are
- * fresh UUIDs; GEDCOM cross-references are transient import keys used only to
- * resolve pointers.
+ * Writes the dataset through the GenealogyService bulk import command in one
+ * transaction. Record ids are fresh UUIDs; GEDCOM cross-references are
+ * transient import keys used only to resolve pointers.
  */
 export interface GedcomImportOptions {
   /**
@@ -225,12 +266,11 @@ export interface GedcomImportOptions {
 
 export function importGedcomDataset(
   dataset: GedcomDataset,
-  repo: TreeRepository,
+  service: GenealogyService,
   mediaPaths: ReadonlyMap<string, string> = new Map(),
   options: GedcomImportOptions = {},
 ): GedcomImportResult {
   const ctx: ImportContext = {
-    repo,
     gedcomVersion: dataset.header.gedcom.version.startsWith('7.') ? '7.0' : '5.5.1',
     importedAt: Date.now(),
     personIds: new Map(),
@@ -258,48 +298,78 @@ export function importGedcomDataset(
     childLinkDetails: new Map(),
     dropped: 0,
     droppedFacts: 0,
+    addresses: [],
+    repositories: [],
+    places: [],
+    sources: [],
+    persons: [],
+    families: [],
+    familyFacts: [],
+    media: [],
+    citations: [],
+    notes: [],
+    contacts: [],
+    tasks: [],
+    personById: new Map(),
+    familyById: new Map(),
+    placeById: new Map(),
+    mediaById: new Map(),
+    factById: new Map(),
+    placeCoordinates: new Map(),
+    invalidPlaceCoordinates: new Set(),
+    mediaLinkTargets: new Map(),
   };
 
   let importedPersons = 0;
   let importedFamilies = 0;
   let importedSources = 0;
-  repo.transaction(() => {
-    importSharedNotes(dataset.records, ctx);
-    collectIndividualNames(dataset.records, ctx);
-    collectVendorTitles(dataset.records, ctx);
-    importRepositories(dataset.records, ctx);
-    importMediaRecords(dataset.records, ctx);
-    importPlaceRecords(dataset.records, ctx);
-    importedSources = importSources(dataset.records, ctx);
-    ctx.sourceIdsReady = true;
-    flushPendingCitations(ctx);
-    for (const record of dataset.records) {
-      if (isIndividualRecord(record)) {
-        importPerson(record, ctx);
-        importedPersons += 1;
-      }
+  importSharedNotes(dataset.records, ctx);
+  collectIndividualNames(dataset.records, ctx);
+  collectVendorTitles(dataset.records, ctx);
+  importRepositories(dataset.records, ctx);
+  importMediaRecords(dataset.records, ctx);
+  importPlaceRecords(dataset.records, ctx);
+  importedSources = importSources(dataset.records, ctx);
+  ctx.sourceIdsReady = true;
+  flushPendingCitations(ctx);
+  for (const record of dataset.records) {
+    if (isIndividualRecord(record)) {
+      importPerson(record, ctx);
+      importedPersons += 1;
     }
-    for (const record of dataset.records) {
-      if (isFamilyRecord(record)) {
-        importFamily(record, ctx);
-        importedFamilies += 1;
-      }
+  }
+  for (const record of dataset.records) {
+    if (isFamilyRecord(record)) {
+      importFamily(record, ctx);
+      importedFamilies += 1;
     }
-    linkFactFamilies(ctx);
-    importPersonRelations(dataset.records, ctx);
-    importResearchRecords(dataset.records, ctx);
-    const cycles = detectParentCycles(repo.toTreeDocument());
-    if (cycles.length > 0) {
-      throw new Error(`GEDCOM import contains a parent cycle: ${cycles[0]?.message ?? 'unknown cycle'}`);
-    }
-  });
+  }
+  linkFactFamilies(ctx);
+  importPersonRelations(dataset.records, ctx);
+  importResearchRecords(dataset.records, ctx);
+  finalizePlaceCoordinates(ctx);
+  const data: GenealogyImportData = {
+    addresses: ctx.addresses,
+    repositories: ctx.repositories,
+    places: ctx.places,
+    sources: ctx.sources,
+    persons: ctx.persons,
+    families: ctx.families,
+    familyFacts: ctx.familyFacts,
+    media: ctx.media,
+    citations: ctx.citations,
+    notes: ctx.notes,
+    contacts: ctx.contacts,
+    tasks: ctx.tasks,
+  };
+  service.importTree(data);
   return {
     importedPersons,
     importedFamilies,
     importedSources,
     importedPlaces: ctx.placesCreated,
     importedMedia: ctx.mediaCreated,
-    totalPersons: repo.countPersons(),
+    totalPersons: service.stats().persons,
     droppedStructures: ctx.dropped,
     droppedFacts: ctx.droppedFacts,
   };
@@ -330,6 +400,12 @@ function importRepositories(records: GedcomRecord[], ctx: ImportContext): void {
       changeDate?: ChangeDate;
       extensions?: ExtensionStructure[];
     };
+    const name = repository.name.trim();
+    if (name === '') {
+      // A repository without a name is not representable in the model.
+      ctx.dropped += 1;
+      continue;
+    }
     const id = crypto.randomUUID();
     if (repository.xref !== undefined) {
       ctx.repositoryIds.set(repository.xref, id);
@@ -338,10 +414,10 @@ function importRepositories(records: GedcomRecord[], ctx: ImportContext): void {
     if (repository.address) {
       addressId = importAddress(repository.address, ctx, { targetType: 'repository', targetId: id });
     }
-    ctx.repo.insertRepository({
+    ctx.repositories.push({
       id,
-      name: repository.name,
-      addressId,
+      name,
+      ...(addressId !== undefined ? { addressId } : {}),
       ...importedRecordTimes(repository, ctx),
     });
     importNotes(repository.notes, 'repository', id, ctx);
@@ -447,55 +523,62 @@ function vendorTitleAuthor(title: GedcomTitleRecord, ctx: ImportContext): string
   return author;
 }
 
-/** True when an ADDR block carries address data rather than only contacts. */
-function addressStructureHasData(address: AddressStructure): boolean {
-  return (
-    [
-      address.payload,
-      address.line1,
-      address.line2,
-      address.line3,
-      address.city,
-      address.state,
-      address.postalCode,
-      address.country,
-    ].some((value) => value !== undefined && value.trim() !== '') || (address.notes?.length ?? 0) > 0
-  );
+/** True when an ADDR block carries representable address text or fields. */
+function addressHasFields(address: AddressStructure): boolean {
+  return [
+    address.payload,
+    address.line1,
+    address.line2,
+    address.line3,
+    address.city,
+    address.state,
+    address.postalCode,
+    address.country,
+  ].some((value) => value !== undefined && value.trim() !== '');
 }
 
 /**
  * GEDCOM 7 keeps the full address in the ADDR payload; the ADR1-3 copies are
  * deprecated. Store the payload as the address and never keep the line copies
- * beside it: when the payload exists it wins, and a legacy structured-only
- * address (5.5.5, or ADR without a payload) is folded into the text.
+ * beside it: when the payload exists it wins, and a structured-only address
+ * (ADR lines without a payload) is folded into the text.
  */
 function importAddress(
   address: AddressStructure,
   ctx: ImportContext,
   noteTarget: { targetType: string; targetId: string },
 ): string | undefined {
-  if (!addressStructureHasData(address)) {
+  if (!addressHasFields(address)) {
+    // An ADDR with no textual fields (boilerplate empty exports) has no
+    // representable address row; contacts beside it are hoisted separately,
+    // and notes still go to the owning record.
+    ctx.dropped += 1;
+    importNotes(address.notes, noteTarget.targetType, noteTarget.targetId, ctx);
     return undefined;
   }
-  const id = crypto.randomUUID();
   const payload = address.payload?.trim() === '' ? undefined : address.payload;
-  const legacyLines = [address.line1, address.line2, address.line3].filter(
+  const structuredLines = [address.line1, address.line2, address.line3].filter(
     (line): line is string => line !== undefined && line.trim() !== '',
   );
-  const text = (payload ?? legacyLines.join('\n')).replace(/\r\n?/g, '\n').trim();
-  ctx.repo.insertAddress({
-    id,
-    ...(text !== '' ? { address: text } : {}),
-    city: address.city,
-    state: address.state,
-    postalCode: address.postalCode,
-    country: address.country,
-    createdAt: ctx.importedAt,
-    updatedAt: ctx.importedAt,
-  });
+  const text = (payload ?? structuredLines.join('\n')).replace(/\r\n?/g, '\n').trim();
+  const city = address.city?.trim();
+  const state = address.state?.trim();
+  const postalCode = address.postalCode?.trim();
+  const country = address.country?.trim();
   // An address is a private field of its owner and not an attachment target;
   // GEDCOM ADDR notes are hoisted onto the owning record like address contacts.
   importNotes(address.notes, noteTarget.targetType, noteTarget.targetId, ctx);
+  const id = crypto.randomUUID();
+  ctx.addresses.push({
+    id,
+    ...(text !== '' ? { address: text } : {}),
+    ...(city !== undefined && city !== '' ? { city } : {}),
+    ...(state !== undefined && state !== '' ? { state } : {}),
+    ...(postalCode !== undefined && postalCode !== '' ? { postalCode } : {}),
+    ...(country !== undefined && country !== '' ? { country } : {}),
+    createdAt: ctx.importedAt,
+    updatedAt: ctx.importedAt,
+  });
   return id;
 }
 
@@ -552,17 +635,24 @@ function importSources(records: GedcomRecord[], ctx: ImportContext): number {
       times.updatedAt = titleTimes.updatedAt;
     }
     const text = (source.texts ?? []).find((entry) => entry.payload !== '')?.payload;
-    ctx.repo.insertSource({
+    const title = firstText(source.title, vendor?.payload);
+    const abbreviation = firstText(source.abbreviation, vendor?.abbreviation);
+    const author = firstText(source.author, vendorAuthor);
+    const publication = firstText(source.publication, vendor?.publisher);
+    const publicationDate = source.publicationDetails?.date ? mapDate(source.publicationDetails.date, ctx) : undefined;
+    const publicationPlace = source.publicationDetails?.place;
+    const agency = source.data?.agency;
+    ctx.sources.push({
       id,
-      title: firstText(source.title, vendor?.payload),
-      abbreviation: firstText(source.abbreviation, vendor?.abbreviation),
-      author: firstText(source.author, vendorAuthor),
-      publication: firstText(source.publication, vendor?.publisher),
-      publicationDate: source.publicationDetails?.date ? mapDate(source.publicationDetails.date) : undefined,
-      publicationPlace: source.publicationDetails?.place,
-      agency: source.data?.agency,
-      repositoryId,
-      text,
+      ...(title !== undefined ? { title } : {}),
+      ...(abbreviation !== undefined ? { abbreviation } : {}),
+      ...(author !== undefined ? { author } : {}),
+      ...(publication !== undefined ? { publication } : {}),
+      ...(publicationDate !== undefined ? { publicationDate } : {}),
+      ...(publicationPlace !== undefined ? { publicationPlace } : {}),
+      ...(agency !== undefined ? { agency } : {}),
+      ...(repositoryId !== undefined ? { repositoryId } : {}),
+      ...(text !== undefined ? { text } : {}),
       ...times,
     });
     // SOUR.DATA.NOTE annotates the source content; Dóru keeps it as an ordinary
@@ -678,7 +768,7 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
       personId: id,
       type: nonEvent.payload,
       negation: true,
-      date: mapDatePeriod(nonEvent.date),
+      date: mapDatePeriod(nonEvent.date, ctx),
     });
   }
   // ISDEAD and _LIVING are person-level vital flags on the wire; Dóru stores
@@ -700,7 +790,12 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
   // with ADDR. Preserve the vendor data as a synthetic residence fact.
   if (record.address !== undefined) {
     const factId = crypto.randomUUID();
-    const addressId = importAddress(record.address, ctx, { targetType: 'fact', targetId: factId });
+    // Without address fields no synthetic residence fact exists, so its
+    // address notes are hoisted onto the person instead of a missing fact.
+    const noteTarget = addressHasFields(record.address)
+      ? { targetType: 'fact', targetId: factId }
+      : { targetType: 'person', targetId: id };
+    const addressId = importAddress(record.address, ctx, noteTarget);
     if (addressId !== undefined) {
       facts.push({
         id: factId,
@@ -711,13 +806,18 @@ function importPerson(record: GedcomIndividualRecord, ctx: ImportContext): void 
     }
   }
   const factChanges = factStructures.map((structure) => exactDateToTimestamp(structure.detail?.changeDate));
-  ctx.repo.insertPerson({
+  const person: PersonRecord = {
     id,
     sex: mapSex(record.sex),
     ...importedRecordTimes(record, ctx, factChanges),
     names,
     facts,
-  });
+  };
+  ctx.persons.push(person);
+  ctx.personById.set(id, person);
+  for (const fact of facts) {
+    ctx.factById.set(fact.id, fact);
+  }
 
   factStructures.forEach((structure, index) => {
     const fact = facts[index];
@@ -778,6 +878,18 @@ interface EventFamilyRef {
   extensions?: ExtensionStructure[] | undefined;
 }
 
+function canonicalAdoptedBy(value: string | undefined, ctx: ImportContext): 'HUSB' | 'WIFE' | 'BOTH' | undefined {
+  const text = value?.trim();
+  if (text === undefined || text === '') {
+    return undefined;
+  }
+  if ((ADOPTED_BY_VALUES as readonly string[]).includes(text)) {
+    return text as 'HUSB' | 'WIFE' | 'BOTH';
+  }
+  ctx.dropped += 1;
+  return undefined;
+}
+
 function queueFactFamily(
   structure: EventFamilyRef | undefined,
   factId: string,
@@ -791,7 +903,7 @@ function queueFactFamily(
     ctx.pendingFactFamilies.push({
       factId,
       familyXref: structure.adoptionFamily.family,
-      adoptedBy: structure.adoptionFamily.adoption?.payload as 'HUSB' | 'WIFE' | 'BOTH' | undefined,
+      adoptedBy: canonicalAdoptedBy(structure.adoptionFamily.adoption?.payload, ctx),
       phrase: structure.adoptionFamily.adoption?.phrase ?? marker?.payload,
     });
     return;
@@ -805,6 +917,7 @@ function linkFactFamilies(ctx: ImportContext): void {
   for (const pending of ctx.pendingFactFamilies) {
     const familyId = ctx.familyIds.get(pending.familyXref);
     if (familyId === undefined) {
+      ctx.dropped += 1;
       continue;
     }
     // Partner order is derived, so resolve an ADOP marker back to the person
@@ -813,7 +926,7 @@ function linkFactFamilies(ctx: ImportContext): void {
     if (adoptedBy === 'HUSB' || adoptedBy === 'WIFE') {
       const roles = ctx.familyPartnerRoles.get(familyId);
       const personId = adoptedBy === 'HUSB' ? roles?.husband : roles?.wife;
-      const canonical = ctx.repo.getFamily(familyId)?.partnerLinks?.findIndex((link) => link.personId === personId);
+      const canonical = ctx.familyById.get(familyId)?.partnerLinks?.findIndex((link) => link.personId === personId);
       if (canonical === 0) {
         adoptedBy = 'HUSB';
       } else if (canonical === 1) {
@@ -822,11 +935,17 @@ function linkFactFamilies(ctx: ImportContext): void {
     }
     const movedToHusband =
       ctx.singleWifeFamilies.has(pending.familyXref) && (adoptedBy === 'WIFE' || adoptedBy === 'BOTH');
-    ctx.repo.setFactEventFamily(pending.factId, {
-      eventFamilyId: familyId,
-      adoptedBy: movedToHusband ? 'HUSB' : adoptedBy,
-      adoptionPhrase: pending.phrase,
-    });
+    const fact = ctx.factById.get(pending.factId);
+    if (fact === undefined) {
+      continue;
+    }
+    fact.eventFamilyId = familyId;
+    if (movedToHusband ? 'HUSB' : adoptedBy) {
+      fact.adoptedBy = movedToHusband ? 'HUSB' : adoptedBy;
+    }
+    if (pending.phrase !== undefined) {
+      fact.adoptionPhrase = pending.phrase;
+    }
   }
 }
 
@@ -856,32 +975,55 @@ function mapFact(
     ],
     ctx,
   );
-  return {
+  const factDateHasEpoch = dateStructureHasEpoch(detail?.date) || dateStructureHasEpoch(detail?.endDate);
+  if (factDateHasEpoch) {
+    ctx.dropped += 1;
+  }
+  if (dateStructureUnparsed(detail?.date)) {
+    ctx.dropped += 1;
+  }
+  if (dateStructureUnparsed(detail?.endDate)) {
+    ctx.dropped += 1;
+  }
+  const factDate = factDateHasEpoch
+    ? undefined
+    : checkedDate(
+        mergeDateBounds(
+          mapDateUnchecked(detail?.date),
+          mapDateUnchecked(detail?.endDate),
+          'range',
+          calendarHintOfStructures(detail?.date, detail?.endDate),
+        ),
+        ctx,
+      );
+  const mapped: FactRecord = {
     id: base.id,
-    personId: base.personId,
-    familyId: base.familyId,
+    ...(base.personId !== undefined ? { personId: base.personId } : {}),
+    ...(base.familyId !== undefined ? { familyId: base.familyId } : {}),
     type: base.type,
-    value:
-      base.payload === undefined || base.payload === true || base.payload === 'Y' ? undefined : String(base.payload),
-    date:
-      dateStructureHasEpoch(detail?.date) || dateStructureHasEpoch(detail?.endDate)
-        ? undefined
-        : checkedDate(
-            mergeDateBounds(
-              mapDateUnchecked(detail?.date),
-              mapDateUnchecked(detail?.endDate),
-              'range',
-              calendarHintOfStructures(detail?.date, detail?.endDate),
-            ),
-          ),
-    placeId: detail?.place ? importPlace(detail.place, ctx) : undefined,
-    addressId: detail?.address
-      ? importAddress(detail.address, ctx, { targetType: 'fact', targetId: base.id })
-      : undefined,
-    agency: detail?.agency,
-    religiousAffiliation: detail?.religiousAffiliation,
-    cause: detail?.cause,
+    ...(base.payload === undefined || base.payload === true || base.payload === 'Y'
+      ? {}
+      : { value: String(base.payload) }),
+    ...(factDate !== undefined ? { date: factDate } : {}),
+    ...(detail?.place ? { placeId: importPlace(detail.place, ctx) } : {}),
+    ...(detail?.address
+      ? { addressId: importAddress(detail.address, ctx, { targetType: 'fact', targetId: base.id }) }
+      : {}),
+    ...(detail?.agency !== undefined ? { agency: detail.agency } : {}),
+    ...(detail?.religiousAffiliation !== undefined ? { religiousAffiliation: detail.religiousAffiliation } : {}),
+    ...(detail?.cause !== undefined ? { cause: detail.cause } : {}),
   };
+  if (mapped.date === undefined) {
+    delete mapped.date;
+  }
+  if (mapped.placeId === undefined) {
+    delete mapped.placeId;
+  }
+  if (mapped.addressId === undefined) {
+    delete mapped.addressId;
+  }
+  ctx.factById.set(mapped.id, mapped);
+  return mapped;
 }
 
 function mapName(structure: PersonalNameStructure): PersonName {
@@ -1502,6 +1644,7 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
     }
     const personId = ctx.personIds.get(link.partner);
     if (personId === undefined) {
+      ctx.dropped += 1;
       continue;
     }
     const partnerLink: FamilyPartnerLink = {
@@ -1521,6 +1664,7 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
   for (const link of record.children ?? []) {
     const personId = ctx.personIds.get(link.child);
     if (personId === undefined) {
+      ctx.dropped += 1;
       continue;
     }
     if (record.xref !== undefined) {
@@ -1572,34 +1716,38 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
   const husbandPersonId = record.husband !== undefined ? ctx.personIds.get(record.husband.partner) : undefined;
   const wifePersonId = record.wife !== undefined ? ctx.personIds.get(record.wife.partner) : undefined;
   ctx.familyPartnerRoles.set(id, { husband: husbandPersonId, wife: wifePersonId });
-  const storedChildLinks =
-    husbandPersonId === undefined && wifePersonId !== undefined
-      ? childLinks.map((link) => {
-          const rekeyed = rekeyRelationPair(link.parent1Relation, link.parent2Relation, { wife: wifePersonId }, [
-            wifePersonId,
-          ]);
-          return {
-            ...link,
-            parent1Relation: rekeyed.parent1Relation,
-            parent2Relation: rekeyed.parent2Relation,
-          };
-        })
-      : childLinks;
-  ctx.repo.insertFamily({
+  const roles = { husband: husbandPersonId, wife: wifePersonId };
+  // Derive the canonical partner order in memory, then rekey the child
+  // relations from the source HUSB/WIFE sides to that order. The repository
+  // reads in the same derived order, so no post-write remap is needed.
+  const personMap = new Map<string, PersonRecord>();
+  for (const link of partnerLinks) {
+    const person = ctx.personById.get(link.personId);
+    if (person !== undefined) {
+      personMap.set(link.personId, person);
+    }
+  }
+  const sortedPartnerLinks = [...partnerLinks].sort((left, right) => compareFamilyPartners(left, right, personMap));
+  const canonicalPartnerIds = sortedPartnerLinks.map((link) => link.personId);
+  const storedChildLinks = childLinks.map((link) => {
+    const rekeyed = rekeyRelationPair(link.parent1Relation, link.parent2Relation, roles, canonicalPartnerIds);
+    return {
+      ...link,
+      parent1Relation: rekeyed.parent1Relation === '' ? undefined : rekeyed.parent1Relation,
+      parent2Relation: rekeyed.parent2Relation === '' ? undefined : rekeyed.parent2Relation,
+    };
+  });
+  const familyRecord: FamilyRecord = {
     id,
     ...importedRecordTimes(record, ctx, factChanges),
-    partners: partnerLinks.map((link) => link.personId),
+    partners: canonicalPartnerIds,
     children: storedChildLinks.map((link) => link.childId),
-    partnerLinks,
+    partnerLinks: sortedPartnerLinks,
     childLinks: storedChildLinks,
-  });
-  if (husbandPersonId !== undefined && wifePersonId !== undefined) {
-    // The source HUSB/WIFE slots are not the derived display/export order.
-    // Rekey the imported parent-slot relations by person before any reader
-    // sees them in the canonical order.
-    const derivedPartnerIds = ctx.repo.getFamily(id)?.partnerLinks?.map((link) => link.personId) ?? [];
-    ctx.repo.remapChildRelations(id, [husbandPersonId, wifePersonId], derivedPartnerIds);
-  }
+  };
+  const orderedFamily = sortFamilyLinks(familyRecord, personMap);
+  ctx.families.push(orderedFamily);
+  ctx.familyById.set(id, orderedFamily);
   for (const structure of factStructures) {
     const detail = structure.detail?.detail;
     const fact = mapFact(
@@ -1613,7 +1761,7 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
       ctx,
       structure,
     );
-    ctx.repo.insertFact(fact);
+    ctx.familyFacts.push(fact);
     importCitations(detail?.citations, 'fact', fact.id, ctx);
     importNotes(detail?.notes, 'fact', fact.id, ctx);
   }
@@ -1627,9 +1775,10 @@ function importFamily(record: GedcomFamilyRecord, ctx: ImportContext): void {
       familyId: id,
       type: nonEvent.payload,
       negation: true,
-      date: mapDatePeriod(nonEvent.date),
+      date: mapDatePeriod(nonEvent.date, ctx),
     };
-    ctx.repo.insertFact(fact);
+    ctx.familyFacts.push(fact);
+    ctx.factById.set(fact.id, fact);
     importCitations(nonEvent.citations, 'fact', fact.id, ctx);
     importNotes(nonEvent.notes, 'fact', fact.id, ctx);
   }
@@ -1663,9 +1812,10 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
       }
       const familyId = ctx.familyIds.get(familyXref);
       if (familyId === undefined) {
+        ctx.dropped += 1;
         continue;
       }
-      const family = ctx.repo.getFamily(familyId);
+      const family = ctx.familyById.get(familyId);
       if (
         family === undefined ||
         family.partners.includes(personId) ||
@@ -1696,11 +1846,8 @@ function importPersonRelations(records: GedcomRecord[], ctx: ImportContext): voi
         parent1Relation: rekeyed.parent1Relation === '' ? undefined : rekeyed.parent1Relation,
         parent2Relation: rekeyed.parent2Relation === '' ? undefined : rekeyed.parent2Relation,
       };
-      ctx.repo.updateFamily({
-        ...family,
-        children: [...family.children, personId],
-        childLinks: [...(family.childLinks ?? []), link],
-      });
+      family.children = [...family.children, personId];
+      family.childLinks = [...(family.childLinks ?? []), link];
     }
   }
 }
@@ -1774,14 +1921,20 @@ function importGedcomTodoRecord(record: GedcomTodoRecord, ctx: ImportContext): v
     record.extensions,
     ctx.importedAt,
   );
-  ctx.repo.insertTask({
+  const text = record.payload.trim();
+  if (text === '') {
+    ctx.dropped += 1;
+    return;
+  }
+  const remindAt = parseTaskTextDate(record.reminderDate) ?? parseTaskTextDate(record.scheduledDate);
+  ctx.tasks.push({
     id,
-    text: record.payload || '',
+    text,
     targets: [],
     priority: normalizeTaskPriority(record.priority),
     status: normalizeTaskStatus(record.status),
     ...times,
-    remindAt: parseTaskTextDate(record.reminderDate) ?? parseTaskTextDate(record.scheduledDate),
+    ...(remindAt !== undefined ? { remindAt } : {}),
   });
 }
 
@@ -2160,25 +2313,32 @@ function importGedcomTodoStructure(
   const targets: TaskRecord['targets'] = [{ id: crypto.randomUUID(), taskId: id, targetType, targetId }];
   const times = importedTaskTimes(
     parseTaskTextDate(structure.createdDate) ??
-      dateValueToTimestamp(mapDate(structure.date), structure.date?.time, structure.date?.interpreted),
+      dateValueToTimestamp(mapDate(structure.date, ctx), structure.date?.time, structure.date?.interpreted),
     [],
     structure.extensions,
     ctx.importedAt,
   );
+  const taskText = (structure.payload ?? structure.description ?? '').trim();
+  if (taskText === '') {
+    // An empty task text cannot pass the model's required-text rule.
+    ctx.dropped += 1;
+    return;
+  }
+  const remindAt = dateValueToTimestamp(
+    mapDate(structure.reminderDate, ctx),
+    structure.reminderDate?.time,
+    structure.reminderDate?.interpreted,
+  );
   const mapped: TaskRecord = {
     id,
-    text: structure.payload ?? structure.description ?? '',
+    text: taskText,
     targets,
     priority: normalizeTaskPriority(structure.priority),
     status: normalizeTaskStatus(structure.status),
     ...times,
-    remindAt: dateValueToTimestamp(
-      mapDate(structure.reminderDate),
-      structure.reminderDate?.time,
-      structure.reminderDate?.interpreted,
-    ),
+    ...(remindAt !== undefined ? { remindAt } : {}),
   };
-  ctx.repo.insertTask(mapped);
+  ctx.tasks.push(mapped);
   importNotes(structure.notes, 'task', mapped.id, ctx);
 }
 
@@ -2191,8 +2351,11 @@ function importGedcomTodoStructure(
  * the non-standard GEDBAS level 4 and `_`-prefixed extension values so that
  * their files still parse; the tree stores only 0–3 and drops the rest.
  */
-function mapCitationQuality(quality: string | undefined): CitationQuality | undefined {
+function mapCitationQuality(quality: string | undefined, ctx?: ImportContext): CitationQuality | undefined {
   switch (quality) {
+    case undefined:
+    case '':
+      return undefined;
     case '0':
       return 0;
     case '1':
@@ -2202,6 +2365,9 @@ function mapCitationQuality(quality: string | undefined): CitationQuality | unde
     case '3':
       return 3;
     default:
+      if (ctx !== undefined) {
+        ctx.dropped += 1;
+      }
       return undefined;
   }
 }
@@ -2216,6 +2382,7 @@ function importCitation(citation: SourceCitation, targetType: string, targetId: 
   const sourceId = ctx.sourceIds.get(citation.source);
   if (sourceId === undefined) {
     // A void pointer or an unknown xref: nothing to cite in the tree.
+    ctx.dropped += 1;
     return;
   }
   // Only the simplified core is mapped: PAGE, the first non-empty DATA.TEXT
@@ -2230,11 +2397,11 @@ function importCitation(citation: SourceCitation, targetType: string, targetId: 
     targetId,
     page: citation.page?.payload,
     text: (citation.data?.texts ?? []).find((text) => text.payload !== '')?.payload,
-    quality: mapCitationQuality(citation.quality),
+    quality: mapCitationQuality(citation.quality, ctx),
     createdAt: ctx.importedAt,
     updatedAt: ctx.importedAt,
   };
-  ctx.repo.insertCitation(mapped);
+  ctx.citations.push(mapped);
   importNotes(citation.notes, 'citation', mapped.id, ctx);
 }
 
@@ -2267,8 +2434,12 @@ function importNotes(
       if (copied.has(structure.note)) {
         continue;
       }
+      if (shared.text.trim() === '') {
+        ctx.dropped += 1;
+        continue;
+      }
       copied.add(structure.note);
-      ctx.repo.insertNote({
+      ctx.notes.push({
         id: crypto.randomUUID(),
         text: shared.text,
         targetType,
@@ -2278,7 +2449,11 @@ function importNotes(
       });
       continue;
     }
-    ctx.repo.insertNote({
+    if (structure.payload.trim() === '') {
+      ctx.dropped += 1;
+      continue;
+    }
+    ctx.notes.push({
       id: crypto.randomUUID(),
       text: structure.payload,
       targetType,
@@ -2356,7 +2531,9 @@ function importPlaceNotes(targetId: string, notes: NoteStructure[] | undefined, 
   }
   let existing = ctx.placeNoteTexts.get(targetId);
   if (existing === undefined) {
-    existing = new Set(ctx.repo.listNotesFor('place', targetId).map((note) => note.text));
+    existing = new Set(
+      ctx.notes.filter((note) => note.targetType === 'place' && note.targetId === targetId).map((note) => note.text),
+    );
     ctx.placeNoteTexts.set(targetId, existing);
   }
   for (const structure of notes) {
@@ -2394,6 +2571,7 @@ function importContacts(
 ): void {
   for (const contact of contacts) {
     if (contact.value.trim() === '') {
+      ctx.dropped += 1;
       continue;
     }
     const mapped: ContactRecord = {
@@ -2405,7 +2583,7 @@ function importContacts(
       createdAt: ctx.importedAt,
       updatedAt: ctx.importedAt,
     };
-    ctx.repo.insertContact(mapped);
+    ctx.contacts.push(mapped);
   }
 }
 
@@ -2413,8 +2591,28 @@ function importContacts(
 // Dates and places
 // ---------------------------------------------------------------------------
 
-function mapDate(structure: DateStructure | undefined): DateValue | undefined {
-  return structure === undefined ? undefined : mapDateStructure(structure.value);
+/** True when a DATE structure carries text the wire parser could not parse. */
+function dateStructureUnparsed(structure: DateStructure | undefined): boolean {
+  if (structure === undefined) {
+    return false;
+  }
+  if (structure.value === undefined) {
+    return structure.phrase !== undefined && structure.phrase.trim() !== '';
+  }
+  return structure.value.kind === 'unknown';
+}
+
+function mapDate(structure: DateStructure | undefined, ctx?: ImportContext): DateValue | undefined {
+  if (structure === undefined) {
+    return undefined;
+  }
+  if (dateStructureUnparsed(structure)) {
+    if (ctx !== undefined) {
+      ctx.dropped += 1;
+    }
+    return undefined;
+  }
+  return mapDateStructure(structure.value, ctx);
 }
 
 /**
@@ -2458,27 +2656,51 @@ function dateStructureHasEpoch(structure: DateStructure | undefined): boolean {
  * stripping the marker would turn a BCE year into a CE year. GEDCOM phrase
  * text (PHRASE, INT, dual years) is deliberately not part of the tree model.
  */
-function checkedDate(value: DateValue | undefined): DateValue | undefined {
+function checkedDate(value: DateValue | undefined, ctx?: ImportContext): DateValue | undefined {
   if (value === undefined) {
     return undefined;
   }
-  return validateDateValue(value) === undefined ? value : undefined;
+  if (validateDateValue(value) === undefined) {
+    return value;
+  }
+  if (ctx !== undefined && (value.component !== undefined || value.end !== undefined)) {
+    ctx.dropped += 1;
+  }
+  return undefined;
 }
 
-function mapDateStructure(value: GedcomDateValue | undefined): DateValue | undefined {
-  if (value === undefined || valueHasEpoch(value)) {
+function mapDateStructure(value: GedcomDateValue | undefined, ctx?: ImportContext): DateValue | undefined {
+  if (value === undefined) {
     return undefined;
   }
-  const date = checkedDate(mapDateValue(value));
+  if (valueHasEpoch(value)) {
+    if (ctx !== undefined) {
+      ctx.dropped += 1;
+    }
+    return undefined;
+  }
+  const date = checkedDate(mapDateValue(value), ctx);
   if (date === undefined || (date.component === undefined && date.end === undefined)) {
     return undefined;
   }
   return date;
 }
 
-function mapDatePeriod(structure: DatePeriodStructure | undefined): DateValue | undefined {
-  const value = structure?.value;
-  if (value === undefined || fieldsHaveEpoch(value.from) || fieldsHaveEpoch(value.to)) {
+function mapDatePeriod(structure: DatePeriodStructure | undefined, ctx?: ImportContext): DateValue | undefined {
+  if (structure === undefined) {
+    return undefined;
+  }
+  const value = structure.value;
+  if (value === undefined) {
+    if (ctx !== undefined && structure.phrase !== undefined && structure.phrase.trim() !== '') {
+      ctx.dropped += 1;
+    }
+    return undefined;
+  }
+  if (fieldsHaveEpoch(value.from) || fieldsHaveEpoch(value.to)) {
+    if (ctx !== undefined) {
+      ctx.dropped += 1;
+    }
     return undefined;
   }
   const component = value.from ? mapDateFields(value.from) : undefined;
@@ -2487,12 +2709,15 @@ function mapDatePeriod(structure: DatePeriodStructure | undefined): DateValue | 
     return undefined;
   }
   const calendar = calendarOfBounds(value.from, value.to).calendar;
-  return checkedDate({
-    kind: 'period',
-    ...(calendar !== undefined ? { calendar } : {}),
-    ...(component !== undefined ? { component } : {}),
-    ...(end !== undefined ? { end } : {}),
-  });
+  return checkedDate(
+    {
+      kind: 'period',
+      ...(calendar !== undefined ? { calendar } : {}),
+      ...(component !== undefined ? { component } : {}),
+      ...(end !== undefined ? { end } : {}),
+    },
+    ctx,
+  );
 }
 
 function mapDateExact(structure: DateExactStructure | undefined): DateValue | undefined {
@@ -2670,15 +2895,91 @@ function mapPlaceText(place: PlaceStructure | undefined): string | undefined {
   return text.trim() === '' ? undefined : text;
 }
 
-/** Signed coordinate from a GEDCOM MAP direction (S/W are negative). */
-function mapCoordinate(
-  value: { direction: string; degrees: number } | undefined,
-  negativeDirection: string,
-): number | undefined {
+type CoordinateAxis = 'latitude' | 'longitude';
+
+interface CoordinateValue {
+  direction: string;
+  degrees: number;
+}
+
+interface MapCoordinates {
+  latitude?: CoordinateValue | undefined;
+  longitude?: CoordinateValue | undefined;
+}
+
+/** Signed coordinate from a GEDCOM MAP direction; invalid values are dropped. */
+function mapCoordinate(value: CoordinateValue | undefined, axis: CoordinateAxis): number | undefined {
   if (value === undefined) {
     return undefined;
   }
-  return value.direction === negativeDirection ? -value.degrees : value.degrees;
+  if (typeof value.degrees !== 'number' || !Number.isFinite(value.degrees)) {
+    return undefined;
+  }
+  const direction = value.direction.trim().toUpperCase();
+  const negativeDirection = axis === 'latitude' ? 'S' : 'W';
+  const positiveDirection = axis === 'latitude' ? 'N' : 'E';
+  if (direction !== negativeDirection && direction !== positiveDirection) {
+    return undefined;
+  }
+  const signed = direction === negativeDirection ? -value.degrees : value.degrees;
+  const max = axis === 'latitude' ? 90 : 180;
+  return signed < -max || signed > max ? undefined : signed;
+}
+
+/**
+ * Accumulates one coordinate fragment per place in memory; a complete valid
+ * pair replaces a partial pair, otherwise the first valid value of each axis
+ * wins. Nothing partial is emitted to the facade.
+ */
+function mergeCoordinates(placeId: string, map: MapCoordinates | undefined, ctx: ImportContext): void {
+  if (map === undefined) {
+    return;
+  }
+  const latitude = mapCoordinate(map.latitude, 'latitude');
+  const longitude = mapCoordinate(map.longitude, 'longitude');
+  if (
+    (map.latitude !== undefined && latitude === undefined) ||
+    (map.longitude !== undefined && longitude === undefined)
+  ) {
+    ctx.invalidPlaceCoordinates.add(placeId);
+  }
+  if (latitude === undefined && longitude === undefined) {
+    return;
+  }
+  const current = ctx.placeCoordinates.get(placeId) ?? {};
+  if (current.latitude !== undefined && current.longitude !== undefined) {
+    return;
+  }
+  const complete = latitude !== undefined && longitude !== undefined;
+  const nextLatitude = complete ? latitude : (current.latitude ?? latitude);
+  const nextLongitude = complete ? longitude : (current.longitude ?? longitude);
+  ctx.placeCoordinates.set(placeId, {
+    ...(nextLatitude !== undefined ? { latitude: nextLatitude } : {}),
+    ...(nextLongitude !== undefined ? { longitude: nextLongitude } : {}),
+  });
+}
+
+/** Emits only complete valid coordinate pairs into the place records. */
+function finalizePlaceCoordinates(ctx: ImportContext): void {
+  for (const place of ctx.places) {
+    const accumulated = ctx.placeCoordinates.get(place.id);
+    const hadInvalid = ctx.invalidPlaceCoordinates.has(place.id);
+    if (
+      accumulated?.latitude !== undefined &&
+      accumulated.longitude !== undefined &&
+      placeCoordinatesIssue(accumulated.latitude, accumulated.longitude) === undefined
+    ) {
+      place.latitude = accumulated.latitude;
+      place.longitude = accumulated.longitude;
+      if (hadInvalid) {
+        ctx.dropped += 1;
+      }
+      continue;
+    }
+    if (hadInvalid || accumulated !== undefined) {
+      ctx.dropped += 1;
+    }
+  }
 }
 
 /**
@@ -2698,31 +2999,43 @@ function importMediaRecords(records: GedcomRecord[], ctx: ImportContext): void {
       // A record with only FORM/BLOB (or an empty FILE) has no path to
       // store; registering its xref would make later OBJE links point at a
       // media row that does not exist and fail the import on the FK.
+      ctx.dropped += 1;
       continue;
     }
     for (const file of files) {
       const preparedPath = ctx.mediaPaths.get(file.payload);
       if (ctx.requirePreparedMedia && preparedPath === undefined) {
+        ctx.dropped += 1;
+        continue;
+      }
+      const mediaPath = preparedPath ?? file.payload;
+      // Unresolvable local files are not a valid stored media path; external
+      // URLs remain valid external references.
+      if (!isProjectMediaPath(mediaPath) && !isExternalMediaPath(mediaPath)) {
+        ctx.dropped += 1;
         continue;
       }
       const id = crypto.randomUUID();
       const title =
         [file.title, record.title].find((value) => value !== undefined && value !== '') ??
         mediaTitleFromPath(file.payload);
-      const date = record.date !== undefined ? mapDate(record.date) : undefined;
-      ctx.repo.insertMedia({
+      const date = record.date !== undefined ? mapDate(record.date, ctx) : undefined;
+      const mediaRecord: MediaRecord = {
         id,
         ...(title !== undefined ? { title } : {}),
-        path: preparedPath ?? file.payload,
+        path: mediaPath,
         ...(date !== undefined ? { date } : {}),
         ...importedRecordTimes(record, ctx),
-      });
+        links: [],
+      };
+      ctx.media.push(mediaRecord);
+      ctx.mediaById.set(id, mediaRecord);
       ctx.mediaCreated += 1;
       importCitations(record.citations, 'media', id, ctx);
       importNotes(record.notes, 'media', id, ctx);
       if (record.xref !== undefined) {
         const ids = ctx.mediaIds.get(record.xref) ?? [];
-        ids.push({ id, image: isImagePath(preparedPath ?? file.payload) });
+        ids.push({ id, image: isImagePath(mediaPath) });
         ctx.mediaIds.set(record.xref, ids);
       }
     }
@@ -2738,7 +3051,7 @@ function flushPendingCitations(ctx: ImportContext): void {
   }
 }
 
-/** Imports OBJE links under a structure into the media_link table. */
+/** Imports OBJE links under a structure into the media_link records. */
 function importMediaLinks(
   links:
     | Array<{
@@ -2757,9 +3070,18 @@ function importMediaLinks(
   }
   // One media card is linked at most once to a target; repeated OBJE
   // pointers to the same card collapse to the first link.
-  const linked = new Set(ctx.repo.listMediaLinksFor(targetType, targetId).map((entry) => entry.media.id));
+  const targetKey = `${targetType}\u0000${targetId}`;
+  let linked = ctx.mediaLinkTargets.get(targetKey);
+  if (linked === undefined) {
+    linked = new Set();
+    ctx.mediaLinkTargets.set(targetKey, linked);
+  }
   for (const link of links) {
     const mediaCards = ctx.mediaIds.get(link.object) ?? [];
+    if (mediaCards.length === 0) {
+      ctx.dropped += 1;
+      continue;
+    }
     // GEDCOM CROP is a link-level field that applies to the first FILE with
     // a defined pixel unit. A Dóru card is one file, so give it to the
     // first image card of a split record.
@@ -2769,7 +3091,11 @@ function importMediaLinks(
         continue;
       }
       linked.add(card.id);
-      ctx.repo.addMediaLink(card.id, {
+      const mediaRecord = ctx.mediaById.get(card.id);
+      if (mediaRecord === undefined) {
+        continue;
+      }
+      const linkRecord: MediaLinkRecord = {
         id: crypto.randomUUID(),
         mediaId: card.id,
         targetType,
@@ -2781,7 +3107,8 @@ function importMediaLinks(
         ...(link.primary === true && link.excludeFromDiagrams !== true ? { primary: true } : {}),
         createdAt: ctx.importedAt,
         updatedAt: ctx.importedAt,
-      });
+      };
+      mediaRecord.links = [...(mediaRecord.links ?? []), linkRecord];
     }
   }
 }
@@ -2803,6 +3130,7 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
     if (placeText.trim() === '') {
       // A nameless card has no place to attach; a _LOC pointer to it falls
       // back to the event payload instead of creating an empty place row.
+      ctx.dropped += 1;
       continue;
     }
     const id = crypto.randomUUID();
@@ -2815,15 +3143,14 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
         ctx.placeIds.set(name, id);
       }
     }
-    const latitude = mapCoordinate(record.map?.latitude, 'S');
-    const longitude = mapCoordinate(record.map?.longitude, 'W');
-    ctx.repo.insertPlace({
+    const placeRecord: PlaceRecord = {
       id,
       place: placeText,
-      ...(latitude !== undefined ? { latitude } : {}),
-      ...(longitude !== undefined ? { longitude } : {}),
       ...importedRecordTimes(record, ctx),
-    });
+    };
+    ctx.places.push(placeRecord);
+    ctx.placeById.set(id, placeRecord);
+    mergeCoordinates(id, record.map, ctx);
     ctx.placesCreated += 1;
     importPlaceCitations(id, record.citations, ctx);
     importPlaceNotes(id, record.notes, ctx);
@@ -2831,44 +3158,9 @@ function importPlaceRecords(records: GedcomRecord[], ctx: ImportContext): void {
   }
 }
 
-/**
- * Fills the coordinates a place is missing. A complete pair from a later
- * occurrence replaces a partial pair; otherwise the first non-empty value of
- * each axis wins.
- */
-function mergePlaceCoordinates(placeId: string, place: PlaceStructure, ctx: ImportContext): void {
-  if (place.map === undefined) {
-    return;
-  }
-  const current = ctx.repo.getPlace(placeId);
-  if (current === undefined) {
-    return;
-  }
-  if (current.latitude !== undefined && current.longitude !== undefined) {
-    return;
-  }
-  const latitude = mapCoordinate(place.map.latitude, 'S');
-  const longitude = mapCoordinate(place.map.longitude, 'W');
-  if (latitude === undefined && longitude === undefined) {
-    return;
-  }
-  const complete = latitude !== undefined && longitude !== undefined;
-  const nextLatitude = complete ? latitude : (current.latitude ?? latitude);
-  const nextLongitude = complete ? longitude : (current.longitude ?? longitude);
-  if (nextLatitude === current.latitude && nextLongitude === current.longitude) {
-    return;
-  }
-  ctx.repo.updatePlace({
-    ...current,
-    ...(nextLatitude !== undefined ? { latitude: nextLatitude } : {}),
-    ...(nextLongitude !== undefined ? { longitude: nextLongitude } : {}),
-    updatedAt: ctx.importedAt,
-  });
-}
-
 /** Merges the event-level place data into the shared row. */
 function mergePlaceData(placeId: string, place: PlaceStructure, ctx: ImportContext): void {
-  mergePlaceCoordinates(placeId, place, ctx);
+  mergeCoordinates(placeId, place.map, ctx);
   importPlaceCitations(placeId, place.citations, ctx);
   importPlaceNotes(placeId, place.notes, ctx);
 }
@@ -2895,6 +3187,7 @@ function importPlace(place: PlaceStructure, ctx: ImportContext): string | undefi
     return cardId;
   }
   if (joined === undefined) {
+    ctx.dropped += 1;
     return undefined;
   }
   const existing = ctx.placeIds.get(joined);
@@ -2903,16 +3196,15 @@ function importPlace(place: PlaceStructure, ctx: ImportContext): string | undefi
     return existing;
   }
   const id = crypto.randomUUID();
-  const latitude = mapCoordinate(place.map?.latitude, 'S');
-  const longitude = mapCoordinate(place.map?.longitude, 'W');
-  ctx.repo.insertPlace({
+  const placeRecord: PlaceRecord = {
     id,
     place: joined,
-    ...(latitude !== undefined ? { latitude } : {}),
-    ...(longitude !== undefined ? { longitude } : {}),
     createdAt: ctx.importedAt,
     updatedAt: ctx.importedAt,
-  });
+  };
+  ctx.places.push(placeRecord);
+  ctx.placeById.set(id, placeRecord);
+  mergeCoordinates(id, place.map, ctx);
   ctx.placesCreated += 1;
   importPlaceCitations(id, place.citations, ctx);
   importPlaceNotes(id, place.notes, ctx);

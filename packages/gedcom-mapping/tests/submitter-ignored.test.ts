@@ -50,7 +50,7 @@ describe('submitter removal', () => {
   it('ignores every GEDCOM submitter structure on import', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
+      importGedcomDataset(parseDataset(GEDCOM), fixture.service, new Map([['photos/a.jpg', 'media/a.avif']]));
 
       expect(fixture.repo.listAllPersons()).toHaveLength(2);
       expect(fixture.repo.listFamilies()).toHaveLength(1);
@@ -70,8 +70,8 @@ describe('submitter removal', () => {
   it('never writes a submitter structure on export', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      importGedcomDataset(parseDataset(GEDCOM), fixture.service, new Map([['photos/a.jpg', 'media/a.avif']]));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;

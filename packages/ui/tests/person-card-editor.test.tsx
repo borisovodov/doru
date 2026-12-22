@@ -59,6 +59,15 @@ describe('PersonCardEditor sex selector', () => {
     expect(onSave.mock.calls[0]?.[0]).toMatchObject({ sex: 'U' });
   });
 
+  it('saves a nameless person when both name fields are empty', () => {
+    const onSave = vi.fn();
+    renderUi(<PersonCardEditor onSave={onSave} onCancel={vi.fn()} />);
+
+    save();
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({ names: [] });
+  });
+
   it('lists Female before Male', () => {
     renderUi(<PersonCardEditor onSave={vi.fn()} onCancel={vi.fn()} />);
 

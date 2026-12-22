@@ -14,17 +14,17 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 const EXPECTED_TOOLS = [
-  'fact_add',
-  'fact_delete',
-  'fact_update',
-  'family_get',
-  'family_update',
-  'person_add',
-  'person_update',
-  'tree_add_relative',
-  'tree_get',
-  'tree_query',
-  'tree_stats',
+  'add_fact',
+  'add_person',
+  'add_relative',
+  'delete_fact',
+  'get_family',
+  'get_person',
+  'get_stats',
+  'query_persons',
+  'update_fact',
+  'update_family',
+  'update_person',
 ];
 
 function fail(message) {
@@ -301,63 +301,63 @@ async function main() {
       assert(tool.inputSchema?.type === 'object', `tool ${tool.name} has no object inputSchema`);
     }
 
-    const statsBefore = await first.callTool('tree_stats', {});
+    const statsBefore = await first.callTool('get_stats', {});
     assert(
       statsBefore.persons === 0 && statsBefore.families === 0,
       `fresh project stats are unexpected: ${JSON.stringify(statsBefore)}`,
     );
 
-    const created = await first.callTool('person_add', {
+    const created = await first.callTool('add_person', {
       names: [{ givenName: 'External', surname: 'Agent' }],
       sex: 'U',
     });
-    assert(created?.ok === true && typeof created.id === 'string', `person_add failed: ${JSON.stringify(created)}`);
+    assert(created?.ok === true && typeof created.id === 'string', `add_person failed: ${JSON.stringify(created)}`);
     assert(
       created.person?.name === 'External Agent' && created.person?.sex === 'U',
-      `person_add returned an unexpected person: ${JSON.stringify(created.person)}`,
+      `add_person returned an unexpected person: ${JSON.stringify(created.person)}`,
     );
     const personId = created.id;
 
-    const fact = await first.callTool('fact_add', {
+    const fact = await first.callTool('add_fact', {
       ownerType: 'person',
       ownerId: personId,
       type: 'BIRT',
       date: '1923',
       value: 'London',
     });
-    assert(fact?.ok === true && fact.fact?.type === 'BIRT', `fact_add failed: ${JSON.stringify(fact)}`);
+    assert(fact?.ok === true && fact.fact?.type === 'BIRT', `add_fact failed: ${JSON.stringify(fact)}`);
     assert(
       fact.fact?.value === 'London' && String(fact.fact?.date ?? '').includes('1923'),
-      `fact_add returned an unexpected fact: ${JSON.stringify(fact.fact)}`,
+      `add_fact returned an unexpected fact: ${JSON.stringify(fact.fact)}`,
     );
 
-    const relative = await first.callTool('tree_add_relative', {
+    const relative = await first.callTool('add_relative', {
       relation: 'child',
       anchorId: personId,
       person: { names: [{ givenName: 'Child', surname: 'Agent' }], sex: 'F' },
     });
     assert(
       relative?.ok === true && typeof relative.personId === 'string' && typeof relative.familyId === 'string',
-      `tree_add_relative failed: ${JSON.stringify(relative)}`,
+      `add_relative failed: ${JSON.stringify(relative)}`,
     );
 
-    const statsAfter = await first.callTool('tree_stats', {});
+    const statsAfter = await first.callTool('get_stats', {});
     assert(
       statsAfter.persons === 2 && statsAfter.families === 1,
       `stats after mutations are unexpected: ${JSON.stringify(statsAfter)}`,
     );
 
-    const query = await first.callTool('tree_query', { query: 'External' });
+    const query = await first.callTool('query_persons', { query: 'External' });
     assert(
       query?.items?.length === 1 && query.items[0]?.id === personId,
-      `tree_query did not find the created person: ${JSON.stringify(query)}`,
+      `query_persons did not find the created person: ${JSON.stringify(query)}`,
     );
-    const person = await first.callTool('tree_get', { personId });
+    const person = await first.callTool('get_person', { personId });
     assert(
       person?.person?.facts?.some((entry) => entry.type === 'BIRT' && entry.value === 'London') === true,
-      `tree_get did not return the added fact: ${JSON.stringify(person)}`,
+      `get_person did not return the added fact: ${JSON.stringify(person)}`,
     );
-    assert(person?.families?.length === 1, `tree_get did not return the created family: ${JSON.stringify(person)}`);
+    assert(person?.families?.length === 1, `get_person did not return the created family: ${JSON.stringify(person)}`);
 
     await closeCleanly(first, 'first connection');
 
@@ -365,12 +365,12 @@ async function main() {
     // tools changed the .doru file, not just the first process's memory.
     second = startMcp(projectPath, env, command);
     await handshake(second);
-    const reopened = await second.callTool('tree_query', { query: 'Agent' });
+    const reopened = await second.callTool('query_persons', { query: 'Agent' });
     assert(
       reopened?.items?.length === 2,
       `reopened project does not contain both persons: ${JSON.stringify(reopened)}`,
     );
-    const reopenedPerson = await second.callTool('tree_get', { personId });
+    const reopenedPerson = await second.callTool('get_person', { personId });
     assert(
       reopenedPerson?.person?.facts?.some((entry) => entry.type === 'BIRT' && entry.value === 'London') === true,
       `reopened project lost the fact: ${JSON.stringify(reopenedPerson)}`,

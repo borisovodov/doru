@@ -66,13 +66,13 @@ const DEMO_CONVERSATION: Array<{
     type: 'assistant',
     content:
       'His parents were **Ivan Ivanov** (1923–1998) and **Maria Ivanova** (1926–2004).\n\nPetr also had a sister, **Anna**.',
-    steps: [{ type: 'toolCall', name: 'tree_get', arguments: { id: 'I3' } }],
+    steps: [{ type: 'toolCall', name: 'get_person', arguments: { id: 'I3' } }],
   },
   { type: 'user', content: 'What do we know about him?' },
   {
     type: 'assistant',
     content: 'Petr Ivanov was born in 1950 and died in 2018. He worked as a **railway engineer**.',
-    steps: [{ type: 'toolCall', name: 'tree_get', arguments: { id: 'I3' } }],
+    steps: [{ type: 'toolCall', name: 'get_person', arguments: { id: 'I3' } }],
   },
   { type: 'user', content: 'Any sources?' },
   {
@@ -83,7 +83,7 @@ const DEMO_CONVERSATION: Array<{
   {
     type: 'assistant',
     content: 'Yes — two children with his wife **Elena Petrova**: **Sergei** (born 1975) and **Olga** (born 1978).',
-    steps: [{ type: 'toolCall', name: 'tree_get', arguments: { id: 'I3' } }],
+    steps: [{ type: 'toolCall', name: 'get_person', arguments: { id: 'I3' } }],
   },
 ];
 

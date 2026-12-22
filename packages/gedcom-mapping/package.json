@@ -11,8 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@doru/core": "*",
     "@doru/domain": "*",
-    "@doru/gedcom": "*",
-    "@doru/store": "*"
+    "@doru/gedcom": "*"
   }
 }

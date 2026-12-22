@@ -1,5 +1,5 @@
 ---
-source-hash: b08c7f3b8201
+source-hash: f2260b91f10c
 ---
 
 # Chat IA
@@ -67,14 +67,14 @@ L'en-tête du panneau gère les conversations enregistrées par projet :
 
 Le chat et les clients MCP externes partagent un même ensemble d'outils :
 
-- `tree_query`, `tree_get` et `tree_stats` lisent les personnes et les familles.
-- `person_add` et `person_update` ajoutent une personne ou modifient le sexe et
+- `query_persons`, `get_person` et `get_stats` lisent les personnes et les familles.
+- `add_person` et `update_person` ajoutent une personne ou modifient le sexe et
   les noms.
-- `tree_add_relative` crée ou lie un enfant, un conjoint, un parent ou un
+- `add_relative` crée ou lie un enfant, un conjoint, un parent ou un
   frère/une sœur.
-- `family_get` et `family_update` lisent une famille et retirent des partenaires
+- `get_family` et `update_family` lisent une famille et retirent des partenaires
   ou des enfants, ou changent les types de lien des enfants.
-- `fact_add`, `fact_update` et `fact_delete` ajoutent, modifient et suppriment
+- `add_fact`, `update_fact` et `delete_fact` ajoutent, modifient et suppriment
   des faits et des événements sur une personne ou une famille.
 
 Les outils couvrent uniquement les personnes, les noms, les familles et les

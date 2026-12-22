@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonRecord, NewRecord } from '@doru/domain';
-import { TreeService } from '../src';
-import { OpQueue } from '@doru/store';
+import { GenealogyService } from '../src';
+import { OpQueue } from '@doru/store/internal';
 import { cleanupRepo, makeRepo } from './helpers';
 
 function person(id: string): NewRecord<PersonRecord> {
   return { id, sex: 'U', names: [], facts: [] };
 }
 
-function service(fixture: ReturnType<typeof makeRepo>): TreeService {
-  return new TreeService(fixture.repo, new OpQueue());
+function service(fixture: ReturnType<typeof makeRepo>): GenealogyService {
+  return new GenealogyService(fixture.repo, new OpQueue());
 }
 
 describe('Phase 3: research layer', () => {

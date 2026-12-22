@@ -37,7 +37,7 @@ describe('empty and text-only dates', () => {
     }
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parsed.value.dataset, fixture.repo);
+      importGedcomDataset(parsed.value.dataset, fixture.service);
       const person = fixture.repo.listAllPersons()[0];
       expect(person?.facts.find((fact) => fact.type === 'BIRT')?.date).toBeUndefined();
       expect(person?.facts.find((fact) => fact.type === 'DEAT')?.date).toBeUndefined();

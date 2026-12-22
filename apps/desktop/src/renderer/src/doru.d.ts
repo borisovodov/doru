@@ -19,7 +19,7 @@ import type {
   TargetRef,
   TaskRecord,
   TaskTargetLink,
-  TreeStats,
+  GenealogyStats,
   UndoRedoState,
 } from '@doru/domain';
 import type { ProjectBinding, ProjectSummary, RecentProject } from '@doru/project';
@@ -42,7 +42,7 @@ declare global {
       listPersons(projectPath: string, search?: string): Promise<PersonRecord[]>;
       /** Every person and family in the tree (no pagination). */
       all(projectPath: string): Promise<{ persons: PersonRecord[]; families: FamilyRecord[] }>;
-      treeStats(projectPath: string): Promise<TreeStats>;
+      treeStats(projectPath: string): Promise<GenealogyStats>;
       undo(projectPath: string): Promise<UndoRedoState>;
       redo(projectPath: string): Promise<UndoRedoState>;
       addPerson(projectPath: string, person: NewRecord<PersonRecord>): Promise<UndoRedoState>;

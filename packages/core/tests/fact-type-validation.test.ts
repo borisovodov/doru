@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { FactRecord, PersonRecord, NewRecord } from '@doru/domain';
-import { OpQueue } from '@doru/store';
-import { TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { GenealogyService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const person: NewRecord<PersonRecord> = { id: 'P1', names: [], sex: 'U', facts: [] };
 
 function makeService() {
   const fixture = makeRepo();
-  const service = new TreeService(fixture.repo, new OpQueue());
+  const service = new GenealogyService(fixture.repo, new OpQueue());
   service.addPerson(person);
   return { fixture, service };
 }
 
-describe('TreeService fact type validation', () => {
+describe('GenealogyService fact type validation', () => {
   it('rejects a fact without exactly one owner', () => {
     const { fixture, service } = makeService();
     try {

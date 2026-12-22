@@ -28,7 +28,6 @@ export const taskTab: TabDescriptor = {
       facts={context.tree.facts}
       citations={context.tree.citations}
       media={context.tree.media}
-      addresses={context.tree.addresses}
       api={{ ...context.tree.tasksApi, openTask: context.tabs.open.task }}
       onClose={() => context.tabs.closeTab(id)}
       onOpenMedia={context.tabs.open.media}

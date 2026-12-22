@@ -290,13 +290,13 @@ CREATE TABLE IF NOT EXISTS address (
 -- Contacts target only person, fact and repository. GEDCOM keeps
 -- PHON/EMAIL/FAX/WWW on event details and the REPO record in 7.0; 5.5.x
 -- address contacts are hoisted onto the owning record. The rule lives in
--- TreeService because target_type is polymorphic. Duplicate contact rows
+-- GenealogyService because target_type is polymorphic. Duplicate contact rows
 -- (same target, kind and value) are allowed, like notes.
 CREATE TABLE IF NOT EXISTS contact (
   id TEXT PRIMARY KEY NOT NULL,
   target_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
-  kind TEXT NOT NULL,        -- email | phone | fax | www | skype | jabber (url = legacy alias)
+  kind TEXT NOT NULL,        -- email | phone | fax | www | skype | jabber, or another open spelling
   value TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL

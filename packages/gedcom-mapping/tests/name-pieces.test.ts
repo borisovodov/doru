@@ -56,7 +56,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
 
       const person = fixture.repo.listAllPersons()[0]!;
       expect(person.names).toHaveLength(7);
@@ -118,7 +118,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const names = fixture.repo.listAllPersons()[0]!.names;
       expect(names.map((name) => name.type)).toEqual([undefined, 'married', 'aka']);
       expect(names.find((name) => name.type === 'married')).toMatchObject({ surname: 'Petrova' });
@@ -140,7 +140,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const names = fixture.repo.listAllPersons()[0]!.names;
       expect(names.map((entry) => entry.type)).toEqual([undefined, 'birth']);
       expect(names[0]).toMatchObject({ givenName: 'Anna' });
@@ -163,7 +163,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const names = fixture.repo.listAllPersons()[0]!.names;
       expect(names.map((entry) => entry.type)).toEqual([undefined, 'birth']);
       expect(names[0]).toMatchObject({ givenName: 'Anna' });
@@ -185,7 +185,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const names = fixture.repo.listAllPersons()[0]!.names;
       expect(names.map((entry) => entry.type)).toEqual([undefined, undefined]);
       expect(names[0]).toMatchObject({ givenName: 'Anna' });
@@ -210,7 +210,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const person = fixture.repo.listAllPersons()[0]!;
       const name = person.names[0]!;
 
@@ -235,7 +235,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
 
       expect(name).toMatchObject({ givenName: 'Ivan', patronymic: 'Ivanovich' });
@@ -259,7 +259,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
 
       expect(name).toMatchObject({
@@ -286,7 +286,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
 
       expect(name).toMatchObject({
@@ -313,7 +313,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
 
       expect(name).toMatchObject({ namePrefix: 'Dr.', givenName: 'Ali', patronymic: 'Ali', surname: 'Khan' });
@@ -334,7 +334,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
 
       expect(name).toMatchObject({ namePrefix: 'Dr.', givenName: 'Ali', patronymic: 'Ali', surname: 'Khan' });
@@ -359,7 +359,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
 
       expect(name).toMatchObject({
@@ -387,7 +387,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
 
       expect(name).toMatchObject({
@@ -417,7 +417,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
 
       expect(name).toMatchObject({
@@ -436,7 +436,7 @@ describe('GEDCOM name pieces import', () => {
     const fixture = makeRepo();
     try {
       const GEDCOM = [...HEAD_70, '0 @I1@ INDI', '1 NAME John Ali/B', '2 _PATN Ali/B', '0 TRLR', ''].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
 
       expect(name).toMatchObject({ givenName: 'John', patronymic: 'Ali/B' });
@@ -463,7 +463,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const names = fixture.repo.listAllPersons()[0]!.names;
       const john = names.find((name) => name.givenName === 'John')!;
       const peter = names.find((name) => name.givenName === 'Peter')!;
@@ -491,7 +491,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
 
       expect(name).toMatchObject({
@@ -526,7 +526,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const person = fixture.repo.listAllPersons()[0]!;
       const name = person.names[0]!;
       expect(name).toMatchObject({
@@ -539,7 +539,7 @@ describe('GEDCOM name pieces import', () => {
         expect(name).not.toHaveProperty(removed);
       }
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -572,7 +572,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const names = fixture.repo.listAllPersons()[0]!.names;
       const byPayload = (payload: string) => names.find((name) => namePayload(name) === payload)!;
       expect(nameFieldValues(byPayload('Plato'), 'GIVN')).toEqual(['Plato']);
@@ -608,7 +608,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const names = fixture.repo.listAllPersons()[0]!.names;
       const byPayload = (payload: string) => names.find((name) => namePayload(name) === payload)!;
 
@@ -653,7 +653,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const names = fixture.repo.listAllPersons()[0]!.names;
       // Both first names rebuild the same payload; only the stored
       // given/middle split differs, so find them by their fields.
@@ -677,7 +677,7 @@ describe('GEDCOM name pieces import', () => {
       const GEDCOM = [...HEAD_70, '0 @I1@ INDI', '1 NAME Dr. A A /Doe/', '2 NPFX Dr. A', '2 GIVN A', '0 TRLR', ''].join(
         '\n',
       );
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
       expect(nameFieldValues(name, 'NPFX')).toEqual(['Dr. A']);
       expect(nameFieldValues(name, 'GIVN')).toEqual(['A']);
@@ -709,7 +709,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const names = fixture.repo.listAllPersons()[0]!.names;
       expect(names.map((name) => name.type)).toEqual(['aka', 'aka', 'aka', 'professional']);
       expect(names.find((name) => name.givenName === 'Ivan')?.type).toBe('professional');
@@ -719,7 +719,7 @@ describe('GEDCOM name pieces import', () => {
 
       const target = makeRepo();
       try {
-        const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+        const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
         expect(serialized.ok).toBe(true);
         if (!serialized.ok) {
           return;
@@ -728,7 +728,7 @@ describe('GEDCOM name pieces import', () => {
         expect(text).toContain('2 TYPE AKA');
         expect(text).toContain('2 TYPE PROFESSIONAL');
         expect(text).not.toContain('PHRASE');
-        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        importGedcomDataset(datasetOf(serialized.value), target.service);
         expect(target.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
           'aka',
           'aka',
@@ -767,7 +767,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture70.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture70.service);
       expect(fixture70.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
         'aka',
         'aka',
@@ -799,7 +799,7 @@ describe('GEDCOM name pieces import', () => {
         '0 TRLR',
         '',
       ].join('\n');
-      importGedcomDataset(datasetOf(GEDCOM), fixture551.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture551.service);
       expect(fixture551.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual([
         'aka',
         'aka',
@@ -819,7 +819,7 @@ describe('GEDCOM name pieces import', () => {
       const GEDCOM = [...HEAD_70, '0 @I1@ INDI', '1 NAME 山田 /太郎/', '2 GIVN 太郎', '2 SURN 山田', '0 TRLR', ''].join(
         '\n',
       );
-      importGedcomDataset(datasetOf(GEDCOM), fixture.repo);
+      importGedcomDataset(datasetOf(GEDCOM), fixture.service);
       const name = fixture.repo.listAllPersons()[0]!.names[0]!;
       expect(nameFieldValues(name, 'GIVN')).toEqual(['太郎']);
       expect(nameFieldValues(name, 'SURN')).toEqual(['山田']);
@@ -841,7 +841,7 @@ describe('GEDCOM name pieces import', () => {
     ];
     const fixture = makeRepo();
     try {
-      importGedcomDataset(datasetOf([...HEAD_70, ...body].join('\n')), fixture.repo);
+      importGedcomDataset(datasetOf([...HEAD_70, ...body].join('\n')), fixture.service);
       const seven = fixture.repo.listAllPersons()[0]!.names[0]!;
       expect(nameFieldValues(seven, 'GIVN')).toEqual(['Maria, Elisabeth']);
       expect(nameFieldValues(seven, 'NICK')).toEqual(['Masha, Mashka']);
@@ -852,7 +852,7 @@ describe('GEDCOM name pieces import', () => {
 
     const fixture551 = makeRepo();
     try {
-      importGedcomDataset(datasetOf([...HEAD_551, ...body].join('\n')), fixture551.repo);
+      importGedcomDataset(datasetOf([...HEAD_551, ...body].join('\n')), fixture551.service);
       const five = fixture551.repo.listAllPersons()[0]!.names[0]!;
       expect(nameFieldValues(five, 'GIVN')).toEqual(['Maria', 'Elisabeth']);
       expect(nameFieldValues(five, 'NICK')).toEqual(['Masha Mashka']);
@@ -927,7 +927,7 @@ describe('GEDCOM name pieces export', () => {
   it('rebuilds the payload and the pieces, with no SECG, _FULL, _MARNM or _AKA', () => {
     const fixture = kitchenTree();
     try {
-      const dataset = buildGedcomDataset(fixture.repo);
+      const dataset = buildGedcomDataset(fixture.service);
       const seven = serializeGedcom70(dataset);
       expect(seven.ok).toBe(true);
       if (!seven.ok) {
@@ -973,7 +973,7 @@ describe('GEDCOM name pieces export', () => {
     }
   });
 
-  it('does not treat prototype keys as name types', () => {
+  it('does not treat prototype keys and unknown values as name types', () => {
     const fixture = makeRepo();
     try {
       fixture.repo.insertPerson({
@@ -985,14 +985,15 @@ describe('GEDCOM name pieces export', () => {
         ],
         facts: [],
       });
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
       }
       const text = serialized.value.replaceAll('\r\n', '\n');
       expect(text).toContain('2 TYPE BIRTH');
-      expect(text).toContain('2 TYPE OTHER\n3 PHRASE constructor');
+      expect(text).not.toContain('2 TYPE OTHER');
+      expect(text).not.toContain('3 PHRASE constructor');
     } finally {
       cleanupRepo(fixture);
     }
@@ -1018,7 +1019,7 @@ describe('GEDCOM name pieces export', () => {
         ],
         facts: [],
       });
-      const serialized = serializeGedcom551(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom551(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -1030,7 +1031,7 @@ describe('GEDCOM name pieces export', () => {
 
       const target = makeRepo();
       try {
-        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        importGedcomDataset(datasetOf(serialized.value), target.service);
         const names = target.repo.listAllPersons()[0]!.names;
         expect(names.map((name) => name.type)).toEqual(['professional', 'religious']);
       } finally {
@@ -1050,7 +1051,7 @@ describe('GEDCOM name pieces export', () => {
         names: [{ id: 'N1', type: 'religious', givenName: 'Anna' }],
         facts: [],
       });
-      const dataset = buildGedcomDataset(fixture.repo);
+      const dataset = buildGedcomDataset(fixture.service);
       const seven = serializeGedcom70(dataset);
       expect(seven.ok).toBe(true);
       if (!seven.ok) {
@@ -1069,7 +1070,7 @@ describe('GEDCOM name pieces export', () => {
 
       const target = makeRepo();
       try {
-        importGedcomDataset(datasetOf(seven.value), target.repo);
+        importGedcomDataset(datasetOf(seven.value), target.service);
         expect(target.repo.listAllPersons()[0]!.names.map((name) => name.type)).toEqual(['religious']);
       } finally {
         cleanupRepo(target);
@@ -1091,7 +1092,7 @@ describe('GEDCOM name pieces export', () => {
         ],
         facts: [],
       });
-      const dataset = buildGedcomDataset(fixture.repo);
+      const dataset = buildGedcomDataset(fixture.service);
       const indi = dataset.records.find((record) => record.tag === 'INDI');
       if (indi?.tag !== 'INDI') {
         throw new Error('expected an INDI record');
@@ -1117,7 +1118,7 @@ describe('GEDCOM name pieces export', () => {
         ],
         facts: [],
       });
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -1128,7 +1129,7 @@ describe('GEDCOM name pieces export', () => {
 
       const target = makeRepo();
       try {
-        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        importGedcomDataset(datasetOf(serialized.value), target.service);
         const name = target.repo.listAllPersons()[0]!.names[0]!;
         expect(nameFieldValues(name, 'GIVN')).toEqual(['John']);
         expect(nameFieldValues(name, 'SURN')).toEqual(['A/B']);
@@ -1156,7 +1157,7 @@ describe('GEDCOM name pieces export', () => {
         ],
         facts: [],
       });
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
@@ -1167,7 +1168,7 @@ describe('GEDCOM name pieces export', () => {
 
       const target = makeRepo();
       try {
-        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        importGedcomDataset(datasetOf(serialized.value), target.service);
         const name = target.repo.listAllPersons()[0]!.names[0]!;
         expect(nameFieldValues(name, 'NPFX')).toEqual(['A/B']);
         expect(nameFieldValues(name, 'GIVN')).toEqual(['John']);
@@ -1182,14 +1183,14 @@ describe('GEDCOM name pieces export', () => {
   it('round-trips the name pieces through export and import', () => {
     const fixture = kitchenTree();
     try {
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
       }
       const target = makeRepo();
       try {
-        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        importGedcomDataset(datasetOf(serialized.value), target.service);
         const names = target.repo.listAllPersons()[0]!.names;
         expect(names.map((name) => name.type)).toEqual([
           'birth',
@@ -1242,14 +1243,14 @@ describe('GEDCOM name pieces export', () => {
         ],
       });
 
-      const serialized = serializeGedcom70(buildGedcomDataset(fixture.repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(fixture.service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;
       }
       const target = makeRepo();
       try {
-        importGedcomDataset(datasetOf(serialized.value), target.repo);
+        importGedcomDataset(datasetOf(serialized.value), target.service);
         const name = target.repo.listAllPersons()[0]!.names[0]!;
         expect(name).toMatchObject({
           givenName: 'Ali',

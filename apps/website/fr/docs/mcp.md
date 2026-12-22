@@ -1,5 +1,5 @@
 ---
-source-hash: aa74b89c73a1
+source-hash: b5d0d77a0f74
 ---
 
 # Serveur MCP et agents externes
@@ -75,22 +75,22 @@ Le serveur expose les mêmes outils que le chat intégré :
 
 | Outil | Ce qu'il fait |
 | --- | --- |
-| `tree_query` | Recherche les personnes par nom, sexe, faits et dates, avec pagination ; renvoie des résumés compacts |
-| `tree_get` | Lit une personne avec ses noms, faits et familles |
-| `tree_stats` | Renvoie le nombre de personnes et de familles |
-| `person_add` | Ajoute une personne autonome avec ses noms et son sexe |
-| `person_update` | Change le sexe, modifie ou ajoute des noms, ou supprime des noms |
-| `tree_add_relative` | Crée ou lie un enfant, un conjoint, un parent ou un frère/une sœur ; choisit une famille lorsqu'il y en a plusieurs |
-| `family_get` | Lit une famille avec ses partenaires, enfants, relations et faits |
-| `family_update` | Retire des partenaires ou des enfants, ou change le type de lien d'un enfant |
-| `fact_add` | Ajoute un événement de vie ou un attribut à une personne ou une famille ; accepte une date en texte libre |
-| `fact_update` | Modifie un fait existant ; les champs omis conservent leurs valeurs |
-| `fact_delete` | Supprime un fait de sa personne ou de sa famille |
+| `query_persons` | Recherche les personnes par nom, sexe, faits et dates, avec pagination ; renvoie des résumés compacts |
+| `get_person` | Lit une personne avec ses noms, faits et familles |
+| `get_stats` | Renvoie le nombre de personnes et de familles |
+| `add_person` | Ajoute une personne autonome avec ses noms et son sexe |
+| `update_person` | Change le sexe, modifie ou ajoute des noms, ou supprime des noms |
+| `add_relative` | Crée ou lie un enfant, un conjoint, un parent ou un frère/une sœur ; choisit une famille lorsqu'il y en a plusieurs |
+| `get_family` | Lit une famille avec ses partenaires, enfants, relations et faits |
+| `update_family` | Retire des partenaires ou des enfants, ou change le type de lien d'un enfant |
+| `add_fact` | Ajoute un événement de vie ou un attribut à une personne ou une famille ; accepte une date en texte libre |
+| `update_fact` | Modifie un fait existant ; les champs omis conservent leurs valeurs |
+| `delete_fact` | Supprime un fait de sa personne ou de sa famille |
 
 Les noms des outils restent en anglais quelle que soit la langue de l'interface.
 Les arguments des outils sont validés avant exécution ; de nombreux outils
-exigent des ids exacts issus d'un résultat précédent de `tree_query`, `tree_get`
-ou `family_get`. La couverture est limitée aux personnes, noms, familles et
+exigent des ids exacts issus d'un résultat précédent de `query_persons`, `get_person`
+ou `get_family`. La couverture est limitée aux personnes, noms, familles et
 faits : les notes, sources, citations, médias, lieux, adresses, dépôts et tâches
 ne sont pas modifiables via les outils MCP.
 

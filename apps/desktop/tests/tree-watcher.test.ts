@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { MutationContext, Op } from '@doru/store';
-import { isSelfWriteEcho, markSelfWrite, StampedOpQueue } from '../src/main/tree-watcher';
+import { OpQueue, type MutationContext, type Op } from '@doru/store/internal';
+import { isSelfWriteEcho, markSelfWrite } from '../src/main/tree-watcher';
 
 const context = {} as MutationContext;
 
@@ -14,10 +14,10 @@ function fakeOp(id: string): Op {
   };
 }
 
-describe('StampedOpQueue', () => {
+describe('OpQueue write hook', () => {
   it('preserves the OpQueue behavior while stamping every mutation', () => {
     let writes = 0;
-    const queue = new StampedOpQueue(() => {
+    const queue = new OpQueue(() => {
       writes += 1;
     });
     const op = fakeOp('op1');
@@ -43,7 +43,7 @@ describe('StampedOpQueue', () => {
   });
 
   it('clears the redo stack on apply like the real queue', () => {
-    const queue = new StampedOpQueue(() => undefined);
+    const queue = new OpQueue(() => undefined);
     const first = fakeOp('first');
     const second = fakeOp('second');
 

@@ -1,36 +1,36 @@
-import type { TreeService } from '@doru/core';
+import type { GenealogyService } from '@doru/core';
 import { doruTools, type ToolName } from './tools';
 import type { Handler } from './handlers/types';
-import { familyUpdate } from './handlers/family';
-import { factAdd, factDelete, factUpdate } from './handlers/facts';
-import { personAdd, personUpdate, treeAddRelative } from './handlers/people';
-import { familyGet, treeGet, treeQuery, treeStats } from './handlers/queries';
+import { updateFamily } from './handlers/family';
+import { addFact, deleteFact, updateFact } from './handlers/facts';
+import { addPerson, addRelative, updatePerson } from './handlers/people';
+import { getFamily, getPerson, getStats, queryPersons } from './handlers/queries';
 
 const handlers: { [K in ToolName]: Handler<K> } = {
-  tree_query: treeQuery,
-  tree_get: treeGet,
-  tree_stats: treeStats,
-  person_add: personAdd,
-  person_update: personUpdate,
-  tree_add_relative: treeAddRelative,
-  family_get: familyGet,
-  family_update: familyUpdate,
-  fact_add: factAdd,
-  fact_update: factUpdate,
-  fact_delete: factDelete,
+  query_persons: queryPersons,
+  get_person: getPerson,
+  get_stats: getStats,
+  add_person: addPerson,
+  update_person: updatePerson,
+  add_relative: addRelative,
+  get_family: getFamily,
+  update_family: updateFamily,
+  add_fact: addFact,
+  update_fact: updateFact,
+  delete_fact: deleteFact,
 };
 
 const definitions = new Map(doruTools.map((definition) => [definition.name, definition]));
 
 /**
  * The agent-facing tree surface: adapts the MCP/AI tool calls onto the
- * project's `TreeService`. The domain rules live in the service; this class
- * only validates model output (which is untrusted), maps tool arguments and
- * shapes the tool replies. Every entry point — MCP, AI SDK, ACP and tests —
+ * project's `GenealogyService`. The domain rules live in the service; this
+ * class only validates model output (which is untrusted), maps tool arguments
+ * and shapes the tool replies. Every entry point — MCP, AI SDK, ACP and tests —
  * goes through the same zod schema validation here.
  */
-export class TreeMcpBackend {
-  constructor(private readonly service: TreeService) {}
+export class AgentToolBackend {
+  constructor(private readonly service: GenealogyService) {}
 
   async invoke(name: string, args: Record<string, unknown> | undefined = {}): Promise<unknown> {
     const definition = definitions.get(name);
@@ -43,7 +43,7 @@ export class TreeMcpBackend {
       const path = issue !== undefined && issue.path.length > 0 ? issue.path.join('.') : 'arguments';
       throw new Error(`Invalid arguments for ${name} (${path}): ${issue?.message ?? 'invalid input'}`);
     }
-    const handler = handlers[name as ToolName] as (service: TreeService, value: never) => unknown;
+    const handler = handlers[name as ToolName] as (service: GenealogyService, value: never) => unknown;
     return handler(this.service, parsed.data as never);
   }
 }

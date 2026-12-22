@@ -1,5 +1,5 @@
 ---
-source-hash: b08c7f3b8201
+source-hash: f2260b91f10c
 ---
 
 # Czat AI
@@ -60,13 +60,13 @@ Nagłówek panelu zarządza rozmowami zapisywanymi dla każdego projektu:
 
 Czat i zewnętrzni klienci MCP dzielą jeden zestaw narzędzi:
 
-- `tree_query`, `tree_get`, `tree_stats` czytają osoby i rodziny.
-- `person_add` i `person_update` dodają osobę lub edytują płeć i imiona.
-- `tree_add_relative` tworzy lub łączy dziecko, małżonka, rodzica albo
+- `query_persons`, `get_person`, `get_stats` czytają osoby i rodziny.
+- `add_person` i `update_person` dodają osobę lub edytują płeć i imiona.
+- `add_relative` tworzy lub łączy dziecko, małżonka, rodzica albo
   rodzeństwo.
-- `family_get` i `family_update` czytają rodzinę i usuwają partnerów lub
+- `get_family` i `update_family` czytają rodzinę i usuwają partnerów lub
   dzieci albo zmieniają typy relacji dziecka.
-- `fact_add`, `fact_update` i `fact_delete` dodają, edytują i usuwają fakty
+- `add_fact`, `update_fact` i `delete_fact` dodają, edytują i usuwają fakty
   oraz wydarzenia na osobie lub rodzinie.
 
 Narzędzia obejmują wyłącznie osoby, imiona, rodziny i fakty. Nie mogą

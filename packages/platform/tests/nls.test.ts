@@ -47,7 +47,7 @@ describe('LocalizationService', () => {
 
   it('interpolates arguments', () => {
     const service = new LocalizationService('en');
-    expect(service.t('chat.toolCall', 'tree_query')).toBe('Tool: tree_query');
+    expect(service.t('chat.toolCall', 'query_persons')).toBe('Tool: query_persons');
   });
 
   it('inserts replacement-pattern characters literally', () => {

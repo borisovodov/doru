@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OpQueue } from '@doru/store';
-import { TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { GenealogyService } from '../src';
 import type {
   AddressRecord,
   FactRecord,
@@ -61,7 +61,7 @@ const address = (id: string): NewRecord<AddressRecord> => ({
 
 function makeService() {
   const fixture = makeRepo();
-  const service = new TreeService(fixture.repo, new OpQueue());
+  const service = new GenealogyService(fixture.repo, new OpQueue());
   return { fixture, service };
 }
 
@@ -349,7 +349,7 @@ describe('record timestamps', () => {
       vi.setSystemTime(SECOND);
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'P3', linkId: 'CL3' }] });
       vi.setSystemTime(THIRD);
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       other.linkRelative('child', 'P1', 'P4');
       expect(fixture.repo.getFamily('F1')?.updatedAt).toBe(THIRD);
 

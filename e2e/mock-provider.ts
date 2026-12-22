@@ -7,7 +7,7 @@ interface ChatBody {
 
 /**
  * A scripted OpenAI-compatible provider on an ephemeral port. Call 1 returns
- * a tree_query tool call, call 2 a person_add tool call, later calls a plain
+ * a query_persons tool call, call 2 a add_person tool call, later calls a plain
  * text reply. Slow mode streams one chunk and stalls, for the Stop-button
  * test.
  */
@@ -72,7 +72,7 @@ export function startMockProvider() {
                       index: 0,
                       id: 'call-1',
                       type: 'function',
-                      function: { name: 'tree_query', arguments: JSON.stringify({ query: 'ivan' }) },
+                      function: { name: 'query_persons', arguments: JSON.stringify({ query: 'ivan' }) },
                     },
                   ],
                 },
@@ -100,7 +100,7 @@ export function startMockProvider() {
                       id: 'call-2',
                       type: 'function',
                       function: {
-                        name: 'person_add',
+                        name: 'add_person',
                         arguments: JSON.stringify({
                           names: [{ givenName: 'Mock', surname: 'Person' }],
                           sex: 'U',

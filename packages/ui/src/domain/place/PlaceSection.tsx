@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NewRecord, PlaceRecord } from '@doru/domain';
-import { placeName } from '@doru/domain';
+import { normalizeText, placeName } from '@doru/domain';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
 import { InlineError } from '../../atoms/feedback/InlineError';
@@ -70,15 +70,15 @@ export function PlaceSection({
   };
 
   const create = async () => {
-    const trimmed = name.trim();
-    if (trimmed === '' || pending) {
+    const placeText = normalizeText(name, 'place');
+    if (placeText === undefined || pending) {
       return;
     }
     setError(false);
     setPending(true);
     const place: NewRecord<PlaceRecord> = {
       id: crypto.randomUUID(),
-      place: trimmed,
+      place: placeText,
     };
     if (onCreatePlace !== undefined) {
       try {
@@ -177,7 +177,7 @@ export function PlaceSection({
             />
             <Button
               variant="secondary"
-              disabled={name.trim() === '' || pending}
+              disabled={normalizeText(name, 'place') === undefined || pending}
               loading={pending}
               onClick={() => void create()}
             >

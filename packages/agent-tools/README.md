@@ -1,7 +1,7 @@
 # `@doru/agent-tools`
 
 The Node-only contract between Dóru's tree and every agent surface: the
-shared tool definitions, the backend that adapts them onto `TreeService`, the
+shared tool definitions, the backend that adapts them onto `GenealogyService`, the
 MCP server that exposes them over stdio and the system prompt both transports
 use.
 
@@ -12,17 +12,21 @@ from the same list, so schemas, descriptions and names cannot drift apart.
 ## Input
 
 - `doruTools` — name, description and zod object schema per tool;
-- a `TreeService` for `TreeMcpBackend`;
+- a `GenealogyService` for `AgentToolBackend`;
 - MCP tool calls with model-generated arguments, which the backend validates
   centrally through the tool schemas as untrusted input before touching the
-  service;
+  service (handlers only map arguments and tool-syntax date text; record
+  normalization and domain validation stay in the facade);
 - an MCP `Transport` and the app version for `DoruMcpServer`.
 
 ## Output
 
-- `TreeMcpBackend.invoke(name, args)` — tree queries (including fact/date
-  filters), person edits and name removal, relative linking, family reads and
-  edits, and facts shaped for a model;
+- `AgentToolBackend.invoke(name, args)` — the eleven `query_persons`,
+  `get_person`, `get_stats`, `add_person`, `update_person`, `add_relative`,
+  `get_family`, `update_family`, `add_fact`, `update_fact` and `delete_fact`
+  tools: tree queries (including fact/date filters), person edits and name
+  removal, relative linking, family reads and edits, and facts shaped for a
+  model;
 - `DoruMcpServer` — the same tools registered on an MCP server for stdio
   clients and ACP agents;
 - `SYSTEM_PROMPT` — shared instructions for the in-app agent, ACP agents and

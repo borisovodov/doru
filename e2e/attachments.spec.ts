@@ -71,22 +71,26 @@ test('attachments, addresses and task fields round-trip through the desktop IPC'
         throw new Error('address was not detached from the fact');
       }
 
-      const createdStamp = new Date(2026, 0, 1).getTime();
+      const callerStamp = new Date(2026, 0, 1).getTime();
       const remindStamp = new Date(2026, 11, 1).getTime();
+      const beforeTask = Date.now();
       await window.doru.addTask(project, {
         id: 'AT1',
         text: 'Check the register',
         targets: [{ id: 'ATL1', taskId: 'AT1', targetType: 'family', targetId: 'F1' }],
         status: 'closed',
-        createdAt: createdStamp,
+        createdAt: callerStamp,
         remindAt: remindStamp,
       });
+      const afterTask = Date.now();
       const tasks = await window.doru.getTasks(project);
       const task = tasks.find((entry) => entry.id === 'AT1');
       if (
         task === undefined ||
         !task.targets.some((link) => link.targetType === 'family' && link.targetId === 'F1') ||
-        task.createdAt !== createdStamp ||
+        task.createdAt === callerStamp ||
+        task.createdAt < beforeTask ||
+        task.createdAt > afterTask ||
         task.remindAt !== remindStamp
       ) {
         throw new Error('task fields missing');

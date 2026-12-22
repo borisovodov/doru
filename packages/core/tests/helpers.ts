@@ -1,19 +1,20 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SqliteTreeRepository, TreeStore } from '@doru/store';
+import { SqliteRecordRepository } from '@doru/store/internal';
+import { GenealogyStore } from '@doru/store';
 import type { PersonRecord, NewRecord } from '@doru/domain';
 
 export interface RepoFixture {
-  repo: SqliteTreeRepository;
-  store: TreeStore;
+  repo: SqliteRecordRepository;
+  store: GenealogyStore;
   dir: string;
 }
 
 export function makeRepo(): RepoFixture {
   const dir = mkdtempSync(join(tmpdir(), 'doru-db-'));
-  const store = TreeStore.open(join(dir, 'tree.doru'));
-  return { repo: new SqliteTreeRepository(store.db), store, dir };
+  const store = GenealogyStore.open(join(dir, 'tree.doru'));
+  return { repo: new SqliteRecordRepository(store.db), store, dir };
 }
 
 export function cleanupRepo(fixture: RepoFixture): void {

@@ -1,4 +1,5 @@
 import type { NewRecord, SourceRecord } from '@doru/domain';
+import { normalizeMultilineText, normalizeText } from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, toDateDraft, type DateDraft } from '../person/draft';
 
 /** The editable form of a source record. */
@@ -61,34 +62,42 @@ export function mergeSourceDraft(current: SourceDraft, base: SourceDraft, refres
 
 /** Builds the source record for a save. */
 export function sourceDraftToRecord(draft: SourceDraft, existing?: NewRecord<SourceRecord>): NewRecord<SourceRecord> {
+  const title = normalizeText(draft.title, 'title');
+  const abbreviation = normalizeText(draft.abbreviation, 'abbreviation');
+  const author = normalizeText(draft.author, 'author');
+  const publication = normalizeMultilineText(draft.publication, 'publication');
+  const agency = normalizeText(draft.agency, 'agency');
+  const publicationPlace = normalizeText(draft.publicationPlace, 'publicationPlace');
+  const repositoryId = normalizeText(draft.repositoryId, 'repositoryId');
+  const text = normalizeMultilineText(draft.text, 'text');
   return {
     id: draft.id,
-    title: draft.title.trim() || undefined,
-    abbreviation: draft.abbreviation.trim() || undefined,
-    author: draft.author.trim() || undefined,
-    publication: draft.publication.trim() || undefined,
-    agency: draft.agency.trim() || undefined,
+    ...(title !== undefined ? { title } : {}),
+    ...(abbreviation !== undefined ? { abbreviation } : {}),
+    ...(author !== undefined ? { author } : {}),
+    ...(publication !== undefined ? { publication } : {}),
+    ...(agency !== undefined ? { agency } : {}),
     publicationDate: fromDateDraft(draft.publicationDate, existing?.publicationDate),
-    publicationPlace: draft.publicationPlace.trim() || undefined,
-    repositoryId: draft.repositoryId === '' ? undefined : draft.repositoryId,
-    text: draft.text.trim() || undefined,
+    ...(publicationPlace !== undefined ? { publicationPlace } : {}),
+    ...(repositoryId !== undefined ? { repositoryId } : {}),
+    ...(text !== undefined ? { text } : {}),
   };
 }
 
 /** True when the source carries nothing beyond its id (an abandoned new source). */
 export function sourceDraftEmpty(draft: SourceDraft): boolean {
   const base =
-    draft.title.trim() === '' &&
-    draft.abbreviation.trim() === '' &&
-    draft.author.trim() === '' &&
-    draft.publication.trim() === '' &&
-    draft.agency.trim() === '';
+    normalizeText(draft.title, 'title') === undefined &&
+    normalizeText(draft.abbreviation, 'abbreviation') === undefined &&
+    normalizeText(draft.author, 'author') === undefined &&
+    normalizeMultilineText(draft.publication, 'publication') === undefined &&
+    normalizeText(draft.agency, 'agency') === undefined;
   return (
     base &&
     dateDraftsEqual(draft.publicationDate, emptyDate()) &&
-    draft.publicationPlace.trim() === '' &&
-    draft.repositoryId === '' &&
-    draft.text.trim() === ''
+    normalizeText(draft.publicationPlace, 'publicationPlace') === undefined &&
+    normalizeText(draft.repositoryId, 'repositoryId') === undefined &&
+    normalizeMultilineText(draft.text, 'text') === undefined
   );
 }
 

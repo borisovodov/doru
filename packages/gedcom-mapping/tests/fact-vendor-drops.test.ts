@@ -116,11 +116,11 @@ describe('event-level vendor fields', () => {
     for (const [text, hasDate] of fixtures) {
       const fixture = makeRepo();
       try {
-        importGedcomDataset(parseDataset(text), fixture.repo);
+        importGedcomDataset(parseDataset(text), fixture.service);
         const birth = fixture.repo.listAllPersons()[0]!.facts.find((fact) => fact.type === 'BIRT')!;
         expect(birth.date !== undefined).toBe(hasDate);
         expect(birth).not.toHaveProperty('sortDate');
-        const dataset = buildGedcomDataset(fixture.repo);
+        const dataset = buildGedcomDataset(fixture.service);
         for (const serialize of [serializeGedcom70, serializeGedcom551]) {
           const serialized = serialize(dataset);
           expect(serialized.ok).toBe(true);
@@ -138,7 +138,7 @@ describe('event-level vendor fields', () => {
   it('keeps the standard event detail and drops every vendor-only field', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
+      importGedcomDataset(parseDataset(GEDCOM), fixture.service);
       const facts = fixture.repo.listAllPersons()[0]!.facts;
       const birth = facts.find((fact) => fact.type === 'BIRT')!;
       expect(birth.date).toMatchObject({ kind: 'exact', component: { year: 1900 } });
@@ -168,7 +168,7 @@ describe('event-level vendor fields', () => {
       expect(event?.detail?.quality).toBe('3');
 
       for (const serialize of [serializeGedcom70, serializeGedcom551]) {
-        const serialized = serialize(buildGedcomDataset(fixture.repo));
+        const serialized = serialize(buildGedcomDataset(fixture.service));
         expect(serialized.ok).toBe(true);
         if (!serialized.ok) {
           continue;

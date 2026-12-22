@@ -1,7 +1,7 @@
 import { app } from 'electron';
 import { dirname, join } from 'node:path';
 import type { ToolSet } from 'ai';
-import { SYSTEM_PROMPT, TreeMcpBackend } from '@doru/agent-tools';
+import { SYSTEM_PROMPT, AgentToolBackend } from '@doru/agent-tools';
 import {
   AcpAgentClient,
   AcpError,
@@ -232,7 +232,7 @@ export async function sendChat(options: {
         }
       }
     } else {
-      const backend = new TreeMcpBackend(runtime.service);
+      const backend = new AgentToolBackend(runtime.service);
       const isDoru = settings.provider.id === 'doru';
       if (isDoru && !doruModelInstalled()) {
         log.warn('chat: Dóru AI model is not downloaded', runContext);

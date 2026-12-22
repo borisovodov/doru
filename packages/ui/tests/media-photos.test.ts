@@ -13,27 +13,27 @@ describe('buildTargetPhotos', () => {
   it('keeps one photo per target and prefers the explicit primary link', () => {
     const photos = buildTargetPhotos([
       {
-        path: 'media/first.jpg',
-        absolutePath: '/media/first.jpg',
+        path: 'media/first.avif',
+        absolutePath: '/media/first.avif',
         links: [link('person', 'P1'), link('source', 'S1')],
       },
-      { path: 'media/main.jpg', absolutePath: '/media/main.jpg', links: [link('person', 'P1', true)] },
-      { path: 'media/other.jpg', absolutePath: '/media/other.jpg', links: [link('person', 'P2')] },
+      { path: 'media/main.avif', absolutePath: '/media/main.avif', links: [link('person', 'P1', true)] },
+      { path: 'media/other.avif', absolutePath: '/media/other.avif', links: [link('person', 'P2')] },
     ]);
 
-    expect(photosFor(photos, 'person').get('P1')).toBe('doru-media://local/?path=%2Fmedia%2Fmain.jpg');
-    expect(photosFor(photos, 'person').get('P2')).toBe('doru-media://local/?path=%2Fmedia%2Fother.jpg');
-    expect(photosFor(photos, 'source').get('S1')).toBe('doru-media://local/?path=%2Fmedia%2Ffirst.jpg');
+    expect(photosFor(photos, 'person').get('P1')).toBe('doru-media://local/?path=%2Fmedia%2Fmain.avif');
+    expect(photosFor(photos, 'person').get('P2')).toBe('doru-media://local/?path=%2Fmedia%2Fother.avif');
+    expect(photosFor(photos, 'source').get('S1')).toBe('doru-media://local/?path=%2Fmedia%2Ffirst.avif');
   });
 
   it('ignores external media and keeps target types separate', () => {
     const photos = buildTargetPhotos([
-      { path: 'media/first.jpg', absolutePath: '', links: [link('person', 'P1')] },
-      { path: 'media/task.jpg', absolutePath: '/media/task.jpg', links: [link('task', 'T1')] },
+      { path: 'media/first.avif', absolutePath: '', links: [link('person', 'P1')] },
+      { path: 'media/task.avif', absolutePath: '/media/task.avif', links: [link('task', 'T1')] },
     ]);
 
     expect(photosFor(photos, 'person').size).toBe(0);
-    expect(photosFor(photos, 'task').get('T1')).toBe('doru-media://local/?path=%2Fmedia%2Ftask.jpg');
+    expect(photosFor(photos, 'task').get('T1')).toBe('doru-media://local/?path=%2Fmedia%2Ftask.avif');
     expect(photosFor(undefined, 'person').size).toBe(0);
   });
 

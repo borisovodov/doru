@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
-import { NAME_TYPES } from '@doru/domain';
+import { NAME_TYPES, type NameType } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { nls } from '../../nls';
 import { Button } from '../../atoms/button/Button';
@@ -48,7 +48,7 @@ const NAME_FIELDS = [
 ] as const satisfies ReadonlyArray<{ field: NameTextField; label: NameFieldLabel }>;
 
 /** Localized labels for the GEDCOM name-type vocabulary. */
-const NAME_TYPE_LABELS: Record<(typeof NAME_TYPES)[number], MessageKey> = {
+const NAME_TYPE_LABELS: Record<NameType, MessageKey> = {
   birth: 'features.tree.names.type.birth',
   maiden: 'features.tree.names.type.maiden',
   married: 'features.tree.names.type.married',
@@ -91,14 +91,14 @@ export function NamesSection({
   const addNameTriggerId = useId();
 
   const defaultIndex = (() => {
-    const untyped = names.findIndex((name) => name.type.trim() === '');
+    const untyped = names.findIndex((name) => name.type === '');
     return untyped === -1 ? 0 : untyped;
   })();
 
   const patch = (index: number, values: Partial<NameDraft>) =>
     onChange(names.map((name, i) => (i === index ? { ...name, ...values } : name)));
 
-  const addName = (type: string) => {
+  const addName = (type: NameType) => {
     const name = emptyNameDraft(type);
     setFocusNameId(name.id);
     onChange([...names, name]);
@@ -112,14 +112,8 @@ export function NamesSection({
     onNameRemoved?.();
   };
 
-  const typeLabel = (type: string): string | undefined => {
-    const value = type.trim();
-    if (value === '') {
-      return undefined;
-    }
-    const label = (NAME_TYPE_LABELS as Partial<Record<string, MessageKey>>)[value];
-    return label === undefined ? value : nls.t(label);
-  };
+  const typeLabel = (type: NameType | ''): string | undefined =>
+    type === '' ? undefined : nls.t(NAME_TYPE_LABELS[type]);
 
   const menuEntries = NAME_TYPES.map((type): MenuEntry => ({
     kind: 'item',

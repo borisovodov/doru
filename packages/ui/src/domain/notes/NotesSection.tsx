@@ -7,6 +7,7 @@ import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { NewRecord, NoteRecord } from '@doru/domain';
+import { normalizeMultilineText } from '@doru/domain';
 import { nls } from '../../nls';
 import styles from './NotesSection.module.css';
 
@@ -33,8 +34,8 @@ export function NotesSection({
   const [editText, setEditText] = useState('');
 
   const add = async () => {
-    const text = draft.trim();
-    if (!text) {
+    const text = normalizeMultilineText(draft, 'text');
+    if (text === undefined) {
       return;
     }
     await onAdd(text);
@@ -47,9 +48,8 @@ export function NotesSection({
   };
 
   const saveEdit = async (note: NewRecord<NoteRecord>) => {
-    const text = editText.trim();
-    const changed = text !== note.text;
-    if (text !== '' && changed) {
+    const text = normalizeMultilineText(editText, 'text');
+    if (text !== undefined && text !== note.text) {
       await onUpdate(note, { ...note, text });
     }
     setEditingId(null);
@@ -72,7 +72,7 @@ export function NotesSection({
                       <Button
                         variant="primary"
                         size="sm"
-                        disabled={editText.trim() === ''}
+                        disabled={normalizeMultilineText(editText, 'text') === undefined}
                         onClick={() => void saveEdit(note)}
                       >
                         {nls.t('features.tree.save')}
@@ -115,7 +115,11 @@ export function NotesSection({
           placeholder={nls.t('features.tree.notes.placeholder')}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <Button variant="secondary" disabled={draft.trim() === ''} onClick={() => void add()}>
+        <Button
+          variant="secondary"
+          disabled={normalizeMultilineText(draft, 'text') === undefined}
+          onClick={() => void add()}
+        >
           {nls.t('features.tree.notes.add')}
         </Button>
       </div>

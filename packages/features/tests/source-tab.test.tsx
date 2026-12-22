@@ -16,7 +16,6 @@ const targetDirectory: TaskTargetData = {
   facts: [],
   citations: [],
   media: [],
-  addresses: [],
   tasks: [],
 };
 
@@ -441,42 +440,6 @@ describe('SourceTab', () => {
 
     const related = screen.getByRole('region', { name: nls.t('features.tasks.target') });
     expect(within(related).getByText('Moscow')).toBeInTheDocument();
-    fireEvent.click(within(related).getByRole('button', { name: nls.t('features.targets.remove') }));
-    await waitFor(() => expect(detachCitation).toHaveBeenCalledWith('C1'));
-  });
-
-  it('shows a legacy name citation as a removable raw target', async () => {
-    const detachCitation = vi.fn(async () => undefined);
-    const api = stubApi<SourceEditorApi>({
-      getRepositories: async () => [],
-      getNotes: async () => [],
-      getCitations: async () => [],
-      getContacts: async () => [],
-      getMediaFor: async () => [],
-      getAllMedia: async () => [],
-      getTasksFor: async () => [],
-      getAllTasks: async () => [],
-      detachCitation,
-    });
-    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [], getAllMedia: async () => [] });
-    renderUi(
-      <TargetDirectoryProvider data={targetDirectory}>
-        <SourceTab
-          entityId="S1"
-          sources={[{ id: 'S1', title: 'Book' }]}
-          api={api}
-          citations={[{ id: 'C1', sourceId: 'S1', targetType: 'name', targetId: 'N1' }]}
-          media={[]}
-          mediaApi={mediaApi}
-          onOpenMedia={vi.fn()}
-          onClose={vi.fn()}
-          onCreated={vi.fn()}
-        />
-      </TargetDirectoryProvider>,
-    );
-
-    const related = screen.getByRole('region', { name: nls.t('features.tasks.target') });
-    expect(within(related).getByText('name:N1')).toBeInTheDocument();
     fireEvent.click(within(related).getByRole('button', { name: nls.t('features.targets.remove') }));
     await waitFor(() => expect(detachCitation).toHaveBeenCalledWith('C1'));
   });

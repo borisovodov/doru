@@ -1,7 +1,7 @@
 import type { BrowserWindow } from 'electron';
 import type { AcpAgentClient } from '@doru/ai';
-import type { TreeService } from '@doru/core';
-import type { ITreeStore, RecentProjects } from '@doru/store';
+import type { GenealogyService } from '@doru/core';
+import type { IGenealogyStore, RecentProjects } from '@doru/store';
 
 /**
  * Shared mutable state of the main process.
@@ -12,9 +12,9 @@ import type { ITreeStore, RecentProjects } from '@doru/store';
  */
 
 export interface ProjectRuntime {
-  store: ITreeStore;
+  store: IGenealogyStore;
   /** The tree domain service — the single write path for the project. */
-  service: TreeService;
+  service: GenealogyService;
 }
 
 /** Keys of projects created from a GEDCOM import that are not saved yet. */

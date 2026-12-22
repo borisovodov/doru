@@ -1,7 +1,7 @@
 import { dirname } from 'node:path';
 import type { ProjectSummary } from '@doru/project';
 import type { IFileSystem } from '../fs';
-import type { ITreeStore, TreeStoreFactory } from '../db/store';
+import type { IGenealogyStore, GenealogyStoreFactory } from '../db/store';
 
 export interface ProjectLogger {
   info(message: string, ...args: unknown[]): void;
@@ -9,13 +9,13 @@ export interface ProjectLogger {
 
 export interface OpenedProject {
   summary: ProjectSummary;
-  store: ITreeStore;
+  store: IGenealogyStore;
 }
 
 export class ProjectOpener {
   constructor(
     private readonly fs: IFileSystem,
-    private readonly stores: TreeStoreFactory,
+    private readonly stores: GenealogyStoreFactory,
     private readonly logger?: ProjectLogger,
   ) {}
 

@@ -1,5 +1,5 @@
 import type { DateValue, FactRecord, FactType, NewRecord, PlaceRecord } from '@doru/domain';
-import { defaultFactTypeForOwner, isEventFactType, isFactTypeForOwner } from '@doru/domain';
+import { defaultFactTypeForOwner, isEventFactType, isFactTypeForOwner, normalizeText } from '@doru/domain';
 import { dateDraftsEqual, emptyDate, fromDateDraft, rebaseDate, toDateDraft, type DateDraft } from '../person/draft';
 
 /**
@@ -74,7 +74,12 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
       ? draft.type
       : defaultFactTypeForOwner(ownerKind);
   const eventFamilyType = type === 'ADOP' || type === 'BIRT' || type === 'CHR';
-  const relatedFamilyId = eventFamilyType && draft.relatedFamilyId !== '' ? draft.relatedFamilyId : undefined;
+  const relatedFamilyId = eventFamilyType ? normalizeText(draft.relatedFamilyId, 'relatedFamilyId') : undefined;
+  const adoptionPhrase = normalizeText(draft.adoptionPhrase, 'adoptionPhrase');
+  const value = normalizeText(draft.value, 'value');
+  const agency = normalizeText(draft.agency, 'agency');
+  const religiousAffiliation = normalizeText(draft.religiousAffiliation, 'religiousAffiliation');
+  const cause = normalizeText(draft.cause, 'cause');
   return {
     id: draft.id,
     personId: draft.personId,
@@ -85,20 +90,18 @@ export function factDraftToRecord(draft: FactDraft, existing?: FactRecord): Fact
           ...(type === 'ADOP' && draft.adoptedBy !== ''
             ? { adoptedBy: draft.adoptedBy as 'HUSB' | 'WIFE' | 'BOTH' }
             : {}),
-          ...(type === 'ADOP' && draft.adoptionPhrase.trim() !== ''
-            ? { adoptionPhrase: draft.adoptionPhrase.trim() }
-            : {}),
+          ...(type === 'ADOP' && adoptionPhrase !== undefined ? { adoptionPhrase } : {}),
         }
       : {}),
     type,
-    value: draft.value.trim() || undefined,
+    value,
     negation: draft.negation && isEventFactType(type) ? true : undefined,
     date,
     placeId: draft.placeId,
     addressId: draft.addressId,
-    agency: draft.agency.trim() || undefined,
-    religiousAffiliation: draft.religiousAffiliation.trim() || undefined,
-    cause: draft.cause.trim() || undefined,
+    agency,
+    religiousAffiliation,
+    cause,
   };
 }
 

@@ -4,6 +4,7 @@ import {
   isExternalMediaPath,
   isImagePath,
   mediaDisplayName,
+  normalizeText,
   type NewRecord,
   type SourceRecord,
   type TargetRef,
@@ -39,6 +40,10 @@ type MediaDirtyFields = {
   title: boolean;
   date: boolean;
 };
+
+function normalizedMediaTitle(value: string): string {
+  return normalizeText(value, 'title') ?? '';
+}
 
 export function MediaTab({
   entityId,
@@ -150,7 +155,7 @@ function MediaTabBody({
         date: toDateDraft(baselineRef.current.date),
       } as const);
     const refreshed: MediaWithPath = { ...record };
-    if (draft.title.trim() === base.title.trim()) {
+    if (normalizedMediaTitle(draft.title) === normalizedMediaTitle(base.title)) {
       refreshed.title = record.title;
       setTitle(record.title ?? '');
     }
@@ -201,16 +206,17 @@ function MediaTabBody({
     const token = {};
     submissionTokenRef.current = token;
     submittedRef.current = submission;
+    const submittedTitle = normalizedMediaTitle(submission.title);
     const dirty: MediaDirtyFields = {
-      title: submission.title.trim() !== baseDraft.title,
+      title: submittedTitle !== normalizedMediaTitle(baseDraft.title),
       date: !mediaDateDraftEqual(submission.date, base.date),
     };
     submittedDirtyRef.current = dirty;
     // Use the latest saved state even while the refreshed prop is pending.
     const current = savedRef.current;
     const next: MediaWithPath = { ...current };
-    if (submission.title.trim() !== baseDraft.title) {
-      next.title = submission.title.trim() || undefined;
+    if (dirty.title) {
+      next.title = submittedTitle || undefined;
     }
     if (!mediaDateDraftEqual(submission.date, base.date)) {
       next.date = fromDateDraft(submission.date, current.date);
@@ -268,8 +274,9 @@ function MediaTabBody({
       date: toDateDraft(base.date),
     };
     const desired: MediaWithPath = { ...base };
-    if (submission.title.trim() !== baseDraft.title) {
-      desired.title = submission.title.trim() || undefined;
+    const submittedTitle = normalizedMediaTitle(submission.title);
+    if (submittedTitle !== normalizedMediaTitle(baseDraft.title)) {
+      desired.title = submittedTitle || undefined;
     }
     if (!mediaDateDraftEqual(submission.date, base.date)) {
       desired.date = fromDateDraft(submission.date, base.date);
@@ -426,7 +433,7 @@ function mediaRecordHasSubmission(
   },
 ): boolean {
   return (
-    (!dirty.title || values.title.trim() === (record.title ?? '')) &&
+    (!dirty.title || normalizedMediaTitle(values.title) === (record.title ?? '')) &&
     (!dirty.date || dateDraftsEqual(toDateDraft(fromDateDraft(values.date, record.date)), toDateDraft(record.date)))
   );
 }
@@ -455,5 +462,5 @@ function mediaMetadataMatches(
   },
   record: MediaWithPath,
 ): boolean {
-  return values.title.trim() === (record.title ?? '') && mediaDateDraftEqual(values.date, record.date);
+  return normalizedMediaTitle(values.title) === (record.title ?? '') && mediaDateDraftEqual(values.date, record.date);
 }

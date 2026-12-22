@@ -244,25 +244,25 @@ async function runMcpCheck(server) {
     client.notify('notifications/initialized');
     const toolsList = await client.request('tools/list', {});
     const tools = (toolsList?.tools ?? []).map((tool) => tool.name).sort();
-    if (!tools.includes('person_add')) {
-      throw new Error(`MCP tools/list lacks person_add: ${JSON.stringify(tools)}`);
+    if (!tools.includes('add_person')) {
+      throw new Error(`MCP tools/list lacks add_person: ${JSON.stringify(tools)}`);
     }
     const call = await client.request('tools/call', {
-      name: 'person_add',
+      name: 'add_person',
       arguments: { names: [{ givenName: 'ACP', surname: 'Agent' }], sex: 'U' },
     });
     const text = (call?.content ?? []).find((item) => item?.type === 'text')?.text ?? '';
     if (call?.isError === true) {
-      throw new Error(`person_add returned an MCP error: ${text}`);
+      throw new Error(`add_person returned an MCP error: ${text}`);
     }
     let created;
     try {
       created = JSON.parse(text);
     } catch {
-      throw new Error(`person_add returned non-JSON text: ${text}`);
+      throw new Error(`add_person returned non-JSON text: ${text}`);
     }
     if (created?.ok !== true || typeof created.id !== 'string') {
-      throw new Error(`person_add returned an unexpected result: ${JSON.stringify(created)}`);
+      throw new Error(`add_person returned an unexpected result: ${JSON.stringify(created)}`);
     }
     client.closeInput();
     const exit = await client.waitForExit();

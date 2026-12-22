@@ -1,5 +1,5 @@
 ---
-source-hash: b08c7f3b8201
+source-hash: f2260b91f10c
 ---
 
 # MI-csevegés
@@ -62,14 +62,14 @@ A panel fejléce a projektenként mentett beszélgetéseket kezeli:
 
 A csevegés és a külső MCP-kliensek egy eszközkészletet használnak:
 
-- A `tree_query`, `tree_get`, `tree_stats` személyeket és családokat olvas.
-- A `person_add` és a `person_update` személyt ad hozzá, vagy nemet és neveket
+- A `query_persons`, `get_person`, `get_stats` személyeket és családokat olvas.
+- A `add_person` és a `update_person` személyt ad hozzá, vagy nemet és neveket
   szerkeszt.
-- A `tree_add_relative` gyermeket, házastársat, szülőt vagy testvért hoz létre
+- A `add_relative` gyermeket, házastársat, szülőt vagy testvért hoz létre
   vagy kapcsol össze.
-- A `family_get` és a `family_update` családot olvas, partnereket vagy
+- A `get_family` és a `update_family` családot olvas, partnereket vagy
   gyermekeket távolít el, illetve módosítja a gyermek kapcsolattípusát.
-- A `fact_add`, `fact_update` és `fact_delete` tényeket és eseményeket ad hozzá,
+- A `add_fact`, `update_fact` és `delete_fact` tényeket és eseményeket ad hozzá,
   szerkeszt és töröl egy személyen vagy családon.
 
 Az eszközök csak személyeket, neveket, családokat és tényeket fednek le. Nem

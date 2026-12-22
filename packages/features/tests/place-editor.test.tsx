@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { PlaceRecord, NewRecord } from '@doru/domain';
 import { PlaceEditor } from '../src/place/PlaceEditor';
-import { placeToDraft } from '../src/place/placeDraft';
+import { emptyPlaceDraft, placeDraftValid, placeToDraft } from '../src/place/placeDraft';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
 
@@ -36,5 +36,29 @@ describe('PlaceEditor', () => {
     ] as const) {
       expect(screen.getByLabelText(nls.t(key))).toBeInTheDocument();
     }
+  });
+
+  it('shows the coordinate fields and blocks an incomplete pair when coordinates are visible', () => {
+    const draft = { ...emptyPlaceDraft(), place: 'Tula', latitude: '54.19' };
+    const onChange = vi.fn();
+    renderUi(<PlaceEditor draft={draft} onChange={onChange} saved={false} onSave={vi.fn()} coordinatesVisible />);
+
+    expect(screen.getByLabelText(nls.t('features.tree.place.latitude'))).toHaveValue('54.19');
+    expect(screen.getByLabelText(nls.t('features.tree.place.longitude'))).toHaveValue('');
+    expect(placeDraftValid(draft, true)).toBe(false);
+    expect(screen.getByRole('button', { name: nls.t('features.tree.create') })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(nls.t('features.tree.place.longitude')), {
+      target: { value: '37,6' },
+    });
+    expect(onChange).toHaveBeenCalledWith({ ...draft, longitude: '37,6' });
+    expect(placeDraftValid({ ...draft, longitude: '37,6' }, true)).toBe(true);
+  });
+
+  it('allows clearing both visible coordinates', () => {
+    const draft = { ...placeToDraft(located), latitude: '', longitude: '' };
+    renderUi(<PlaceEditor draft={draft} onChange={vi.fn()} saved={false} onSave={vi.fn()} coordinatesVisible />);
+    expect(placeDraftValid(draft, true)).toBe(true);
+    expect(screen.getByRole('button', { name: nls.t('features.tree.create') })).toBeEnabled();
   });
 });

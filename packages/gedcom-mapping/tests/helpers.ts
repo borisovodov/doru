@@ -1,7 +1,9 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SqliteTreeRepository, TreeStore } from '@doru/store';
+import { SqliteRecordRepository } from '@doru/store/internal';
+import { GenealogyStore } from '@doru/store';
+import { createGenealogyService, type GenealogyService } from '@doru/core';
 import type { PersonName } from '@doru/domain';
 
 type NameFieldKind = 'NPFX' | 'GIVN' | 'NICK' | 'SPFX' | 'SURN' | 'NSFX';
@@ -30,15 +32,17 @@ export function nameFieldValues(name: PersonName, kind: NameFieldKind): string[]
 }
 
 export interface RepoFixture {
-  repo: SqliteTreeRepository;
-  store: TreeStore;
+  repo: SqliteRecordRepository;
+  service: GenealogyService;
+  store: GenealogyStore;
   dir: string;
 }
 
 export function makeRepo(): RepoFixture {
   const dir = mkdtempSync(join(tmpdir(), 'doru-db-'));
-  const store = TreeStore.open(join(dir, 'tree.doru'));
-  return { repo: new SqliteTreeRepository(store.db), store, dir };
+  const store = GenealogyStore.open(join(dir, 'tree.doru'));
+  const repo = new SqliteRecordRepository(store.db);
+  return { repo, service: createGenealogyService(store), store, dir };
 }
 
 export function cleanupRepo(fixture: RepoFixture): void {

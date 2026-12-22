@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import type { TreeMcpBackend } from './backend';
+import type { AgentToolBackend } from './backend';
 import { doruTools } from './tools';
 
 function asText(value: unknown): { content: Array<{ type: 'text'; text: string }> } {
@@ -18,7 +18,7 @@ function asText(value: unknown): { content: Array<{ type: 'text'; text: string }
 export class DoruMcpServer {
   readonly server: McpServer;
 
-  constructor(backend: TreeMcpBackend, version: string) {
+  constructor(backend: AgentToolBackend, version: string) {
     this.server = new McpServer({ name: 'doru', version });
 
     for (const definition of doruTools) {

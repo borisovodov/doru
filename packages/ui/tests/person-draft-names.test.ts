@@ -65,6 +65,10 @@ describe('nameToDraft / nameDraftToName', () => {
     expect(namePayload(written!)).toBe('Ivan Petrov');
   });
 
+  it('treats an unknown stored name type as untyped in the editor', () => {
+    expect(nameToDraft({ id: 'N1', type: 'custom', givenName: 'Ivan' }).type).toBe('');
+  });
+
   it('preserves stored fields verbatim', () => {
     const stored: PersonName = {
       id: 'N1',

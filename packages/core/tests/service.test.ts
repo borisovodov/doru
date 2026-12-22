@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { OpQueue } from '@doru/store';
-import { FamilyPartnerLimitError, TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { FamilyPartnerLimitError, GenealogyService } from '../src';
 import type { PersonRecord, NewRecord } from '@doru/domain';
 import { cleanupRepo, makeRepo } from './helpers';
 
@@ -13,11 +13,11 @@ const person = (id: string, sex: NewRecord<PersonRecord>['sex'] = 'U'): NewRecor
 
 function makeService() {
   const fixture = makeRepo();
-  const service = new TreeService(fixture.repo, new OpQueue());
+  const service = new GenealogyService(fixture.repo, new OpQueue());
   return { fixture, service };
 }
 
-describe('TreeService', () => {
+describe('GenealogyService', () => {
   it('adds a relative as a child of the anchor’s existing family', () => {
     const { fixture, service } = makeService();
     try {
@@ -374,8 +374,10 @@ describe('TreeService', () => {
       service.addSource({ id: 'S1', title: 'Source' }, 'person', 'P1');
       service.addMedia({ id: 'M1', path: 'media/a.jpg', targetType: 'person', targetId: 'P1' });
       service.addMedia({ id: 'M2', path: 'media/a.pdf', targetType: 'person', targetId: 'P1' });
-      service.addMedia({ id: 'M3', path: '../external/a.jpg', targetType: 'person', targetId: 'P1' });
       service.addMedia({ id: 'M4', path: 'https://example.com/photo.jpg', targetType: 'person', targetId: 'P1' });
+      expect(() =>
+        service.addMedia({ id: 'M3', path: '../external/a.jpg', targetType: 'person', targetId: 'P1' }),
+      ).toThrow('Media path must be a project media path or an external URL.');
 
       expect(service.personCounts(['P1', 'P2'])).toEqual({
         P1: { notes: 1, sources: 1, media: 3 },

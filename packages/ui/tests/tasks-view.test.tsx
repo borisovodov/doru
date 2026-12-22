@@ -35,7 +35,6 @@ const collections = {
   facts: [],
   citations: [],
   media: [],
-  addresses: [],
 };
 
 describe('TasksView', () => {

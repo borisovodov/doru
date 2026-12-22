@@ -93,12 +93,11 @@ not be added to new files, and keeping them beside the payload invites
 contradictions. Dóru therefore does not store them and never writes them.
 
 The parser still reads `ADR1`–`ADR3` for old files. When a file has a payload,
-it wins; when it has only legacy `ADR` lines, import folds them into the address
+it wins; when it has only structured `ADR` lines, import folds them into the address
 text. Address lines are not addressable rows: an address is a private field of its
 owning repository or fact, stored in a separate table so the columns are not
 duplicated across owners. It is not an attachment target. There is no migration
-from the previous line-row schema — the project database is pre-1.0 and changes
-freely.
+before 1.0.0: the project database changes freely.
 
 A person has no address column. GEDCOM 7 carries a person's address as a `RESI`
 attribute with `ADDR`, so Dóru imports a vendor direct `INDI.ADDR` as a
@@ -220,7 +219,7 @@ survive with the subtype dropped. The occurrence extension's synthetic `EVEN`
 facts, the MagiKey census facts and every other vendor-only fact disappear.
 Non-events use the global event list (`EVENT_FACT_TYPES`), not the
 owner-specific positive list: a person-level `NO MARR` is kept as a person fact.
-The `TreeService` write path rejects positive types outside the owner's list
+The `GenealogyService` write path rejects positive types outside the owner's list
 and negations that are not global events.
 `IDNO` is dropped because GEDCOM 7 requires a `TYPE` for it and the subtype is
 no longer stored; `SSN` remains for social-security numbers.
@@ -356,8 +355,8 @@ Patronymic, Surname prefix, Surname, Name suffix, Nickname). A new name's type
 is chosen when it is added; existing name types are not edited in place. The
 editor always shows an untyped default name: the draft adds an empty untyped
 row when the person has none, and that row cannot be removed. Empty rows are
-never stored. The agent tool payloads (`person_add`, `person_update` and
-`tree_add_relative`) take the same flat fields; this replaces the former
+never stored. The agent tool payloads (`add_person`, `update_person` and
+`add_relative`) take the same flat fields; this replaces the former
 GEDCOM `pieces` payload as a deliberate pre-1.0 API break, with no
 compatibility shim.
 
@@ -440,26 +439,18 @@ those sets; there is no global runtime target list and no second UI list.
 An address is not an attachment target: it is a private field of its owning
 repository or fact and carries no notes, citations, media or tasks of its own.
 GEDCOM `ADDR` notes are hoisted onto the owning record on import (like address
-contacts); legacy attachment rows that still point at an address are not
-exported.
+contacts); an address is not an attachment target and export writes no
+attachments for it.
 
 `name` is not a target type: a `person_name` row belongs to its person, and
 GEDCOM `NOTE`/`SNOTE` and `SOUR` under `NAME` are dropped on import and never
 written on export.
 
-Rows written by older builds may still carry the removed `name` target type.
-There is no migration: the name attachment panels are gone, and export does not
-write those notes and citations. Legacy task links and source citations that
-point at a name remain as raw `name:<id>` references and can be removed in the
-task or source editor.
-
 `family_partner` and `family_child` are not target types either: they are
 family link rows, not standalone entities. GEDCOM 7 allows `NOTE`/`SNOTE` on
 `INDI.FAMC`/`INDI.FAMS`, but notes on family links are dropped on import and
-never written on export. There is no migration: the family link attachment
-panels are gone, legacy rows with those target types are ignored, and legacy
-task or citation references remain as raw `family_partner:<id>` /
-`family_child:<id>` references that can be removed in the editor.
+never written on export. The target policy rejects any attachment pointing at
+a name, family link or address, and export writes none.
 
 Consequences: a source has nothing to cite on a task (a task asserts nothing),
 a name, a family link and an address carry no attachments, a task card keeps Notes and
@@ -469,7 +460,7 @@ repository card keeps only Notes and Contacts as attachment sections (its
 address and related-sources picker remain; sources point at it through
 `SOUR.REPO`), and a media link carries no attachments at all. Vendor `_SUBM`
 links from GEDCOM records are dropped on import and are not offered by the UI.
-`TreeService` rejects every
+`GenealogyService` rejects every
 disallowed pair with one shared guard, so agents and IPC callers follow the
 same matrix as the UI.
 
@@ -524,11 +515,10 @@ existing vendor direct tags (`PHON`, `_EMAIL`, `_URL`, `WWW`) instead. GEDCOM
 tags. This is an accepted compromise: GEDCOM 7 fidelity takes priority over
 placing every 5.5.1 person contact inside an address.
 
-The website kind is `www` (the GEDCOM tag); `url` survives only as a legacy
-alias and is normalized to `www` when edited. `skype` and `jabber` are accepted
+The website kind is `www` (the GEDCOM tag). `skype` and `jabber` are accepted
 vendor handles: on every supported target they are stored and shown but have
-no GEDCOM output path. The kind list
-is deliberately open, so unknown and future spellings survive a round trip.
+no GEDCOM output path. The kind list is deliberately open, so unknown and
+future spellings survive a round trip.
 
 ## Privacy restrictions are out of scope
 
@@ -666,9 +656,9 @@ All date input paths share one canonical date module in `@doru/domain`:
 calendar-month tables, leap rules, component validation and `DateValue`
 validation live there. The UI editor and the agent tool parser are syntax
 front-ends over that module, and the GEDCOM mapping layer validates every
-mapped value with it; `TreeService` validates every new or changed date on a
-fact, source or media record, while an unchanged legacy date on an existing
-record does not block unrelated edits. A stored date uses year 1–9999, a
+mapped value with it; `GenealogyService` validates the complete resulting record's date on
+every create and update of a fact, source or media record; there are no
+exceptions for unchanged values. A stored date uses year 1–9999, a
 canonical month for its calendar and a valid day for that month, and an empty
 value has no `component`/`end`. GEDCOM import keeps its wire parser lenient,
 but the mapping layer drops a date that fails the shared validator while
@@ -732,8 +722,8 @@ This deliberately drops GEDCOM-L place-name variants (`TRAN`/`FONE`/`ROMN`),
 name dates, abbreviations and additions, `_LOC` parent links, and `_POST`
 postal codes. The corpus shows that these extensions are nearly absent from
 organic family trees and the simple fields cover the standard `PLAC`/`FORM`
-shape. The former `place_name`, `place_hierarchy`, and `place_postal_code`
-tables are gone; no migration reads them.
+shape. There are no `place_name`, `place_hierarchy` or `place_postal_code`
+tables.
 
 ## Sort dates are not stored
 
@@ -747,8 +737,8 @@ has a full `DATE` ordering, and the hint was never edited in the UI. Dóru
 therefore imports neither sorting hint and does not write them;
 `@doru/gedcom` still parses and serializes both. A fact whose only date was the
 hint remains as an undated fact and sorts last; fact lists sort by `DATE`
-only. Removing the column is a schema change: files written by older builds are
-refused and must be re-imported, per the no-migrations policy.
+only. Removing the column is a schema change: files written by another schema
+version are refused and must be re-imported, per the no-migrations policy.
 
 ## Time of day is not stored
 
@@ -788,9 +778,8 @@ the other bibliographic fields on the same row. On import a vendor `TITL`
 pointer is resolved and flattened into the citing source (the source's own
 values win; the vendor record only fills blanks). `SERS`, `NUMB` and TMG
 `PUBR`/`DATE` are dropped. Export writes an ordinary `SOUR.TITL` text and
-never emits `TITL` records. Dóru-only attachments on title rows in older
-projects are lost with the schema bump; there are no migrations before
-1.0.0.
+never emits `TITL` records. There are no migrations before 1.0.0: a file
+written by another schema version is refused and re-imported.
 
 The separate work entity was removed because it duplicated source fields,
 created a second and inconsistent repository/call-number path
@@ -997,7 +986,7 @@ not a research entity, and is dropped rather than half-preserved.
 
 Our own APIs — including MCP tool names — may break freely until 1.0.0 is
 released; no compatibility shims. MCP tool names follow `^[a-zA-Z0-9_-]+$`
-with underscore separators (`tree_query`, `fact_add`, `tree_add_relative`),
+with underscore separators (`query_persons`, `add_fact`, `add_relative`),
 because strict OpenAI-compatible providers (DeepSeek, and others) reject dots
 and colons in function names.
 
@@ -1014,7 +1003,7 @@ and the resumable, verified download live in the Node-only `@doru/llama`
 package; the curated manifest and the product choice stay in `@doru/ai`.
 
 The agent-facing contract — the shared `doruTools` definitions, the narrow
-`TreeMcpBackend` over `TreeService`, the MCP server and the system prompt —
+`AgentToolBackend` over `GenealogyService`, the MCP server and the system prompt —
 lives in the Node-only `@doru/agent-tools` package. `@doru/ai` keeps the Vercel
 AI SDK adapter (`doruToolSet`), providers and the agent loop. The MCP server
 and the in-app toolset register from the same definitions, so names, schemas

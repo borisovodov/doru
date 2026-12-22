@@ -1,6 +1,6 @@
 import { inputToTimestamp, timestampToInput } from '@doru/date-text';
 import type { NewRecord, TaskPriority, TaskRecord, TaskStatus } from '@doru/domain';
-import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
+import { normalizeMultilineText, normalizeTaskPriority, normalizeTaskStatus, normalizeText } from '@doru/domain';
 
 /** The editable form of a task; empty strings mean "not set". */
 export interface TaskDraft {
@@ -31,12 +31,12 @@ export function taskToDraft(task: NewRecord<TaskRecord>): TaskDraft {
 
 /** True when a nonempty draft value is not a real local instant. */
 export function taskDraftHasInvalidTimestamp(draft: TaskDraft): boolean {
-  return draft.remindAt.trim() !== '' && inputToTimestamp(draft.remindAt) === undefined;
+  return normalizeText(draft.remindAt, 'remindAt') !== undefined && inputToTimestamp(draft.remindAt) === undefined;
 }
 
 export function taskDraftToRecord<T extends NewRecord<TaskRecord>>(task: T, draft: TaskDraft): T {
   const next: T = { ...task };
-  next.text = draft.text.trim();
+  next.text = normalizeMultilineText(draft.text, 'text') ?? '';
   next.priority = normalizeTaskPriority(draft.priority);
   next.status = normalizeTaskStatus(draft.status);
   next.remindAt = preserveTimestamp(task.remindAt, draft.remindAt);

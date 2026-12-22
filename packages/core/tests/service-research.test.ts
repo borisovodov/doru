@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TaskRecord, NewRecord } from '@doru/domain';
-import { OpQueue } from '@doru/store';
-import { TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { GenealogyService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 function makeService() {
   const fixture = makeRepo();
-  const service = new TreeService(fixture.repo, new OpQueue());
+  const service = new GenealogyService(fixture.repo, new OpQueue());
   // Several research records carry foreign keys to persons.
   for (const id of ['P1', 'P2']) {
     fixture.repo.insertPerson({ id, names: [], sex: 'U', facts: [] });
@@ -24,7 +24,7 @@ const task = (overrides: Partial<NewRecord<TaskRecord>> = {}): NewRecord<TaskRec
   ...overrides,
 });
 
-describe('TreeService research layer', () => {
+describe('GenealogyService research layer', () => {
   it('stores explicit open and medium defaults when a new task has neither', () => {
     const { fixture, service } = makeService();
     try {
@@ -115,8 +115,9 @@ describe('TreeService research layer', () => {
     const { fixture, service } = makeService();
     try {
       service.addTask(task());
-      expect(fixture.repo.listTasks()).toEqual([expect.objectContaining({ ...task(), updatedAt: expect.any(Number) })]);
-      expect(service.listTasks()).toEqual([expect.objectContaining({ ...task(), updatedAt: expect.any(Number) })]);
+      const expectedTask = { ...task(), createdAt: expect.any(Number), updatedAt: expect.any(Number) };
+      expect(fixture.repo.listTasks()).toEqual([expect.objectContaining(expectedTask)]);
+      expect(service.listTasks()).toEqual([expect.objectContaining(expectedTask)]);
       expect(fixture.repo.listTasksFor('person', 'P1')).toEqual([]);
       service.addTask(
         task({
@@ -130,13 +131,19 @@ describe('TreeService research layer', () => {
             id: 'T2',
             targets: [{ id: 'TL2', taskId: 'T2', targetType: 'person', targetId: 'P1' }],
           }),
+          createdAt: expect.any(Number),
           updatedAt: expect.any(Number),
         }),
       ]);
 
       const after = task({ status: 'closed' });
       service.updateTask(task(), after);
-      expect(fixture.repo.listTasks().find((entry) => entry.id === 'T1')).toMatchObject(after);
+      expect(fixture.repo.listTasks().find((entry) => entry.id === 'T1')).toMatchObject({
+        id: 'T1',
+        text: after.text,
+        status: after.status,
+        targets: after.targets,
+      });
 
       service.updateTask(after, task({ status: 'open' }));
       expect(fixture.repo.getTask('T1')?.status).toBe('open');
@@ -146,7 +153,12 @@ describe('TreeService research layer', () => {
       service.deleteTask(after);
       expect(fixture.repo.listTasks().find((entry) => entry.id === 'T1')).toBeUndefined();
       service.undo();
-      expect(fixture.repo.listTasks().find((entry) => entry.id === 'T1')).toMatchObject(after);
+      expect(fixture.repo.listTasks().find((entry) => entry.id === 'T1')).toMatchObject({
+        id: 'T1',
+        text: after.text,
+        status: after.status,
+        targets: after.targets,
+      });
 
       // Repo-level cascade helper.
       fixture.repo.deleteAttachmentsFor('person', 'P1');

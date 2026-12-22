@@ -48,7 +48,7 @@ describe('GEDCOM task status and priority import', () => {
   it('maps known spellings and normalizes unknown/missing values', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
+      importGedcomDataset(parseDataset(GEDCOM), fixture.service);
       const tasks = fixture.repo.listTasks();
 
       expect(tasks.find((task) => task.text === 'Record task')).toMatchObject({

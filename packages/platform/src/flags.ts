@@ -16,10 +16,12 @@ export const GEDCOM_INTEROP_VISIBLE: boolean = false;
 export const SEARCH_VISIBLE: boolean = false;
 
 /**
- * Place coordinates stay imported, stored and exported; until the map layer
- * is ready, their UI surfaces (the editor section and the header values) are
- * hidden, and hidden values never block saving. Flip the flag back to `true`
- * to restore them.
+ * Visibility switch for the place-coordinate editor section and header
+ * values. The domain invariant (both coordinates valid, or both absent) is
+ * independent of this flag: imported, stored and exported coordinates always
+ * obey it, hidden fields never block saving, and a valid stored pair survives
+ * edits to the other place fields. Flipping the flag to `true` needs no data
+ * migration.
  */
 export const PLACE_COORDINATES_VISIBLE: boolean = false;
 

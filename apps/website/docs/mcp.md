@@ -90,21 +90,21 @@ The server exposes the same tools as the in-app chat:
 
 | Tool               | What it does                                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------------------------- |
-| `tree_query`       | Search persons by name, sex, facts, and dates, with paging; returns compact summaries                      |
-| `tree_get`         | Read one person with names, facts, and families                                                            |
-| `tree_stats`       | Return person and family counts                                                                    |
-| `person_add`       | Add a standalone person with names and sex                                                                 |
-| `person_update`    | Change sex, edit or add names, or delete names                                                             |
-| `tree_add_relative`| Create or link a child, spouse, parent, or sibling; choose a family when there are several                 |
-| `family_get`       | Read one family with partners, children, relations, and facts                                              |
-| `family_update`    | Remove partners or children, or change a child's relationship type                                         |
-| `fact_add`         | Add a life event or attribute to a person or family; accepts friendly date text                            |
-| `fact_update`      | Edit an existing fact; omitted fields keep their values                                                    |
-| `fact_delete`      | Delete a fact from its person or family                                                                    |
+| `query_persons`       | Search persons by name, sex, facts, and dates, with paging; returns compact summaries                      |
+| `get_person`         | Read one person with names, facts, and families                                                            |
+| `get_stats`       | Return person and family counts                                                                    |
+| `add_person`       | Add a standalone person with names and sex                                                                 |
+| `update_person`    | Change sex, edit or add names, or delete names                                                             |
+| `add_relative`| Create or link a child, spouse, parent, or sibling; choose a family when there are several                 |
+| `get_family`       | Read one family with partners, children, relations, and facts                                              |
+| `update_family`    | Remove partners or children, or change a child's relationship type                                         |
+| `add_fact`         | Add a life event or attribute to a person or family; accepts friendly date text                            |
+| `update_fact`      | Edit an existing fact; omitted fields keep their values                                                    |
+| `delete_fact`      | Delete a fact from its person or family                                                                    |
 
 Tool names stay in English regardless of the UI language. Tool arguments are
 validated before execution; many tools require exact ids from a previous
-`tree_query`, `tree_get`, or `family_get` result. Coverage is limited to
+`query_persons`, `get_person`, or `get_family` result. Coverage is limited to
 persons, names, families, and facts: notes, sources, citations, media, places,
 addresses, repositories, and tasks are not editable through MCP tools.
 

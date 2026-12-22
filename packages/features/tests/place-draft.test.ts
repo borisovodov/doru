@@ -44,27 +44,35 @@ describe('placeDraftValid', () => {
   });
 
   it('ignores hidden coordinates instead of blocking the save', () => {
-    // PLACE_COORDINATES_VISIBLE is off: the coordinate fields are hidden, so
-    // their values must not invalidate an otherwise complete place. When the
-    // flag is restored, these placeDraftValid expectations become false again.
+    // PLACE_COORDINATES_VISIBLE is off: hidden coordinate fields never block
+    // saving, and the converter still never emits a partial/invalid pair.
     const draft = { ...emptyPlaceDraft(), place: 'Tula' };
-    expect(placeDraftCoordinatesIncomplete({ ...draft, latitude: '54.19' })).toBe(true);
-    expect(placeDraftCoordinatesIncomplete({ ...draft, longitude: '37.6' })).toBe(true);
-    expect(placeDraftValid({ ...draft, latitude: '54.19' })).toBe(true);
-    expect(placeDraftValid({ ...draft, longitude: '37.6' })).toBe(true);
-    expect(placeDraftValid({ ...draft, latitude: '54.19', longitude: '37.6' })).toBe(true);
-    expect(placeDraftValid(draft)).toBe(true);
+    expect(placeDraftValid({ ...draft, latitude: '54.19' }, false)).toBe(true);
+    expect(placeDraftValid({ ...draft, longitude: '37.6' }, false)).toBe(true);
+    expect(placeDraftValid({ ...draft, latitude: '91', longitude: '37.6' }, false)).toBe(true);
+    expect(placeDraftValid(draft, false)).toBe(true);
+    expect(placeDraftToRecord({ ...draft, latitude: '91', longitude: '37.6' })).toEqual({
+      id: draft.id,
+      place: 'Tula',
+    });
+    expect(placeDraftToRecord({ ...draft, latitude: '54.19' })).toEqual({
+      id: draft.id,
+      place: 'Tula',
+    });
   });
 
-  it('keeps coordinate validation available for the hidden fields', () => {
+  it('validates complete coordinates when the coordinate fields are visible', () => {
     const draft = { ...emptyPlaceDraft(), place: 'Tula' };
-    expect(placeDraftCoordinatesInvalid({ ...draft, latitude: 'abc' })).toBe(true);
-    expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '37,6x' })).toBe(true);
-    expect(placeDraftCoordinatesInvalid({ ...draft, latitude: '91' })).toBe(true);
-    expect(placeDraftCoordinatesInvalid({ ...draft, longitude: '181' })).toBe(true);
-    expect(placeDraftValid({ ...draft, latitude: '91', longitude: '37.6' })).toBe(true);
-    expect(placeDraftValid({ ...draft, latitude: '54,19', longitude: '37.6' })).toBe(true);
-    expect(placeDraftValid({ ...draft, latitude: '90', longitude: '-180' })).toBe(true);
+    expect(placeDraftValid(draft, true)).toBe(true);
+    expect(placeDraftValid({ ...draft, latitude: '54.19' }, true)).toBe(false);
+    expect(placeDraftValid({ ...draft, longitude: '37.6' }, true)).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: 'abc', longitude: '37.6' }, true)).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '91', longitude: '37.6' }, true)).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '54.19', longitude: '181' }, true)).toBe(false);
+    expect(placeDraftValid({ ...draft, latitude: '54,19', longitude: '37,6' }, true)).toBe(true);
+    expect(placeDraftValid({ ...draft, latitude: '90', longitude: '-180' }, true)).toBe(true);
+    expect(placeDraftCoordinatesIncomplete({ ...draft, latitude: '54.19' })).toBe(true);
+    expect(placeDraftCoordinatesInvalid({ ...draft, latitude: '91', longitude: '37.6' })).toBe(true);
   });
 
   it('accepts comma decimals', () => {
@@ -106,13 +114,24 @@ describe('placeToDraft / placeDraftToRecord', () => {
     expect(placeDraftToRecord(draft)).toEqual(stored);
   });
 
-  it('keeps hidden coordinates through a text edit', () => {
+  it('keeps hidden coordinates through a text edit and rename', () => {
     const stored = place({ place: 'Moscow', latitude: 55.7558, longitude: 37.6173 });
-    const draft = { ...placeToDraft(stored), place: 'Moscow city' };
-    expect(placeDraftToRecord(draft)).toEqual({
+    const renamed = { ...placeToDraft(stored), place: 'Moscow city', country: 'Russia' };
+    expect(placeDraftToRecord(renamed)).toEqual({
       ...stored,
       place: 'Moscow city',
+      country: 'Russia',
     });
+  });
+
+  it('creates a place without hidden coordinates and keeps a stored pair when only text changes', () => {
+    const created = placeDraftToRecord({ ...emptyPlaceDraft(), place: 'Tula' });
+    expect(created).toEqual({ id: expect.any(String), place: 'Tula' });
+    expect(created).not.toHaveProperty('latitude');
+    expect(created).not.toHaveProperty('longitude');
+
+    const stored = place({ place: 'Moscow', latitude: 55.7558, longitude: 37.6173 });
+    expect(placeDraftToRecord(placeToDraft(stored))).toEqual(stored);
   });
 
   it('trims fields, drops empty structured fields and parses coordinates', () => {

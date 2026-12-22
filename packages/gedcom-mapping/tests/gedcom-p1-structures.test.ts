@@ -73,7 +73,7 @@ describe('P1 schema v5 GEDCOM structures', () => {
   it('imports and round-trips death facts, person citations, link details, event families and will text', () => {
     const fixture = makeRepo();
     try {
-      importGedcomDataset(parseDataset(GEDCOM), fixture.repo);
+      importGedcomDataset(parseDataset(GEDCOM), fixture.service);
       const person = fixture.repo.listAllPersons().find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Child')!;
       expect(person.facts.find((fact) => fact.type === 'DEAT' && fact.negation !== true)).toBeDefined();
 
@@ -110,7 +110,7 @@ describe('P1 schema v5 GEDCOM structures', () => {
         [serializeGedcom70, true],
         [serializeGedcom551, false],
       ] as const) {
-        const serialized = serialize(buildGedcomDataset(fixture.repo));
+        const serialized = serialize(buildGedcomDataset(fixture.service));
         expect(serialized.ok).toBe(true);
         if (!serialized.ok) {
           continue;
@@ -138,7 +138,7 @@ describe('P1 schema v5 GEDCOM structures', () => {
 
         const target = makeRepo();
         try {
-          importGedcomDataset(parseDataset(text), target.repo);
+          importGedcomDataset(parseDataset(text), target.service);
           const imported = target.repo
             .listAllPersons()
             .find((entry) => nameField(entry.names[0]!, 'GIVN') === 'Child')!;

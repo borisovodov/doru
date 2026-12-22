@@ -8,6 +8,7 @@ import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { ContactRecord, NewRecord } from '@doru/domain';
+import { normalizeText } from '@doru/domain';
 import { nls } from '../../nls';
 import './AttachmentsSection.css';
 
@@ -19,7 +20,6 @@ function contactKindLabel(kind: string): string {
     email: nls.t('features.tree.contacts.kind.email'),
     phone: nls.t('features.tree.contacts.kind.phone'),
     fax: nls.t('features.tree.contacts.kind.fax'),
-    url: nls.t('features.tree.contacts.kind.url'),
     www: nls.t('features.tree.contacts.kind.www'),
     skype: nls.t('features.tree.contacts.kind.skype'),
     jabber: nls.t('features.tree.contacts.kind.jabber'),
@@ -50,24 +50,30 @@ export function ContactsSection({
   const [editValue, setEditValue] = useState('');
 
   const add = async () => {
-    const trimmedValue = value.trim();
-    if (trimmedValue === '') {
+    const nextKind = normalizeText(kind, 'kind');
+    const nextValue = normalizeText(value, 'value');
+    if (nextKind === undefined || nextValue === undefined) {
       return;
     }
-    await onAdd({ id: crypto.randomUUID(), targetType, targetId, kind, value: trimmedValue });
+    await onAdd({ id: crypto.randomUUID(), targetType, targetId, kind: nextKind, value: nextValue });
     setValue('');
   };
 
   const startEdit = (contact: NewRecord<ContactRecord>) => {
     setEditingId(contact.id);
-    setEditKind(contact.kind === 'url' ? 'www' : contact.kind);
+    setEditKind(contact.kind);
     setEditValue(contact.value);
   };
 
   const saveEdit = async (contact: NewRecord<ContactRecord>) => {
-    const trimmedValue = editValue.trim();
-    if (trimmedValue !== '' && (editKind !== contact.kind || trimmedValue !== contact.value)) {
-      await onUpdate(contact, { ...contact, kind: editKind, value: trimmedValue });
+    const nextKind = normalizeText(editKind, 'kind');
+    const nextValue = normalizeText(editValue, 'value');
+    if (
+      nextKind !== undefined &&
+      nextValue !== undefined &&
+      (nextKind !== contact.kind || nextValue !== normalizeText(contact.value, 'value'))
+    ) {
+      await onUpdate(contact, { ...contact, kind: nextKind, value: nextValue });
     }
     setEditingId(null);
   };
@@ -92,7 +98,7 @@ export function ContactsSection({
                         {contactKindLabel(entry)}
                       </option>
                     ))}
-                    {!(CONTACT_KINDS as readonly string[]).includes(contact.kind) && contact.kind !== 'url' && (
+                    {!(CONTACT_KINDS as readonly string[]).includes(contact.kind) && (
                       <option value={contact.kind}>{contactKindLabel(contact.kind)}</option>
                     )}
                   </Select>
@@ -105,7 +111,7 @@ export function ContactsSection({
                   <Button
                     variant="primary"
                     size="sm"
-                    disabled={editValue.trim() === ''}
+                    disabled={normalizeText(editValue, 'value') === undefined}
                     onClick={() => void saveEdit(contact)}
                   >
                     {nls.t('features.tree.save')}
@@ -158,7 +164,7 @@ export function ContactsSection({
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
-        <Button variant="secondary" disabled={value.trim() === ''} onClick={() => void add()}>
+        <Button variant="secondary" disabled={normalizeText(value, 'value') === undefined} onClick={() => void add()}>
           {nls.t('features.tree.contacts.add')}
         </Button>
       </div>

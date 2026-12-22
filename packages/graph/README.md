@@ -13,8 +13,8 @@ coordinates and not rendering.
 - `PersonRecord[]`, `FamilyRecord[]` and `FactRecord[]` from `@doru/domain`,
   plus a focus person id;
 - a `PedigreeSource` for `computePedigree`: `getPerson(id)` and
-  `listFamilies()`. `TreeRepository` from `@doru/store` satisfies it
-  structurally, so callers pass the repository without an adapter.
+  `listFamilies()`. The store repository and the genealogy facade satisfy it
+  structurally, so callers pass either without an adapter.
 
 ## Output
 

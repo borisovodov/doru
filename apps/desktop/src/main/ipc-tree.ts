@@ -1,4 +1,7 @@
-import { ipcMain } from 'electron';
+import { ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { GenealogyError } from '@doru/domain';
+import { genealogyErrorMessageKey } from '@doru/platform';
+import { nls } from './nls';
 import type {
   AddressRecord,
   CitationDetails,
@@ -32,11 +35,29 @@ import {
 import { ensureRuntime } from './runtime';
 
 /**
+ * Registers one tree IPC handler. Payloads are forwarded to the facade as
+ * received; the facade validates them. Facade errors are mapped by code to
+ * localized messages before crossing the IPC boundary.
+ */
+function handleTreeIpc(channel: string, listener: (event: IpcMainInvokeEvent, ...args: never[]) => unknown): void {
+  ipcMain.handle(channel, async (event, ...args) => {
+    try {
+      return await listener(event, ...(args as never[]));
+    } catch (error) {
+      if (error instanceof GenealogyError) {
+        throw new Error(nls.t(genealogyErrorMessageKey(error.code)), { cause: error });
+      }
+      throw error;
+    }
+  });
+}
+
+/**
  * The tree IPC surface: thin handlers that forward the renderer's calls to
- * the project's `TreeService`. No domain logic lives here.
+ * the project's `GenealogyService`. No domain logic lives here.
  */
 export function registerTreeIpc(): void {
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:list',
     async (_event, options: { projectPath: string; search?: string; limit?: number; offset?: number }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -48,7 +69,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:all', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:all', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return {
       persons: runtime.service.listAllPersons(),
@@ -56,30 +77,27 @@ export function registerTreeIpc(): void {
     };
   });
 
-  ipcMain.handle('tree:stats', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:stats', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.stats();
   });
 
-  ipcMain.handle('tree:undo', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:undo', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.undo();
   });
 
-  ipcMain.handle('tree:redo', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:redo', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.redo();
   });
 
-  ipcMain.handle(
-    'tree:addPerson',
-    async (_event, options: { projectPath: string; person: NewRecord<PersonRecord> }) => {
-      const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.addPerson(options.person);
-    },
-  );
+  handleTreeIpc('tree:addPerson', async (_event, options: { projectPath: string; person: NewRecord<PersonRecord> }) => {
+    const { runtime } = await ensureRuntime(options.projectPath);
+    return runtime.service.addPerson(options.person);
+  });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updatePerson',
     async (
       _event,
@@ -90,7 +108,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:deletePerson',
     async (_event, options: { projectPath: string; person: NewRecord<PersonRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -98,7 +116,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:addRelative',
     async (
       _event,
@@ -118,7 +136,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:linkRelative',
     async (
       _event,
@@ -138,7 +156,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:notes',
     async (_event, options: { projectPath: string; targetType?: string; targetId?: string }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -149,17 +167,17 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:personCounts', async (_event, options: { projectPath: string; personIds: string[] }) => {
+  handleTreeIpc('tree:personCounts', async (_event, options: { projectPath: string; personIds: string[] }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.personCounts(options.personIds);
   });
 
-  ipcMain.handle('tree:addNote', async (_event, options: { projectPath: string; note: NewRecord<NoteRecord> }) => {
+  handleTreeIpc('tree:addNote', async (_event, options: { projectPath: string; note: NewRecord<NoteRecord> }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.addNote(options.note);
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateNote',
     async (_event, options: { projectPath: string; before: NewRecord<NoteRecord>; after: NewRecord<NoteRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -167,25 +185,22 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:deleteNote', async (_event, options: { projectPath: string; note: NewRecord<NoteRecord> }) => {
+  handleTreeIpc('tree:deleteNote', async (_event, options: { projectPath: string; note: NewRecord<NoteRecord> }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.deleteNote(options.note);
   });
 
-  ipcMain.handle('tree:families', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:families', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.listFamilies();
   });
 
-  ipcMain.handle(
-    'tree:addFamily',
-    async (_event, options: { projectPath: string; family: NewRecord<FamilyRecord> }) => {
-      const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.addFamily(options.family);
-    },
-  );
+  handleTreeIpc('tree:addFamily', async (_event, options: { projectPath: string; family: NewRecord<FamilyRecord> }) => {
+    const { runtime } = await ensureRuntime(options.projectPath);
+    return runtime.service.addFamily(options.family);
+  });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateFamily',
     async (
       _event,
@@ -196,7 +211,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:deleteFamily',
     async (_event, options: { projectPath: string; family: NewRecord<FamilyRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -204,7 +219,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:contacts',
     async (_event, options: { projectPath: string; targetType: string; targetId: string }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -212,7 +227,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:addContact',
     async (_event, options: { projectPath: string; contact: NewRecord<ContactRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -220,7 +235,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:deleteContact',
     async (_event, options: { projectPath: string; contact: NewRecord<ContactRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -228,7 +243,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateContact',
     async (_event, options: { projectPath: string; before: ContactRecord; after: NewRecord<ContactRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -236,12 +251,12 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:sources', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:sources', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.listSources();
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:addSource',
     async (
       _event,
@@ -258,7 +273,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateSource',
     async (
       _event,
@@ -269,7 +284,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:deleteSource',
     async (_event, options: { projectPath: string; source: NewRecord<SourceRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -277,7 +292,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateCitation',
     async (
       _event,
@@ -288,22 +303,22 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:repositories', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:repositories', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.listRepositories();
   });
 
-  ipcMain.handle('tree:places', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:places', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.listPlaces();
   });
 
-  ipcMain.handle('tree:addPlace', async (_event, options: { projectPath: string; place: NewRecord<PlaceRecord> }) => {
+  handleTreeIpc('tree:addPlace', async (_event, options: { projectPath: string; place: NewRecord<PlaceRecord> }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.addPlace(options.place);
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updatePlace',
     async (_event, options: { projectPath: string; before: NewRecord<PlaceRecord>; after: NewRecord<PlaceRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -311,20 +326,17 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
-    'tree:deletePlace',
-    async (_event, options: { projectPath: string; place: NewRecord<PlaceRecord> }) => {
-      const { runtime } = await ensureRuntime(options.projectPath);
-      return runtime.service.deletePlace(options.place);
-    },
-  );
+  handleTreeIpc('tree:deletePlace', async (_event, options: { projectPath: string; place: NewRecord<PlaceRecord> }) => {
+    const { runtime } = await ensureRuntime(options.projectPath);
+    return runtime.service.deletePlace(options.place);
+  });
 
-  ipcMain.handle('tree:factsForPlace', async (_event, options: { projectPath: string; placeId: string }) => {
+  handleTreeIpc('tree:factsForPlace', async (_event, options: { projectPath: string; placeId: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.listFactsForPlace(options.placeId);
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:addRepository',
     async (_event, options: { projectPath: string; repository: NewRecord<RepositoryRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -332,7 +344,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateRepository',
     async (
       _event,
@@ -343,7 +355,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:deleteRepository',
     async (_event, options: { projectPath: string; repository: NewRecord<RepositoryRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -351,12 +363,12 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:addresses', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:addresses', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.listAddresses();
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:addAddress',
     async (_event, options: { projectPath: string; address: NewRecord<AddressRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -364,7 +376,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateAddress',
     async (
       _event,
@@ -375,7 +387,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:deleteAddress',
     async (_event, options: { projectPath: string; address: NewRecord<AddressRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -383,12 +395,12 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:address', async (_event, options: { projectPath: string; id: string }) => {
+  handleTreeIpc('tree:address', async (_event, options: { projectPath: string; id: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.getAddress(options.id);
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:attachSource',
     async (
       _event,
@@ -405,7 +417,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:attachSourceToTargets',
     async (_event, options: { projectPath: string; sourceId: string; targets: TargetRef[] }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -413,12 +425,12 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:detachCitation', async (_event, options: { projectPath: string; citationId: string }) => {
+  handleTreeIpc('tree:detachCitation', async (_event, options: { projectPath: string; citationId: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.detachCitation(options.citationId);
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:citations',
     async (_event, options: { projectPath: string; targetType: string; targetId: string }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -426,17 +438,17 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:allCitations', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:allCitations', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.listAllCitations();
   });
 
-  ipcMain.handle('tree:allContacts', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:allContacts', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.listAllContacts();
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:facts',
     async (_event, options: { projectPath: string; personId?: string; familyId?: string }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -444,17 +456,17 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:allFacts', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:allFacts', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.listAllFacts();
   });
 
-  ipcMain.handle('tree:addFact', async (_event, options: { projectPath: string; fact: FactRecord }) => {
+  handleTreeIpc('tree:addFact', async (_event, options: { projectPath: string; fact: FactRecord }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.addFact(options.fact);
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateFact',
     async (_event, options: { projectPath: string; before: FactRecord; after: FactRecord }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -462,7 +474,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateFactWithPlace',
     async (
       _event,
@@ -473,7 +485,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:setFactPlace',
     async (_event, options: { projectPath: string; factId: string; placeId?: string; expectedPlaceId?: string }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -481,42 +493,40 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:deleteFact', async (_event, options: { projectPath: string; fact: FactRecord }) => {
+  handleTreeIpc('tree:deleteFact', async (_event, options: { projectPath: string; fact: FactRecord }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.deleteFact(options.fact);
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:mediaFor',
     async (_event, options: { projectPath: string; targetType: string; targetId: string }) =>
       listMediaForTarget(options.projectPath, options.targetType, options.targetId),
   );
 
-  ipcMain.handle('tree:allMedia', async (_event, options: { projectPath: string }) =>
-    listAllMedia(options.projectPath),
-  );
+  handleTreeIpc('tree:allMedia', async (_event, options: { projectPath: string }) => listAllMedia(options.projectPath));
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:addMedia',
     async (_event, options: { projectPath: string; targetType: string; targetId: string }) =>
       addMediaToTarget(options.projectPath, options.targetType, options.targetId),
   );
 
-  ipcMain.handle('tree:addStandaloneMedia', async (_event, options: { projectPath: string }) =>
+  handleTreeIpc('tree:addStandaloneMedia', async (_event, options: { projectPath: string }) =>
     addStandaloneMedia(options.projectPath),
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:addMediaUrl',
     async (_event, options: { projectPath: string; targetType: string; targetId: string; url: string }) =>
       addMediaUrlToTarget(options.projectPath, options.targetType, options.targetId, options.url),
   );
 
-  ipcMain.handle('tree:addStandaloneMediaUrl', async (_event, options: { projectPath: string; url: string }) =>
+  handleTreeIpc('tree:addStandaloneMediaUrl', async (_event, options: { projectPath: string; url: string }) =>
     addStandaloneMediaUrl(options.projectPath, options.url),
   );
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateMedia',
     async (_event, options: { projectPath: string; before: NewMediaRecord; after: NewMediaRecord }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -524,7 +534,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:deleteMedia', async (_event, options: { projectPath: string; media: NewMediaRecord }) => {
+  handleTreeIpc('tree:deleteMedia', async (_event, options: { projectPath: string; media: NewMediaRecord }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     const current = runtime.service.getMedia(options.media.id) ?? options.media;
     const state = runtime.service.deleteMedia(current);
@@ -532,12 +542,12 @@ export function registerTreeIpc(): void {
     return state;
   });
 
-  ipcMain.handle('tree:attachMedia', async (_event, options: { projectPath: string; link: NewMediaLinkRecord }) => {
+  handleTreeIpc('tree:attachMedia', async (_event, options: { projectPath: string; link: NewMediaLinkRecord }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.attachMedia(options.link);
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:attachMediaToTargets',
     async (_event, options: { projectPath: string; mediaId: string; targets: TargetRef[] }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -545,12 +555,12 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:detachMedia', async (_event, options: { projectPath: string; link: NewMediaLinkRecord }) => {
+  handleTreeIpc('tree:detachMedia', async (_event, options: { projectPath: string; link: NewMediaLinkRecord }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.detachMedia(options.link);
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateMediaLink',
     async (
       _event,
@@ -561,12 +571,12 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:tasks', async (_event, options: { projectPath: string }) => {
+  handleTreeIpc('tree:tasks', async (_event, options: { projectPath: string }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.listTasks();
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:tasksFor',
     async (_event, options: { projectPath: string; targetType: string; targetId: string }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -574,22 +584,22 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:addTask', async (_event, options: { projectPath: string; task: NewRecord<TaskRecord> }) => {
+  handleTreeIpc('tree:addTask', async (_event, options: { projectPath: string; task: NewRecord<TaskRecord> }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.addTask(options.task);
   });
 
-  ipcMain.handle('tree:addTaskLink', async (_event, options: { projectPath: string; link: TaskTargetLink }) => {
+  handleTreeIpc('tree:addTaskLink', async (_event, options: { projectPath: string; link: TaskTargetLink }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.addTaskLink(options.link);
   });
 
-  ipcMain.handle('tree:deleteTaskLink', async (_event, options: { projectPath: string; link: TaskTargetLink }) => {
+  handleTreeIpc('tree:deleteTaskLink', async (_event, options: { projectPath: string; link: TaskTargetLink }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.deleteTaskLink(options.link);
   });
 
-  ipcMain.handle(
+  handleTreeIpc(
     'tree:updateTask',
     async (_event, options: { projectPath: string; before: NewRecord<TaskRecord>; after: NewRecord<TaskRecord> }) => {
       const { runtime } = await ensureRuntime(options.projectPath);
@@ -597,7 +607,7 @@ export function registerTreeIpc(): void {
     },
   );
 
-  ipcMain.handle('tree:deleteTask', async (_event, options: { projectPath: string; task: NewRecord<TaskRecord> }) => {
+  handleTreeIpc('tree:deleteTask', async (_event, options: { projectPath: string; task: NewRecord<TaskRecord> }) => {
     const { runtime } = await ensureRuntime(options.projectPath);
     return runtime.service.deleteTask(options.task);
   });

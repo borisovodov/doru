@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PersonRecord, NewRecord } from '@doru/domain';
-import { OpQueue } from '@doru/store';
-import { ParentCycleError, TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { ParentCycleError, GenealogyService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 function makeService() {
   const fixture = makeRepo();
   const queue = new OpQueue();
-  const service = new TreeService(fixture.repo, queue);
+  const service = new GenealogyService(fixture.repo, queue);
   return { fixture, service, queue };
 }
 
@@ -651,7 +651,7 @@ describe('agent boundary invariants', () => {
     }
   });
 
-  it('rejects a concurrent name removal that empties a person after merge', () => {
+  it('allows a person to become nameless when names are removed', () => {
     const { fixture, service } = makeService();
     try {
       service.addPerson(
@@ -663,20 +663,14 @@ describe('agent boundary invariants', () => {
         }),
       );
       const before = service.getPerson('P1')!;
-      service.updatePerson(before, { ...before, names: [before.names[1]!] }, { requireName: true });
+      service.updatePerson(before, { ...before, names: [before.names[1]!] });
       expect(service.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N2']);
 
-      expect(() =>
-        service.updatePerson(before, { ...before, names: [before.names[0]!] }, { requireName: true }),
-      ).toThrow('must keep at least one name');
-      expect(service.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N2']);
+      service.updatePerson(before, { ...before, names: [before.names[0]!] });
+      expect(service.getPerson('P1')?.names).toEqual([]);
 
       const stored = service.getPerson('P1')!;
-      service.updatePerson(
-        stored,
-        { ...stored, names: [{ id: 'N3', givenName: 'Replacement' }] },
-        { requireName: true },
-      );
+      service.updatePerson(stored, { ...stored, names: [{ id: 'N3', givenName: 'Replacement' }] });
       expect(service.getPerson('P1')?.names.map((name) => name.id)).toEqual(['N3']);
     } finally {
       cleanupRepo(fixture);
@@ -979,7 +973,7 @@ describe('agent boundary invariants', () => {
         targetId: 'CLC',
       });
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'C', linkId: 'CLC' }] });
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       other.linkRelative('child', 'A', 'D');
 
       service.undo();
@@ -1076,7 +1070,7 @@ describe('agent boundary invariants', () => {
         targetId: 'CLC',
       });
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'C', linkId: 'CLC' }] });
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       other.linkRelative('child', 'A', 'C');
       const replacement = service.getFamily('F1')?.childLinks?.find((link) => link.childId === 'C');
       expect(replacement?.id).not.toBe('CLC');
@@ -1196,7 +1190,7 @@ describe('agent boundary invariants', () => {
         ],
         childLinks: [{ id: 'CLC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
 
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'C', linkId: 'CLC' }] });
       other.addFamily({
@@ -1241,7 +1235,7 @@ describe('agent boundary invariants', () => {
         childLinks: [{ id: 'CLC', childId: 'C', parent1Relation: 'birth', parent2Relation: 'birth' }],
       });
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'C', linkId: 'CLC' }] });
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       other.addFamily({
         id: 'F2',
         partners: ['C'],
@@ -1280,7 +1274,7 @@ describe('agent boundary invariants', () => {
         ],
       });
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'C', linkId: 'CLC' }] });
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       const a = other.getPerson('A')!;
       other.updatePerson(a, { ...a, names: [{ id: 'NA', givenName: 'Zara' }] });
       expect(service.getFamily('F1')?.partners).toEqual(['B', 'A']);
@@ -1343,7 +1337,7 @@ describe('agent boundary invariants', () => {
       for (const id of ['A', 'B', 'C', 'D']) {
         service.addPerson(person(id));
       }
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       service.addFamily({
         id: 'F1',
         partners: [],
@@ -1399,7 +1393,7 @@ describe('agent boundary invariants', () => {
         adoptedBy: 'HUSB',
       });
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'D', linkId: 'CLD' }] });
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       const current = other.getFact('ADOP1')!;
       other.updateFact(current, { ...current, adoptedBy: 'WIFE' });
 
@@ -1436,7 +1430,7 @@ describe('agent boundary invariants', () => {
       });
       service.updateFamilyMembers('F1', { removePartners: [{ personId: 'A', linkId: 'PLA' }] });
       expect(service.getFact('ADOP1')?.adoptedBy).toBeUndefined();
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       const current = other.getFact('ADOP1')!;
       other.updateFact(current, { ...current, adoptedBy: 'WIFE' });
 
@@ -1506,7 +1500,7 @@ describe('agent boundary invariants', () => {
       service.addFact({ id: 'FM1', familyId: 'F1', type: 'MARR', value: 'old', agency: 'desk' });
       const before = service.getFact('FM1')!;
       service.updateFact(before, { ...before, value: 'desktop' });
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       const live = other.getFact('FM1')!;
       other.updateFact(live, { ...live, agency: 'helper' });
       expect(service.getFact('FM1')).toMatchObject({ value: 'desktop', agency: 'helper' });
@@ -1575,7 +1569,7 @@ describe('agent boundary invariants', () => {
     try {
       service.addPerson(person('A'));
       service.addPerson(person('B'));
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       const original = fixture.repo.transaction.bind(fixture.repo);
       let injected = false;
       const spy = vi.spyOn(fixture.repo, 'transaction').mockImplementation(<T>(fn: () => T): T => {
@@ -1616,7 +1610,7 @@ describe('agent boundary invariants', () => {
       service.addPerson(person('B'));
       service.addPerson(person('C'));
       const linked = service.linkRelative('spouse', 'A', 'B');
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       other.linkRelative('child', 'A', 'C');
 
       const state = service.undo();
@@ -1646,7 +1640,7 @@ describe('agent boundary invariants', () => {
         ],
       });
       service.updateFamilyMembers('F1', { removeChildren: [{ childId: 'C', linkId: 'CLC' }] });
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       const current = other.getFamily('F1')!;
       other.updateFamily(current, {
         ...current,
@@ -1685,7 +1679,7 @@ describe('agent boundary invariants', () => {
         ...before,
         childLinks: [{ id: 'CLD', childId: 'D', parent1Relation: 'birth', parent2Relation: 'step' }],
       });
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       const live = other.getFamily('F1')!;
       other.updateFamily(live, {
         ...live,
@@ -1726,7 +1720,7 @@ describe('agent boundary invariants', () => {
       service.updateFamilyMembers('F1', { removePartners: [{ personId: 'B', linkId: 'PLB' }] });
       expect(service.getFact('ADOP1')?.adoptedBy).toBe('HUSB');
 
-      const other = new TreeService(fixture.repo, new OpQueue());
+      const other = new GenealogyService(fixture.repo, new OpQueue());
       const currentFamily = other.getFamily('F1')!;
       other.updateFamily(currentFamily, {
         ...currentFamily,

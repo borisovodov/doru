@@ -1,5 +1,5 @@
 ---
-source-hash: aa74b89c73a1
+source-hash: b5d0d77a0f74
 ---
 
 # Servidor MCP y agentes externos
@@ -75,22 +75,22 @@ El servidor expone las mismas herramientas que el chat integrado:
 
 | Herramienta | Qué hace |
 | --- | --- |
-| `tree_query` | Busca personas por nombre, sexo, hechos y fechas, con paginación; devuelve resúmenes compactos |
-| `tree_get` | Lee una persona con sus nombres, hechos y familias |
-| `tree_stats` | Devuelve el número de personas y de familias |
-| `person_add` | Añade una persona independiente con sus nombres y sexo |
-| `person_update` | Cambia el sexo, edita o añade nombres, o elimina nombres |
-| `tree_add_relative` | Crea o vincula un hijo, cónyuge, progenitor o hermano; elige una familia cuando hay varias |
-| `family_get` | Lee una familia con sus parejas, hijos, relaciones y hechos |
-| `family_update` | Quita parejas o hijos, o cambia el tipo de relación de un hijo |
-| `fact_add` | Añade un evento vital o un atributo a una persona o familia; acepta fechas en texto amigable |
-| `fact_update` | Edita un hecho existente; los campos omitidos conservan sus valores |
-| `fact_delete` | Elimina un hecho de su persona o familia |
+| `query_persons` | Busca personas por nombre, sexo, hechos y fechas, con paginación; devuelve resúmenes compactos |
+| `get_person` | Lee una persona con sus nombres, hechos y familias |
+| `get_stats` | Devuelve el número de personas y de familias |
+| `add_person` | Añade una persona independiente con sus nombres y sexo |
+| `update_person` | Cambia el sexo, edita o añade nombres, o elimina nombres |
+| `add_relative` | Crea o vincula un hijo, cónyuge, progenitor o hermano; elige una familia cuando hay varias |
+| `get_family` | Lee una familia con sus parejas, hijos, relaciones y hechos |
+| `update_family` | Quita parejas o hijos, o cambia el tipo de relación de un hijo |
+| `add_fact` | Añade un evento vital o un atributo a una persona o familia; acepta fechas en texto amigable |
+| `update_fact` | Edita un hecho existente; los campos omitidos conservan sus valores |
+| `delete_fact` | Elimina un hecho de su persona o familia |
 
 Los nombres de las herramientas permanecen en inglés independientemente del
 idioma de la interfaz. Los argumentos de las herramientas se validan antes de
 ejecutarse; muchas herramientas exigen ids exactos de un resultado anterior de
-`tree_query`, `tree_get` o `family_get`. La cobertura se limita a personas,
+`query_persons`, `get_person` o `get_family`. La cobertura se limita a personas,
 nombres, familias y hechos: las notas, fuentes, citas, multimedia, lugares,
 direcciones, repositorios y tareas no se pueden editar mediante herramientas
 MCP.

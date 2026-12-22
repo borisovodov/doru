@@ -1,5 +1,4 @@
 import type {
-  AddressRecord,
   CitationRecord,
   FactRecord,
   FamilyRecord,
@@ -36,7 +35,6 @@ export function TasksView({
   facts,
   citations,
   media,
-  addresses,
   photos,
   onOpenTask,
   selectedId,
@@ -50,7 +48,6 @@ export function TasksView({
   facts: FactRecord[];
   citations: NewRecord<CitationRecord>[];
   media: NewMediaRecord[];
-  addresses: NewRecord<AddressRecord>[];
   /** Task id → primary media URL, when the task has attached media. */
   photos?: ReadonlyMap<string, string> | undefined;
   onOpenTask: (taskId: string) => void;
@@ -66,7 +63,6 @@ export function TasksView({
     facts,
     citations,
     media,
-    addresses,
     tasks,
   };
   const targetLabel = createTaskTargetLabeler(targetData);

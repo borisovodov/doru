@@ -155,7 +155,7 @@ test('MCP server serves stdio from a plain Node process', async () => {
     expect(toolsList.error).toBeUndefined();
     const tools = (toolsList.result?.['tools'] ?? []) as Array<{ name: string }>;
     expect(tools.map((tool) => tool.name)).toEqual(
-      expect.arrayContaining(['tree_query', 'tree_get', 'tree_stats', 'person_add', 'fact_add']),
+      expect.arrayContaining(['query_persons', 'get_person', 'get_stats', 'add_person', 'add_fact']),
     );
 
     mcp.child.stdin.write(
@@ -163,7 +163,7 @@ test('MCP server serves stdio from a plain Node process', async () => {
         jsonrpc: '2.0',
         id: 3,
         method: 'tools/call',
-        params: { name: 'tree_stats', arguments: {} },
+        params: { name: 'get_stats', arguments: {} },
       })}\n`,
     );
     const stats = await mcp.waitForResponse(3);

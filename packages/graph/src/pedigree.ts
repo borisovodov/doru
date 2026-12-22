@@ -1,9 +1,8 @@
 import type { FamilyRecord, NewRecord, PersonRecord } from '@doru/domain';
 
 /**
- * The narrow read side of the tree a pedigree walk needs. `TreeRepository`
- * from `@doru/store` structurally satisfies it, so callers pass the
- * repository directly.
+ * The narrow read side of the tree a pedigree walk needs. The genealogy
+ * facade structurally satisfies it, so callers pass the service directly.
  */
 export interface PedigreeSource {
   getPerson(id: string): NewRecord<PersonRecord> | undefined;

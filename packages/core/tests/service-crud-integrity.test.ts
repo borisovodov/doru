@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { AddressRecord, NoteRecord, PersonRecord, PlaceRecord, SourceRecord, NewRecord } from '@doru/domain';
-import { OpQueue } from '@doru/store';
-import { TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { GenealogyService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 function makeService() {
   const fixture = makeRepo();
-  const service = new TreeService(fixture.repo, new OpQueue());
+  const service = new GenealogyService(fixture.repo, new OpQueue());
   return { fixture, service };
 }
 
@@ -25,7 +25,7 @@ const note = (id: string, targetType: string, targetId: string): NewRecord<NoteR
   targetId,
 });
 
-describe('TreeService CRUD integrity', () => {
+describe('GenealogyService CRUD integrity', () => {
   it('restores every place reference and attachment on undo', () => {
     const { fixture, service } = makeService();
     const { repo } = fixture;
@@ -1183,7 +1183,7 @@ describe('TreeService CRUD integrity', () => {
         childLinks: [{ ...before.childLinks![0]!, parent1Relation: 'adopted' }],
       });
       service.undo();
-      const second = new TreeService(repo, new OpQueue());
+      const second = new GenealogyService(repo, new OpQueue());
       second.updatePerson(repo.getPerson('P1')!, { ...repo.getPerson('P1')!, sex: 'M' });
       expect(repo.getPerson('C')?.facts[0]?.adoptedBy).toBe('WIFE');
 
@@ -1224,7 +1224,7 @@ describe('TreeService CRUD integrity', () => {
         childLinks: [{ id: 'C1', childId: 'C', parent2Relation: 'adopted' }],
       });
       service.undo();
-      const second = new TreeService(repo, new OpQueue());
+      const second = new GenealogyService(repo, new OpQueue());
       second.updatePerson(repo.getPerson('A')!, { ...repo.getPerson('A')!, sex: 'X' });
 
       const state = service.redo();
@@ -1263,7 +1263,7 @@ describe('TreeService CRUD integrity', () => {
         childLinks: [{ id: 'C1', childId: 'C', parent1Relation: 'step', parent2Relation: 'foster' }],
       });
       service.undo();
-      const second = new TreeService(repo, new OpQueue());
+      const second = new GenealogyService(repo, new OpQueue());
       second.updatePerson(repo.getPerson('A')!, { ...repo.getPerson('A')!, sex: 'X' });
 
       const state = service.redo();
@@ -1716,7 +1716,7 @@ describe('TreeService CRUD integrity', () => {
           {
             id: 'CL1',
             childId: 'C',
-            parent1Relation: 'adoptive',
+            parent1Relation: 'adopted',
             parent2Relation: 'birth',
           },
         ],
@@ -1728,11 +1728,11 @@ describe('TreeService CRUD integrity', () => {
       expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
         parent1Relation: 'birth',
-        parent2Relation: 'adoptive',
+        parent2Relation: 'adopted',
       });
       service.undo();
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
-        parent1Relation: 'adoptive',
+        parent1Relation: 'adopted',
         parent2Relation: 'birth',
       });
     } finally {
@@ -1775,7 +1775,7 @@ describe('TreeService CRUD integrity', () => {
         id: 'F1',
         partners: ['P1'],
         children: ['C'],
-        childLinks: [{ id: 'CL1', childId: 'C', parent1Relation: 'adoptive' }],
+        childLinks: [{ id: 'CL1', childId: 'C', parent1Relation: 'adopted' }],
       });
       const before = repo.getFamily('F1')!;
       service.updateFamily(before, { ...before, partners: ['P1', 'P2'] });
@@ -1783,7 +1783,7 @@ describe('TreeService CRUD integrity', () => {
       expect(repo.getFamily('F1')?.partners).toEqual(['P2', 'P1']);
       expect(repo.getFamily('F1')?.childLinks?.[0]).toMatchObject({
         parent1Relation: undefined,
-        parent2Relation: 'adoptive',
+        parent2Relation: 'adopted',
       });
     } finally {
       cleanupRepo(fixture);

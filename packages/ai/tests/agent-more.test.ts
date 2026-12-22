@@ -55,7 +55,7 @@ describe('toModelMessages', () => {
       {
         role: 'assistant',
         content: '',
-        toolCalls: [{ id: 'call1', name: 'tree_query', arguments: { query: 'Ivan' } }],
+        toolCalls: [{ id: 'call1', name: 'query_persons', arguments: { query: 'Ivan' } }],
       },
       { role: 'tool', content: '[]', toolCallId: 'call1' },
       { role: 'tool', content: null, toolCallId: 'missing' },
@@ -63,12 +63,17 @@ describe('toModelMessages', () => {
     expect(converted).toEqual([
       {
         role: 'assistant',
-        content: [{ type: 'tool-call', toolCallId: 'call1', toolName: 'tree_query', input: { query: 'Ivan' } }],
+        content: [{ type: 'tool-call', toolCallId: 'call1', toolName: 'query_persons', input: { query: 'Ivan' } }],
       },
       {
         role: 'tool',
         content: [
-          { type: 'tool-result', toolCallId: 'call1', toolName: 'tree_query', output: { type: 'text', value: '[]' } },
+          {
+            type: 'tool-result',
+            toolCallId: 'call1',
+            toolName: 'query_persons',
+            output: { type: 'text', value: '[]' },
+          },
         ],
       },
       {
@@ -91,10 +96,10 @@ describe('runAgent', () => {
       options.onChunk?.({ chunk: { type: 'other' } });
       options.onStepEnd?.({
         content: [
-          { type: 'tool-call', toolName: 'tree_query', input: { query: 'Ivan' } },
-          { type: 'tool-result', toolName: 'tree_query', output: [{ id: '@I1@' }] },
-          { type: 'tool-error', toolName: 'tree_query', error: new Error('boom') },
-          { type: 'tool-error', toolName: 'tree_query', error: 'plain text error' },
+          { type: 'tool-call', toolName: 'query_persons', input: { query: 'Ivan' } },
+          { type: 'tool-result', toolName: 'query_persons', output: [{ id: '@I1@' }] },
+          { type: 'tool-error', toolName: 'query_persons', error: new Error('boom') },
+          { type: 'tool-error', toolName: 'query_persons', error: 'plain text error' },
           { type: 'text', text: 'ignored' },
         ],
       });
@@ -116,10 +121,10 @@ describe('runAgent', () => {
     expect(deltas).toEqual(['Hel', 'lo']);
     expect(result.finalText).toBe('Hello!');
     expect(result.steps).toEqual([
-      { type: 'toolCall', name: 'tree_query', arguments: { query: 'Ivan' } },
-      { type: 'toolResult', name: 'tree_query', result: [{ id: '@I1@' }] },
-      { type: 'toolError', name: 'tree_query', message: 'boom' },
-      { type: 'toolError', name: 'tree_query', message: 'plain text error' },
+      { type: 'toolCall', name: 'query_persons', arguments: { query: 'Ivan' } },
+      { type: 'toolResult', name: 'query_persons', result: [{ id: '@I1@' }] },
+      { type: 'toolError', name: 'query_persons', message: 'boom' },
+      { type: 'toolError', name: 'query_persons', message: 'plain text error' },
     ]);
     expect(steps).toEqual(result.steps);
 
@@ -152,12 +157,12 @@ describe('runAgent', () => {
     expect(result.errorCode).toBeDefined();
   });
 
-  it('repairs string tool inputs and refines tree_query inputs', async () => {
+  it('repairs string tool inputs and refines query_persons inputs', async () => {
     returnStreamText('ok');
     await runAgent({ model, messages: [], tools: {} });
     const options = firstStreamTextOptions() as unknown as {
       repairToolCall: (input: { toolCall: { input: unknown } }) => Promise<unknown>;
-      experimental_refineToolInput: { tree_query: (input: unknown) => unknown };
+      experimental_refineToolInput: { query_persons: (input: unknown) => unknown };
     };
 
     expect(await options.repairToolCall({ toolCall: { input: '{"query": "x"}]}' } })).toEqual({
@@ -165,6 +170,6 @@ describe('runAgent', () => {
     });
     expect(await options.repairToolCall({ toolCall: { input: 'not json' } })).toBeNull();
     expect(await options.repairToolCall({ toolCall: { input: { query: 'x' } } })).toBeNull();
-    expect(options.experimental_refineToolInput.tree_query({ query: 'sex:m' })).toEqual({ sex: 'M' });
+    expect(options.experimental_refineToolInput.query_persons({ query: 'sex:m' })).toEqual({ sex: 'M' });
   });
 });

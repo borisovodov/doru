@@ -8,18 +8,19 @@ import type {
   NewRecord,
   PersonRecord,
 } from '@doru/domain';
-import { defaultName, factOf, factYear, namePayload } from '@doru/domain';
+import {
+  dateKindMark,
+  defaultName,
+  displayPersonName,
+  factOf,
+  factYear,
+  formatDateSummary,
+  formatTimestampValue,
+  namePayload,
+} from '@doru/domain';
 
 export function displayName(person: NewRecord<PersonRecord> | undefined): string {
-  if (!person) {
-    return '?';
-  }
-  const name = defaultName(person.names);
-  if (!name) {
-    return person.id;
-  }
-  const payload = namePayload(name);
-  return payload !== '' ? payload : person.id;
+  return displayPersonName(person);
 }
 
 /**
@@ -161,50 +162,16 @@ export function factOwnerName(
 }
 
 export function formatDate(date: DateValue): string {
-  const parts: string[] = [];
-  const year = date.component?.year;
-  if (year !== undefined) {
-    parts.push(`${kindMark(date.kind)}${year}`);
-  }
-  if (date.kind === 'range' || date.kind === 'period') {
-    if (date.end?.year !== undefined) {
-      parts.push(`— ${date.end.year}`);
-    } else if (date.end !== undefined) {
-      parts.push('— ?');
-    } else if (date.kind === 'period' && year !== undefined) {
-      parts.push('—');
-    }
-  }
-  return parts.join(' ');
+  return formatDateSummary(date);
 }
 
 /** Formats an epoch-ms instant in the user's locale and time zone. */
 export function formatTimestamp(value: number | undefined): string {
-  if (value === undefined || !Number.isFinite(value)) {
-    return '';
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return formatTimestampValue(value);
 }
 
 export function kindMark(kind: DateKind): string {
-  switch (kind) {
-    case 'about':
-      return '~';
-    case 'calculated':
-      return 'c. ';
-    case 'estimated':
-      return 'est. ';
-    case 'before':
-      return '<';
-    case 'after':
-      return '>';
-    default:
-      return '';
-  }
+  return dateKindMark(kind);
 }
 
 /** Normalize an address fragment for component comparisons. */

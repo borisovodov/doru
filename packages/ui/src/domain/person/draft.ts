@@ -1,5 +1,14 @@
-import type { DateComponent, DateKind, DateValue, NewRecord, PersonName, PersonRecord, Sex } from '@doru/domain';
-import { defaultName, namePayload } from '@doru/domain';
+import type {
+  DateComponent,
+  DateKind,
+  DateValue,
+  NameType,
+  NewRecord,
+  PersonName,
+  PersonRecord,
+  Sex,
+} from '@doru/domain';
+import { defaultName, NAME_TYPES, namePayload, normalizeText } from '@doru/domain';
 import { nameInitials } from '../format/format';
 
 const MONTH_CODES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -30,8 +39,8 @@ export interface DateDraft {
  */
 export interface NameDraft {
   id: string;
-  /** '' = the untyped default; one of `NAME_TYPES` or a legacy unknown value. */
-  type: string;
+  /** '' = the untyped default; otherwise one of `NAME_TYPES`. */
+  type: NameType | '';
   namePrefix: string;
   givenName: string;
   middleName: string;
@@ -84,7 +93,7 @@ export function dateDraftBlank(date: DateDraft): boolean {
   );
 }
 
-export function emptyNameDraft(type = ''): NameDraft {
+export function emptyNameDraft(type: NameType | '' = ''): NameDraft {
   return {
     id: crypto.randomUUID(),
     type,
@@ -169,9 +178,13 @@ function dateValueFromDraft(draft: DateDraft): DateValue | undefined {
 }
 
 export function nameToDraft(name: PersonName): NameDraft {
+  const storedType = name.type ?? '';
+  const type: NameDraft['type'] = (NAME_TYPES as readonly string[]).includes(storedType)
+    ? (storedType as NameDraft['type'])
+    : '';
   return {
     id: name.id,
-    type: name.type ?? '',
+    type,
     namePrefix: name.namePrefix ?? '',
     givenName: name.givenName ?? '',
     middleName: name.middleName ?? '',
@@ -191,7 +204,7 @@ export function nameToDraft(name: PersonName): NameDraft {
  */
 export function personToDraft(person: NewRecord<PersonRecord>): PersonDraft {
   const names = person.names.map(nameToDraft);
-  if (!names.some((name) => name.type.trim() === '')) {
+  if (!names.some((name) => name.type === '')) {
     names.unshift(emptyNameDraft());
   }
   return {
@@ -245,7 +258,7 @@ export function nameDraftEmpty(name: NameDraft): boolean {
     name.surname,
     name.nameSuffix,
     name.nickname,
-  ].every((value) => value.trim() === '');
+  ].every((value) => normalizeText(value, 'name') === undefined);
 }
 
 /**
@@ -280,8 +293,8 @@ export function mergeNameDrafts(current: readonly NameDraft[], persisted: readon
     }
   }
 
-  if (!merged.some((name) => name.type.trim() === '')) {
-    const emptyDefault = persisted.find((name) => nameDraftEmpty(name) && name.type.trim() === '');
+  if (!merged.some((name) => name.type === '')) {
+    const emptyDefault = persisted.find((name) => nameDraftEmpty(name) && name.type === '');
     if (emptyDefault !== undefined) {
       merged.unshift(emptyDefault);
     }
@@ -293,18 +306,18 @@ export function nameDraftToName(draft: NameDraft): PersonName | undefined {
   if (nameDraftEmpty(draft)) {
     return undefined;
   }
-  const optional = (value: string): string | undefined => value.trim() || undefined;
+  const optional = (value: string, field: string): string | undefined => normalizeText(value, field);
   return {
     id: draft.id,
-    type: draft.type.trim() || undefined,
-    namePrefix: optional(draft.namePrefix),
-    givenName: optional(draft.givenName),
-    middleName: optional(draft.middleName),
-    patronymic: optional(draft.patronymic),
-    surnamePrefix: optional(draft.surnamePrefix),
-    surname: optional(draft.surname),
-    nameSuffix: optional(draft.nameSuffix),
-    nickname: optional(draft.nickname),
+    type: draft.type === '' ? undefined : draft.type,
+    namePrefix: optional(draft.namePrefix, 'namePrefix'),
+    givenName: optional(draft.givenName, 'givenName'),
+    middleName: optional(draft.middleName, 'middleName'),
+    patronymic: optional(draft.patronymic, 'patronymic'),
+    surnamePrefix: optional(draft.surnamePrefix, 'surnamePrefix'),
+    surname: optional(draft.surname, 'surname'),
+    nameSuffix: optional(draft.nameSuffix, 'nameSuffix'),
+    nickname: optional(draft.nickname, 'nickname'),
   };
 }
 

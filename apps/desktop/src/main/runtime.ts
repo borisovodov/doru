@@ -1,16 +1,16 @@
 import type { ProjectSummary } from '@doru/project';
-import { TreeService } from '@doru/core';
-import { OpQueue, ProjectOpener, SqliteTreeRepository, TreeStore } from '@doru/store';
+import { createGenealogyService } from '@doru/core';
+import { GenealogyStore, ProjectOpener } from '@doru/store';
 import { releaseBookmarkAccess } from './bookmarks';
 import { NodeFileSystem } from './filesystem';
 import { log } from './log';
 import { acpClients, acpSessionOwner, activeBookmarks, isUntitledKey, runtimes, type ProjectRuntime } from './state';
-import { markSelfWrite, StampedOpQueue, stopTreeWatcher } from './tree-watcher';
+import { markSelfWrite, stopTreeWatcher } from './tree-watcher';
 import { disposeUntitled } from './untitled';
 
 const fs = new NodeFileSystem();
 
-const opener = new ProjectOpener(fs, { open: (path) => TreeStore.open(path) }, log);
+const opener = new ProjectOpener(fs, { open: (path) => GenealogyStore.open(path) }, log);
 
 export async function ensureRuntime(
   projectPath: string,
@@ -33,9 +33,8 @@ export async function ensureRuntime(
     throw new Error(`Untitled project is not open: ${projectPath}`);
   }
   const { summary, store } = await opener.open(projectPath);
-  const repo = new SqliteTreeRepository(store.db);
-  const queue = new StampedOpQueue(() => markSelfWrite(summary.path));
-  const runtime: ProjectRuntime = { store, service: new TreeService(repo, queue) };
+  const service = createGenealogyService(store, { onWrite: () => markSelfWrite(summary.path) });
+  const runtime: ProjectRuntime = { store, service };
   runtimes.set(summary.path, runtime);
   return { summary, runtime };
 }
@@ -60,11 +59,10 @@ export function openUntitledStore(projectKey: string, tempPath: string): Project
   if (existing) {
     return existing;
   }
-  const store = TreeStore.open(tempPath);
-  const repo = new SqliteTreeRepository(store.db);
+  const store = GenealogyStore.open(tempPath);
   const runtime: ProjectRuntime = {
     store,
-    service: new TreeService(repo, new OpQueue()),
+    service: createGenealogyService(store),
   };
   runtimes.set(projectKey, runtime);
   return runtime;

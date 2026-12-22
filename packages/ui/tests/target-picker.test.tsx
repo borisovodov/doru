@@ -42,7 +42,6 @@ const data: TargetData = {
   facts: [],
   citations: [],
   media: [],
-  addresses: [],
   tasks: [],
 };
 

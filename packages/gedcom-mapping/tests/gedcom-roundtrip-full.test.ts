@@ -8,7 +8,7 @@ import type { RepoFixture } from './helpers';
 import { buildKitchenSinkTree } from './kitchen-sink';
 
 function serializeAndParse(fixture: RepoFixture) {
-  const dataset = buildGedcomDataset(fixture.repo);
+  const dataset = buildGedcomDataset(fixture.service);
   const serialized = serializeGedcom70(dataset);
   if (!serialized.ok) {
     throw new Error(`serialization failed: ${serialized.error.message}`);
@@ -52,7 +52,7 @@ describe('buildGedcomDataset kitchen sink', () => {
 
       const target = makeRepo();
       try {
-        importGedcomDataset(dataset, target.repo);
+        importGedcomDataset(dataset, target.service);
 
         const persons = target.repo.listAllPersons();
         expect(persons).toHaveLength(3);
@@ -109,7 +109,7 @@ describe('buildGedcomDataset kitchen sink', () => {
   it('exports a synthesized header naming the app as the source', () => {
     const fixture = makeRepo();
     try {
-      const dataset = buildGedcomDataset(fixture.repo);
+      const dataset = buildGedcomDataset(fixture.service);
       expect(dataset.header.gedcom).toEqual({ version: '7.0' });
       expect(dataset.header.source).toMatchObject({ payload: 'DORU' });
       const submission = dataset.records.find((record) => record.tag === 'SUBN');
@@ -144,7 +144,7 @@ describe('buildGedcomDataset kitchen sink', () => {
           { id: 'F5', personId: 'P1', type: 'OCCU', value: 'x', date: { kind: 'range' } },
         ],
       });
-      const dataset = buildGedcomDataset(fixture.repo);
+      const dataset = buildGedcomDataset(fixture.service);
       const serialized = serializeGedcom70(dataset);
       expect(serialized.ok).toBe(true);
     } finally {

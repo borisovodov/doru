@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FactRecord, FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
-import { OpQueue } from '@doru/store';
-import { ParentCycleError, TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { ParentCycleError, GenealogyService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 const person = (id: string, sex: NewRecord<PersonRecord>['sex'] = 'U'): NewRecord<PersonRecord> => ({
@@ -20,11 +20,11 @@ const family = (overrides: Partial<FamilyRecord> = {}): NewRecord<FamilyRecord> 
 
 function makeService() {
   const fixture = makeRepo();
-  const service = new TreeService(fixture.repo, new OpQueue());
+  const service = new GenealogyService(fixture.repo, new OpQueue());
   return { fixture, service };
 }
 
-describe('TreeService families, persons and facts', () => {
+describe('GenealogyService families, persons and facts', () => {
   it('adds, updates and deletes families with undo', () => {
     const { fixture, service } = makeService();
     try {

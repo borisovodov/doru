@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FAMILY_RELATION_TYPES, NAME_TYPES } from '@doru/domain';
+import { FAMILY_RELATION_TYPES, NAME_TYPES, SEX_VALUES } from '@doru/domain';
 
 export interface ToolDefinition {
   name: string;
@@ -8,14 +8,14 @@ export interface ToolDefinition {
   schema: z.ZodType;
 }
 
-const sexSchema = z.enum(['M', 'F', 'X', 'U']);
+const sexSchema = z.enum(SEX_VALUES);
 
 const nameInputSchema = z.object({
   id: z
     .string()
     .optional()
     .describe(
-      'Existing name id for person_update; include it to edit that name and omit it to add a new name. Ignored when creating a person.',
+      'Existing name id for update_person; include it to edit that name and omit it to add a new name. Ignored when creating a person.',
     ),
   type: z
     .enum(NAME_TYPES)
@@ -38,8 +38,10 @@ const newPersonNameSchema = nameInputSchema.omit({ id: true });
 const newPersonSchema = z.object({
   names: z
     .array(newPersonNameSchema)
-    .min(1)
-    .describe('At least one name for the new person, each with givenName and/or surname'),
+    .optional()
+    .describe(
+      'Names of the new person, each with any structured name fields; omit or leave empty for an unknown person',
+    ),
   sex: sexSchema.describe('M (male), F (female), X (other), U (unknown)'),
 });
 
@@ -69,7 +71,7 @@ const treeQuerySchema = z.object({
 });
 
 const treeGetSchema = z.object({
-  personId: z.string().describe('Person id from tree_query, tree_get or family_get'),
+  personId: z.string().describe('Person id from query_persons, get_person or get_family'),
 });
 
 const treeStatsSchema = z.object({});
@@ -77,8 +79,10 @@ const treeStatsSchema = z.object({});
 const personAddSchema = z.object({
   names: z
     .array(newPersonNameSchema)
-    .min(1)
-    .describe('At least one name for the new person, each with givenName and/or surname'),
+    .optional()
+    .describe(
+      'Names of the new person, each with any structured name fields; omit or leave empty for an unknown person',
+    ),
   sex: sexSchema.describe('M (male), F (female), X (other), U (unknown)'),
 });
 
@@ -87,85 +91,87 @@ const personUpdateSchema = z.object({
   sex: sexSchema.optional().describe('New sex; omit to keep the current value'),
   names: z
     .array(nameInputSchema)
-    .min(1)
     .optional()
     .describe(
-      'Names to change or add. Include an existing name id to edit that name (omitted fields keep their values; an empty string clears a field). Entries without id add new names. Names not listed are kept unless removed through removeNameIds.',
+      'Names to change or add. Include an existing name id to edit that name (omitted fields keep their values; an empty string clears a field). Entries without id add new names; a person without names is valid. Names not listed are kept unless removed through removeNameIds.',
     ),
   removeNameIds: z
     .array(z.string().min(1))
     .min(1)
     .optional()
-    .describe(
-      'Existing name ids to delete. A person must keep at least one name, so add a replacement through names in the same call if removing the last name.',
-    ),
+    .describe('Existing name ids to delete; a person without names is a valid unknown person.'),
 });
 
-const treeAddRelativeSchema = z.object({
-  relation: z
-    .enum(['child', 'spouse', 'parent', 'sibling'])
-    .describe(
-      'Role of the relative toward anchorId: "parent" = the relative is anchorId\'s parent; "child" = relative is anchorId\'s child; "spouse" = relative is anchorId\'s spouse; "sibling" = shares anchorId\'s parent family. To add a father to Boris use anchorId=Boris and relation="parent".',
-    ),
-  anchorId: z
-    .string()
-    .describe(
-      'Exact id of the existing anchor person from tree_query, tree_get or family_get (not a name); the reference person the relation points from',
-    ),
-  person: newPersonSchema
-    .optional()
-    .describe(
-      'Create a NEW relative and link them in one step. Do NOT call person_add first. Omit when linking an existing person with relativeId.',
-    ),
-  relativeId: z
-    .string()
-    .optional()
-    .describe(
-      'Exact id of an EXISTING person from tree_query, tree_get or family_get (not a name); omit when creating a new person with person',
-    ),
-  familyId: z
-    .string()
-    .optional()
-    .describe(
-      'Existing family id to add the relative to (needed to choose among several unions); omit for a safe default',
-    ),
-});
+const treeAddRelativeSchema = z
+  .object({
+    relation: z
+      .enum(['child', 'spouse', 'parent', 'sibling'])
+      .describe(
+        'Role of the relative toward anchorId: "parent" = the relative is anchorId\'s parent; "child" = relative is anchorId\'s child; "spouse" = relative is anchorId\'s spouse; "sibling" = shares anchorId\'s parent family. To add a father to Boris use anchorId=Boris and relation="parent".',
+      ),
+    anchorId: z
+      .string()
+      .describe(
+        'Exact id of the existing anchor person from query_persons, get_person or get_family (not a name); the reference person the relation points from',
+      ),
+    person: newPersonSchema
+      .optional()
+      .describe(
+        'Create a NEW relative and link them in one step. Do NOT call add_person first. Omit when linking an existing person with relativeId.',
+      ),
+    relativeId: z
+      .string()
+      .optional()
+      .describe(
+        'Exact id of an EXISTING person from query_persons, get_person or get_family (not a name); omit when creating a new person with person',
+      ),
+    familyId: z
+      .string()
+      .optional()
+      .describe(
+        'Existing family id to add the relative to (needed to choose among several unions); omit for a safe default',
+      ),
+  })
+  .refine(
+    (value) => (value.person !== undefined) !== (value.relativeId !== undefined && value.relativeId.trim() !== ''),
+    { message: 'add_relative requires exactly one of "person" (new person) or "relativeId" (existing person)' },
+  );
 
 const familyGetSchema = z.object({
-  familyId: z.string().describe('Family id from tree_get or a person result'),
+  familyId: z.string().describe('Family id from get_person or a person result'),
 });
 
 const relationTypeSchema = z.enum(FAMILY_RELATION_TYPES);
 
 const partnerRemovalSchema = z.object({
-  personId: z.string().min(1).describe('Partner person id from family_get'),
-  linkId: z.string().min(1).describe('Exact partner linkId from the same family_get result'),
+  personId: z.string().min(1).describe('Partner person id from get_family'),
+  linkId: z.string().min(1).describe('Exact partner linkId from the same get_family result'),
 });
 
 const childRemovalSchema = z.object({
-  childId: z.string().min(1).describe('Child person id from family_get'),
-  linkId: z.string().min(1).describe('Exact child linkId from the same family_get result'),
+  childId: z.string().min(1).describe('Child person id from get_family'),
+  linkId: z.string().min(1).describe('Exact child linkId from the same get_family result'),
 });
 
 const familyUpdateSchema = z.object({
-  familyId: z.string().describe('Id of the family to edit, from tree_get or family_get'),
+  familyId: z.string().describe('Id of the family to edit, from get_person or get_family'),
   removePartners: z
     .array(partnerRemovalSchema)
     .min(1)
     .optional()
-    .describe('Remove partners by personId and the exact partner linkId from family_get; rejects a replaced link'),
+    .describe('Remove partners by personId and the exact partner linkId from get_family; rejects a replaced link'),
   removeChildren: z
     .array(childRemovalSchema)
     .min(1)
     .optional()
-    .describe('Remove children by childId and the exact child linkId from family_get; rejects a replaced link'),
+    .describe('Remove children by childId and the exact child linkId from get_family; rejects a replaced link'),
   childRelations: z
     .array(
       z.object({
         childId: z.string().describe('Existing child id in the family'),
         parentId: z
           .string()
-          .describe('Existing partner person id from family_get; identifies the parent by id, never by slot or name'),
+          .describe('Existing partner person id from get_family; identifies the parent by id, never by slot or name'),
         relation: relationTypeSchema
           .nullable()
           .describe('New child-to-parent relation type (birth, adopted, foster, step); null clears it'),
@@ -199,7 +205,7 @@ const factAddSchema = z.object({
     .string()
     .optional()
     .describe(
-      'Existing family id (from family_get or tree_get) that a person ADOP, BIRT or CHR event belongs to (GEDCOM event-level FAMC); omit for other facts or family facts',
+      'Existing family id (from get_family or get_person) that a person ADOP, BIRT or CHR event belongs to (GEDCOM event-level FAMC); omit for other facts or family facts',
     ),
   adoptedByPersonIds: z
     .array(z.string().min(1))
@@ -207,7 +213,7 @@ const factAddSchema = z.object({
     .max(2)
     .optional()
     .describe(
-      'Person ids of the adopting partner(s) from family_get: one id for one partner or two ids for both. Must still be partners of eventFamilyId when saved; only for a person ADOP fact with eventFamilyId set',
+      'Person ids of the adopting partner(s) from get_family: one id for one partner or two ids for both. Must still be partners of eventFamilyId when saved; only for a person ADOP fact with eventFamilyId set',
     ),
   adoptionPhrase: z
     .string()
@@ -216,7 +222,7 @@ const factAddSchema = z.object({
 });
 
 const factUpdateSchema = z.object({
-  factId: z.string().describe('Fact id from tree_get or family_get'),
+  factId: z.string().describe('Fact id from get_person or get_family'),
   type: z.string().optional().describe('Replacement GEDCOM fact type tag; omit to keep the current type'),
   date: z
     .string()
@@ -258,21 +264,21 @@ const factUpdateSchema = z.object({
 });
 
 const factDeleteSchema = z.object({
-  factId: z.string().describe('Fact id from tree_get or family_get'),
+  factId: z.string().describe('Fact id from get_person or get_family'),
 });
 
 export type ToolInputs = {
-  tree_query: z.infer<typeof treeQuerySchema>;
-  tree_get: z.infer<typeof treeGetSchema>;
-  tree_stats: z.infer<typeof treeStatsSchema>;
-  person_add: z.infer<typeof personAddSchema>;
-  person_update: z.infer<typeof personUpdateSchema>;
-  tree_add_relative: z.infer<typeof treeAddRelativeSchema>;
-  family_get: z.infer<typeof familyGetSchema>;
-  family_update: z.infer<typeof familyUpdateSchema>;
-  fact_add: z.infer<typeof factAddSchema>;
-  fact_update: z.infer<typeof factUpdateSchema>;
-  fact_delete: z.infer<typeof factDeleteSchema>;
+  query_persons: z.infer<typeof treeQuerySchema>;
+  get_person: z.infer<typeof treeGetSchema>;
+  get_stats: z.infer<typeof treeStatsSchema>;
+  add_person: z.infer<typeof personAddSchema>;
+  update_person: z.infer<typeof personUpdateSchema>;
+  add_relative: z.infer<typeof treeAddRelativeSchema>;
+  get_family: z.infer<typeof familyGetSchema>;
+  update_family: z.infer<typeof familyUpdateSchema>;
+  add_fact: z.infer<typeof factAddSchema>;
+  update_fact: z.infer<typeof factUpdateSchema>;
+  delete_fact: z.infer<typeof factDeleteSchema>;
 };
 
 export type ToolName = keyof ToolInputs;
@@ -287,67 +293,67 @@ export type ToolName = keyof ToolInputs;
  */
 export const doruTools: readonly ToolDefinition[] = [
   {
-    name: 'tree_query',
+    name: 'query_persons',
     description:
-      'Search persons by name, sex, facts and dates. factType/factValue/dateBefore/dateAfter filter persons by a person fact; matched facts are included in each result. Returns compact summaries with paging; use tree_get for full details.',
+      'Search persons by name, sex, facts and dates. factType/factValue/dateBefore/dateAfter filter persons by a person fact; matched facts are included in each result. Returns compact summaries with paging; use get_person for full details.',
     schema: treeQuerySchema,
   },
   {
-    name: 'tree_get',
+    name: 'get_person',
     description:
       'Read one person with their names, facts (type, date, value) and families with relative names, child relations and family facts.',
     schema: treeGetSchema,
   },
   {
-    name: 'tree_stats',
+    name: 'get_stats',
     description: 'Return person and family counts for the tree.',
     schema: treeStatsSchema,
   },
   {
-    name: 'person_add',
+    name: 'add_person',
     description:
-      'Add a new standalone person with no family links (name and sex). To add a relative use tree_add_relative instead. The server generates the person id and returns it.',
+      'Add a new standalone person with no family links (name and sex). To add a relative use add_relative instead. The server generates the person id and returns it.',
     schema: personAddSchema,
   },
   {
-    name: 'person_update',
+    name: 'update_person',
     description:
-      'Edit a person: change sex, edit or add names, or delete names by id with removeNameIds. Read the person with tree_get first; omitted names are kept.',
+      'Edit a person: change sex, edit or add names, or delete names by id with removeNameIds. Read the person with get_person first; omitted names are kept.',
     schema: personUpdateSchema,
   },
   {
-    name: 'tree_add_relative',
+    name: 'add_relative',
     description:
-      "Add or link one relative to anchorId. For a NEW relative give person: this tool creates the person and family link in one step — never call person_add first. For an EXISTING person give relativeId instead of person. relation is the relative's role toward anchorId (parent = the relative is the anchor's parent; child = the anchor's child; spouse = the anchor's spouse; sibling = the anchor's sibling). Use familyId only to choose a specific union.",
+      "Add or link one relative to anchorId. For a NEW relative give person: this tool creates the person and family link in one step — never call add_person first. For an EXISTING person give relativeId instead of person. relation is the relative's role toward anchorId (parent = the relative is the anchor's parent; child = the anchor's child; spouse = the anchor's spouse; sibling = the anchor's sibling). Use familyId only to choose a specific union.",
     schema: treeAddRelativeSchema,
   },
   {
-    name: 'family_get',
+    name: 'get_family',
     description:
       'Read one family with named partners and children (including membership linkId), child relations, and the family facts.',
     schema: familyGetSchema,
   },
   {
-    name: 'family_update',
+    name: 'update_family',
     description:
-      'Edit one family: remove partners or children by pairing a person id with the exact membership linkId from family_get, or change/clear a child relation type (birth, adopted, foster, step) by child and parent ids. Read the family with family_get first for exact ids.',
+      'Edit one family: remove partners or children by pairing a person id with the exact membership linkId from get_family, or change/clear a child relation type (birth, adopted, foster, step) by child and parent ids. Read the family with get_family first for exact ids.',
     schema: familyUpdateSchema,
   },
   {
-    name: 'fact_add',
+    name: 'add_fact',
     description:
       'Add a life event or attribute to a person or family (for example BIRT, DEAT, MARR, OCCU, RESI). Accepts friendly date text. Person ADOP, BIRT and CHR facts may set eventFamilyId; person ADOP also accepts adoptedByPersonIds and adoptionPhrase.',
     schema: factAddSchema,
   },
   {
-    name: 'fact_update',
+    name: 'update_fact',
     description:
-      'Edit an existing fact (from tree_get or family_get). Omitted fields keep their current values; null or an empty string clears an optional field. Adoption/event-family fields follow the person ADOP/BIRT/CHR rule of fact_add; adoptedByPersonIds must name current partners of the event family.',
+      'Edit an existing fact (from get_person or get_family). Omitted fields keep their current values; null or an empty string clears an optional field. Adoption/event-family fields follow the person ADOP/BIRT/CHR rule of add_fact; adoptedByPersonIds must name current partners of the event family.',
     schema: factUpdateSchema,
   },
   {
-    name: 'fact_delete',
-    description: 'Delete a fact from its person or family. Use the exact fact id from tree_get or family_get.',
+    name: 'delete_fact',
+    description: 'Delete a fact from its person or family. Use the exact fact id from get_person or get_family.',
     schema: factDeleteSchema,
   },
 ];

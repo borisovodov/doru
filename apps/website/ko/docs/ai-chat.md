@@ -1,5 +1,5 @@
 ---
-source-hash: b08c7f3b8201
+source-hash: f2260b91f10c
 ---
 
 # AI 채팅
@@ -33,11 +33,11 @@ source-hash: b08c7f3b8201
 
 채팅과 외부 MCP 클라이언트는 하나의 도구 집합을 공유합니다:
 
-- `tree_query`, `tree_get`, `tree_stats`는 인물과 가족을 읽습니다.
-- `person_add`와 `person_update`는 인물을 추가하거나 성별과 이름을 편집합니다.
-- `tree_add_relative`는 자녀, 배우자, 부모, 형제자매를 만들거나 연결합니다.
-- `family_get`과 `family_update`는 가족을 읽고 배우자나 자녀를 제거하거나 자녀의 관계 유형을 변경합니다.
-- `fact_add`, `fact_update`, `fact_delete`는 인물이나 가족의 사실과 사건을 추가, 편집, 삭제합니다.
+- `query_persons`, `get_person`, `get_stats`는 인물과 가족을 읽습니다.
+- `add_person`와 `update_person`는 인물을 추가하거나 성별과 이름을 편집합니다.
+- `add_relative`는 자녀, 배우자, 부모, 형제자매를 만들거나 연결합니다.
+- `get_family`과 `update_family`는 가족을 읽고 배우자나 자녀를 제거하거나 자녀의 관계 유형을 변경합니다.
+- `add_fact`, `update_fact`, `delete_fact`는 인물이나 가족의 사실과 사건을 추가, 편집, 삭제합니다.
 
 도구는 인물, 이름, 가족, 사실만 다룹니다. 출처, 메모, 인용, 미디어, 장소, 주소, 저장소, 작업은 편집할 수 없습니다. 에이전트는 열려 있는 탭이나 포커스된 인물을 자동으로 보지 못합니다. 도구로 조회합니다. 도구 인수는 실행 전에 검사되지만 확인이나 권한 프롬프트는 없습니다——편집은 즉시 이루어집니다.
 

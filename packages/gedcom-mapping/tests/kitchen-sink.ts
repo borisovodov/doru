@@ -181,7 +181,7 @@ export function buildKitchenSinkTree(fixture: RepoFixture): void {
   repo.insertContact({ id: 'CT1', targetType: 'person', targetId: 'P1', kind: 'email', value: 'ivan@example.org' });
   repo.insertContact({ id: 'CT2', targetType: 'person', targetId: 'P1', kind: 'phone', value: '+7 000' });
   repo.insertContact({ id: 'CT3', targetType: 'person', targetId: 'P1', kind: 'fax', value: '+7 001' });
-  repo.insertContact({ id: 'CT4', targetType: 'person', targetId: 'P1', kind: 'url', value: 'https://ivan.example' });
+  repo.insertContact({ id: 'CT4', targetType: 'person', targetId: 'P1', kind: 'www', value: 'https://ivan.example' });
   repo.insertContact({ id: 'CT5', targetType: 'person', targetId: 'P1', kind: 'other', value: 'unused' });
 
   // Tasks: free-standing and attached.

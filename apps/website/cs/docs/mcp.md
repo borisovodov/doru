@@ -1,5 +1,5 @@
 ---
-source-hash: aa74b89c73a1
+source-hash: b5d0d77a0f74
 ---
 
 # Server MCP a externí agenti
@@ -75,19 +75,19 @@ Server poskytuje stejné nástroje jako chat v aplikaci:
 
 | Nástroj            | Co dělá                                                                                                   |
 | ------------------ | --------------------------------------------------------------------------------------------------------- |
-| `tree_query`       | Hledá osoby podle jména, pohlaví, faktů a dat, se stránkováním; vrací kompaktní shrnutí                    |
-| `tree_get`         | Přečte jednu osobu se jmény, fakty a rodinami                                                              |
-| `tree_stats`       | Vrátí počty osob a rodin                                                                                   |
-| `person_add`       | Přidá samostatnou osobu se jmény a pohlavím                                                                |
-| `person_update`    | Změní pohlaví, upraví nebo přidá jména nebo smaže jména                                                    |
-| `tree_add_relative`| Vytvoří nebo propojí dítě, manžela/manželku, rodiče nebo sourozence; při více možnostech zvolí rodinu       |
-| `family_get`       | Přečte jednu rodinu s partnery, dětmi, vztahy a fakty                                                      |
-| `family_update`    | Odebere partnery nebo děti nebo změní typ vztahu dítěte                                                    |
-| `fact_add`         | Přidá životní událost nebo atribut osobě nebo rodině; přijímá volně psaný text data                        |
-| `fact_update`      | Upraví existující fakt; vynechaná pole si ponechají hodnoty                                                |
-| `fact_delete`      | Smaže fakt z jeho osoby nebo rodiny                                                                        |
+| `query_persons`       | Hledá osoby podle jména, pohlaví, faktů a dat, se stránkováním; vrací kompaktní shrnutí                    |
+| `get_person`         | Přečte jednu osobu se jmény, fakty a rodinami                                                              |
+| `get_stats`       | Vrátí počty osob a rodin                                                                                   |
+| `add_person`       | Přidá samostatnou osobu se jmény a pohlavím                                                                |
+| `update_person`    | Změní pohlaví, upraví nebo přidá jména nebo smaže jména                                                    |
+| `add_relative`| Vytvoří nebo propojí dítě, manžela/manželku, rodiče nebo sourozence; při více možnostech zvolí rodinu       |
+| `get_family`       | Přečte jednu rodinu s partnery, dětmi, vztahy a fakty                                                      |
+| `update_family`    | Odebere partnery nebo děti nebo změní typ vztahu dítěte                                                    |
+| `add_fact`         | Přidá životní událost nebo atribut osobě nebo rodině; přijímá volně psaný text data                        |
+| `update_fact`      | Upraví existující fakt; vynechaná pole si ponechají hodnoty                                                |
+| `delete_fact`      | Smaže fakt z jeho osoby nebo rodiny                                                                        |
 
-Názvy nástrojů zůstávají v angličtině bez ohledu na jazyk rozhraní. Argumenty nástrojů se před spuštěním validují; mnoho nástrojů vyžaduje přesná id z předchozího výsledku `tree_query`, `tree_get` nebo `family_get`. Pokrytí je omezeno na osoby, jména, rodiny a fakta: poznámky, prameny, citace, média, místa, adresy, archivy a úkoly nelze prostřednictvím nástrojů MCP upravovat.
+Názvy nástrojů zůstávají v angličtině bez ohledu na jazyk rozhraní. Argumenty nástrojů se před spuštěním validují; mnoho nástrojů vyžaduje přesná id z předchozího výsledku `query_persons`, `get_person` nebo `get_family`. Pokrytí je omezeno na osoby, jména, rodiny a fakta: poznámky, prameny, citace, média, místa, adresy, archivy a úkoly nelze prostřednictvím nástrojů MCP upravovat.
 
 ## Souběžnost, živé načítání a zpět
 

@@ -1,13 +1,20 @@
 import type { CitationQuality } from '@doru/domain';
+import { CITATION_QUALITY_VALUES } from '@doru/domain';
+import type { MessageKey } from '@doru/platform';
 import { nls } from '../../nls';
 
+const CITATION_QUALITY_LABELS: Record<CitationQuality, MessageKey> = {
+  0: 'features.tree.citation.quality.0',
+  1: 'features.tree.citation.quality.1',
+  2: 'features.tree.citation.quality.2',
+  3: 'features.tree.citation.quality.3',
+};
+
 /** The four standard GEDCOM `QUAY` certainty levels. */
-export const CITATION_QUALITY_OPTIONS = [
-  { value: 0, labelKey: 'features.tree.citation.quality.0' },
-  { value: 1, labelKey: 'features.tree.citation.quality.1' },
-  { value: 2, labelKey: 'features.tree.citation.quality.2' },
-  { value: 3, labelKey: 'features.tree.citation.quality.3' },
-] as const satisfies readonly { value: CitationQuality; labelKey: string }[];
+export const CITATION_QUALITY_OPTIONS = CITATION_QUALITY_VALUES.map((value) => ({
+  value,
+  labelKey: CITATION_QUALITY_LABELS[value],
+}));
 
 /** A localized label for a stored quality value. */
 export function citationQualityLabel(value: CitationQuality | undefined): string | undefined {

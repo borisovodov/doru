@@ -1,10 +1,10 @@
 import { dialog } from 'electron';
 import { stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
-import { isIngestMediaPath } from '@doru/domain';
+import { GenealogyError, isIngestMediaPath } from '@doru/domain';
+import { genealogyErrorMessageKey } from '@doru/platform';
 import { MEDIA_DIR_NAME, type ProjectBinding } from '@doru/project';
 import { buildGedcomDataset, importGedcomDataset, type GedcomImportResult } from '@doru/gedcom-mapping';
-import { SqliteTreeRepository } from '@doru/store';
 import {
   parseTolerant,
   serializeGedcom70Bytes,
@@ -358,21 +358,22 @@ export async function openGedcomAsProject(filePath: string, senderId?: number): 
     }
     await fs.mkdir(info.tempDir);
     const runtime = openUntitledStore(key, info.tempPath);
-    const repo = new SqliteTreeRepository(runtime.store.db);
     const dataset = parsed.value.kind === 'gedzip' ? parsed.value.archive.dataset : parsed.value.dataset;
     const mediaEntries = parsed.value.kind === 'gedzip' ? parsed.value.archive.mediaFiles : undefined;
     const mediaPaths = await prepareGedcomMedia(dataset, mediaEntries, filePath, info.tempDir);
-    result = importGedcomDataset(dataset, repo, mediaPaths, { requirePreparedMedia: true });
+    result = importGedcomDataset(dataset, runtime.service, mediaPaths, { requirePreparedMedia: true });
     log.info('gedcom imported', result);
   } catch (error) {
     await disposeUntitled(key);
+    const detail =
+      error instanceof GenealogyError
+        ? nls.t(genealogyErrorMessageKey(error.code))
+        : error instanceof Error
+          ? error.message
+          : String(error);
     dialog.showErrorBox(
       nls.t('gedcom.dialog.import.error.title'),
-      nls.t(
-        'gedcom.dialog.import.error.message',
-        basename(filePath),
-        error instanceof Error ? error.message : String(error),
-      ),
+      nls.t('gedcom.dialog.import.error.message', basename(filePath), detail),
     );
     return null;
   }
@@ -391,8 +392,7 @@ export async function exportGedcom(
 ): Promise<{ path: string } | null> {
   try {
     const { runtime } = await ensureRuntime(projectPath);
-    const repo = new SqliteTreeRepository(runtime.store.db);
-    const dataset = buildGedcomDataset(repo);
+    const dataset = buildGedcomDataset(runtime.service);
     let result: ReturnType<typeof serializeGedcom70Bytes>;
     if (format === 'gdz') {
       const mediaFiles: GedzipMediaEntry[] = [];
@@ -424,7 +424,7 @@ export async function exportGedcom(
           seen.add(normalized);
         }
       };
-      for (const media of repo.listAllMedia()) {
+      for (const media of runtime.service.listAllMedia()) {
         await appendFile(media.path);
       }
       result = serializeGedzip({ dataset, mediaFiles });

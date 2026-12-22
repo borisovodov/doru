@@ -4,6 +4,7 @@ import { SectionCard } from '@doru/ui';
 import { Field } from '@doru/ui';
 import { Archive } from 'lucide-react';
 import type { AddressRecord, NewRecord, RepositoryRecord, SourceRecord, TargetRef } from '@doru/domain';
+import { normalizeText } from '@doru/domain';
 import { useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
@@ -112,7 +113,8 @@ function RepositoryTabBody({
   const [linkPending, setLinkPending] = useState(false);
   const creatingRef = useRef(false);
   const [nameTouched, setNameTouched] = useState(false);
-  const nameMissing = name.trim() === '';
+  const normalizedName = normalizeText(name, 'name') ?? '';
+  const nameMissing = normalizedName === '';
   const requiredMessage = nls.t('features.tree.field.required');
 
   const save = async () => {
@@ -124,15 +126,9 @@ function RepositoryTabBody({
       creatingRef.current = true;
     }
     setSaveError(false);
-    if (nameMissing) {
-      if (creating) {
-        creatingRef.current = false;
-      }
-      throw new Error('A repository name is required.');
-    }
     try {
       const addressWasLinked = addressBefore !== undefined;
-      const next: NewRecord<RepositoryRecord> = { id: base.id, name: name.trim() };
+      const next: NewRecord<RepositoryRecord> = { id: base.id, name: normalizedName };
       const addressId = await saveAddress();
       next.addressId = addressId;
       if (creating) {
@@ -170,7 +166,7 @@ function RepositoryTabBody({
       }
       const addressDirty =
         addressBefore !== undefined ? !addressDraftMatches(address, addressBefore) : !addressDraftEmpty(address);
-      return name.trim() !== persisted.name || addressDirty || pendingAddressId !== undefined;
+      return normalizedName !== persisted.name || addressDirty || pendingAddressId !== undefined;
     },
     isValid: () => !nameMissing,
     save,
@@ -233,7 +229,7 @@ function RepositoryTabBody({
     <EntityTab onBlur={autoSave.onBlur}>
       <EntityViewCard
         media={<Archive size={20} aria-hidden="true" />}
-        title={name.trim() || (isNew ? nls.t('features.tree.repository.newRepository') : '—')}
+        title={normalizedName || (isNew ? nls.t('features.tree.repository.newRepository') : '—')}
         subtitle={addressText !== '' ? addressText : null}
         actions={
           isNew ? (

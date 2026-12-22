@@ -1,5 +1,5 @@
 ---
-source-hash: aa74b89c73a1
+source-hash: b5d0d77a0f74
 ---
 
 # Servidor MCP e agentes externos
@@ -75,22 +75,22 @@ O servidor expõe as mesmas ferramentas do chat integrado:
 
 | Ferramenta         | O que faz                                                                                                |
 | ------------------ | --------------------------------------------------------------------------------------------------------- |
-| `tree_query`       | Pesquisa pessoas por nome, sexo, fatos e datas, com paginação; retorna resumos compactos                       |
-| `tree_get`         | Lê uma pessoa com nomes, fatos e famílias                                                                   |
-| `tree_stats`       | Retorna as contagens de pessoas e famílias                                                                  |
-| `person_add`       | Adiciona uma pessoa autônoma com nomes e sexo                                                               |
-| `person_update`    | Altera o sexo, edita ou adiciona nomes, ou exclui nomes                                                     |
-| `tree_add_relative`| Cria ou vincula um filho, cônjuge, genitor ou irmão/irmã; escolha uma família quando houver várias            |
-| `family_get`       | Lê uma família com parceiros, filhos, relações e fatos                                                      |
-| `family_update`    | Remove parceiros ou filhos, ou altera o tipo de relação de um filho                                          |
-| `fact_add`         | Adiciona um evento de vida ou atributo a uma pessoa ou família; aceita texto de data amigável              |
-| `fact_update`      | Edita um fato existente; campos omitidos mantêm seus valores                                                |
-| `fact_delete`      | Exclui um fato de sua pessoa ou família                                                                     |
+| `query_persons`       | Pesquisa pessoas por nome, sexo, fatos e datas, com paginação; retorna resumos compactos                       |
+| `get_person`         | Lê uma pessoa com nomes, fatos e famílias                                                                   |
+| `get_stats`       | Retorna as contagens de pessoas e famílias                                                                  |
+| `add_person`       | Adiciona uma pessoa autônoma com nomes e sexo                                                               |
+| `update_person`    | Altera o sexo, edita ou adiciona nomes, ou exclui nomes                                                     |
+| `add_relative`| Cria ou vincula um filho, cônjuge, genitor ou irmão/irmã; escolha uma família quando houver várias            |
+| `get_family`       | Lê uma família com parceiros, filhos, relações e fatos                                                      |
+| `update_family`    | Remove parceiros ou filhos, ou altera o tipo de relação de um filho                                          |
+| `add_fact`         | Adiciona um evento de vida ou atributo a uma pessoa ou família; aceita texto de data amigável              |
+| `update_fact`      | Edita um fato existente; campos omitidos mantêm seus valores                                                |
+| `delete_fact`      | Exclui um fato de sua pessoa ou família                                                                     |
 
 Os nomes das ferramentas permanecem em inglês independentemente do idioma da
 interface. Os argumentos das ferramentas são validados antes da execução; muitas
-ferramentas exigem ids exatos de um resultado anterior de `tree_query`,
-`tree_get` ou `family_get`. A cobertura é limitada a pessoas, nomes, famílias e
+ferramentas exigem ids exatos de um resultado anterior de `query_persons`,
+`get_person` ou `get_family`. A cobertura é limitada a pessoas, nomes, famílias e
 fatos: notas, fontes, citações, mídia, lugares, endereços, repositórios e tarefas
 não são editáveis pelas ferramentas MCP.
 

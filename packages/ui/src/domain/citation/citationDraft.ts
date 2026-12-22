@@ -1,4 +1,5 @@
 import type { CitationQuality, CitationRecord, NewRecord } from '@doru/domain';
+import { normalizeMultilineText, normalizeText } from '@doru/domain';
 
 /**
  * The editable form of a citation (a source cited at some target). The
@@ -32,14 +33,16 @@ export function citationDraftToRecord(
   draft: CitationDraft,
   existing?: NewRecord<CitationRecord>,
 ): NewRecord<CitationRecord> {
+  const page = normalizeText(draft.page, 'page');
+  const text = normalizeMultilineText(draft.text, 'text');
   return {
     id: draft.id,
     sourceId: draft.sourceId,
     targetType: draft.targetType,
     targetId: draft.targetId,
-    page: draft.page.trim() || undefined,
-    text: draft.text.trim() || undefined,
-    quality: draft.quality === '' ? undefined : draft.quality,
+    ...(page !== undefined ? { page } : {}),
+    ...(text !== undefined ? { text } : {}),
+    ...(draft.quality !== '' ? { quality: draft.quality } : {}),
     ...(existing?.createdAt !== undefined ? { createdAt: existing.createdAt } : {}),
     ...(existing?.updatedAt !== undefined ? { updatedAt: existing.updatedAt } : {}),
   };

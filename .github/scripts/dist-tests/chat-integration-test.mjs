@@ -17,7 +17,7 @@
 //  - checks that session/new carried the project cwd and Doru's MCP server
 //    descriptor, and that the prompt reached the mock agent (system prompt +
 //    user text);
-//  - the mock agent connects to the passed MCP server, calls person_add and
+//  - the mock agent connects to the passed MCP server, calls add_person and
 //    replies, proving the real ACP -> MCP wiring;
 //  - checks the chat reply, the persisted transcript and the tree change.
 //
@@ -25,7 +25,7 @@
 //  - starts a local OpenAI-compatible HTTP server;
 //  - configures the custom provider at that endpoint;
 //  - checks the system prompt, user message and full tool list in the request;
-//  - the mock streams a person_add tool call and a final reply;
+//  - the mock streams a add_person tool call and a final reply;
 //  - checks the chat reply, tool steps, transcript and tree change.
 
 import { chromium } from '@playwright/test';
@@ -40,17 +40,17 @@ import { SYSTEM_PROMPT } from '../../../packages/agent-tools/src/prompt.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const EXPECTED_TOOLS = [
-  'fact_add',
-  'fact_delete',
-  'fact_update',
-  'family_get',
-  'family_update',
-  'person_add',
-  'person_update',
-  'tree_add_relative',
-  'tree_get',
-  'tree_query',
-  'tree_stats',
+  'add_fact',
+  'add_person',
+  'add_relative',
+  'delete_fact',
+  'get_family',
+  'get_person',
+  'get_stats',
+  'query_persons',
+  'update_fact',
+  'update_family',
+  'update_person',
 ];
 const ACP_PROMPT = 'Add an ACP person to the tree.';
 const OPENAI_PROMPT = 'Add an OpenAI person to the tree.';
@@ -461,7 +461,7 @@ async function runAcp(options) {
     );
     assert(
       report.mcp.toolResult?.ok === true && report.mcp.toolResult.person?.name === 'ACP Agent',
-      `ACP MCP person_add returned an unexpected result: ${JSON.stringify(report.mcp.toolResult)}`,
+      `ACP MCP add_person returned an unexpected result: ${JSON.stringify(report.mcp.toolResult)}`,
     );
     assert(
       await findPerson(connected.page, project, 'ACP', 'Agent'),
@@ -533,7 +533,7 @@ async function startOpenAiMock() {
                       id: 'call-openai-1',
                       type: 'function',
                       function: {
-                        name: 'person_add',
+                        name: 'add_person',
                         arguments: JSON.stringify({
                           names: [{ givenName: 'OpenAI', surname: 'Agent' }],
                           sex: 'U',
@@ -630,14 +630,14 @@ async function runOpenai(options) {
     );
     assert(
       Array.isArray(setup.result.steps) &&
-        setup.result.steps.some((step) => step.type === 'toolCall' && step.name === 'person_add') &&
-        setup.result.steps.some((step) => step.type === 'toolResult' && step.name === 'person_add'),
-      `OpenAI chat did not record the person_add tool step: ${JSON.stringify(setup.result.steps)}`,
+        setup.result.steps.some((step) => step.type === 'toolCall' && step.name === 'add_person') &&
+        setup.result.steps.some((step) => step.type === 'toolResult' && step.name === 'add_person'),
+      `OpenAI chat did not record the add_person tool step: ${JSON.stringify(setup.result.steps)}`,
     );
     const assistant = assertTranscript(setup.transcript, OPENAI_PROMPT, 'OpenAI reply: tool completed.');
     assert(
       Array.isArray(assistant.steps) &&
-        assistant.steps.some((step) => step.type === 'toolCall' && step.name === 'person_add'),
+        assistant.steps.some((step) => step.type === 'toolCall' && step.name === 'add_person'),
       `OpenAI transcript lacks the tool step: ${JSON.stringify(assistant.steps)}`,
     );
 

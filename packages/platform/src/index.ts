@@ -17,3 +17,4 @@ export type {
 export { LocalizationService, resolveLocale } from './nls';
 export type { ILocalizationService, MessageKey } from './nls';
 export { getSystemLocale, normalizeSystemLocale, setSystemLocale } from './system-locale';
+export * from './errors';

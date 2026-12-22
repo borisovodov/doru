@@ -1,4 +1,4 @@
-import type { TreeDocument } from '../types';
+import type { GenealogyDocument } from '../types';
 
 export interface ValidationIssue {
   kind: string;
@@ -6,7 +6,7 @@ export interface ValidationIssue {
   ids: string[];
 }
 
-export function detectParentCycles(doc: TreeDocument): ValidationIssue[] {
+export function detectParentCycles(doc: GenealogyDocument): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const done = new Set<string>();
 

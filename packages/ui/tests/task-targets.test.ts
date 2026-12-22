@@ -37,7 +37,6 @@ const data: TargetData = {
   facts: [{ id: 'FA1', personId: 'P1', type: 'BIRT', addressId: 'A1' }],
   citations: [],
   media: [],
-  addresses: [{ id: 'A1', address: '3 Sadovaya Street' }],
   tasks: [],
 };
 
@@ -74,24 +73,16 @@ describe('resolveTargetRecord', () => {
       targetType: 'person',
       targetId: 'P1',
     });
-    expect(resolveTargetRecord({ targetType: 'address', targetId: 'A1' }, data)).toEqual({
-      targetType: 'person',
-      targetId: 'P1',
-    });
   });
 
-  it('does not resolve a name because names are not targets', () => {
+  it('does not resolve removed target types', () => {
+    expect(resolveTargetRecord({ targetType: 'address', targetId: 'A1' }, data)).toBeUndefined();
     expect(resolveTargetRecord({ targetType: 'name', targetId: 'N1' }, data)).toBeUndefined();
-  });
-
-  it('labels a legacy name reference with the raw target pair', () => {
-    expect(taskTargetLabel('name', 'N1', data)).toBe('name:N1');
-  });
-
-  it('does not resolve or label removed family link targets', () => {
     expect(resolveTargetRecord({ targetType: 'family_partner', targetId: 'FP1' }, data)).toBeUndefined();
     expect(resolveTargetRecord({ targetType: 'family_child', targetId: 'FC1' }, data)).toBeUndefined();
-    expect(taskTargetLabel('family_partner', 'FP1', data)).toBe('family_partner:FP1');
-    expect(taskTargetLabel('family_child', 'FC1', data)).toBe('family_child:FC1');
+  });
+
+  it('falls back to the raw target pair while a target is unresolved', () => {
+    expect(taskTargetLabel('person', 'missing', data)).toBe('person:missing');
   });
 });

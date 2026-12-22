@@ -4,7 +4,6 @@ import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { ListTodo } from 'lucide-react';
 import type {
-  AddressRecord,
   CitationRecord,
   FactRecord,
   FamilyRecord,
@@ -21,6 +20,7 @@ import type {
 import { AttachmentsPanel } from '../attachments';
 import { EntityTab } from '../sidebar';
 import type { TaskEditorApi } from '../person/types';
+import { normalizeMultilineText } from '@doru/domain';
 import {
   TASK_TARGET_TYPES,
   TargetPicker,
@@ -46,7 +46,6 @@ export function TaskTab({
   facts,
   citations,
   media,
-  addresses,
   api,
   onClose,
   onOpenMedia,
@@ -63,7 +62,6 @@ export function TaskTab({
   facts: FactRecord[];
   citations: NewRecord<CitationRecord>[];
   media: NewMediaRecord[];
-  addresses: NewRecord<AddressRecord>[];
   api: TaskEditorApi;
   onClose: () => void;
   onOpenMedia: (mediaId: string) => void;
@@ -89,7 +87,6 @@ export function TaskTab({
       facts={facts}
       citations={citations}
       media={media}
-      addresses={addresses}
       api={api}
       onClose={onClose}
       onOpenMedia={onOpenMedia}
@@ -111,7 +108,6 @@ function TaskTabBody({
   facts,
   citations,
   media,
-  addresses,
   api,
   onClose,
   onOpenMedia,
@@ -129,7 +125,6 @@ function TaskTabBody({
   facts: FactRecord[];
   citations: NewRecord<CitationRecord>[];
   media: NewMediaRecord[];
-  addresses: NewRecord<AddressRecord>[];
   api: TaskEditorApi;
   onClose: () => void;
   onOpenMedia: (mediaId: string) => void;
@@ -176,10 +171,11 @@ function TaskTabBody({
     setDraft((current) => mergeTaskDraft(current, baseDraft, taskToDraft(record)));
   }, [record]);
   const invalidTimestamp = taskDraftHasInvalidTimestamp(draft);
-  const textMissing = draft.text.trim() === '';
+  const normalizedText = normalizeMultilineText(draft.text, 'text');
+  const textMissing = normalizedText === undefined;
   const taskId = lastSaved?.id ?? record?.id;
   const targets = isNew ? newTargets : ((lastSaved ?? record)?.targets ?? []);
-  const displayTitle = draft.text.trim() !== '' ? draft.text.trim() : isNew ? nls.t('features.tasks.newTask') : '—';
+  const displayTitle = normalizedText ?? (isNew ? nls.t('features.tasks.newTask') : '—');
 
   const patch = (update: Partial<TaskDraft>) => {
     setSaveError(false);
@@ -250,19 +246,15 @@ function TaskTabBody({
       facts,
       citations,
       media,
-      addresses,
       tasks,
     }),
-    [persons, families, sources, places, repositories, facts, citations, media, addresses, tasks],
+    [persons, families, sources, places, repositories, facts, citations, media, tasks],
   );
 
   const subtitleParts = targets.map((target) => taskTargetLabel(target.targetType, target.targetId, targetData));
 
   const save = async () => {
     setSaveError(false);
-    if (textMissing || invalidTimestamp) {
-      throw new Error('The task text and timestamp must be valid before saving.');
-    }
     const before = savedRef.current;
     const after = taskDraftToRecord(before, draft);
     if (isNew) {

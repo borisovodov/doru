@@ -1,5 +1,5 @@
 ---
-source-hash: aa74b89c73a1
+source-hash: b5d0d77a0f74
 ---
 
 # MCP sunucusu ve harici ajanlar
@@ -75,21 +75,21 @@ Sunucu, uygulama içi sohbetle aynı araçları sunar:
 
 | Araç                | Ne yapar                                                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `tree_query`        | Kişileri ad, cinsiyet, bilgi ve tarihlere göre sayfalayarak arar; kısa özetler döndürür                      |
-| `tree_get`          | Adlar, bilgiler ve ailelerle birlikte bir kişiyi okur                                                         |
-| `tree_stats`        | Kişi ve aile sayılarını döndürür                                                                              |
-| `person_add`        | Adlar ve cinsiyetle tek başına bir kişi ekler                                                                 |
-| `person_update`     | Cinsiyeti değiştirir, adları düzenler veya ekler ya da adları siler                                          |
-| `tree_add_relative` | Bir çocuk, eş, ebeveyn veya kardeş oluşturur ya da bağlar; birden fazla olduğunda bir aile seçin              |
-| `family_get`        | Eşler, çocuklar, ilişkiler ve bilgilerle birlikte bir aileyi okur                                             |
-| `family_update`     | Eşleri veya çocukları kaldırır ya da bir çocuğun ilişki türünü değiştirir                                     |
-| `fact_add`          | Bir kişiye veya aileye yaşam olayı ya da öznitelik ekler; serbest tarih metnini kabul eder                    |
-| `fact_update`       | Mevcut bir bilgiyi düzenler; atlanan alanlar değerlerini korur                                                |
-| `fact_delete`       | Bir bilgiyi kişisinden veya ailesinden siler                                                                  |
+| `query_persons`        | Kişileri ad, cinsiyet, bilgi ve tarihlere göre sayfalayarak arar; kısa özetler döndürür                      |
+| `get_person`          | Adlar, bilgiler ve ailelerle birlikte bir kişiyi okur                                                         |
+| `get_stats`        | Kişi ve aile sayılarını döndürür                                                                              |
+| `add_person`        | Adlar ve cinsiyetle tek başına bir kişi ekler                                                                 |
+| `update_person`     | Cinsiyeti değiştirir, adları düzenler veya ekler ya da adları siler                                          |
+| `add_relative` | Bir çocuk, eş, ebeveyn veya kardeş oluşturur ya da bağlar; birden fazla olduğunda bir aile seçin              |
+| `get_family`        | Eşler, çocuklar, ilişkiler ve bilgilerle birlikte bir aileyi okur                                             |
+| `update_family`     | Eşleri veya çocukları kaldırır ya da bir çocuğun ilişki türünü değiştirir                                     |
+| `add_fact`          | Bir kişiye veya aileye yaşam olayı ya da öznitelik ekler; serbest tarih metnini kabul eder                    |
+| `update_fact`       | Mevcut bir bilgiyi düzenler; atlanan alanlar değerlerini korur                                                |
+| `delete_fact`       | Bir bilgiyi kişisinden veya ailesinden siler                                                                  |
 
 Araç adları arayüz dilinden bağımsız olarak İngilizce kalır. Araç bağımsız
 değişkenleri çalıştırılmadan önce doğrulanır; birçok araç önceki bir
-`tree_query`, `tree_get` veya `family_get` sonucundan tam kimlikler ister. Kapsam
+`query_persons`, `get_person` veya `get_family` sonucundan tam kimlikler ister. Kapsam
 kişiler, adlar, aileler ve bilgilerle sınırlıdır: notlar, kaynaklar, atıflar,
 medya, yerler, adresler, depolar ve görevler MCP araçlarıyla düzenlenemez.
 

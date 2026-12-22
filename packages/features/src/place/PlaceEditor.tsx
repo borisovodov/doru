@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { MapPin } from 'lucide-react';
+import { normalizeText } from '@doru/domain';
 import { PLACE_COORDINATES_VISIBLE } from '@doru/platform';
 import { Button, EntityViewCard, Field, FieldGrid, Input, SectionCard, useAutoFocusSelect } from '@doru/ui';
 import { nls } from '../nls';
@@ -21,6 +22,7 @@ export function PlaceEditor({
   saved,
   onSave,
   notice,
+  coordinatesVisible = PLACE_COORDINATES_VISIBLE,
 }: {
   draft: PlaceDraft;
   onChange: (draft: PlaceDraft) => void;
@@ -28,14 +30,16 @@ export function PlaceEditor({
   onSave: () => void;
   /** Inline notice rendered under the header (autosave failure). */
   notice?: ReactNode;
+  /** Coordinate visibility, injectable for tests; defaults to the build flag. */
+  coordinatesVisible?: boolean;
 }) {
   const set = (patch: Partial<PlaceDraft>) => onChange({ ...draft, ...patch });
   const nameInputRef = useAutoFocusSelect<HTMLInputElement>(!saved);
   const name = placeDraftName(draft);
   const displayTitle = name !== '' ? name : saved ? '—' : nls.t('features.tree.place.newPlace');
-  const subtitle = PLACE_COORDINATES_VISIBLE
-    ? [draft.latitude.trim(), draft.longitude.trim()].filter((part) => part !== '').join(', ')
-    : '';
+  const latitudeText = normalizeText(draft.latitude, 'latitude') ?? '';
+  const longitudeText = normalizeText(draft.longitude, 'longitude') ?? '';
+  const subtitle = coordinatesVisible ? [latitudeText, longitudeText].filter((part) => part !== '').join(', ') : '';
   const contentMissing = placeDraftContentMissing(draft);
   const coordinatesIncomplete = placeDraftCoordinatesIncomplete(draft);
   const latitudeInvalid = placeDraftLatitudeInvalid(draft);
@@ -44,12 +48,12 @@ export function PlaceEditor({
   const coordinatesError = coordinatesIncomplete ? nls.t('features.tree.place.coordinatesPair') : undefined;
   const latitudeError = latitudeInvalid
     ? nls.t('features.tree.place.latitudeInvalid')
-    : coordinatesIncomplete && draft.latitude.trim() === ''
+    : coordinatesIncomplete && latitudeText === ''
       ? coordinatesError
       : undefined;
   const longitudeError = longitudeInvalid
     ? nls.t('features.tree.place.longitudeInvalid')
-    : coordinatesIncomplete && draft.longitude.trim() === ''
+    : coordinatesIncomplete && longitudeText === ''
       ? coordinatesError
       : undefined;
 
@@ -65,7 +69,7 @@ export function PlaceEditor({
               variant="primary"
               size="sm"
               data-autosave-skip="true"
-              disabled={!placeDraftValid(draft)}
+              disabled={!placeDraftValid(draft, coordinatesVisible)}
               onClick={onSave}
             >
               {nls.t('features.tree.create')}
@@ -103,7 +107,7 @@ export function PlaceEditor({
         </FieldGrid>
       </SectionCard>
 
-      {PLACE_COORDINATES_VISIBLE && (
+      {coordinatesVisible && (
         <SectionCard title={nls.t('features.tree.place.coordinates')}>
           <FieldGrid columns={2}>
             <Field

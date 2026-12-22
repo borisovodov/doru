@@ -114,8 +114,8 @@ describe('importGedcomDataset (phase 4)', () => {
   it('projects the full core into the tree', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
-      const result = importGedcomDataset(parseRich(), repo);
+      const { repo, service } = fixture;
+      const result = importGedcomDataset(parseRich(), service);
       expect(result.importedPersons).toBe(3);
       expect(result.importedFamilies).toBe(1);
       expect(result.importedSources).toBe(1);
@@ -200,7 +200,7 @@ describe('importGedcomDataset (phase 4)', () => {
   it('counts deliberately dropped vendor records', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
+      const { repo, service } = fixture;
       const gedcom = [
         '0 HEAD',
         '1 GEDC',
@@ -218,12 +218,13 @@ describe('importGedcomDataset (phase 4)', () => {
       if (!result.ok || result.value.kind !== 'dataset') {
         throw new Error('fixture failed to parse');
       }
-      const imported = importGedcomDataset(result.value.dataset, repo);
+      const imported = importGedcomDataset(result.value.dataset, service);
       expect(imported.importedPersons).toBe(1);
-      // _ALIA stays dropped; the OBJE record and the _PLAC card are now imported.
-      expect(imported.droppedStructures).toBe(1);
-      expect(imported.importedMedia).toBe(1);
-      expect(repo.listAllMedia()).toHaveLength(1);
+      // _ALIA and the unresolvable local OBJE file without a prepared path
+      // are dropped.
+      expect(imported.droppedStructures).toBe(2);
+      expect(imported.importedMedia).toBe(0);
+      expect(repo.listAllMedia()).toHaveLength(0);
     } finally {
       cleanupRepo(fixture);
     }
@@ -234,8 +235,8 @@ describe('importGedcomDataset (phase 4)', () => {
     const first = makeRepo();
     const second = makeRepo();
     try {
-      importGedcomDataset(parseRich(), first.repo);
-      const dataset = buildGedcomDataset(first.repo);
+      importGedcomDataset(parseRich(), first.service);
+      const dataset = buildGedcomDataset(first.service);
       const serialized = serializeGedcom70(dataset);
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
@@ -245,7 +246,7 @@ describe('importGedcomDataset (phase 4)', () => {
       if (!reparsed.ok || reparsed.value.kind !== 'dataset') {
         throw new Error('reparse failed');
       }
-      importGedcomDataset(reparsed.value.dataset, second.repo);
+      importGedcomDataset(reparsed.value.dataset, second.service);
 
       // The same persons, names and facts come back.
       const persons = second.repo.listAllPersons();

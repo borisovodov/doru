@@ -9,7 +9,7 @@ import {
 import { basename, dirname, join } from 'node:path';
 import { MEDIA_DIR_NAME, TREE_FILE_EXTENSION, type ProjectBinding, type ProjectSummary } from '@doru/project';
 import { GEDCOM_INTEROP_VISIBLE } from '@doru/platform';
-import { TreeStore } from '@doru/store';
+import { GenealogyStore } from '@doru/store';
 import {
   assertAtomicPublishSupported,
   assertNoSqliteSidecars,
@@ -366,7 +366,7 @@ export async function createProject(senderId?: number): Promise<ProjectSummary |
       await atomicCreateFile(
         filePath,
         async (tempPath) => {
-          const store = TreeStore.open(tempPath);
+          const store = GenealogyStore.open(tempPath);
           store.close();
         },
         logTempFileCleanupError,

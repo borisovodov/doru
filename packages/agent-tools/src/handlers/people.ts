@@ -1,23 +1,50 @@
 import type { FamilyTarget, NewRecord, PersonName, PersonRecord } from '@doru/domain';
-import { nameHasContent, newPersonName, patchPersonName, personSummary, type NameFields } from '../present';
+import { NAME_FIELDS } from '@doru/domain';
+import { personSummary } from '../present';
 import type { Handler } from './types';
 
-function namesFromInput(inputs: ReadonlyArray<NameFields & { id?: string | undefined }>): PersonName[] {
-  const names = inputs.map((input) => newPersonName(input));
-  if (names.length === 0 || !names.some((name) => nameHasContent(name))) {
-    throw new Error('A person needs at least one name with a given name or surname');
+type NameInput = {
+  id?: string | undefined;
+  type?: string | undefined;
+  namePrefix?: string | undefined;
+  givenName?: string | undefined;
+  middleName?: string | undefined;
+  patronymic?: string | undefined;
+  surnamePrefix?: string | undefined;
+  surname?: string | undefined;
+  nameSuffix?: string | undefined;
+  nickname?: string | undefined;
+};
+
+/** Maps tool name fields to a fresh stored name; trimming/validation is the facade's job. */
+function newNameRecord(input: NameInput): PersonName {
+  const name: PersonName = { id: crypto.randomUUID() };
+  if (input.type !== undefined) {
+    name.type = input.type;
   }
-  return names;
+  for (const field of NAME_FIELDS) {
+    const value = input[field];
+    if (value !== undefined) {
+      name[field] = value;
+    }
+  }
+  return name;
 }
 
-export const personAdd: Handler<'person_add'> = (service, args) => {
-  const names = namesFromInput(args.names);
-  const person: NewRecord<PersonRecord> = {
+function newPersonRecord(input: {
+  names?: readonly NameInput[] | undefined;
+  sex: PersonRecord['sex'];
+}): NewRecord<PersonRecord> {
+  return {
     id: crypto.randomUUID(),
-    sex: args.sex,
-    names,
+    sex: input.sex,
+    names: (input.names ?? []).map(newNameRecord),
     facts: [],
   };
+}
+
+export const addPerson: Handler<'add_person'> = (service, args) => {
+  const person = newPersonRecord({ names: args.names, sex: args.sex });
   service.addPerson(person);
   return {
     ok: true,
@@ -26,99 +53,27 @@ export const personAdd: Handler<'person_add'> = (service, args) => {
   };
 };
 
-export const personUpdate: Handler<'person_update'> = (service, args) => {
-  const current = service.getPerson(args.personId);
-  if (current === undefined) {
-    throw new Error(`Person not found: ${args.personId}`);
-  }
-  if (args.sex === undefined && args.names === undefined && args.removeNameIds === undefined) {
-    throw new Error('person_update requires "sex", "names" or "removeNameIds" to change');
-  }
-  let names = current.names;
-  if (args.names !== undefined || args.removeNameIds !== undefined) {
-    const existingById = new Map(current.names.map((name) => [name.id, name]));
-    const removeIds = new Set<string>();
-    for (const id of args.removeNameIds ?? []) {
-      if (removeIds.has(id)) {
-        throw new Error(`Duplicate name id in removeNameIds: ${id}`);
-      }
-      if (!existingById.has(id)) {
-        throw new Error(`Unknown name id "${id}" for person ${current.id}`);
-      }
-      removeIds.add(id);
-    }
-    const edited = new Map<string, PersonName>();
-    const added: PersonName[] = [];
-    const seenIds = new Set<string>();
-    for (const input of args.names ?? []) {
-      if (input.id !== undefined && input.id !== '') {
-        if (removeIds.has(input.id)) {
-          throw new Error(`Name id "${input.id}" cannot be edited and removed in the same call`);
-        }
-        if (seenIds.has(input.id)) {
-          throw new Error(`Duplicate name id in person_update: ${input.id}`);
-        }
-        seenIds.add(input.id);
-        const existing = existingById.get(input.id);
-        if (existing === undefined) {
-          throw new Error(`Unknown name id "${input.id}" for person ${current.id}; omit id to add a new name`);
-        }
-        edited.set(input.id, patchPersonName(existing, input));
-      } else {
-        const created = newPersonName(input);
-        if (!nameHasContent(created)) {
-          throw new Error('A new name needs a given name or surname');
-        }
-        added.push(created);
-      }
-    }
-    names = [
-      ...current.names.map((name) => edited.get(name.id) ?? name).filter((name) => !removeIds.has(name.id)),
-      ...added,
-    ];
-    if (names.length === 0 || !names.some((name) => nameHasContent(name))) {
-      throw new Error('A person must keep at least one name; add a replacement name in the same call');
-    }
-  }
-  const requireName = args.names !== undefined || args.removeNameIds !== undefined;
-  service.updatePerson(
-    current,
-    { ...current, sex: args.sex ?? current.sex, names },
-    requireName ? { requireName: true } : {},
-  );
+export const updatePerson: Handler<'update_person'> = (service, args) => {
+  const patch = {
+    ...(args.sex !== undefined ? { sex: args.sex } : {}),
+    ...(args.names !== undefined ? { names: args.names } : {}),
+    ...(args.removeNameIds !== undefined ? { removeNameIds: args.removeNameIds } : {}),
+  };
+  service.patchPerson(args.personId, patch);
+  const person = service.getPerson(args.personId);
   return {
     ok: true,
-    id: current.id,
-    person: personSummary(service.getPerson(current.id) ?? { ...current, names }, current.id),
+    id: args.personId,
+    person: personSummary(person, args.personId),
   };
 };
 
-export const treeAddRelative: Handler<'tree_add_relative'> = (service, args) => {
-  const hasPerson = args.person !== undefined;
-  const hasRelativeId = args.relativeId !== undefined && args.relativeId !== '';
-  if (hasPerson === hasRelativeId) {
-    throw new Error(
-      'tree_add_relative requires exactly one of "person" (new person) or "relativeId" (existing person)',
-    );
-  }
-  if (service.getPerson(args.anchorId) === undefined) {
-    throw new Error(`Person not found: ${args.anchorId}`);
-  }
-  const familyId = args.familyId?.trim();
-  if (args.familyId !== undefined && familyId === '') {
-    throw new Error('familyId must not be empty');
-  }
-  const target: FamilyTarget | undefined = familyId !== undefined ? { kind: 'family', familyId } : undefined;
+export const addRelative: Handler<'add_relative'> = (service, args) => {
+  const target: FamilyTarget | undefined =
+    args.familyId !== undefined ? { kind: 'family', familyId: args.familyId } : undefined;
 
   if (args.person !== undefined) {
-    const input = args.person;
-    const names = namesFromInput(input.names);
-    const person: NewRecord<PersonRecord> = {
-      id: crypto.randomUUID(),
-      sex: input.sex,
-      names,
-      facts: [],
-    };
+    const person = newPersonRecord({ names: args.person.names, sex: args.person.sex });
     service.addRelative(args.relation, args.anchorId, person, target);
     const family = service
       .listFamiliesForPerson(person.id)

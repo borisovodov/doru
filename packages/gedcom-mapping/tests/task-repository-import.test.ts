@@ -32,8 +32,8 @@ describe('GEDCOM task repository import', () => {
   it('ignores _TODO.REPO and keeps the task free-standing', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
-      importGedcomDataset(parseDataset(GEDCOM), repo);
+      const { repo, service } = fixture;
+      importGedcomDataset(parseDataset(GEDCOM), service);
 
       const repository = repo.listRepositories()[0]!;
       const tasks = repo.listTasks();
@@ -61,10 +61,10 @@ describe('GEDCOM task repository import', () => {
   it('exports the previously repository-only task without a repository pointer', () => {
     const fixture = makeRepo();
     try {
-      const { repo } = fixture;
-      importGedcomDataset(parseDataset(GEDCOM), repo);
+      const { service } = fixture;
+      importGedcomDataset(parseDataset(GEDCOM), service);
 
-      const serialized = serializeGedcom70(buildGedcomDataset(repo));
+      const serialized = serializeGedcom70(buildGedcomDataset(service));
       expect(serialized.ok).toBe(true);
       if (!serialized.ok) {
         return;

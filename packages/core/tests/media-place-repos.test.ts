@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { OpQueue } from '@doru/store';
-import { TreeService } from '../src/service/tree';
+import { OpQueue } from '@doru/store/internal';
+import { GenealogyService } from '../src';
 import { cleanupRepo, makeRepo } from './helpers';
 
 describe('media repo edge cases', () => {
@@ -34,10 +34,11 @@ describe('media repo edge cases', () => {
         targetId: 'P1',
       });
       const stale = repo.getMedia('M1')!;
-      const service = new TreeService(repo, new OpQueue());
+      const service = new GenealogyService(repo, new OpQueue());
       repo.updateMedia({ ...repo.getMedia('M1')!, title: 'Concurrent' });
       service.updateMedia(stale, { ...stale, path: 'media/b.jpg' });
-      expect(repo.getMedia('M1')).toMatchObject({ title: 'Concurrent', path: 'media/b.jpg' });
+      // The path is immutable on updateMedia; only title and date can change.
+      expect(repo.getMedia('M1')).toMatchObject({ title: 'Concurrent', path: 'media/a.jpg' });
 
       const before = repo.getMedia('M1')!;
       service.updateMedia(before, { ...before, title: 'New' });

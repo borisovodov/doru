@@ -27,7 +27,7 @@ function mockAgentApp() {
           sessionUpdate: 'tool_call',
           toolCallId: 'tc-1',
           title: 'Inspect the tree',
-          name: 'tree_stats',
+          name: 'get_stats',
           kind: 'other',
           status: 'in_progress',
           rawInput: {},
@@ -328,7 +328,7 @@ describe('AcpAgentClient', () => {
     expect(eventSteps).toEqual(['toolCall', 'toolResult']);
     const toolCall = result.steps[0];
     if (toolCall?.type === 'toolCall') {
-      expect(toolCall.name).toBe('tree_stats');
+      expect(toolCall.name).toBe('get_stats');
     }
   });
 

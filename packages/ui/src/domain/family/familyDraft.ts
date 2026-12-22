@@ -1,4 +1,5 @@
 import type { FamilyChildLink, FamilyPartnerLink, FamilyRecord, NewRecord } from '@doru/domain';
+import { normalizeRelation } from '@doru/domain';
 
 /** An editable partner slot of a family. */
 export interface PartnerLinkDraft {
@@ -88,8 +89,8 @@ export function familyDraftToRecord(draft: FamilyDraft): NewRecord<FamilyRecord>
     .map((link) => ({
       id: link.id,
       childId: link.childId,
-      parent1Relation: link.parent1Relation.trim() || undefined,
-      parent2Relation: link.parent2Relation.trim() || undefined,
+      parent1Relation: normalizeRelation(link.parent1Relation, 'parent1Relation'),
+      parent2Relation: normalizeRelation(link.parent2Relation, 'parent2Relation'),
     }));
   return {
     id: draft.id,

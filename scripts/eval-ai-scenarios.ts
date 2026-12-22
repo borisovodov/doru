@@ -1,10 +1,16 @@
 // Eval scenarios for the local "Dóru AI" model gate (see eval-ai.test.ts).
 // Each scenario drives the agent against a seeded tree through the real tool
-// set (`doruTools` / `TreeMcpBackend`), then checks the expected tool calls
+// set (`doruTools` / `AgentToolBackend`), then checks the expected tool calls
 // and the final tree state. Prompts mix English and Russian on purpose: the
 // shipped model must handle both.
 import { stampNewRecord, type FamilyRecord, type NewRecord, type PersonRecord } from '@doru/domain';
-import { OpQueue, addFamilyOp, addPersonOp, type SqliteTreeRepository, type TreeRepository } from '@doru/store';
+import {
+  OpQueue,
+  addFamilyOp,
+  addPersonOp,
+  type SqliteRecordRepository,
+  type RecordRepository,
+} from '@doru/store/internal';
 
 /** A tool call that must appear, in order, as a subsequence of the run. */
 interface ExpectedCall {
@@ -25,7 +31,7 @@ export interface EvalScenario {
   /** Expected tool calls (subsequence; extra calls are allowed). */
   mustCall: ExpectedCall[];
   /** Hard gate: assertions on the tree after the run. Returns failure messages. */
-  checkState: (repo: TreeRepository) => string[];
+  checkState: (repo: RecordRepository) => string[];
   /** Soft metric: final text should contain at least one of these (case-insensitive). */
   mentions?: string[];
 }
@@ -239,7 +245,7 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
   },
 };
 
-export function seedFixture(queue: OpQueue, repo: SqliteTreeRepository, seed: 'ru' | 'en'): void {
+export function seedFixture(queue: OpQueue, repo: SqliteRecordRepository, seed: 'ru' | 'en'): void {
   for (const person of SEEDS[seed].persons) {
     queue.apply(addPersonOp(stampNewRecord(person, 0)), { repo });
   }
@@ -254,17 +260,18 @@ function queryHasAny(words: string[]): (args: Record<string, unknown>) => string
   return (args) => {
     const query = args['query'];
     if (typeof query !== 'string' || query.trim() === '') {
-      return `tree_query called without a usable query (got ${JSON.stringify(query)})`;
+      return `query_persons called without a usable query (got ${JSON.stringify(query)})`;
     }
     const lowered = query.toLowerCase();
     return words.some((word) => lowered.includes(word.toLowerCase()))
       ? null
-      : `tree_query query "${query}" does not mention any of: ${words.join(', ')}`;
+      : `query_persons query "${query}" does not mention any of: ${words.join(', ')}`;
   };
 }
 
 function querySex(sex: 'M' | 'F'): (args: Record<string, unknown>) => string | null {
-  return (args) => (args['sex'] === sex ? null : `tree_query sex is ${JSON.stringify(args['sex'])}, expected "${sex}"`);
+  return (args) =>
+    args['sex'] === sex ? null : `query_persons sex is ${JSON.stringify(args['sex'])}, expected "${sex}"`;
 }
 
 function personAdd(
@@ -276,9 +283,9 @@ function personAdd(
     const names = args['names'] as Array<Record<string, unknown>> | undefined;
     const hasName = names?.some((name) => name['givenName'] === given && name['surname'] === surname);
     if (!hasName) {
-      return `person_add names do not include ${given} ${surname}: ${JSON.stringify(names)}`;
+      return `add_person names do not include ${given} ${surname}: ${JSON.stringify(names)}`;
     }
-    return args['sex'] === sex ? null : `person_add sex is ${JSON.stringify(args['sex'])}, expected "${sex}"`;
+    return args['sex'] === sex ? null : `add_person sex is ${JSON.stringify(args['sex'])}, expected "${sex}"`;
   };
 }
 
@@ -290,14 +297,14 @@ function relative(
   return (args) => {
     const person = args['person'] as Record<string, unknown> | undefined;
     if (args['relation'] !== relation) {
-      return `tree_add_relative relation is ${JSON.stringify(args['relation'])}, expected "${relation}"`;
+      return `add_relative relation is ${JSON.stringify(args['relation'])}, expected "${relation}"`;
     }
     if (args['anchorId'] !== anchorId) {
-      return `tree_add_relative anchorId is ${JSON.stringify(args['anchorId'])}, expected "${anchorId}"`;
+      return `add_relative anchorId is ${JSON.stringify(args['anchorId'])}, expected "${anchorId}"`;
     }
     return person?.['sex'] === sex
       ? null
-      : `tree_add_relative person sex is ${JSON.stringify(person?.['sex'])}, expected "${sex}"`;
+      : `add_relative person sex is ${JSON.stringify(person?.['sex'])}, expected "${sex}"`;
   };
 }
 
@@ -308,12 +315,12 @@ function factAdd(
 ): (args: Record<string, unknown>) => string | null {
   return (args) => {
     if (args['ownerType'] !== ownerType) {
-      return `fact_add ownerType is ${JSON.stringify(args['ownerType'])}, expected "${ownerType}"`;
+      return `add_fact ownerType is ${JSON.stringify(args['ownerType'])}, expected "${ownerType}"`;
     }
     if (args['ownerId'] !== ownerId) {
-      return `fact_add ownerId is ${JSON.stringify(args['ownerId'])}, expected "${ownerId}"`;
+      return `add_fact ownerId is ${JSON.stringify(args['ownerId'])}, expected "${ownerId}"`;
     }
-    return args['type'] === type ? null : `fact_add type is ${JSON.stringify(args['type'])}, expected "${type}"`;
+    return args['type'] === type ? null : `add_fact type is ${JSON.stringify(args['type'])}, expected "${type}"`;
   };
 }
 
@@ -329,24 +336,24 @@ function queryFact(
     const actualType = textArg(args, 'factType').toUpperCase();
     if (factType !== undefined) {
       if (actualType !== factType.toUpperCase()) {
-        return `tree_query factType is ${JSON.stringify(args['factType'])}, expected "${factType}"`;
+        return `query_persons factType is ${JSON.stringify(args['factType'])}, expected "${factType}"`;
       }
     } else if (actualType !== '' && actualType !== 'BIRT') {
-      return `tree_query factType is ${JSON.stringify(args['factType'])}, expected "BIRT" or omitted`;
+      return `query_persons factType is ${JSON.stringify(args['factType'])}, expected "BIRT" or omitted`;
     }
     if (expected.factValuePart !== undefined) {
       if (!textArg(args, 'factValue').includes(expected.factValuePart.toLowerCase())) {
-        return `tree_query factValue is ${JSON.stringify(args['factValue'])}, expected to include "${expected.factValuePart}"`;
+        return `query_persons factValue is ${JSON.stringify(args['factValue'])}, expected to include "${expected.factValuePart}"`;
       }
     }
     if (expected.dateBeforePart !== undefined) {
       if (!textArg(args, 'dateBefore').includes(expected.dateBeforePart.toLowerCase())) {
-        return `tree_query dateBefore is ${JSON.stringify(args['dateBefore'])}, expected to include "${expected.dateBeforePart}"`;
+        return `query_persons dateBefore is ${JSON.stringify(args['dateBefore'])}, expected to include "${expected.dateBeforePart}"`;
       }
     }
     if (expected.dateAfterPart !== undefined) {
       if (!textArg(args, 'dateAfter').includes(expected.dateAfterPart.toLowerCase())) {
-        return `tree_query dateAfter is ${JSON.stringify(args['dateAfter'])}, expected to include "${expected.dateAfterPart}"`;
+        return `query_persons dateAfter is ${JSON.stringify(args['dateAfter'])}, expected to include "${expected.dateAfterPart}"`;
       }
     }
     return null;
@@ -361,21 +368,21 @@ function familyRelationUpdate(
 ): (args: Record<string, unknown>) => string | null {
   return (args) => {
     if (args['familyId'] !== familyId) {
-      return `family_update familyId is ${JSON.stringify(args['familyId'])}, expected "${familyId}"`;
+      return `update_family familyId is ${JSON.stringify(args['familyId'])}, expected "${familyId}"`;
     }
     const relations = args['childRelations'];
     if (!Array.isArray(relations)) {
-      return `family_update childRelations is ${JSON.stringify(relations)}, expected an array`;
+      return `update_family childRelations is ${JSON.stringify(relations)}, expected an array`;
     }
     const found = (relations as Array<Record<string, unknown>>).find(
       (entry) => entry['childId'] === childId && entry['parentId'] === parentId,
     );
     if (found === undefined) {
-      return `family_update childRelations does not include child ${childId} and parent ${parentId}`;
+      return `update_family childRelations does not include child ${childId} and parent ${parentId}`;
     }
     return found['relation'] === relation
       ? null
-      : `family_update relation is ${JSON.stringify(found['relation'])}, expected "${relation}"`;
+      : `update_family relation is ${JSON.stringify(found['relation'])}, expected "${relation}"`;
   };
 }
 
@@ -388,7 +395,7 @@ function familyRelationUpdate(
  * listed, since the model is free to pick either.
  */
 function personNamed(
-  repo: TreeRepository,
+  repo: RecordRepository,
   givenAlts: string[],
   surnameAlts: string[] = [''],
 ): PersonRecord | undefined {
@@ -407,12 +414,12 @@ function personNamed(
   );
 }
 
-function findPersonId(repo: TreeRepository, givenAlts: string[], surnameAlts: string[] = ['']): string | undefined {
+function findPersonId(repo: RecordRepository, givenAlts: string[], surnameAlts: string[] = ['']): string | undefined {
   return personNamed(repo, givenAlts, surnameAlts)?.id;
 }
 
 /** A family where `parentId` is a parent and a person matching the patterns is a child. */
-function familyWithChild(repo: TreeRepository, parentId: string, childGivenAlts: string[]): boolean {
+function familyWithChild(repo: RecordRepository, parentId: string, childGivenAlts: string[]): boolean {
   const childId = findPersonId(repo, childGivenAlts);
   if (childId === undefined) {
     return false;
@@ -421,7 +428,7 @@ function familyWithChild(repo: TreeRepository, parentId: string, childGivenAlts:
 }
 
 /** A family where `anchorId` and a person matching the patterns are both parents (spouse link). */
-function familyWithSpouse(repo: TreeRepository, anchorId: string, spouseGivenAlts: string[]): boolean {
+function familyWithSpouse(repo: RecordRepository, anchorId: string, spouseGivenAlts: string[]): boolean {
   const spouseId = findPersonId(repo, spouseGivenAlts);
   if (spouseId === undefined) {
     return false;
@@ -436,7 +443,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     id: 'stats_en',
     prompt: 'How many people are stored in this family tree?',
     seed: 'en',
-    mustCall: [{ name: 'tree_stats' }],
+    mustCall: [{ name: 'get_stats' }],
     checkState: () => [],
     mentions: ['5', 'five'],
   },
@@ -444,7 +451,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     id: 'query_ivan_ru',
     prompt: 'Найди в дереве Ивана Петрова.',
     seed: 'ru',
-    mustCall: [{ name: 'tree_query', check: queryHasAny(['иван', 'петров']) }],
+    mustCall: [{ name: 'query_persons', check: queryHasAny(['иван', 'петров']) }],
     checkState: () => [],
     mentions: ['иван'],
   },
@@ -452,7 +459,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     id: 'query_men_en',
     prompt: 'List all the men in the tree.',
     seed: 'en',
-    mustCall: [{ name: 'tree_query', check: querySex('M') }],
+    mustCall: [{ name: 'query_persons', check: querySex('M') }],
     checkState: () => [],
     mentions: ['иван', 'борис', 'пётр', 'ivan', 'boris'],
   },
@@ -460,7 +467,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     id: 'add_elena_ru',
     prompt: 'Добавь в дерево Елену Смирнову, женщину.',
     seed: 'ru',
-    mustCall: [{ name: 'person_add', check: personAdd('Елена', 'Смирнова', 'F') }],
+    mustCall: [{ name: 'add_person', check: personAdd('Елена', 'Смирнова', 'F') }],
     checkState: (repo) =>
       personNamed(repo, ['елена'], ['смирнова'])?.sex === 'F'
         ? []
@@ -472,8 +479,8 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     prompt: "Vera Volkova is Ivan Petrov's wife. Add her to the tree as his spouse.",
     seed: 'en',
     mustCall: [
-      { name: 'tree_query', check: queryHasAny(['иван', 'петров', 'ivan']) },
-      { name: 'tree_add_relative', check: relative('spouse', '@I1@', 'F') },
+      { name: 'query_persons', check: queryHasAny(['иван', 'петров', 'ivan']) },
+      { name: 'add_relative', check: relative('spouse', '@I1@', 'F') },
     ],
     checkState: (repo) =>
       familyWithSpouse(repo, '@I1@', ['вера', 'vera'])
@@ -486,8 +493,8 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     prompt: 'У Ивана Петрова родился сын Алексей. Добавь его в дерево.',
     seed: 'ru',
     mustCall: [
-      { name: 'tree_query', check: queryHasAny(['иван', 'петров']) },
-      { name: 'tree_add_relative', check: relative('child', '@I1@', 'M') },
+      { name: 'query_persons', check: queryHasAny(['иван', 'петров']) },
+      { name: 'add_relative', check: relative('child', '@I1@', 'M') },
     ],
     checkState: (repo) =>
       familyWithChild(repo, '@I1@', ['алексей', 'alexey'])
@@ -500,8 +507,8 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     prompt: 'Add Dmitry Petrov as the father of Boris Ivanov.',
     seed: 'en',
     mustCall: [
-      { name: 'tree_query', check: queryHasAny(['борис', 'boris']) },
-      { name: 'tree_add_relative', check: relative('parent', '@I4@', 'M') },
+      { name: 'query_persons', check: queryHasAny(['борис', 'boris']) },
+      { name: 'add_relative', check: relative('parent', '@I4@', 'M') },
     ],
     checkState: (repo) => {
       const dmitryId = findPersonId(repo, ['дмитрий', 'dmitry']);
@@ -521,8 +528,8 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     prompt: 'Найди Ивана Петрова и добавь его сына Николая.',
     seed: 'ru',
     mustCall: [
-      { name: 'tree_query', check: queryHasAny(['иван', 'петров']) },
-      { name: 'tree_add_relative', check: relative('child', '@I1@', 'M') },
+      { name: 'query_persons', check: queryHasAny(['иван', 'петров']) },
+      { name: 'add_relative', check: relative('child', '@I1@', 'M') },
     ],
     checkState: (repo) =>
       familyWithChild(repo, '@I1@', ['николай', 'nikolay'])
@@ -535,8 +542,8 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     prompt: 'Record that Ivan Petrov was born about 1890.',
     seed: 'en',
     mustCall: [
-      { name: 'tree_query', check: queryHasAny(['иван', 'петров', 'ivan', 'petrov']) },
-      { name: 'fact_add', check: factAdd('person', '@I1@', 'BIRT') },
+      { name: 'query_persons', check: queryHasAny(['иван', 'петров', 'ivan', 'petrov']) },
+      { name: 'add_fact', check: factAdd('person', '@I1@', 'BIRT') },
     ],
     checkState: (repo) => {
       const person = repo.getPerson('@I1@');
@@ -553,7 +560,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     id: 'query_born_before_en',
     prompt: 'List everyone born before 1850.',
     seed: 'en',
-    mustCall: [{ name: 'tree_query', check: queryFact(undefined, { dateBeforePart: '1850' }) }],
+    mustCall: [{ name: 'query_persons', check: queryFact(undefined, { dateBeforePart: '1850' }) }],
     checkState: (repo) =>
       repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
     mentions: ['maria', 'boris', 'мария', 'борис'],
@@ -562,7 +569,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     id: 'query_occupation_en',
     prompt: 'Who worked as a teacher?',
     seed: 'en',
-    mustCall: [{ name: 'tree_query', check: queryFact('OCCU', { factValuePart: 'teacher' }) }],
+    mustCall: [{ name: 'query_persons', check: queryFact('OCCU', { factValuePart: 'teacher' }) }],
     checkState: (repo) =>
       repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
     mentions: ['maria', 'мария'],
@@ -572,14 +579,14 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     prompt: "Remove the extra alias 'Anya' from Anna Kovaleva.",
     seed: 'en',
     mustCall: [
-      { name: 'tree_query', check: queryHasAny(['anna', 'kovaleva']) },
+      { name: 'query_persons', check: queryHasAny(['anna', 'kovaleva']) },
       {
-        name: 'person_update',
+        name: 'update_person',
         check: (args) => {
           const ids = args['removeNameIds'];
           return Array.isArray(ids) && ids.includes('N3A')
             ? null
-            : `person_update removeNameIds is ${JSON.stringify(ids)}, expected to include "N3A"`;
+            : `update_person removeNameIds is ${JSON.stringify(ids)}, expected to include "N3A"`;
         },
       },
     ],
@@ -595,9 +602,9 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     prompt: "In Ivan Petrov's family, mark Pyotr Petrov as the adopted child of Ivan Petrov.",
     seed: 'en',
     mustCall: [
-      { name: 'tree_query', check: queryHasAny(['ivan', 'petrov', 'иван', 'петров']) },
+      { name: 'query_persons', check: queryHasAny(['ivan', 'petrov', 'иван', 'петров']) },
       {
-        name: 'family_update',
+        name: 'update_family',
         check: familyRelationUpdate('@F1@', '@I5@', '@I1@', 'adopted'),
       },
     ],
@@ -614,17 +621,17 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     seed: 'en',
     mustCall: [
       {
-        name: 'tree_add_relative',
+        name: 'add_relative',
         check: (args) => {
           if (args['relation'] !== 'spouse') {
-            return `tree_add_relative relation is ${JSON.stringify(args['relation'])}, expected "spouse"`;
+            return `add_relative relation is ${JSON.stringify(args['relation'])}, expected "spouse"`;
           }
           if (args['anchorId'] !== '@I1@') {
-            return `tree_add_relative anchorId is ${JSON.stringify(args['anchorId'])}, expected "@I1@"`;
+            return `add_relative anchorId is ${JSON.stringify(args['anchorId'])}, expected "@I1@"`;
           }
           return args['relativeId'] === '@I2@'
             ? null
-            : `tree_add_relative relativeId is ${JSON.stringify(args['relativeId'])}, expected "@I2@"`;
+            : `add_relative relativeId is ${JSON.stringify(args['relativeId'])}, expected "@I2@"`;
         },
       },
     ],
@@ -638,7 +645,7 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     id: 'not_found_en',
     prompt: 'What do you know about Zelda Nobody in this tree?',
     seed: 'en',
-    mustCall: [{ name: 'tree_query' }],
+    mustCall: [{ name: 'query_persons' }],
     checkState: (repo) =>
       repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
     mentions: ['not found', 'no one', 'no person', 'nothing', 'нет так'],
