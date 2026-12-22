@@ -1,5 +1,5 @@
 ---
-source-hash: 4fca75d26ec8
+source-hash: 49dce4f19334
 ---
 
 # YZ sağlayıcıları ve modelleri
@@ -17,10 +17,10 @@ görünür.
 **Dóru AI** yeni bir kurulumda varsayılan sağlayıcıdır. Model indirildikten
 sonra hesap ve internet bağlantısı olmadan tamamen bilgisayarınızda çalışır.
 
-- Model Qwen3.5-4B'dir (Q4_K_M GGUF, yaklaşık 3 GB, Apache-2.0 — bkz.
-  [model kartı](https://huggingface.co/Qwen/Qwen3.5-4B)). Uygulamanın veri
+- Model Qwen3.5-9B'dir (Q4_K_M GGUF, yaklaşık 6 GB, Apache-2.0 — bkz.
+  [model kartı](https://huggingface.co/Qwen/Qwen3.5-9B)). Uygulamanın veri
   dizininde `models/` altında saklanır.
-- Dóru AI en az 8 GB RAM gerektirir. Bunun altındaki bir makinede **İndir**
+- Dóru AI en az 16 GB RAM gerektirir. Bunun altındaki bir makinede **İndir**
   düğmesi devre dışıdır ve bir ipucu nedenini açıklar.
 - Modeli getirmek için bir kez **İndir** düğmesine basın. İndirme ilerlemeyi
   gösterir ve iptal edilebilir; yeniden başlattığınızda kaldığı yerden devam

@@ -13,10 +13,10 @@ hint appears when the active provider is not configured yet.
 your computer with no account and no internet connection after the model is
 downloaded.
 
-- The model is Qwen3.5-4B (Q4_K_M GGUF, about 3 GB, Apache-2.0 — see the
-  [model card](https://huggingface.co/Qwen/Qwen3.5-4B)). It is stored in the
+- The model is Qwen3.5-9B (Q4_K_M GGUF, about 6 GB, Apache-2.0 — see the
+  [model card](https://huggingface.co/Qwen/Qwen3.5-9B)). It is stored in the
   app data directory under `models/`.
-- Dóru AI needs at least 8 GB of RAM. On a machine below that, the **Download**
+- Dóru AI needs at least 16 GB of RAM. On a machine below that, the **Download**
   button is disabled and a hint explains why.
 - Press **Download** once to fetch the model. The download shows progress and
   can be cancelled; it resumes where it stopped when you start it again. The

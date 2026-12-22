@@ -1,5 +1,5 @@
 ---
-source-hash: 81f86cd33297
+source-hash: 8a404aaf8494
 ---
 
 # Solução de problemas
@@ -33,8 +33,8 @@ source-hash: 81f86cd33297
   um endpoint personalizado insira a URL base (e a chave se necessário); para ACP
   insira o comando do agente.
 - **O Dóru AI não pode ser baixado** — verifique a conexão e o espaço livre em
-  disco (o modelo tem cerca de 3 GB). O download continua de onde parou. Em um
-  computador com menos de 8 GB de RAM o botão Baixar fica desabilitado. Se o
+  disco (o modelo tem cerca de 6 GB). O download continua de onde parou. Em um
+  computador com menos de 16 GB de RAM o botão Baixar fica desabilitado. Se o
   arquivo concluído falhar na verificação de integridade, tente o download
   novamente; use **Remover modelo** para excluir uma cópia quebrada.
 - **“O Dóru AI ainda não foi baixado”** — baixe o modelo em Configurações ou

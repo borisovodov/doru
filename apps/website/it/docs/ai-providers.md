@@ -1,5 +1,5 @@
 ---
-source-hash: 4fca75d26ec8
+source-hash: 49dce4f19334
 ---
 
 # Provider e modelli IA
@@ -18,10 +18,10 @@ un suggerimento quando il provider attivo non è ancora configurato.
 interamente sul tuo computer, senza account e senza connessione internet dopo
 che il modello è stato scaricato.
 
-- Il modello è Qwen3.5-4B (Q4_K_M GGUF, circa 3 GB, Apache-2.0 — vedi la
-  [scheda del modello](https://huggingface.co/Qwen/Qwen3.5-4B)). È archiviato
+- Il modello è Qwen3.5-9B (Q4_K_M GGUF, circa 6 GB, Apache-2.0 — vedi la
+  [scheda del modello](https://huggingface.co/Qwen/Qwen3.5-9B)). È archiviato
   nella cartella dei dati dell'app, sotto `models/`.
-- Dóru AI richiede almeno 8 GB di RAM. Su una macchina con meno, il pulsante
+- Dóru AI richiede almeno 16 GB di RAM. Su una macchina con meno, il pulsante
   **Scarica** è disabilitato e un suggerimento spiega il motivo.
 - Premi **Scarica** una volta per ottenere il modello. Il download mostra
   l'avanzamento e può essere annullato; riprende da dove si era interrotto

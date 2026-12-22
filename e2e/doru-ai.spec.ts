@@ -2,7 +2,7 @@
 // resume and cancel, the installed/remove state) and the chat gate. The
 // download is pointed at a local throttled server with a small payload via
 // the DORU_AI_DOWNLOAD_URL / DORU_AI_MODEL_SHA256 / DORU_AI_MODEL_SIZE_BYTES
-// hooks (see apps/desktop/src/main/local-model.ts) — the real 2.8 GB model
+// hooks (see apps/desktop/src/main/local-model.ts) — the real 6 GB model
 // never enters CI. The installed state uses a sparse file of the manifest
 // size, so no real weights are needed either.
 import { test, expect, type Locator, type Page } from '@playwright/test';

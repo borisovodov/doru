@@ -1,5 +1,5 @@
 ---
-source-hash: 81f86cd33297
+source-hash: 8a404aaf8494
 ---
 
 # Hibaelhárítás
@@ -33,8 +33,8 @@ source-hash: 81f86cd33297
   végponthoz adja meg az alap URL-t (és szükség esetén a kulcsot); az ACP-hez adja
   meg az ügynök parancsát.
 - **A Dóru AI nem tölthető le** — ellenőrizze a kapcsolatot és a szabad lemezterületet
-  (a modell körülbelül 3 GB). A letöltés onnan folytatódik, ahol abbamaradt. Egy
-  8 GB-nál kevesebb RAM-mal rendelkező számítógépen a Letöltés gomb letiltott. Ha
+  (a modell körülbelül 6 GB). A letöltés onnan folytatódik, ahol abbamaradt. Egy
+  16 GB-nál kevesebb RAM-mal rendelkező számítógépen a Letöltés gomb letiltott. Ha
   az elkészült fájl nem megy át az integritásellenőrzésen, próbálja meg újra a
   letöltést; használja a **Modell eltávolítása** lehetőséget a sérült másolat
   törléséhez.

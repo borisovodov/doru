@@ -993,12 +993,12 @@ and colons in function names.
 ## Dóru AI (local assistant)
 
 The offline assistant ("Dóru AI") ships a single curated model for now:
-Qwen3.5-4B, Q4_K_M GGUF, Apache-2.0, thinking mode off. The choice is gated
+Qwen3.5-9B, Q4_K_M GGUF, Apache-2.0, thinking mode off. The choice is gated
 by the eval suite in `scripts/` (`npx vitest run --config
 scripts/eval-ai.vitest.config.ts`): on the agent toolset both 4B and 9B pass
 at parity, and thinking mode wins no scenario while costing ~2.5x latency.
 A larger model tier re-enters through the same gate later — it is a manifest
-entry, not architecture. Minimum machine: 8 GB of RAM. The sidecar lifecycle
+entry, not architecture. Minimum machine: 16 GB of RAM. The sidecar lifecycle
 and the resumable, verified download live in the Node-only `@doru/llama`
 package; the curated manifest and the product choice stay in `@doru/ai`.
 

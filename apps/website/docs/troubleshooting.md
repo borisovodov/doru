@@ -26,8 +26,8 @@
   fetch models, and choose a model; for a custom endpoint enter the base URL
   (and key if needed); for ACP enter the agent command.
 - **Dóru AI cannot be downloaded** — check the connection and free disk space
-  (the model is about 3 GB). The download resumes where it stopped. On a
-  computer with less than 8 GB of RAM the Download button is disabled. If the
+  (the model is about 6 GB). The download resumes where it stopped. On a
+  computer with less than 16 GB of RAM the Download button is disabled. If the
   completed file fails its integrity check, try the download again; use
   **Remove model** to delete a broken copy.
 - **“Dóru AI is not downloaded yet”** — download the model in Settings, or

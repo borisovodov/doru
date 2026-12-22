@@ -1,5 +1,5 @@
 ---
-source-hash: 81f86cd33297
+source-hash: 8a404aaf8494
 ---
 
 # Solución de problemas
@@ -34,8 +34,8 @@ source-hash: 81f86cd33297
   conexión personalizado introduce la URL base (y la clave si hace falta); para
   ACP introduce el comando del agente.
 - **Dóru AI no se puede descargar** — comprueba la conexión y el espacio libre en
-  disco (el modelo ocupa unos 3 GB). La descarga se reanuda donde se detuvo. En
-  un ordenador con menos de 8 GB de RAM el botón Descargar está desactivado. Si
+  disco (el modelo ocupa unos 6 GB). La descarga se reanuda donde se detuvo. En
+  un ordenador con menos de 16 GB de RAM el botón Descargar está desactivado. Si
   el archivo completado no supera su comprobación de integridad, vuelve a
   intentar la descarga; usa **Eliminar modelo** para borrar una copia defectuosa.
 - **«Dóru AI aún no está descargado»** — descarga el modelo en Ajustes, o elige

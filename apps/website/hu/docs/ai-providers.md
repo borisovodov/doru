@@ -1,5 +1,5 @@
 ---
-source-hash: 4fca75d26ec8
+source-hash: 49dce4f19334
 ---
 
 # MI-szolgáltatók és modellek
@@ -17,10 +17,10 @@ A **Dóru AI** az alapértelmezett szolgáltató friss telepítésnél. Teljes e
 az Ön számítógépén fut, fiók nélkül és internetkapcsolat nélkül, miután a modell
 letöltődött.
 
-- A modell a Qwen3.5-4B (Q4_K_M GGUF, körülbelül 3 GB, Apache-2.0 — lásd a
-  [modellkártyát](https://huggingface.co/Qwen/Qwen3.5-4B)). Az alkalmazás
+- A modell a Qwen3.5-9B (Q4_K_M GGUF, körülbelül 6 GB, Apache-2.0 — lásd a
+  [modellkártyát](https://huggingface.co/Qwen/Qwen3.5-9B)). Az alkalmazás
   adatkönyvtárában a `models/` alatt tárolódik.
-- A Dóru AI-hoz legalább 8 GB RAM szükséges. Az ennél gyengébb gépen a
+- A Dóru AI-hoz legalább 16 GB RAM szükséges. Az ennél gyengébb gépen a
   **Letöltés** gomb letiltott, és egy tipp elmagyarázza, miért.
 - Nyomja meg egyszer a **Letöltés** gombot a modell letöltéséhez. A letöltés
   folyamatjelzőt mutat, és megszakítható; újraindításkor onnan folytatódik, ahol

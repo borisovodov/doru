@@ -1,5 +1,5 @@
 ---
-source-hash: 81f86cd33297
+source-hash: 8a404aaf8494
 ---
 
 # Risoluzione dei problemi
@@ -32,8 +32,8 @@ source-hash: 81f86cd33297
   personalizzato inserisci l'URL di base (e la chiave se necessario); per ACP
   inserisci il comando dell'agente.
 - **Dóru AI non può essere scaricato** — controlla la connessione e lo spazio
-  libero su disco (il modello è di circa 3 GB). Il download riprende da dove si
-  era interrotto. Su un computer con meno di 8 GB di RAM il pulsante Scarica è
+  libero su disco (il modello è di circa 6 GB). Il download riprende da dove si
+  era interrotto. Su un computer con meno di 16 GB di RAM il pulsante Scarica è
   disabilitato. Se il file completato non supera il controllo di integrità,
   riprova il download; usa **Rimuovi modello** per eliminare una copia corrotta.
 - **«Dóru AI non è ancora scaricato»** — scarica il modello nelle Impostazioni o

@@ -1,5 +1,5 @@
 ---
-source-hash: 81f86cd33297
+source-hash: 8a404aaf8494
 ---
 
 # Dépannage
@@ -35,8 +35,8 @@ source-hash: 81f86cd33297
   personnalisé, saisissez l'URL de base (et la clé si nécessaire) ; pour ACP,
   saisissez la commande de l'agent.
 - **Dóru AI ne peut pas être téléchargé** — vérifiez la connexion et l'espace
-  disque disponible (le modèle fait environ 3 Go). Le téléchargement reprend là
-  où il s'était arrêté. Sur un ordinateur disposant de moins de 8 Go de RAM, le
+  disque disponible (le modèle fait environ 6 Go). Le téléchargement reprend là
+  où il s'était arrêté. Sur un ordinateur disposant de moins de 16 Go de RAM, le
   bouton Télécharger est désactivé. Si le fichier terminé échoue à sa
   vérification d'intégrité, relancez le téléchargement ; utilisez **Supprimer le
   modèle** pour supprimer une copie défectueuse.
