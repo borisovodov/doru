@@ -332,6 +332,21 @@ describe('buildTreeGraph', () => {
     expect(view?.unions.some((entry) => entry.kind === 'side' && entry.familyId === 'F4')).toBe(false);
   });
 
+  it('does not keep an early descendant hint for a represented-family sibling shown through another branch', () => {
+    const persons = ['P', 'Q', 'C', 'J', 'K', 'H'].map((id) => person(id));
+    const families = [
+      family('F1', ['P', 'Q'], ['C', 'J', 'K'], { createdAt: 1 }),
+      family('F2', ['P', 'Q'], ['C', 'H'], { createdAt: 2 }),
+      family('F4', ['J'], ['H'], { createdAt: 3 }),
+    ];
+    const view = buildTreeGraph('P', persons, families);
+    const child = view?.persons.find((node) => node.personId === 'C');
+
+    expect(child).toMatchObject({ role: 'descendant', generation: 1 });
+    expect(child?.hasHiddenRelatives).not.toBe(true);
+    expect(view?.persons.some((node) => node.personId === 'H' && node.role === 'descendant')).toBe(true);
+  });
+
   it('does not keep an early ancestor hint for a hidden duplicate child that is shown as a descendant', () => {
     const persons = ['C', 'A', 'B', 'P', 'Q', 'W', 'X', 'Y', 'Z'].map((id) => person(id));
     const families = [

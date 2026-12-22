@@ -514,18 +514,21 @@ export function buildTreeGraph(
       const childParentFamilies = orderParentFamilies(index.byChild.get(childId) ?? [], childId, factsByFamily);
       const nonRepresentedParentFamilies = childParentFamilies.filter((entry) => !representedParentFamily(entry));
       const drawnChildIds = new Set<string>(childOccurrences.keys());
-      const hiddenSiblingInRepresentedFamily = childParentFamilies.some(
-        (family) =>
-          representedParentFamily(family) &&
-          family.children.some(
+      const representedFamilySiblings = childParentFamilies
+        .filter((family) => representedParentFamily(family))
+        .flatMap((family) =>
+          family.children.filter(
             (siblingId) =>
               siblingId !== childId &&
               personById.has(siblingId) &&
               !path.has(siblingId) &&
               !drawnChildIds.has(siblingId),
           ),
-      );
-      child.hasHiddenRelatives = child.hasHiddenRelatives === true || hiddenSiblingInRepresentedFamily;
+        );
+      if (representedFamilySiblings.length > 0) {
+        deferredHiddenRelatives.push({ node: child, relatives: [...new Set(representedFamilySiblings)] });
+      }
+      child.hasHiddenRelatives = child.hasHiddenRelatives === true;
       if (nonRepresentedParentFamilies.length > 0) {
         hiddenDescendantFamilies.push({ child, childId, families: nonRepresentedParentFamilies });
       }
