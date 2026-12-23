@@ -11,7 +11,7 @@ import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom
 import 'd3-transition';
 import type { RefObject } from 'react';
 import type { CanvasConfig, CanvasController } from './CanvasContext';
-import { clamp, fitViewport, isMacOs, revealViewport, wheelDelta } from './geometry';
+import { centerViewport, clamp, fitViewport, isMacOs, revealViewport, wheelDelta } from './geometry';
 import type { FitOptions, Rect, Viewport, ViewportTransitionOptions } from './types';
 import { useCanvasContext } from './useCanvas';
 import { ViewportStore } from './viewportStore';
@@ -22,17 +22,12 @@ export interface CanvasProps {
   className?: string | undefined;
   style?: CSSProperties | undefined;
   ariaLabel?: string | undefined;
-  /** World-space bounds to fit when `fitKey` changes (and on first show). */
-  fitBounds?: Rect | undefined;
-  /** Change this when the chart shape changes; edits in place keep the camera. */
-  fitKey?: string | undefined;
-  fitOptions?: FitOptions | undefined;
   onPaneClick?: (() => void) | undefined;
 }
 
 interface ControllerHandle {
   controller: CanvasController;
-  retryPendingFit(): void;
+  retryPending(): void;
   destroy(): void;
 }
 
@@ -42,6 +37,11 @@ interface PendingFit {
 }
 
 interface PendingReveal {
+  bounds: Rect;
+  options: ViewportTransitionOptions | undefined;
+}
+
+interface PendingCenter {
   bounds: Rect;
   options: ViewportTransitionOptions | undefined;
 }
@@ -67,6 +67,7 @@ function createCanvasController(
   const selection = select(root);
   let pendingFit: PendingFit | null = null;
   let pendingReveal: PendingReveal | null = null;
+  let pendingCenter: PendingCenter | null = null;
   let retryFrame = 0;
 
   const applyViewport = (viewport: Viewport): void => {
@@ -171,39 +172,66 @@ function createCanvasController(
     return true;
   };
 
-  const retryPendingFit = (): void => {
-    if ((pendingFit === null && pendingReveal === null) || retryFrame !== 0) {
+  const resolvePending = (): void => {
+    if (pendingFit === null && pendingReveal === null && pendingCenter === null) {
+      return;
+    }
+    const width = root.clientWidth;
+    const height = root.clientHeight;
+    if (width === 0 || height === 0) {
+      return;
+    }
+
+    let target: Viewport | null = null;
+    let transitionOptions: ViewportTransitionOptions | undefined;
+
+    const fit = pendingFit;
+    if (fit !== null) {
+      const fitted = fitTarget(fit.bounds, fit.options);
+      if (fitted !== null) {
+        pendingFit = null;
+        target = fitted;
+        transitionOptions = fit.options;
+      }
+    }
+
+    const center = pendingCenter;
+    if (center !== null) {
+      pendingCenter = null;
+      const base = target ?? store.getSnapshot();
+      target = centerViewport(base, width, height, center.bounds);
+      transitionOptions ??= center.options;
+    }
+
+    // Reveal and center requests queued while hidden must start from the
+    // viewport the preceding operation produces, not from the hidden
+    // viewport. Compute every pending target and apply one transition to the
+    // combined result so a later request never cancels an earlier fit.
+    const reveal = pendingReveal;
+    if (reveal !== null) {
+      pendingReveal = null;
+      const base = target ?? store.getSnapshot();
+      const revealed = revealViewport(base, width, height, reveal.bounds);
+      if (target !== null) {
+        target = revealed;
+      } else if (revealed.x !== base.x || revealed.y !== base.y) {
+        target = revealed;
+        transitionOptions ??= reveal.options;
+      }
+    }
+
+    if (target !== null) {
+      void setViewportInstant(target, transitionOptions);
+    }
+  };
+
+  const retryPending = (): void => {
+    if ((pendingFit === null && pendingReveal === null && pendingCenter === null) || retryFrame !== 0) {
       return;
     }
     retryFrame = requestAnimationFrame(() => {
       retryFrame = 0;
-      const pending = pendingFit;
-      let fitOptions: FitOptions | undefined;
-      let fitted: Viewport | null = null;
-      if (pending !== null) {
-        pendingFit = null;
-        fitOptions = pending.options;
-        fitted = fitTarget(pending.bounds, pending.options);
-        if (fitted === null) {
-          pendingFit = pending;
-        }
-      }
-      // A reveal queued while the tab was hidden must start from the viewport
-      // the fit produces, not from the hidden pre-fit viewport, and must not
-      // start a second transition that would cancel the fit. Compute both
-      // targets and apply one transition to the combined result.
-      const reveal = pendingReveal;
-      if (reveal !== null) {
-        pendingReveal = null;
-        if (fitted !== null) {
-          const adjusted = revealViewport(fitted, root.clientWidth, root.clientHeight, reveal.bounds);
-          void setViewportInstant(adjusted, fitOptions);
-        } else {
-          ensureVisibleNow(reveal.bounds, reveal.options);
-        }
-      } else if (fitted !== null) {
-        void setViewportInstant(fitted, fitOptions);
-      }
+      resolvePending();
     });
   };
 
@@ -215,6 +243,15 @@ function createCanvasController(
       }
       pendingFit = { bounds, options };
       return Promise.resolve(false);
+    },
+    center: (bounds, options) => {
+      if (root.clientWidth === 0 || root.clientHeight === 0) {
+        pendingCenter = { bounds, options };
+        return Promise.resolve(false);
+      }
+      pendingCenter = null;
+      const next = centerViewport(store.getSnapshot(), root.clientWidth, root.clientHeight, bounds);
+      return setViewportInstant(next, options);
     },
     ensureVisible: (bounds, options) => {
       pendingReveal = null;
@@ -283,7 +320,7 @@ function createCanvasController(
 
   return {
     controller,
-    retryPendingFit,
+    retryPending,
     destroy: () => {
       root.removeEventListener('wheel', onWheel);
       selection.on('.zoom', null);
@@ -300,19 +337,9 @@ function createCanvasController(
  * The gesture root of the canvas. It owns pan/zoom and the pane click, but
  * renders only its children: the world layer, background, panels and overlays.
  */
-export function Canvas({
-  children,
-  className,
-  style,
-  ariaLabel,
-  fitBounds,
-  fitKey,
-  fitOptions,
-  onPaneClick,
-}: CanvasProps) {
+export function Canvas({ children, className, style, ariaLabel, onPaneClick }: CanvasProps) {
   const { store, config, rootRef, worldRef, setController } = useCanvasContext();
   const controllerHandleRef = useRef<ControllerHandle | null>(null);
-  const lastFitKey = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -324,7 +351,7 @@ export function Canvas({
     setController(handle.controller);
     const resizeObserver = new ResizeObserver(() => {
       if (root.clientWidth > 0 && root.clientHeight > 0) {
-        handle.retryPendingFit();
+        handle.retryPending();
       }
     });
     resizeObserver.observe(root);
@@ -335,17 +362,6 @@ export function Canvas({
       handle.destroy();
     };
   }, [store, config, rootRef, worldRef, setController]);
-
-  useLayoutEffect(() => {
-    if (fitBounds === undefined || fitKey === undefined) {
-      return;
-    }
-    if (lastFitKey.current === fitKey) {
-      return;
-    }
-    lastFitKey.current = fitKey;
-    void controllerHandleRef.current?.controller.fit(fitBounds, fitOptions);
-  }, [fitKey, fitBounds, fitOptions]);
 
   const panePointer = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const suppressPaneClick = useRef(false);

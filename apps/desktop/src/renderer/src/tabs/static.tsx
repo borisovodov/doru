@@ -16,6 +16,7 @@ export const treeTab: TabDescriptor = {
       families={context.tree.families}
       facts={context.tree.facts}
       photos={context.personPhotos}
+      ready={context.tree.ready}
       focusPersonId={context.treeFocusPersonId}
       onFocusPerson={context.onFocusPerson}
       api={{

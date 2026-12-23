@@ -28,6 +28,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   const [repositories, setRepositories] = useState<RepositoryRecord[]>([]);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
+  const [loadedPath, setLoadedPath] = useState<string | null>(null);
   const requestRef = useRef(0);
   const publishedRef = useRef(0);
   const activeProjectPathRef = useRef(projectPath);
@@ -66,6 +67,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       return false;
     }
     publishedRef.current = request;
+    setLoadedPath(path);
     setPersons(data.persons);
     setFamilies(data.families);
     setFacts(allFacts);
@@ -85,6 +87,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     if (!projectPath) {
       requestRef.current += 1;
       publishedRef.current = requestRef.current;
+      setLoadedPath(null);
       setPersons([]);
       setFamilies([]);
       setFacts([]);
@@ -198,6 +201,8 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   }, [notes, citations, contacts, media, tasks]);
 
   return {
+    /** True once the snapshot for the active project has been published. */
+    ready: projectPath !== null && loadedPath === projectPath,
     persons,
     families,
     facts,

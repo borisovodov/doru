@@ -50,6 +50,25 @@ export function fitViewport(bounds: Rect, width: number, height: number, options
 }
 
 /**
+ * Returns the viewport that centers `bounds` in a `width` x `height` canvas
+ * while preserving the current zoom.
+ */
+export function centerViewport(
+  viewport: Viewport,
+  viewportWidth: number,
+  viewportHeight: number,
+  bounds: Rect,
+): Viewport {
+  const centerX = bounds.x + bounds.width / 2;
+  const centerY = bounds.y + bounds.height / 2;
+  return {
+    x: viewportWidth / 2 - centerX * viewport.zoom,
+    y: viewportHeight / 2 - centerY * viewport.zoom,
+    zoom: viewport.zoom,
+  };
+}
+
+/**
  * Returns the viewport that brings `bounds` inside the visible canvas. The
  * zoom is preserved and only the minimum pan is applied; bounds already
  * inside the margin are returned unchanged.

@@ -45,6 +45,8 @@ export interface TreeCanvasProps {
   /** Person id → primary media URL, used for the card avatar. */
   photos?: ReadonlyMap<string, string> | undefined;
   api: TreeCanvasApi;
+  /** Whether the initial snapshot is loaded; delays initial camera placement until it is. */
+  ready?: boolean | undefined;
   /** Focused person owned by the window-level navigation history. */
   focusPersonId: string | null;
   /** Reports a new focus (double-click on a card) to the owner. */

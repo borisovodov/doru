@@ -46,25 +46,28 @@ viewport store.
   `CanvasWorld` is updated imperatively through a ref; `CanvasBackground` and
   `CanvasOverlay` use `useCanvasViewport()` and re-render on zoom/pan.
 - The canvas has no per-node `ResizeObserver`. One container observer reads
-  `clientWidth`/`clientHeight` and may schedule a pending fit in
+  `clientWidth`/`clientHeight` and may schedule pending camera commands in
   `requestAnimationFrame`; it never changes layout.
 
-## Fit
+## Fit and camera commands
 
 `fitViewport(bounds, width, height, options)` centers bounds with a padding
-fraction and clamps zoom. `Canvas` accepts `fitBounds` and `fitKey`:
+fraction and clamps zoom. `centerViewport(viewport, width, height, bounds)`
+centers bounds while preserving the current zoom, and `revealViewport` pans
+the minimum amount needed to bring bounds into view.
 
-- fit on the first visible (non-zero) size;
-- fit again when `fitKey` changes;
-- never fit on window/container resize or on data edits that keep the shape.
+`Canvas` never chooses an initial camera: the viewport starts at identity and
+the feature owns positioning. The tree feature centers the focused card (or
+the empty-tree placeholder) at the default zoom on first show, a focus change
+calls `center` to center the focused card at the current zoom, and new cards
+use `ensureVisible` to pan minimally without changing zoom. The explicit Fit
+button calls `fit` with the whole layout bounds.
 
-The feature builds `fitKey` from the chart shape (focus, card keys and
-bounds), not from person-record identity. That is why a rename does not reset
-the user's camera.
-
-`useCanvas()` exposes `fit`, `setViewport`, `zoomIn`, `zoomOut`,
-`getViewport`, `screenToWorld` and `worldToScreen` for buttons and other
-children of the provider.
+`useCanvas()` exposes `fit`, `center`, `ensureVisible`, `setViewport`,
+`zoomIn`, `zoomOut`, `getViewport`, `screenToWorld` and `worldToScreen` for
+buttons and other children of the provider. Camera requests made while the
+canvas is hidden are queued until it has a non-zero size and combined so a
+later request starts from the viewport the preceding one produces.
 
 ## Overlays and panels
 
@@ -85,7 +88,8 @@ children of the provider.
 
 ## Testing
 
-Pure geometry (`screenToWorld`, `worldToScreen`, `fitViewport`) is
-unit-tested. Interaction is covered by Playwright: panning, zoom buttons, fit,
-selection and the absence of `ResizeObserver` loop errors in the
-console/window error stream.
+Pure geometry (`screenToWorld`, `worldToScreen`, `fitViewport`,
+`centerViewport`, `revealViewport`) is unit-tested. Interaction is covered by
+Playwright: panning, zoom buttons, fit, focus centering, reveal, selection and
+the absence of `ResizeObserver` loop errors in the console/window error
+stream.
