@@ -66,8 +66,9 @@ button calls `fit` with the whole layout bounds.
 `useCanvas()` exposes `fit`, `center`, `ensureVisible`, `setViewport`,
 `zoomIn`, `zoomOut`, `getViewport`, `screenToWorld` and `worldToScreen` for
 buttons and other children of the provider. Camera requests made while the
-canvas is hidden are queued until it has a non-zero size and combined so a
-later request starts from the viewport the preceding one produces.
+canvas is hidden are replayed in request order once it has a non-zero size, so
+each command starts from the viewport the previous one produced and an older
+reveal cannot override a later focus center.
 
 ## Overlays and panels
 

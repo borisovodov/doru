@@ -257,6 +257,7 @@
   "features.tree.field.sex": "Płeć",
   "features.tree.field.state": "Stan",
   "features.tree.field.surname": "Nazwisko",
+  "features.tree.loadFailed": "Nie udało się wczytać drzewa genealogicznego.",
   "features.tree.media.add": "Dodaj multimedia",
   "features.tree.media.addFromComputer": "Z komputera…",
   "features.tree.media.addFromLink": "Z linku",

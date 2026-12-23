@@ -151,6 +151,7 @@ function TreeCanvasInner({
   photos = new Map(),
   api,
   ready = true,
+  loadFailed = false,
   focusPersonId,
   onFocusPerson,
 }: TreeCanvasProps) {
@@ -974,9 +975,17 @@ function TreeCanvasInner({
         <CanvasPanel position="bottom-left">
           <ZoomControls fitBounds={fitBounds} />
         </CanvasPanel>
-        {failedDraft?.error !== undefined || viewStale ? (
+        {failedDraft?.error !== undefined || viewStale || loadFailed ? (
           <CanvasPanel position="bottom-right">
             <div className="tree-view-notices">
+              {loadFailed ? (
+                <div className="tree-view-notice">
+                  <InlineError>{nls.t('features.tree.loadFailed')}</InlineError>
+                  <Button variant="link" size="sm" disabled={viewRetrying} onClick={() => void handleRetryView()}>
+                    {nls.t('features.tree.retry')}
+                  </Button>
+                </div>
+              ) : null}
               {failedDraft?.error !== undefined ? (
                 <div className="tree-view-notice" style={{ whiteSpace: 'pre-wrap' }}>
                   <InlineError>{`${nls.t('features.tree.autosaveFailed')} ${failedDraft.error}`}</InlineError>

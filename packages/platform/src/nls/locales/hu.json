@@ -257,6 +257,7 @@
   "features.tree.field.sex": "Nem",
   "features.tree.field.state": "Állam",
   "features.tree.field.surname": "Vezetéknév",
+  "features.tree.loadFailed": "Nem sikerült betölteni a családfát.",
   "features.tree.media.add": "Média hozzáadása",
   "features.tree.media.addFromComputer": "Számítógépről…",
   "features.tree.media.addFromLink": "Hivatkozásról",

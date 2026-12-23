@@ -257,6 +257,7 @@
   "features.tree.field.sex": "Пол",
   "features.tree.field.state": "Регион",
   "features.tree.field.surname": "Фамилия",
+  "features.tree.loadFailed": "Не удалось загрузить семейное древо.",
   "features.tree.media.add": "Добавить медиа",
   "features.tree.media.addFromComputer": "С компьютера…",
   "features.tree.media.addFromLink": "По ссылке",

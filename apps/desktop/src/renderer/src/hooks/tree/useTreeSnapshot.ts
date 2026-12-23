@@ -29,6 +29,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [loadedPath, setLoadedPath] = useState<string | null>(null);
+  const [failedPath, setFailedPath] = useState<string | null>(null);
   const requestRef = useRef(0);
   const publishedRef = useRef(0);
   const activeProjectPathRef = useRef(projectPath);
@@ -38,49 +39,57 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
 
   const reloadTree = useCallback(async (path: string): Promise<boolean> => {
     const request = ++requestRef.current;
-    const [
-      data,
-      allFacts,
-      allSources,
-      allMedia,
-      allCitations,
-      allContacts,
-      allNotes,
-      allPlaces,
-      allRepositories,
-      allAddresses,
-      allTasks,
-    ] = await Promise.all([
-      window.doru.all(path),
-      window.doru.getAllFacts(path),
-      window.doru.getSources(path),
-      window.doru.getAllMedia(path),
-      window.doru.getAllCitations(path),
-      window.doru.getAllContacts(path),
-      window.doru.listNotes(path),
-      window.doru.getPlaces(path),
-      window.doru.getRepositories(path),
-      window.doru.listAddresses(path),
-      window.doru.getTasks(path),
-    ]);
-    if (path !== activeProjectPathRef.current || request < publishedRef.current) {
-      return false;
+    try {
+      const [
+        data,
+        allFacts,
+        allSources,
+        allMedia,
+        allCitations,
+        allContacts,
+        allNotes,
+        allPlaces,
+        allRepositories,
+        allAddresses,
+        allTasks,
+      ] = await Promise.all([
+        window.doru.all(path),
+        window.doru.getAllFacts(path),
+        window.doru.getSources(path),
+        window.doru.getAllMedia(path),
+        window.doru.getAllCitations(path),
+        window.doru.getAllContacts(path),
+        window.doru.listNotes(path),
+        window.doru.getPlaces(path),
+        window.doru.getRepositories(path),
+        window.doru.listAddresses(path),
+        window.doru.getTasks(path),
+      ]);
+      if (path !== activeProjectPathRef.current || request < publishedRef.current) {
+        return false;
+      }
+      publishedRef.current = request;
+      setLoadedPath(path);
+      setFailedPath(null);
+      setPersons(data.persons);
+      setFamilies(data.families);
+      setFacts(allFacts);
+      setSources(allSources);
+      setMedia(allMedia);
+      setCitations(allCitations);
+      setContacts(allContacts);
+      setNotes(allNotes);
+      setPlaces(allPlaces);
+      setRepositories(allRepositories);
+      setAddresses(allAddresses);
+      setTasks(allTasks);
+      return true;
+    } catch (error) {
+      if (path === activeProjectPathRef.current && request === requestRef.current) {
+        setFailedPath(path);
+      }
+      throw error;
     }
-    publishedRef.current = request;
-    setLoadedPath(path);
-    setPersons(data.persons);
-    setFamilies(data.families);
-    setFacts(allFacts);
-    setSources(allSources);
-    setMedia(allMedia);
-    setCitations(allCitations);
-    setContacts(allContacts);
-    setNotes(allNotes);
-    setPlaces(allPlaces);
-    setRepositories(allRepositories);
-    setAddresses(allAddresses);
-    setTasks(allTasks);
-    return true;
   }, []);
 
   useEffect(() => {
@@ -88,6 +97,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       requestRef.current += 1;
       publishedRef.current = requestRef.current;
       setLoadedPath(null);
+      setFailedPath(null);
       setPersons([]);
       setFamilies([]);
       setFacts([]);
@@ -102,7 +112,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       setTasks([]);
       return;
     }
-    void reloadTree(projectPath);
+    void reloadTree(projectPath).catch(() => undefined);
   }, [projectPath, reloadTree]);
 
   // External writers (the in-app agent, ACP agents, MCP clients) mutate the
@@ -113,7 +123,7 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
       return;
     }
     return window.doru.onTreeExternalChange(() => {
-      void reloadTree(projectPath);
+      void reloadTree(projectPath).catch(() => undefined);
     });
   }, [projectPath, reloadTree]);
 
@@ -200,9 +210,13 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
     return counts;
   }, [notes, citations, contacts, media, tasks]);
 
+  const ready = projectPath !== null && loadedPath === projectPath;
+
   return {
     /** True once the snapshot for the active project has been published. */
-    ready: projectPath !== null && loadedPath === projectPath,
+    ready,
+    /** True when the initial snapshot for the active project could not be loaded. */
+    loadFailed: projectPath !== null && !ready && failedPath === projectPath,
     persons,
     families,
     facts,

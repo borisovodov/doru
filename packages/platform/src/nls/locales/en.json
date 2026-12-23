@@ -257,6 +257,7 @@
   "features.tree.field.sex": "Sex",
   "features.tree.field.state": "State",
   "features.tree.field.surname": "Surname",
+  "features.tree.loadFailed": "Could not load the tree.",
   "features.tree.media.add": "Add media",
   "features.tree.media.addFromComputer": "From computer…",
   "features.tree.media.addFromLink": "From link",

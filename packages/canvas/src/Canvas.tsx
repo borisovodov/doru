@@ -11,6 +11,7 @@ import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom
 import 'd3-transition';
 import type { RefObject } from 'react';
 import type { CanvasConfig, CanvasController } from './CanvasContext';
+import { type CameraCommand, resolveCameraCommands } from './cameraQueue';
 import { centerViewport, clamp, fitViewport, isMacOs, revealViewport, wheelDelta } from './geometry';
 import type { FitOptions, Rect, Viewport, ViewportTransitionOptions } from './types';
 import { useCanvasContext } from './useCanvas';
@@ -29,21 +30,6 @@ interface ControllerHandle {
   controller: CanvasController;
   retryPending(): void;
   destroy(): void;
-}
-
-interface PendingFit {
-  bounds: Rect;
-  options: FitOptions | undefined;
-}
-
-interface PendingReveal {
-  bounds: Rect;
-  options: ViewportTransitionOptions | undefined;
-}
-
-interface PendingCenter {
-  bounds: Rect;
-  options: ViewportTransitionOptions | undefined;
 }
 
 const CLICK_TOLERANCE_PX = 4;
@@ -65,9 +51,7 @@ function createCanvasController(
   worldRef: RefObject<HTMLDivElement | null>,
 ): ControllerHandle {
   const selection = select(root);
-  let pendingFit: PendingFit | null = null;
-  let pendingReveal: PendingReveal | null = null;
-  let pendingCenter: PendingCenter | null = null;
+  let pendingCommands: CameraCommand[] = [];
   let retryFrame = 0;
 
   const applyViewport = (viewport: Viewport): void => {
@@ -160,7 +144,7 @@ function createCanvasController(
 
   const ensureVisibleNow = (bounds: Rect, options: ViewportTransitionOptions | undefined): boolean => {
     if (root.clientWidth === 0 || root.clientHeight === 0) {
-      pendingReveal = { bounds, options };
+      pendingCommands.push({ type: 'reveal', bounds, options });
       return false;
     }
     const current = store.getSnapshot();
@@ -172,61 +156,27 @@ function createCanvasController(
     return true;
   };
 
-  const resolvePending = (): void => {
-    if (pendingFit === null && pendingReveal === null && pendingCenter === null) {
-      return;
+  const resolvePending = (): boolean => {
+    if (pendingCommands.length === 0) {
+      return false;
     }
     const width = root.clientWidth;
     const height = root.clientHeight;
     if (width === 0 || height === 0) {
-      return;
+      return false;
     }
-
-    let target: Viewport | null = null;
-    let transitionOptions: ViewportTransitionOptions | undefined;
-
-    const fit = pendingFit;
-    if (fit !== null) {
-      const fitted = fitTarget(fit.bounds, fit.options);
-      if (fitted !== null) {
-        pendingFit = null;
-        target = fitted;
-        transitionOptions = fit.options;
-      }
+    const commands = pendingCommands;
+    pendingCommands = [];
+    const { viewport, options } = resolveCameraCommands(commands, store.getSnapshot(), width, height, fitTarget);
+    if (viewport === null) {
+      return false;
     }
-
-    const center = pendingCenter;
-    if (center !== null) {
-      pendingCenter = null;
-      const base = target ?? store.getSnapshot();
-      target = centerViewport(base, width, height, center.bounds);
-      transitionOptions ??= center.options;
-    }
-
-    // Reveal and center requests queued while hidden must start from the
-    // viewport the preceding operation produces, not from the hidden
-    // viewport. Compute every pending target and apply one transition to the
-    // combined result so a later request never cancels an earlier fit.
-    const reveal = pendingReveal;
-    if (reveal !== null) {
-      pendingReveal = null;
-      const base = target ?? store.getSnapshot();
-      const revealed = revealViewport(base, width, height, reveal.bounds);
-      if (target !== null) {
-        target = revealed;
-      } else if (revealed.x !== base.x || revealed.y !== base.y) {
-        target = revealed;
-        transitionOptions ??= reveal.options;
-      }
-    }
-
-    if (target !== null) {
-      void setViewportInstant(target, transitionOptions);
-    }
+    void setViewportInstant(viewport, options);
+    return true;
   };
 
   const retryPending = (): void => {
-    if ((pendingFit === null && pendingReveal === null && pendingCenter === null) || retryFrame !== 0) {
+    if (pendingCommands.length === 0 || retryFrame !== 0) {
       return;
     }
     retryFrame = requestAnimationFrame(() => {
@@ -237,24 +187,29 @@ function createCanvasController(
 
   const controller: CanvasController = {
     fit: (bounds, options) => {
+      if (root.clientWidth === 0 || root.clientHeight === 0 || pendingCommands.length > 0) {
+        pendingCommands.push({ type: 'fit', bounds, options });
+        return Promise.resolve(resolvePending());
+      }
       if (fitNow(bounds, options)) {
-        pendingFit = null;
         return Promise.resolve(true);
       }
-      pendingFit = { bounds, options };
+      pendingCommands.push({ type: 'fit', bounds, options });
       return Promise.resolve(false);
     },
     center: (bounds, options) => {
-      if (root.clientWidth === 0 || root.clientHeight === 0) {
-        pendingCenter = { bounds, options };
-        return Promise.resolve(false);
+      if (root.clientWidth === 0 || root.clientHeight === 0 || pendingCommands.length > 0) {
+        pendingCommands.push({ type: 'center', bounds, options });
+        return Promise.resolve(resolvePending());
       }
-      pendingCenter = null;
       const next = centerViewport(store.getSnapshot(), root.clientWidth, root.clientHeight, bounds);
       return setViewportInstant(next, options);
     },
     ensureVisible: (bounds, options) => {
-      pendingReveal = null;
+      if (root.clientWidth === 0 || root.clientHeight === 0 || pendingCommands.length > 0) {
+        pendingCommands.push({ type: 'reveal', bounds, options });
+        return Promise.resolve(resolvePending());
+      }
       return Promise.resolve(ensureVisibleNow(bounds, options));
     },
     setViewport: (viewport, options) => {

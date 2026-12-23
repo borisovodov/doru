@@ -257,6 +257,7 @@
   "features.tree.field.sex": "性別",
   "features.tree.field.state": "州",
   "features.tree.field.surname": "姓",
+  "features.tree.loadFailed": "家系図を読み込めませんでした。",
   "features.tree.media.add": "メディアを追加",
   "features.tree.media.addFromComputer": "コンピューターから…",
   "features.tree.media.addFromLink": "リンクから",

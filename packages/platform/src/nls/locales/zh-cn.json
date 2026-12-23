@@ -257,6 +257,7 @@
   "features.tree.field.sex": "性别",
   "features.tree.field.state": "州",
   "features.tree.field.surname": "姓氏",
+  "features.tree.loadFailed": "无法加载家谱。",
   "features.tree.media.add": "添加媒体",
   "features.tree.media.addFromComputer": "从电脑…",
   "features.tree.media.addFromLink": "从链接",

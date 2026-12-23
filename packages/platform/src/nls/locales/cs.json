@@ -257,6 +257,7 @@
   "features.tree.field.sex": "Pohlaví",
   "features.tree.field.state": "Stát",
   "features.tree.field.surname": "Příjmení",
+  "features.tree.loadFailed": "Rodokmen se nepodařilo načíst.",
   "features.tree.media.add": "Přidat média",
   "features.tree.media.addFromComputer": "Z počítače…",
   "features.tree.media.addFromLink": "Z odkazu",

@@ -257,6 +257,7 @@
   "features.tree.field.sex": "Пол",
   "features.tree.field.state": "Щат",
   "features.tree.field.surname": "Фамилия",
+  "features.tree.loadFailed": "Родословното дърво не можа да се зареди.",
   "features.tree.media.add": "Добавяне на медия",
   "features.tree.media.addFromComputer": "От компютъра…",
   "features.tree.media.addFromLink": "От връзка",

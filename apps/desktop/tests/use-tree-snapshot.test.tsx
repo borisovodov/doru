@@ -115,6 +115,48 @@ describe('useTreeSnapshot', () => {
     await waitFor(() => expect(doru.loadCount()).toBe(3));
   });
 
+  it('reports an initial load failure and recovers on retry', async () => {
+    let call = 0;
+    installDoru(async () => {
+      call += 1;
+      if (call === 1) {
+        throw new Error('read failed');
+      }
+      return { persons: [ada], families: [] };
+    });
+    const { result } = renderHook(() => useTreeSnapshot('tree.doru'));
+
+    await waitFor(() => expect(result.current.loadFailed).toBe(true));
+    expect(result.current.ready).toBe(false);
+
+    await act(async () => {
+      expect(await result.current.refreshTree()).toBe(true);
+    });
+    expect(result.current.ready).toBe(true);
+    expect(result.current.loadFailed).toBe(false);
+    expect(result.current.persons).toEqual([ada]);
+  });
+
+  it('keeps a loaded snapshot visible when a later refresh fails', async () => {
+    let call = 0;
+    installDoru(async () => {
+      call += 1;
+      if (call > 1) {
+        throw new Error('refresh failed');
+      }
+      return { persons: [ada], families: [] };
+    });
+    const { result } = renderHook(() => useTreeSnapshot('tree.doru'));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    await act(async () => {
+      await expect(result.current.refreshTree()).rejects.toThrow('refresh failed');
+    });
+    expect(result.current.ready).toBe(true);
+    expect(result.current.loadFailed).toBe(false);
+    expect(result.current.persons).toEqual([ada]);
+  });
+
   it('clears the snapshot when the project goes away', async () => {
     installDoru();
     const { result, rerender } = renderHook<ReturnType<typeof useTreeSnapshot>, { path: string | null }>(
