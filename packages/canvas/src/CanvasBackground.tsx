@@ -2,6 +2,12 @@ import { dotPattern } from './dotPattern';
 import { useCanvasViewport } from './useCanvas';
 import styles from './canvas.module.css';
 
+const DEFAULT_DOT_GAP = 20;
+const DEFAULT_DOT_SIZE = 1;
+const DEFAULT_DOT_MIN_GAP = 0;
+const DEFAULT_DOT_MIN_SIZE = 1;
+const DEFAULT_DOT_MIN_OPACITY = 0;
+
 export interface CanvasBackgroundProps {
   gap?: number | undefined;
   /** Dot diameter in world units. */
@@ -29,13 +35,13 @@ export interface CanvasBackgroundProps {
 
 /** A dots pattern that pans and zooms with the viewport. */
 export function CanvasBackground({
-  gap = 20,
-  size = 1,
+  gap = DEFAULT_DOT_GAP,
+  size = DEFAULT_DOT_SIZE,
   color = '#b1b1b7',
-  minGap = 0,
-  minSize = 1,
+  minGap = DEFAULT_DOT_MIN_GAP,
+  minSize = DEFAULT_DOT_MIN_SIZE,
   fadeGap,
-  minOpacity = 0,
+  minOpacity = DEFAULT_DOT_MIN_OPACITY,
   className,
 }: CanvasBackgroundProps) {
   const viewport = useCanvasViewport();

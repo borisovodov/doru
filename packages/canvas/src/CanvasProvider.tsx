@@ -2,6 +2,10 @@ import { useCallback, useMemo, useRef, type ReactNode } from 'react';
 import { CanvasContext, type CanvasConfig, type CanvasContextValue, type CanvasController } from './CanvasContext';
 import { ViewportStore } from './viewportStore';
 
+const DEFAULT_MIN_ZOOM = 0.1;
+const DEFAULT_MAX_ZOOM = 2;
+const DEFAULT_PAN_ON_SCROLL_SPEED = 0.5;
+
 export interface CanvasProviderProps {
   minZoom?: number | undefined;
   maxZoom?: number | undefined;
@@ -16,12 +20,12 @@ export interface CanvasProviderProps {
 }
 
 export function CanvasProvider({
-  minZoom = 0.1,
-  maxZoom = 2,
+  minZoom = DEFAULT_MIN_ZOOM,
+  maxZoom = DEFAULT_MAX_ZOOM,
   panOnScroll = true,
   zoomOnPinch = true,
   panOnDrag = true,
-  panOnScrollSpeed = 0.5,
+  panOnScrollSpeed = DEFAULT_PAN_ON_SCROLL_SPEED,
   children,
 }: CanvasProviderProps) {
   const store = useMemo(() => new ViewportStore(), []);

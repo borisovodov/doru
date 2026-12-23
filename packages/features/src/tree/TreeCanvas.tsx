@@ -53,7 +53,16 @@ const DRAFT_CARD_ID = 'draft:new';
 const EMPTY_FACTS: readonly FactRecord[] = [];
 const EMPTY_COUNTS: Record<string, PersonCounts> = {};
 const EMPTY_PERSON_COUNTS: PersonCounts = { notes: 0, sources: 0, media: 0 };
-const FIT_OPTIONS = { padding: 0.12, maxZoom: 1 } as const;
+const FIT_PADDING = 0.12;
+const FIT_MAX_ZOOM = 1;
+const FIT_OPTIONS = { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM } as const;
+const CAMERA_TRANSITION_MS = 150;
+const GENERATION_BAND_OVERHANG = 240;
+const OVERLAY_OFFSET = 8;
+const SELECTED_UNION_ANCHOR_HALF = 1;
+const DRAFT_CASCADE_STEP = 16;
+const DRAFT_PLACEMENT_SEARCH_STEPS = 16;
+const TREE_BACKGROUND = { gap: 64, size: 2, minGap: 8, minSize: 2, fadeGap: 32, minOpacity: 0.2 } as const;
 
 /** Whether two centred rectangles overlap. */
 function rectsOverlap(
@@ -521,7 +530,12 @@ function TreeCanvasInner({
   const selectedUnion = layout?.unions.find((union) => union.key === effectiveUnionKey);
   const selectedUnionAnchor = selectedUnion?.labelPoint ?? selectedUnion?.anchor;
   const selectedUnionRect = selectedUnionAnchor
-    ? { x: selectedUnionAnchor.x - 1, y: selectedUnionAnchor.y - 1, width: 2, height: 2 }
+    ? {
+        x: selectedUnionAnchor.x - SELECTED_UNION_ANCHOR_HALF,
+        y: selectedUnionAnchor.y - SELECTED_UNION_ANCHOR_HALF,
+        width: SELECTED_UNION_ANCHOR_HALF * 2,
+        height: SELECTED_UNION_ANCHOR_HALF * 2,
+      }
     : null;
 
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
@@ -725,7 +739,7 @@ function TreeCanvasInner({
           ? undefined
           : layout?.unions.find((union) => union.key === draft.anchorUnionKey);
       const anchor = unionAnchor ? (unionAnchor.labelPoint ?? unionAnchor.anchor) : anchorCard;
-      const cascade = index * 16;
+      const cascade = index * DRAFT_CASCADE_STEP;
       let x: number;
       let y: number;
       if (!anchor) {
@@ -746,7 +760,7 @@ function TreeCanvasInner({
           const verticalDirection = draft.relation === 'child' ? 1 : -1;
           const centerY = anchorRowY + verticalDirection * rowStep;
           const candidates = [anchor.x];
-          for (let step = 1; step <= 16; step += 1) {
+          for (let step = 1; step <= DRAFT_PLACEMENT_SEARCH_STEPS; step += 1) {
             const distance = Math.ceil(step / 2) * sideStep;
             candidates.push(anchor.x + (step % 2 === 1 ? distance : -distance));
           }
@@ -827,7 +841,7 @@ function TreeCanvasInner({
     draftRevealKeys.current = next;
     const changedBounds = unionRects(changed);
     if (changedBounds !== undefined) {
-      void canvas.ensureVisible(changedBounds, { duration: 150 });
+      void canvas.ensureVisible(changedBounds, { duration: CAMERA_TRANSITION_MS });
     }
   }, [draftItems, canvas, shapeKey]);
 
@@ -841,16 +855,7 @@ function TreeCanvasInner({
         fitOptions={FIT_OPTIONS}
         onPaneClick={handleClearSelection}
       >
-        <CanvasBackground
-          gap={64}
-          size={2}
-          minGap={8}
-          minSize={2}
-          fadeGap={32}
-          minOpacity={0.2}
-          color="var(--tree-canvas-dot)"
-          className={treeCanvasStyles['dots']}
-        />
+        <CanvasBackground {...TREE_BACKGROUND} color="var(--tree-canvas-dot)" className={treeCanvasStyles['dots']} />
         <CanvasWorld>
           {layout &&
             view?.bands.map(({ generation, y }) => (
@@ -858,9 +863,9 @@ function TreeCanvasInner({
                 key={generation}
                 className={generation % 2 === 0 ? 'generation-band even' : 'generation-band odd'}
                 style={{
-                  left: layout.minX - 240,
+                  left: layout.minX - GENERATION_BAND_OVERHANG,
                   top: y - layout.rowHeight / 2,
-                  width: layout.width + 480,
+                  width: layout.width + GENERATION_BAND_OVERHANG * 2,
                   height: layout.rowHeight,
                 }}
               />
@@ -939,7 +944,12 @@ function TreeCanvasInner({
           </CanvasPanel>
         ) : null}
         {selectedCard && selectedRect && (
-          <CanvasOverlay anchor={selectedRect} position="top" offset={8} className={treeMenuStyles['overlayStack']}>
+          <CanvasOverlay
+            anchor={selectedRect}
+            position="top"
+            offset={OVERLAY_OFFSET}
+            className={treeMenuStyles['overlayStack']}
+          >
             {menuOpen ? (
               <div className={treeMenuStyles['menuAnchor']}>
                 <PersonRelativeMenu
@@ -969,7 +979,7 @@ function TreeCanvasInner({
           <CanvasOverlay
             anchor={selectedUnionRect}
             position="top"
-            offset={8}
+            offset={OVERLAY_OFFSET}
             className={treeMenuStyles['overlayStack']}
           >
             {menuOpen && selectedFamily !== undefined && unionAddRelations(selectedFamily).length > 0 ? (
@@ -1010,13 +1020,13 @@ function ZoomControls({ fitBounds }: { fitBounds: Rect | undefined }) {
         size="sm"
         label={nls.t('tree.canvas.zoomOut')}
         icon={<Minus size={16} aria-hidden="true" />}
-        onClick={() => void canvas.zoomOut({ duration: 150 })}
+        onClick={() => void canvas.zoomOut({ duration: CAMERA_TRANSITION_MS })}
       />
       <IconButton
         size="sm"
         label={nls.t('tree.canvas.zoomIn')}
         icon={<Plus size={16} aria-hidden="true" />}
-        onClick={() => void canvas.zoomIn({ duration: 150 })}
+        onClick={() => void canvas.zoomIn({ duration: CAMERA_TRANSITION_MS })}
       />
       <IconButton
         size="sm"
@@ -1024,7 +1034,7 @@ function ZoomControls({ fitBounds }: { fitBounds: Rect | undefined }) {
         icon={<Scan size={16} aria-hidden="true" />}
         onClick={() => {
           if (fitBounds) {
-            void canvas.fit(fitBounds, { duration: 150, padding: 0.12, maxZoom: 1 });
+            void canvas.fit(fitBounds, { duration: CAMERA_TRANSITION_MS, ...FIT_OPTIONS });
           }
         }}
       />

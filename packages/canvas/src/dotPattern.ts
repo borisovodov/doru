@@ -1,5 +1,7 @@
 import { clamp } from './geometry';
 
+const MIN_PATTERN_ZOOM = 0.1;
+
 export interface DotPatternOptions {
   gap: number;
   size: number;
@@ -24,7 +26,7 @@ export function dotPattern(zoom: number, options: DotPatternOptions): DotPattern
   const { gap, size, minGap, minSize, fadeGap, minOpacity } = options;
   // Keep the background from shrinking below the canvas zoom floor; this also
   // avoids sub-pixel tiles if a caller allows a lower viewport zoom.
-  const scale = Math.max(0.1, zoom);
+  const scale = Math.max(MIN_PATTERN_ZOOM, zoom);
   const gapPx = Math.max(gap * scale, minGap);
   const radiusPx = Math.max(minSize / 2, (size * scale) / 2);
   const opacityFloor = clamp(minOpacity, 0, 1);

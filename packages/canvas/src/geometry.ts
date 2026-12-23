@@ -1,5 +1,15 @@
 import type { FitOptions, Point, Rect, Viewport } from './types';
 
+const DEFAULT_FIT_PADDING = 0.1;
+const DEFAULT_MIN_ZOOM = 0.1;
+const DEFAULT_MAX_ZOOM = 2;
+const MIN_CANVAS_SIZE = 1;
+const DEFAULT_REVEAL_MARGIN = 16;
+const MAC_PINCH_FACTOR = 10;
+const WHEEL_LINE_SCALE = 0.05;
+const WHEEL_PAGE_SCALE = 1;
+const WHEEL_PIXEL_SCALE = 0.002;
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -25,11 +35,11 @@ export function worldToScreen(point: Point, viewport: Viewport): Point {
  * the whole bounds centered, with a padding fraction, never beyond maxZoom.
  */
 export function fitViewport(bounds: Rect, width: number, height: number, options: FitOptions = {}): Viewport {
-  const padding = options.padding ?? 0.1;
-  const minZoom = options.minZoom ?? 0.1;
-  const maxZoom = options.maxZoom ?? 2;
-  const safeWidth = Math.max(1, width);
-  const safeHeight = Math.max(1, height);
+  const padding = options.padding ?? DEFAULT_FIT_PADDING;
+  const minZoom = options.minZoom ?? DEFAULT_MIN_ZOOM;
+  const maxZoom = options.maxZoom ?? DEFAULT_MAX_ZOOM;
+  const safeWidth = Math.max(MIN_CANVAS_SIZE, width);
+  const safeHeight = Math.max(MIN_CANVAS_SIZE, height);
   const fit = Math.min(safeWidth / bounds.width, safeHeight / bounds.height);
   const zoom = clamp(fit * (1 - padding), minZoom, maxZoom);
   return {
@@ -49,7 +59,7 @@ export function revealViewport(
   viewportWidth: number,
   viewportHeight: number,
   bounds: Rect,
-  margin = 16,
+  margin = DEFAULT_REVEAL_MARGIN,
 ): Viewport {
   const left = viewport.x + bounds.x * viewport.zoom;
   const top = viewport.y + bounds.y * viewport.zoom;
@@ -86,6 +96,10 @@ interface WheelLike {
  * the native pinch gesture.
  */
 export function wheelDelta(event: WheelLike): number {
-  const factor = event.ctrlKey && isMacOs() ? 10 : 1;
-  return -event.deltaY * (event.deltaMode === 1 ? 0.05 : event.deltaMode ? 1 : 0.002) * factor;
+  const factor = event.ctrlKey && isMacOs() ? MAC_PINCH_FACTOR : 1;
+  return (
+    -event.deltaY *
+    (event.deltaMode === 1 ? WHEEL_LINE_SCALE : event.deltaMode ? WHEEL_PAGE_SCALE : WHEEL_PIXEL_SCALE) *
+    factor
+  );
 }
