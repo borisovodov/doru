@@ -4,6 +4,8 @@ import type { OverlayPosition, Rect } from './types';
 import { useCanvasViewport } from './useCanvas';
 import styles from './canvas.module.css';
 
+const DEFAULT_OVERLAY_OFFSET = 8;
+
 export interface CanvasOverlayProps {
   /** World-space rectangle the overlay is anchored to. */
   anchor: Rect;
@@ -32,7 +34,13 @@ interface OverlayMeasurement {
  * The measurement runs in a layout effect before paint; the canvas still has
  * no per-node ResizeObserver.
  */
-export function CanvasOverlay({ anchor, position = 'top', offset = 8, className, children }: CanvasOverlayProps) {
+export function CanvasOverlay({
+  anchor,
+  position = 'top',
+  offset = DEFAULT_OVERLAY_OFFSET,
+  className,
+  children,
+}: CanvasOverlayProps) {
   const viewport = useCanvasViewport();
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const [measurement, setMeasurement] = useState<OverlayMeasurement>({

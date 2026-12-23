@@ -1,6 +1,8 @@
 import type { PlacedUnion, TreeLayoutPoint } from '@doru/tree-layout';
 import styles from './TreeEdges.module.css';
 
+const MIN_EDGE_SVG_SIZE = 1;
+
 interface TreeBounds {
   minX: number;
   minY: number;
@@ -32,10 +34,10 @@ export function TreeEdges({ unions, bounds, selectedUnionKey, labels, onSelectUn
       style={{
         left: bounds.minX,
         top: bounds.minY,
-        width: Math.max(1, bounds.width),
-        height: Math.max(1, bounds.height),
+        width: Math.max(MIN_EDGE_SVG_SIZE, bounds.width),
+        height: Math.max(MIN_EDGE_SVG_SIZE, bounds.height),
       }}
-      viewBox={`0 0 ${Math.max(1, bounds.width)} ${Math.max(1, bounds.height)}`}
+      viewBox={`0 0 ${Math.max(MIN_EDGE_SVG_SIZE, bounds.width)} ${Math.max(MIN_EDGE_SVG_SIZE, bounds.height)}`}
       overflow="visible"
     >
       {paths.map(({ union, d }) => {

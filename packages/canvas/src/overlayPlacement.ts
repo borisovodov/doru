@@ -1,5 +1,7 @@
 import type { OverlayPosition } from './types';
 
+const DEFAULT_OVERLAY_EDGE_MARGIN = 8;
+
 export interface OverlayPlacementInput {
   /** The side requested by the caller. */
   position: OverlayPosition;
@@ -45,7 +47,7 @@ export function clampOverlayHorizontal({
   centerX,
   contentWidth,
   canvasWidth,
-  margin = 8,
+  margin = DEFAULT_OVERLAY_EDGE_MARGIN,
 }: HorizontalClampInput): HorizontalClamp {
   if (contentWidth <= 0 || canvasWidth <= 0) {
     return { centerX, shift: 0 };

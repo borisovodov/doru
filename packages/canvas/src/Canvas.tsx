@@ -46,7 +46,10 @@ interface PendingReveal {
   options: ViewportTransitionOptions | undefined;
 }
 
-const MAX_PANE_CLICK_DISTANCE = 4;
+const CLICK_TOLERANCE_PX = 4;
+const ZOOM_STEP_RATIO = 1.2;
+const WHEEL_LINE_DELTA_PX = 20;
+const WHEEL_ZOOM_BASE = 2;
 
 function applyWorldTransform(world: HTMLDivElement | null, viewport: Viewport): void {
   if (!world) {
@@ -73,9 +76,9 @@ function createCanvasController(
 
   const zoomBehavior: ZoomBehavior<HTMLDivElement, unknown> = zoom<HTMLDivElement, unknown>()
     .scaleExtent([config.minZoom, config.maxZoom])
-    // Keep clicks inside a 4px tolerance. Without this, d3 suppresses a
-    // click on any 1px pointer movement.
-    .clickDistance(4)
+    // Keep clicks inside the configured tolerance. Without this, d3
+    // suppresses a click on any tiny pointer movement.
+    .clickDistance(CLICK_TOLERANCE_PX)
     .extent(() => [
       [0, 0],
       [root.clientWidth, root.clientHeight],
@@ -227,14 +230,14 @@ function createCanvasController(
       if (root.clientWidth === 0 || root.clientHeight === 0) {
         return Promise.resolve(false);
       }
-      animatedTarget(options?.duration).call(zoomBehavior.scaleBy, 1.2);
+      animatedTarget(options?.duration).call(zoomBehavior.scaleBy, ZOOM_STEP_RATIO);
       return Promise.resolve(true);
     },
     zoomOut: (options) => {
       if (root.clientWidth === 0 || root.clientHeight === 0) {
         return Promise.resolve(false);
       }
-      animatedTarget(options?.duration).call(zoomBehavior.scaleBy, 1 / 1.2);
+      animatedTarget(options?.duration).call(zoomBehavior.scaleBy, 1 / ZOOM_STEP_RATIO);
       return Promise.resolve(true);
     },
   };
@@ -252,7 +255,7 @@ function createCanvasController(
       event.preventDefault();
       selection.interrupt();
       const point = pointer(event, root);
-      const nextZoom = clamp(currentZoom * 2 ** wheelDelta(event), config.minZoom, config.maxZoom);
+      const nextZoom = clamp(currentZoom * WHEEL_ZOOM_BASE ** wheelDelta(event), config.minZoom, config.maxZoom);
       zoomBehavior.scaleTo(selection, nextZoom, point);
       return;
     }
@@ -261,7 +264,7 @@ function createCanvasController(
     }
     event.preventDefault();
     selection.interrupt();
-    const deltaNormalize = event.deltaMode === 1 ? 20 : 1;
+    const deltaNormalize = event.deltaMode === 1 ? WHEEL_LINE_DELTA_PX : 1;
     let deltaX = event.deltaX * deltaNormalize;
     let deltaY = event.deltaY * deltaNormalize;
     if (!isMacOs() && event.shiftKey) {
@@ -365,7 +368,7 @@ export function Canvas({
     if (start === null || start.pointerId !== event.pointerId) {
       return;
     }
-    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > MAX_PANE_CLICK_DISTANCE) {
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_TOLERANCE_PX) {
       suppressPaneClick.current = true;
     }
   };
