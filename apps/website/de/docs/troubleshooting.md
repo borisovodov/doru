@@ -1,5 +1,5 @@
 ---
-source-hash: 81f86cd33297
+source-hash: 8a404aaf8494
 ---
 
 # Fehlerbehebung
@@ -35,8 +35,8 @@ source-hash: 81f86cd33297
   benutzerdefinierten Endpunkt die Basis-URL (und bei Bedarf den Schlüssel) ein;
   geben Sie für ACP den Agent-Befehl ein.
 - **Dóru AI lässt sich nicht herunterladen** — prüfen Sie die Verbindung und
-  freien Speicherplatz (das Modell ist etwa 3 GB groß). Der Download wird dort
-  fortgesetzt, wo er aufgehört hat. Auf einem Computer mit weniger als 8 GB RAM
+  freien Speicherplatz (das Modell ist etwa 6 GB groß). Der Download wird dort
+  fortgesetzt, wo er aufgehört hat. Auf einem Computer mit weniger als 16 GB RAM
   ist die Schaltfläche Herunterladen deaktiviert. Wenn die fertige Datei ihre
   Integritätsprüfung nicht besteht, versuchen Sie den Download erneut; verwenden
   Sie **Modell entfernen**, um eine defekte Kopie zu löschen.

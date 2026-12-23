@@ -1,5 +1,5 @@
 ---
-source-hash: 81f86cd33297
+source-hash: 8a404aaf8494
 ---
 
 # Řešení problémů
@@ -14,7 +14,7 @@ source-hash: 81f86cd33297
 ## Poskytovatelé AI a chat
 
 - **„Poskytovatel AI není nastaven. Otevřete Nastavení a nakonfigurujte ho.“** — otevřete Nastavení (ikona ozubeného kola na panelu aktivit) a zvolte poskytovatele. Pro Dóru AI stiskněte **Stáhnout**; pro Ollamu nebo LM Studio spusťte místní server, načtěte modely a vyberte model; pro vlastní endpoint zadejte základní URL (a klíč, pokud je potřeba); pro ACP zadejte příkaz agenta.
-- **Dóru AI nelze stáhnout** — zkontrolujte připojení a volné místo na disku (model má asi 3 GB). Stahování naváže tam, kde skončilo. Na počítači s méně než 8 GB RAM je tlačítko Stáhnout zakázané. Pokud hotový soubor neprojde kontrolou integrity, zkuste stahování znovu; pomocí **Odebrat model** odstraňte poškozenou kopii.
+- **Dóru AI nelze stáhnout** — zkontrolujte připojení a volné místo na disku (model má asi 6 GB). Stahování naváže tam, kde skončilo. Na počítači s méně než 16 GB RAM je tlačítko Stáhnout zakázané. Pokud hotový soubor neprojde kontrolou integrity, zkuste stahování znovu; pomocí **Odebrat model** odstraňte poškozenou kopii.
 - **„Dóru AI zatím není stažen“** — stáhněte model v Nastavení nebo zvolte jiného poskytovatele.
 - **Připojení k Ollamě nebo LM Studiu selhává** — vyberte předvolbu a zkontrolujte, že místní server běží na výchozí adrese (`http://localhost:11434/v1` pro Ollamu, `http://localhost:1234/v1` pro LM Studio). Stiskněte **Načíst modely od poskytovatele**; klíč API není potřeba.
 - **Poskytovatel odmítá klíč API, model nebo adresu** — zkontrolujte klíč, název modelu a základní URL v Nastavení; pomocí **Otestovat připojení** zkontrolujte konfiguraci.

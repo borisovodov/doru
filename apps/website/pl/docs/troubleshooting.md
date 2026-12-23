@@ -1,5 +1,5 @@
 ---
-source-hash: 81f86cd33297
+source-hash: 8a404aaf8494
 ---
 
 # Rozwiązywanie problemów
@@ -33,8 +33,8 @@ source-hash: 81f86cd33297
   wpisz bazowy URL (i klucz, jeśli jest potrzebny); dla ACP wpisz polecenie
   agenta.
 - **Nie można pobrać Dóru AI** — sprawdź połączenie i wolne miejsce na dysku
-  (model ma około 3 GB). Pobieranie wznawia się od miejsca zatrzymania. Na
-  komputerze z mniej niż 8 GB RAM przycisk Pobierz jest nieaktywny. Jeśli
+  (model ma około 6 GB). Pobieranie wznawia się od miejsca zatrzymania. Na
+  komputerze z mniej niż 16 GB RAM przycisk Pobierz jest nieaktywny. Jeśli
   ukończony plik nie przejdzie kontroli integralności, spróbuj pobrać go ponownie;
   użyj **Usuń model**, aby usunąć uszkodzoną kopię.
 - **„Dóru AI nie został jeszcze pobrany”** — pobierz model w Ustawieniach lub

@@ -9,9 +9,9 @@ function modelState(overrides: Partial<DoruModelState> = {}): DoruModelState {
     installed: false,
     downloading: false,
     outdated: false,
-    totalBytes: 3_000_000_000,
+    totalBytes: 6_169_341_984,
     ramGb: 16,
-    minRamGb: 8,
+    minRamGb: 16,
     license: 'Apache-2.0',
     licenseUrl: 'https://example.test/license',
     ...overrides,
@@ -72,7 +72,7 @@ describe('ChatSetupPlaceholder', () => {
   });
 
   it('keeps the settings alternative when the local model cannot run', () => {
-    renderSetup(modelState({ ramGb: 4 }));
+    renderSetup(modelState({ ramGb: 8 }));
 
     expect(screen.getByRole('button', { name: nls.t('chat.setup.download') })).toBeDisabled();
     expect(screen.getByRole('button', { name: nls.t('chat.setup.openSettings') })).toBeEnabled();
@@ -85,6 +85,13 @@ describe('ChatSetupPlaceholder', () => {
     const update = screen.getByRole('button', { name: nls.t('settings.ai.doruModel.update') });
     fireEvent.click(update);
     expect(props.onDownloadDoruModel).toHaveBeenCalledOnce();
+  });
+
+  it('disables updating an outdated model below the RAM floor', () => {
+    renderSetup(modelState({ outdated: true, ramGb: 8 }));
+
+    expect(screen.getByRole('button', { name: nls.t('settings.ai.doruModel.update') })).toBeDisabled();
+    expect(screen.getByText(nls.t('settings.ai.doruModel.tooWeak', '16'))).toBeInTheDocument();
   });
 
   it('shows only the Settings action when another provider is selected', () => {

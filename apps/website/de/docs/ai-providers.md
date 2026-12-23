@@ -1,5 +1,5 @@
 ---
-source-hash: 4fca75d26ec8
+source-hash: 49dce4f19334
 ---
 
 # KI-Anbieter und Modelle
@@ -18,10 +18,10 @@ erscheint, wenn der aktive Anbieter noch nicht konfiguriert ist.
 vollständig auf Ihrem Computer, ohne Konto und ohne Internetverbindung, nachdem
 das Modell heruntergeladen wurde.
 
-- Das Modell ist Qwen3.5-4B (Q4_K_M GGUF, etwa 3 GB, Apache-2.0 — siehe
-  [Modellkarte](https://huggingface.co/Qwen/Qwen3.5-4B)). Es wird im
+- Das Modell ist Qwen3.5-9B (Q4_K_M GGUF, etwa 6 GB, Apache-2.0 — siehe
+  [Modellkarte](https://huggingface.co/Qwen/Qwen3.5-9B)). Es wird im
   Datenverzeichnis der App unter `models/` gespeichert.
-- Dóru AI benötigt mindestens 8 GB RAM. Auf einem Rechner darunter ist die
+- Dóru AI benötigt mindestens 16 GB RAM. Auf einem Rechner darunter ist die
   Schaltfläche **Herunterladen** deaktiviert und ein Hinweis erklärt warum.
 - Drücken Sie einmal **Herunterladen**, um das Modell zu holen. Der Download zeigt
   Fortschritt und kann abgebrochen werden; beim erneuten Starten wird er dort

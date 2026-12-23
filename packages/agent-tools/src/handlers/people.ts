@@ -84,6 +84,8 @@ export const addRelative: Handler<'add_relative'> = (service, args) => {
       );
     return {
       ok: true,
+      anchorId: args.anchorId,
+      relation: args.relation,
       personId: person.id,
       ...(family !== undefined ? { familyId: family.id } : {}),
       person: personSummary(service.getPerson(person.id) ?? person, person.id),
@@ -94,6 +96,8 @@ export const addRelative: Handler<'add_relative'> = (service, args) => {
   const result = service.linkRelative(args.relation, args.anchorId, relativeId, target);
   return {
     ok: true,
+    anchorId: args.anchorId,
+    relation: args.relation,
     relativeId,
     familyId: result.familyId,
     person: personSummary(service.getPerson(relativeId), relativeId),

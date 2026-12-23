@@ -65,6 +65,7 @@ export function DoruModelSection(props: DoruModelSectionProps) {
     return null;
   }
   const errorKey = doruModelErrorKey(model.error);
+  const tooWeak = model.ramGb < model.minRamGb;
   if (model.outdated) {
     // A previous release's model: it keeps working offline, and the user is
     // nudged toward the current one without any forced re-download.
@@ -72,13 +73,13 @@ export function DoruModelSection(props: DoruModelSectionProps) {
       <>
         {errorKey !== null ? <InlineError>{nls.t(errorKey)}</InlineError> : null}
         <Hint>{nls.t('settings.ai.doruModel.updateAvailable')}</Hint>
-        <Button variant="primary" onClick={props.onDownload}>
+        <Button variant="primary" disabled={tooWeak} onClick={props.onDownload}>
           {nls.t('settings.ai.doruModel.update')}
         </Button>
+        {tooWeak ? <Hint>{nls.t('settings.ai.doruModel.tooWeak', String(model.minRamGb))}</Hint> : null}
       </>
     );
   }
-  const tooWeak = model.ramGb < model.minRamGb;
   return (
     <>
       {errorKey !== null ? <InlineError>{nls.t(errorKey)}</InlineError> : null}

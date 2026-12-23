@@ -1,5 +1,5 @@
 ---
-source-hash: 4fca75d26ec8
+source-hash: 49dce4f19334
 ---
 
 # Poskytovatelé AI a modely
@@ -10,8 +10,8 @@ Poskytovatel AI se konfiguruje v **Nastavení → Poskytovatel AI** (ikona ozube
 
 **Dóru AI** je výchozí poskytovatel při čisté instalaci. Běží zcela na vašem počítači, bez účtu a bez připojení k internetu poté, co je model stažen.
 
-- Model je Qwen3.5-4B (Q4_K_M GGUF, asi 3 GB, Apache-2.0 — viz [karta modelu](https://huggingface.co/Qwen/Qwen3.5-4B)). Ukládá se do složky s daty aplikace pod `models/`.
-- Dóru AI vyžaduje alespoň 8 GB RAM. Na počítači pod tímto limitem je tlačítko **Stáhnout** zakázané a nápověda vysvětluje proč.
+- Model je Qwen3.5-9B (Q4_K_M GGUF, asi 6 GB, Apache-2.0 — viz [karta modelu](https://huggingface.co/Qwen/Qwen3.5-9B)). Ukládá se do složky s daty aplikace pod `models/`.
+- Dóru AI vyžaduje alespoň 16 GB RAM. Na počítači pod tímto limitem je tlačítko **Stáhnout** zakázané a nápověda vysvětluje proč.
 - Stiskněte **Stáhnout** pro stažení modelu. Stahování zobrazuje průběh a lze ho zrušit; po opětovném spuštění naváže tam, kde skončilo. Hotový soubor se ověří proti pevně stanovené velikosti a hashi SHA-256.
 - Když je model nainstalován, sekce nabízí **Odebrat model**; když je k dispozici aktualizovaný model, nabízí **Aktualizovat**.
 - Dóru spouští dodávaný místní engine naslouchající pouze na `127.0.0.1` a pevně vypíná režim přemýšlení modelu. Model se znovu načte při prvním použití.

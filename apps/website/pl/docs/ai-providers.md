@@ -1,5 +1,5 @@
 ---
-source-hash: 4fca75d26ec8
+source-hash: 49dce4f19334
 ---
 
 # Dostawcy AI i modele
@@ -17,10 +17,10 @@ skonfigurowany, pojawia się podpowiedź.
 **Dóru AI** to domyślny dostawca przy nowej instalacji. Działa w całości na
 Twoim komputerze, bez konta i bez połączenia z internetem po pobraniu modelu.
 
-- Model to Qwen3.5-4B (Q4_K_M GGUF, około 3 GB, Apache-2.0 — zobacz
-  [kartę modelu](https://huggingface.co/Qwen/Qwen3.5-4B)). Jest przechowywany w
+- Model to Qwen3.5-9B (Q4_K_M GGUF, około 6 GB, Apache-2.0 — zobacz
+  [kartę modelu](https://huggingface.co/Qwen/Qwen3.5-9B)). Jest przechowywany w
   katalogu danych aplikacji w folderze `models/`.
-- Dóru AI wymaga co najmniej 8 GB RAM. Na maszynie poniżej tego progu przycisk
+- Dóru AI wymaga co najmniej 16 GB RAM. Na maszynie poniżej tego progu przycisk
   **Pobierz** jest nieaktywny, a podpowiedź wyjaśnia dlaczego.
 - Naciśnij **Pobierz** raz, aby pobrać model. Pobieranie pokazuje postęp i można
   je anulować; po ponownym uruchomieniu wznawia się od miejsca zatrzymania.

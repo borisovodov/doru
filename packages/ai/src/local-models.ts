@@ -3,7 +3,7 @@
 // the models.dev catalog snapshot. The user never sees model names — the
 // product is "Dóru AI"; the details below are developer-facing and surface
 // in docs and notices. The choice is gated by the eval suite in scripts/
-// (Qwen3.5-4B Q4_K_M, non-thinking mode, see docs/decisions.md).
+// (Qwen3.5-9B Q4_K_M, non-thinking mode, see docs/decisions.md).
 import type { ModelDownloadErrorCode } from '@doru/llama';
 
 /** Download failure codes; the UI localizes them ('network' = anything else). */
@@ -56,14 +56,14 @@ export interface DoruAiModelEntry {
 
 export const DORU_AI_MODEL: DoruAiModelEntry = {
   id: 'doru-ai',
-  description: 'Qwen3.5-4B instruct, Q4_K_M GGUF, non-thinking mode',
-  repo: 'bartowski/Qwen_Qwen3.5-4B-GGUF',
-  file: 'Qwen_Qwen3.5-4B-Q4_K_M.gguf',
-  sizeBytes: 3013027808,
-  sha256: '13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983',
+  description: 'Qwen3.5-9B instruct, Q4_K_M GGUF, non-thinking mode',
+  repo: 'bartowski/Qwen_Qwen3.5-9B-GGUF',
+  file: 'Qwen_Qwen3.5-9B-Q4_K_M.gguf',
+  sizeBytes: 6169341984,
+  sha256: 'd784ce9eda1a5a7b51e8f705a9e6310844bf4f173654d115823c775fdea56d43',
   license: 'Apache-2.0',
-  licenseUrl: 'https://huggingface.co/Qwen/Qwen3.5-4B',
-  minRamGb: 8,
+  licenseUrl: 'https://huggingface.co/Qwen/Qwen3.5-9B',
+  minRamGb: 16,
   engineBuild: 'b11960',
 };
 

@@ -1,5 +1,5 @@
 ---
-source-hash: 81f86cd33297
+source-hash: 8a404aaf8494
 ---
 
 # Sorun giderme
@@ -30,7 +30,7 @@ source-hash: 81f86cd33297
   sunucuyu başlatın, modelleri getirin ve bir model seçin; özel bir uç nokta için
   temel URL'yi (ve gerekirse anahtarı) girin; ACP için ajan komutunu girin.
 - **Dóru AI indirilemiyor** — bağlantıyı ve boş disk alanını kontrol edin (model
-  yaklaşık 3 GB). İndirme kaldığı yerden devam eder. 8 GB'tan az RAM'e sahip bir
+  yaklaşık 6 GB). İndirme kaldığı yerden devam eder. 16 GB'tan az RAM'e sahip bir
   bilgisayarda İndir düğmesi devre dışıdır. Tamamlanan dosya bütünlük denetiminden
   geçemezse indirmeyi yeniden deneyin; bozuk bir kopyayı silmek için **Modeli
   kaldır** kullanın.

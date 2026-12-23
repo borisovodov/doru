@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonRecord, NewRecord } from '@doru/domain';
 import { AgentToolBackend } from '../src';
+import {
+  childSummary,
+  type ChildSummary,
+  type FamilyView,
+  type ParentRelationView,
+  type PartnerSummary,
+  type PersonDetailView,
+  type PersonFamilyView,
+  type PersonRelationsView,
+} from '../src/present';
 import { cleanupAiFixture, makeAiFixture } from './helpers';
 
 const ivan: NewRecord<PersonRecord> = {
@@ -17,6 +27,22 @@ const ivan: NewRecord<PersonRecord> = {
 };
 
 describe('AgentToolBackend', () => {
+  it('builds child summaries with parent relations keyed by parent id', () => {
+    const summary = childSummary(
+      { id: 'C1', names: [{ id: 'N1', givenName: 'Child' }], sex: 'U', facts: [] },
+      { id: 'L1', childId: 'C1', parent1Relation: 'birth' },
+      'C1',
+      ['P1', 'P2'],
+    );
+    expect(summary).toEqual({
+      id: 'C1',
+      name: 'Child',
+      sex: 'U',
+      linkId: 'L1',
+      parentRelations: [{ parentId: 'P1', relation: 'birth' }, { parentId: 'P2' }],
+    });
+  });
+
   it('queries compact summaries with paging and reports stats', async () => {
     const fixture = makeAiFixture();
     try {
@@ -282,19 +308,8 @@ describe('AgentToolBackend', () => {
       const backend = new AgentToolBackend(service);
 
       const result = (await backend.invoke('get_person', { personId: 'P1' })) as {
-        person: {
-          id: string;
-          sex: string;
-          names: Array<{ id: string; surname?: string }>;
-          facts: Array<{ id: string; type: string; date?: string; value?: string; agency?: string }>;
-        };
-        families: Array<{
-          id: string;
-          partners: Array<{ id: string; name: string }>;
-          children: Array<{ id: string; name: string }>;
-          facts: Array<{ id: string; type: string; date?: string }>;
-        }>;
-      };
+        person: PersonDetailView;
+      } & PersonRelationsView;
       expect(result.person).toMatchObject({ id: 'P1', sex: 'M' });
       expect(result.person.names[0]).toMatchObject({ id: 'N1', surname: 'Petrov' });
       expect(result.person.facts[0]).toMatchObject({
@@ -306,24 +321,99 @@ describe('AgentToolBackend', () => {
       });
       expect(result.person.facts[0]).not.toHaveProperty('place');
       expect(result.person.facts[0]).not.toHaveProperty('placeId');
+      expect(result.parents).toEqual([]);
+      expect(result.siblings).toEqual([]);
+      expect(result.spouses).toMatchObject([{ id: 'P2', name: 'Maria' }]);
+      expect(result.children).toMatchObject([{ id: 'P3', name: 'Peter' }]);
       expect(result.families).toHaveLength(1);
       expect(result.families[0]).toMatchObject({
         id: 'F1',
-        partners: [
-          { id: 'P1', name: 'Ivan Petrov' },
-          { id: 'P2', name: 'Maria' },
-        ],
+        personRole: 'partner',
+        spouses: [{ id: 'P2', name: 'Maria' }],
         children: [{ id: 'P3', name: 'Peter' }],
         facts: [{ id: 'FACT2', type: 'MARR', date: '1912' }],
       });
+      expect(result.families[0]).not.toHaveProperty('partners');
       expect(result).not.toHaveProperty('notes');
       expect(result).not.toHaveProperty('citations');
       expect(result).not.toHaveProperty('media');
       expect(result).not.toHaveProperty('tasks');
-      expect(Object.keys(result)).toEqual(['person', 'families']);
+      expect(Object.keys(result)).toEqual(['person', 'parents', 'siblings', 'spouses', 'children', 'families']);
 
       await expect(backend.invoke('get_person', { personId: 'missing' })).rejects.toThrow('Person not found: missing');
       expect(repo.getPerson('P1')).toBeDefined();
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
+  it('get_person separates parents and siblings from spouses and children by family role', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const { service } = fixture;
+      const people: Array<[string, string, 'M' | 'F']> = [
+        ['BORIS', 'Boris', 'M'],
+        ['VIKTOR', 'Viktor', 'M'],
+        ['IRINA', 'Irina', 'F'],
+        ['AGNIA', 'Agnia', 'F'],
+        ['ALEXANDRA', 'Alexandra', 'F'],
+        ['ANNA', 'Anna', 'F'],
+      ];
+      for (const [id, givenName, sex] of people) {
+        service.addPerson({ id, names: [{ id: `N-${id}`, givenName }], sex, facts: [] });
+      }
+      service.addFamily({
+        id: 'PARENTS',
+        partners: ['VIKTOR', 'IRINA'],
+        children: ['BORIS', 'AGNIA', 'ALEXANDRA'],
+      });
+      service.addFamily({ id: 'OWN', partners: ['BORIS', 'ANNA'], children: [] });
+      service.addFact({
+        id: 'PARENTS-MARR',
+        familyId: 'PARENTS',
+        type: 'MARR',
+        date: { kind: 'exact', component: { year: 1990 } },
+      });
+      service.addFact({
+        id: 'OWN-MARR',
+        familyId: 'OWN',
+        type: 'MARR',
+        date: { kind: 'exact', component: { year: 2021 } },
+      });
+      const backend = new AgentToolBackend(service);
+
+      const result = (await backend.invoke('get_person', { personId: 'BORIS' })) as PersonRelationsView;
+
+      expect(result.parents.map((entry) => entry.id)).toEqual(['VIKTOR', 'IRINA']);
+      expect(result.siblings.map((entry) => entry.id)).toEqual(['AGNIA', 'ALEXANDRA']);
+      expect(result.spouses.map((entry) => entry.id)).toEqual(['ANNA']);
+      expect(result.children).toEqual([]);
+      expect(result.families).toHaveLength(2);
+      const childFamily: PersonFamilyView | undefined = result.families.find((family) => family.id === 'PARENTS');
+      expect(childFamily).toMatchObject({
+        personRole: 'child',
+        linkId: expect.any(String),
+        parentRelations: [
+          { parentId: 'VIKTOR', relation: 'birth' },
+          { parentId: 'IRINA', relation: 'birth' },
+        ],
+        parents: [{ id: 'VIKTOR' }, { id: 'IRINA' }],
+        siblings: [{ id: 'AGNIA' }, { id: 'ALEXANDRA' }],
+        facts: [{ type: 'MARR', date: '1990' }],
+      });
+      expect(childFamily).not.toHaveProperty('children');
+      expect(childFamily).not.toHaveProperty('spouses');
+      const partnerFamily: PersonFamilyView | undefined = result.families.find((family) => family.id === 'OWN');
+      expect(partnerFamily).toMatchObject({
+        personRole: 'partner',
+        spouses: [{ id: 'ANNA' }],
+        children: [],
+        facts: [{ type: 'MARR', date: '2021' }],
+      });
+      expect(partnerFamily).not.toHaveProperty('parents');
+      expect(partnerFamily).not.toHaveProperty('siblings');
+      expect(JSON.stringify(childFamily)).not.toContain('"id":"BORIS"');
+      expect(JSON.stringify(partnerFamily)).not.toContain('"id":"BORIS"');
     } finally {
       cleanupAiFixture(fixture);
     }
@@ -501,24 +591,27 @@ describe('AgentToolBackend', () => {
           relation,
           anchorId: 'A',
           person: { names: [{ givenName }], sex },
-        })) as { ok: boolean; personId: string; familyId?: string };
+        })) as { ok: boolean; anchorId: string; relation: string; personId: string; familyId?: string };
 
       const spouse = await add('spouse', 'Spouse', 'F');
-      expect(spouse.ok).toBe(true);
+      expect(spouse).toMatchObject({ ok: true, anchorId: 'A', relation: 'spouse' });
       expect(fixture.repo.getFamily(spouse.familyId!)?.partners).toHaveLength(2);
       expect(fixture.repo.getFamily(spouse.familyId!)?.partners).toEqual(
         expect.arrayContaining(['A', spouse.personId]),
       );
 
       const child = await add('child', 'Child', 'U');
+      expect(child).toMatchObject({ anchorId: 'A', relation: 'child' });
       expect(fixture.repo.getFamily(child.familyId!)?.children).toEqual([child.personId]);
 
       const parent = await add('parent', 'Parent', 'M');
+      expect(parent).toMatchObject({ anchorId: 'A', relation: 'parent' });
       const parentFamily = fixture.repo.getFamily(parent.familyId!)!;
       expect(parentFamily.partners).toEqual([parent.personId]);
       expect(parentFamily.children).toEqual(['A']);
 
       const sibling = await add('sibling', 'Sibling', 'U');
+      expect(sibling).toMatchObject({ anchorId: 'A', relation: 'sibling' });
       expect(fixture.repo.getFamily(sibling.familyId!)?.children).toEqual(['A', sibling.personId]);
       expect(fixture.repo.getPerson(spouse.personId)?.names[0]?.id).toBeTypeOf('string');
 
@@ -558,16 +651,30 @@ describe('AgentToolBackend', () => {
         relation: 'spouse',
         anchorId: 'A',
         relativeId: 'B',
-      })) as { ok: boolean; relativeId: string; familyId: string; person: { name: string } };
-      expect(spouse).toMatchObject({ ok: true, relativeId: 'B', person: { name: 'B' } });
+      })) as {
+        ok: boolean;
+        anchorId: string;
+        relation: string;
+        relativeId: string;
+        familyId: string;
+        person: { name: string };
+      };
+      expect(spouse).toMatchObject({
+        ok: true,
+        anchorId: 'A',
+        relation: 'spouse',
+        relativeId: 'B',
+        person: { name: 'B' },
+      });
       expect(repo.getFamily(spouse.familyId)?.partners).toEqual(['A', 'B']);
 
       const child = (await backend.invoke('add_relative', {
         relation: 'child',
         anchorId: 'A',
         relativeId: 'C',
-      })) as { familyId: string };
+      })) as { anchorId: string; relation: string; familyId: string };
       expect(child.familyId).toBe(spouse.familyId);
+      expect(child).toMatchObject({ anchorId: 'A', relation: 'child' });
       expect(repo.getFamily(spouse.familyId)?.children).toEqual(['C']);
 
       await expect(
@@ -593,7 +700,12 @@ describe('AgentToolBackend', () => {
         relativeId: 'C',
         familyId: secondSpouse.familyId,
       });
-      expect(secondChild).toMatchObject({ ok: true, familyId: secondSpouse.familyId });
+      expect(secondChild).toMatchObject({
+        ok: true,
+        anchorId: 'A',
+        relation: 'child',
+        familyId: secondSpouse.familyId,
+      });
       expect(repo.getFamily(secondSpouse.familyId)?.children).toEqual(['C']);
     } finally {
       cleanupAiFixture(fixture);
@@ -608,18 +720,22 @@ describe('AgentToolBackend', () => {
         ['P1', 'Ivan', 'M'],
         ['P2', 'Maria', 'F'],
         ['P3', 'Peter', 'M'],
+        ['P4', 'Anna', 'F'],
       ] as const) {
         repo.insertPerson({ id, names: [{ id: `N${id}`, givenName: name }], sex, facts: [] });
       }
       service.addFamily({
         id: 'F1',
         partners: ['P1', 'P2'],
-        children: ['P3'],
+        children: ['P3', 'P4'],
         partnerLinks: [
           { id: 'PL1', personId: 'P1' },
           { id: 'PL2', personId: 'P2' },
         ],
-        childLinks: [{ id: 'CL1', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'step' }],
+        childLinks: [
+          { id: 'CL1', childId: 'P3', parent1Relation: 'birth', parent2Relation: 'step' },
+          { id: 'CL4', childId: 'P4' },
+        ],
       });
       service.addFact({
         id: 'FM1',
@@ -628,25 +744,33 @@ describe('AgentToolBackend', () => {
         date: { kind: 'exact', component: { year: 1910, month: 'MAY', day: 3 } },
       });
       const backend = new AgentToolBackend(service);
-      const result = (await backend.invoke('get_family', { familyId: 'F1' })) as {
-        family: {
-          id: string;
-          partners: Array<{ id: string; name: string; sex: string }>;
-          children: Array<{ id: string; name: string; parent1Relation?: string; parent2Relation?: string }>;
-          facts: Array<{ type: string; date?: string }>;
-        };
-      };
-      expect(result.family.partners).toEqual([
+      const result = (await backend.invoke('get_family', { familyId: 'F1' })) as { family: FamilyView };
+      const partners: PartnerSummary[] = result.family.partners;
+      expect(partners).toEqual([
         { id: 'P1', name: 'Ivan', sex: 'M', linkId: 'PL1' },
         { id: 'P2', name: 'Maria', sex: 'F', linkId: 'PL2' },
       ]);
-      expect(result.family.children[0]).toMatchObject({
+      const peter: ChildSummary | undefined = result.family.children.find((child) => child.id === 'P3');
+      const peterRelations: ParentRelationView[] = [
+        { parentId: 'P1', relation: 'birth' },
+        { parentId: 'P2', relation: 'step' },
+      ];
+      expect(peter).toMatchObject({
         id: 'P3',
         name: 'Peter',
         linkId: 'CL1',
-        parent1Relation: 'birth',
-        parent2Relation: 'step',
+        parentRelations: peterRelations,
       });
+      expect(peter).not.toHaveProperty('parent1Relation');
+      expect(peter).not.toHaveProperty('parent2Relation');
+      const anna: ChildSummary | undefined = result.family.children.find((child) => child.id === 'P4');
+      expect(anna).toMatchObject({
+        id: 'P4',
+        name: 'Anna',
+        linkId: 'CL4',
+        parentRelations: [{ parentId: 'P1' }, { parentId: 'P2' }],
+      });
+      expect(anna?.parentRelations?.[0]).not.toHaveProperty('relation');
       expect(result.family.facts[0]).toMatchObject({ type: 'MARR', date: '3 MAY 1910' });
 
       await expect(backend.invoke('get_family', { familyId: 'missing' })).rejects.toThrow('Family not found: missing');
@@ -696,19 +820,16 @@ describe('AgentToolBackend', () => {
         childRelations: [{ childId: 'P3', parentId: 'P1', relation: 'adopted' }],
       })) as {
         ok: boolean;
-        family: {
-          id: string;
-          partners: Array<{ id: string }>;
-          children: Array<{ id: string; parent1Relation?: string; parent2Relation?: string }>;
-        };
+        family: FamilyView;
       };
       expect(updated.ok).toBe(true);
       expect(updated.family.partners.map((person) => person.id)).toEqual(['P1']);
       expect(updated.family.children).toHaveLength(1);
       expect(updated.family.children[0]).toMatchObject({
         id: 'P3',
-        parent1Relation: 'adopted',
+        parentRelations: [{ parentId: 'P1', relation: 'adopted' }],
       });
+      expect(updated.family.children[0]).not.toHaveProperty('parent1Relation');
       expect(updated.family.children[0]).not.toHaveProperty('parent2Relation');
 
       const stored = repo.getFamily('F1')!;
@@ -736,15 +857,12 @@ describe('AgentToolBackend', () => {
         removePartners: [{ personId: 'P1', linkId: 'PL1' }],
         childRelations: [{ childId: 'P3', parentId: 'P2', relation: 'birth' }],
       })) as {
-        family: {
-          partners: Array<{ id: string }>;
-          children: Array<{ id: string; parent1Relation?: string; parent2Relation?: string }>;
-        };
+        family: FamilyView;
       };
       expect(remapped.family.partners.map((person) => person.id)).toEqual(['P2']);
       const remappedChild = remapped.family.children.find((child) => child.id === 'P3');
-      expect(remappedChild).toMatchObject({ id: 'P3', parent1Relation: 'birth' });
-      expect(remappedChild?.parent2Relation).toBeUndefined();
+      expect(remappedChild).toMatchObject({ id: 'P3', parentRelations: [{ parentId: 'P2', relation: 'birth' }] });
+      expect(remappedChild?.parentRelations).toHaveLength(1);
       const remappedStored = repo.getFamily('F1')!;
       expect(remappedStored.childLinks?.find((link) => link.childId === 'P3')).toMatchObject({
         parent1Relation: 'birth',

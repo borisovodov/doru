@@ -30,6 +30,8 @@ export interface EvalScenario {
   seed: 'ru' | 'en';
   /** Expected tool calls (subsequence; extra calls are allowed). */
   mustCall: ExpectedCall[];
+  /** Reject any tool call outside query/get reads. */
+  readOnly?: boolean;
   /** Hard gate: assertions on the tree after the run. Returns failure messages. */
   checkState: (repo: RecordRepository) => string[];
   /** Soft metric: final text should contain at least one of these (case-insensitive). */
@@ -272,6 +274,13 @@ function queryHasAny(words: string[]): (args: Record<string, unknown>) => string
 function querySex(sex: 'M' | 'F'): (args: Record<string, unknown>) => string | null {
   return (args) =>
     args['sex'] === sex ? null : `query_persons sex is ${JSON.stringify(args['sex'])}, expected "${sex}"`;
+}
+
+function getPersonOf(personId: string): (args: Record<string, unknown>) => string | null {
+  return (args) =>
+    args['personId'] === personId
+      ? null
+      : `get_person personId is ${JSON.stringify(args['personId'])}, expected "${personId}"`;
 }
 
 function personAdd(
@@ -573,6 +582,45 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     checkState: (repo) =>
       repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
     mentions: ['maria', 'мария'],
+  },
+  {
+    id: 'children_of_ivan_ru',
+    prompt: 'Кто дети Ивана Петрова?',
+    seed: 'ru',
+    mustCall: [{ name: 'get_person', check: getPersonOf('@I1@') }],
+    readOnly: true,
+    checkState: (repo) =>
+      repo.countPersons() === SEEDS.ru.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
+    mentions: ['пётр', 'петр', 'pyotr'],
+  },
+  {
+    id: 'parents_of_pyotr_en',
+    prompt: 'Who are the parents of Pyotr Petrov?',
+    seed: 'en',
+    mustCall: [{ name: 'get_person', check: getPersonOf('@I5@') }],
+    readOnly: true,
+    checkState: (repo) =>
+      repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
+    mentions: ['ivan', 'иван'],
+  },
+  {
+    id: 'no_spouse_ivan_en',
+    prompt: 'Does Ivan Petrov have a spouse in this tree?',
+    seed: 'en',
+    mustCall: [{ name: 'get_person', check: getPersonOf('@I1@') }],
+    readOnly: true,
+    checkState: (repo) =>
+      repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
+    mentions: [
+      'no spouse',
+      'no wife',
+      'no partner',
+      'not married',
+      'unmarried',
+      'does not have a spouse',
+      "doesn't have a spouse",
+      'нет супруг',
+    ],
   },
   {
     id: 'remove_name_en',

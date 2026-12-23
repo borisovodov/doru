@@ -345,12 +345,12 @@ decisions about what we deliberately do **not** build, see
   provider is `doru`.
 - **Dóru AI (local assistant)**: the default provider runs a bundled
   llama.cpp engine entirely on the machine. The model is a single curated
-  GGUF (Qwen3.5-4B Q4_K_M, pinned by SHA-256, license and size in
+  GGUF (Qwen3.5-9B Q4_K_M, pinned by SHA-256, license and size in
   `packages/ai/src/local-models.ts` — the choice is gated by the eval suite
   in `scripts/eval-ai`, see decisions.md). The renderer drives the download
   (resumable, verified, in `<userData>/models/`) through
   `local-model.ts` + IPC; `configured` for `doru` simply means "model
-  installed", and machines below the 8 GB manifest floor get a disabled
+  installed", and machines below the 16 GB manifest floor get a disabled
   button. The Node-only `@doru/llama` package owns the `LlamaServer`
   controller (injectable spawner) and the verified downloader: the controller
   lazily starts the engine on a free 127.0.0.1 port, waits for `/health`, and
