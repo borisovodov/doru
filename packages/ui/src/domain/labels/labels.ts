@@ -189,52 +189,6 @@ export function factLabel(
   return parts.join(' · ');
 }
 
-const LABEL_SEPARATOR = ' · ';
-
-/**
- * Disambiguates menu or picker labels that would otherwise be identical.
- *
- * Families with the same partners produce the same base label. A first pass
- * appends the named children when they exist; a second pass appends a
- * localized numeric suffix (`· 1`, `· 2`, …) to labels that still collide.
- * Records ids never appear in labels.
- */
-export function disambiguateLabels(
-  families: readonly (Pick<FamilyRecord, 'children'> & Partial<NewRecord<FamilyRecord>>)[],
-  baseLabels: readonly string[],
-  personById: ReadonlyMap<string, PersonLabelRecord>,
-): string[] {
-  const baseCounts = new Map<string, number>();
-  for (const label of baseLabels) {
-    baseCounts.set(label, (baseCounts.get(label) ?? 0) + 1);
-  }
-
-  const withChildren = families.map((family, index) => {
-    const base = baseLabels[index] ?? '';
-    if ((baseCounts.get(base) ?? 0) < 2) {
-      return base;
-    }
-    const childNames = family.children
-      .map((childId) => personDisplayName(personById.get(childId)))
-      .filter((name): name is string => name !== undefined);
-    return childNames.length > 0 ? `${base}${LABEL_SEPARATOR}${childNames.join(', ')}` : base;
-  });
-
-  const candidateCounts = new Map<string, number>();
-  for (const label of withChildren) {
-    candidateCounts.set(label, (candidateCounts.get(label) ?? 0) + 1);
-  }
-  const seen = new Map<string, number>();
-  return withChildren.map((label) => {
-    if ((candidateCounts.get(label) ?? 0) < 2) {
-      return label;
-    }
-    const rank = (seen.get(label) ?? 0) + 1;
-    seen.set(label, rank);
-    return `${label}${LABEL_SEPARATOR}${rank}`;
-  });
-}
-
 const CONTACT_KIND_LABEL_KEYS: Record<string, MessageKey> = {
   email: 'features.tree.contacts.kind.email',
   phone: 'features.tree.contacts.kind.phone',

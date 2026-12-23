@@ -1,5 +1,5 @@
 import type { FamilyRecord, FamilyTarget, NewRecord, PersonRecord, RelativeRelation } from '@doru/domain';
-import { disambiguateLabels, familyLabel, personLabel } from '@doru/ui/domain';
+import { familyLabel, personLabel } from '@doru/ui/domain';
 import { nls } from '../nls';
 
 /** One row of a relation submenu: an existing family or a new one. */
@@ -31,15 +31,10 @@ function existingFamilyOptions(
   families: readonly NewRecord<FamilyRecord>[],
   personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
 ): RelativeTargetOption[] {
-  const labels = disambiguateLabels(
-    families,
-    families.map((family) => familyLabel(family, personById)),
-    personById,
-  );
-  return families.map((family, index) => ({
+  return families.map((family) => ({
     id: family.id,
     target: { kind: 'family', familyId: family.id },
-    label: labels[index] ?? familyLabel(family, personById),
+    label: familyLabel(family, personById),
     childCount: family.children.length,
   }));
 }
@@ -48,9 +43,8 @@ function existingFamilyOptions(
  * Resolves where a relation added from a person card should go.
  *
  * A single possible target starts the draft directly; an ambiguous action
- * returns the submenu title and rows instead. The family labels reuse the
- * shared disambiguation helper so duplicate partner sets, absent partners and
- * parentless unions stay distinguishable.
+ * returns the submenu title and rows instead. Family options show their plain
+ * family label.
  */
 export function resolveRelativeTarget(
   relation: RelativeRelation,
@@ -79,14 +73,13 @@ export function resolveRelativeTarget(
       }
       return personLabel(personById.get(otherId));
     });
-    const labels = disambiguateLabels(partnerFamilies, baseLabels, personById);
     const options = partnerFamilies.map((family, index): RelativeTargetOption => {
       const otherId = otherPartners[index];
       const hasPartner = otherId !== undefined && personById.has(otherId);
       return {
         id: family.id,
         target: { kind: 'family', familyId: family.id },
-        label: labels[index] ?? baseLabels[index] ?? familyLabel(family, personById),
+        label: baseLabels[index] ?? familyLabel(family, personById),
         ...(hasPartner ? { partnerId: otherId } : { hint: nls.t('tree.canvas.relative.existingFamily') }),
         childCount: family.children.length,
       };

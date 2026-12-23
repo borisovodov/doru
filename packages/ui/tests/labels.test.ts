@@ -26,7 +26,6 @@ import {
   compareTasksByLabel,
   contactKindLabel,
   contactLabel,
-  disambiguateLabels,
   factLabel,
   factOwnerLabel,
   familyLabel,
@@ -144,17 +143,6 @@ describe('entity labels', () => {
     expect(contactLabel({ kind: 'matrix', value: '@anna:example.org' })).toBe('matrix @anna:example.org');
     expect(contactKindLabel('constructor')).toBe('constructor');
     expect(contactLabel({ kind: 'toString', value: '123' })).toBe('toString 123');
-  });
-
-  it('disambiguates duplicate labels with numeric suffixes and no ids', () => {
-    const families = [
-      { id: 'secret-1', partners: ['P1'], children: [] },
-      { id: 'secret-2', partners: ['P1'], children: [] },
-    ];
-    expect(disambiguateLabels(families, ['Ivan Petrov', 'Ivan Petrov'], personById)).toEqual([
-      'Ivan Petrov · 1',
-      'Ivan Petrov · 2',
-    ]);
   });
 });
 
