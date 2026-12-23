@@ -6,13 +6,14 @@ export { CanvasPanel, type CanvasPanelProps } from './CanvasPanel';
 export { CanvasBackground, type CanvasBackgroundProps } from './CanvasBackground';
 export { CanvasOverlay, type CanvasOverlayProps } from './CanvasOverlay';
 export { useCanvas, useCanvasViewport, type CanvasApi } from './useCanvas';
-export { clamp, fitViewport, revealViewport, screenToWorld, worldToScreen } from './geometry';
+export { centerViewport, clamp, fitViewport, revealViewport, screenToWorld, worldToScreen } from './geometry';
 export type {
   FitOptions,
   OverlayPosition,
   PanelPosition,
   Point,
   Rect,
+  ResolvableRect,
   Viewport,
   ViewportTransitionOptions,
 } from './types';

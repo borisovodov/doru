@@ -165,8 +165,11 @@ non-goals: [docs/decisions.md](docs/decisions.md).
   sizes, layout is the only source of coordinates, and there is no free-form
   card dragging or multi-select. Dragging the canvas pans it; cards
   themselves are not draggable.
-  Fit runs on first show and when the chart shape changes (focus, card keys,
-  bounds), not on every rename or container resize.
+  The canvas never fits automatically: on first show the tree centers the
+  focused card (or the empty-tree placeholder) at the default zoom, and later
+  layout changes keep the camera. A focus change keeps the zoom and centers
+  the focused card, while a newly added or linked card is panned into view
+  without changing zoom; the explicit Fit button fits the whole tree.
   The canvas has no per-node ResizeObserver; its only observer reads the
   container size and never changes layout. React Flow and its attribution are
   gone — do not reintroduce a node-graph dependency for this canvas.

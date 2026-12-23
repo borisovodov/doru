@@ -257,6 +257,7 @@
   "features.tree.field.sex": "Cinsiyet",
   "features.tree.field.state": "Eyalet",
   "features.tree.field.surname": "Soyad",
+  "features.tree.loadFailed": "Soy ağacı yüklenemedi.",
   "features.tree.media.add": "Medya ekle",
   "features.tree.media.addFromComputer": "Bilgisayardan…",
   "features.tree.media.addFromLink": "Bağlantıdan",

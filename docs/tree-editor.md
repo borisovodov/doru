@@ -33,10 +33,12 @@ lives in GitHub issues.
 - **Positions are computed, never stored.** The `.doru` file holds no
   coordinates. Cards have fixed sizes and the layout is the only source of
   their world positions.
-- **Fit is a camera command, not a layout pass.** It runs on the first visible
-  size and when the chart shape changes (focus, card keys, bounds), not on
-  every rename or container resize. A rename or date edit recomputes the
-  layout but keeps the same shape key, so the user's zoom and pan survive.
+- **The camera never fits automatically.** On first show the tree centers
+  the focused card (or the empty-tree placeholder) at the default zoom. A
+  focus change keeps the zoom and centers the focused card, while other layout
+  changes (adds, removals, links, renames) preserve the camera. A newly added
+  or linked card is panned into view without changing zoom. The explicit Fit
+  button fits the whole tree.
 - **Every mutation is one compound op.** Adding a relative is one op in
   `packages/store/src/ops/person.ts`; one Cmd+Z removes the person and the
   family link. The optional `FamilyTarget` selects the union or parent family;
@@ -82,8 +84,8 @@ lives in GitHub issues.
     are plain SVG paths from layout geometry; do not add a ResizeObserver per
     card.
   - The only ResizeObserver observes the canvas container. It reads its size
-    and may schedule a pending fit in `requestAnimationFrame`; it never
-    changes layout.
+    and may schedule pending camera commands (center, reveal, explicit fit) in
+    `requestAnimationFrame`; it never changes layout.
   - Pan is a CSS `transform` on one world layer, not React state. Cards must
     not re-render on pan/zoom; only the background and the anchored overlay
     subscribe to the viewport.

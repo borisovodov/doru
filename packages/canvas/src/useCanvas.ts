@@ -1,12 +1,14 @@
 import { useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import { CanvasContext, type CanvasContextValue } from './CanvasContext';
 import { screenToWorld as toWorld, worldToScreen as toScreen } from './geometry';
-import type { FitOptions, Point, Rect, Viewport, ViewportTransitionOptions } from './types';
+import type { FitOptions, Point, Rect, ResolvableRect, Viewport, ViewportTransitionOptions } from './types';
 
 export interface CanvasApi {
   fit(bounds: Rect, options?: FitOptions): Promise<boolean>;
+  /** Centers the bounds without changing the current zoom. */
+  center(bounds: Rect, options?: ViewportTransitionOptions): Promise<boolean>;
   /** Pans the minimum amount needed to bring the bounds into view. */
-  ensureVisible(bounds: Rect, options?: ViewportTransitionOptions): Promise<boolean>;
+  ensureVisible(bounds: ResolvableRect, options?: ViewportTransitionOptions): Promise<boolean>;
   setViewport(viewport: Viewport, options?: ViewportTransitionOptions): Promise<boolean>;
   zoomIn(options?: ViewportTransitionOptions): Promise<boolean>;
   zoomOut(options?: ViewportTransitionOptions): Promise<boolean>;
@@ -33,8 +35,13 @@ export function useCanvas(): CanvasApi {
     (bounds: Rect, options?: FitOptions) => controllerRef.current?.fit(bounds, options) ?? Promise.resolve(false),
     [controllerRef],
   );
-  const ensureVisible = useCallback(
+  const center = useCallback(
     (bounds: Rect, options?: ViewportTransitionOptions) =>
+      controllerRef.current?.center(bounds, options) ?? Promise.resolve(false),
+    [controllerRef],
+  );
+  const ensureVisible = useCallback(
+    (bounds: ResolvableRect, options?: ViewportTransitionOptions) =>
       controllerRef.current?.ensureVisible(bounds, options) ?? Promise.resolve(false),
     [controllerRef],
   );
@@ -56,8 +63,8 @@ export function useCanvas(): CanvasApi {
   const worldToScreen = useCallback((point: Point) => toScreen(point, store.getSnapshot()), [store]);
 
   return useMemo(
-    () => ({ fit, ensureVisible, setViewport, zoomIn, zoomOut, getViewport, screenToWorld, worldToScreen }),
-    [fit, ensureVisible, setViewport, zoomIn, zoomOut, getViewport, screenToWorld, worldToScreen],
+    () => ({ fit, center, ensureVisible, setViewport, zoomIn, zoomOut, getViewport, screenToWorld, worldToScreen }),
+    [fit, center, ensureVisible, setViewport, zoomIn, zoomOut, getViewport, screenToWorld, worldToScreen],
   );
 }
 

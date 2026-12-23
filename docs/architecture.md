@@ -419,9 +419,12 @@ decisions about what we deliberately do **not** build, see
   domain-free `@doru/tree-layout` package: positions are computed, never
   stored, and cards have fixed sizes. The canvas never measures a card and
   never runs a per-node `ResizeObserver`.
-- Fit is a camera command: it runs on first show and when the chart shape
-  changes, not on every data edit or container resize. The user's zoom and pan
-  survive renames, tab switches and window resizes.
+- The camera never fits automatically. On first show the tree centers the
+  focused card (or the empty-tree placeholder) at the default zoom; later
+  layout changes preserve the user's zoom and pan: a focus change centers the
+  focused card at the current zoom, other edits keep the camera, and new cards
+  are panned minimally into view. The explicit Fit button fits the whole
+  tree.
 - Cards are not draggable and positions are never stored: layout is the only
   source of coordinates. There is no multi-select and Delete/Backspace is not
   bound on the canvas.

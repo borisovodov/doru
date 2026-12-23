@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitViewport, revealViewport, screenToWorld, worldToScreen, type Rect } from '../src';
+import { centerViewport, fitViewport, revealViewport, screenToWorld, worldToScreen, type Rect } from '../src';
 
 function bounds(width: number, height: number, x = 0, y = 0): Rect {
   return { x, y, width, height };
@@ -31,6 +31,30 @@ describe('fitViewport', () => {
   it('respects custom min and max zoom', () => {
     const viewport = fitViewport(bounds(10, 10), 1000, 800, { minZoom: 0.5, maxZoom: 0.75 });
     expect(viewport.zoom).toBe(0.75);
+  });
+});
+
+describe('centerViewport', () => {
+  it('centers the bounds at the current zoom', () => {
+    const viewport = { x: 40, y: -12, zoom: 1.5 };
+    const centered = centerViewport(viewport, 800, 600, bounds(180, 64, 100, 50));
+    // Bounds center is world (190, 82); it should land at screen (400, 300).
+    expect(centered.zoom).toBe(1.5);
+    expect(centered.x).toBeCloseTo(400 - 190 * 1.5);
+    expect(centered.y).toBeCloseTo(300 - 82 * 1.5);
+  });
+
+  it('maps the bounds center to the canvas center', () => {
+    const centered = centerViewport({ x: 0, y: 0, zoom: 0.75 }, 1024, 768, bounds(200, 100, -40, -60));
+    const point = worldToScreen({ x: -40 + 100, y: -60 + 50 }, centered);
+    expect(point.x).toBeCloseTo(512);
+    expect(point.y).toBeCloseTo(384);
+  });
+
+  it('preserves zoom even when the bounds are already centered', () => {
+    const viewport = { x: 100, y: 50, zoom: 2 };
+    const centered = centerViewport(viewport, 800, 600, bounds(160, 80, -80, -40));
+    expect(centered).toEqual({ x: 400, y: 300, zoom: 2 });
   });
 });
 

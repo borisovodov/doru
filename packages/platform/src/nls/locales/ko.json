@@ -257,6 +257,7 @@
   "features.tree.field.sex": "성별",
   "features.tree.field.state": "주",
   "features.tree.field.surname": "성",
+  "features.tree.loadFailed": "가계도를 불러오지 못했습니다.",
   "features.tree.media.add": "미디어 추가",
   "features.tree.media.addFromComputer": "컴퓨터에서…",
   "features.tree.media.addFromLink": "링크에서",

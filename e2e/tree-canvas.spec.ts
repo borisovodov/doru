@@ -5,11 +5,70 @@ import { join } from 'node:path';
 import { launchApp } from './launch';
 import { seedFamilyTree } from './seed';
 
+const CARD_WIDTH = 180;
+
 /** Quick-add starts from the person menu, picks a role, then creates a new card. */
 async function addRelative(page: Page, relation: 'Child' | 'Spouse' | 'Parent' | 'Sibling'): Promise<void> {
   await page.getByRole('button', { name: 'Add relative', exact: true }).click();
   await page.getByRole('menuitem', { name: relation, exact: true }).click();
   await page.getByRole('menuitem', { name: 'Create new person', exact: true }).click();
+}
+
+/** The inline transform of the canvas world layer, including pan and zoom. */
+async function canvasTransform(page: Page): Promise<string> {
+  return page
+    .locator('[data-canvas-item]')
+    .first()
+    .evaluate((element) => element.parentElement?.style.transform ?? '');
+}
+
+/** A card's screen bounding box; fails loudly when the card is not rendered. */
+async function cardBox(page: Page, name: string): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await page.getByRole('group', { name, exact: true }).boundingBox();
+  if (box === null) {
+    throw new Error(`${name} is not rendered`);
+  }
+  return box;
+}
+
+/** Polls until the card is centered in the canvas at the given zoom width. */
+async function expectCenteredAtZoom(page: Page, name: string, expectedWidth: number, timeout = 5_000): Promise<void> {
+  const canvas = await page.getByRole('region', { name: 'Family Tree' }).boundingBox();
+  if (canvas === null) {
+    throw new Error('the tree canvas is not rendered');
+  }
+  await expect
+    .poll(
+      async () => {
+        const box = await page.getByRole('group', { name, exact: true }).boundingBox();
+        if (box === null) {
+          return false;
+        }
+        const centeredX = Math.abs(box.x + box.width / 2 - (canvas.x + canvas.width / 2));
+        const centeredY = Math.abs(box.y + box.height / 2 - (canvas.y + canvas.height / 2));
+        return Math.abs(box.width - expectedWidth) < 0.5 && centeredX < 2 && centeredY < 2;
+      },
+      { timeout },
+    )
+    .toBe(true);
+}
+
+/** Whether a card's bounding box lies inside the visible tree canvas. */
+async function expectInsideCanvas(page: Page, name: string): Promise<void> {
+  await expect
+    .poll(async () => {
+      const canvas = await page.getByRole('region', { name: 'Family Tree' }).boundingBox();
+      const box = await page.getByRole('group', { name, exact: true }).boundingBox();
+      return (
+        canvas !== null &&
+        box !== null &&
+        box.x >= canvas.x &&
+        box.y >= canvas.y &&
+        box.x + box.width <= canvas.x + canvas.width &&
+        box.y + box.height <= canvas.y + canvas.height
+      );
+    })
+    .toBe(true);
 }
 
 test('canvas editing cycle: add a child and undo', async () => {
@@ -809,6 +868,13 @@ test('the People sidebar opens a person without changing focus; the person heade
   await expect(ivanCard).toBeVisible({ timeout: 20_000 });
   await expect(petrCard).toHaveAttribute('aria-current', 'true');
 
+  // Zoom in first so the focus change must preserve the zoom after the tab
+  // switch brings the hidden canvas back.
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect
+    .poll(async () => Math.abs(((await ivanCard.boundingBox())?.width ?? 0) - CARD_WIDTH * 1.2) < 0.5)
+    .toBe(true);
+
   // Open the People view and click Ivan in the sidebar list.
   await page.getByRole('button', { name: 'People' }).click();
   const peopleList = page.getByRole('complementary', { name: 'People' }).getByRole('list');
@@ -826,6 +892,7 @@ test('the People sidebar opens a person without changing focus; the person heade
   await expect(treeTab).toHaveAttribute('aria-selected', 'true');
   await expect(ivanCard).toHaveAttribute('aria-current', 'true');
   await expect(personTab).toBeVisible();
+  await expectCenteredAtZoom(page, 'Ivan Ivanov', CARD_WIDTH * 1.2);
   await app.close();
 });
 
@@ -856,6 +923,234 @@ test('the card toolbar focuses a non-focused card and hides the action on the fo
   await focusButton.click();
   await expect(ivan).toHaveAttribute('aria-current', 'true');
   await expect(focusButton).toHaveCount(0);
+  await app.close();
+});
+
+test('the first visible show centers the focused card at the default zoom', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-initial-camera-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await page.evaluate(async (projectPath) => {
+    const addPerson = (id: string, givenName: string, sex: 'M' | 'F') =>
+      window.doru.addPerson(projectPath, {
+        id,
+        names: [{ id: `N-${id}`, givenName, surname: 'Ivanov' }],
+        sex,
+        facts: [],
+      });
+    await addPerson('P1', 'Parent', 'M');
+    await addPerson('P2', 'Other', 'F');
+    const children: string[] = [];
+    for (let index = 1; index <= 8; index += 1) {
+      const id = `C${index}`;
+      children.push(id);
+      await addPerson(id, `Child${index}`, index % 2 === 0 ? 'F' : 'M');
+    }
+    await window.doru.addFamily(projectPath, { id: 'F1', partners: ['P1', 'P2'], children });
+  }, project);
+  await page.reload();
+  const focus = page.getByRole('group', { name: 'Child1 Ivanov', exact: true });
+  await expect(focus).toBeVisible({ timeout: 20_000 });
+
+  // The wide sibling row would force a whole-tree fit well below maxZoom, but
+  // the opening camera shows the focused card centered at zoom 1 instead.
+  await expectCenteredAtZoom(page, 'Child1 Ivanov', CARD_WIDTH);
+  await app.close();
+});
+
+test('a focus change keeps the zoom and centers the focused card', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-focus-center-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  const petr = page.getByRole('group', { name: 'Petr Ivanov', exact: true });
+  await expect(ivan).toBeVisible({ timeout: 20_000 });
+  await expect(petr).toHaveAttribute('aria-current', 'true');
+
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(async () => Math.abs(((await ivan.boundingBox())?.width ?? 0) - CARD_WIDTH * 1.2) < 0.5).toBe(true);
+
+  await ivan.click();
+  await page.getByRole('button', { name: 'Focus on person', exact: true }).click();
+  await expect(ivan).toHaveAttribute('aria-current', 'true');
+  await expectCenteredAtZoom(page, 'Ivan Ivanov', CARD_WIDTH * 1.2);
+
+  await petr.click();
+  await page.getByRole('button', { name: 'Focus on person', exact: true }).click();
+  await expect(petr).toHaveAttribute('aria-current', 'true');
+  await expectCenteredAtZoom(page, 'Petr Ivanov', CARD_WIDTH * 1.2);
+  await app.close();
+});
+
+test('a focus change centers the focus even when an open draft moves', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-focus-draft-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const petr = page.getByRole('group', { name: 'Petr Ivanov', exact: true });
+  await expect(petr).toBeVisible({ timeout: 20_000 });
+
+  await petr.click();
+  await addRelative(page, 'Child');
+  await expect(page.getByRole('form', { name: 'Add child', exact: true })).toBeVisible();
+  let zoomedWidth = CARD_WIDTH;
+  for (let click = 0; click < 4; click += 1) {
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    zoomedWidth = Math.min(CARD_WIDTH * 2, zoomedWidth * 1.2);
+    await expect.poll(async () => Math.abs((await cardBox(page, 'Petr Ivanov')).width - zoomedWidth) < 0.5).toBe(true);
+  }
+
+  await page.getByRole('group', { name: 'Maria Ivanova', exact: true }).dblclick();
+  await expect(page.getByRole('group', { name: 'Maria Ivanova', exact: true })).toHaveAttribute('aria-current', 'true');
+  await expectCenteredAtZoom(page, 'Maria Ivanova', zoomedWidth);
+  await app.close();
+});
+
+test('adding a relative keeps the camera and reveals the selected card', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-add-keeps-camera-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  await expect(ivan).toBeVisible({ timeout: 20_000 });
+  await ivan.dblclick();
+  await expect(ivan).toHaveAttribute('aria-current', 'true');
+  await expectCenteredAtZoom(page, 'Ivan Ivanov', CARD_WIDTH);
+
+  await ivan.click();
+  await addRelative(page, 'Child');
+  const form = page.getByRole('form', { name: 'Add child', exact: true });
+  await expect(form).toBeVisible();
+  await form.getByRole('textbox', { name: 'Given name' }).fill('Kid');
+  await form.getByRole('textbox', { name: 'Surname' }).fill('Ivanov');
+  const transformBefore = await canvasTransform(page);
+  const ivanBefore = await cardBox(page, 'Ivan Ivanov');
+  await form.getByRole('button', { name: 'Save' }).click();
+
+  const kid = page.getByRole('group', { name: 'Kid Ivanov', exact: true });
+  await expect(kid).toBeVisible();
+  await expectInsideCanvas(page, 'Kid Ivanov');
+  // The new card becomes the selection: the card toolbar anchors to it.
+  await expect
+    .poll(async () => {
+      const overlay = await page.locator('[data-canvas-overlay]').boundingBox();
+      const box = await kid.boundingBox();
+      return overlay !== null && box !== null && Math.abs(overlay.x + overlay.width / 2 - (box.x + box.width / 2)) < 2;
+    })
+    .toBe(true);
+  expect(await canvasTransform(page)).toBe(transformBefore);
+  expect(await cardBox(page, 'Ivan Ivanov')).toEqual(ivanBefore);
+  await app.close();
+});
+
+test('reveals a linked card that lands offscreen without changing zoom', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-offscreen-reveal-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.evaluate(async (projectPath) => {
+    await window.doru.addPerson(projectPath, {
+      id: 'N1',
+      names: [{ id: 'N-N1', givenName: 'Nina', surname: 'New' }],
+      sex: 'F',
+      facts: [],
+    });
+  }, project);
+  await page.reload();
+  const petr = page.getByRole('group', { name: 'Petr Ivanov', exact: true });
+  await expect(petr).toBeVisible({ timeout: 20_000 });
+  await expect(petr).toHaveAttribute('aria-current', 'true');
+
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect
+    .poll(async () => Math.abs((await cardBox(page, 'Petr Ivanov')).width - CARD_WIDTH * 1.2) < 0.5)
+    .toBe(true);
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  const zoomedWidth = CARD_WIDTH * 1.44;
+  await expect.poll(async () => Math.abs((await cardBox(page, 'Petr Ivanov')).width - zoomedWidth) < 0.5).toBe(true);
+
+  // Pan Petr near the left edge so the new sibling card lands outside the canvas.
+  const canvas = await page.getByRole('region', { name: 'Family Tree' }).boundingBox();
+  if (canvas === null) {
+    throw new Error('the tree canvas is not rendered');
+  }
+  const petrBox = await cardBox(page, 'Petr Ivanov');
+  const shift = petrBox.x + petrBox.width / 2 - (canvas.x + 140);
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height - 40);
+  await page.mouse.wheel(shift / 0.5, 0);
+  await expect
+    .poll(async () => {
+      const box = await cardBox(page, 'Petr Ivanov');
+      return Math.abs(box.x + box.width / 2 - (canvas.x + 140)) < 3;
+    })
+    .toBe(true);
+
+  const unionLine = page.getByRole('button', { name: 'Ivan Ivanov & Maria Ivanova', exact: true });
+  const point = await unionLine.evaluate((element) => {
+    const path = element as SVGPathElement;
+    const local = path.getPointAtLength(path.getTotalLength() / 2);
+    const matrix = path.getScreenCTM();
+    return matrix === null
+      ? { x: 0, y: 0 }
+      : {
+          x: local.x * matrix.a + local.y * matrix.c + matrix.e,
+          y: local.x * matrix.b + local.y * matrix.d + matrix.f,
+        };
+  });
+  await page.mouse.click(point.x, point.y);
+  await page.getByRole('button', { name: 'Add to family', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Child', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Choose existing person…', exact: true }).click();
+  const search = page.getByRole('textbox', { name: 'Search by name…', exact: true });
+  await expect(search).toBeFocused();
+  const transformBefore = await canvasTransform(page);
+  await search.fill('nina');
+  await page.getByRole('menuitem', { name: 'Nina New', exact: true }).click();
+
+  const nina = page.getByRole('group', { name: 'Nina New', exact: true });
+  await expect(nina).toBeVisible();
+  await expectInsideCanvas(page, 'Nina New');
+  await expect.poll(async () => (await canvasTransform(page)) !== transformBefore).toBe(true);
+  await expect.poll(async () => Math.abs((await cardBox(page, 'Petr Ivanov')).width - zoomedWidth) < 0.5).toBe(true);
+  await app.close();
+});
+
+test('the Fit button fits the whole tree', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-fit-button-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const ivan = page.getByRole('group', { name: 'Ivan Ivanov', exact: true });
+  await expect(ivan).toBeVisible({ timeout: 20_000 });
+
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(async () => (await ivan.boundingBox())?.width ?? 0).toBeGreaterThan(CARD_WIDTH + 1);
+  await page.getByRole('button', { name: 'Fit to screen' }).click();
+  await expect.poll(async () => Math.abs(((await ivan.boundingBox())?.width ?? 0) - CARD_WIDTH) < 0.5).toBe(true);
+  const fittedIvan = await cardBox(page, 'Ivan Ivanov');
+  const fittedPetr = await cardBox(page, 'Petr Ivanov');
+
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(async () => (await ivan.boundingBox())?.width ?? 0).toBeGreaterThan(CARD_WIDTH + 1);
+
+  await page.getByRole('button', { name: 'Fit to screen' }).click();
+  await expect
+    .poll(async () => {
+      const box = await cardBox(page, 'Ivan Ivanov');
+      return (
+        Math.abs(box.width - CARD_WIDTH) < 0.5 &&
+        Math.abs(box.x - fittedIvan.x) < 1 &&
+        Math.abs(box.y - fittedIvan.y) < 1
+      );
+    })
+    .toBe(true);
+  await expect
+    .poll(async () => {
+      const box = await cardBox(page, 'Petr Ivanov');
+      return Math.abs(box.x - fittedPetr.x) < 1 && Math.abs(box.y - fittedPetr.y) < 1;
+    })
+    .toBe(true);
   await app.close();
 });
 
@@ -911,6 +1206,7 @@ test('rename on the canvas and delete with undo from the person editor', async (
   await page.keyboard.press('Meta+z');
   await page.getByRole('tab', { name: 'Family Tree' }).click();
   await expect(page.getByRole('group', { name: 'Maria Ivanova', exact: true })).toBeVisible();
+  await expectCenteredAtZoom(page, 'Maria Ivanova', CARD_WIDTH);
 
   await app.close();
 });
@@ -1051,6 +1347,7 @@ test('an empty tree shows an unfilled card that edits in place', async () => {
   // The canvas shows the unfilled card; a click turns it into the editor.
   const draft = page.getByRole('group', { name: 'Add the first person', exact: true });
   await expect(draft).toBeVisible();
+  await expectCenteredAtZoom(page, 'Add the first person', CARD_WIDTH);
   await draft.click();
   const form = page.getByRole('form', { name: 'Add the first person', exact: true });
   await expect(form).toBeVisible();

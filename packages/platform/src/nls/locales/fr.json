@@ -257,6 +257,7 @@
   "features.tree.field.sex": "Sexe",
   "features.tree.field.state": "État",
   "features.tree.field.surname": "Nom de famille",
+  "features.tree.loadFailed": "L’arbre généalogique n’a pas pu être chargé.",
   "features.tree.media.add": "Ajouter des médias",
   "features.tree.media.addFromComputer": "Depuis l’ordinateur…",
   "features.tree.media.addFromLink": "Depuis un lien",
