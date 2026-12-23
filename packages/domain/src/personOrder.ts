@@ -94,10 +94,13 @@ function familyNameSortSlots(
     }
     return [[placeholders.family]];
   }
-  return family.partners.map((personId) => {
-    const person = personById.get(personId);
-    return personNameSortKey(person, person === undefined ? placeholders.missingPerson : placeholders.person);
-  });
+  const partners = family.partners.map((personId) => personById.get(personId));
+  if (!partners.some((person) => personDisplayName(person) !== undefined)) {
+    return [[placeholders.family]];
+  }
+  return partners.map((person) =>
+    personNameSortKey(person, person === undefined ? placeholders.missingPerson : placeholders.person),
+  );
 }
 
 /**

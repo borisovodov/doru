@@ -246,8 +246,10 @@ const CONTACT_KIND_LABEL_KEYS: Record<string, MessageKey> = {
 
 /** Localized labels for the known contact kinds (unknown kinds show verbatim). */
 export function contactKindLabel(kind: string): string {
-  const key = CONTACT_KIND_LABEL_KEYS[kind];
-  return key === undefined ? kind : nls.t(key);
+  if (!Object.hasOwn(CONTACT_KIND_LABEL_KEYS, kind)) {
+    return kind;
+  }
+  return nls.t(CONTACT_KIND_LABEL_KEYS[kind] as MessageKey);
 }
 
 /** The visible sort label of a contact: its localized kind followed by its value. */

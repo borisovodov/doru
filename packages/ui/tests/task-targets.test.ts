@@ -157,6 +157,8 @@ describe('taskTargetOptions labels and ordering', () => {
   });
 
   it('sorts each target type by its visible label and id', () => {
+    expect(taskTargetOptions('person', targets).map((option) => option.id)).toEqual(['P3', 'P1', 'P2']);
+    expect(taskTargetOptions('family', targets).map((option) => option.id)).toEqual(['F1', 'F2']);
     expect(taskTargetOptions('source', targets).map((option) => option.id)).toEqual(['S3', 'S1', 'S2']);
     expect(taskTargetOptions('place', targets).map((option) => option.id)).toEqual(['PL3', 'PL1', 'PL2']);
     expect(taskTargetOptions('repository', targets).map((option) => option.id)).toEqual(['R3', 'R1', 'R2']);
@@ -173,8 +175,8 @@ describe('taskTargetOptions labels and ordering', () => {
 
   it('puts unnamed and missing placeholder labels into the person/family source labels', () => {
     expect(taskTargetOptions('person', targets).map((option) => option.label)).toEqual([
-      'Unnamed person',
       'Ada',
+      'Unnamed person',
       'Zoe',
     ]);
     expect(taskTargetOptions('person', targets).find((option) => option.id === 'P1')?.label).toBe('Unnamed person');

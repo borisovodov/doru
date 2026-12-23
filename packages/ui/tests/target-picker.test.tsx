@@ -102,6 +102,26 @@ describe('TargetPicker', () => {
     expect(labels).toEqual(['Ivan Petrov', 'Moscow']);
   });
 
+  it('removes the rightmost displayed chip on Backspace', () => {
+    const onChange = vi.fn();
+    renderUi(
+      <TargetDirectoryProvider data={data}>
+        <TargetPicker
+          allowedTypes={['person', 'place']}
+          value={[
+            { targetType: 'place', targetId: 'PL1' },
+            { targetType: 'person', targetId: 'P1' },
+          ]}
+          onChange={onChange}
+        />
+      </TargetDirectoryProvider>,
+    );
+
+    const input = screen.getByRole('combobox');
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    expect(onChange).toHaveBeenCalledWith([{ targetType: 'person', targetId: 'P1' }]);
+  });
+
   it('opens a selected target through the navigation provider', () => {
     const openTarget = vi.fn();
     renderUi(

@@ -175,13 +175,18 @@ describe('compareFamiliesByPartners', () => {
     ).toEqual(['F2', 'F4', 'F1', 'F3']);
   });
 
-  it('sorts families without named partners by their placeholder keys', () => {
-    const families = [family('F1', []), family('F2', ['missing']), family('F3', ['P3'])];
+  it('sorts families without named partners by the family placeholder and id', () => {
+    const withUnnamed = new Map(people);
+    withUnnamed.set('P5', person('P5'));
+    const empty = family('F2', []);
+    const unnamedPartner = family('F1', ['P5']);
+    const missingPartner = family('F3', ['missing']);
+    const named = family('F4', ['P3']);
     expect(
-      [...families]
-        .sort((left, right) => compareFamiliesByPartners(left, right, people, FAMILY_PLACEHOLDERS))
+      [empty, unnamedPartner, missingPartner, named]
+        .sort((left, right) => compareFamiliesByPartners(left, right, withUnnamed, FAMILY_PLACEHOLDERS))
         .map((entry) => entry.id),
-    ).toEqual(['F3', 'F2', 'F1']);
+    ).toEqual(['F4', 'F1', 'F2', 'F3']);
   });
 
   it('uses the named child fallback when a family has no partners', () => {

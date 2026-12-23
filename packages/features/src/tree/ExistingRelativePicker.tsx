@@ -104,6 +104,7 @@ export function ExistingRelativePicker({
       .filter(
         (candidate) =>
           needle === '' ||
+          foldCase(personLabel(candidate)).includes(needle) ||
           candidate.names.some(
             (name) => foldCase(namePayload(name)).includes(needle) || foldCase(name.nickname ?? '').includes(needle),
           ),

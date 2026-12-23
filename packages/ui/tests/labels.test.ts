@@ -24,6 +24,7 @@ import {
   compareRepositoriesByLabel,
   compareSourcesByLabel,
   compareTasksByLabel,
+  contactKindLabel,
   contactLabel,
   disambiguateLabels,
   factLabel,
@@ -141,6 +142,8 @@ describe('entity labels', () => {
     const contact: Pick<ContactRecord, 'kind' | 'value'> = { kind: 'email', value: 'anna@example.org' };
     expect(contactLabel(contact)).toBe('Email anna@example.org');
     expect(contactLabel({ kind: 'matrix', value: '@anna:example.org' })).toBe('matrix @anna:example.org');
+    expect(contactKindLabel('constructor')).toBe('constructor');
+    expect(contactLabel({ kind: 'toString', value: '123' })).toBe('toString 123');
   });
 
   it('disambiguates duplicate labels with numeric suffixes and no ids', () => {

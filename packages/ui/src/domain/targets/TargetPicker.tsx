@@ -162,8 +162,8 @@ export function TargetPicker({
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               setOpen(false);
-            } else if (event.key === 'Backspace' && query === '' && value.length > 0) {
-              remove(value[value.length - 1] as TargetRef);
+            } else if (event.key === 'Backspace' && query === '' && orderedValue.length > 0) {
+              remove(orderedValue[orderedValue.length - 1] as TargetRef);
             }
           }}
         />

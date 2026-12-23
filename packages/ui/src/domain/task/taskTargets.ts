@@ -14,10 +14,8 @@ import { TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
 import {
   citationLabel,
   compareCitationsByLabel,
-  compareFamiliesByLabel,
   compareLabeledOptions,
   compareMediaByLabel,
-  comparePersonsByLabel,
   comparePlacesByLabel,
   compareRepositoriesByLabel,
   compareSourcesByLabel,
@@ -78,13 +76,11 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
 
   switch (type) {
     case 'person':
-      return [...data.persons]
-        .sort(comparePersonsByLabel)
-        .map((person) => ({ id: person.id, label: personLabel(person) }));
+      return data.persons.map((person) => ({ id: person.id, label: personLabel(person) })).sort(compareLabeledOptions);
     case 'family':
-      return [...data.families]
-        .sort((left, right) => compareFamiliesByLabel(left, right, personById))
-        .map((family) => ({ id: family.id, label: familyLabel(family, personById) }));
+      return data.families
+        .map((family) => ({ id: family.id, label: familyLabel(family, personById) }))
+        .sort(compareLabeledOptions);
     case 'fact':
       return data.facts
         .map((fact) => ({

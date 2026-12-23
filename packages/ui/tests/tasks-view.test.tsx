@@ -91,8 +91,8 @@ describe('TasksView', () => {
           {
             ...task,
             targets: [
-              { id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P2' },
-              { id: 'TL2', taskId: 'T1', targetType: 'person', targetId: 'P1' },
+              { id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P1' },
+              { id: 'TL2', taskId: 'T1', targetType: 'person', targetId: 'P2' },
             ],
           },
         ]}
