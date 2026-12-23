@@ -1,10 +1,10 @@
 import { centerViewport, revealViewport } from './geometry';
-import type { FitOptions, Rect, Viewport, ViewportTransitionOptions } from './types';
+import type { FitOptions, Rect, ResolvableRect, Viewport, ViewportTransitionOptions } from './types';
 
 export type CameraCommand =
   | { type: 'fit'; bounds: Rect; options: FitOptions | undefined }
   | { type: 'center'; bounds: Rect; options: ViewportTransitionOptions | undefined }
-  | { type: 'reveal'; bounds: Rect; options: ViewportTransitionOptions | undefined };
+  | { type: 'reveal'; bounds: ResolvableRect; options: ViewportTransitionOptions | undefined };
 
 export interface ResolvedCamera {
   viewport: Viewport | null;
@@ -39,7 +39,8 @@ export function resolveCameraCommands(
       options ??= command.options;
     } else {
       const base = target ?? current;
-      const revealed = revealViewport(base, width, height, command.bounds);
+      const bounds = typeof command.bounds === 'function' ? command.bounds() : command.bounds;
+      const revealed = revealViewport(base, width, height, bounds);
       if (target !== null) {
         target = revealed;
       } else if (revealed.x !== base.x || revealed.y !== base.y) {

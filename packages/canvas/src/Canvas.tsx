@@ -13,7 +13,7 @@ import type { RefObject } from 'react';
 import type { CanvasConfig, CanvasController } from './CanvasContext';
 import { type CameraCommand, resolveCameraCommands } from './cameraQueue';
 import { centerViewport, clamp, fitViewport, isMacOs, revealViewport, wheelDelta } from './geometry';
-import type { FitOptions, Rect, Viewport, ViewportTransitionOptions } from './types';
+import type { FitOptions, Rect, ResolvableRect, Viewport, ViewportTransitionOptions } from './types';
 import { useCanvasContext } from './useCanvas';
 import { ViewportStore } from './viewportStore';
 import styles from './canvas.module.css';
@@ -142,13 +142,14 @@ function createCanvasController(
     return true;
   };
 
-  const ensureVisibleNow = (bounds: Rect, options: ViewportTransitionOptions | undefined): boolean => {
+  const ensureVisibleNow = (bounds: ResolvableRect, options: ViewportTransitionOptions | undefined): boolean => {
     if (root.clientWidth === 0 || root.clientHeight === 0) {
       pendingCommands.push({ type: 'reveal', bounds, options });
       return false;
     }
+    const resolved = typeof bounds === 'function' ? bounds() : bounds;
     const current = store.getSnapshot();
-    const next = revealViewport(current, root.clientWidth, root.clientHeight, bounds);
+    const next = revealViewport(current, root.clientWidth, root.clientHeight, resolved);
     if (next.x === current.x && next.y === current.y) {
       return false;
     }

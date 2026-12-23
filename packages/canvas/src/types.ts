@@ -8,6 +8,9 @@ export interface Rect extends Point {
   height: number;
 }
 
+/** A rectangle or a getter resolved when the camera command runs. */
+export type ResolvableRect = Rect | (() => Rect);
+
 export interface Viewport {
   x: number;
   y: number;

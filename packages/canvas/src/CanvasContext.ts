@@ -1,5 +1,5 @@
 import { createContext, type RefObject } from 'react';
-import type { FitOptions, Rect, Viewport, ViewportTransitionOptions } from './types';
+import type { FitOptions, Rect, ResolvableRect, Viewport, ViewportTransitionOptions } from './types';
 import type { ViewportStore } from './viewportStore';
 
 export interface CanvasConfig {
@@ -14,7 +14,7 @@ export interface CanvasConfig {
 export interface CanvasController {
   fit(bounds: Rect, options?: FitOptions): Promise<boolean>;
   center(bounds: Rect, options?: ViewportTransitionOptions): Promise<boolean>;
-  ensureVisible(bounds: Rect, options?: ViewportTransitionOptions): Promise<boolean>;
+  ensureVisible(bounds: ResolvableRect, options?: ViewportTransitionOptions): Promise<boolean>;
   setViewport(viewport: Viewport, options?: ViewportTransitionOptions): Promise<boolean>;
   zoomIn(options?: ViewportTransitionOptions): Promise<boolean>;
   zoomOut(options?: ViewportTransitionOptions): Promise<boolean>;

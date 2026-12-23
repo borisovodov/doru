@@ -78,6 +78,11 @@ function rectsOverlap(
   return Math.abs(ax - bx) < (aw + bw) / 2 && Math.abs(ay - by) < (ah + bh) / 2;
 }
 
+/** The world-space bounds of a card centered at `(x, y)`. */
+function cardRect(x: number, y: number): Rect {
+  return { x: x - CARD_WIDTH / 2, y: y - CARD_HEIGHT / 2, width: CARD_WIDTH, height: CARD_HEIGHT };
+}
+
 /** The bounding box that contains every given rectangle. */
 function unionRects(rects: readonly Rect[]): Rect | undefined {
   if (rects.length === 0) {
@@ -163,7 +168,7 @@ function TreeCanvasInner({
   const [menuOpen, setMenuOpen] = useState(false);
   const [, setMenuLayoutTick] = useState(0);
   const [pendingRevealPersonId, setPendingRevealPersonId] = useState<string | null>(null);
-  const [revealTarget, setRevealTarget] = useState<{ key: string; x: number; y: number } | null>(null);
+  const [revealTarget, setRevealTarget] = useState<{ key: string } | null>(null);
   const personMenuTriggerId = useId();
   const unionMenuTriggerId = useId();
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -220,6 +225,10 @@ function TreeCanvasInner({
     }
     return buildTreeView(layout, persons, activeCounts, photos);
   }, [layout, persons, activeCounts, photos]);
+  const viewRef = useRef(view);
+  useLayoutEffect(() => {
+    viewRef.current = view;
+  }, [view]);
 
   const isEmpty = ready && persons.length === 0;
 
@@ -254,20 +263,26 @@ function TreeCanvasInner({
     setSelectedKey(revealCard.card.key);
     setSelectedUnionKey(null);
     setPendingRevealPersonId(null);
-    setRevealTarget({ key: revealCard.card.key, x: revealCard.card.x, y: revealCard.card.y });
+    setRevealTarget({ key: revealCard.card.key });
   }
 
-  // Pan the revealed card into view without changing zoom.
+  // Pan the revealed card into view without changing zoom. A hidden canvas
+  // resolves the getter when the queued command runs, so the reveal follows
+  // layout changes that move the card while the tab is hidden.
   useLayoutEffect(() => {
     if (revealTarget === null) {
       return;
     }
+    const revealKey = revealTarget.key;
+    const initialCard = viewRef.current?.cards.find((entry) => entry.card.key === revealKey)?.card;
+    if (initialCard === undefined) {
+      return;
+    }
+    const initialBounds = cardRect(initialCard.x, initialCard.y);
     void canvas.ensureVisible(
-      {
-        x: revealTarget.x - CARD_WIDTH / 2,
-        y: revealTarget.y - CARD_HEIGHT / 2,
-        width: CARD_WIDTH,
-        height: CARD_HEIGHT,
+      () => {
+        const card = viewRef.current?.cards.find((entry) => entry.card.key === revealKey)?.card;
+        return card === undefined ? initialBounds : cardRect(card.x, card.y);
       },
       { duration: CAMERA_TRANSITION_MS },
     );
@@ -527,6 +542,7 @@ function TreeCanvasInner({
   // afterwards center at the current zoom.
   const centeredFocus = useRef(effectiveFocus);
   const initialCameraPlaced = useRef(false);
+  const focusGenerationRef = useRef(0);
   useLayoutEffect(() => {
     if (initialCameraPlaced.current || !ready) {
       return;
@@ -538,22 +554,12 @@ function TreeCanvasInner({
       }
       initialCameraPlaced.current = true;
       centeredFocus.current = effectiveFocus;
-      void canvas.center({
-        x: focusCard.x - CARD_WIDTH / 2,
-        y: focusCard.y - CARD_HEIGHT / 2,
-        width: CARD_WIDTH,
-        height: CARD_HEIGHT,
-      });
+      void canvas.center(cardRect(focusCard.x, focusCard.y));
       return;
     }
     if (isEmpty) {
       initialCameraPlaced.current = true;
-      void canvas.center({
-        x: -CARD_WIDTH / 2,
-        y: -CARD_HEIGHT / 2,
-        width: CARD_WIDTH,
-        height: CARD_HEIGHT,
-      });
+      void canvas.center(cardRect(0, 0));
     }
   }, [ready, layout, isEmpty, effectiveFocus, canvas]);
 
@@ -562,19 +568,12 @@ function TreeCanvasInner({
       return;
     }
     centeredFocus.current = effectiveFocus;
+    focusGenerationRef.current += 1;
     const focusCard = layout.cards.find((card) => card.key === layout.focusKey);
     if (focusCard === undefined) {
       return;
     }
-    void canvas.center(
-      {
-        x: focusCard.x - CARD_WIDTH / 2,
-        y: focusCard.y - CARD_HEIGHT / 2,
-        width: CARD_WIDTH,
-        height: CARD_HEIGHT,
-      },
-      { duration: CAMERA_TRANSITION_MS },
-    );
+    void canvas.center(cardRect(focusCard.x, focusCard.y), { duration: CAMERA_TRANSITION_MS });
   }, [effectiveFocus, layout, canvas]);
 
   const selectedCard = view?.cards.find((entry) => entry.card.key === effectiveSelectedKey);
@@ -878,10 +877,13 @@ function TreeCanvasInner({
 
   // The form is taller than a row gap and can be moved to a free slot far from
   // the anchor. Pan the canvas when a draft appears or changes shape so the
-  // user can actually see the form they just opened. Layout changes no longer
-  // fit automatically, so a draft that keeps its position keeps its viewport.
+  // user can actually see the form they just opened. Focus changes win over a
+  // draft reveal, so the focused card stays centered even when a draft moves.
   const draftRevealKeys = useRef(new Map<string, string>());
+  const draftFocusGenerationRef = useRef(0);
   useEffect(() => {
+    const focusChanged = draftFocusGenerationRef.current !== focusGenerationRef.current;
+    draftFocusGenerationRef.current = focusGenerationRef.current;
     const next = new Map<string, string>();
     const changed: Rect[] = [];
     for (const { draft, x, y } of draftItems) {
@@ -893,6 +895,9 @@ function TreeCanvasInner({
       }
     }
     draftRevealKeys.current = next;
+    if (focusChanged) {
+      return;
+    }
     const changedBounds = unionRects(changed);
     if (changedBounds !== undefined) {
       void canvas.ensureVisible(changedBounds, { duration: CAMERA_TRANSITION_MS });

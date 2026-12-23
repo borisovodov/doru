@@ -31,6 +31,14 @@ describe('resolveCameraCommands', () => {
     expect(resolved.viewport).toEqual({ x: 800 - 16 - (1000 + 180), y: centered.y, zoom: 1 });
   });
 
+  it('resolves a lazy reveal rectangle when the command runs', () => {
+    let bounds: Rect = { x: 1000, y: 0, width: 180, height: 64 };
+    const commands: CameraCommand[] = [{ type: 'reveal', bounds: () => bounds, options: undefined }];
+    bounds = { x: -1000, y: 0, width: 180, height: 64 };
+    const resolved = resolveCameraCommands(commands, { x: 0, y: 0, zoom: 1 }, 800, 600, fit);
+    expect(resolved.viewport).toEqual({ x: 1016, y: 16, zoom: 1 });
+  });
+
   it('replays fit before later commands and lets a later fit replace the target', () => {
     const firstFit = { type: 'fit' as const, bounds: { x: 0, y: 0, width: 2000, height: 1000 }, options: undefined };
     const reveal: CameraCommand = {

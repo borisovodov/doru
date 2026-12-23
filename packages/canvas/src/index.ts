@@ -13,6 +13,7 @@ export type {
   PanelPosition,
   Point,
   Rect,
+  ResolvableRect,
   Viewport,
   ViewportTransitionOptions,
 } from './types';

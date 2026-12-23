@@ -982,6 +982,30 @@ test('a focus change keeps the zoom and centers the focused card', async () => {
   await app.close();
 });
 
+test('a focus change centers the focus even when an open draft moves', async () => {
+  const project = join(mkdtempSync(join(tmpdir(), 'doru-focus-draft-e2e-')), 'family.doru');
+  const { app, page } = await launchApp({ project });
+  await seedFamilyTree(page, project);
+  await page.reload();
+  const petr = page.getByRole('group', { name: 'Petr Ivanov', exact: true });
+  await expect(petr).toBeVisible({ timeout: 20_000 });
+
+  await petr.click();
+  await addRelative(page, 'Child');
+  await expect(page.getByRole('form', { name: 'Add child', exact: true })).toBeVisible();
+  let zoomedWidth = CARD_WIDTH;
+  for (let click = 0; click < 4; click += 1) {
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    zoomedWidth = Math.min(CARD_WIDTH * 2, zoomedWidth * 1.2);
+    await expect.poll(async () => Math.abs((await cardBox(page, 'Petr Ivanov')).width - zoomedWidth) < 0.5).toBe(true);
+  }
+
+  await page.getByRole('group', { name: 'Maria Ivanova', exact: true }).dblclick();
+  await expect(page.getByRole('group', { name: 'Maria Ivanova', exact: true })).toHaveAttribute('aria-current', 'true');
+  await expectCenteredAtZoom(page, 'Maria Ivanova', zoomedWidth);
+  await app.close();
+});
+
 test('adding a relative keeps the camera and reveals the selected card', async () => {
   const project = join(mkdtempSync(join(tmpdir(), 'doru-add-keeps-camera-e2e-')), 'family.doru');
   const { app, page } = await launchApp({ project });

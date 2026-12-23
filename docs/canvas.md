@@ -60,7 +60,9 @@ the minimum amount needed to bring bounds into view.
 the feature owns positioning. The tree feature centers the focused card (or
 the empty-tree placeholder) at the default zoom on first show, a focus change
 calls `center` to center the focused card at the current zoom, and new cards
-use `ensureVisible` to pan minimally without changing zoom. The explicit Fit
+use `ensureVisible` to pan minimally without changing zoom. `ensureVisible`
+accepts a rectangle or a getter resolved when the command runs, so a queued
+reveal follows a card that moved while the tab was hidden. The explicit Fit
 button calls `fit` with the whole layout bounds.
 
 `useCanvas()` exposes `fit`, `center`, `ensureVisible`, `setViewport`,
