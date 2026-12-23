@@ -39,6 +39,17 @@ describe('resolveCameraCommands', () => {
     expect(resolved.viewport).toEqual({ x: 1016, y: 16, zoom: 1 });
   });
 
+  it('skips a reveal whose lazy target no longer exists', () => {
+    const centeredBounds = { x: -90, y: -32, width: 180, height: 64 };
+    const commands: CameraCommand[] = [
+      { type: 'center', bounds: centeredBounds, options: undefined },
+      { type: 'reveal', bounds: () => null, options: undefined },
+    ];
+    const resolved = resolveCameraCommands(commands, { x: 0, y: 0, zoom: 1 }, 800, 600, fit);
+    expect(resolved.viewport).toEqual(center(centeredBounds));
+    expect(resolveCameraCommands([commands[1]!], { x: 0, y: 0, zoom: 1 }, 800, 600, fit).viewport).toBeNull();
+  });
+
   it('replays fit before later commands and lets a later fit replace the target', () => {
     const firstFit = { type: 'fit' as const, bounds: { x: 0, y: 0, width: 2000, height: 1000 }, options: undefined };
     const reveal: CameraCommand = {

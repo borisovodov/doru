@@ -62,7 +62,8 @@ the empty-tree placeholder) at the default zoom on first show, a focus change
 calls `center` to center the focused card at the current zoom, and new cards
 use `ensureVisible` to pan minimally without changing zoom. `ensureVisible`
 accepts a rectangle or a getter resolved when the command runs, so a queued
-reveal follows a card that moved while the tab was hidden. The explicit Fit
+reveal follows a card that moved while the tab was hidden; a getter returning
+`null` cancels the reveal when its target no longer exists. The explicit Fit
 button calls `fit` with the whole layout bounds.
 
 `useCanvas()` exposes `fit`, `center`, `ensureVisible`, `setViewport`,

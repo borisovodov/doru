@@ -148,6 +148,9 @@ function createCanvasController(
       return false;
     }
     const resolved = typeof bounds === 'function' ? bounds() : bounds;
+    if (resolved === null) {
+      return false;
+    }
     const current = store.getSnapshot();
     const next = revealViewport(current, root.clientWidth, root.clientHeight, resolved);
     if (next.x === current.x && next.y === current.y) {

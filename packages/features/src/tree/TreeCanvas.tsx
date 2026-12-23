@@ -274,15 +274,13 @@ function TreeCanvasInner({
       return;
     }
     const revealKey = revealTarget.key;
-    const initialCard = viewRef.current?.cards.find((entry) => entry.card.key === revealKey)?.card;
-    if (initialCard === undefined) {
+    if (viewRef.current?.cards.some((entry) => entry.card.key === revealKey) !== true) {
       return;
     }
-    const initialBounds = cardRect(initialCard.x, initialCard.y);
     void canvas.ensureVisible(
       () => {
         const card = viewRef.current?.cards.find((entry) => entry.card.key === revealKey)?.card;
-        return card === undefined ? initialBounds : cardRect(card.x, card.y);
+        return card === undefined ? null : cardRect(card.x, card.y);
       },
       { duration: CAMERA_TRANSITION_MS },
     );

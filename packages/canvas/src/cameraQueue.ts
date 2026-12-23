@@ -38,8 +38,11 @@ export function resolveCameraCommands(
       target = centerViewport(target ?? current, width, height, command.bounds);
       options ??= command.options;
     } else {
-      const base = target ?? current;
       const bounds = typeof command.bounds === 'function' ? command.bounds() : command.bounds;
+      if (bounds === null) {
+        continue;
+      }
+      const base = target ?? current;
       const revealed = revealViewport(base, width, height, bounds);
       if (target !== null) {
         target = revealed;
