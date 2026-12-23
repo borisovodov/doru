@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { MapPin } from 'lucide-react';
 import type { NewRecord, PlaceRecord } from '@doru/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
-import { compareIds, compareLabels, placeName } from '@doru/domain';
+import { comparePlacesByLabel, placeLabel } from '@doru/ui/domain';
 import './sidebar.css';
 
 /**
@@ -20,13 +20,7 @@ export function SidebarPlaces({
   selectedId?: string | undefined;
   photos?: ReadonlyMap<string, string> | undefined;
 }) {
-  const sortedPlaces = useMemo(
-    () =>
-      [...places].sort(
-        (left, right) => compareLabels(placeName(left), placeName(right)) || compareIds(left.id, right.id),
-      ),
-    [places],
-  );
+  const sortedPlaces = useMemo(() => [...places].sort(comparePlacesByLabel), [places]);
 
   return (
     <SideBarList>
@@ -38,7 +32,7 @@ export function SidebarPlaces({
               selected={place.id === selectedId}
               icon={<MapPin size={15} aria-hidden="true" />}
               {...(photo !== undefined ? { thumbnail: { src: photo, alt: '' } } : {})}
-              title={placeName(place)}
+              title={placeLabel(place)}
               onClick={() => onOpenPlace(place.id)}
             />
           </li>

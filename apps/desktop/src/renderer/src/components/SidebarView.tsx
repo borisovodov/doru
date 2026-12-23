@@ -1,5 +1,5 @@
 import { IconButton, SegmentedControl, SideBarEmpty, SideBarLayout } from '@doru/ui';
-import { comparePersonsByName, isVisibleMedia } from '@doru/domain';
+import { isVisibleMedia } from '@doru/domain';
 import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type {
@@ -12,7 +12,14 @@ import type {
   SourceRecord,
   TaskRecord,
 } from '@doru/domain';
-import { MediaAddControl, PersonList, TasksView, photosFor, type TargetPhotos } from '@doru/ui/domain';
+import {
+  MediaAddControl,
+  PersonList,
+  TasksView,
+  comparePersonsByLabel,
+  photosFor,
+  type TargetPhotos,
+} from '@doru/ui/domain';
 import {
   RepositoryList,
   SidebarFamilies,
@@ -98,7 +105,7 @@ export function SidebarView({
     const prefix = ENTITY_TAB_PREFIX[kind];
     return activeTabId.startsWith(prefix) ? activeTabId.slice(prefix.length) : undefined;
   };
-  const sortedPersons = useMemo(() => [...persons].sort(comparePersonsByName), [persons]);
+  const sortedPersons = useMemo(() => [...persons].sort(comparePersonsByLabel), [persons]);
 
   switch (activeView) {
     case 'people':

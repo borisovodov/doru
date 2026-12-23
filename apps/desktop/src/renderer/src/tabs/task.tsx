@@ -1,4 +1,5 @@
 import { nls } from '@doru/workbench';
+import { taskLabel } from '@doru/ui/domain';
 import { TaskTab } from '@doru/features/task';
 import { ENTITY_TAB_PREFIX, entityTabId, newEntityId, type TabDescriptor } from './types';
 
@@ -14,7 +15,7 @@ export const taskTab: TabDescriptor = {
       return nls.t('features.tasks.newTask');
     }
     const task = context.tasks.find((entry) => entry.id === taskId);
-    return task?.text || '—';
+    return taskLabel(task);
   },
   render: (id, context) => (
     <TaskTab

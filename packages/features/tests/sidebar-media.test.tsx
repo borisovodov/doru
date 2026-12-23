@@ -4,7 +4,7 @@ import { SidebarMedia } from '../src/sidebar/SidebarMedia';
 import { renderUi } from '../../../test/ui/harness';
 
 describe('SidebarMedia', () => {
-  it('labels rows by title, then file name, then URL fragment', () => {
+  it('labels rows by title and uses the untitled placeholder instead of paths', () => {
     renderUi(
       <SidebarMedia
         persons={[]}
@@ -18,7 +18,8 @@ describe('SidebarMedia', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Portrait' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'family.jpg' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'anna.jpg' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Untitled media' })).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'family.jpg' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'anna.jpg' })).not.toBeInTheDocument();
   });
 });

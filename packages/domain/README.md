@@ -31,10 +31,12 @@ renderer consume it, so a domain change is visible to every layer at once.
   `PERSON_FACT_TYPES`, `FAMILY_FACT_TYPES`, `EVENT_FACT_TYPES`);
 - the attachment target vocabulary and its guard;
 - `detectParentCycles` and `ValidationIssue` for imported or restored trees;
-- display formatters shared by the UI and agent tools (`displayPersonName`,
-  `formatDateSummary`, `formatTimestampValue`);
-- media path/URL helpers, media display names and task status/priority
-  normalization.
+- display-name extractors shared by the UI and agent tools (`personDisplayName`,
+  `placeDisplayName`, `sourceDisplayName`, `repositoryDisplayName`,
+  `mediaDisplayName`, `taskDisplayName`, `addressDisplayName`,
+  `citationDisplayName`, `familyDisplayNameParts`), and date formatters
+  (`formatDateSummary`, `formatTimestampValue`);
+- media path/URL helpers and task status/priority normalization.
 
 ## Boundaries
 

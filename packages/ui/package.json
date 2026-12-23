@@ -14,6 +14,7 @@
     "./domain/fact": "./src/domain/fact/index.ts",
     "./domain/family": "./src/domain/family/index.ts",
     "./domain/format": "./src/domain/format/index.ts",
+    "./domain/labels": "./src/domain/labels/index.ts",
     "./domain/notes": "./src/domain/notes/index.ts",
     "./domain/person": "./src/domain/person/index.ts",
     "./domain/registries": "./src/domain/registries/index.ts",

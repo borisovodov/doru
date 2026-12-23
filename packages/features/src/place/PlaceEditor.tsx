@@ -3,6 +3,7 @@ import { MapPin } from 'lucide-react';
 import { normalizeText } from '@doru/domain';
 import { PLACE_COORDINATES_VISIBLE } from '@doru/platform';
 import { Button, EntityViewCard, Field, FieldGrid, Input, SectionCard, useAutoFocusSelect } from '@doru/ui';
+import { entityUnnamedLabel } from '@doru/ui/domain';
 import { nls } from '../nls';
 import {
   placeDraftContentMissing,
@@ -36,7 +37,7 @@ export function PlaceEditor({
   const set = (patch: Partial<PlaceDraft>) => onChange({ ...draft, ...patch });
   const nameInputRef = useAutoFocusSelect<HTMLInputElement>(!saved);
   const name = placeDraftName(draft);
-  const displayTitle = name !== '' ? name : saved ? '—' : nls.t('features.tree.place.newPlace');
+  const displayTitle = name !== '' ? name : saved ? entityUnnamedLabel('place') : nls.t('features.tree.place.newPlace');
   const latitudeText = normalizeText(draft.latitude, 'latitude') ?? '';
   const longitudeText = normalizeText(draft.longitude, 'longitude') ?? '';
   const subtitle = coordinatesVisible ? [latitudeText, longitudeText].filter((part) => part !== '').join(', ') : '';

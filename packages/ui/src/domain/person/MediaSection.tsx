@@ -1,7 +1,6 @@
 import {
   isExternalMediaPath,
   isImagePath,
-  mediaDisplayName,
   type MediaLinkRecord,
   type NewMediaLinkRecord,
   type NewMediaRecord,
@@ -16,6 +15,7 @@ import { AttachExisting } from '../../patterns/attach-existing/AttachExisting';
 import { MediaTile } from '../../patterns/media-tile/MediaTile';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { MediaAddControl } from '../media/MediaAddControl';
+import { compareMediaByLabel, mediaLabel } from '../labels';
 import type { MediaWithPath } from './types';
 import styles from './MediaSection.module.css';
 
@@ -147,18 +147,20 @@ export function MediaSection({
     item.links?.find((entry) => entry.targetType === targetType && entry.targetId === targetId);
   const hasDisplayableFile = (item: MediaWithPath): boolean =>
     item.absolutePath !== '' || isExternalMediaPath(item.path);
-  const visibleMedia = media.filter(hasDisplayableFile).slice();
+  const visibleMedia = media.filter(hasDisplayableFile).slice().sort(compareMediaByLabel);
   // The repository/facade guarantees exactly one primary link per target.
   const primaryMedia = visibleMedia.find((item) => linkOf(item)?.primary === true);
   const orderedMedia =
     primaryMedia === undefined
       ? visibleMedia
       : [primaryMedia, ...visibleMedia.filter((item) => item.id !== primaryMedia.id)];
-  const attachable = allMedia.filter(
-    (item) =>
-      hasDisplayableFile(item) &&
-      !(item.links ?? []).some((link) => link.targetType === targetType && link.targetId === targetId),
-  );
+  const attachable = allMedia
+    .filter(
+      (item) =>
+        hasDisplayableFile(item) &&
+        !(item.links ?? []).some((link) => link.targetType === targetType && link.targetId === targetId),
+    )
+    .sort(compareMediaByLabel);
 
   return (
     <SectionCard title={nls.t('features.tree.media.title')}>
@@ -173,7 +175,7 @@ export function MediaSection({
               item.absolutePath !== '' && isImagePath(item.path)
                 ? `doru-media://local/?path=${encodeURIComponent(item.absolutePath)}`
                 : '';
-            const label = mediaDisplayName(item) ?? item.path;
+            const label = mediaLabel(item);
             return (
               <MediaTile
                 key={item.id}
@@ -215,7 +217,7 @@ export function MediaSection({
           actionLabel={nls.t('features.tree.media.attach')}
           options={attachable.map((item) => ({
             id: item.id,
-            label: mediaDisplayName(item) ?? item.path,
+            label: mediaLabel(item),
           }))}
           onAttach={attach}
         />

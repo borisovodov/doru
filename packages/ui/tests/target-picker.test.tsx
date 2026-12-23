@@ -84,6 +84,24 @@ describe('TargetPicker', () => {
     expect(screen.getByText('Anna Petrova')).toBeInTheDocument();
   });
 
+  it('orders selected chips by their visible label', () => {
+    renderUi(
+      <TargetDirectoryProvider data={data}>
+        <TargetPicker
+          allowedTypes={['person', 'place']}
+          value={[
+            { targetType: 'place', targetId: 'PL1' },
+            { targetType: 'person', targetId: 'P1' },
+          ]}
+          onChange={vi.fn()}
+        />
+      </TargetDirectoryProvider>,
+    );
+
+    const labels = screen.getAllByText(/^(Ivan Petrov|Moscow)$/).map((element) => element.textContent);
+    expect(labels).toEqual(['Ivan Petrov', 'Moscow']);
+  });
+
   it('opens a selected target through the navigation provider', () => {
     const openTarget = vi.fn();
     renderUi(

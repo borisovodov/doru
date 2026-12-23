@@ -4,7 +4,7 @@ import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { useEffect, useState } from 'react';
 import { Trash2, Unlink } from 'lucide-react';
 import type { FactRecord, FamilyRecord, NewRecord, PersonRecord, PlaceRecord } from '@doru/domain';
-import { foldCase, parentFamilyRank, placeName } from '@doru/domain';
+import { foldCase, parentFamilyRank } from '@doru/domain';
 import { nls } from '../../nls';
 import { DateEditor } from '../date/DateEditor';
 import { IconButton } from '../../atoms/icon-button/IconButton';
@@ -12,7 +12,8 @@ import { Input } from '../../atoms/form/Input';
 import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { Subcard } from '../../patterns/subcard/Subcard';
 import { emptyDate, fromDateDraft, type DateDraft } from '../person/draft';
-import { displayName, formatDate } from '../format/format';
+import { formatDate } from '../format/format';
+import { comparePersonsByLabel, personLabel, placeLabel } from '../labels';
 import { emptyChildLinkDraft, emptyPartnerLinkDraft, familyDraftToRecord, familyToDraft } from './familyDraft';
 import { familyAddPartnerKey, familyPartnerKind } from './familyTerms';
 import './FamilySection.css';
@@ -148,9 +149,12 @@ function FamilyCard({
   const [marriageDate, setMarriageDate] = useState<DateDraft>(() => emptyDate());
   const personById = new Map(persons.map((person) => [person.id, person]));
   const addPartnerPlaceholder = nls.t(familyAddPartnerKey(familyPartnerKind(family.partners, personById)));
-  const placeLabel = (placeId: string | undefined): string => {
-    const linked = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
-    return linked !== undefined ? ` — ${placeName(linked)}` : '';
+  const placeSuffix = (placeId: string | undefined): string => {
+    if (placeId === undefined) {
+      return '';
+    }
+    const linked = places.find((place) => place.id === placeId);
+    return ` — ${placeLabel(linked)}`;
   };
 
   useEffect(() => {
@@ -182,7 +186,7 @@ function FamilyCard({
           .filter((id) => id !== personId)
           .map((partnerId) => (
             <Chip key={partnerId} variant="raised" wrap className="family-chip">
-              {displayName(persons.find((person) => person.id === partnerId))}
+              {personLabel(persons.find((person) => person.id === partnerId))}
               <IconButton
                 size="sm"
                 label={nls.t('features.tree.family.removeMember')}
@@ -193,7 +197,7 @@ function FamilyCard({
           ))}
         {family.children.map((childId) => (
           <Chip key={childId} variant="accent" wrap className="family-chip">
-            {displayName(persons.find((person) => person.id === childId))}
+            {personLabel(persons.find((person) => person.id === childId))}
             <IconButton
               size="sm"
               label={nls.t('features.tree.family.removeMember')}
@@ -222,7 +226,7 @@ function FamilyCard({
         {familyFacts.map((fact) => (
           <Chip key={fact.id} variant="raised" wrap className="family-chip">
             {fact.date ? formatDate(fact.date) : ''}
-            {placeLabel(fact.placeId)}
+            {placeSuffix(fact.placeId)}
             <IconButton
               size="sm"
               label={nls.t('features.tree.events.remove')}
@@ -263,9 +267,10 @@ function PersonPicker({
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const needle = foldCase(query.trim());
-  const candidates = persons
+  const candidates = [...persons]
     .filter((person) => !exclude.includes(person.id))
-    .filter((person) => !needle || foldCase(displayName(person)).includes(needle))
+    .filter((person) => !needle || foldCase(personLabel(person)).includes(needle))
+    .sort(comparePersonsByLabel)
     .slice(0, 8);
 
   return (
@@ -291,7 +296,7 @@ function PersonPicker({
                 setOpen(false);
               }}
             >
-              {displayName(person)}
+              {personLabel(person)}
             </li>
           ))}
         </ul>

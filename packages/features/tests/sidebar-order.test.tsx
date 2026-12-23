@@ -84,7 +84,7 @@ describe('sidebar alphabetical order', () => {
     expect(onOpenPlace).toHaveBeenCalledWith('a01b1000-0000-4000-8000-000000000000');
   });
 
-  it('sorts media by display name', () => {
+  it('sorts media by visible label with the untitled placeholder', () => {
     renderUi(
       <SidebarMedia
         persons={[]}
@@ -98,10 +98,10 @@ describe('sidebar alphabetical order', () => {
 
     const rows = rowTexts();
     expect(rows[0]).toContain('Alpha');
-    expect(rows[1]).toContain('zeta.jpg');
+    expect(rows[1]).toContain('Untitled media');
   });
 
-  it('sorts sources by title with empty titles last', () => {
+  it('sorts sources by visible label with the untitled placeholder in place', () => {
     const source = (id: string, title: string | undefined): SourceRecord => ({
       id,
       ...(title === undefined ? {} : { title }),
@@ -119,8 +119,8 @@ describe('sidebar alphabetical order', () => {
     const rows = rowTexts();
     expect(rows).toHaveLength(3);
     expect(rows[0]).toContain('Alpha');
-    expect(rows[1]).toContain('Zeta');
-    expect(rows[2]).toBe('');
+    expect(rows[1]).toContain('Untitled source');
+    expect(rows[2]).toContain('Zeta');
   });
 
   it('sorts repositories by name', () => {

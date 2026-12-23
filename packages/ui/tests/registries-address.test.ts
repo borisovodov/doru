@@ -3,10 +3,10 @@ import {
   addressDraftEmpty,
   addressDraftMatches,
   addressDraftToRecord,
-  addressLabel,
   addressToDraft,
   emptyAddressDraft,
 } from '../src/domain/registries/address';
+import { addressLabel } from '../src/domain/labels';
 
 describe('address draft helpers', () => {
   it('round-trips an address record', () => {
@@ -83,6 +83,6 @@ describe('address draft helpers', () => {
         country: 'Russia',
       }),
     ).toBe('Building 3, Main street, Tula, 300000, Russia');
-    expect(addressLabel(undefined)).toBe('');
+    expect(addressLabel(undefined)).toBe('Unnamed address');
   });
 });

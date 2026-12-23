@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Archive } from 'lucide-react';
-import { compareIds, compareLabels, type RepositoryRecord } from '@doru/domain';
+import type { RepositoryRecord } from '@doru/domain';
 import { EntityRow, SideBarEmpty, SideBarList } from '@doru/ui';
+import { compareRepositoriesByLabel, repositoryLabel } from '@doru/ui/domain';
 import { nls } from '../nls';
 import './sidebar.css';
 
@@ -17,11 +18,7 @@ export function RepositoryList({
   selectedId?: string | undefined;
   photos?: ReadonlyMap<string, string> | undefined;
 }) {
-  const sortedRepositories = useMemo(
-    () =>
-      [...repositories].sort((left, right) => compareLabels(left.name, right.name) || compareIds(left.id, right.id)),
-    [repositories],
-  );
+  const sortedRepositories = useMemo(() => [...repositories].sort(compareRepositoriesByLabel), [repositories]);
   if (repositories.length === 0) {
     return <SideBarEmpty>{nls.t('features.tree.repository.empty')}</SideBarEmpty>;
   }
@@ -35,7 +32,7 @@ export function RepositoryList({
               selected={repository.id === selectedId}
               icon={<Archive size={15} aria-hidden="true" />}
               {...(photo !== undefined ? { thumbnail: { src: photo, alt: '' } } : {})}
-              title={repository.name || '—'}
+              title={repositoryLabel(repository)}
               onClick={() => onOpenRepository(repository.id)}
             />
           </li>

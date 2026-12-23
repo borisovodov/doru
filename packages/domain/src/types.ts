@@ -423,20 +423,21 @@ export function defaultName<T extends NameOrderable>(names: readonly T[]): T | u
 }
 
 /**
- * The public display form of a person: the canonically first name with a
- * non-empty payload, falling back to the person id while the person has no
- * usable name. `undefined` (a missing record) displays as `?`.
+ * The stored display form of a person: the canonically first name with a
+ * non-empty payload, or `undefined` when the person record is missing or has
+ * no usable name. The value is returned as stored; the UI layer substitutes
+ * its localized placeholder. It never falls back to the record id.
  */
-export function displayPersonName(person: NewRecord<PersonRecord> | undefined): string {
+export function personDisplayName(person: Pick<PersonRecord, 'names'> | undefined): string | undefined {
   if (person === undefined) {
-    return '?';
+    return undefined;
   }
   const name = defaultName(person.names);
   if (name === undefined) {
-    return person.id;
+    return undefined;
   }
   const payload = namePayload(name);
-  return payload !== '' ? payload : person.id;
+  return payload !== '' ? payload : undefined;
 }
 
 /** Which parent(s) in a family adopted the subject (GEDCOM `ADOP`). */
@@ -561,6 +562,50 @@ export interface FamilyRecord extends RecordTimestamps {
   childLinks?: FamilyChildLink[] | undefined;
 }
 
+/** One partner slot of a family as the label builder consumes it. */
+export interface FamilyDisplayPartner {
+  personId: string;
+  /** Whether the person record exists in the current snapshot. */
+  present: boolean;
+  /** The stored person name, or undefined when missing or unnamed. */
+  name: string | undefined;
+}
+
+/** The raw data the UI layer turns into a localized family label. */
+export interface FamilyDisplayNameParts {
+  partners: FamilyDisplayPartner[];
+  /** The first child with a usable name, used when the family has no partners. */
+  childName: string | undefined;
+}
+
+/**
+ * Raw family label parts: partner presence and names, plus the first named
+ * child fallback. No placeholders live here — the UI layer supplies localized
+ * text for missing records and unnamed partners.
+ */
+export function familyDisplayNameParts(
+  family: Pick<FamilyRecord, 'partners' | 'children'> & Partial<NewRecord<FamilyRecord>>,
+  personById: ReadonlyMap<string, Pick<PersonRecord, 'names'>>,
+): FamilyDisplayNameParts {
+  const partners = family.partners.map((personId) => {
+    const person = personById.get(personId);
+    return {
+      personId,
+      present: person !== undefined,
+      name: personDisplayName(person),
+    };
+  });
+  let childName: string | undefined;
+  for (const childId of family.children) {
+    const name = personDisplayName(personById.get(childId));
+    if (name !== undefined) {
+      childName = name;
+      break;
+    }
+  }
+  return { partners, childName };
+}
+
 // ---------------------------------------------------------------------------
 // Places
 // ---------------------------------------------------------------------------
@@ -616,6 +661,15 @@ export function placeName(place: NewRecord<PlaceRecord> | undefined): string {
   return place ? placeLines(place).join(', ') : '';
 }
 
+/**
+ * The stored display form of a place, or undefined when the record is
+ * missing or every place field is empty.
+ */
+export function placeDisplayName(place: NewRecord<PlaceRecord> | undefined): string | undefined {
+  const name = placeName(place);
+  return name === '' ? undefined : name;
+}
+
 // ---------------------------------------------------------------------------
 // Sources, citations, notes, media
 // ---------------------------------------------------------------------------
@@ -634,6 +688,15 @@ export interface SourceRecord extends RecordTimestamps {
   repositoryId?: string | undefined;
   /** The verbatim source text (GEDCOM `TEXT`); one text only. */
   text?: string | undefined;
+}
+
+/**
+ * The stored display form of a source: its title as stored, or undefined
+ * when the record is missing or the title is empty.
+ */
+export function sourceDisplayName(source: Pick<SourceRecord, 'title'> | undefined): string | undefined {
+  const title = source?.title;
+  return title === undefined || title === '' ? undefined : title;
 }
 
 /**
@@ -674,6 +737,21 @@ export interface CitationRecord extends RecordTimestamps {
  * source and target are implied by the creation call.
  */
 export type CitationDetails = Pick<CitationRecord, 'page' | 'text' | 'quality'>;
+
+/**
+ * The stored display form of a citation: the label of its source when the
+ * source exists, or undefined when the citation or source is missing. The
+ * UI layer substitutes the source or citation placeholder.
+ */
+export function citationDisplayName(
+  citation: Pick<CitationRecord, 'sourceId'> | undefined,
+  source: Pick<SourceRecord, 'title'> | undefined,
+): string | undefined {
+  if (citation === undefined || source === undefined) {
+    return undefined;
+  }
+  return sourceDisplayName(source);
+}
 
 /**
  * A note: a leaf annotation owned by exactly one target. The text is the
@@ -821,22 +899,6 @@ function lastMediaPathSegment(path: string): string | undefined {
   }
 }
 
-/**
- * The file name part of a local path or URL, percent-decoded for display. A
- * URL without a path falls back to its host name.
- */
-export function mediaFileName(path: string): string | undefined {
-  if (isExternalMediaPath(path)) {
-    try {
-      const url = new URL(path);
-      return lastMediaPathSegment(url.pathname) ?? (url.hostname === '' ? undefined : url.hostname);
-    } catch {
-      return undefined;
-    }
-  }
-  return lastMediaPathSegment(path);
-}
-
 /** The file name without its last extension, or undefined when nothing is left. */
 function mediaTitleFromName(name: string): string | undefined {
   const dot = name.lastIndexOf('.');
@@ -866,15 +928,13 @@ export function mediaTitleFromPath(path: string): string | undefined {
 }
 
 /**
- * The best human-readable name for a media record: its title, or the file
- * name / URL fragment for records that never had one.
+ * The stored display form of a media record: its title as stored, or
+ * undefined when the record is missing or untitled. Paths, file names and
+ * URLs are never shown as names.
  */
-export function mediaDisplayName(media: Pick<MediaRecord, 'title' | 'path'>): string | undefined {
-  const title = media.title?.trim();
-  if (title !== undefined && title !== '') {
-    return title;
-  }
-  return mediaFileName(media.path);
+export function mediaDisplayName(media: Pick<MediaRecord, 'title'> | undefined): string | undefined {
+  const title = media?.title;
+  return title === undefined || title === '' ? undefined : title;
 }
 
 /**
@@ -908,6 +968,122 @@ export interface RepositoryRecord extends RecordTimestamps {
   id: string;
   name: string;
   addressId?: string | undefined;
+}
+
+/** The stored display form of a repository: its name, or undefined when empty. */
+export function repositoryDisplayName(repository: Pick<RepositoryRecord, 'name'> | undefined): string | undefined {
+  const name = repository?.name;
+  return name === undefined || name === '' ? undefined : name;
+}
+
+/** Normalize an address fragment for component comparisons. */
+function normalizeAddressFragment(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * The comma- or newline-delimited components of an address payload, plus
+ * every consecutive join of those components. Joins matter when a structured
+ * value itself contains a comma, as in `Washington, D.C.`.
+ */
+function addressComponents(payload: string): string[] {
+  const parts = payload
+    .split(/[,\n]+/)
+    .map(normalizeAddressFragment)
+    .filter((part) => part !== '');
+  const components = new Set<string>();
+  for (let start = 0; start < parts.length; start += 1) {
+    for (let end = start + 1; end <= parts.length; end += 1) {
+      components.add(parts.slice(start, end).join(' '));
+    }
+  }
+  return [...components];
+}
+
+function permutations<T>(items: readonly T[]): T[][] {
+  if (items.length <= 1) {
+    return [items.slice()];
+  }
+  return items.flatMap((item, index) =>
+    permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]),
+  );
+}
+
+/**
+ * True when a structured part is already represented by a whole payload
+ * component. Components may combine several structured parts, as in
+ * `UT 84150 USA`, so permutations of the other parts are checked too. Matching
+ * whole components keeps a street `12 New York Avenue` from suppressing the
+ * separate `New York` city.
+ */
+function payloadContainsPart(
+  payload: string,
+  part: string | undefined,
+  structuredParts: ReadonlyArray<string | undefined>,
+): boolean {
+  if (part === undefined || part.trim() === '') {
+    return true;
+  }
+  const components = new Set(addressComponents(payload));
+  const normalizedPart = normalizeAddressFragment(part);
+  if (components.has(normalizedPart)) {
+    return true;
+  }
+  const parts = [
+    ...new Set(
+      structuredParts
+        .map((value) => (value === undefined ? '' : normalizeAddressFragment(value)))
+        .filter((value) => value !== ''),
+    ),
+  ];
+  for (let mask = 1; mask < 1 << parts.length; mask += 1) {
+    const subset = parts.filter((_, index) => (mask & (1 << index)) !== 0);
+    for (const permutation of permutations(subset)) {
+      if (!permutation.includes(normalizedPart)) {
+        continue;
+      }
+      if (components.has(permutation.join(' '))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * The one-line display form of an address: the formatted payload plus any
+ * structured parts the payload does not already contain. Real GEDCOM files
+ * often carry only the street in ADDR and put the city/country in CITY/CTRY,
+ * so the structured pieces must not be dropped just because a payload exists.
+ */
+export function formatAddress(address: NewRecord<AddressRecord> | undefined): string {
+  if (!address) {
+    return '';
+  }
+  const payload = address.address?.trim();
+  if (payload === undefined || payload === '') {
+    return [address.city, address.state, address.postalCode, address.country]
+      .filter((part) => part !== undefined && part.trim() !== '')
+      .join(', ');
+  }
+  const base = payload.replace(/\n+/g, ', ');
+  const structured = [address.city, address.state, address.postalCode, address.country];
+  const missing = structured.filter(
+    (part) => part !== undefined && part !== '' && !payloadContainsPart(base, part, structured),
+  );
+  return [base, ...missing].join(', ');
+}
+
+/**
+ * The stored display form of an address: its one-line formatted text, or
+ * undefined when the record is missing or has no address fields.
+ */
+export function addressDisplayName(address: NewRecord<AddressRecord> | undefined): string | undefined {
+  const text = formatAddress(address);
+  return text === '' ? undefined : text;
 }
 
 // ---------------------------------------------------------------------------
@@ -1089,6 +1265,12 @@ export interface TaskRecord extends RecordTimestamps {
   status?: string | undefined;
   /** The user-chosen reminder instant, epoch milliseconds. */
   remindAt?: number | undefined;
+}
+
+/** The stored display form of a task: its text as stored, or undefined when empty. */
+export function taskDisplayName(task: Pick<TaskRecord, 'text'> | undefined): string | undefined {
+  const text = task?.text;
+  return text === undefined || text === '' ? undefined : text;
 }
 
 // ---------------------------------------------------------------------------

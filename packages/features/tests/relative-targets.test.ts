@@ -98,7 +98,7 @@ describe('resolveRelativeTarget — child', () => {
     ]);
   });
 
-  it('falls back to the family id fragment for duplicate childless partners', () => {
+  it('adds a numeric suffix for duplicate childless partners', () => {
     const first = family('aaaaaaaa-1', [pat.id, sam.id]);
     const second = family('bbbbbbbb-2', [pat.id, sam.id]);
     const choice = resolveRelativeTarget('child', pat.id, [first, second], personById);
@@ -107,14 +107,10 @@ describe('resolveRelativeTarget — child', () => {
     if (choice.kind !== 'submenu') {
       return;
     }
-    expect(choice.options.map((option) => option.label)).toEqual([
-      'Sam First · aaaaaaaa',
-      'Sam First · bbbbbbbb',
-      noPartner,
-    ]);
+    expect(choice.options.map((option) => option.label)).toEqual(['Sam First · 1', 'Sam First · 2', noPartner]);
   });
 
-  it('labels a partnerless family and disambiguates duplicates', () => {
+  it('labels a partnerless family and distinguishes one with a child', () => {
     const first = family('aaaaaaaa-1', [pat.id], [childOne.id]);
     const second = family('bbbbbbbb-2', [pat.id]);
     const choice = resolveRelativeTarget('child', pat.id, [first, second], personById);
@@ -128,7 +124,7 @@ describe('resolveRelativeTarget — child', () => {
       hint: existingFamily,
       childCount: 1,
     });
-    expect(choice.options[1]).toMatchObject({ label: `${noPartner} · bbbbbbbb`, hint: existingFamily });
+    expect(choice.options[1]).toMatchObject({ label: noPartner, hint: existingFamily });
     expect(choice.options[1]?.partnerId).toBeUndefined();
   });
 });
@@ -218,8 +214,8 @@ describe('resolveRelativeTarget — parent', () => {
       return;
     }
     expect(choice.options.map((option) => option.label)).toEqual([
-      'Sam First · Pat Anchor · aaaaaaaa',
-      'Sam First · Pat Anchor · bbbbbbbb',
+      'Sam First · Pat Anchor · 1',
+      'Sam First · Pat Anchor · 2',
       newFamily,
     ]);
   });

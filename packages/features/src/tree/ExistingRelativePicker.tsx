@@ -4,7 +4,7 @@ import type { FamilyRecord, FamilyTarget, NewRecord, PersonRecord, RelativeRelat
 import { foldCase, namePayload } from '@doru/domain';
 import { useCanvasViewport } from '@doru/canvas';
 import { Avatar, IconButton, InlineError, Menu, SearchField, type MenuEntry } from '@doru/ui';
-import { displayName, initials, lifeSpan } from '@doru/ui/domain';
+import { comparePersonsByLabel, initials, lifeSpan, personLabel } from '@doru/ui/domain';
 import type { MessageKey } from '@doru/platform';
 import { nls } from '../nls';
 import { relativeCandidateIssue, type RelativeCandidateIssue } from './relativeTargets';
@@ -108,7 +108,7 @@ export function ExistingRelativePicker({
             (name) => foldCase(namePayload(name)).includes(needle) || foldCase(name.nickname ?? '').includes(needle),
           ),
       )
-      .sort((left, right) => displayName(left).localeCompare(displayName(right)))
+      .sort(comparePersonsByLabel)
       .slice(0, MAX_CANDIDATES)
       .map((candidate) => {
         const issue = relativeCandidateIssue(relation, anchorPerson.id, candidate.id, target, families);
@@ -121,7 +121,7 @@ export function ExistingRelativePicker({
         return {
           kind: 'item' as const,
           id: candidate.id,
-          label: displayName(candidate),
+          label: personLabel(candidate),
           ...(hint === '' ? {} : { hint }),
           media: (
             <Avatar

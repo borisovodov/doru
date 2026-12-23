@@ -13,11 +13,13 @@ import './FamilyEditor.css';
 import {
   EventsSection,
   FactsSection,
-  displayName,
+  comparePersonsByLabel,
   familyAddPartnerKey,
+  familyLabel,
   familyPartnerKind,
   familyPartnerSectionTitleKey,
   parentRelationLabel,
+  personLabel,
   type FactAttachmentCounts,
   type ParentRelationLabel,
 } from '@doru/ui/domain';
@@ -125,7 +127,7 @@ export function FamilyEditor({
     ...draft.partnerLinks.map((link) => link.personId),
     ...draft.childLinks.map((link) => link.childId),
   ]);
-  const candidates = persons.filter((person) => !memberIds.has(person.id));
+  const candidates = persons.filter((person) => !memberIds.has(person.id)).sort(comparePersonsByLabel);
 
   useEffect(() => {
     let cancelled = false;
@@ -217,10 +219,13 @@ export function FamilyEditor({
     onRowsChanged?.();
   };
 
-  const partnerNames = draft.partnerLinks
-    .map((link) => displayName(personById.get(link.personId)))
-    .filter((name) => name !== '?');
-  const label = partnerNames.length > 0 ? partnerNames.join(' & ') : '—';
+  const label = familyLabel(
+    {
+      partners: draft.partnerLinks.map((link) => link.personId),
+      children: draft.childLinks.map((link) => link.childId),
+    },
+    personById,
+  );
   const partnerKind = familyPartnerKind(
     draft.partnerLinks.map((link) => link.personId),
     personById,
@@ -261,7 +266,7 @@ export function FamilyEditor({
               value={
                 <PersonNameLink
                   personId={link.personId}
-                  name={displayName(personById.get(link.personId))}
+                  name={personLabel(personById.get(link.personId))}
                   onOpenPerson={onOpenPerson}
                 />
               }
@@ -285,7 +290,7 @@ export function FamilyEditor({
             <option value="">{nls.t('features.tree.family.addMember.none')}</option>
             {candidates.map((person) => (
               <option key={person.id} value={person.id}>
-                {displayName(person)}
+                {personLabel(person)}
               </option>
             ))}
           </Select>
@@ -309,7 +314,7 @@ export function FamilyEditor({
               value={
                 <PersonNameLink
                   personId={link.childId}
-                  name={displayName(personById.get(link.childId))}
+                  name={personLabel(personById.get(link.childId))}
                   onOpenPerson={onOpenPerson}
                 />
               }
@@ -350,7 +355,7 @@ export function FamilyEditor({
             <option value="">{nls.t('features.tree.family.addMember.none')}</option>
             {candidates.map((person) => (
               <option key={person.id} value={person.id}>
-                {displayName(person)}
+                {personLabel(person)}
               </option>
             ))}
           </Select>

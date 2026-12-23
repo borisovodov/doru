@@ -1,41 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpenText, MapPin, Users } from 'lucide-react';
 import type { FactRecord, FamilyRecord, NewRecord, PersonRecord, PlaceRecord, SourceRecord } from '@doru/domain';
-import {
-  compareFamiliesByPartners,
-  compareIds,
-  compareLabels,
-  comparePersonsByName,
-  foldCase,
-  namePayload,
-  placeName,
-} from '@doru/domain';
+import { foldCase, namePayload } from '@doru/domain';
 import { Avatar } from '@doru/ui';
 import { Chip, EntityRow, SearchField, SideBarEmpty, SideBarLayout, SideBarList } from '@doru/ui';
 import { nls } from '../nls';
-import { displayName, familyLabel, formatDate, initials, lifeSpan } from '@doru/ui/domain';
+import {
+  compareFactsByLabel,
+  compareFamiliesByLabel,
+  comparePersonsByLabel,
+  comparePlacesByLabel,
+  compareSourcesByLabel,
+  factLabel,
+  factOwnerLabel,
+  familyLabel,
+  formatDate,
+  initials,
+  lifeSpan,
+  personLabel,
+  placeLabel,
+  sourceLabel,
+} from '@doru/ui/domain';
 import { factTypeLabel } from '@doru/ui/domain/fact';
 import './sidebar.css';
 
 const MAX_PER_GROUP = 6;
-
-/** A nonempty label for a place. */
-function placeLabel(place: NewRecord<PlaceRecord>): string {
-  return placeName(place) || place.id;
-}
-
-/** The person or family shown as the owner of a fact. */
-function factOwner(
-  fact: FactRecord,
-  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
-  familyById: ReadonlyMap<string, NewRecord<FamilyRecord>>,
-): string {
-  if (fact.personId !== undefined) {
-    return displayName(personById.get(fact.personId));
-  }
-  const family = fact.familyId !== undefined ? familyById.get(fact.familyId) : undefined;
-  return family ? familyLabel(family, personById) : '?';
-}
 
 /**
  * The Search sidebar: a free-text query over persons, families, sources,
@@ -90,24 +79,30 @@ export function SidebarSearch({
     const matches = (text: string | undefined): boolean => text !== undefined && foldCase(text).includes(needle);
 
     const matchedPersons = persons
-      .filter((person) => person.names.some((name) => matches(namePayload(name)) || matches(name.nickname)))
-      .sort(comparePersonsByName);
+      .filter(
+        (person) =>
+          matches(personLabel(person)) ||
+          person.names.some((name) => matches(namePayload(name)) || matches(name.nickname)),
+      )
+      .sort(comparePersonsByLabel);
 
     const matchedFamilies = families
-      .filter((family) =>
-        [...family.partners, ...family.children].some((id) => matchedPersons.some((person) => person.id === id)),
+      .filter(
+        (family) =>
+          matches(familyLabel(family, personById)) ||
+          [...family.partners, ...family.children].some((id) => matchedPersons.some((person) => person.id === id)),
       )
-      .sort((left, right) => compareFamiliesByPartners(left, right, personById));
+      .sort((left, right) => compareFamiliesByLabel(left, right, personById));
 
     const matchedSources = sources
       .filter(
         (source) =>
-          matches(source.title) ||
+          matches(sourceLabel(source)) ||
           matches(source.author) ||
           matches(source.publication) ||
           matches(source.abbreviation),
       )
-      .sort((left, right) => compareLabels(left.title ?? '', right.title ?? '') || compareIds(left.id, right.id));
+      .sort(compareSourcesByLabel);
 
     const matchedFacts = facts
       .filter(
@@ -115,19 +110,12 @@ export function SidebarSearch({
           matches(fact.type) ||
           matches(factTypeLabel(fact.type)) ||
           matches(fact.value) ||
-          (fact.placeId !== undefined && matches(placeName(placeById.get(fact.placeId)))),
+          (fact.placeId !== undefined && matches(placeLabel(placeById.get(fact.placeId)))) ||
+          matches(factLabel(fact, personById, familyById)),
       )
-      .sort(
-        (left, right) =>
-          compareLabels(
-            left.value ?? factOwner(left, personById, familyById),
-            right.value ?? factOwner(right, personById, familyById),
-          ) || compareIds(left.id, right.id),
-      );
+      .sort((left, right) => compareFactsByLabel(left, right, personById, familyById));
 
-    const matchedPlaces = places
-      .filter((place) => matches(placeName(place)))
-      .sort((left, right) => compareLabels(placeName(left), placeName(right)) || compareIds(left.id, right.id));
+    const matchedPlaces = places.filter((place) => matches(placeLabel(place))).sort(comparePlacesByLabel);
 
     return { matchedPersons, matchedFamilies, matchedSources, matchedFacts, matchedPlaces };
   }, [needle, persons, families, sources, facts, places, placeById, personById, familyById]);
@@ -175,7 +163,7 @@ export function SidebarSearch({
                           shape="circle"
                         />
                       }
-                      title={displayName(person)}
+                      title={personLabel(person)}
                       subtitle={lifeSpan(person) !== '' ? lifeSpan(person) : null}
                       onClick={() => onOpenPerson(person.id)}
                     />
@@ -211,7 +199,7 @@ export function SidebarSearch({
                     <EntityRow
                       selected={source.id === selected?.source}
                       icon={<BookOpenText size={15} aria-hidden="true" />}
-                      title={source.title}
+                      title={sourceLabel(source)}
                       subtitle={source.author !== undefined ? source.author : null}
                       onClick={() => onOpenSource(source.id)}
                     />
@@ -230,10 +218,14 @@ export function SidebarSearch({
                     <li key={fact.id}>
                       <EntityRow
                         icon={<Chip variant="neutral">{factTypeLabel(fact.type)}</Chip>}
-                        title={fact.value ?? factOwner(fact, personById, familyById)}
+                        title={
+                          fact.value !== undefined && fact.value !== ''
+                            ? fact.value
+                            : factOwnerLabel(fact, personById, familyById)
+                        }
                         subtitle={[
                           fact.date ? formatDate(fact.date) : undefined,
-                          fact.placeId !== undefined ? placeName(placeById.get(fact.placeId)) : undefined,
+                          fact.placeId !== undefined ? placeLabel(placeById.get(fact.placeId)) : undefined,
                         ]
                           .filter((part): part is string => part !== undefined && part !== '')
                           .join(' · ')}

@@ -1,4 +1,5 @@
 import { nls } from '@doru/workbench';
+import { repositoryLabel } from '@doru/ui/domain';
 import { RepositoryTab } from '@doru/features/registries';
 import { ENTITY_TAB_PREFIX, entityTabId, newEntityId, type TabDescriptor } from './types';
 
@@ -14,7 +15,7 @@ export const repositoryTab: TabDescriptor = {
       return nls.t('features.tree.repository.newRepository');
     }
     const repository = context.repositories.find((entry) => entry.id === repositoryId);
-    return repository?.name || '—';
+    return repositoryLabel(repository);
   },
   render: (id, context) => (
     <RepositoryTab

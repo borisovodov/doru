@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { compareNames, defaultName, namePayload, nameTypeRank, sortNames, type NameOrderable } from '../src/types';
+import {
+  compareNames,
+  defaultName,
+  namePayload,
+  nameTypeRank,
+  personDisplayName,
+  sortNames,
+  type NameOrderable,
+} from '../src/types';
 
 function name(
   id: string,
@@ -90,6 +98,27 @@ describe('defaultName', () => {
     );
     expect(defaultName([name('N1', 'birth', ''), name('N2', 'custom', 'Anna')])?.id).toBe('N2');
     expect(defaultName([name('N1', 'married', ''), name('N2', undefined, '')])?.id).toBe('N2');
+  });
+});
+
+describe('personDisplayName', () => {
+  it('returns undefined for empty names, nickname-only names and a payload-less name', () => {
+    expect(personDisplayName({ names: [] })).toBeUndefined();
+    expect(personDisplayName({ names: [{ id: 'N1', nickname: 'Vanya' }] })).toBeUndefined();
+    expect(personDisplayName({ names: [{ id: 'N1' }] })).toBeUndefined();
+  });
+
+  it('uses the default name type and payload without an id fallback', () => {
+    expect(
+      personDisplayName({
+        names: [
+          { id: 'N1', type: 'married', givenName: 'Maria', surname: 'Ivanova' },
+          { id: 'N2', type: 'birth', givenName: 'Maria', surname: 'Petrova' },
+          { id: 'N3', givenName: 'Maria', surname: 'Sidorova' },
+        ],
+      }),
+    ).toBe('Maria Sidorova');
+    expect(personDisplayName({ names: [{ id: 'N1', givenName: 'Ivan' }] })).toBe('Ivan');
   });
 });
 

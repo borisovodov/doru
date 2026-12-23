@@ -4,6 +4,7 @@ import { foldCase, type TargetRef, type TargetType } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { nls } from '../../nls';
+import { compareLabeledOptions, targetMissingLabel } from '../labels';
 import {
   createTaskTargetLabeler,
   targetOptionsForTypes,
@@ -105,12 +106,19 @@ export function TargetPicker({
   };
 
   const labelFor = (target: TargetRef): string =>
-    labeler === undefined ? `${target.targetType}:${target.targetId}` : labeler(target.targetType, target.targetId);
+    labeler === undefined ? targetMissingLabel(target.targetType) : labeler(target.targetType, target.targetId);
+
+  const orderedValue = [...value].sort((left, right) =>
+    compareLabeledOptions(
+      { id: targetKey(left), label: labelFor(left) },
+      { id: targetKey(right), label: labelFor(right) },
+    ),
+  );
 
   return (
     <div className={styles['picker']} ref={rootRef}>
       <div className={styles['field']}>
-        {value.map((target) => (
+        {orderedValue.map((target) => (
           <span key={targetKey(target)} className={styles['chip']}>
             <span className={styles['chipType']}>{typeLabel(target.targetType)}</span>
             {openTarget === undefined ? (

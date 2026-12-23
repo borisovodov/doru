@@ -228,6 +228,27 @@ describe('TasksSection', () => {
     expect(screen.queryByRole('region', { name: nls.t('features.tasks.title') })).not.toBeInTheDocument();
   });
 
+  it('sorts tasks by visible label and placeholders without moving closed tasks last', async () => {
+    const tasks: NewRecord<TaskRecord>[] = [
+      { id: 'T2', text: 'Zeta', status: 'open', targets: [] },
+      { id: 'T1', text: 'Alpha', status: 'closed', targets: [] },
+      { id: 'T3', text: '', status: 'open', targets: [] },
+    ];
+    renderUi(
+      <TasksSection
+        targetType="person"
+        targetId="P1"
+        api={{ ...api, getTasksFor: async () => tasks, getAllTasks: async () => tasks }}
+      />,
+    );
+
+    await screen.findByText('Untitled task');
+    const rows = screen.getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows[0]).toContain('Alpha');
+    expect(rows[1]).toContain('Untitled task');
+    expect(rows[2]).toContain('Zeta');
+  });
+
   it('reports a failed detach', async () => {
     const task: NewRecord<TaskRecord> = {
       id: 'T1',

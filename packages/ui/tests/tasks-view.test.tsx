@@ -78,4 +78,28 @@ describe('TasksView', () => {
     expect(screen.getByText('High')).toBeInTheDocument();
     expect(screen.queryByText(formatTimestamp(remindAt))).not.toBeInTheDocument();
   });
+
+  it('sorts related target labels by visible label', () => {
+    renderUi(
+      <TasksView
+        {...collections}
+        persons={[
+          ...collections.persons,
+          { id: 'P2', names: [{ id: 'N2', givenName: 'Anna', surname: 'Petrova' }], sex: 'F', facts: [] },
+        ]}
+        tasks={[
+          {
+            ...task,
+            targets: [
+              { id: 'TL1', taskId: 'T1', targetType: 'person', targetId: 'P2' },
+              { id: 'TL2', taskId: 'T1', targetType: 'person', targetId: 'P1' },
+            ],
+          },
+        ]}
+        onOpenTask={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Anna Petrova · Ivan Petrov')).toBeInTheDocument();
+  });
 });

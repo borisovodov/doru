@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
-import { disambiguateLabels, familyLabel } from '../src/domain/format/format';
+import { disambiguateLabels, familyLabel } from '../src/domain/labels';
 
 function person(id: string, given: string, surname: string): NewRecord<PersonRecord> {
   return {
@@ -43,7 +43,7 @@ describe('disambiguateLabels', () => {
     ]);
   });
 
-  it('falls back to a stable family id fragment when the families have no children', () => {
+  it('falls back to a numeric suffix when the families have no children', () => {
     const families = [union('family-1111aaaa'), union('family-2222bbbb')];
     const labels = disambiguateLabels(
       families,
@@ -51,7 +51,7 @@ describe('disambiguateLabels', () => {
       personById,
     );
 
-    expect(labels).toEqual(['Ada Lovelace & Grace Hopper · family-1', 'Ada Lovelace & Grace Hopper · family-2']);
+    expect(labels).toEqual(['Ada Lovelace & Grace Hopper · 1', 'Ada Lovelace & Grace Hopper · 2']);
   });
 
   it('leaves unique labels unchanged', () => {
@@ -65,11 +65,23 @@ describe('disambiguateLabels', () => {
     expect(labels).toEqual(['Ada Lovelace & Grace Hopper', 'Ada Lovelace']);
   });
 
-  it('adds the id fragment when duplicate child suffixes still collide', () => {
+  it('adds a numeric suffix when duplicate child suffixes still collide', () => {
     const first = union('family-1111aaaa', [adaJunior.id]);
     const second = union('family-2222bbbb', [adaJunior.id]);
     const labels = disambiguateLabels([first, second], ['Same label', 'Same label'], personById);
 
-    expect(labels).toEqual(['Same label · Ada Lovelace Jr. · family-1', 'Same label · Ada Lovelace Jr. · family-2']);
+    expect(labels).toEqual(['Same label · Ada Lovelace Jr. · 1', 'Same label · Ada Lovelace Jr. · 2']);
+  });
+
+  it('never leaks a record id into a label', () => {
+    const families = [union('secret-family-id-1'), union('secret-family-id-2')];
+    const labels = disambiguateLabels(
+      families,
+      families.map((family) => familyLabel(family, personById)),
+      personById,
+    );
+    for (const label of labels) {
+      expect(label).not.toContain('secret-family-id');
+    }
   });
 });

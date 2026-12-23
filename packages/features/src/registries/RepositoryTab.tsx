@@ -18,6 +18,7 @@ import {
   addressDraftEmpty,
   addressDraftMatches,
   addressLabel,
+  entityUnnamedLabel,
 } from '@doru/ui/domain';
 import { nls } from '../nls';
 import { Button, DangerZone, InlineError, useAutoSaveOnBlur } from '@doru/ui';
@@ -116,6 +117,12 @@ function RepositoryTabBody({
   const normalizedName = normalizeText(name, 'name') ?? '';
   const nameMissing = normalizedName === '';
   const requiredMessage = nls.t('features.tree.field.required');
+  const displayTitle =
+    normalizedName !== ''
+      ? normalizedName
+      : isNew
+        ? nls.t('features.tree.repository.newRepository')
+        : entityUnnamedLabel('repository');
 
   const save = async () => {
     const creating = isNew && lastSaved === undefined;
@@ -229,7 +236,7 @@ function RepositoryTabBody({
     <EntityTab onBlur={autoSave.onBlur}>
       <EntityViewCard
         media={<Archive size={20} aria-hidden="true" />}
-        title={normalizedName || (isNew ? nls.t('features.tree.repository.newRepository') : '—')}
+        title={displayTitle}
         subtitle={addressText !== '' ? addressText : null}
         actions={
           isNew ? (

@@ -9,7 +9,27 @@ import type {
   PersonRecord,
   Sex,
 } from '@doru/domain';
-import { displayPersonName, factYear, formatDateValueText } from '@doru/domain';
+import { factYear, formatDateValueText, personDisplayName } from '@doru/domain';
+
+/** Localized names used in agent tool replies. */
+export interface AgentPersonLabels {
+  /** Placeholder for an existing person with no usable name. */
+  unnamed: string;
+  /** Placeholder for a referenced person missing from the tree. */
+  missing: string;
+}
+
+export interface AgentToolLabels {
+  person: AgentPersonLabels;
+}
+
+/** English fallback labels for tests and external MCP clients. */
+export const DEFAULT_AGENT_TOOL_LABELS: AgentToolLabels = {
+  person: {
+    unnamed: 'Unnamed person',
+    missing: 'Missing person',
+  },
+};
 
 export interface PersonSummary {
   id: string;
@@ -87,15 +107,19 @@ export interface PersonRelationsView {
   families: PersonFamilyView[];
 }
 
-export function personSummary(person: NewRecord<PersonRecord> | undefined, fallbackId: string): PersonSummary {
+export function personSummary(
+  person: NewRecord<PersonRecord> | undefined,
+  fallbackId: string,
+  labels: AgentToolLabels = DEFAULT_AGENT_TOOL_LABELS,
+): PersonSummary {
   if (person === undefined) {
-    return { id: fallbackId, name: fallbackId, sex: 'U' };
+    return { id: fallbackId, name: labels.person.missing, sex: 'U' };
   }
   const birthYear = factYear(person, 'BIRT');
   const deathYear = factYear(person, 'DEAT');
   return {
     id: person.id,
-    name: displayPersonName(person),
+    name: personDisplayName(person) ?? labels.person.unnamed,
     sex: person.sex,
     ...(birthYear !== undefined ? { birthYear } : {}),
     ...(deathYear !== undefined ? { deathYear } : {}),
@@ -124,8 +148,9 @@ export function childSummary(
   link: FamilyChildLink | undefined,
   fallbackId: string,
   parentIds: readonly string[],
+  labels: AgentToolLabels = DEFAULT_AGENT_TOOL_LABELS,
 ): ChildSummary {
-  const summary = personSummary(person, fallbackId);
+  const summary = personSummary(person, fallbackId, labels);
   const parentRelations: ParentRelationView[] = parentIds.map((parentId, index) => {
     const relation = index === 0 ? link?.parent1Relation : index === 1 ? link?.parent2Relation : undefined;
     return relation !== undefined ? { parentId, relation } : { parentId };
@@ -138,18 +163,22 @@ export function childSummary(
 }
 
 /** Builds the shared family reply used by get_family, update_family and get_person. */
-export function familyView(service: GenealogyService, family: FamilyRecord): FamilyView {
+export function familyView(
+  service: GenealogyService,
+  family: FamilyRecord,
+  labels: AgentToolLabels = DEFAULT_AGENT_TOOL_LABELS,
+): FamilyView {
   const partnerLinks = new Map((family.partnerLinks ?? []).map((link) => [link.personId, link]));
   const childLinks = new Map((family.childLinks ?? []).map((link) => [link.childId, link]));
   return {
     id: family.id,
     partners: family.partners.map((id) => {
-      const summary = personSummary(service.getPerson(id), id);
+      const summary = personSummary(service.getPerson(id), id, labels);
       const link = partnerLinks.get(id);
       return link !== undefined ? { ...summary, linkId: link.id } : summary;
     }),
     children: family.children.map((childId) =>
-      childSummary(service.getPerson(childId), childLinks.get(childId), childId, family.partners),
+      childSummary(service.getPerson(childId), childLinks.get(childId), childId, family.partners, labels),
     ),
     facts: service.listFactsFor(undefined, family.id).map((fact) => factView(fact)),
   };
@@ -175,10 +204,14 @@ function uniqueById<T extends { id: string }>(items: T[]): T[] {
   });
 }
 
-export function personRelationsView(service: GenealogyService, person: PersonRecord): PersonRelationsView {
+export function personRelationsView(
+  service: GenealogyService,
+  person: PersonRecord,
+  labels: AgentToolLabels = DEFAULT_AGENT_TOOL_LABELS,
+): PersonRelationsView {
   const families: PersonFamilyView[] = [];
   for (const family of service.listFamiliesForPerson(person.id)) {
-    const view = familyView(service, family);
+    const view = familyView(service, family, labels);
     if (family.children.includes(person.id)) {
       const ownEntry = view.children.find((child) => child.id === person.id);
       families.push({

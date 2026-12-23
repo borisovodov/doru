@@ -19,6 +19,7 @@ import { SectionCard } from '../../patterns/section-card/SectionCard';
 import { cx } from '../../lib/cx';
 import { nls } from '../../nls';
 import { formatTimestamp } from '../format/format';
+import { compareTasksByLabel, taskLabel, taskOptionLabel } from '../labels';
 import styles from './TasksSection.module.css';
 
 /** The task operations an entity editor needs for one target. */
@@ -140,15 +141,9 @@ export function TasksSection({
     }
   };
 
-  const sorted = [...tasks].sort(
-    (a, b) => Number(normalizeTaskStatus(a.status) === 'closed') - Number(normalizeTaskStatus(b.status) === 'closed'),
-  );
+  const sorted = [...tasks].sort(compareTasksByLabel);
   const linkedIds = new Set(tasks.map((task) => task.id));
-  const attachable = allTasks
-    .filter((task) => !linkedIds.has(task.id))
-    .sort(
-      (a, b) => Number(normalizeTaskStatus(a.status) === 'closed') - Number(normalizeTaskStatus(b.status) === 'closed'),
-    );
+  const attachable = allTasks.filter((task) => !linkedIds.has(task.id)).sort(compareTasksByLabel);
   // A target that cannot own tasks (a task or media link) hides
   // the empty section; unresolved links stay visible.
   if (!canAdd && sorted.length === 0) {
@@ -167,7 +162,7 @@ export function TasksSection({
               <div className={styles['taskBody']}>
                 {api.openTask === undefined ? (
                   <span className={cx(styles['taskText'], task.status === 'closed' && styles['closed'])}>
-                    {task.text}
+                    {taskLabel(task)}
                   </span>
                 ) : (
                   <Button
@@ -177,7 +172,7 @@ export function TasksSection({
                     aria-label={nls.t('features.tasks.open')}
                     onClick={() => api.openTask?.(task.id)}
                   >
-                    {task.text}
+                    {taskLabel(task)}
                   </Button>
                 )}
                 <span className={styles['meta']}>
@@ -229,7 +224,7 @@ export function TasksSection({
           actionLabel={nls.t('features.tasks.attach')}
           options={attachable.map((task) => ({
             id: task.id,
-            label: task.text.length > 60 ? `${task.text.slice(0, 60)}…` : task.text,
+            label: taskOptionLabel(task),
           }))}
           onAttach={attach}
         />

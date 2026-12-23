@@ -1,4 +1,4 @@
-import { displayName } from '@doru/ui/domain';
+import { personLabel } from '@doru/ui/domain';
 import { nls } from '@doru/workbench';
 import { PersonTab } from '@doru/features/person';
 import { ENTITY_TAB_PREFIX, entityTabId, newEntityId, type TabDescriptor } from './types';
@@ -15,7 +15,7 @@ export const personTab: TabDescriptor = {
       return nls.t('features.tree.addPerson');
     }
     const person = context.persons.find((entry) => entry.id === personId);
-    return person ? displayName(person) : personId;
+    return personLabel(person);
   },
   render: (id, context) => {
     const personId = id.slice(prefix.length);

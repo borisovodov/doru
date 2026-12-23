@@ -29,7 +29,7 @@ function parseOptionalDateText(
   }
 }
 
-export const queryPersons: Handler<'query_persons'> = (service, args) => {
+export const queryPersons: Handler<'query_persons'> = (service, args, labels) => {
   const search = normalizeSearch(args.query);
   const limit = args.limit ?? 20;
   const offset = args.offset ?? 0;
@@ -51,7 +51,7 @@ export const queryPersons: Handler<'query_persons'> = (service, args) => {
   });
   return {
     items: result.matches.map(({ person, facts }) => ({
-      ...personSummary(person, person.id),
+      ...personSummary(person, person.id, labels),
       ...(hasFactFilters ? { matchedFacts: facts.map((fact) => factView(fact)) } : {}),
     })),
     offset,
@@ -60,7 +60,7 @@ export const queryPersons: Handler<'query_persons'> = (service, args) => {
   };
 };
 
-export const getPerson: Handler<'get_person'> = (service, args) => {
+export const getPerson: Handler<'get_person'> = (service, args, labels) => {
   const person = service.getPerson(args.personId);
   if (person === undefined) {
     throw new GenealogyError(
@@ -70,13 +70,13 @@ export const getPerson: Handler<'get_person'> = (service, args) => {
   }
   return {
     person: personDetailView(person),
-    ...personRelationsView(service, person),
+    ...personRelationsView(service, person, labels),
   };
 };
 
 export const getStats: Handler<'get_stats'> = (service) => service.stats();
 
-export const getFamily: Handler<'get_family'> = (service, args) => {
+export const getFamily: Handler<'get_family'> = (service, args, labels) => {
   const family = service.getFamily(args.familyId);
   if (family === undefined) {
     throw new GenealogyError(
@@ -84,5 +84,5 @@ export const getFamily: Handler<'get_family'> = (service, args) => {
       `Family not found: ${args.familyId}`,
     );
   }
-  return { family: familyView(service, family) };
+  return { family: familyView(service, family, labels) };
 };

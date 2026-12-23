@@ -21,7 +21,7 @@ import '../sidebar/sidebar.css';
 import { ContactsSection } from '@doru/ui/domain';
 import { EventsSection, FactsSection } from '@doru/ui/domain';
 import { FamilySection } from '@doru/ui/domain';
-import { lifeSpan } from '@doru/ui/domain';
+import { entityMissingLabel, entityUnnamedLabel, lifeSpan } from '@doru/ui/domain';
 import { NotesSection } from '@doru/ui/domain';
 import { CitationAttachments } from '../attachments/TargetAttachments';
 import { MediaSection } from '../media/MediaSection';
@@ -178,9 +178,16 @@ export function PersonEditor({
 
   const set = (patch: Partial<PersonDraft>) => onChange({ ...draft, ...patch });
 
-  const name = nameDraftDisplay(defaultNameDraft(draft));
-  const displayTitle = name !== '' ? name : draft.isNew ? nls.t('features.tree.person.newPerson') : '—';
   const savedPerson = persons.find((person) => person.id === draft.id);
+  const name = nameDraftDisplay(defaultNameDraft(draft));
+  const displayTitle =
+    name !== ''
+      ? name
+      : draft.isNew
+        ? nls.t('features.tree.person.newPerson')
+        : savedPerson === undefined
+          ? entityMissingLabel('person')
+          : entityUnnamedLabel('person');
   // The editor's own fact list is fresher than the tree snapshot right after
   // a fact edit, and it stays usable when the snapshot reload fails.
   const headerPerson =

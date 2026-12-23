@@ -9,7 +9,7 @@ import type {
   PlaceRecord,
   SourceRecord,
 } from '@doru/domain';
-import { displayName, factTypeLabel, familyLabel, formatDate } from '@doru/ui/domain';
+import { factOwnerLabel, factTypeLabel, formatDate } from '@doru/ui/domain';
 import {
   AddressSection,
   FactFields,
@@ -223,11 +223,9 @@ function FactTabBody({
   };
   const deletion = useEntityDelete(autoSave, remove, onClose);
 
-  const person = fact.personId !== undefined ? persons.find((entry) => entry.id === fact.personId) : undefined;
-  const family = fact.familyId !== undefined ? families.find((entry) => entry.id === fact.familyId) : undefined;
   const personById = new Map(persons.map((entry) => [entry.id, entry]));
-  const ownerName =
-    person !== undefined ? displayName(person) : family !== undefined ? familyLabel(family, personById) : '';
+  const familyById = new Map(families.map((entry) => [entry.id, entry]));
+  const ownerName = factOwnerLabel(fact, personById, familyById);
   const subtitle = [ownerName, fact.date !== undefined ? formatDate(fact.date) : '']
     .filter((value) => value !== '')
     .join(' · ');

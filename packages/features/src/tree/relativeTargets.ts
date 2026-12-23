@@ -1,5 +1,5 @@
 import type { FamilyRecord, FamilyTarget, NewRecord, PersonRecord, RelativeRelation } from '@doru/domain';
-import { disambiguateLabels, displayName, familyLabel } from '@doru/ui/domain';
+import { disambiguateLabels, familyLabel, personLabel } from '@doru/ui/domain';
 import { nls } from '../nls';
 
 /** One row of a relation submenu: an existing family or a new one. */
@@ -39,7 +39,7 @@ function existingFamilyOptions(
   return families.map((family, index) => ({
     id: family.id,
     target: { kind: 'family', familyId: family.id },
-    label: labels[index] ?? family.id,
+    label: labels[index] ?? familyLabel(family, personById),
     childCount: family.children.length,
   }));
 }
@@ -74,8 +74,10 @@ export function resolveRelativeTarget(
 
     const otherPartners = partnerFamilies.map((family) => family.partners.find((id) => id !== personId));
     const baseLabels = otherPartners.map((otherId) => {
-      const other = otherId === undefined ? undefined : personById.get(otherId);
-      return other === undefined ? nls.t('tree.canvas.relative.noPartner') : displayName(other);
+      if (otherId === undefined) {
+        return nls.t('tree.canvas.relative.noPartner');
+      }
+      return personLabel(personById.get(otherId));
     });
     const labels = disambiguateLabels(partnerFamilies, baseLabels, personById);
     const options = partnerFamilies.map((family, index): RelativeTargetOption => {
@@ -84,7 +86,7 @@ export function resolveRelativeTarget(
       return {
         id: family.id,
         target: { kind: 'family', familyId: family.id },
-        label: labels[index] ?? family.id,
+        label: labels[index] ?? baseLabels[index] ?? familyLabel(family, personById),
         ...(hasPartner ? { partnerId: otherId } : { hint: nls.t('tree.canvas.relative.existingFamily') }),
         childCount: family.children.length,
       };

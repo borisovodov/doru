@@ -1,6 +1,7 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { DoruMcpServer, AgentToolBackend } from '@doru/agent-tools';
 import { createGenealogyService } from '@doru/core';
+import { LocalizationService } from '@doru/platform';
 import { GenealogyStore, ProjectOpener } from '@doru/store';
 import desktopPackage from '../../package.json';
 import { NodeFileSystem } from '../main/filesystem';
@@ -24,7 +25,14 @@ async function main(): Promise<void> {
   const { store } = await opener.open(projectPath);
   try {
     const service = createGenealogyService(store);
-    const server = new DoruMcpServer(new AgentToolBackend(service), desktopPackage.version);
+    const nls = new LocalizationService(Intl.DateTimeFormat().resolvedOptions().locale);
+    const backend = new AgentToolBackend(service, {
+      person: {
+        unnamed: nls.t('features.entity.person.unnamed'),
+        missing: nls.t('features.entity.person.missing'),
+      },
+    });
+    const server = new DoruMcpServer(backend, desktopPackage.version);
 
     let closing = false;
     const shutdown = (): void => {

@@ -3,7 +3,6 @@ import { FileImage } from 'lucide-react';
 import {
   isExternalMediaPath,
   isImagePath,
-  mediaDisplayName,
   normalizeText,
   type NewRecord,
   type SourceRecord,
@@ -20,7 +19,7 @@ import {
   SectionCard,
   useAutoSaveOnBlur,
 } from '@doru/ui';
-import { DateEditor, TargetPicker, dateDraftsEqual, fromDateDraft, toDateDraft } from '@doru/ui/domain';
+import { DateEditor, TargetPicker, dateDraftsEqual, fromDateDraft, mediaLabel, toDateDraft } from '@doru/ui/domain';
 import { AttachmentsPanel } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
@@ -366,7 +365,7 @@ function MediaTabBody({
 
   const external = isExternalMediaPath(record.path);
   const hasPreview = !external && record.absolutePath !== '' && isImagePath(record.path);
-  const displayName = mediaDisplayName({ title, path: record.path });
+  const displayTitle = mediaLabel({ title: normalizedMediaTitle(title) || undefined });
   return (
     <EntityTab onBlur={autoSave.onBlur}>
       <EntityViewCard
@@ -375,13 +374,13 @@ function MediaTabBody({
             <img
               className="media-tab-preview"
               src={`doru-media://local/?path=${encodeURIComponent(record.absolutePath)}`}
-              alt={displayName ?? ''}
+              alt={displayTitle}
             />
           ) : (
             <FileImage size={20} aria-hidden="true" />
           )
         }
-        title={displayName ?? '—'}
+        title={displayTitle}
         subtitle={null}
       />
       <AutoSaveError failed={autoSave.failed} retryDisabled={autoSave.pendingDelete} onRetry={autoSave.retry} />

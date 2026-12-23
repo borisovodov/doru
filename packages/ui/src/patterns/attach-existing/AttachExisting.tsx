@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cx } from '../../lib/cx';
+import { compareLabeledOptions } from '../../domain/labels';
 import { Button } from '../../atoms/button/Button';
 import { Select } from '../../atoms/form/Select';
 import styles from './AttachExisting.module.css';
@@ -51,6 +52,7 @@ function AttachExistingSelection({
 }) {
   const [selected, setSelected] = useState('');
   const selectedOption = options.find((option) => option.id === selected);
+  const sortedOptions = [...options].sort(compareLabeledOptions);
 
   if (options.length === 0) {
     return null;
@@ -82,7 +84,7 @@ function AttachExistingSelection({
         onChange={(event) => setSelected(event.target.value)}
       >
         <option value="">{label}</option>
-        {options.map((option) => (
+        {sortedOptions.map((option) => (
           <option key={option.id} value={option.id}>
             {option.label}
           </option>

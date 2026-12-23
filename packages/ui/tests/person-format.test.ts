@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FactRecord, FamilyRecord, PersonRecord, NewRecord } from '@doru/domain';
-import {
-  displayName,
-  factOwnerName,
-  familyLabel,
-  formatAddress,
-  formatDate,
-  initials,
-  lifeSpan,
-  kindMark,
-  years,
-} from '../src/domain/format/format';
+import type { NewRecord, PersonRecord } from '@doru/domain';
+import { formatAddress, formatDate, initials, lifeSpan, kindMark, years } from '../src/domain/format/format';
 
 const person = (overrides: Partial<NewRecord<PersonRecord>> = {}): NewRecord<PersonRecord> => ({
   id: 'P1',
@@ -45,104 +35,6 @@ const name = (id: string, ...parts: Array<[TestNameKind, string]>) => {
   }
   return { id, ...fields };
 };
-
-describe('displayName', () => {
-  it('returns "?" for a missing person', () => {
-    expect(displayName(undefined)).toBe('?');
-  });
-
-  it('falls back to the id when the person has no names', () => {
-    expect(displayName(person())).toBe('P1');
-  });
-
-  it('joins the name fields', () => {
-    expect(displayName(person({ names: [name('N1', ['GIVN', 'Ivan'], ['SURN', 'Petrov'])] }))).toBe('Ivan Petrov');
-  });
-
-  it('joins only the pieces that are present', () => {
-    expect(displayName(person({ names: [name('N1', ['GIVN', 'Ivan'])] }))).toBe('Ivan');
-    expect(displayName(person({ names: [name('N1')] }))).toBe('P1');
-  });
-
-  it('prefers the untyped default over a birth name', () => {
-    expect(
-      displayName(
-        person({
-          names: [
-            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'birth' },
-            { ...name('N2', ['GIVN', 'Maria'], ['SURN', 'Petrova']) },
-          ],
-        }),
-      ),
-    ).toBe('Maria Petrova');
-  });
-
-  it('prefers a spelled name over a payload-empty untyped name', () => {
-    expect(
-      displayName(
-        person({
-          names: [
-            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'birth' },
-            name('N2', ['NICK', 'Masha']),
-          ],
-        }),
-      ),
-    ).toBe('Maria Ivanova');
-  });
-
-  it('prefers the birth name over a married name', () => {
-    expect(
-      displayName(
-        person({
-          names: [
-            { ...name('N1', ['GIVN', 'Maria'], ['SURN', 'Ivanova']), type: 'married' },
-            { ...name('N2', ['GIVN', 'Maria'], ['SURN', 'Petrova']), type: 'birth' },
-          ],
-        }),
-      ),
-    ).toBe('Maria Petrova');
-  });
-
-  it('falls back to the lexicographically first name when types tie', () => {
-    expect(
-      displayName(
-        person({
-          names: [name('N1', ['GIVN', 'Ivan']), name('N2', ['GIVN', 'Vanya'])],
-        }),
-      ),
-    ).toBe('Ivan');
-  });
-
-  it('ranks maiden above married, untyped above aka, and other last', () => {
-    const ranked = (types: Array<[string | undefined, string]>): string =>
-      displayName(
-        person({
-          names: types.map(([type, given], index) => ({
-            ...name(`N${index + 1}`, ['GIVN', given]),
-            ...(type !== undefined ? { type } : {}),
-          })),
-        }),
-      );
-    expect(
-      ranked([
-        ['married', 'Married'],
-        ['maiden', 'Maiden'],
-      ]),
-    ).toBe('Maiden');
-    expect(
-      ranked([
-        ['aka', 'Aka'],
-        [undefined, 'Untyped'],
-      ]),
-    ).toBe('Untyped');
-    expect(
-      ranked([
-        ['religious', 'Religious'],
-        ['custom', 'Custom'],
-      ]),
-    ).toBe('Religious');
-  });
-});
 
 describe('initials', () => {
   it('returns "?" without a name', () => {
@@ -268,58 +160,6 @@ describe('years', () => {
         ),
       ),
     ).toBe('1923');
-  });
-});
-
-describe('familyLabel', () => {
-  const byId = (entries: NewRecord<PersonRecord>[]): Map<string, NewRecord<PersonRecord>> =>
-    new Map(entries.map((entry) => [entry.id, entry]));
-
-  it('joins partner names with "&"', () => {
-    const family: NewRecord<FamilyRecord> = { id: 'F1', partners: ['P1', 'P2'], children: [] };
-    expect(
-      familyLabel(
-        family,
-        byId([
-          person({ id: 'P1', names: [name('N1', ['GIVN', 'Ivan'])] }),
-          person({ id: 'P2', names: [name('N2', ['GIVN', 'Maria'])] }),
-        ]),
-      ),
-    ).toBe('Ivan & Maria');
-  });
-
-  it('falls back to the first child when there are no partners', () => {
-    const family: NewRecord<FamilyRecord> = { id: 'F1', partners: [], children: ['K1', 'K2'] };
-    expect(
-      familyLabel(family, byId([person({ id: 'K1', names: [name('N1', ['GIVN', 'Kolya'])] }), person({ id: 'K2' })])),
-    ).toBe('Kolya …');
-  });
-
-  it('falls back to the id', () => {
-    expect(familyLabel({ id: 'F1', partners: [], children: [] }, byId([]))).toBe('F1');
-  });
-});
-
-describe('factOwnerName', () => {
-  const byId = (entries: NewRecord<PersonRecord>[]): Map<string, NewRecord<PersonRecord>> =>
-    new Map(entries.map((entry) => [entry.id, entry]));
-
-  it('names the owner person', () => {
-    const fact: FactRecord = { id: 'E1', personId: 'P1', type: 'BIRT' };
-    expect(factOwnerName(fact, byId([person({ names: [name('N1', ['GIVN', 'Ivan'])] })]), new Map())).toBe('Ivan');
-  });
-
-  it('names the owner family or returns "?"', () => {
-    const fact: FactRecord = { id: 'E1', familyId: 'F1', type: 'MARR' };
-    const family: NewRecord<FamilyRecord> = { id: 'F1', partners: ['P1'], children: [] };
-    expect(
-      factOwnerName(fact, byId([person({ names: [name('N1', ['GIVN', 'Ivan'])] })]), new Map([['F1', family]])),
-    ).toBe('Ivan');
-    expect(factOwnerName(fact, byId([]), new Map())).toBe('?');
-  });
-
-  it('returns "?" when the fact has no owner', () => {
-    expect(factOwnerName({ id: 'E1', type: 'BIRT' }, byId([]), new Map())).toBe('?');
   });
 });
 

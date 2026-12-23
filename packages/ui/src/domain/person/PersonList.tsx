@@ -2,7 +2,8 @@ import type { NewRecord, PersonRecord } from '@doru/domain';
 import { Avatar } from '../../atoms/display/Avatar';
 import { EntityRow } from '../../patterns/entity-row/EntityRow';
 import { SideBarList } from '../../patterns/side-bar-list/SideBarList';
-import { displayName, initials, lifeSpan } from '../format/format';
+import { initials, lifeSpan } from '../format/format';
+import { comparePersonsByLabel, personLabel } from '../labels';
 
 export interface PersonListProps {
   persons: NewRecord<PersonRecord>[];
@@ -15,9 +16,10 @@ export interface PersonListProps {
 
 /** The People sidebar list. Rows are real buttons with the shared card shell. */
 export function PersonList({ persons, onOpen, selectedId, photos }: PersonListProps) {
+  const sortedPersons = [...persons].sort(comparePersonsByLabel);
   return (
     <SideBarList>
-      {persons.map((person) => {
+      {sortedPersons.map((person) => {
         const photo = photos?.get(person.id);
         return (
           <li key={person.id}>
@@ -33,7 +35,7 @@ export function PersonList({ persons, onOpen, selectedId, photos }: PersonListPr
                   {...(photo !== undefined ? { src: photo } : {})}
                 />
               }
-              title={displayName(person)}
+              title={personLabel(person)}
               subtitle={lifeSpan(person) !== '' ? lifeSpan(person) : null}
               onClick={() => onOpen(person.id)}
             />
