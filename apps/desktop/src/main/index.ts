@@ -22,6 +22,7 @@ import {
 } from './closeGuard';
 import { watchSettings } from './settings';
 import { registerChatIpc } from './ipc-chat';
+import { registerLogsIpc } from './ipc-logs';
 import { registerMenuIpc } from './ipc-menu';
 import { registerProjectIpc } from './ipc-project';
 import { broadcastAiSettingsChanged, registerSettingsIpc } from './ipc-settings';
@@ -45,6 +46,24 @@ import {
 } from './themes';
 import { createWindow, iconPath, installMenu } from './windows';
 
+// electron-log's file transport is synchronous, so the fatal record reaches
+// doru.log before the process exits with the standard failure status.
+process.on('uncaughtException', (error) => {
+  log.error('main: uncaught exception', { error });
+  process.exit(1);
+});
+process.on('unhandledRejection', (reason) => {
+  log.error('main: unhandled rejection', { error: reason });
+});
+app.on('child-process-gone', (_event, details) => {
+  log.warn('child process gone', {
+    type: details.type,
+    serviceName: details.serviceName,
+    reason: details.reason,
+    exitCode: details.exitCode,
+  });
+});
+
 // DORU_USER_DATA — the dev-run convention — wins over the default profile.
 if (process.env['DORU_USER_DATA']) {
   app.setPath('userData', process.env['DORU_USER_DATA']);
@@ -53,6 +72,7 @@ if (process.env['DORU_USER_DATA']) {
 registerProjectIpc();
 registerTreeIpc();
 registerChatIpc();
+registerLogsIpc();
 registerSettingsIpc();
 registerLocalModelIpc();
 registerThemeIpc();

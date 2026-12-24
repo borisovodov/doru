@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # Sorun giderme
@@ -81,11 +81,9 @@ source-hash: 8a404aaf8494
 
 ## Günlükler ve sorun bildirme
 
-Günlüğü **Ayarlar → Tanılama → Günlük dosyasını aç** ile açın. Günlük, uygulama
-veri dizinindeki `doru.log` dosyasında yaşar, 5 MB'ta `doru.old.log` olarak döner
-ve varsayılan olarak `warn` ayrıntı düzeyini kullanır; daha fazla ayrıntı için
-`DORU_LOG_LEVEL=trace|debug|info|warn|error` ayarlayın. MCP sunucusu yardımcıları
-bunun yerine canlı tanılama bilgilerini standart hataya yazar.
+Günlüğü **Ayarlar → Tanılama → Günlük dosyasını aç** ile açın. Günlük, uygulama veri dizinindeki `doru.log` dosyasında yaşar, 5 MB'ta `doru.old.log` olarak döner ve varsayılan olarak `warn` ayrıntı düzeyini kullanır; daha fazla ayrıntı için `DORU_LOG_LEVEL=trace|debug|info|warn|error` ayarlayın.
+
+Harici bir araç başarısız olduğunda (örneğin başlamayan veya yanıt vermeyen bir ACP aracısı), günlük varsayılan düzeyde bile tanılama çıktısının sınırlı bir kuyruğunu içerir; `DORU_LOG_LEVEL=debug` tam stderr akışını kaydeder. MCP sunucusu tanılaması harici istemciler için standart hataya gider ve sohbetten başlatılan yardımcı uyarıları ve hataları `doru.log` dosyasına da ekler. Günlükler dosya yolları ve araç çıktıları içerebilir; bu yüzden paylaşmadan önce inceleyin.
 
 Sorun sürerse, yeniden üretme adımları, **Ayarlar → Hakkında** bölümündeki
 uygulama sürümü ve ilgili günlük satırlarıyla birlikte

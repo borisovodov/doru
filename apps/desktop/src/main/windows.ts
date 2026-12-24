@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { ProjectBinding } from '@doru/project';
 import { APP_MENU, LocalizationService, menuPlatformOf, menuVisible, resolveLocale } from '@doru/platform';
 import { flushWindowBeforeClose, hasFlushedBeforeClose } from './closeGuard';
+import { log } from './log';
 import { closeProjectRuntime } from './runtime';
 import { updateSession } from './session';
 import { projectWindows, savingProjects, untitledProjects, windowProject } from './state';
@@ -182,6 +183,14 @@ export function createWindow(projectKey: string | null): BrowserWindow {
       return;
     }
     event.preventDefault();
+  });
+
+  window.webContents.on('render-process-gone', (_event, details) => {
+    log.error('renderer process gone', {
+      reason: details.reason,
+      exitCode: details.exitCode,
+      projectKey: windowProject.get(webContentsId) ?? null,
+    });
   });
 
   window.on('page-title-updated', (event) => {

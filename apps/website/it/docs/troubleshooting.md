@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # Risoluzione dei problemi
@@ -84,12 +84,9 @@ source-hash: 8a404aaf8494
 
 ## Log e segnalazione di un problema
 
-Apri il log con **Impostazioni → Diagnostica → Apri il file di log**. Il log
-vive in `doru.log` nella cartella dei dati dell'app, ruota in `doru.old.log` a
-5 MB e usa per impostazione predefinita la verbosità `warn`; imposta
-`DORU_LOG_LEVEL=trace|debug|info|warn|error` per ottenere più dettagli. Gli
-helper del server MCP scrivono invece la diagnostica in tempo reale sull'errore
-standard.
+Apri il log con **Impostazioni → Diagnostica → Apri il file di log**. Il log vive in `doru.log` nella cartella dei dati dell'app, ruota in `doru.old.log` a 5 MB e usa per impostazione predefinita la verbosità `warn`; imposta `DORU_LOG_LEVEL=trace|debug|info|warn|error` per ottenere più dettagli.
+
+Quando uno strumento esterno fallisce (per esempio un agente ACP che non si avvia o non risponde), il log include una coda limitata del suo output di diagnostica anche al livello predefinito; `DORU_LOG_LEVEL=debug` registra l'intero flusso stderr. La diagnostica del server MCP va sull'errore standard per i client esterni, e l'helper avviato dalla chat aggiunge anche avvisi ed errori a `doru.log`. I log possono contenere percorsi di file e output degli strumenti, quindi controllali prima di condividerli.
 
 Se il problema persiste, segnalalo con i passaggi per riprodurlo, la versione
 dell'app da **Impostazioni → Informazioni** e le righe di log pertinenti su

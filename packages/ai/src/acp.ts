@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { StringDecoder } from 'node:string_decoder';
 import {
   client,
   ndJsonStream,
@@ -12,6 +13,7 @@ import {
 } from '@agentclientprotocol/sdk';
 import type { AgentEvents, AgentStep } from './agent';
 import { AcpError } from './errors';
+import { SILENT_LOGGER, type Logger } from './log';
 
 export interface AcpMcpServerEntry {
   name: string;
@@ -27,6 +29,8 @@ export interface AcpConnectorOptions {
   mcpServers: AcpMcpServerEntry[];
   /** How long to wait for the agent to complete the ACP handshake. */
   startTimeoutMs?: number;
+  /** Where ACP diagnostics go; the default drops every record. */
+  logger?: Logger;
 }
 
 /** A text block of an ACP prompt (the protocol has no dedicated system role). */
@@ -63,20 +67,173 @@ function abortError(): DOMException {
  */
 const HANDSHAKE_DRAIN_GRACE_MS = 250;
 
+const MAX_STDERR_LINE_LENGTH = 2 * 1024;
+const MAX_STDERR_LINES = 100;
+const MAX_STDERR_TAIL_LENGTH = 16 * 1024;
+const TRUNCATION_MARKER = ' [truncated]';
+
+const ANSI_ESCAPE_RE = new RegExp(
+  // oxlint-disable-next-line no-control-regex -- ANSI escape matching needs control characters
+  '[\\u001B\\u009B][[\\]()#;?]*(?:(?:(?:[a-zA-Z\\d]*(?:;[-a-zA-Z\\d\\/#&.:=?%@~_]+)*)?\\u0007)|(?:(?:\\d{1,4}(?:[;:]\\d{0,4})*)?[\\dA-PR-TZcf-nq-uy=><~]))',
+  'g',
+);
+
+/** Strips terminal escape sequences and control characters from a log line. */
+function stripStderrControl(value: string): string {
+  const withoutAnsi = value.replace(ANSI_ESCAPE_RE, '');
+  let result = '';
+  for (const char of withoutAnsi) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code === 0x09 || code === 0x0a || code === 0x0d) {
+      result += ' ';
+      continue;
+    }
+    if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) {
+      continue;
+    }
+    result += char;
+  }
+  return result;
+}
+
+/**
+ * Bounded line-buffered stderr capture: joins partial lines across chunks,
+ * caps a single line and the retained tail, and strips ANSI/control noise.
+ */
+class BoundedStderrBuffer {
+  private readonly lines: string[] = [];
+  private totalLength = 0;
+  private partial = '';
+  private partialTruncated = false;
+
+  constructor(private readonly onLine: (line: string) => void) {}
+
+  push(chunk: string): void {
+    let start = 0;
+    for (let index = 0; index < chunk.length; index += 1) {
+      if (chunk[index] === '\n') {
+        this.appendPartial(chunk.slice(start, index));
+        this.completeLine();
+        start = index + 1;
+      }
+    }
+    if (start < chunk.length) {
+      this.appendPartial(chunk.slice(start));
+    }
+  }
+
+  flush(): void {
+    if (this.partial.length > 0 || this.partialTruncated) {
+      this.completeLine();
+    }
+  }
+
+  tail(): string {
+    const pending = this.pendingLine();
+    const all = pending === undefined ? [...this.lines] : [...this.lines, pending];
+    let text = all.join('\n');
+    if (text.length > MAX_STDERR_TAIL_LENGTH) {
+      const keep = MAX_STDERR_TAIL_LENGTH - TRUNCATION_MARKER.length;
+      text = `${TRUNCATION_MARKER}${text.slice(-keep)}`;
+    }
+    return text;
+  }
+
+  private appendPartial(text: string): void {
+    if (text.length === 0) {
+      return;
+    }
+    if (this.partial.length >= MAX_STDERR_LINE_LENGTH) {
+      this.partialTruncated = true;
+      return;
+    }
+    const room = MAX_STDERR_LINE_LENGTH - this.partial.length;
+    if (text.length > room) {
+      this.partial += text.slice(0, room);
+      this.partialTruncated = true;
+    } else {
+      this.partial += text;
+    }
+  }
+
+  private pendingLine(): string | undefined {
+    const clean = stripStderrControl(this.partial).trimEnd();
+    if (clean === '') {
+      return undefined;
+    }
+    if (this.partialTruncated || clean.length > MAX_STDERR_LINE_LENGTH) {
+      const keep = Math.max(0, MAX_STDERR_LINE_LENGTH - TRUNCATION_MARKER.length);
+      return `${clean.slice(0, keep)}${TRUNCATION_MARKER}`;
+    }
+    return clean;
+  }
+
+  private completeLine(): void {
+    const line = this.pendingLine();
+    this.partial = '';
+    this.partialTruncated = false;
+    if (line === undefined) {
+      return;
+    }
+    this.addLine(line);
+    this.onLine(line);
+  }
+
+  private addLine(line: string): void {
+    this.lines.push(line);
+    this.totalLength += line.length + (this.lines.length > 1 ? 1 : 0);
+    while (
+      this.lines.length > MAX_STDERR_LINES ||
+      (this.lines.length > 1 && this.totalLength > MAX_STDERR_TAIL_LENGTH)
+    ) {
+      const removed = this.lines.shift();
+      if (removed === undefined) {
+        break;
+      }
+      if (this.lines.length > 0) {
+        this.totalLength -= removed.length + 1;
+      } else {
+        this.totalLength = 0;
+      }
+    }
+  }
+}
+
 export class AcpAgentClient {
   private readonly app: ClientApp;
+  private readonly logger: Logger;
   private child: ChildProcess | null = null;
   private connection: ReturnType<ClientApp['connect']> | null = null;
   private session: ActiveAcpSession | null = null;
-  private stderrTail = '';
+  private stderrBuffer: BoundedStderrBuffer | null = null;
   private stdoutTail = '';
+  private readonly closingChildren = new WeakSet<ChildProcess>();
   /** Captured only until the session is up: after the handshake the stdout
    *  stream carries agent messages (family data) that must never be logged. */
   private captureStdout = false;
   private spawnFailed: Promise<never> | null = null;
 
   constructor(private readonly options: AcpConnectorOptions) {
+    this.logger = options.logger ?? SILENT_LOGGER;
     this.app = client({ name: 'doru' });
+  }
+
+  private commandLine(): string {
+    return [this.options.command, ...this.options.args].join(' ');
+  }
+
+  private stderrTail(): string {
+    return this.stderrBuffer?.tail() ?? '';
+  }
+
+  private logHandshakeError(code: string, detail: string): void {
+    this.logger.error('acp: handshake failed', {
+      command: this.commandLine(),
+      code,
+      error: detail,
+      stdoutTail: this.stdoutTail.trim(),
+      stderrTail: this.stderrTail(),
+    });
   }
 
   async start(signal?: AbortSignal): Promise<void> {
@@ -182,6 +339,7 @@ export class AcpAgentClient {
         if (settled) {
           return;
         }
+        settled = true;
         void this.close();
         reject(abortError());
       };
@@ -197,13 +355,12 @@ export class AcpAgentClient {
           if (settled) {
             return;
           }
+          settled = true;
+          const detail = `did not answer the ACP handshake within ${timeoutMs} ms`;
+          const message = this.rawFailure(detail);
           void this.close();
-          reject(
-            new AcpError(
-              'acp-handshake-timeout',
-              this.rawFailure(`did not answer the ACP handshake within ${timeoutMs} ms`),
-            ),
-          );
+          this.logHandshakeError('acp-handshake-timeout', detail);
+          reject(new AcpError('acp-handshake-timeout', message));
         })();
       }, timeoutMs);
     });
@@ -222,15 +379,22 @@ export class AcpAgentClient {
       // The agent died or rejected the session setup; the raw text stays on
       // the error for the log, the code picks the localized UI message.
       if (error instanceof AcpError) {
+        if (!settled && !signal?.aborted) {
+          this.logHandshakeError(error.code, error.message);
+        }
         throw error;
       }
       if (error instanceof RequestError) {
+        if (!settled && !signal?.aborted) {
+          this.logHandshakeError('acp-agent-error', error.message);
+        }
         throw new AcpError('acp-agent-error', error.message);
       }
-      throw new AcpError(
-        'acp-connection-closed',
-        this.rawFailure(`closed the connection: ${error instanceof Error ? error.message : String(error)}`),
-      );
+      const detail = `closed the connection: ${error instanceof Error ? error.message : String(error)}`;
+      if (!settled && !signal?.aborted) {
+        this.logHandshakeError('acp-connection-closed', detail);
+      }
+      throw new AcpError('acp-connection-closed', this.rawFailure(detail));
     });
     try {
       await Promise.race([guardedAttach, timeout, aborted, this.spawnFailed ?? new Promise<never>(() => {})]);
@@ -244,9 +408,11 @@ export class AcpAgentClient {
   }
 
   private rawFailure(detail: string): string {
-    const command = [this.options.command, ...this.options.args].join(' ');
-    const stdout = this.stdoutTail.trim();
-    const stderr = this.stderrTail.trim();
+    const command = this.commandLine();
+    const limitTail = (value: string): string =>
+      value.length > 4000 ? `${TRUNCATION_MARKER}${value.slice(-(4000 - TRUNCATION_MARKER.length))}` : value;
+    const stdout = limitTail(this.stdoutTail.trim());
+    const stderr = limitTail(this.stderrTail().trim());
     const outputs = [...(stdout === '' ? [] : [`stdout: ${stdout}`]), ...(stderr === '' ? [] : [`stderr: ${stderr}`])];
     const suffix = outputs.length === 0 ? '' : ` Last output: ${outputs.join('; ')}`;
     return `The ACP agent command ('${command}') ${detail}.${suffix}`;
@@ -297,14 +463,41 @@ export class AcpAgentClient {
     });
     this.child = child;
     this.captureStdout = true;
-    this.spawnFailed = new Promise<never>((_, reject) => {
-      child.on('error', (error: Error) => reject(new AcpError('acp-spawn-failed', error.message)));
+    this.stdoutTail = '';
+    const stderrBuffer = new BoundedStderrBuffer((line) => {
+      this.logger.debug('acp: agent stderr', { line, command: this.commandLine() });
     });
-    // Keep the agent's diagnostics on the dev console (stderr was inherited
-    // before) while remembering the tail for handshake error messages.
+    const stderrDecoder = new StringDecoder('utf8');
+    const stdoutDecoder = new StringDecoder('utf8');
+    this.stderrBuffer = stderrBuffer;
+    this.spawnFailed = new Promise<never>((_, reject) => {
+      child.on('error', (error: Error) => {
+        this.logger.error('acp: spawn failed', { command: this.commandLine(), error: error.message });
+        reject(new AcpError('acp-spawn-failed', error.message));
+      });
+    });
+    child.on('close', (code, signal) => {
+      stderrBuffer.flush();
+      if (child.pid === undefined || this.closingChildren.has(child)) {
+        return;
+      }
+      this.logger.warn('acp: agent exited unexpectedly', {
+        command: this.commandLine(),
+        exitCode: code,
+        signal,
+        stderrTail: stderrBuffer.tail(),
+      });
+    });
+    // The agent's stderr is diagnostics, not protocol: split it into lines,
+    // keep a bounded tail for failures, and stream it at debug level.
     child.stderr.on('data', (chunk: Uint8Array) => {
-      process.stderr.write(chunk);
-      this.stderrTail = (this.stderrTail + String(chunk)).slice(-4000);
+      stderrBuffer.push(stderrDecoder.write(chunk));
+    });
+    child.stderr.on('end', () => {
+      const rest = stderrDecoder.end();
+      if (rest !== '') {
+        stderrBuffer.push(rest);
+      }
     });
     // The agent can die mid-write (Stop button, handshake timeout): its
     // stdin pipe is gone and further writes fail with EPIPE. Swallow those
@@ -344,7 +537,7 @@ export class AcpAgentClient {
           // Pre-handshake stdout is startup noise (version, help, banners);
           // keep a short tail for handshake-failure diagnostics only.
           if (this.captureStdout) {
-            this.stdoutTail = (this.stdoutTail + String(chunk)).slice(-4000);
+            this.stdoutTail = (this.stdoutTail + stdoutDecoder.write(chunk)).slice(-4000);
           }
           controller.enqueue(chunk);
         });
@@ -439,15 +632,39 @@ export class AcpAgentClient {
       await response;
       return { steps, finalText };
     } catch (error) {
-      if (error instanceof AcpError || signal?.aborted) {
+      if (signal?.aborted) {
+        throw error;
+      }
+      if (error instanceof AcpError) {
+        this.logger.error('acp: prompt failed', {
+          command: this.commandLine(),
+          code: error.code,
+          error: error.message,
+          stderrTail: this.stderrTail(),
+        });
         throw error;
       }
       if (error instanceof RequestError) {
         // The agent answered the turn with a JSON-RPC error (its own
         // failure — e.g. an unreachable model upstream).
-        throw new AcpError('acp-agent-error', error.message);
+        const message = error.message;
+        this.logger.error('acp: prompt failed', {
+          command: this.commandLine(),
+          code: 'acp-agent-error',
+          error: message,
+          rpcCode: error.code,
+          stderrTail: this.stderrTail(),
+        });
+        throw new AcpError('acp-agent-error', message);
       }
-      throw new AcpError('acp-connection-closed', error instanceof Error ? error.message : String(error));
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error('acp: prompt failed', {
+        command: this.commandLine(),
+        code: 'acp-connection-closed',
+        error: message,
+        stderrTail: this.stderrTail(),
+      });
+      throw new AcpError('acp-connection-closed', message);
     } finally {
       signal?.removeEventListener('abort', onAbort);
     }
@@ -458,7 +675,13 @@ export class AcpAgentClient {
     const connection = this.connection;
     this.connection = null;
     connection?.close();
-    this.child?.kill();
+    const child = this.child;
+    if (child) {
+      if (child.exitCode === null && child.signalCode === null) {
+        this.closingChildren.add(child);
+      }
+      child.kill();
+    }
     this.child = null;
     this.captureStdout = false;
   }

@@ -79,8 +79,14 @@
 Open the log with **Settings → Diagnostics → Open log file**. The log lives at
 `doru.log` in the app data directory, rotates to `doru.old.log` at 5 MB, and
 uses `warn` verbosity by default; set `DORU_LOG_LEVEL=trace|debug|info|warn|error`
-to get more detail. MCP server helpers write live diagnostics to standard
-error instead.
+to get more detail.
+
+When an external tool fails (for example an ACP agent that does not start or
+answer), the log includes a bounded tail of its diagnostic output even at the
+default level; `DORU_LOG_LEVEL=debug` records the full stderr stream. MCP
+server diagnostics go to standard error for external clients, and a helper
+started from chat also appends warnings and errors to `doru.log`. Logs may
+contain file paths and tool output, so review them before sharing.
 
 If the problem persists, report it with the steps to reproduce, the app
 version from **Settings → About**, and the relevant log lines at

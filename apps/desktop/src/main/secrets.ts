@@ -1,7 +1,7 @@
 import { app } from 'electron';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { log } from './log';
+import { log, registerLogSecret } from './log';
 
 /**
  * Machine secrets (the AI provider API keys) live in
@@ -30,7 +30,16 @@ function readSecrets(): SecretsJson {
     return {};
   }
   try {
-    return JSON.parse(readFileSync(file, 'utf8')) as SecretsJson;
+    const secrets = JSON.parse(readFileSync(file, 'utf8')) as SecretsJson;
+    const apiKeys: unknown = secrets.apiKeys;
+    if (typeof apiKeys === 'object' && apiKeys !== null) {
+      for (const key of Object.values(apiKeys)) {
+        if (typeof key === 'string' && key !== '') {
+          registerLogSecret(key);
+        }
+      }
+    }
+    return secrets;
   } catch {
     log.warn('secrets.json is not valid JSON — stored API keys were ignored');
     return {};
@@ -50,6 +59,9 @@ export function loadAiApiKey(providerId: string): string {
 }
 
 export function saveAiApiKey(providerId: string, key: string): void {
+  if (key !== '') {
+    registerLogSecret(key);
+  }
   const secrets = readSecrets();
   writeSecrets({ ...secrets, apiKeys: { ...(secrets['apiKeys'] ?? {}), [providerId]: key } });
 }

@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # 故障排除
@@ -35,6 +35,8 @@ source-hash: 8a404aaf8494
 
 ## 日志与报告问题
 
-使用 **设置 → 诊断 → 打开日志文件** 打开日志。日志位于应用数据目录中的 `doru.log`，在 5 MB 时轮换为 `doru.old.log`，默认使用 `warn` 详细程度；设置 `DORU_LOG_LEVEL=trace|debug|info|warn|error` 可获取更多细节。MCP 服务器辅助程序会将实时诊断信息写入标准错误。
+使用 **设置 → 诊断 → 打开日志文件** 打开日志。日志位于应用数据目录中的 `doru.log`，在 5 MB 时轮换为 `doru.old.log`，默认使用 `warn` 详细程度；设置 `DORU_LOG_LEVEL=trace|debug|info|warn|error` 可获取更多细节。
+
+当外部工具失败（例如无法启动或应答的 ACP 代理）时，即使处于默认级别，日志也会包含其诊断输出的有限尾部；设置 `DORU_LOG_LEVEL=debug` 会记录完整的 stderr 流。MCP 服务器的诊断信息对外部客户端写入标准错误，而从聊天启动的辅助程序还会将警告和错误追加到 `doru.log`。日志可能包含文件路径和工具输出，分享前请检查。
 
 如果问题仍然存在，请在 [github.com/borisovodov/doru/issues](https://github.com/borisovodov/doru/issues) 报告，并附上复现步骤、**设置 → 关于** 中的应用版本以及相关日志行。

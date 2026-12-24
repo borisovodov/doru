@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { DoruModelState } from '@doru/ai';
 import type { AiProviderInfo, AiSettingsState, AiTestState, ModelFetchState } from '@doru/features';
+import { log } from '../log';
 
 export function useAiSettings() {
   const [settings, setSettings] = useState<AiSettingsState | null>(null);
@@ -88,7 +89,9 @@ export function useAiSettings() {
           await update({ model: firstModel });
         }
       } catch (error) {
-        console.error('failed to fetch the model list', error);
+        log.error('ai: model list fetch failed', {
+          error: error instanceof Error ? error.message : String(error),
+        });
         setModelFetch({ status: 'error' });
       }
     },
@@ -151,7 +154,9 @@ export function useAiSettings() {
   const setApiKey = useCallback(
     (apiKey: string) => {
       void update({ apiKey }).catch((error: unknown) => {
-        console.error('failed to save the API key', error);
+        log.error('ai: save API key failed', {
+          error: error instanceof Error ? error.message : String(error),
+        });
       });
     },
     [update],

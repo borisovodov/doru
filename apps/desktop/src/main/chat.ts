@@ -23,7 +23,7 @@ import { userErrorMessage, userMessageFor } from './ai-errors';
 import { chatSessions } from './chat-sessions';
 import { ensureDoruServer } from './doru-server';
 import { doruModelInstalled } from './local-model';
-import { log } from './log';
+import { log, logFilePath, loggerFor } from './log';
 import { nls } from './nls';
 import { ensureRuntime, runtimeFilePath } from './runtime';
 import { acpClients, acpSessionOwner, projectWindows } from './state';
@@ -44,11 +44,16 @@ function doruMcpServerEntry(projectPath: string): AcpMcpServerEntry {
   // Untitled imported projects have an `untitled:<id>` desktop key while the
   // SQLite file lives at a temporary path; the MCP process opens the file
   // itself and needs the real path.
+  const level = process.env['DORU_LOG_LEVEL'];
   return {
     name: 'doru',
     command: process.execPath,
     args: [join(app.getAppPath(), 'out/main/mcp.js'), runtimeFilePath(projectPath)],
-    env: { ELECTRON_RUN_AS_NODE: '1' },
+    env: {
+      ELECTRON_RUN_AS_NODE: '1',
+      DORU_LOG_FILE: logFilePath(),
+      ...(level !== undefined && level !== '' ? { DORU_LOG_LEVEL: level } : {}),
+    },
   };
 }
 
@@ -66,6 +71,7 @@ async function ensureAcpClient(
     args: settings.acpArgs,
     cwd: dirname(projectPath),
     mcpServers: [doruMcpServerEntry(projectPath)],
+    logger: loggerFor('acp'),
   });
   await client.start(signal);
   acpClients.set(projectPath, client);
@@ -106,8 +112,19 @@ interface ChatRunContext {
 }
 
 function logRunError(message: string, context: ChatRunContext, error: unknown): void {
-  const text = error instanceof Error ? error.message : String(error);
-  log.error(message, { ...context, error: text, stack: error instanceof Error ? error.stack : undefined });
+  let text = error instanceof Error ? error.message : String(error);
+  let stack = error instanceof Error ? error.stack : undefined;
+  if (error instanceof AcpError) {
+    // The ACP client already logged the bounded agent output tail; keep the
+    // run log focused on the failure itself. Its stack also embeds the raw
+    // message with the output tail, so omit it for ACP failures.
+    const tailStart = text.indexOf(' Last output: ');
+    if (tailStart !== -1) {
+      text = text.slice(0, tailStart);
+    }
+    stack = undefined;
+  }
+  log.error(message, { ...context, error: text, stack });
 }
 
 /**

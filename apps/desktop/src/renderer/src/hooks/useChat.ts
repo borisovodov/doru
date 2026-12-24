@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatSessionMeta, ChatTranscriptMessage } from '@doru/ai';
+import { log } from '../log';
 import type { RefreshTree } from './tree/types';
 
 /**
@@ -168,7 +169,7 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
         // The IPC itself rejected (main-process crash, serialization, …):
         // surface it in the transcript instead of leaving an empty bubble.
         const message = error instanceof Error ? error.message : String(error);
-        console.error('chat: sendChat failed', error);
+        log.error('chat: sendChat failed', { error: message });
         setChatMessages((previous) => {
           const next = [...previous];
           const last = next[next.length - 1];

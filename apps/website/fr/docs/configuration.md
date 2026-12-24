@@ -1,5 +1,5 @@
 ---
-source-hash: f2fd840c5ca1
+source-hash: 58829220a2c5
 ---
 
 # Fichiers de configuration
@@ -97,4 +97,4 @@ avertissements de validation de schéma pour les paramètres et les thèmes sont
 journalisés ici. **Ouvrir le fichier journal** dans Paramètres crée le fichier à
 la demande si rien n'a encore été journalisé.
 
-Le serveur MCP s'exécute comme un processus Node distinct et écrit ses diagnostics sur la sortie d'erreur standard ; il n'utilise pas le fichier journal de l'application.
+Au niveau par défaut, les erreurs d'outils externes (par exemple un agent ACP qui ne démarre pas ou ne répond pas) incluent dans le journal des extraits bornés de leur sortie de diagnostic. `DORU_LOG_LEVEL=debug` enregistre en plus le flux stderr complet des agents ACP ligne par ligne. Le serveur MCP s'exécute comme un processus Node distinct : les clients qui le lancent lisent ses diagnostics sur la sortie d'erreur standard, tandis que l'assistant lancé depuis le chat via un agent ACP ajoute aussi ses avertissements et erreurs à `doru.log` (via `DORU_LOG_FILE`). Le journal peut contenir des chemins de fichiers et la sortie d'outils ; relisez-le avant de le partager.

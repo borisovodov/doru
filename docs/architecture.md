@@ -396,17 +396,55 @@ decisions about what we deliberately do **not** build, see
 
 ## Logging
 
-- Logs go to the console (stderr — stdout carries the MCP protocol in server
-  mode) and to `<userData>/doru.log` via `electron-log` (appended across
-  runs, rotated at 5 MB). In MCP server mode `<userData>` is the helper's
-  private throwaway profile, so its `doru.log` lives there: available after a
-  crash, removed with the profile on clean exit — use the stderr transport
-  for live MCP diagnostics. The default verbosity is `warn` — quiet on user
-  machines; `npm run dev` raises it to `debug` (`import.meta.env.DEV`).
-  `DORU_LOG_LEVEL` (trace|debug|info|warn|error) always wins; the main
-  process wires it up in `apps/desktop/src/main/log.ts`. Runtime diagnostics
-  (e.g. a `settings.json` or theme file that fails schema validation) end up
-  in the log.
+- **Port and adapters.** Packages and UI code never import `electron-log` and
+  never write to the host's stderr. Consumers declare a minimal structural
+  `Logger` port (`debug`/`info`/`warn`/`error(message, context?)`): `@doru/ai`
+  exports the port types (`packages/ai/src/log.ts`), `@doru/agent-tools`
+  declares its own for the MCP surface, and the renderer implements it over
+  preload IPC. Each process's composition root owns the adapter and policy:
+  main uses `apps/desktop/src/main/log.ts` (`loggerFor`), the headless MCP
+  process uses `apps/desktop/src/mcp/log.ts`.
+- **One file, owned by main.** Main logs to the console (stderr — stdout
+  carries the MCP protocol in server mode) and to `<userData>/doru.log` via
+  `electron-log` (appended across runs, rotated at 5 MB). The default
+  verbosity is `warn` — quiet on user machines; `npm run dev` raises it to
+  `debug` (`import.meta.env.DEV`). `DORU_LOG_LEVEL`
+  (trace|debug|info|warn|error) always wins. Main also logs uncaught
+  exceptions, unhandled rejections, renderer crashes (`render-process-gone`)
+  and child-process exits (`child-process-gone`). Renderer JS errors and
+  renderer log calls reach main through `window.doru.log` →
+  `logs:renderer`, where main validates the record, rate-limits it per
+  webContents and writes it under the `renderer` scope; a React error
+  boundary catches render failures.
+- **Redaction and limits.** Main and MCP adapters share pure formatting
+  helpers (`apps/desktop/src/main/log-format.ts`): ANSI/control characters
+  are stripped, messages and contexts are bounded (4 KB / 16 KB one-line
+  records), and known API keys (registered from `secrets.ts`) plus
+  token-like patterns (`Bearer …`, `Authorization`, `api_key=`, `token=`)
+  are redacted. Renderer context carries only operation ids and error
+  name/message/stack, never family data.
+- **ACP agents.** `AcpAgentClient` takes a `Logger` and captures the child's
+  stderr in a bounded line ring buffer (100 lines / 16 KB, 2 KB per line):
+  complete lines stream at `debug` (visible only with
+  `DORU_LOG_LEVEL=debug`), while failures (spawn error, unexpected exit,
+  handshake failure, prompt error) log structured records with the bounded
+  stderr tail and pre-handshake stdout diagnostics. Stdout is captured only
+  until the handshake completes; after that it carries protocol and family
+  data and is never logged. An intentional `close()` (Stop) does not log a
+  crash.
+- **MCP helper.** The MCP server writes its own structured lines
+  (`[date] [level] [mcp] message context`) to stderr — never stdout — at
+  `warn` unless `DORU_LOG_LEVEL` is set. Domain tool failures log only the
+  tool name, error code, field and duration — the raw message (which may echo
+  an invalid argument value) is logged separately at `debug`; unexpected
+  non-domain error messages are logged at `error`. Arguments and results are
+  never logged. When
+  the app starts the helper through ACP it passes `DORU_LOG_FILE` (the
+  current `<userData>/doru.log`): the helper then also appends each line
+  with one `appendFileSync` call per record and never rotates or truncates
+  the file; a write error is reported once to stderr and disables the file
+  sink. External MCP clients pass no such env and read the helper's captured
+  stderr.
 
 ## Canvas
 

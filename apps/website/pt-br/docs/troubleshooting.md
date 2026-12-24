@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # Solução de problemas
@@ -84,12 +84,9 @@ source-hash: 8a404aaf8494
 
 ## Logs e relato de problemas
 
-Abra o log em **Configurações → Diagnóstico → Abrir arquivo de log**. O log fica
-em `doru.log` no diretório de dados do aplicativo, é rotacionado para
-`doru.old.log` em 5 MB e usa a verbosidade `warn` por padrão; defina
-`DORU_LOG_LEVEL=trace|debug|info|warn|error` para obter mais detalhes. Os
-auxiliares do servidor MCP escrevem diagnósticos ao vivo na saída de erro padrão
-em vez disso.
+Abra o log em **Configurações → Diagnóstico → Abrir arquivo de log**. O log fica em `doru.log` no diretório de dados do aplicativo, é rotacionado para `doru.old.log` em 5 MB e usa a verbosidade `warn` por padrão; defina `DORU_LOG_LEVEL=trace|debug|info|warn|error` para obter mais detalhes.
+
+Quando uma ferramenta externa falha (por exemplo, um agente ACP que não inicia ou não responde), o log inclui um trecho limitado de sua saída de diagnóstico mesmo no nível padrão; `DORU_LOG_LEVEL=debug` registra o fluxo completo de stderr. Os diagnósticos do servidor MCP vão para a saída de erro padrão nos clientes externos, e o auxiliar iniciado pelo chat também acrescenta avisos e erros a `doru.log`. Os logs podem conter caminhos de arquivos e saída de ferramentas, então revise-os antes de compartilhar.
 
 Se o problema persistir, relate-o com os passos para reproduzir, a versão do
 aplicativo de **Configurações → Sobre** e as linhas de log relevantes em

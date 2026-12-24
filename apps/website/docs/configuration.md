@@ -89,5 +89,11 @@ verbosity is `warn` (development builds log at `debug`); set
 warnings for settings and themes are logged here. **Open log file** in
 Settings creates the file on demand if nothing has been logged yet.
 
-The MCP server runs as a separate Node process and writes its diagnostics to
-standard error; it does not use the app's log file.
+At the default level, errors from external tools (such as an ACP agent that
+fails to start or answer) include bounded diagnostic output tails in the log.
+`DORU_LOG_LEVEL=debug` additionally records the full line-by-line stderr
+stream of ACP agents. The MCP server runs as a separate Node process: clients
+that launch it read its diagnostics from standard error, while the helper
+started from chat through an ACP agent also appends its warnings and errors to
+`doru.log` (via `DORU_LOG_FILE`). The log can contain file paths and tool
+output; review it before sharing.
