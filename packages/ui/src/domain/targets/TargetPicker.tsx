@@ -178,7 +178,7 @@ export function TargetPicker({
                 <p className={styles['groupTitle']} aria-hidden="true">
                   {typeLabel(group.type)}
                 </p>
-                {group.options.slice(0, 50).map((option) => (
+                {group.options.map((option) => (
                   <button
                     key={`${option.type}:${option.id}`}
                     type="button"

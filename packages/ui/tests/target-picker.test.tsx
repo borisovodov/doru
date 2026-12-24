@@ -66,6 +66,21 @@ describe('TargetPicker', () => {
     expect(screen.getByText('Ivan Petrov')).toBeInTheDocument();
   });
 
+  it('renders every matching option without a fixed per-type cap', () => {
+    const places = Array.from({ length: 55 }, (_, index) => ({
+      id: `PL${index + 1}`,
+      place: `Place ${index + 1}`,
+    }));
+    renderUi(
+      <TargetDirectoryProvider data={{ ...data, places }}>
+        <TargetPicker allowedTypes={['place']} value={[]} onChange={vi.fn()} />
+      </TargetDirectoryProvider>,
+    );
+
+    fireEvent.focus(screen.getByRole('combobox', { name: nls.t('features.search.field') }));
+    expect(screen.getAllByRole('option')).toHaveLength(55);
+  });
+
   it('filters by the display label and adds several targets as chips', () => {
     renderUi(
       <TargetDirectoryProvider data={data}>
@@ -117,7 +132,7 @@ describe('TargetPicker', () => {
       </TargetDirectoryProvider>,
     );
 
-    const input = screen.getByRole('combobox');
+    const input = screen.getByRole('combobox', { name: nls.t('features.search.field') });
     fireEvent.keyDown(input, { key: 'Backspace' });
     expect(onChange).toHaveBeenCalledWith([{ targetType: 'person', targetId: 'P1' }]);
   });
