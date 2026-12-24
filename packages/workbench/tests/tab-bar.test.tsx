@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { nls } from '@doru/workbench';
 import { TabBar, type TabInfo } from '../src/components/TabBar';
 import { renderUi } from '../../../test/ui/harness';
@@ -24,6 +24,10 @@ function tabRect(index: number): DOMRect {
   };
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('TabBar', () => {
   it('marks the active tab and selects on click', () => {
     const onSelect = vi.fn();
@@ -45,6 +49,20 @@ describe('TabBar', () => {
 
     fireEvent(screen.getByRole('tab', { name: 'Settings' }), new MouseEvent('auxclick', { bubbles: true, button: 1 }));
     expect(onClose).toHaveBeenCalledWith('settings');
+  });
+
+  it('does not show a tooltip on the close button', () => {
+    vi.useFakeTimers();
+    renderUi(<TabBar tabs={tabs} activeId="tree" onSelect={vi.fn()} onClose={vi.fn()} platform="linux" />);
+
+    const close = screen.getByRole('button', { name: `${nls.t('workbench.tab.close')}: Ada Lovelace` });
+    expect(close).not.toHaveAttribute('aria-describedby');
+
+    fireEvent.mouseEnter(close);
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
   it('reorders after the pointer passes the drag threshold', () => {
