@@ -67,7 +67,8 @@ export interface RunAgentOptions {
   reasoning?: ReasoningLevel;
   /**
    * Provider-specific request extras, keyed by provider id (e.g. the Dóru AI
-   * preset pins non-thinking via `chat_template_kwargs`).
+   * preset pins non-thinking mode and the model-card sampling parameters via
+   * `chat_template_kwargs` and body fields).
    */
   providerOptions?: RunProviderOptions;
   /** Aborts the run (streaming stops, awaiting rejects with an AbortError). */

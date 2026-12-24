@@ -358,8 +358,9 @@ decisions about what we deliberately do **not** build, see
   ships in the installers via `extraResources` (pinned release, sha256-verified
   by `scripts/fetch-llama.ts`, which the package scripts run first). Thinking
   mode is pinned off for the preset — Qwen3.5 thinks by default and the eval
-  gate showed no scenario win at ~2.5x latency — via a `providerOptions`
-  body extra (`DORU_CHAT_PROVIDER_OPTIONS`).
+  gate showed no scenario win at ~2.5x latency — and sampling follows the
+  model card's non-thinking preset, both via `providerOptions` body extras
+  (`DORU_CHAT_PROVIDER_OPTIONS`).
 - **API keys** are entered only in the Settings UI and stored in
   `secrets.json` (mode 0600) in the data directory, keyed by provider id and
   separate from `settings.json` so sharing settings never leaks keys. No OS
