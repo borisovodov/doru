@@ -131,6 +131,12 @@ interface DeferredReveal {
   selectedUnionKey: string | null;
 }
 
+interface DeferredDraftReveal {
+  personId: string;
+  selectedKey: string | null;
+  selectedUnionKey: string | null;
+}
+
 const IDLE_NEW_DRAFT: DraftCard = {
   id: DRAFT_CARD_ID,
   relation: 'new',
@@ -168,6 +174,7 @@ function TreeCanvasInner({
   const [menuOpen, setMenuOpen] = useState(false);
   const [, setMenuLayoutTick] = useState(0);
   const [pendingRevealPersonId, setPendingRevealPersonId] = useState<string | null>(null);
+  const [deferredDraftReveal, setDeferredDraftReveal] = useState<DeferredDraftReveal | null>(null);
   const [revealTarget, setRevealTarget] = useState<{ key: string } | null>(null);
   const personMenuTriggerId = useId();
   const unionMenuTriggerId = useId();
@@ -195,6 +202,7 @@ function TreeCanvasInner({
   }, [drafts]);
   const clearPendingReveal = useCallback(() => {
     deferredRevealRef.current = null;
+    setDeferredDraftReveal(null);
     setPendingRevealPersonId(null);
   }, []);
   const [countResult, setCountResult] = useState<{
@@ -247,6 +255,16 @@ function TreeCanvasInner({
 
   const cardKeySet = useMemo(() => new Set(view?.cards.map((entry) => entry.card.key) ?? []), [view]);
   const failedDraft = drafts.find((draft) => draft.error !== undefined);
+  // A newer save can finish while an older draft is still being submitted.
+  // Keep its reveal until the remaining draft closes, then apply it only if
+  // the user has not changed the selection or opened a menu in the meantime.
+  if (deferredDraftReveal !== null && drafts.length === 0) {
+    const deferred = deferredDraftReveal;
+    setDeferredDraftReveal(null);
+    if (selectedKey === deferred.selectedKey && selectedUnionKey === deferred.selectedUnionKey && !menuOpen) {
+      setPendingRevealPersonId(deferred.personId);
+    }
+  }
   // An open menu owns the toolbar anchor. Never let a stale saved person that
   // appears later replace the card or union the user is acting on.
   const revealCard =
@@ -427,21 +445,32 @@ function TreeCanvasInner({
       }
       const currentSelection = selectionRef.current;
       const hasRemainingDraft = draftsRef.current.some((entry) => entry.id !== draft.id);
-      // A menu or union toolbar that was already open must keep its anchor:
-      // revealing the new card would move it and could show two toolbars.
-      // Likewise, keep a remaining draft in view while the user is still
-      // working on it instead of panning to the just-saved card.
-      if (
-        isLatestWrite &&
-        !hasRemainingDraft &&
+      const canReveal =
         savedFrom.selectedUnionKey === null &&
         !savedFrom.menuOpen &&
         currentSelection.selectedKey === savedFrom.selectedKey &&
         currentSelection.selectedUnionKey === savedFrom.selectedUnionKey &&
-        currentSelection.menuOpen === savedFrom.menuOpen
-      ) {
-        deferredRevealRef.current = null;
-        setPendingRevealPersonId(person.id);
+        currentSelection.menuOpen === savedFrom.menuOpen;
+      // A menu or union toolbar that was already open must keep its anchor:
+      // revealing the new card would move it and could show two toolbars.
+      // Likewise, keep a remaining draft in view while the user is still
+      // working on it instead of panning to the just-saved card; remember the
+      // reveal and apply it once the last draft closes.
+      if (isLatestWrite) {
+        if (canReveal && hasRemainingDraft) {
+          deferredRevealRef.current = null;
+          setDeferredDraftReveal({
+            personId: person.id,
+            selectedKey: savedFrom.selectedKey,
+            selectedUnionKey: savedFrom.selectedUnionKey,
+          });
+        } else if (canReveal) {
+          deferredRevealRef.current = null;
+          setDeferredDraftReveal(null);
+          setPendingRevealPersonId(person.id);
+        } else {
+          setDeferredDraftReveal(null);
+        }
       }
     },
     [addPerson, addRelative],
@@ -662,6 +691,7 @@ function TreeCanvasInner({
         relativeWriteGenerationRef.current += 1;
         const generation = relativeWriteGenerationRef.current;
         setViewStale(result.refreshFailed);
+        setDeferredDraftReveal(null);
         const currentSelection = selectionRef.current;
         if (
           currentSelection.selectedKey === savedFrom.selectedKey &&
@@ -723,6 +753,7 @@ function TreeCanvasInner({
         relativeWriteGenerationRef.current += 1;
         const generation = relativeWriteGenerationRef.current;
         setViewStale(result.refreshFailed);
+        setDeferredDraftReveal(null);
         const currentSelection = selectionRef.current;
         if (
           savedFrom.selectedUnionKey === null &&

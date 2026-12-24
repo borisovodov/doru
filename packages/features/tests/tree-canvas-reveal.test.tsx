@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { FamilyRecord, PersonRecord, RelativeIntent, NewRecord } from '@doru/domain';
 import { TreeCanvas } from '@doru/features/tree';
 import type { TreeCanvasApi } from '../src/tree/TreeCanvas';
@@ -107,6 +107,106 @@ function Harness() {
 
   return <TreeCanvas persons={persons} families={families} api={api} focusPersonId={pat.id} onFocusPerson={vi.fn()} />;
 }
+
+interface PendingSave {
+  intent: RelativeIntent;
+  person: NewRecord<PersonRecord>;
+  complete(isLatestWrite: boolean): void;
+}
+
+function OverlapHarness({ onFocusPerson }: { onFocusPerson: (personId: string) => void }) {
+  const [persons, setPersons] = useState<NewRecord<PersonRecord>[]>([pat]);
+  const [families, setFamilies] = useState<NewRecord<FamilyRecord>[]>([]);
+  const [api] = useState<TreeCanvasApi>(() =>
+    stubApi<TreeCanvasApi>({
+      addRelative: vi.fn(
+        (intent: RelativeIntent, person: NewRecord<PersonRecord>) =>
+          new Promise<{ refreshFailed: boolean; isLatestWrite: boolean }>((resolve) => {
+            pendingSaves.push({
+              intent,
+              person,
+              complete(isLatestWrite) {
+                setFamilies((current) => [
+                  ...current,
+                  intent.relation === 'parent'
+                    ? { id: 'family-parent', partners: [person.id], children: [pat.id] }
+                    : { id: 'family-child', partners: [pat.id], children: [person.id] },
+                ]);
+                setPersons((current) => [...current, person]);
+                resolve({ refreshFailed: false, isLatestWrite });
+              },
+            });
+          }),
+      ),
+      refreshTree: vi.fn(async () => true),
+      getPersonCounts: vi.fn(async () => ({})),
+      openEditor: vi.fn(),
+      openFamily: vi.fn(),
+    }),
+  );
+  return (
+    <TreeCanvas persons={persons} families={families} api={api} focusPersonId={pat.id} onFocusPerson={onFocusPerson} />
+  );
+}
+
+let pendingSaves: PendingSave[] = [];
+
+function openRelativeDraft(relation: 'parent' | 'child'): HTMLElement {
+  fireEvent.click(screen.getByRole('group', { name: PAT_NAME }));
+  fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.addRelative') }));
+  fireEvent.click(
+    screen.getByRole('menuitem', {
+      name: nls.t(relation === 'parent' ? 'tree.canvas.relative.parent' : 'tree.canvas.relative.child'),
+    }),
+  );
+  fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.createNew') }));
+  return screen.getByRole('form', {
+    name: nls.t(relation === 'parent' ? 'tree.canvas.addParent' : 'tree.canvas.addChild'),
+  });
+}
+
+function fillDraft(form: HTMLElement, given: string, surname: string): void {
+  fireEvent.change(within(form).getByLabelText(nls.t('features.tree.field.given')), { target: { value: given } });
+  fireEvent.change(within(form).getByLabelText(nls.t('features.tree.field.surname')), { target: { value: surname } });
+}
+
+describe('TreeCanvas overlapping draft saves', () => {
+  it('applies the latest saved person reveal after the remaining draft closes', async () => {
+    pendingSaves = [];
+    renderUi(<OverlapHarness onFocusPerson={vi.fn()} />);
+
+    const parentForm = openRelativeDraft('parent');
+    fillDraft(parentForm, 'Zed', 'Parent');
+    const childForm = openRelativeDraft('child');
+    fillDraft(childForm, 'Amy', 'Child');
+
+    fireEvent.submit(parentForm);
+    fireEvent.submit(childForm);
+    await waitFor(() => expect(pendingSaves).toHaveLength(2));
+    const parentSave = pendingSaves.find((save) => save.intent.relation === 'parent');
+    const childSave = pendingSaves.find((save) => save.intent.relation === 'child');
+    expect(parentSave).toBeDefined();
+    expect(childSave).toBeDefined();
+
+    // The newer child write completes while the older parent draft is still open.
+    childSave?.complete(true);
+    await waitFor(() =>
+      expect(screen.queryByRole('form', { name: nls.t('tree.canvas.addChild') })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('form', { name: nls.t('tree.canvas.addParent') })).toBeInTheDocument();
+
+    // The older write finishes last and must not swallow the newer reveal.
+    parentSave?.complete(false);
+    await waitFor(() =>
+      expect(screen.queryByRole('form', { name: nls.t('tree.canvas.addParent') })).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Amy Child' })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.addRelative') }));
+    const menu = screen.getByRole('menu', { name: nls.t('tree.canvas.addRelative') });
+    const describedBy = menu.getAttribute('aria-describedby');
+    expect(describedBy ? document.getElementById(describedBy)?.textContent : null).toBe('Amy Child');
+  });
+});
 
 describe('TreeCanvas pending reveal', () => {
   it('does not move an open menu to a person revealed by a stale-view retry', async () => {
