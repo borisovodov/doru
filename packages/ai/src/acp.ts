@@ -207,6 +207,7 @@ export class AcpAgentClient {
   private session: ActiveAcpSession | null = null;
   private stderrBuffer: BoundedStderrBuffer | null = null;
   private stdoutTail = '';
+  private closing = false;
   private readonly closingChildren = new WeakSet<ChildProcess>();
   /** Captured only until the session is up: after the handshake the stdout
    *  stream carries agent messages (family data) that must never be logged. */
@@ -240,6 +241,7 @@ export class AcpAgentClient {
     if (signal?.aborted) {
       throw abortError();
     }
+    this.closing = false;
     this.registerPermissionHandler();
     const stream = this.spawnStream();
     this.connection = this.app.connect(stream);
@@ -250,6 +252,7 @@ export class AcpAgentClient {
     if (signal?.aborted) {
       throw abortError();
     }
+    this.closing = false;
     this.registerPermissionHandler();
     this.connection = this.app.connect(agentApp);
     await this.startGuarded(() => this.openSession(signal), signal);
@@ -307,7 +310,10 @@ export class AcpAgentClient {
       await this.close();
       throw abortError();
     }
-    this.captureStdout = true;
+    // A session reset happens after the handshake, when stdout carries
+    // protocol and family data: never capture it for diagnostics.
+    this.captureStdout = false;
+    this.stdoutTail = '';
     try {
       await this.withStartGuard(() => this.attach(connection.agent, signal), signal);
     } catch (error) {
@@ -358,8 +364,11 @@ export class AcpAgentClient {
           settled = true;
           const detail = `did not answer the ACP handshake within ${timeoutMs} ms`;
           const message = this.rawFailure(detail);
+          const wasClosing = this.closing;
           void this.close();
-          this.logHandshakeError('acp-handshake-timeout', detail);
+          if (!wasClosing) {
+            this.logHandshakeError('acp-handshake-timeout', detail);
+          }
           reject(new AcpError('acp-handshake-timeout', message));
         })();
       }, timeoutMs);
@@ -379,19 +388,19 @@ export class AcpAgentClient {
       // The agent died or rejected the session setup; the raw text stays on
       // the error for the log, the code picks the localized UI message.
       if (error instanceof AcpError) {
-        if (!settled && !signal?.aborted) {
+        if (!settled && !this.closing && !signal?.aborted) {
           this.logHandshakeError(error.code, error.message);
         }
         throw error;
       }
       if (error instanceof RequestError) {
-        if (!settled && !signal?.aborted) {
+        if (!settled && !this.closing && !signal?.aborted) {
           this.logHandshakeError('acp-agent-error', error.message);
         }
         throw new AcpError('acp-agent-error', error.message);
       }
       const detail = `closed the connection: ${error instanceof Error ? error.message : String(error)}`;
-      if (!settled && !signal?.aborted) {
+      if (!settled && !this.closing && !signal?.aborted) {
         this.logHandshakeError('acp-connection-closed', detail);
       }
       throw new AcpError('acp-connection-closed', this.rawFailure(detail));
@@ -636,34 +645,40 @@ export class AcpAgentClient {
         throw error;
       }
       if (error instanceof AcpError) {
-        this.logger.error('acp: prompt failed', {
-          command: this.commandLine(),
-          code: error.code,
-          error: error.message,
-          stderrTail: this.stderrTail(),
-        });
+        if (!this.closing) {
+          this.logger.error('acp: prompt failed', {
+            command: this.commandLine(),
+            code: error.code,
+            error: error.message,
+            stderrTail: this.stderrTail(),
+          });
+        }
         throw error;
       }
       if (error instanceof RequestError) {
         // The agent answered the turn with a JSON-RPC error (its own
         // failure — e.g. an unreachable model upstream).
         const message = error.message;
-        this.logger.error('acp: prompt failed', {
-          command: this.commandLine(),
-          code: 'acp-agent-error',
-          error: message,
-          rpcCode: error.code,
-          stderrTail: this.stderrTail(),
-        });
+        if (!this.closing) {
+          this.logger.error('acp: prompt failed', {
+            command: this.commandLine(),
+            code: 'acp-agent-error',
+            error: message,
+            rpcCode: error.code,
+            stderrTail: this.stderrTail(),
+          });
+        }
         throw new AcpError('acp-agent-error', message);
       }
       const message = error instanceof Error ? error.message : String(error);
-      this.logger.error('acp: prompt failed', {
-        command: this.commandLine(),
-        code: 'acp-connection-closed',
-        error: message,
-        stderrTail: this.stderrTail(),
-      });
+      if (!this.closing) {
+        this.logger.error('acp: prompt failed', {
+          command: this.commandLine(),
+          code: 'acp-connection-closed',
+          error: message,
+          stderrTail: this.stderrTail(),
+        });
+      }
       throw new AcpError('acp-connection-closed', message);
     } finally {
       signal?.removeEventListener('abort', onAbort);
@@ -671,6 +686,7 @@ export class AcpAgentClient {
   }
 
   async close(): Promise<void> {
+    this.closing = true;
     this.session = null;
     const connection = this.connection;
     this.connection = null;

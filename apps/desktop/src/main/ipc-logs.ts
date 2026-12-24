@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron';
 import type { LogContext } from '@doru/ai';
-import { MAX_LOG_CONTEXT_LENGTH, MAX_LOG_MESSAGE_LENGTH } from './log-format';
+import { isBoundedLogContext, MAX_LOG_CONTEXT_LENGTH, MAX_LOG_MESSAGE_LENGTH } from './log-format';
 import { loggerFor } from './log';
 
 type RendererLogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -43,6 +43,16 @@ export function registerLogsIpc(): void {
   const rendererLog = loggerFor('renderer');
 
   ipcMain.on('logs:renderer', (event, payload: unknown) => {
+    const sender = event.sender;
+    if (!buckets.has(sender.id)) {
+      sender.once('destroyed', () => {
+        buckets.delete(sender.id);
+      });
+    }
+    // Charge the quota before any validation or serialization work.
+    if (!allowRecord(sender.id)) {
+      return;
+    }
     if (!isRecord(payload)) {
       return;
     }
@@ -57,7 +67,7 @@ export function registerLogsIpc(): void {
     }
     let context: LogContext | undefined;
     if (rawContext !== undefined) {
-      if (!isRecord(rawContext)) {
+      if (!isRecord(rawContext) || !isBoundedLogContext(rawContext)) {
         return;
       }
       let serialized: string;
@@ -70,15 +80,6 @@ export function registerLogsIpc(): void {
         return;
       }
       context = rawContext;
-    }
-    const sender = event.sender;
-    if (!buckets.has(sender.id)) {
-      sender.once('destroyed', () => {
-        buckets.delete(sender.id);
-      });
-    }
-    if (!allowRecord(sender.id)) {
-      return;
     }
     switch (level as RendererLogLevel) {
       case 'debug':

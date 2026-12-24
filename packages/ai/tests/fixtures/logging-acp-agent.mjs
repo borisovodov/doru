@@ -5,6 +5,7 @@ import { Readable, Writable } from 'node:stream';
 
 const mode = process.argv[2] ?? 'ok';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let sessionCount = 0;
 
 const stream = acp.ndJsonStream(Writable.toWeb(process.stdout), Readable.toWeb(process.stdin));
 
@@ -14,7 +15,26 @@ acp
     protocolVersion: acp.PROTOCOL_VERSION,
     agentCapabilities: {},
   }))
-  .onRequest('session/new', async () => ({ sessionId: 'sess-1' }))
+  .onRequest('session/new', async () => {
+    sessionCount += 1;
+    if (mode === 'reset-error' && sessionCount > 1) {
+      const secretUpdate = {
+        jsonrpc: '2.0',
+        method: 'session/update',
+        params: {
+          sessionId: 'sess-1',
+          update: {
+            sessionUpdate: 'agent_message_chunk',
+            content: { type: 'text', text: 'SECRET_RESET_STDOUT' },
+          },
+        },
+      };
+      process.stdout.write(`${JSON.stringify(secretUpdate)}\n`);
+      await sleep(20);
+      throw new acp.RequestError(-32603, 'reset rejected');
+    }
+    return { sessionId: `sess-${sessionCount}` };
+  })
   .onRequest('authenticate', async () => ({}))
   .onRequest('session/set_mode', async () => ({}))
   .onRequest('session/prompt', async ({ params, client }) => {

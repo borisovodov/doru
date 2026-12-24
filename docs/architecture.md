@@ -429,9 +429,15 @@ decisions about what we deliberately do **not** build, see
   `DORU_LOG_LEVEL=debug`), while failures (spawn error, unexpected exit,
   handshake failure, prompt error) log structured records with the bounded
   stderr tail and pre-handshake stdout diagnostics. Stdout is captured only
-  until the handshake completes; after that it carries protocol and family
-  data and is never logged. An intentional `close()` (Stop) does not log a
-  crash.
+  until the initial handshake completes; after that it carries protocol and
+  family data and is never captured or logged (session resets clear the tail
+  and keep capture off). An intentional `close()` (Stop or closing a project)
+  does not log a crash or a prompt failure. Failure records at the default
+  `warn` level can still contain arbitrary diagnostic text written by an
+  external agent, including family data or credentials unknown to Dóru:
+  limits and redaction reduce exposure but do not classify third-party
+  output, so the user documentation tells users to review the log before
+  sharing it.
 - **MCP helper.** The MCP server writes its own structured lines
   (`[date] [level] [mcp] message context`) to stderr — never stdout — at
   `warn` unless `DORU_LOG_LEVEL` is set. Domain tool failures log only the
@@ -444,7 +450,12 @@ decisions about what we deliberately do **not** build, see
   with one `appendFileSync` call per record and never rotates or truncates
   the file; a write error is reported once to stderr and disables the file
   sink. External MCP clients pass no such env and read the helper's captured
-  stderr.
+  stderr. Known limitation: `electron-log` caches the file size from its own
+  start and counts only bytes written through its `File` object, so records
+  appended by the helper do not advance main's 5 MB rotation threshold;
+  rotation remains main-owned and the helper never rotates. This is accepted
+  because the helper emits only `warn`/`error` records by default (debug
+  details only when `DORU_LOG_LEVEL=debug`), keeping normal volume low.
 
 ## Canvas
 

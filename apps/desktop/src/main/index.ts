@@ -30,7 +30,7 @@ import { registerLocalModelIpc } from './ipc-local-model';
 import { stopDoruServer } from './doru-server';
 import { registerThemeIpc } from './ipc-theme';
 import { registerTreeIpc } from './ipc-tree';
-import { log } from './log';
+import { log, loggerFor } from './log';
 import { NodeFileSystem } from './filesystem';
 import { openExternalPath, openProject } from './projects';
 import { parseProtocolUrl } from './protocol-url';
@@ -48,15 +48,16 @@ import { createWindow, iconPath, installMenu } from './windows';
 
 // electron-log's file transport is synchronous, so the fatal record reaches
 // doru.log before the process exits with the standard failure status.
+const mainLog = loggerFor('main');
 process.on('uncaughtException', (error) => {
-  log.error('main: uncaught exception', { error });
+  mainLog.error('main: uncaught exception', { error });
   process.exit(1);
 });
 process.on('unhandledRejection', (reason) => {
-  log.error('main: unhandled rejection', { error: reason });
+  mainLog.error('main: unhandled rejection', { error: reason });
 });
 app.on('child-process-gone', (_event, details) => {
-  log.warn('child process gone', {
+  mainLog.warn('child process gone', {
     type: details.type,
     serviceName: details.serviceName,
     reason: details.reason,

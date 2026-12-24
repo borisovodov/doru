@@ -7,7 +7,10 @@ import { formatLogMessage, formatLogTimestamp, type LogLevelName } from '../main
  * root: diagnostics always go to stderr (stdout is the JSON-RPC channel), and
  * when the app launched the helper through ACP it also passes `DORU_LOG_FILE`
  * so warnings/errors are appended to the shared `doru.log`. The helper never
- * rotates or truncates the file; main owns rotation exclusively.
+ * rotates or truncates the file; main owns rotation exclusively. Note that
+ * electron-log counts only main's own bytes toward its 5 MB rotation
+ * threshold, so helper appends are not part of that accounting (accepted
+ * limitation documented in docs/architecture.md).
  */
 
 const LEVEL_RANK: Record<LogLevelName, number> = {

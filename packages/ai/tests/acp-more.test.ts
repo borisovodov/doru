@@ -314,4 +314,52 @@ describe('AcpAgentClient edge cases', () => {
     expect(streamTail.length).toBeLessThanOrEqual(16 * 1024);
     expect(streamTail).toContain('[truncated]');
   });
+
+  it('does not log stdout captured during a rejected session reset', async () => {
+    const { logger, records } = spyLogger();
+    const client = new AcpAgentClient({
+      command: process.execPath,
+      args: [loggingFixture, 'reset-error'],
+      cwd: '/tmp',
+      mcpServers: [],
+      logger,
+    });
+    try {
+      await client.start();
+      const error: unknown = await client.resetSession().catch((err: unknown) => err);
+      expect(error).toBeInstanceOf(AcpError);
+      expect((error as AcpError).code).toBe('acp-agent-error');
+      expect(JSON.stringify(records)).not.toContain('SECRET_RESET_STDOUT');
+      const entry = records.find((record) => record.level === 'error' && record.message === 'acp: handshake failed');
+      expect(entry).toBeDefined();
+      expect(entry?.context?.['stdoutTail']).toBe('');
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('does not log an error when an intentional close interrupts a pending prompt', async () => {
+    const { logger, records } = spyLogger();
+    const client = new AcpAgentClient({
+      command: process.execPath,
+      args: [dummyFixture],
+      cwd: '/tmp',
+      mcpServers: [],
+      logger,
+    });
+    await client.start();
+    let markStarted: () => void = () => {};
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const pending = client.prompt([{ type: 'text', text: 'hi' }], {
+      onTextDelta: () => markStarted(),
+    });
+    await started;
+    await client.close();
+    const error: unknown = await pending.catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(AcpError);
+    expect((error as AcpError).code).toBe('acp-connection-closed');
+    expect(records.filter((entry) => entry.level === 'warn' || entry.level === 'error')).toEqual([]);
+  });
 });

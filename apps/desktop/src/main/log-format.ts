@@ -8,6 +8,8 @@ export type LogLevelName = 'debug' | 'info' | 'warn' | 'error';
 
 export const MAX_LOG_MESSAGE_LENGTH = 4096;
 export const MAX_LOG_CONTEXT_LENGTH = 16 * 1024;
+const MAX_LOG_CONTEXT_DEPTH = 8;
+const MAX_LOG_CONTEXT_NODES = 256;
 const TRUNCATION_MARKER = ' [truncated]';
 const REDACTED = '[REDACTED]';
 
@@ -19,8 +21,10 @@ const ANSI_ESCAPE_RE = new RegExp(
 const AUTHORIZATION_QUOTED_RE = /(\bauthorization["']?\s*[:=]\s*)(["'])([^"']*)\2/gi;
 const AUTHORIZATION_HEADER_RE = /\b(authorization\s*[:=]\s*)(?:(?:Bearer|Basic|Digest|Token)\s+)?[^\s"',;]+/gi;
 const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
-const SECRET_KEY_RE =
-  /(^|[^A-Za-z0-9_])(["']?(?:api[ _-]?key|apikey|access[_-]?token|refresh[_-]?token|auth[_-]?token|token|secret|password|passwd)["']?\s*[:=]\s*)(["']?)([^\s"'&,;]+)\3/gim;
+const SECRET_KEY_QUOTED_RE =
+  /(^|[^A-Za-z0-9_])(["']?(?:api[ _-]?key|apikey|access[_-]?token|refresh[_-]?token|auth[_-]?token|token|secret|password|passwd)["']?\s*[:=]\s*)(["'])((?:\\.|(?!\3)[^\\])*)\3/gim;
+const SECRET_KEY_UNQUOTED_RE =
+  /(^|[^A-Za-z0-9_])(["']?(?:api[ _-]?key|apikey|access[_-]?token|refresh[_-]?token|auth[_-]?token|token|secret|password|passwd)["']?\s*[:=]\s*)([^\s"'&,;]+)/gim;
 
 /** Removes ANSI escape sequences from text. */
 function stripAnsi(text: string): string {
@@ -64,9 +68,13 @@ function redactLogText(text: string, secrets?: Iterable<string>): string {
   result = result.replace(AUTHORIZATION_HEADER_RE, (_match: string, prefix: string) => `${prefix}${REDACTED}`);
   result = result.replace(BEARER_RE, `Bearer ${REDACTED}`);
   result = result.replace(
-    SECRET_KEY_RE,
+    SECRET_KEY_QUOTED_RE,
     (_match: string, prefix: string, keyPart: string, quote: string) =>
       `${prefix}${keyPart}${quote}${REDACTED}${quote}`,
+  );
+  result = result.replace(
+    SECRET_KEY_UNQUOTED_RE,
+    (_match: string, prefix: string, keyPart: string) => `${prefix}${keyPart}${REDACTED}`,
   );
   return result;
 }
@@ -80,7 +88,7 @@ function truncateLogText(text: string, maxLength: number): string {
   return `${text.slice(0, keep)}${TRUNCATION_MARKER}`;
 }
 
-function contextReplacer(): (_key: string, value: unknown) => unknown {
+function contextReplacer(secrets?: readonly string[]): (_key: string, value: unknown) => unknown {
   const seen = new WeakSet<object>();
   return (_key: string, value: unknown): unknown => {
     if (value instanceof Error) {
@@ -95,7 +103,9 @@ function contextReplacer(): (_key: string, value: unknown) => unknown {
       return normalized;
     }
     if (typeof value === 'string') {
-      return sanitizeLogText(value);
+      // Redact before JSON escaping so secrets containing quotes or
+      // backslashes are matched in their original form.
+      return redactLogText(sanitizeLogText(value), secrets);
     }
     if (typeof value === 'bigint') {
       return value.toString();
@@ -130,21 +140,87 @@ export function formatLogMessage(
   context?: Record<string, unknown>,
   secrets?: Iterable<string>,
 ): string {
-  const safeMessage = prepareLogText(message, MAX_LOG_MESSAGE_LENGTH, secrets);
+  const secretList = secrets === undefined ? undefined : [...secrets];
+  const safeMessage = prepareLogText(message, MAX_LOG_MESSAGE_LENGTH, secretList);
   if (context === undefined) {
     return safeMessage;
   }
   let contextText: string;
   try {
-    const json = JSON.stringify(context, contextReplacer());
+    const json = JSON.stringify(context, contextReplacer(secretList));
     if (json === '{}') {
       return safeMessage;
     }
-    contextText = prepareLogText(json, MAX_LOG_CONTEXT_LENGTH, secrets);
+    contextText = prepareLogText(json, MAX_LOG_CONTEXT_LENGTH, secretList);
   } catch {
     contextText = '[unserializable context]';
   }
   return contextText === '' ? safeMessage : `${safeMessage} ${contextText}`;
+}
+
+/**
+ * Bounds the work needed to serialize renderer-supplied context before it is
+ * passed to JSON.stringify: rejects shared/cyclic references, excessive
+ * depth/node counts and oversized string content.
+ */
+export function isBoundedLogContext(value: unknown): boolean {
+  const seen = new Set<object>();
+  let nodes = 0;
+  let chars = 2;
+  const exceeds = (): boolean => nodes > MAX_LOG_CONTEXT_NODES || chars > MAX_LOG_CONTEXT_LENGTH;
+  const visit = (item: unknown, depth: number): boolean => {
+    nodes += 1;
+    if (exceeds()) {
+      return false;
+    }
+    if (item === null || item === undefined) {
+      chars += 4;
+      return !exceeds();
+    }
+    if (typeof item === 'string') {
+      chars += item.length + 2;
+      return !exceeds();
+    }
+    if (typeof item === 'number' || typeof item === 'boolean') {
+      chars += 8;
+      return !exceeds();
+    }
+    if (typeof item === 'bigint') {
+      chars += item.toString().length + 2;
+      return !exceeds();
+    }
+    if (typeof item !== 'object') {
+      return false;
+    }
+    if (depth > MAX_LOG_CONTEXT_DEPTH || seen.has(item)) {
+      return false;
+    }
+    seen.add(item);
+    chars += 2;
+    if (exceeds()) {
+      return false;
+    }
+    if (Array.isArray(item)) {
+      for (const entry of item) {
+        chars += 1;
+        if (!visit(entry, depth + 1)) {
+          return false;
+        }
+      }
+      return true;
+    }
+    for (const key of Object.keys(item)) {
+      chars += key.length + 4;
+      if (exceeds()) {
+        return false;
+      }
+      if (!visit((item as Record<string, unknown>)[key], depth + 1)) {
+        return false;
+      }
+    }
+    return true;
+  };
+  return visit(value, 0);
 }
 
 /** Local timestamp in the same layout electron-log uses for its file transport. */

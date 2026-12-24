@@ -5,18 +5,8 @@ import '@fontsource/berkshire-swash';
 import '@doru/ui/styles.css';
 import { App } from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { errorDetails } from './error-details';
 import { log } from './log';
-
-function errorDetails(error: unknown): { name: string; message: string; stack?: string } {
-  if (error instanceof Error) {
-    return {
-      name: error.name,
-      message: error.message,
-      ...(error.stack !== undefined ? { stack: error.stack } : {}),
-    };
-  }
-  return { name: 'Error', message: String(error) };
-}
 
 window.addEventListener('error', (event) => {
   if (event.error === null && event.message === '') {
