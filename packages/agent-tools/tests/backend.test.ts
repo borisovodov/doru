@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { PersonRecord, NewRecord } from '@doru/domain';
 import { AgentToolBackend } from '../src';
 import {
+  DEFAULT_AGENT_TOOL_LABELS,
   childSummary,
+  personSummary,
   type ChildSummary,
   type FamilyView,
   type ParentRelationView,
@@ -27,6 +29,39 @@ const ivan: NewRecord<PersonRecord> = {
 };
 
 describe('AgentToolBackend', () => {
+  it('uses localized placeholders instead of ids in person summaries', () => {
+    const labels = { person: { unnamed: 'Без имени', missing: 'Неизвестный человек' } };
+    const unnamed = { id: 'secret-person-id', names: [], sex: 'U' as const, facts: [] };
+    expect(personSummary(unnamed, unnamed.id, labels)).toEqual({
+      id: 'secret-person-id',
+      name: 'Без имени',
+      sex: 'U',
+    });
+    expect(personSummary(undefined, 'ghost-id', labels)).toEqual({
+      id: 'ghost-id',
+      name: 'Неизвестный человек',
+      sex: 'U',
+    });
+    expect(personSummary(unnamed, unnamed.id)).toMatchObject({ name: DEFAULT_AGENT_TOOL_LABELS.person.unnamed });
+  });
+
+  it('passes localized labels through backend replies', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const backend = new AgentToolBackend(fixture.service, {
+        person: { unnamed: 'Без имени', missing: 'Неизвестный человек' },
+      });
+      const created = (await backend.invoke('add_person', { names: [], sex: 'U' })) as {
+        id: string;
+        person: { id: string; name: string };
+      };
+      expect(created.person.name).toBe('Без имени');
+      expect(created.person.name).not.toBe(created.id);
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
   it('builds child summaries with parent relations keyed by parent id', () => {
     const summary = childSummary(
       { id: 'C1', names: [{ id: 'N1', givenName: 'Child' }], sex: 'U', facts: [] },
@@ -447,7 +482,8 @@ describe('AgentToolBackend', () => {
         person: { name: string };
       };
       expect(nameless.ok).toBe(true);
-      expect(nameless.person.name).toBe(nameless.id);
+      expect(nameless.person.name).toBe('Unnamed person');
+      expect(nameless.person.name).not.toBe(nameless.id);
       expect(fixture.repo.getPerson(nameless.id)?.names).toEqual([]);
       const blankName = (await backend.invoke('add_person', { names: [{ givenName: '  ' }], sex: 'M' })) as {
         ok: boolean;

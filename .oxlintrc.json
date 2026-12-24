@@ -1147,9 +1147,11 @@
                   "!@doru/project/**",
                   "!@doru/store",
                   "!@doru/agent-tools",
-                  "!@doru/agent-tools/**"
+                  "!@doru/agent-tools/**",
+                  "!@doru/platform",
+                  "!@doru/platform/**"
                 ],
-                "message": "The MCP entry may only import the core, store (file-level), domain, project and agent-tools packages."
+                "message": "The MCP entry may only import the core, store (file-level), domain, project, agent-tools and platform packages."
               },
               {
                 "group": ["electron", "react", "react-dom"],

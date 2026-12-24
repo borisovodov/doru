@@ -66,6 +66,93 @@ describe('TargetPicker', () => {
     expect(screen.getByText('Ivan Petrov')).toBeInTheDocument();
   });
 
+  it('renders every matching option without a fixed per-type cap', () => {
+    const places = Array.from({ length: 55 }, (_, index) => ({
+      id: `PL${index + 1}`,
+      place: `Place ${index + 1}`,
+    }));
+    renderUi(
+      <TargetDirectoryProvider data={{ ...data, places }}>
+        <TargetPicker allowedTypes={['place']} value={[]} onChange={vi.fn()} />
+      </TargetDirectoryProvider>,
+    );
+
+    fireEvent.focus(screen.getByRole('combobox', { name: nls.t('features.search.field') }));
+    expect(screen.getAllByRole('option')).toHaveLength(55);
+    for (let index = 1; index <= 55; index += 1) {
+      expect(screen.getByRole('option', { name: new RegExp(`Place ${index}(?!\\d)`) })).toBeInTheDocument();
+    }
+  });
+
+  it('keeps options out of the Tab order and navigates them from the input', () => {
+    renderUi(
+      <TargetDirectoryProvider data={data}>
+        <Picker />
+      </TargetDirectoryProvider>,
+    );
+
+    const input = screen.getByRole('combobox', { name: nls.t('features.search.field') });
+    fireEvent.focus(input);
+    const options = screen.getAllByRole('option');
+    expect(options.length).toBeGreaterThan(0);
+    expect(options.every((option) => option.tabIndex === -1)).toBe(true);
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: /Anna Petrova/ }).id);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: /Ivan Petrov/ }).id);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByText('Ivan Petrov')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Ivan Petrov/ })).not.toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    fireEvent.focus(input);
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
+    fireEvent.blur(input, { relatedTarget: document.body });
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+  });
+
+  it('ignores picker shortcuts while an IME composition is active', () => {
+    renderUi(
+      <TargetDirectoryProvider data={data}>
+        <Picker />
+      </TargetDirectoryProvider>,
+    );
+
+    const input = screen.getByRole('combobox', { name: nls.t('features.search.field') });
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    const active = screen.getByRole('option', { name: /Anna Petrova/ });
+    expect(input).toHaveAttribute('aria-activedescendant', active.id);
+
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(screen.getByRole('option', { name: /Anna Petrova/ })).toBeInTheDocument();
+  });
+
+  it('scrolls the active option into view', () => {
+    const original = Element.prototype.scrollIntoView as typeof Element.prototype.scrollIntoView | undefined;
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      renderUi(
+        <TargetDirectoryProvider data={data}>
+          <Picker />
+        </TargetDirectoryProvider>,
+      );
+      const input = screen.getByRole('combobox', { name: nls.t('features.search.field') });
+      fireEvent.focus(input);
+      fireEvent.keyDown(input, { key: 'End' });
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' });
+    } finally {
+      if (original === undefined) {
+        delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+      } else {
+        Element.prototype.scrollIntoView = original;
+      }
+    }
+  });
+
   it('filters by the display label and adds several targets as chips', () => {
     renderUi(
       <TargetDirectoryProvider data={data}>
@@ -82,6 +169,44 @@ describe('TargetPicker', () => {
     fireEvent.click(screen.getByRole('option', { name: /Anna Petrova/ }));
     expect(screen.getByText('Moscow')).toBeInTheDocument();
     expect(screen.getByText('Anna Petrova')).toBeInTheDocument();
+  });
+
+  it('orders selected chips by their visible label', () => {
+    renderUi(
+      <TargetDirectoryProvider data={data}>
+        <TargetPicker
+          allowedTypes={['person', 'place']}
+          value={[
+            { targetType: 'place', targetId: 'PL1' },
+            { targetType: 'person', targetId: 'P1' },
+          ]}
+          onChange={vi.fn()}
+        />
+      </TargetDirectoryProvider>,
+    );
+
+    const labels = screen.getAllByText(/^(Ivan Petrov|Moscow)$/).map((element) => element.textContent);
+    expect(labels).toEqual(['Ivan Petrov', 'Moscow']);
+  });
+
+  it('removes the rightmost displayed chip on Backspace', () => {
+    const onChange = vi.fn();
+    renderUi(
+      <TargetDirectoryProvider data={data}>
+        <TargetPicker
+          allowedTypes={['person', 'place']}
+          value={[
+            { targetType: 'place', targetId: 'PL1' },
+            { targetType: 'person', targetId: 'P1' },
+          ]}
+          onChange={onChange}
+        />
+      </TargetDirectoryProvider>,
+    );
+
+    const input = screen.getByRole('combobox', { name: nls.t('features.search.field') });
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    expect(onChange).toHaveBeenCalledWith([{ targetType: 'person', targetId: 'P1' }]);
   });
 
   it('opens a selected target through the navigation provider', () => {

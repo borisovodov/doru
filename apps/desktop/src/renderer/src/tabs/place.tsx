@@ -1,4 +1,4 @@
-import { placeName } from '@doru/domain';
+import { placeLabel } from '@doru/ui/domain';
 import { nls } from '@doru/workbench';
 import { PlaceTab } from '@doru/features/place';
 import { ENTITY_TAB_PREFIX, entityTabId, newEntityId, type TabDescriptor } from './types';
@@ -15,7 +15,7 @@ export const placeTab: TabDescriptor = {
       return nls.t('features.tree.place.newPlace');
     }
     const place = context.places.find((entry) => entry.id === placeId);
-    return place ? placeName(place) : placeId;
+    return placeLabel(place);
   },
   render: (id, context) => (
     <PlaceTab

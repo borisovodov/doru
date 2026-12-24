@@ -25,7 +25,9 @@ import {
   TASK_TARGET_TYPES,
   TargetPicker,
   TaskEditorFields,
+  compareLabeledOptions,
   emptyTaskDraft,
+  entityUnnamedLabel,
   taskTargetLabel,
   taskDraftHasInvalidTimestamp,
   mergeTaskDraft,
@@ -175,7 +177,7 @@ function TaskTabBody({
   const textMissing = normalizedText === undefined;
   const taskId = lastSaved?.id ?? record?.id;
   const targets = isNew ? newTargets : ((lastSaved ?? record)?.targets ?? []);
-  const displayTitle = normalizedText ?? (isNew ? nls.t('features.tasks.newTask') : '—');
+  const displayTitle = normalizedText ?? (isNew ? nls.t('features.tasks.newTask') : entityUnnamedLabel('task'));
 
   const patch = (update: Partial<TaskDraft>) => {
     setSaveError(false);
@@ -251,7 +253,13 @@ function TaskTabBody({
     [persons, families, sources, places, repositories, facts, citations, media, tasks],
   );
 
-  const subtitleParts = targets.map((target) => taskTargetLabel(target.targetType, target.targetId, targetData));
+  const subtitleParts = [...targets]
+    .map((target) => ({
+      id: `${target.targetType}:${target.targetId}`,
+      label: taskTargetLabel(target.targetType, target.targetId, targetData),
+    }))
+    .sort(compareLabeledOptions)
+    .map((entry) => entry.label);
 
   const save = async () => {
     setSaveError(false);

@@ -1,6 +1,5 @@
 import type { AddressRecord, NewRecord } from '@doru/domain';
 import { normalizeMultilineText, normalizeText } from '@doru/domain';
-import { formatAddress } from '../format/format';
 
 /** An editable address: the ADDR payload text plus the structured fields. */
 export interface AddressDraft {
@@ -67,9 +66,4 @@ export function addressDraftToRecord(draft: AddressDraft): NewRecord<AddressReco
     ...(postalCode !== undefined ? { postalCode } : {}),
     ...(country !== undefined ? { country } : {}),
   };
-}
-
-/** The display form of an address. */
-export function addressLabel(address: NewRecord<AddressRecord> | undefined): string {
-  return formatAddress(address);
 }

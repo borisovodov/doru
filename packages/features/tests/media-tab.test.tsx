@@ -73,7 +73,7 @@ describe('MediaTab', () => {
     expect(regions[regions.length - 1]).toHaveAccessibleName(nls.t('features.tasks.target'));
   });
 
-  it('shows the file name in the card when the media has no title', () => {
+  it('shows the untitled placeholder in the card when the media has no title', () => {
     const api = stubApi<MediaAdminApi>({
       getMediaFor: async () => [],
       getAllMedia: async () => [],
@@ -89,10 +89,11 @@ describe('MediaTab', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { level: 2, name: 'family.jpg' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Untitled media' })).toBeInTheDocument();
+    expect(screen.queryByText('family.jpg')).not.toBeInTheDocument();
   });
 
-  it('falls back to the file name when the draft title is cleared', () => {
+  it('shows the untitled placeholder when the draft title is cleared', () => {
     const api = stubApi<MediaAdminApi>({
       getMediaFor: async () => [],
       getAllMedia: async () => [],
@@ -111,7 +112,7 @@ describe('MediaTab', () => {
     fireEvent.change(screen.getByLabelText(nls.t('features.tree.media.titleField')), {
       target: { value: '' },
     });
-    expect(screen.getByRole('heading', { level: 2, name: 'a.jpg' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Untitled media' })).toBeInTheDocument();
   });
 
   it('gives the media record Tasks and Sources but no sources panel on a media link', () => {

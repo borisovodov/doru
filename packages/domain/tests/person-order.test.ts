@@ -7,9 +7,17 @@ import {
   compareText,
   personNameSortKey,
   type FamilyNameRecord,
+  type FamilyNameSortPlaceholders,
   type NameParts,
   type PersonNameRecord,
 } from '../src';
+
+const UNNAMED_PERSON = 'Unnamed person';
+const FAMILY_PLACEHOLDERS: FamilyNameSortPlaceholders = {
+  person: UNNAMED_PERSON,
+  missingPerson: 'Missing person',
+  family: 'Unnamed family',
+};
 
 function person(id: string, name: Partial<NameParts> = {}): PersonNameRecord {
   return {
@@ -18,12 +26,12 @@ function person(id: string, name: Partial<NameParts> = {}): PersonNameRecord {
   };
 }
 
-function sortedIds(people: PersonNameRecord[]): string[] {
-  return [...people].sort(comparePersonsByName).map((entry) => entry.id);
+function sortedIds(people: PersonNameRecord[], placeholder = UNNAMED_PERSON): string[] {
+  return [...people].sort((left, right) => comparePersonsByName(left, right, placeholder)).map((entry) => entry.id);
 }
 
-function family(id: string, partners: string[]): FamilyNameRecord {
-  return { id, partners };
+function family(id: string, partners: string[], children: string[] = []): FamilyNameRecord {
+  return { id, partners, children };
 }
 
 describe('compareText and compareLabels', () => {
@@ -104,15 +112,28 @@ describe('comparePersonsByName', () => {
     ).toEqual(['P2', 'P1']);
   });
 
-  it('sorts missing fields after filled ones and unnamed people last by id', () => {
+  it('sorts unnamed people by the localized placeholder instead of the id and breaks ties by id', () => {
+    const placeholder = 'Middle';
     expect(
-      sortedIds([
-        person('P1', { givenName: 'Anna' }),
-        person('P2', { surname: 'Zed', givenName: 'Zoe' }),
-        person('P3'),
-        person('P4', {}),
-      ]),
-    ).toEqual(['P2', 'P1', 'P3', 'P4']);
+      sortedIds(
+        [
+          person('P1', { givenName: 'Anna' }),
+          person('P4'),
+          person('P2', { surname: 'Zulu', givenName: 'Zoe' }),
+          person('P3', { surname: 'Alpha', givenName: 'Ada' }),
+        ],
+        placeholder,
+      ),
+    ).toEqual(['P3', 'P4', 'P2', 'P1']);
+  });
+
+  it('uses only the placeholder key for a person whose name has no display payload', () => {
+    const onlyNickname = {
+      id: 'P1',
+      names: [{ id: 'N1', nickname: 'Vanya' }],
+    };
+    expect(personNameSortKey(onlyNickname, UNNAMED_PERSON)).toEqual([UNNAMED_PERSON]);
+    expect(personNameSortKey(undefined, UNNAMED_PERSON)).toEqual([UNNAMED_PERSON]);
   });
 
   it('breaks a full name tie by id', () => {
@@ -128,7 +149,7 @@ describe('comparePersonsByName', () => {
         { id: 'birth', type: 'birth', surname: 'Abramov' },
       ],
     };
-    expect(personNameSortKey(record)[0]).toBe('Abramov');
+    expect(personNameSortKey(record, UNNAMED_PERSON)[0]).toBe('Abramov');
   });
 });
 
@@ -148,14 +169,45 @@ describe('compareFamiliesByPartners', () => {
       family('F4', ['P3', 'P4']),
     ];
     expect(
-      [...families].sort((left, right) => compareFamiliesByPartners(left, right, people)).map((entry) => entry.id),
+      [...families]
+        .sort((left, right) => compareFamiliesByPartners(left, right, people, FAMILY_PLACEHOLDERS))
+        .map((entry) => entry.id),
     ).toEqual(['F2', 'F4', 'F1', 'F3']);
   });
 
-  it('sorts families without named partners last', () => {
-    const families = [family('F1', []), family('F2', ['missing']), family('F3', ['P3'])];
+  it('sorts families without named partners by the family placeholder and id', () => {
+    const withUnnamed = new Map(people);
+    withUnnamed.set('P5', person('P5'));
+    const empty = family('F2', []);
+    const unnamedPartner = family('F1', ['P5']);
+    const missingPartner = family('F3', ['missing']);
+    const named = family('F4', ['P3']);
     expect(
-      [...families].sort((left, right) => compareFamiliesByPartners(left, right, people)).map((entry) => entry.id),
-    ).toEqual(['F3', 'F1', 'F2']);
+      [empty, unnamedPartner, missingPartner, named]
+        .sort((left, right) => compareFamiliesByPartners(left, right, withUnnamed, FAMILY_PLACEHOLDERS))
+        .map((entry) => entry.id),
+    ).toEqual(['F4', 'F1', 'F2', 'F3']);
+  });
+
+  it('uses the named child fallback when a family has no partners', () => {
+    const withChild = family('F1', [], ['P3']);
+    const withUnnamedChild = family('F2', [], ['P4']);
+    const childless = family('F3', []);
+    const families = [childless, withUnnamedChild, withChild];
+    expect(
+      [...families]
+        .sort((left, right) => compareFamiliesByPartners(left, right, people, FAMILY_PLACEHOLDERS))
+        .map((entry) => entry.id),
+    ).toEqual(['F1', 'F2', 'F3']);
+  });
+
+  it('breaks equal partner keys by family id', () => {
+    const first = family('F2', ['P1']);
+    const second = family('F1', ['P1']);
+    expect(
+      [first, second]
+        .sort((left, right) => compareFamiliesByPartners(left, right, people, FAMILY_PLACEHOLDERS))
+        .map((entry) => entry.id),
+    ).toEqual(['F1', 'F2']);
   });
 });

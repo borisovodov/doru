@@ -11,9 +11,6 @@ export const familyTab: TabDescriptor = {
   label: (id, context) => {
     const familyId = id.slice(prefix.length);
     const family = context.families.find((entry) => entry.id === familyId);
-    if (!family) {
-      return familyId;
-    }
     return familyLabel(family, new Map(context.persons.map((person) => [person.id, person])));
   },
   render: (id, context) => {

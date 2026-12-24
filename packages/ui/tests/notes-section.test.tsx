@@ -15,6 +15,23 @@ const note: NewRecord<NoteRecord> = {
 const noop = async () => undefined;
 
 describe('NotesSection', () => {
+  it('sorts notes by their text and id', () => {
+    renderUi(
+      <NotesSection
+        notes={[
+          { ...note, id: 'N2', text: 'Zeta' },
+          { ...note, id: 'N1', text: 'Alpha' },
+        ]}
+        onAdd={noop}
+        onUpdate={noop}
+        onDelete={noop}
+      />,
+    );
+
+    const rows = screen.getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows).toEqual(['Alpha', 'Zeta']);
+  });
+
   it('edits the note through the update callback', async () => {
     const onUpdate = vi.fn(async () => undefined);
     renderUi(<NotesSection notes={[note]} onAdd={noop} onUpdate={onUpdate} onDelete={noop} />);

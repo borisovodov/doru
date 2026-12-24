@@ -1,4 +1,4 @@
-import { factTypeLabel, formatDate } from '@doru/ui/domain';
+import { entityMissingLabel, factTypeLabel, formatDate } from '@doru/ui/domain';
 import { FactTab } from '@doru/features/fact';
 import { ENTITY_TAB_PREFIX, type TabDescriptor } from './types';
 
@@ -11,7 +11,7 @@ export const factTab: TabDescriptor = {
     const factId = id.slice(prefix.length);
     const fact = context.facts.find((entry) => entry.id === factId);
     if (fact === undefined) {
-      return factId;
+      return entityMissingLabel('fact');
     }
     const type = factTypeLabel(fact.type);
     const detail = fact.value ?? (fact.date !== undefined ? formatDate(fact.date) : '');

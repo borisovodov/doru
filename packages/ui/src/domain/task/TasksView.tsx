@@ -11,13 +11,14 @@ import type {
   TaskRecord,
 } from '@doru/domain';
 import { ListTodo } from 'lucide-react';
-import { compareIds, compareLabels, normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
+import { normalizeTaskPriority, normalizeTaskStatus } from '@doru/domain';
 import { Chip } from '../../atoms/display/Chip';
 import { cx } from '../../lib/cx';
 import { EntityRow } from '../../patterns/entity-row/EntityRow';
 import { SideBarEmpty } from '../../patterns/side-bar-empty/SideBarEmpty';
 import { SideBarList } from '../../patterns/side-bar-list/SideBarList';
 import { nls } from '../../nls';
+import { compareLabeledOptions, compareTasksByLabel, taskLabel } from '../labels';
 import { createTaskTargetLabeler, type TaskTargetData } from './taskTargets';
 import styles from './TasksView.module.css';
 
@@ -67,7 +68,7 @@ export function TasksView({
   };
   const targetLabel = createTaskTargetLabeler(targetData);
   const isClosed = (task: NewRecord<TaskRecord>) => normalizeTaskStatus(task.status) === 'closed';
-  const sorted = [...tasks].sort((a, b) => compareLabels(a.text, b.text) || compareIds(a.id, b.id));
+  const sorted = [...tasks].sort(compareTasksByLabel);
 
   return (
     <div className={styles['tasksView']}>
@@ -76,7 +77,13 @@ export function TasksView({
       ) : (
         <SideBarList>
           {sorted.map((task) => {
-            const related = task.targets.map((link) => targetLabel(link.targetType, link.targetId));
+            const related = task.targets
+              .map((link) => ({
+                id: `${link.targetType}:${link.targetId}`,
+                label: targetLabel(link.targetType, link.targetId),
+              }))
+              .sort(compareLabeledOptions)
+              .map((entry) => entry.label);
             const photo = photos?.get(task.id);
             return (
               <li key={task.id}>
@@ -85,7 +92,9 @@ export function TasksView({
                   icon={<ListTodo size={15} aria-hidden="true" />}
                   {...(photo !== undefined ? { thumbnail: { src: photo, alt: '' } } : {})}
                   title={
-                    <span className={cx(styles['taskRowText'], isClosed(task) && styles['closed'])}>{task.text}</span>
+                    <span className={cx(styles['taskRowText'], isClosed(task) && styles['closed'])}>
+                      {taskLabel(task)}
+                    </span>
                   }
                   subtitle={related.length > 0 ? related.join(' · ') : null}
                   meta={

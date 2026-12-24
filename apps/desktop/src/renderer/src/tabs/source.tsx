@@ -1,4 +1,5 @@
 import { nls } from '@doru/workbench';
+import { sourceLabel } from '@doru/ui/domain';
 import { SourceTab } from '@doru/features/source';
 import { ENTITY_TAB_PREFIX, entityTabId, newEntityId, type TabDescriptor } from './types';
 
@@ -14,7 +15,7 @@ export const sourceTab: TabDescriptor = {
       return nls.t('features.tree.source.newSource');
     }
     const source = context.sources.find((entry) => entry.id === sourceId);
-    return source?.title ?? '';
+    return sourceLabel(source);
   },
   render: (id, context) => {
     const sourceId = id.slice(prefix.length);

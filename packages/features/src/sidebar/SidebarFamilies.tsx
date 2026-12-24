@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Users } from 'lucide-react';
-import { compareFamiliesByPartners, type FactRecord, type FamilyRecord, type PersonRecord } from '@doru/domain';
+import type { FactRecord, FamilyRecord, PersonRecord } from '@doru/domain';
 import { nls } from '../nls';
-import { familyLabel, formatDate } from '@doru/ui/domain';
+import { compareFamiliesByLabel, familyLabel, formatDate } from '@doru/ui/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
 import './sidebar.css';
 
@@ -27,7 +27,7 @@ export function SidebarFamilies({
 }) {
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
   const sortedFamilies = useMemo(
-    () => [...families].sort((left, right) => compareFamiliesByPartners(left, right, personById)),
+    () => [...families].sort((left, right) => compareFamiliesByLabel(left, right, personById)),
     [families, personById],
   );
 

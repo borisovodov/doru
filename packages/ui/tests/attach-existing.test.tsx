@@ -9,6 +9,25 @@ const options = [
 ];
 
 describe('AttachExisting', () => {
+  it('sorts candidates by visible label and id', () => {
+    renderUi(
+      <AttachExisting
+        label="Attach an existing note"
+        actionLabel="Attach"
+        options={[
+          { id: 'N2', label: 'Zeta' },
+          { id: 'N1', label: 'Alpha' },
+          { id: 'N3', label: 'Alpha' },
+        ]}
+        onAttach={vi.fn(async () => undefined)}
+      />,
+    );
+
+    const select = screen.getByRole('combobox', { name: 'Attach an existing note' });
+    const labels = [...select.querySelectorAll('option')].map((option) => option.value);
+    expect(labels).toEqual(['', 'N1', 'N3', 'N2']);
+  });
+
   it('attaches the selected record and clears the selection', async () => {
     const onAttach = vi.fn(async () => undefined);
     renderUi(

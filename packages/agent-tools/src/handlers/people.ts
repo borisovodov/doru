@@ -43,17 +43,17 @@ function newPersonRecord(input: {
   };
 }
 
-export const addPerson: Handler<'add_person'> = (service, args) => {
+export const addPerson: Handler<'add_person'> = (service, args, labels) => {
   const person = newPersonRecord({ names: args.names, sex: args.sex });
   service.addPerson(person);
   return {
     ok: true,
     id: person.id,
-    person: personSummary(service.getPerson(person.id) ?? person, person.id),
+    person: personSummary(service.getPerson(person.id) ?? person, person.id, labels),
   };
 };
 
-export const updatePerson: Handler<'update_person'> = (service, args) => {
+export const updatePerson: Handler<'update_person'> = (service, args, labels) => {
   const patch = {
     ...(args.sex !== undefined ? { sex: args.sex } : {}),
     ...(args.names !== undefined ? { names: args.names } : {}),
@@ -64,11 +64,11 @@ export const updatePerson: Handler<'update_person'> = (service, args) => {
   return {
     ok: true,
     id: args.personId,
-    person: personSummary(person, args.personId),
+    person: personSummary(person, args.personId, labels),
   };
 };
 
-export const addRelative: Handler<'add_relative'> = (service, args) => {
+export const addRelative: Handler<'add_relative'> = (service, args, labels) => {
   const target: FamilyTarget | undefined =
     args.familyId !== undefined ? { kind: 'family', familyId: args.familyId } : undefined;
 
@@ -88,7 +88,7 @@ export const addRelative: Handler<'add_relative'> = (service, args) => {
       relation: args.relation,
       personId: person.id,
       ...(family !== undefined ? { familyId: family.id } : {}),
-      person: personSummary(service.getPerson(person.id) ?? person, person.id),
+      person: personSummary(service.getPerson(person.id) ?? person, person.id, labels),
     };
   }
 
@@ -100,6 +100,6 @@ export const addRelative: Handler<'add_relative'> = (service, args) => {
     relation: args.relation,
     relativeId,
     familyId: result.familyId,
-    person: personSummary(service.getPerson(relativeId), relativeId),
+    person: personSummary(service.getPerson(relativeId), relativeId, labels),
   };
 };

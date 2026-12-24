@@ -55,18 +55,25 @@ describe('tab registry', () => {
   it('labels entity tabs from the current records', () => {
     expect(tabLabel('person:p1', context)).toBe('Ada Lovelace');
     expect(tabLabel('person:new:1', context)).toBe(nls.t('features.tree.addPerson'));
-    expect(tabLabel('person:missing', context)).toBe('missing');
+    expect(tabLabel('person:missing', context)).toBe('Missing person');
 
     expect(tabLabel('source:s1', context)).toBe('Parish register');
     expect(tabLabel('source:new:1', context)).toBe(nls.t('features.tree.source.newSource'));
+    expect(tabLabel('source:missing', context)).toBe('Missing source');
 
     expect(tabLabel('fact:f1', context)).toBe(`${nls.t('features.tree.fact.type.BIRT')} · 1815`);
-    expect(tabLabel('fact:missing', context)).toBe('missing');
+    expect(tabLabel('fact:missing', context)).toBe('Missing fact');
 
     expect(tabLabel('task:t1', context)).toBe('Check the census');
     expect(tabLabel('task:new:1', context)).toBe(nls.t('features.tasks.newTask'));
+    expect(tabLabel('task:missing', context)).toBe('Missing task');
 
     expect(tabLabel('media:m1', context)).toBe('Portrait');
-    expect(tabLabel('media:m2', context)).toBe('census.jpg');
+    expect(tabLabel('media:m2', context)).toBe('Untitled media');
+    expect(tabLabel('media:missing', context)).toBe('Missing media');
+
+    expect(tabLabel('place:missing', context)).toBe('Missing place');
+    expect(tabLabel('family:missing', context)).toBe('Missing family');
+    expect(tabLabel('repository:missing', context)).toBe('Missing repository');
   });
 });

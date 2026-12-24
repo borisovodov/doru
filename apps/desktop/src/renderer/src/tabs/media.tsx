@@ -1,4 +1,4 @@
-import { mediaDisplayName } from '@doru/domain';
+import { mediaLabel } from '@doru/ui/domain';
 import { MediaTab } from '@doru/features/media';
 import { ENTITY_TAB_PREFIX, type TabDescriptor } from './types';
 
@@ -10,7 +10,7 @@ export const mediaTab: TabDescriptor = {
   label: (id, context) => {
     const mediaId = id.slice(prefix.length);
     const item = context.media.find((entry) => entry.id === mediaId);
-    return item === undefined ? '—' : (mediaDisplayName(item) ?? '—');
+    return mediaLabel(item);
   },
   render: (id, context) => (
     <MediaTab

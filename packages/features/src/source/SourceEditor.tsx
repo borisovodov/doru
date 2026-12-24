@@ -14,7 +14,7 @@ import './SourceEditor.css';
 import { DateEditor } from '@doru/ui/domain';
 import { Button } from '@doru/ui';
 import { EntityViewCard } from '@doru/ui';
-import { type SourceDraft } from '@doru/ui/domain';
+import { compareRepositoriesByLabel, entityUnnamedLabel, repositoryLabel, type SourceDraft } from '@doru/ui/domain';
 
 /**
  * The full source form: bibliographic details, publication, the source text
@@ -56,9 +56,12 @@ export function SourceEditor({
   const titleText = normalizeText(draft.title, 'title') ?? '';
   const abbreviationText = normalizeText(draft.abbreviation, 'abbreviation') ?? '';
   const subtitle = [authorText, publicationText].filter((part) => part !== '').join(' · ');
-  const displayTitle = titleText !== '' ? titleText : isNew ? nls.t('features.tree.source.newSource') : '—';
+  const displayTitle =
+    titleText !== '' ? titleText : isNew ? nls.t('features.tree.source.newSource') : entityUnnamedLabel('source');
   const selectedRepository = repositories.find((repository) => repository.id === draft.repositoryId);
   const repositoryUnresolved = draft.repositoryId !== '' && selectedRepository === undefined;
+  const selectedRepositoryLabel = selectedRepository !== undefined ? repositoryLabel(selectedRepository) : '';
+  const sortedRepositories = [...repositories].sort(compareRepositoriesByLabel);
 
   return (
     <>
@@ -132,16 +135,16 @@ export function SourceEditor({
             <AttachmentRow
               value={
                 onOpenRepository === undefined ? (
-                  selectedRepository.name || '—'
+                  selectedRepositoryLabel
                 ) : (
                   <Button
                     variant="link"
                     size="sm"
                     className="source-repository-link"
-                    aria-label={nls.t('features.tree.source.repository.open', selectedRepository.name || '—')}
+                    aria-label={nls.t('features.tree.source.repository.open', selectedRepositoryLabel)}
                     onClick={() => onOpenRepository(selectedRepository.id)}
                   >
-                    {selectedRepository.name || '—'}
+                    {selectedRepositoryLabel}
                   </Button>
                 )
               }
@@ -177,7 +180,10 @@ export function SourceEditor({
             <AttachExisting
               label={nls.t('features.tree.source.repository.attachExisting')}
               actionLabel={nls.t('features.tree.source.repository.attach')}
-              options={repositories.map((repository) => ({ id: repository.id, label: repository.name }))}
+              options={sortedRepositories.map((repository) => ({
+                id: repository.id,
+                label: repositoryLabel(repository),
+              }))}
               onAttach={async (repositoryId) => {
                 set({ repositoryId });
               }}

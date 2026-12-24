@@ -15,6 +15,7 @@ import type { CitationDetails, CitationRecord, NewRecord, SourceRecord } from '@
 import { normalizeMultilineText, normalizeText } from '@doru/domain';
 import { nls } from '../../nls';
 import { CitationEditor, CitationFields, type CitationFieldValues } from '../citation';
+import { citationLabel, compareCitationsByLabel, compareSourcesByLabel, sourceLabel } from '../labels';
 import styles from './SourcesSection.module.css';
 
 interface SourcesSectionProps {
@@ -135,19 +136,18 @@ export function SourcesSection({
   };
 
   const sourceById = new Map(sources.map((source) => [source.id, source]));
+  const sortedCitations = [...citations].sort((left, right) => compareCitationsByLabel(left, right, sourceById));
+  const sortedSources = [...sources].sort(compareSourcesByLabel);
 
   return (
     <SectionCard title={sectionTitle ?? nls.t('features.tree.sources.citationsTitle')}>
       {citations.length === 0 && <EmptyText>{nls.t('features.tree.sources.empty')}</EmptyText>}
       <RowList>
-        {citations.map((citation) => (
+        {sortedCitations.map((citation) => (
           <AttachmentRow
             key={citation.id}
             value={
-              <SourceLink
-                title={sourceById.get(citation.sourceId)?.title ?? citation.sourceId}
-                onClick={() => onOpenSource(citation.sourceId)}
-              />
+              <SourceLink title={citationLabel(citation, sourceById)} onClick={() => onOpenSource(citation.sourceId)} />
             }
             actions={
               <>
@@ -192,9 +192,9 @@ export function SourcesSection({
               }}
             >
               <option value="">{nls.t('features.tree.sources.add')}</option>
-              {sources.map((source) => (
+              {sortedSources.map((source) => (
                 <option key={source.id} value={source.id}>
-                  {source.title ?? source.id}
+                  {sourceLabel(source)}
                 </option>
               ))}
             </Select>

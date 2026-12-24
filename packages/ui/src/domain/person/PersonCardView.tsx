@@ -5,7 +5,8 @@ import { cx } from '../../lib/cx';
 import { Avatar } from '../../atoms/display/Avatar';
 import { Badge } from '../../atoms/display/Badge';
 import { nls } from '../../nls';
-import { displayName, initials, years } from '../format/format';
+import { initials, years } from '../format/format';
+import { personLabel } from '../labels';
 import styles from './PersonCardView.module.css';
 
 export interface PersonCardViewProps {
@@ -57,8 +58,8 @@ export function PersonCardView({
   const accessibleLabel = isDraft
     ? (label ?? nls.t('tree.canvas.addFirstPerson'))
     : deceased
-      ? `${displayName(person)}, ${nls.t('features.tree.deathStatus.dead')}`
-      : displayName(person);
+      ? `${personLabel(person)}, ${nls.t('features.tree.deathStatus.dead')}`
+      : personLabel(person);
 
   if (isEditing) {
     return (
@@ -99,7 +100,7 @@ export function PersonCardView({
       />
       <div className={styles['body']}>
         <span className={styles['name']}>
-          {isDraft ? (label ?? nls.t('tree.canvas.addFirstPerson')) : displayName(person)}
+          {isDraft ? (label ?? nls.t('tree.canvas.addFirstPerson')) : personLabel(person)}
         </span>
         {!isDraft && (dates !== '' || deceased) ? (
           <span className={styles['vital']}>

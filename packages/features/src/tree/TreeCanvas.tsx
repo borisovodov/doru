@@ -602,15 +602,13 @@ function TreeCanvasInner({
     const labels = new Map<string, string>();
     for (const union of layout?.unions ?? []) {
       const family = familyById.get(union.familyId);
-      labels.set(union.key, family ? familyLabel(family, personById) : union.familyId);
+      labels.set(union.key, familyLabel(family, personById));
     }
     return labels;
   }, [layout, families, personById]);
 
   const selectedFamily = selectedUnion ? families.find((family) => family.id === selectedUnion.familyId) : undefined;
-  const selectedFamilyLabel = selectedFamily
-    ? familyLabel(selectedFamily, personById)
-    : (selectedUnion?.familyId ?? '');
+  const selectedFamilyLabel = selectedUnion === undefined ? '' : familyLabel(selectedFamily, personById);
   const selectedUnionCanAdd = selectedFamily !== undefined && unionAddRelations(selectedFamily).length > 0;
 
   const handleAddToFamily = useCallback(

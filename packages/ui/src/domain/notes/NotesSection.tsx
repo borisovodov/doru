@@ -9,6 +9,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import type { NewRecord, NoteRecord } from '@doru/domain';
 import { normalizeMultilineText } from '@doru/domain';
 import { nls } from '../../nls';
+import { compareNotesByLabel } from '../labels';
 import styles from './NotesSection.module.css';
 
 /**
@@ -32,6 +33,7 @@ export function NotesSection({
   const [draft, setDraft] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
+  const sortedNotes = [...notes].sort(compareNotesByLabel);
 
   const add = async () => {
     const text = normalizeMultilineText(draft, 'text');
@@ -61,7 +63,7 @@ export function NotesSection({
         <EmptyText>{nls.t('features.tree.notes.empty')}</EmptyText>
       ) : (
         <RowList>
-          {notes.map((note) => (
+          {sortedNotes.map((note) => (
             <AttachmentRow
               key={note.id}
               value={

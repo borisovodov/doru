@@ -232,7 +232,12 @@ export async function sendChat(options: {
         }
       }
     } else {
-      const backend = new AgentToolBackend(runtime.service);
+      const backend = new AgentToolBackend(runtime.service, {
+        person: {
+          unnamed: nls.t('features.entity.person.unnamed'),
+          missing: nls.t('features.entity.person.missing'),
+        },
+      });
       const isDoru = settings.provider.id === 'doru';
       if (isDoru && !doruModelInstalled()) {
         log.warn('chat: Dóru AI model is not downloaded', runContext);

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NewRecord, PlaceRecord } from '@doru/domain';
-import { normalizeText, placeName } from '@doru/domain';
+import { normalizeText } from '@doru/domain';
 import { nls } from '../../nls';
+import { comparePlacesByLabel, placeLabel } from '../labels';
 import { Button } from '../../atoms/button/Button';
 import { InlineError } from '../../atoms/feedback/InlineError';
 import { Input } from '../../atoms/form/Input';
@@ -61,6 +62,7 @@ export function PlaceSection({
 
   const persisted = placeId !== undefined ? places.find((place) => place.id === placeId) : undefined;
   const linked = persisted ?? (createdPlace?.id === placeId ? createdPlace : undefined);
+  const sortedPlaces = [...places].sort(comparePlacesByLabel);
   const nameMissing = placesLoaded && placeId !== undefined && linked === undefined;
   const loadFailed = placesError && linked === undefined;
   const select = (id: string | undefined) => {
@@ -125,15 +127,15 @@ export function PlaceSection({
           <AttachmentRow
             value={
               onOpenPlace === undefined || persisted === undefined ? (
-                <span>{placeName(linked)}</span>
+                <span>{placeLabel(linked)}</span>
               ) : (
                 <Button
                   variant="link"
                   size="sm"
-                  aria-label={nls.t('features.tree.place.open', placeName(linked))}
+                  aria-label={nls.t('features.tree.place.open', placeLabel(linked))}
                   onClick={() => onOpenPlace(linked.id)}
                 >
-                  {placeName(linked)}
+                  {placeLabel(linked)}
                 </Button>
               )
             }
@@ -188,7 +190,7 @@ export function PlaceSection({
             <AttachExisting
               label={nls.t('features.tree.place.attachExisting')}
               actionLabel={nls.t('features.tree.place.attach')}
-              options={places.map((place) => ({ id: place.id, label: placeName(place) }))}
+              options={sortedPlaces.map((place) => ({ id: place.id, label: placeLabel(place) }))}
               onAttach={async (selectedId) => select(selectedId)}
               onError={() => setError(true)}
             />

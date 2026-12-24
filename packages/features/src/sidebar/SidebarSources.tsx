@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { BookOpenText } from 'lucide-react';
-import { compareIds, compareLabels, type CitationRecord, type SourceRecord } from '@doru/domain';
+import type { CitationRecord, SourceRecord } from '@doru/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
+import { compareSourcesByLabel, sourceLabel } from '@doru/ui/domain';
 import './sidebar.css';
 
 /**
@@ -27,13 +28,7 @@ export function SidebarSources({
     }
     return bySource;
   }, [citations]);
-  const sortedSources = useMemo(
-    () =>
-      [...sources].sort(
-        (left, right) => compareLabels(left.title ?? '', right.title ?? '') || compareIds(left.id, right.id),
-      ),
-    [sources],
-  );
+  const sortedSources = useMemo(() => [...sources].sort(compareSourcesByLabel), [sources]);
 
   return (
     <SideBarList>
@@ -49,7 +44,7 @@ export function SidebarSources({
               selected={source.id === selectedId}
               icon={<BookOpenText size={15} aria-hidden="true" />}
               {...(photo !== undefined ? { thumbnail: { src: photo, alt: '' } } : {})}
-              title={source.title}
+              title={sourceLabel(source)}
               subtitle={details.length > 0 ? details.join(' · ') : null}
               meta={count > 0 ? count : null}
               onClick={() => onOpenSource(source.id)}

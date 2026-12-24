@@ -237,6 +237,36 @@ describe('union toolbar', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('finds an unnamed candidate by its displayed placeholder', () => {
+    const ada = person('ada', 'Ada', 'One');
+    const unnamed: NewRecord<PersonRecord> = { id: 'unnamed', sex: 'U', names: [], facts: [] };
+    renderUi(
+      <CanvasProvider>
+        <ExistingRelativePicker
+          anchorPerson={ada}
+          relation="child"
+          target={{ kind: 'new-union', anchorPersonId: ada.id }}
+          families={[]}
+          personById={
+            new Map([
+              [ada.id, ada],
+              [unnamed.id, unnamed],
+            ])
+          }
+          subtitle="Child · Ada One"
+          onLink={vi.fn(async () => undefined)}
+          onClose={vi.fn()}
+          onBack={vi.fn()}
+          triggerId="picker-trigger"
+        />
+      </CanvasProvider>,
+    );
+
+    const search = screen.getByRole('textbox', { name: nls.t('tree.canvas.relative.search') });
+    fireEvent.change(search, { target: { value: 'unnamed person' } });
+    expect(screen.getByRole('menuitem', { name: 'Unnamed person' })).toBeInTheDocument();
+  });
+
   it('asks for an overlay remeasure when search results change', () => {
     const ada = person('ada', 'Ada', 'One');
     const bert = person('bert', 'Bert', 'Two');

@@ -4,7 +4,6 @@ import {
   isIngestMediaPath,
   isRemoteImagePath,
   mediaDisplayName,
-  mediaFileName,
   mediaTitleFromPath,
   normalizeMediaUrl,
 } from '../src';
@@ -32,21 +31,11 @@ describe('media names', () => {
     expect(mediaTitleFromPath('https://')).toBeUndefined();
   });
 
-  it('returns the display file name for local paths and URLs', () => {
-    expect(mediaFileName('media/6ad7036a-820f-4bc5-8693-e158c469ba25.png')).toBe(
-      '6ad7036a-820f-4bc5-8693-e158c469ba25.png',
-    );
-    expect(mediaFileName('C:\\Photos\\Anna.png')).toBe('Anna.png');
-    expect(mediaFileName('https://example.com/photos/Portrait%20of%20Anna.jpg?token=1')).toBe('Portrait of Anna.jpg');
-    expect(mediaFileName('https://example.com/')).toBe('example.com');
-    expect(mediaFileName('https://')).toBeUndefined();
-  });
-
-  it('prefers a non-empty title and falls back to the file name', () => {
-    expect(mediaDisplayName({ title: '  Portrait  ', path: 'media/abc.jpg' })).toBe('Portrait');
-    expect(mediaDisplayName({ title: '', path: 'media/family.jpg' })).toBe('family.jpg');
-    expect(mediaDisplayName({ title: undefined, path: 'https://example.com/anna.jpg' })).toBe('anna.jpg');
-    expect(mediaDisplayName({ title: undefined, path: 'https://example.com/' })).toBe('example.com');
+  it('returns the stored title as-is and never falls back to the file name or path', () => {
+    expect(mediaDisplayName({ title: '  Portrait  ' })).toBe('  Portrait  ');
+    expect(mediaDisplayName({ title: '' })).toBeUndefined();
+    expect(mediaDisplayName({ title: undefined })).toBeUndefined();
+    expect(mediaDisplayName(undefined)).toBeUndefined();
   });
 
   it('separates ingest formats from displayable image formats', () => {

@@ -3,7 +3,7 @@ import { ArrowLeft, Baby, Plus, Users } from 'lucide-react';
 import type { FamilyRecord, FamilyTarget, NewRecord, PersonRecord, RelativeRelation } from '@doru/domain';
 import { useCanvasViewport } from '@doru/canvas';
 import { Avatar, IconButton, Menu, type MenuEntry } from '@doru/ui';
-import { displayName, initials } from '@doru/ui/domain';
+import { initials, personLabel } from '@doru/ui/domain';
 import { nls } from '../nls';
 import { ExistingRelativePicker } from './ExistingRelativePicker';
 import { RELATIONS, relationConfig, relativeModeEntries, type RelativeMode } from './relativeMenuShared';
@@ -217,7 +217,7 @@ export function PersonRelativeMenu({
         target={target}
         families={families}
         personById={personById}
-        subtitle={`${nls.t(config.labelKey)} · ${displayName(person)}`}
+        subtitle={`${nls.t(config.labelKey)} · ${personLabel(person)}`}
         onLink={onLink}
         onBack={handleBack}
         onClose={onClose}
@@ -241,7 +241,7 @@ export function PersonRelativeMenu({
     <Menu
       key={stepKey}
       title={title}
-      subtitle={displayName(person)}
+      subtitle={personLabel(person)}
       entries={entries}
       triggerId={triggerId}
       repositionKey={repositionKey}

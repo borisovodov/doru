@@ -1,15 +1,7 @@
 import { useMemo } from 'react';
 import { FileImage } from 'lucide-react';
-import {
-  compareIds,
-  compareLabels,
-  isImagePath,
-  mediaDisplayName,
-  type NewMediaRecord,
-  type NewRecord,
-  type PersonRecord,
-} from '@doru/domain';
-import { displayName } from '@doru/ui/domain';
+import { isImagePath, type NewMediaRecord, type NewRecord, type PersonRecord } from '@doru/domain';
+import { compareMediaByLabel, mediaLabel, personLabel } from '@doru/ui/domain';
 import { EntityRow, SideBarList } from '@doru/ui';
 import './sidebar.css';
 
@@ -33,21 +25,14 @@ export function SidebarMedia({
   selectedId?: string | undefined;
 }) {
   const personById = useMemo(() => new Map(persons.map((person) => [person.id, person])), [persons]);
-  const sortedMedia = useMemo(
-    () =>
-      [...media].sort(
-        (left, right) =>
-          compareLabels(mediaDisplayName(left) ?? '', mediaDisplayName(right) ?? '') || compareIds(left.id, right.id),
-      ),
-    [media],
-  );
+  const sortedMedia = useMemo(() => [...media].sort(compareMediaByLabel), [media]);
 
   return (
     <SideBarList>
       {sortedMedia.map((item) => {
         const owner =
           item.targetType === 'person' && item.targetId !== undefined
-            ? displayName(personById.get(item.targetId))
+            ? personLabel(personById.get(item.targetId))
             : undefined;
         const image = item.absolutePath !== '' && isImagePath(item.path);
         return (
@@ -63,7 +48,7 @@ export function SidebarMedia({
                     },
                   }
                 : { icon: <FileImage size={15} aria-hidden="true" /> })}
-              title={mediaDisplayName(item) ?? '—'}
+              title={mediaLabel(item)}
               subtitle={owner ?? null}
               onClick={() => onOpenMedia(item.id)}
             />

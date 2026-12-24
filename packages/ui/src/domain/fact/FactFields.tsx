@@ -10,7 +10,7 @@ import { cx } from '../../lib/cx';
 import { Input } from '../../atoms/form/Input';
 import { Select } from '../../atoms/form/Select';
 import { Textarea } from '../../atoms/form/Textarea';
-import { familyLabel } from '../format/format';
+import { compareFamiliesByLabel, familyLabel } from '../labels';
 import type { FactDraft } from './factDraft';
 import { factTypeLabel } from './factTypeLabels';
 import styles from './FactFields.module.css';
@@ -83,11 +83,13 @@ export function FactFields({
           <Field label={nls.t('features.tree.fact.relatedFamily')}>
             <Select value={draft.relatedFamilyId} onChange={(event) => set({ relatedFamilyId: event.target.value })}>
               <option value="">{nls.t('features.tasks.none')}</option>
-              {families.map((family) => (
-                <option key={family.id} value={family.id}>
-                  {familyLabel(family, personById)}
-                </option>
-              ))}
+              {[...families]
+                .sort((left, right) => compareFamiliesByLabel(left, right, personById))
+                .map((family) => (
+                  <option key={family.id} value={family.id}>
+                    {familyLabel(family, personById)}
+                  </option>
+                ))}
             </Select>
           </Field>
           {type === 'ADOP' && (

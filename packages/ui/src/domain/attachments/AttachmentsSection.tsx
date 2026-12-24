@@ -10,22 +10,10 @@ import { Pencil, Trash2 } from 'lucide-react';
 import type { ContactRecord, NewRecord } from '@doru/domain';
 import { normalizeText } from '@doru/domain';
 import { nls } from '../../nls';
+import { compareContactsByLabel, contactKindLabel } from '../labels';
 import './AttachmentsSection.css';
 
 const CONTACT_KINDS = ['email', 'phone', 'fax', 'www', 'skype', 'jabber'] as const;
-
-/** Localized labels for the known contact kinds (unknown kinds show verbatim). */
-function contactKindLabel(kind: string): string {
-  const labels: Record<string, string> = {
-    email: nls.t('features.tree.contacts.kind.email'),
-    phone: nls.t('features.tree.contacts.kind.phone'),
-    fax: nls.t('features.tree.contacts.kind.fax'),
-    www: nls.t('features.tree.contacts.kind.www'),
-    skype: nls.t('features.tree.contacts.kind.skype'),
-    jabber: nls.t('features.tree.contacts.kind.jabber'),
-  };
-  return labels[kind] ?? kind;
-}
 
 /** Contact details of the person (email, phone, …), with inline editing. */
 export function ContactsSection({
@@ -48,6 +36,7 @@ export function ContactsSection({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editKind, setEditKind] = useState('email');
   const [editValue, setEditValue] = useState('');
+  const sortedContacts = [...contacts].sort(compareContactsByLabel);
 
   const add = async () => {
     const nextKind = normalizeText(kind, 'kind');
@@ -82,7 +71,7 @@ export function ContactsSection({
     <SectionCard title={nls.t('features.tree.contacts.title')}>
       {contacts.length === 0 && <EmptyText>{nls.t('features.tree.contacts.empty')}</EmptyText>}
       <RowList>
-        {contacts.map((contact) =>
+        {sortedContacts.map((contact) =>
           editingId === contact.id ? (
             <AttachmentRow
               key={contact.id}

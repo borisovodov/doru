@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
 import { foldCase, type TargetRef, type TargetType } from '@doru/domain';
 import type { MessageKey } from '@doru/platform';
 import { IconButton } from '../../atoms/icon-button/IconButton';
 import { nls } from '../../nls';
+import { compareLabeledOptions, targetMissingLabel } from '../labels';
 import {
   createTaskTargetLabeler,
   targetOptionsForTypes,
@@ -50,6 +51,8 @@ export function TargetPicker({
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const pendingHighlightRef = useRef<'first' | 'last' | null>(null);
 
   const options = useMemo(
     () => (data === undefined || !open ? [] : targetOptionsForTypes(allowedTypes, data)),
@@ -82,12 +85,44 @@ export function TargetPicker({
       .filter((group) => group.options.length > 0);
   }, [allowedTypes, matches]);
 
+  const optionDomId = (option: Pick<TargetOption, 'type' | 'id'>): string => `${listId}-option-${optionKey(option)}`;
+  const activeIndex = activeKey === null ? -1 : matches.findIndex((option) => optionKey(option) === activeKey);
+  const activeOption = activeIndex >= 0 ? matches[activeIndex] : undefined;
+
+  useEffect(() => {
+    if (!open) {
+      pendingHighlightRef.current = null;
+      return;
+    }
+    const pending = pendingHighlightRef.current;
+    if (pending === null || matches.length === 0) {
+      return;
+    }
+    pendingHighlightRef.current = null;
+    const target = pending === 'first' ? matches[0] : matches[matches.length - 1];
+    if (target !== undefined) {
+      setActiveKey(optionKey(target));
+    }
+  }, [open, matches]);
+
+  useEffect(() => {
+    if (!open || activeKey === null) {
+      return;
+    }
+    const option = document.getElementById(`${listId}-option-${activeKey}`) as {
+      scrollIntoView?: (arg?: boolean | ScrollIntoViewOptions) => void;
+    } | null;
+    option?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeKey, listId, open]);
+
   useEffect(() => {
     if (!open) {
       return;
     }
     const close = (event: MouseEvent) => {
       if (rootRef.current !== null && !rootRef.current.contains(event.target as Node)) {
+        pendingHighlightRef.current = null;
+        setActiveKey(null);
         setOpen(false);
       }
     };
@@ -98,6 +133,82 @@ export function TargetPicker({
   const add = (option: TargetOption) => {
     onChange([...value, { targetType: option.type, targetId: option.id }]);
     setQuery('');
+    setActiveKey(null);
+  };
+
+  const moveActive = (delta: number) => {
+    if (matches.length === 0) {
+      return;
+    }
+    const nextIndex =
+      activeIndex === -1
+        ? delta > 0
+          ? 0
+          : matches.length - 1
+        : (activeIndex + delta + matches.length) % matches.length;
+    const next = matches[nextIndex];
+    if (next !== undefined) {
+      setActiveKey(optionKey(next));
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+    if (event.key === 'Escape') {
+      if (open) {
+        event.preventDefault();
+        pendingHighlightRef.current = null;
+        setActiveKey(null);
+        setOpen(false);
+      }
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) {
+        pendingHighlightRef.current = event.key === 'ArrowDown' ? 'first' : 'last';
+        setActiveKey(null);
+        setOpen(true);
+      } else {
+        moveActive(event.key === 'ArrowDown' ? 1 : -1);
+      }
+      return;
+    }
+    if (event.key === 'Home' && open && matches.length > 0) {
+      event.preventDefault();
+      const first = matches[0];
+      if (first !== undefined) {
+        setActiveKey(optionKey(first));
+      }
+      return;
+    }
+    if (event.key === 'End' && open && matches.length > 0) {
+      event.preventDefault();
+      const last = matches[matches.length - 1];
+      if (last !== undefined) {
+        setActiveKey(optionKey(last));
+      }
+      return;
+    }
+    if (event.key === 'Enter' && activeOption !== undefined) {
+      event.preventDefault();
+      add(activeOption);
+      return;
+    }
+    if (event.key === 'Backspace' && query === '' && orderedValue.length > 0) {
+      remove(orderedValue[orderedValue.length - 1] as TargetRef);
+    }
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget;
+    if (next === null || !rootRef.current?.contains(next)) {
+      pendingHighlightRef.current = null;
+      setActiveKey(null);
+      setOpen(false);
+    }
   };
 
   const remove = (target: TargetRef) => {
@@ -105,12 +216,19 @@ export function TargetPicker({
   };
 
   const labelFor = (target: TargetRef): string =>
-    labeler === undefined ? `${target.targetType}:${target.targetId}` : labeler(target.targetType, target.targetId);
+    labeler === undefined ? targetMissingLabel(target.targetType) : labeler(target.targetType, target.targetId);
+
+  const orderedValue = [...value].sort((left, right) =>
+    compareLabeledOptions(
+      { id: targetKey(left), label: labelFor(left) },
+      { id: targetKey(right), label: labelFor(right) },
+    ),
+  );
 
   return (
-    <div className={styles['picker']} ref={rootRef}>
+    <div className={styles['picker']} ref={rootRef} onBlur={handleBlur}>
       <div className={styles['field']}>
-        {value.map((target) => (
+        {orderedValue.map((target) => (
           <span key={targetKey(target)} className={styles['chip']}>
             <span className={styles['chipType']}>{typeLabel(target.targetType)}</span>
             {openTarget === undefined ? (
@@ -145,19 +263,21 @@ export function TargetPicker({
           aria-invalid={ariaInvalid}
           aria-controls={listId}
           aria-expanded={open}
+          aria-activedescendant={activeOption === undefined ? undefined : optionDomId(activeOption)}
           role="combobox"
           onChange={(event) => {
             setQuery(event.target.value);
             setOpen(true);
+            setActiveKey(null);
+            pendingHighlightRef.current = null;
           }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              setOpen(false);
-            } else if (event.key === 'Backspace' && query === '' && value.length > 0) {
-              remove(value[value.length - 1] as TargetRef);
+          onFocus={() => {
+            if (!open) {
+              setActiveKey(null);
             }
+            setOpen(true);
           }}
+          onKeyDown={handleKeyDown}
         />
       </div>
       {open && !disabled && (
@@ -170,20 +290,27 @@ export function TargetPicker({
                 <p className={styles['groupTitle']} aria-hidden="true">
                   {typeLabel(group.type)}
                 </p>
-                {group.options.slice(0, 50).map((option) => (
-                  <button
-                    key={`${option.type}:${option.id}`}
-                    type="button"
-                    role="option"
-                    aria-selected="false"
-                    className={styles['option']}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => add(option)}
-                  >
-                    <span className={styles['optionLabel']}>{option.label}</span>
-                    <span className={styles['optionType']}>{typeLabel(option.type)}</span>
-                  </button>
-                ))}
+                {group.options.map((option) => {
+                  const key = optionKey(option);
+                  const active = key === activeKey;
+                  return (
+                    <button
+                      key={key}
+                      id={optionDomId(option)}
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected="false"
+                      className={`${styles['option']} ${active ? styles['optionActive'] : ''}`}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onMouseEnter={() => setActiveKey(key)}
+                      onClick={() => add(option)}
+                    >
+                      <span className={styles['optionLabel']}>{option.label}</span>
+                      <span className={styles['optionType']}>{typeLabel(option.type)}</span>
+                    </button>
+                  );
+                })}
               </div>
             ))
           )}
@@ -195,6 +322,10 @@ export function TargetPicker({
 
 function targetKey(target: TargetRef): string {
   return `${target.targetType}:${target.targetId}`;
+}
+
+function optionKey(option: Pick<TargetOption, 'type' | 'id'>): string {
+  return `${option.type}:${option.id}`;
 }
 
 /** Localized names for every target type the picker can show. */

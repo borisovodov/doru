@@ -1,4 +1,5 @@
 export * from './format';
+export * from './labels';
 export * from './reorder';
 export * from './person';
 export * from './fact';

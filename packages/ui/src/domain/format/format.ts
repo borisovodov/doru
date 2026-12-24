@@ -1,17 +1,7 @@
-import type {
-  AddressRecord,
-  DateKind,
-  DateValue,
-  FactRecord,
-  FamilyRecord,
-  NameParts,
-  NewRecord,
-  PersonRecord,
-} from '@doru/domain';
+import type { DateKind, DateValue, NameParts, NewRecord, PersonRecord } from '@doru/domain';
 import {
   dateKindMark,
   defaultName,
-  displayPersonName,
   factOf,
   factYear,
   formatDateSummary,
@@ -19,9 +9,7 @@ import {
   namePayload,
 } from '@doru/domain';
 
-export function displayName(person: NewRecord<PersonRecord> | undefined): string {
-  return displayPersonName(person);
-}
+export { formatAddress } from '@doru/domain';
 
 /**
  * The two-letter avatar initials. Given name and surname win so prefixes,
@@ -86,81 +74,6 @@ export function years(person: NewRecord<PersonRecord>): string {
   return parts.join(' ');
 }
 
-/** The partners of a family as one label: "Ivan Petrov & Maria Sidorova". */
-export function familyLabel(
-  family: NewRecord<FamilyRecord>,
-  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
-): string {
-  const names = family.partners.map((id) => displayName(personById.get(id))).filter((name) => name !== '?');
-  if (names.length === 0) {
-    return family.children.length > 0 ? `${displayName(personById.get(family.children[0] ?? ''))} …` : family.id;
-  }
-  return names.join(' & ');
-}
-
-const LABEL_SEPARATOR = ' · ';
-const ID_SUFFIX_LENGTH = 8;
-
-/**
- * Disambiguates menu or picker labels that would otherwise be identical.
- *
- * Families with the same partners produce the same `familyLabel`, and two
- * parentless families both need the same "Without a partner" text. A first
- * pass appends the children when they exist, otherwise a stable fragment of
- * the family id. A second pass adds the id fragment when the child names still
- * collide (for example two families with identical children).
- */
-export function disambiguateLabels(
-  families: readonly NewRecord<FamilyRecord>[],
-  baseLabels: readonly string[],
-  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
-): string[] {
-  const baseCounts = new Map<string, number>();
-  for (const label of baseLabels) {
-    baseCounts.set(label, (baseCounts.get(label) ?? 0) + 1);
-  }
-
-  const labels = families.map((family, index) => {
-    const base = baseLabels[index] ?? family.id;
-    if ((baseCounts.get(base) ?? 0) < 2) {
-      return base;
-    }
-    const childNames = family.children
-      .map((childId) => displayName(personById.get(childId)))
-      .filter((name) => name !== '?');
-    const suffix = childNames.length > 0 ? childNames.join(', ') : family.id.slice(0, ID_SUFFIX_LENGTH);
-    return `${base}${LABEL_SEPARATOR}${suffix}`;
-  });
-
-  const labelCounts = new Map<string, number>();
-  for (const label of labels) {
-    labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
-  }
-  return labels.map((label, index) => {
-    const family = families[index];
-    if (family === undefined || (labelCounts.get(label) ?? 0) < 2) {
-      return label;
-    }
-    return `${label}${LABEL_SEPARATOR}${family.id.slice(0, ID_SUFFIX_LENGTH)}`;
-  });
-}
-
-/** The name of the person or family a fact belongs to. */
-export function factOwnerName(
-  fact: FactRecord,
-  personById: ReadonlyMap<string, NewRecord<PersonRecord>>,
-  familyById: ReadonlyMap<string, NewRecord<FamilyRecord>>,
-): string {
-  if (fact.personId !== undefined) {
-    return displayName(personById.get(fact.personId));
-  }
-  if (fact.familyId !== undefined) {
-    const family = familyById.get(fact.familyId);
-    return family ? familyLabel(family, personById) : '?';
-  }
-  return '?';
-}
-
 export function formatDate(date: DateValue): string {
   return formatDateSummary(date);
 }
@@ -172,105 +85,4 @@ export function formatTimestamp(value: number | undefined): string {
 
 export function kindMark(kind: DateKind): string {
   return dateKindMark(kind);
-}
-
-/** Normalize an address fragment for component comparisons. */
-function normalizeAddressFragment(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-}
-
-/**
- * The comma- or newline-delimited components of an address payload, plus
- * every consecutive join of those components. Joins matter when a structured
- * value itself contains a comma, as in `Washington, D.C.`.
- */
-function addressComponents(payload: string): string[] {
-  const parts = payload
-    .split(/[,\n]+/)
-    .map(normalizeAddressFragment)
-    .filter((part) => part !== '');
-  const components = new Set<string>();
-  for (let start = 0; start < parts.length; start += 1) {
-    for (let end = start + 1; end <= parts.length; end += 1) {
-      components.add(parts.slice(start, end).join(' '));
-    }
-  }
-  return [...components];
-}
-
-function permutations<T>(items: readonly T[]): T[][] {
-  if (items.length <= 1) {
-    return [items.slice()];
-  }
-  return items.flatMap((item, index) =>
-    permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]),
-  );
-}
-
-/**
- * True when a structured part is already represented by a whole payload
- * component. Components may combine several structured parts, as in
- * `UT 84150 USA`, so permutations of the other parts are checked too. Matching
- * whole components keeps a street `12 New York Avenue` from suppressing the
- * separate `New York` city.
- */
-function payloadContainsPart(
-  payload: string,
-  part: string | undefined,
-  structuredParts: ReadonlyArray<string | undefined>,
-): boolean {
-  if (part === undefined || part.trim() === '') {
-    return true;
-  }
-  const components = new Set(addressComponents(payload));
-  const normalizedPart = normalizeAddressFragment(part);
-  if (components.has(normalizedPart)) {
-    return true;
-  }
-  const parts = [
-    ...new Set(
-      structuredParts
-        .map((value) => (value === undefined ? '' : normalizeAddressFragment(value)))
-        .filter((value) => value !== ''),
-    ),
-  ];
-  for (let mask = 1; mask < 1 << parts.length; mask += 1) {
-    const subset = parts.filter((_, index) => (mask & (1 << index)) !== 0);
-    for (const permutation of permutations(subset)) {
-      if (!permutation.includes(normalizedPart)) {
-        continue;
-      }
-      if (components.has(permutation.join(' '))) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-/**
- * The one-line display form of an address: the formatted payload plus any
- * structured parts the payload does not already contain. Real GEDCOM files
- * often carry only the street in ADDR and put the city/country in CITY/CTRY,
- * so the structured pieces must not be dropped just because a payload exists.
- */
-export function formatAddress(address: NewRecord<AddressRecord> | undefined): string {
-  if (!address) {
-    return '';
-  }
-  const payload = address.address?.trim();
-  if (payload === undefined || payload === '') {
-    return [address.city, address.state, address.postalCode, address.country]
-      .filter((part) => part !== undefined && part.trim() !== '')
-      .join(', ');
-  }
-  const base = payload.replace(/\n+/g, ', ');
-  const structured = [address.city, address.state, address.postalCode, address.country];
-  const missing = structured.filter(
-    (part) => part !== undefined && part !== '' && !payloadContainsPart(base, part, structured),
-  );
-  return [base, ...missing].join(', ');
 }

@@ -10,9 +10,25 @@ import type {
   SourceRecord,
   TaskRecord,
 } from '@doru/domain';
-import { mediaDisplayName, placeName, TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
-import { displayName, factOwnerName, familyLabel, formatDate } from '../format/format';
-import { factTypeLabel } from '../fact/factTypeLabels';
+import { TASK_LINK_TARGET_TYPES, type TargetRef } from '@doru/domain';
+import {
+  citationLabel,
+  compareCitationsByLabel,
+  compareLabeledOptions,
+  compareMediaByLabel,
+  comparePlacesByLabel,
+  compareRepositoriesByLabel,
+  compareSourcesByLabel,
+  factLabel,
+  familyLabel,
+  mediaLabel,
+  personLabel,
+  placeLabel,
+  repositoryLabel,
+  sourceLabel,
+  taskOptionLabel,
+} from '../labels';
+import { targetMissingLabel } from '../labels/placeholders';
 
 /**
  * The target types a task can be linked to. The core policy is the single
@@ -52,7 +68,7 @@ export function targetOptionsForTypes(types: readonly string[], data: TaskTarget
   return types.flatMap((type) => taskTargetOptions(type, data).map((option) => ({ ...option, type })));
 }
 
-/** The options of one target type; an unknown/unsupported type has none. */
+/** The options of one target type, sorted by the visible label and id. */
 export function taskTargetOptions(type: string, data: TaskTargetData): TaskTargetOption[] {
   const personById = new Map(data.persons.map((person) => [person.id, person]));
   const familyById = new Map(data.families.map((family) => [family.id, family]));
@@ -60,41 +76,45 @@ export function taskTargetOptions(type: string, data: TaskTargetData): TaskTarge
 
   switch (type) {
     case 'person':
-      return data.persons.map((person) => ({ id: person.id, label: displayName(person) }));
+      return data.persons.map((person) => ({ id: person.id, label: personLabel(person) })).sort(compareLabeledOptions);
     case 'family':
-      return data.families.map((family) => ({ id: family.id, label: familyLabel(family, personById) }));
+      return data.families
+        .map((family) => ({ id: family.id, label: familyLabel(family, personById) }))
+        .sort(compareLabeledOptions);
     case 'fact':
-      return data.facts.map((fact) => ({
-        id: fact.id,
-        label: [
-          factTypeLabel(fact.type),
-          fact.date !== undefined ? formatDate(fact.date) : '',
-          factOwnerName(fact, personById, familyById),
-        ]
-          .filter((part) => part !== '')
-          .join(' · '),
-      }));
+      return data.facts
+        .map((fact) => ({
+          id: fact.id,
+          label: factLabel(fact, personById, familyById),
+        }))
+        .sort(compareLabeledOptions);
     case 'source':
-      return data.sources.map((source) => ({ id: source.id, label: source.title ?? source.id }));
+      return [...data.sources]
+        .sort(compareSourcesByLabel)
+        .map((source) => ({ id: source.id, label: sourceLabel(source) }));
     case 'citation':
-      return data.citations.map((citation) => ({
-        id: citation.id,
-        label: `${sourceById.get(citation.sourceId)?.title ?? citation.sourceId} · ${citation.targetType}`,
-      }));
+      return [...data.citations]
+        .sort((left, right) => compareCitationsByLabel(left, right, sourceById))
+        .map((citation) => ({
+          id: citation.id,
+          label: citationLabel(citation, sourceById),
+        }));
     case 'media':
-      return data.media.map((media) => ({ id: media.id, label: mediaDisplayName(media) ?? media.path }));
+      return [...data.media].sort(compareMediaByLabel).map((media) => ({ id: media.id, label: mediaLabel(media) }));
     case 'place':
-      return data.places.map((place) => ({ id: place.id, label: placeName(place) }));
+      return [...data.places].sort(comparePlacesByLabel).map((place) => ({ id: place.id, label: placeLabel(place) }));
     case 'repository':
-      return data.repositories.map((repository) => ({ id: repository.id, label: repository.name }));
+      return [...data.repositories]
+        .sort(compareRepositoriesByLabel)
+        .map((repository) => ({ id: repository.id, label: repositoryLabel(repository) }));
     case 'task':
-      return data.tasks.map((task) => ({ id: task.id, label: truncate(task.text) }));
+      return data.tasks.map((task) => ({ id: task.id, label: taskOptionLabel(task) })).sort(compareLabeledOptions);
     default:
       return [];
   }
 }
 
-/** A human-readable label for a target id, falling back to the raw pair. */
+/** A human-readable label for a target id; unresolved targets get the type's missing placeholder. */
 export function taskTargetLabel(type: string, id: string, data: TaskTargetData): string {
   return createTaskTargetLabeler(data)(type, id);
 }
@@ -134,7 +154,8 @@ export function resolveTargetRecord(target: TargetRef, data: TargetData): Target
 /**
  * A label lookup that builds each target type's options at most once. Use it
  * for lists with many references instead of calling taskTargetLabel per row.
- * An unresolved reference falls back to `type:id` while data is loading.
+ * An unresolved reference shows the localized missing placeholder of its type
+ * rather than exposing an id or a `type:id` pair.
  */
 export function createTaskTargetLabeler(data: TaskTargetData): (type: string, id: string) => string {
   const byType = new Map<string, Map<string, string>>();
@@ -144,10 +165,6 @@ export function createTaskTargetLabeler(data: TaskTargetData): (type: string, id
       byId = new Map(taskTargetOptions(type, data).map((option) => [option.id, option.label]));
       byType.set(type, byId);
     }
-    return byId.get(id) ?? `${type}:${id}`;
+    return byId.get(id) ?? targetMissingLabel(type);
   };
-}
-
-function truncate(text: string): string {
-  return text.length > 60 ? `${text.slice(0, 60)}…` : text;
 }

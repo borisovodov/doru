@@ -628,7 +628,7 @@ describe('AttachmentsPanel contacts', () => {
     expect(document.querySelector('img')).toBeNull();
   });
 
-  it('labels media without a title by file name or URL fragment', async () => {
+  it('labels media without a title by the untitled placeholder, never by path', async () => {
     const external: MediaWithPath = {
       id: 'M1',
       path: 'https://example.com/photos/anna.jpg?token=1',
@@ -660,10 +660,9 @@ describe('AttachmentsPanel contacts', () => {
     );
 
     expect(
-      await screen.findByRole('button', { name: `${nls.t('features.tree.media.open')}: anna.jpg` }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: `${nls.t('features.tree.media.open')}: census.jpg` }),
-    ).toBeInTheDocument();
+      await screen.findAllByRole('button', { name: `${nls.t('features.tree.media.open')}: Untitled media` }),
+    ).toHaveLength(2);
+    expect(screen.queryByText('anna.jpg')).not.toBeInTheDocument();
+    expect(screen.queryByText('census.jpg')).not.toBeInTheDocument();
   });
 });

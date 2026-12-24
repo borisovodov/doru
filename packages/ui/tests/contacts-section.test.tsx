@@ -26,6 +26,28 @@ function section(
 }
 
 describe('ContactsSection', () => {
+  it('sorts contacts by their visible kind and value label, then id', () => {
+    const contact = (id: string, kind: string, value: string) => ({
+      id,
+      targetType: 'person',
+      targetId: 'X1',
+      kind,
+      value,
+    });
+    renderUi(
+      section('person', [
+        contact('C3', 'phone', '555'),
+        contact('C2', 'email', 'b@example.org'),
+        contact('C1', 'email', 'a@example.org'),
+      ]),
+    );
+
+    const rows = screen.getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows[0]).toContain('a@example.org');
+    expect(rows[1]).toContain('b@example.org');
+    expect(rows[2]).toContain('555');
+  });
+
   it('offers the canonical kinds on every target', () => {
     renderUi(section('person'));
 

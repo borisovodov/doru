@@ -1,4 +1,5 @@
 import type { GenealogyService } from '@doru/core';
+import { DEFAULT_AGENT_TOOL_LABELS, type AgentToolLabels } from './present';
 import { doruTools, type ToolName } from './tools';
 import type { Handler } from './handlers/types';
 import { updateFamily } from './handlers/family';
@@ -30,7 +31,10 @@ const definitions = new Map(doruTools.map((definition) => [definition.name, defi
  * goes through the same zod schema validation here.
  */
 export class AgentToolBackend {
-  constructor(private readonly service: GenealogyService) {}
+  constructor(
+    private readonly service: GenealogyService,
+    private readonly labels: AgentToolLabels = DEFAULT_AGENT_TOOL_LABELS,
+  ) {}
 
   async invoke(name: string, args: Record<string, unknown> | undefined = {}): Promise<unknown> {
     const definition = definitions.get(name);
@@ -43,7 +47,11 @@ export class AgentToolBackend {
       const path = issue !== undefined && issue.path.length > 0 ? issue.path.join('.') : 'arguments';
       throw new Error(`Invalid arguments for ${name} (${path}): ${issue?.message ?? 'invalid input'}`);
     }
-    const handler = handlers[name as ToolName] as (service: GenealogyService, value: never) => unknown;
-    return handler(this.service, parsed.data as never);
+    const handler = handlers[name as ToolName] as (
+      service: GenealogyService,
+      value: never,
+      labels: AgentToolLabels,
+    ) => unknown;
+    return handler(this.service, parsed.data as never, this.labels);
   }
 }
