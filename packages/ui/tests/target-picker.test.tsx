@@ -79,6 +79,9 @@ describe('TargetPicker', () => {
 
     fireEvent.focus(screen.getByRole('combobox', { name: nls.t('features.search.field') }));
     expect(screen.getAllByRole('option')).toHaveLength(55);
+    for (let index = 1; index <= 55; index += 1) {
+      expect(screen.getByRole('option', { name: new RegExp(`Place ${index}(?!\\d)`) })).toBeInTheDocument();
+    }
   });
 
   it('filters by the display label and adds several targets as chips', () => {
