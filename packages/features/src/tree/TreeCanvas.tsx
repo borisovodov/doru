@@ -189,6 +189,10 @@ function TreeCanvasInner({
   useLayoutEffect(() => {
     selectionRef.current = { selectedKey, selectedUnionKey, menuOpen };
   }, [selectedKey, selectedUnionKey, menuOpen]);
+  const draftsRef = useRef(drafts);
+  useLayoutEffect(() => {
+    draftsRef.current = drafts;
+  }, [drafts]);
   const clearPendingReveal = useCallback(() => {
     deferredRevealRef.current = null;
     setPendingRevealPersonId(null);
@@ -422,10 +426,14 @@ function TreeCanvasInner({
         setViewStale(refreshFailed);
       }
       const currentSelection = selectionRef.current;
+      const hasRemainingDraft = draftsRef.current.some((entry) => entry.id !== draft.id);
       // A menu or union toolbar that was already open must keep its anchor:
       // revealing the new card would move it and could show two toolbars.
+      // Likewise, keep a remaining draft in view while the user is still
+      // working on it instead of panning to the just-saved card.
       if (
         isLatestWrite &&
+        !hasRemainingDraft &&
         savedFrom.selectedUnionKey === null &&
         !savedFrom.menuOpen &&
         currentSelection.selectedKey === savedFrom.selectedKey &&
