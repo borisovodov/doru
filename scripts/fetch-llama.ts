@@ -4,7 +4,7 @@
 // electron-builder copies the matching directory into the app resources via
 // the extraResources ${platform}-${arch} macro; the app resolves the binary
 // from process.resourcesPath/llama. Downloads are sha256-verified against
-// the pinned llama.cpp release (b11960) and cached: an existing, verified
+// the pinned llama.cpp release (b13368) and cached: an existing, verified
 // binary is skipped, so CI runs cost one download per new release.
 //
 // Usage: node scripts/fetch-llama.ts            (current platform only)
@@ -24,7 +24,7 @@ import {
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const RELEASE = 'b11960';
+const RELEASE = 'b13368';
 const BASE_URL = `https://github.com/ggml-org/llama.cpp/releases/download/${RELEASE}`;
 // fileURLToPath, not url.pathname: on Windows pathname starts with /D: and
 // path.join would assemble a broken D:\D:\... prefix.
@@ -42,43 +42,36 @@ const BINARIES: BinaryEntry[] = [
   {
     platform: 'darwin',
     arch: 'arm64',
-    archive: 'llama-b11960-bin-macos-arm64.tar.gz',
-    sha256: '58e5a5e1d7c2bf66cedd9c29e0323f3e570660a70a1e2156d32eed08f4cc1e3c',
-    binaryName: 'llama-server',
-  },
-  {
-    platform: 'darwin',
-    arch: 'x64',
-    archive: 'llama-b11960-bin-macos-x64.tar.gz',
-    sha256: 'd1e6c9ddcaed9a3b1bb8f3d946bdb3481c7b919357a4029dcb747762397f1da5',
+    archive: 'llama-b13368-bin-macos-arm64.tar.gz',
+    sha256: '615d610946ca893197d29d6fe4fced29db4a65aafc06c6883617902cdf8b066c',
     binaryName: 'llama-server',
   },
   {
     platform: 'win32',
     arch: 'x64',
-    archive: 'llama-b11960-bin-win-cpu-x64.zip',
-    sha256: '73f962f82850d244db47eaacb9d913637027b82399124324298576d58c5f4287',
+    archive: 'llama-b13368-bin-win-cpu-x64.zip',
+    sha256: '6ddc1b22f4d41c191097cb1474e6ccc64d76f006c2b178cb04c61e64cddc103f',
     binaryName: 'llama-server.exe',
   },
   {
     platform: 'win32',
     arch: 'arm64',
-    archive: 'llama-b11960-bin-win-cpu-arm64.zip',
-    sha256: '77349357c38da235bb0eed37bcc5ecf3efef21bb5dc42c2269589c0e71cfa00f',
+    archive: 'llama-b13368-bin-win-cpu-arm64.zip',
+    sha256: '657c75770f99e64ad1be8714244af0889e68fa77cb12fc080867e497286c7598',
     binaryName: 'llama-server.exe',
   },
   {
     platform: 'linux',
     arch: 'x64',
-    archive: 'llama-b11960-bin-ubuntu-x64.tar.gz',
-    sha256: '31cc3a6bc638ac6c48dc4b1b74888f1eaadf3d14227c1e5f67daf9a49541d97a',
+    archive: 'llama-b13368-bin-ubuntu-x64.tar.gz',
+    sha256: '20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83',
     binaryName: 'llama-server',
   },
   {
     platform: 'linux',
     arch: 'arm64',
-    archive: 'llama-b11960-bin-ubuntu-arm64.tar.gz',
-    sha256: '0065ecfbffe8a790bb0d28059a3320cdc8f723b7f3f248cdc8bfc04790927715',
+    archive: 'llama-b13368-bin-ubuntu-arm64.tar.gz',
+    sha256: 'd8d87879ea308f4f3e6bfcd2ed2b913e39da20d1da890958607be6aa51494580',
     binaryName: 'llama-server',
   },
 ];
