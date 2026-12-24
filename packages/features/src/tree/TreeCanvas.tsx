@@ -133,7 +133,6 @@ interface DeferredReveal {
 
 interface DeferredDraftReveal {
   personId: string;
-  focusPersonId: string | undefined;
   selectedKey: string | null;
   selectedUnionKey: string | null;
 }
@@ -191,6 +190,12 @@ function TreeCanvasInner({
   // A link whose committed write could not refresh yet. Retry reveals it only
   // if the user has not moved the selection since the link started.
   const deferredRevealRef = useRef<DeferredReveal | null>(null);
+  // The selection a save started from. An async save must not steal a selection
+  // the user made while it was in flight.
+  const selectionRef = useRef({ selectedKey, selectedUnionKey, menuOpen });
+  useLayoutEffect(() => {
+    selectionRef.current = { selectedKey, selectedUnionKey, menuOpen };
+  }, [selectedKey, selectedUnionKey, menuOpen]);
   const draftsRef = useRef(drafts);
   useLayoutEffect(() => {
     draftsRef.current = drafts;
@@ -208,13 +213,6 @@ function TreeCanvasInner({
   const suggested = suggestFocusPerson(persons, families);
   const effectiveFocus =
     focusPersonId !== null && persons.some((person) => person.id === focusPersonId) ? focusPersonId : suggested;
-
-  // The selection a save started from. An async save must not steal a selection
-  // the user made while it was in flight.
-  const selectionRef = useRef({ selectedKey, selectedUnionKey, menuOpen, focusPersonId: effectiveFocus });
-  useLayoutEffect(() => {
-    selectionRef.current = { selectedKey, selectedUnionKey, menuOpen, focusPersonId: effectiveFocus };
-  }, [selectedKey, selectedUnionKey, menuOpen, effectiveFocus]);
 
   const layout = useMemo(() => {
     if (!effectiveFocus) {
@@ -259,16 +257,11 @@ function TreeCanvasInner({
   const failedDraft = drafts.find((draft) => draft.error !== undefined);
   // A newer save can finish while an older draft is still being submitted.
   // Keep its reveal until the remaining draft closes, then apply it only if
-  // the user has not changed the focus, selection or menu in the meantime.
+  // the user has not changed the selection or opened a menu in the meantime.
   if (deferredDraftReveal !== null && drafts.length === 0) {
     const deferred = deferredDraftReveal;
     setDeferredDraftReveal(null);
-    if (
-      effectiveFocus === deferred.focusPersonId &&
-      selectedKey === deferred.selectedKey &&
-      selectedUnionKey === deferred.selectedUnionKey &&
-      !menuOpen
-    ) {
+    if (selectedKey === deferred.selectedKey && selectedUnionKey === deferred.selectedUnionKey && !menuOpen) {
       setPendingRevealPersonId(deferred.personId);
     }
   }
@@ -457,8 +450,7 @@ function TreeCanvasInner({
         !savedFrom.menuOpen &&
         currentSelection.selectedKey === savedFrom.selectedKey &&
         currentSelection.selectedUnionKey === savedFrom.selectedUnionKey &&
-        currentSelection.menuOpen === savedFrom.menuOpen &&
-        currentSelection.focusPersonId === savedFrom.focusPersonId;
+        currentSelection.menuOpen === savedFrom.menuOpen;
       // A menu or union toolbar that was already open must keep its anchor:
       // revealing the new card would move it and could show two toolbars.
       // Likewise, keep a remaining draft in view while the user is still
@@ -469,7 +461,6 @@ function TreeCanvasInner({
           deferredRevealRef.current = null;
           setDeferredDraftReveal({
             personId: person.id,
-            focusPersonId: savedFrom.focusPersonId,
             selectedKey: savedFrom.selectedKey,
             selectedUnionKey: savedFrom.selectedUnionKey,
           });

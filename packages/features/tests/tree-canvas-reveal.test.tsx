@@ -114,14 +114,8 @@ interface PendingSave {
   complete(isLatestWrite: boolean): void;
 }
 
-function OverlapHarness({
-  focusPersonId,
-  onFocusPerson,
-}: {
-  focusPersonId: string;
-  onFocusPerson: (personId: string) => void;
-}) {
-  const [persons, setPersons] = useState<NewRecord<PersonRecord>[]>([pat, sam]);
+function OverlapHarness({ onFocusPerson }: { onFocusPerson: (personId: string) => void }) {
+  const [persons, setPersons] = useState<NewRecord<PersonRecord>[]>([pat]);
   const [families, setFamilies] = useState<NewRecord<FamilyRecord>[]>([]);
   const [api] = useState<TreeCanvasApi>(() =>
     stubApi<TreeCanvasApi>({
@@ -151,13 +145,7 @@ function OverlapHarness({
     }),
   );
   return (
-    <TreeCanvas
-      persons={persons}
-      families={families}
-      api={api}
-      focusPersonId={focusPersonId}
-      onFocusPerson={onFocusPerson}
-    />
+    <TreeCanvas persons={persons} families={families} api={api} focusPersonId={pat.id} onFocusPerson={onFocusPerson} />
   );
 }
 
@@ -185,7 +173,7 @@ function fillDraft(form: HTMLElement, given: string, surname: string): void {
 describe('TreeCanvas overlapping draft saves', () => {
   it('applies the latest saved person reveal after the remaining draft closes', async () => {
     pendingSaves = [];
-    renderUi(<OverlapHarness focusPersonId={pat.id} onFocusPerson={vi.fn()} />);
+    renderUi(<OverlapHarness onFocusPerson={vi.fn()} />);
 
     const parentForm = openRelativeDraft('parent');
     fillDraft(parentForm, 'Zed', 'Parent');
@@ -224,44 +212,6 @@ describe('TreeCanvas overlapping draft saves', () => {
     const menu = screen.getByRole('menu', { name: nls.t('tree.canvas.addRelative') });
     const describedBy = menu.getAttribute('aria-describedby');
     expect(describedBy ? document.getElementById(describedBy)?.textContent : null).toBe('Amy Child');
-  });
-
-  it('discards a deferred reveal when the host focus changes before the remaining draft closes', async () => {
-    pendingSaves = [];
-    const onFocusPerson = vi.fn();
-    const view = renderUi(<OverlapHarness focusPersonId={pat.id} onFocusPerson={onFocusPerson} />);
-
-    const parentForm = openRelativeDraft('parent');
-    fillDraft(parentForm, 'Zed', 'Parent');
-    const childForm = openRelativeDraft('child');
-    fillDraft(childForm, 'Amy', 'Child');
-
-    fireEvent.submit(parentForm);
-    fireEvent.submit(childForm);
-    await waitFor(() => expect(pendingSaves).toHaveLength(2));
-    const parentSave = pendingSaves.find((save) => save.intent.relation === 'parent');
-    const childSave = pendingSaves.find((save) => save.intent.relation === 'child');
-
-    await act(async () => {
-      childSave?.complete(true);
-    });
-    await waitFor(() =>
-      expect(screen.queryByRole('form', { name: nls.t('tree.canvas.addChild') })).not.toBeInTheDocument(),
-    );
-
-    // Navigate to another focused person while the parent draft is still open.
-    act(() => {
-      view.rerender(<OverlapHarness focusPersonId={sam.id} onFocusPerson={onFocusPerson} />);
-    });
-
-    await act(async () => {
-      parentSave?.complete(false);
-    });
-    await waitFor(() =>
-      expect(screen.queryByRole('form', { name: nls.t('tree.canvas.addParent') })).not.toBeInTheDocument(),
-    );
-    await waitFor(() => expect(screen.getByRole('group', { name: 'Sam First' })).toBeInTheDocument());
-    expect(onFocusPerson).not.toHaveBeenCalledWith(childSave?.person.id);
   });
 });
 
