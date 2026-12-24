@@ -291,6 +291,7 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onReorder, platform 
               <IconButton
                 className="tab-close"
                 size="sm"
+                tooltip={false}
                 label={`${nls.t('workbench.tab.close')}: ${tab.label}`}
                 icon={<X size={14} strokeWidth={1.5} aria-hidden="true" />}
                 onClick={(event) => {

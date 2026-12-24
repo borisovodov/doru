@@ -101,8 +101,10 @@ A place is never part of a date.
 ## Component first
 
 Compose a `@doru/ui` component before writing raw HTML. `IconButton` is the
-standard icon-only control; its required `label` is both the accessible name
-and the tooltip text. `CompactMenuButton` is the compact menu trigger for
+standard icon-only control; its required `label` is the accessible name and,
+by default, the tooltip text. Pass `tooltip={false}` for unmistakable controls
+such as a tab's close action, where the label still names the button for
+assistive technology. `CompactMenuButton` is the compact menu trigger for
 controls that switch between an icon and a short current value. Use `Button`
 for text actions and `Field`/`Input`/`Select`/`Textarea`/`Checkbox` for forms.
 A raw `<button>`, `<input>` or `<select>` belongs only inside the `@doru/ui`

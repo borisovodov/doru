@@ -1,5 +1,5 @@
 import type { Demo, DemoMeta } from '../../../gallery/types';
-import { Pencil, Plus, Settings, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Settings, Trash2, X } from 'lucide-react';
 import { IconButton, type IconButtonSize, type IconButtonVariant } from './IconButton';
 
 const meta = {
@@ -86,6 +86,15 @@ export const WithShortcut: DemoCase = {
     <div style={row}>
       <IconButton label="Edit person" shortcut="⌘E" icon={<Pencil size={16} />} />
       <IconButton label="Add person" shortcut="⌘N" icon={<Plus size={16} />} />
+    </div>
+  ),
+};
+
+export const WithoutTooltip: DemoCase = {
+  render: () => (
+    <div style={row}>
+      <IconButton label="Close tab" tooltip={false} icon={<X size={16} aria-hidden="true" />} />
+      <IconButton label="Open settings" tooltip={false} icon={<Settings size={16} aria-hidden="true" />} />
     </div>
   ),
 };

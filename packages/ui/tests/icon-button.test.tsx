@@ -82,6 +82,27 @@ describe('IconButton tooltip', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
+  it('omits the tooltip when disabled while keeping the accessible name', () => {
+    vi.useFakeTimers();
+    renderUi(<IconButton label="Close tab" icon={<Pencil aria-hidden="true" />} tooltip={false} />);
+
+    const button = screen.getByRole('button', { name: 'Close tab' });
+    expect(button).not.toHaveAttribute('aria-describedby');
+
+    fireEvent.mouseEnter(button);
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    fireEvent.focus(button);
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(button).not.toHaveAttribute('aria-describedby');
+  });
+
   it('renders the optional shortcut next to the tooltip text', () => {
     vi.useFakeTimers();
     renderUi(<IconButton label="Edit person" shortcut="⌘E" icon={<Pencil aria-hidden="true" />} />);
