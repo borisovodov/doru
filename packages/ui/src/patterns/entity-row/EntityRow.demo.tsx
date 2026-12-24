@@ -63,3 +63,17 @@ export const List: DemoCase = {
     </div>
   ),
 };
+
+export const LongLabels: DemoCase = {
+  render: () => (
+    <div style={{ width: 260 }}>
+      <EntityRow
+        icon={<Users size={15} />}
+        title="Aleksandra Vladimirovna Romanova-Konstantinopolskaya"
+        subtitle="Ivanovka parish register, 1890–1910 · Tula Oblast"
+        meta="12"
+        onClick={() => undefined}
+      />
+    </div>
+  ),
+};

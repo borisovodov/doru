@@ -135,7 +135,7 @@ export function SourceEditor({
             <AttachmentRow
               value={
                 onOpenRepository === undefined ? (
-                  selectedRepositoryLabel
+                  <span className="source-repository-label">{selectedRepositoryLabel}</span>
                 ) : (
                   <Button
                     variant="link"
@@ -144,7 +144,7 @@ export function SourceEditor({
                     aria-label={nls.t('features.tree.source.repository.open', selectedRepositoryLabel)}
                     onClick={() => onOpenRepository(selectedRepository.id)}
                   >
-                    {selectedRepositoryLabel}
+                    <span className="source-repository-label">{selectedRepositoryLabel}</span>
                   </Button>
                 )
               }

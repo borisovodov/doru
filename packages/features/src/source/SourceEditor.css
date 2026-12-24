@@ -23,11 +23,23 @@
 }
 
 /* The repository name is a link to its tab; long names wrap inside the
-   attachment row instead of overflowing it. */
+   attachment row and clamp to two lines instead of overflowing it. */
 .source-repository-link {
+  height: auto;
   max-width: 100%;
   justify-content: flex-start;
+  padding: 0;
   text-align: left;
-  white-space: normal;
+}
+
+.source-repository-label {
+  min-width: 0;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  white-space: normal;
 }

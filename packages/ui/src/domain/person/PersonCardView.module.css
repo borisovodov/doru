@@ -1,7 +1,7 @@
 .card {
   position: relative;
   width: 180px;
-  height: 64px;
+  height: 80px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -44,11 +44,15 @@
 .name {
   font-size: var(--doru-font-size);
   font-weight: 600;
+  line-height: 18px;
   color: var(--doru-fg);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  padding-right: var(--doru-space-8);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .vital {
@@ -56,6 +60,7 @@
   align-items: baseline;
   gap: var(--doru-space-2);
   min-width: 0;
+  line-height: 16px;
 }
 
 .years {

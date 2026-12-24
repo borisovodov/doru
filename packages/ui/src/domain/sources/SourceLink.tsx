@@ -17,7 +17,7 @@ export function SourceLink({ title, onClick }: SourceLinkProps) {
       title={nls.t('features.tree.citation.openSource')}
       onClick={onClick}
     >
-      {title}
+      <span className={styles['label']}>{title}</span>
     </Button>
   );
 }

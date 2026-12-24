@@ -28,3 +28,23 @@
   flex: 1;
   min-width: 0;
 }
+
+.placeLink {
+  height: auto;
+  max-width: 100%;
+  justify-content: flex-start;
+  padding: 0;
+  text-align: left;
+}
+
+.placeName {
+  min-width: 0;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

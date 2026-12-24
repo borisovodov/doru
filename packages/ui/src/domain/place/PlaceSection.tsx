@@ -127,15 +127,16 @@ export function PlaceSection({
           <AttachmentRow
             value={
               onOpenPlace === undefined || persisted === undefined ? (
-                <span>{placeLabel(linked)}</span>
+                <span className={styles['placeName']}>{placeLabel(linked)}</span>
               ) : (
                 <Button
                   variant="link"
                   size="sm"
+                  className={styles['placeLink']}
                   aria-label={nls.t('features.tree.place.open', placeLabel(linked))}
                   onClick={() => onOpenPlace(linked.id)}
                 >
-                  {placeLabel(linked)}
+                  <span className={styles['placeName']}>{placeLabel(linked)}</span>
                 </Button>
               )
             }

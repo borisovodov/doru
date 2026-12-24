@@ -11,7 +11,7 @@
   max-width: 100%;
   justify-content: flex-start;
   padding: 0;
-  white-space: pre-wrap;
+  white-space: normal;
   text-align: left;
 }
 
@@ -21,11 +21,29 @@
 }
 
 .taskText {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   overflow-wrap: anywhere;
-  white-space: pre-wrap;
+  white-space: normal;
 }
 
-.taskText.closed {
+.taskName {
+  min-width: 0;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.taskText.closed,
+.taskName.closed {
   color: var(--doru-fg-muted);
   text-decoration: line-through;
 }

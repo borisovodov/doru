@@ -59,6 +59,32 @@ const data: TargetData = {
   tasks: [{ id: 'TASK1', text: 'Find the parish register', targets: [] }],
 };
 
+const longData: TargetData = {
+  ...data,
+  persons: [
+    ...data.persons,
+    {
+      id: 'P3',
+      sex: 'F',
+      names: [
+        {
+          id: 'N3',
+          givenName: 'Aleksandra Vladimirovna',
+          surname: 'Romanova-Konstantinopolskaya',
+        },
+      ],
+      facts: [],
+    },
+  ],
+  sources: [
+    ...data.sources,
+    {
+      id: 'S2',
+      title: 'Metric books of the Ivanovka parish church, Tula Oblast, 1890–1910',
+    },
+  ],
+};
+
 function StatefulTargetPicker(args: ComponentProps<typeof TargetPicker>) {
   const [value, setValue] = useState<TargetRef[]>([...args.value]);
   return (
@@ -95,5 +121,15 @@ export const AllCitationTypes: DemoCase = {
 export const NoSelection: DemoCase = {
   args: {
     value: [],
+  },
+};
+
+export const LongLabels: DemoCase = {
+  args: {
+    data: longData,
+    value: [
+      { targetType: 'person', targetId: 'P3' },
+      { targetType: 'source', targetId: 'S2' },
+    ],
   },
 };

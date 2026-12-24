@@ -232,7 +232,9 @@ export function TargetPicker({
           <span key={targetKey(target)} className={styles['chip']}>
             <span className={styles['chipType']}>{typeLabel(target.targetType)}</span>
             {openTarget === undefined ? (
-              <span className={styles['chipLabel']}>{labelFor(target)}</span>
+              <span className={styles['chipLabel']}>
+                <span className={styles['chipLabelText']}>{labelFor(target)}</span>
+              </span>
             ) : (
               <button
                 type="button"
@@ -240,7 +242,7 @@ export function TargetPicker({
                 aria-label={nls.t('features.targets.open', labelFor(target))}
                 onClick={() => openTarget(target)}
               >
-                {labelFor(target)}
+                <span className={styles['chipLabelText']}>{labelFor(target)}</span>
               </button>
             )}
             <IconButton

@@ -71,17 +71,19 @@ function PersonNameLink({
   name: string;
   onOpenPerson?: ((personId: string) => void) | undefined;
 }) {
+  const label = <span className="family-member-name">{name}</span>;
   if (onOpenPerson === undefined) {
-    return name;
+    return label;
   }
   return (
     <Button
       variant="link"
       size="sm"
+      className="family-member-link"
       aria-label={nls.t('features.targets.open', name)}
       onClick={() => onOpenPerson(personId)}
     >
-      {name}
+      {label}
     </Button>
   );
 }
