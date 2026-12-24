@@ -84,6 +84,34 @@ describe('TargetPicker', () => {
     }
   });
 
+  it('keeps options out of the Tab order and navigates them from the input', () => {
+    renderUi(
+      <TargetDirectoryProvider data={data}>
+        <Picker />
+      </TargetDirectoryProvider>,
+    );
+
+    const input = screen.getByRole('combobox', { name: nls.t('features.search.field') });
+    fireEvent.focus(input);
+    const options = screen.getAllByRole('option');
+    expect(options.length).toBeGreaterThan(0);
+    expect(options.every((option) => option.tabIndex === -1)).toBe(true);
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: /Anna Petrova/ }).id);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: /Ivan Petrov/ }).id);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByText('Ivan Petrov')).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    fireEvent.focus(input);
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
+    fireEvent.blur(input, { relatedTarget: document.body });
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+  });
+
   it('filters by the display label and adds several targets as chips', () => {
     renderUi(
       <TargetDirectoryProvider data={data}>

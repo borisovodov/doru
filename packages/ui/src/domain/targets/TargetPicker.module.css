@@ -110,7 +110,8 @@
   cursor: pointer;
 }
 
-.option:hover {
+.option:hover,
+.optionActive {
   background: var(--doru-overlay-hover);
 }
 
