@@ -9,8 +9,12 @@ import { formatLogMessage, formatLogTimestamp, type LogLevelName } from '../main
  * so warnings/errors are appended to the shared `doru.log`. The helper never
  * rotates or truncates the file; main owns rotation exclusively. Note that
  * electron-log counts only main's own bytes toward its 5 MB rotation
- * threshold, so helper appends are not part of that accounting (accepted
- * limitation documented in docs/architecture.md).
+ * threshold, so helper appends are not part of that accounting. After a
+ * write error the file sink is disabled for this process and reported once
+ * to stderr. This adapter also has no access to main's known-secret
+ * registry, so only token-pattern redaction applies; raw debug details may
+ * echo an argument value. These are accepted, documented limitations (see
+ * docs/architecture.md).
  */
 
 const LEVEL_RANK: Record<LogLevelName, number> = {

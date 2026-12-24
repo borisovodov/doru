@@ -444,18 +444,28 @@ decisions about what we deliberately do **not** build, see
   tool name, error code, field and duration — the raw message (which may echo
   an invalid argument value) is logged separately at `debug`; unexpected
   non-domain error messages are logged at `error`. Arguments and results are
-  never logged. When
-  the app starts the helper through ACP it passes `DORU_LOG_FILE` (the
-  current `<userData>/doru.log`): the helper then also appends each line
-  with one `appendFileSync` call per record and never rotates or truncates
-  the file; a write error is reported once to stderr and disables the file
-  sink. External MCP clients pass no such env and read the helper's captured
-  stderr. Known limitation: `electron-log` caches the file size from its own
-  start and counts only bytes written through its `File` object, so records
-  appended by the helper do not advance main's 5 MB rotation threshold;
-  rotation remains main-owned and the helper never rotates. This is accepted
-  because the helper emits only `warn`/`error` records by default (debug
-  details only when `DORU_LOG_LEVEL=debug`), keeping normal volume low.
+  never logged. When the app starts the helper through ACP it passes
+  `DORU_LOG_FILE` (the current `<userData>/doru.log`): the helper then also
+  appends each line with one `appendFileSync` call per record and never
+  rotates or truncates the file. External MCP clients pass no such env and
+  read the helper's captured stderr. Accepted limitations:
+  - After the first append failure the helper reports the error once to
+    stderr and disables its file sink for the rest of the process lifetime,
+    while continuing to serve tools; recovery is restarting the helper.
+    This avoids error loops and keeps logging from breaking MCP calls; the
+    notice goes to helper stderr, not to `doru.log`.
+  - `electron-log` caches the file size from its own start and counts only
+    bytes written through its `File` object, so records appended by the
+    helper do not advance main's 5 MB rotation threshold; rotation remains
+    main-owned and the helper never rotates. Normal volume is low because
+    the helper emits only `warn`/`error` records by default.
+  - The helper has no access to main's known-secret registry (API keys from
+    `secrets.json`), so it applies token-pattern redaction only. At an
+    explicit `DORU_LOG_LEVEL=debug` the raw `mcp: tool failed detail` message
+    can echo an invalid argument value, including a saved credential without
+    a recognizable credential label, into helper stderr and `doru.log`; this
+    debug-only residual risk is accepted. At the default `warn` level domain
+    failures log only the structured code and field.
 
 ## Canvas
 
