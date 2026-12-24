@@ -106,6 +106,16 @@ export function TargetPicker({
   }, [open, matches]);
 
   useEffect(() => {
+    if (!open || activeKey === null) {
+      return;
+    }
+    const option = document.getElementById(`${listId}-option-${activeKey}`) as {
+      scrollIntoView?: (arg?: boolean | ScrollIntoViewOptions) => void;
+    } | null;
+    option?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeKey, listId, open]);
+
+  useEffect(() => {
     if (!open) {
       return;
     }
@@ -143,6 +153,9 @@ export function TargetPicker({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     if (event.key === 'Escape') {
       if (open) {
         event.preventDefault();
