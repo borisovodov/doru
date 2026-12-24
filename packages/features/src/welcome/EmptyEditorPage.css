@@ -7,7 +7,7 @@
   height: 100%;
   box-sizing: border-box;
   overflow: auto;
-  padding: var(--doru-space-36) var(--doru-space-12);
+  padding: var(--doru-space-60) var(--doru-space-12);
   text-align: center;
 
   /* Nothing on this page is selectable text. */
