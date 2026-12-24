@@ -23,7 +23,7 @@ export interface IconButtonProps extends Omit<ComponentPropsWithRef<'button'>, '
 /**
  * An icon-only button. The accessible name is a required prop, so every
  * icon control has a role name for screen readers and role-based tests, and
- * the same text is available as a hover/focus tooltip unless disabled.
+ * the same text is available as a hover/focus tooltip unless the tooltip prop is false.
  */
 export function IconButton({
   label,

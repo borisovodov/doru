@@ -82,7 +82,7 @@ describe('IconButton tooltip', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
-  it('omits the tooltip when disabled while keeping the accessible name', () => {
+  it('omits the tooltip when the tooltip prop is false while keeping the accessible name', () => {
     vi.useFakeTimers();
     renderUi(<IconButton label="Close tab" icon={<Pencil aria-hidden="true" />} tooltip={false} />);
 
