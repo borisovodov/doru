@@ -6,23 +6,3 @@
   gap: var(--doru-space-3);
   padding-block: var(--doru-space-2) var(--doru-space-3);
 }
-
-.family-member-link {
-  height: auto;
-  max-width: 100%;
-  justify-content: flex-start;
-  padding: 0;
-  text-align: left;
-}
-
-.family-member-name {
-  min-width: 0;
-  max-width: 100%;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}

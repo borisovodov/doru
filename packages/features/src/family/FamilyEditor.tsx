@@ -23,7 +23,7 @@ import {
   type FactAttachmentCounts,
   type ParentRelationLabel,
 } from '@doru/ui/domain';
-import { Button, EntityViewCard } from '@doru/ui';
+import { Button, ClampedLink, ClampedText, EntityViewCard } from '@doru/ui';
 import type { FamilyEditorApi } from '../person/types';
 import {
   emptyChildLinkDraft,
@@ -71,20 +71,13 @@ function PersonNameLink({
   name: string;
   onOpenPerson?: ((personId: string) => void) | undefined;
 }) {
-  const label = <span className="family-member-name">{name}</span>;
   if (onOpenPerson === undefined) {
-    return label;
+    return <ClampedText>{name}</ClampedText>;
   }
   return (
-    <Button
-      variant="link"
-      size="sm"
-      className="family-member-link"
-      aria-label={nls.t('features.targets.open', name)}
-      onClick={() => onOpenPerson(personId)}
-    >
-      {label}
-    </Button>
+    <ClampedLink ariaLabel={nls.t('features.targets.open', name)} onClick={() => onOpenPerson(personId)}>
+      {name}
+    </ClampedLink>
   );
 }
 
