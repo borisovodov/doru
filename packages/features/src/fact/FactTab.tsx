@@ -31,6 +31,7 @@ import { CitationAttachments, useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { MediaSection } from '../media/MediaSection';
+import { useTargetMedia } from '../media/useTargetMedia';
 import { EntityTab } from '../sidebar';
 import type { MediaWithPath, PersonEditorApi } from '../person/types';
 import { useRegistryAddress } from '../registries/useRegistryAddress';
@@ -149,6 +150,7 @@ function FactTabBody({
     contacts: factContacts,
     refresh: refreshAttachments,
   } = useAttachments('fact', fact.id, api);
+  const { media: factMedia, refresh: refreshFactMedia } = useTargetMedia('fact', fact.id, media, api);
 
   const setDraft = useCallback((next: FactDraft | ((current: FactDraft) => FactDraft)) => {
     setDraftState((current) => {
@@ -247,9 +249,6 @@ function FactTabBody({
     .filter((value) => value !== '')
     .join(' · ');
   const openSource = onOpenSource ?? (() => undefined);
-  const factMedia = media.filter((item) =>
-    item.links?.some((link) => link.targetType === 'fact' && link.targetId === fact.id),
-  );
 
   return (
     <EntityTab label={factTypeLabel(fact.type)} onBlur={autoSave.onBlur}>
@@ -311,7 +310,7 @@ function FactTabBody({
         targetId={fact.id}
         media={factMedia}
         api={api}
-        refresh={async () => undefined}
+        refresh={refreshFactMedia}
         onOpenMedia={onOpenMedia}
       />
       <NotesSection

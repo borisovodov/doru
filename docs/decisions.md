@@ -424,9 +424,12 @@ slot (places, sources, …) are dropped on export.
 ## Attachment target policy
 
 Every polymorphic link family has one explicit allowed-target set in
-`packages/domain/src/targetPolicy.ts`. The service guards, the attachment
-panel's section visibility, every `canAdd` flag, and every target picker read
-those sets; there is no global runtime target list and no second UI list.
+`packages/domain/src/targetPolicy.ts`. The service guards, import, operations,
+every `canAdd` flag, and every target picker read those sets; there is no
+global runtime target list. Entity tabs compose their attachment sections
+explicitly in JSX, so the UI decides which sections to omit for an entity that
+cannot carry them, while the policy remains the single authority on what the
+data layer accepts.
 
 | Family | Allowed targets |
 |---|---|

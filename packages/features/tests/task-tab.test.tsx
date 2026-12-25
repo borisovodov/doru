@@ -110,6 +110,29 @@ describe('TaskTab', () => {
     expect(screen.queryByText('Person photo')).not.toBeInTheDocument();
   });
 
+  it('refreshes task media tiles after detach even when the tree snapshot is unchanged', async () => {
+    const task: NewRecord<TaskRecord> = { id: 'T1', text: 'Find the record', targets: [] };
+    const linked: MediaWithPath = {
+      id: 'M1',
+      title: 'Task photo',
+      path: 'https://example.com/task.jpg',
+      absolutePath: '',
+      links: [{ id: 'L1', mediaId: 'M1', targetType: 'task', targetId: 'T1' }],
+    };
+    const media = [linked];
+    const detachMedia = vi.fn(async () => undefined);
+    const getMediaFor = vi.fn(async () => [] as MediaWithPath[]);
+    renderUi(taskElement(task.id, [task], apiStub({ detachMedia, getMediaFor }), media));
+
+    expect(screen.getByText('Task photo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.media.detach') }));
+
+    await waitFor(() => expect(detachMedia).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText('Task photo')).not.toBeInTheDocument());
+    expect(getMediaFor).toHaveBeenCalledWith('task', 'T1');
+    expect(screen.getByText(nls.t('features.tree.media.empty'))).toBeInTheDocument();
+  });
+
   it('renders Related to after every attachment section', () => {
     const task: NewRecord<TaskRecord> = { id: 'T1', text: 'Find the record', targets: [] };
     renderUi(taskElement(task.id, [task], apiStub()));

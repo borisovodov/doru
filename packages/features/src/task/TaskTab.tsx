@@ -18,6 +18,7 @@ import type {
 } from '@doru/domain';
 import { useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
+import { useTargetMedia } from '../media/useTargetMedia';
 import { EntityTab } from '../sidebar';
 import type { TaskEditorApi } from '../person/types';
 import { normalizeMultilineText } from '@doru/domain';
@@ -174,6 +175,7 @@ function TaskTabBody({
   const textMissing = normalizedText === undefined;
   const taskId = lastSaved?.id ?? record?.id;
   const { notes: taskNotes, refresh: refreshAttachments } = useAttachments('task', taskId, api);
+  const { media: taskMedia, refresh: refreshTaskMedia } = useTargetMedia('task', taskId, media, api);
   const targets = isNew ? newTargets : ((lastSaved ?? record)?.targets ?? []);
   const displayTitle = normalizedText ?? (isNew ? nls.t('features.tasks.newTask') : entityUnnamedLabel('task'));
 
@@ -369,11 +371,9 @@ function TaskTabBody({
           <MediaSection
             targetType="task"
             targetId={taskId}
-            media={media.filter((item) =>
-              item.links?.some((link) => link.targetType === 'task' && link.targetId === taskId),
-            )}
+            media={taskMedia}
             api={api}
-            refresh={async () => undefined}
+            refresh={refreshTaskMedia}
             onOpenMedia={onOpenMedia}
           />
           <NotesSection

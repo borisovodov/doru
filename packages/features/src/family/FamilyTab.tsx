@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FamilyRecord, NewRecord, PersonRecord, SourceRecord } from '@doru/domain';
 import { CitationAttachments, useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
+import { useTargetMedia } from '../media/useTargetMedia';
 import { EntityTab } from '../sidebar';
 import type { FamilyEditorApi, MediaTargetApi } from '../person/types';
 import { FamilyEditor } from './FamilyEditor';
@@ -242,6 +243,7 @@ function FamilyTabBody({
     citations: familyCitations,
     refresh: refreshAttachments,
   } = useAttachments('family', record.id, api);
+  const { media: familyMedia, refresh: refreshFamilyMedia } = useTargetMedia('family', record.id, media, mediaApi);
   const recordRef = useRef(record);
   const savedRef = useRef<NewRecord<FamilyRecord>>(record);
   const submittedRef = useRef<FamilyDraft | undefined>(undefined);
@@ -335,11 +337,9 @@ function FamilyTabBody({
       <MediaSection
         targetType="family"
         targetId={record.id}
-        media={media.filter((item) =>
-          item.links?.some((link) => link.targetType === 'family' && link.targetId === record.id),
-        )}
+        media={familyMedia}
         api={mediaApi}
-        refresh={async () => undefined}
+        refresh={refreshFamilyMedia}
         onOpenMedia={onOpenMedia}
       />
       <NotesSection
