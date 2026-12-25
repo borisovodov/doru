@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { ChatSessionMeta } from '@doru/ai';
@@ -360,6 +361,84 @@ describe('ChatPanel focus and drafts', () => {
       activeSessionId: null,
     });
     expect(input()).toHaveValue('unsaved draft');
+  });
+
+  it('does not adopt the old project active session id during Save As', () => {
+    const { rerenderPanel } = setup({
+      projectKey: 'untitled:temp',
+      sessions: [session('s1', 'First')],
+      activeSessionId: 's1',
+    });
+
+    fireEvent.change(input(), { target: { value: 'unsaved draft' } });
+
+    // First render after Save As: App already passes the saved path, while
+    // useChat still exposes the old project's active session id until its
+    // effect resets it.
+    rerenderPanel({
+      projectKey: '/saved/family.doru',
+      sessions: [session('s1', 'First')],
+      activeSessionId: 's1',
+    });
+    rerenderPanel({
+      projectKey: '/saved/family.doru',
+      sessions: [],
+      activeSessionId: null,
+    });
+    expect(input()).toHaveValue('unsaved draft');
+
+    rerenderPanel({
+      projectKey: '/saved/family.doru',
+      sessions: [session('b1', 'Saved chat')],
+      activeSessionId: 'b1',
+    });
+    expect(input()).toHaveValue('unsaved draft');
+  });
+
+  it('restores focus to the session picker after a keyboard selection settles', () => {
+    let setPending: ((value: boolean) => void) | undefined;
+    const onSelectSession = vi.fn();
+    const baseProps = {
+      projectKey: 'project-a',
+      messages: [],
+      sessions: [session('s1', 'First'), session('s2', 'Second')],
+      activeSessionId: 's1',
+      onSend: vi.fn(),
+      onStop: vi.fn(() => ''),
+      onNewSession: vi.fn(async () => null),
+      onDeleteSession: vi.fn(async () => null),
+    };
+    function Harness() {
+      const [pending, setPendingState] = useState(false);
+      setPending = setPendingState;
+      return (
+        <ChatPanel
+          {...baseProps}
+          busy={false}
+          sessionPending={pending}
+          onSelectSession={(id) => {
+            onSelectSession(id);
+            setPendingState(true);
+          }}
+        />
+      );
+    }
+    renderUi(<Harness />);
+
+    const select = sessionSelect();
+    select.focus();
+    fireEvent.keyDown(select, { key: 'ArrowDown' });
+    fireEvent.change(select, { target: { value: 's2' } });
+    expect(onSelectSession).toHaveBeenCalledWith('s2');
+    expect(select).toBeDisabled();
+
+    select.blur();
+    expect(select).not.toHaveFocus();
+
+    act(() => {
+      setPending?.(false);
+    });
+    expect(select).toHaveFocus();
   });
 
   it('carries the draft over when a session becomes active during initial load or first send', () => {

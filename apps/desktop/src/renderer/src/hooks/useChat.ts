@@ -15,6 +15,7 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
   const [chatBusy, setChatBusy] = useState(false);
   const [sessionPending, setSessionPending] = useState(false);
   const activeIdRef = useRef<string | null>(null);
+  const sessionsRef = useRef<ChatSessionMeta[]>([]);
   const sessionPendingRef = useRef(false);
   // Guards against the IPC ordering race: the invoke reply can beat the last
   // streamed `chat:event` deltas, which would otherwise append on top of the
@@ -37,6 +38,7 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
     projectPathRef.current = projectPath;
     epochRef.current += 1;
   }
+  sessionsRef.current = sessions;
 
   const loadTranscript = useCallback(async (path: string, id: string, epoch: number) => {
     const request = ++transcriptSeqRef.current;
@@ -49,7 +51,12 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
       setChatMessages(transcript);
     } catch (error) {
       // A transcript read failure must not masquerade as a failed session
-      // mutation: the session change has already been committed.
+      // mutation: the session change has already been committed. Drop the
+      // previous session's messages so they cannot mix with the new one.
+      if (epochRef.current === epoch && activeIdRef.current === id && transcriptSeqRef.current === request) {
+        runFinalized.current = true;
+        setChatMessages([]);
+      }
       console.error('chat: load transcript failed', error);
     }
   }, []);
@@ -62,6 +69,18 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
     }
     return list;
   }, []);
+
+  const tryRefreshSessions = useCallback(
+    async (path: string, epoch: number): Promise<ChatSessionMeta[] | null> => {
+      try {
+        return await refreshSessions(path, epoch);
+      } catch (error) {
+        console.error('chat: list sessions failed', error);
+        return null;
+      }
+    },
+    [refreshSessions],
+  );
 
   useEffect(() => {
     const epoch = epochRef.current;
@@ -169,16 +188,17 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
       if (epochRef.current !== epoch) {
         return null;
       }
-      await refreshSessions(path, epoch);
+      await tryRefreshSessions(path, epoch);
       if (epochRef.current !== epoch) {
         return null;
       }
+      setSessions((previous) => (previous.some((item) => item.id === created.id) ? previous : [created, ...previous]));
       setActiveSessionId(created.id);
       activeIdRef.current = created.id;
       await loadTranscript(path, created.id, epoch);
       return epochRef.current === epoch ? created.id : null;
     });
-  }, [projectPath, chatBusy, runSessionOp, refreshSessions, loadTranscript]);
+  }, [projectPath, chatBusy, runSessionOp, tryRefreshSessions, loadTranscript]);
 
   const deleteSession = useCallback(
     async (id: string): Promise<string | null | undefined> => {
@@ -191,14 +211,18 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
           return undefined;
         }
         const deletingActive = activeIdRef.current === id;
-        const list = await refreshSessions(path, epoch);
+        const list = await tryRefreshSessions(path, epoch);
         if (epochRef.current !== epoch) {
           return undefined;
+        }
+        const remaining = list ?? sessionsRef.current.filter((item) => item.id !== id);
+        if (list === null) {
+          setSessions(remaining);
         }
         if (!deletingActive) {
           return activeIdRef.current;
         }
-        const next = list[0]?.id ?? null;
+        const next = remaining[0]?.id ?? null;
         setActiveSessionId(next);
         activeIdRef.current = next;
         if (next) {
@@ -210,7 +234,7 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
         return epochRef.current === epoch ? next : undefined;
       });
     },
-    [projectPath, chatBusy, runSessionOp, refreshSessions, loadTranscript],
+    [projectPath, chatBusy, runSessionOp, tryRefreshSessions, loadTranscript],
   );
 
   const sendChatMessage = useCallback(

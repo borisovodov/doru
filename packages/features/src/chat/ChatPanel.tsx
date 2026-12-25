@@ -166,13 +166,20 @@ export function ChatPanel({
       return;
     }
     const previous = previousActiveRef.current;
-    previousActiveRef.current = { project: projectKey, id: activeSessionId };
-    if (activeSessionId === null) {
-      return;
-    }
-    const previousId = previous.project === projectKey ? previous.id : null;
-    if (previousId !== null) {
-      return;
+    if (previous.project !== projectKey) {
+      // App changes the project key before useChat's effect clears the old
+      // active session id, so an id equal to the previous one still belongs
+      // to the old project. Wait for the new binding to supply its own id.
+      if (activeSessionId === null || activeSessionId === previous.id) {
+        previousActiveRef.current = { project: projectKey, id: null };
+        return;
+      }
+      previousActiveRef.current = { project: projectKey, id: activeSessionId };
+    } else {
+      previousActiveRef.current = { project: projectKey, id: activeSessionId };
+      if (activeSessionId === null || previous.id !== null) {
+        return;
+      }
     }
     setDrafts((previousDrafts) => {
       const sourceKey = scopedKey(projectKey, '');
@@ -470,10 +477,37 @@ function SessionsHeader({
   onDeleteSession,
 }: SessionsHeaderProps) {
   const pointerSelectRef = useRef(false);
+  const selectRef = useRef<HTMLSelectElement>(null);
+  const restoreSelectFocusRef = useRef(false);
+
+  // Disabling the focused picker for a pending switch drops focus to the
+  // document when a rendering update happens mid-load; put it back if the
+  // user has not moved focus elsewhere.
+  useEffect(() => {
+    if (sessionPending || !restoreSelectFocusRef.current) {
+      return;
+    }
+    restoreSelectFocusRef.current = false;
+    const element = selectRef.current;
+    if (!element || element.disabled) {
+      return;
+    }
+    const active = document.activeElement;
+    const focusLost =
+      active === null ||
+      active === document.body ||
+      active === document.documentElement ||
+      active === element ||
+      (active instanceof HTMLElement && !active.isConnected);
+    if (focusLost) {
+      element.focus();
+    }
+  }, [sessionPending]);
 
   return (
     <div className="chat-sessions">
       <Select
+        ref={selectRef}
         className="chat-session-select"
         value={activeSessionId ?? ''}
         disabled={busy || sessionPending || sessions.length === 0}
@@ -487,6 +521,7 @@ function SessionsHeader({
         onChange={(event) => {
           const viaPointer = pointerSelectRef.current;
           pointerSelectRef.current = false;
+          restoreSelectFocusRef.current = !viaPointer;
           onSelectSession(event.target.value, viaPointer);
         }}
       >

@@ -370,28 +370,97 @@ describe('useChat session operations', () => {
     ]);
   });
 
-  it('keeps the previous active session when listing fails after creating a session', async () => {
+  it('keeps the created session when listing fails after creating a session', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const created = vi.fn(async () => session('s2'));
     const listChatSessions = vi
       .fn()
       .mockResolvedValueOnce([session('s1')])
       .mockRejectedValueOnce(new Error('list failed'));
-    installDoru({ listChatSessions, createChatSession: created });
+    const getChatTranscript = vi.fn(async (_path: string, id: string) =>
+      id === 's2' ? ([{ role: 'assistant', content: 'from s2' }] as ChatTranscriptMessage[]) : [],
+    );
+    installDoru({
+      listChatSessions,
+      createChatSession: created,
+      getChatTranscript,
+    });
 
     const { result } = renderHook(() => useChat('/a.doru', refreshTree));
     await waitFor(() => expect(result.current.activeSessionId).toBe('s1'));
 
+    let createdId: string | null | undefined;
     await act(async () => {
-      await expect(result.current.newSession()).rejects.toThrow('list failed');
+      createdId = await result.current.newSession();
     });
-    expect(result.current.activeSessionId).toBe('s1');
+    expect(createdId).toBe('s2');
+    expect(result.current.activeSessionId).toBe('s2');
+    expect(result.current.sessions.map((item) => item.id)).toEqual(['s2', 's1']);
+    expect(result.current.chatMessages).toEqual([{ role: 'assistant', content: 'from s2' }]);
     expect(result.current.sessionPending).toBe(false);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
 
-    // The active ref still matches the state, so switching to the created id works.
+  it('clears stale messages when switching to a transcript that fails to load', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const getChatTranscript = vi.fn(async (_path: string, id: string) => {
+      if (id === 's2') {
+        throw new Error('read failed');
+      }
+      return [{ role: 'assistant', content: 'from s1' }] as ChatTranscriptMessage[];
+    });
+    installDoru({
+      listChatSessions: vi.fn(async () => [session('s1'), session('s2')]),
+      getChatTranscript,
+    });
+
+    const { result } = renderHook(() => useChat('/a.doru', refreshTree));
+    await waitFor(() => expect(result.current.activeSessionId).toBe('s1'));
+    await waitFor(() => expect(result.current.chatMessages).toEqual([{ role: 'assistant', content: 'from s1' }]));
+
     await act(async () => {
       await result.current.switchSession('s2');
     });
     expect(result.current.activeSessionId).toBe('s2');
+    expect(result.current.chatMessages).toEqual([]);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('selects the successor even when listing fails after delete', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let list = [session('s1'), session('s2')];
+    const deleteChatSession = vi.fn(async (_path: string, id: string) => {
+      list = list.filter((item) => item.id !== id);
+    });
+    const listChatSessions = vi
+      .fn()
+      .mockResolvedValueOnce([session('s1'), session('s2')])
+      .mockRejectedValueOnce(new Error('list failed'));
+    const getChatTranscript = vi.fn(async (_path: string, id: string) =>
+      id === 's2' ? ([{ role: 'assistant', content: 'from s2' }] as ChatTranscriptMessage[]) : [],
+    );
+    installDoru({
+      listChatSessions,
+      deleteChatSession,
+      getChatTranscript,
+    });
+
+    const { result } = renderHook(() => useChat('/a.doru', refreshTree));
+    await waitFor(() => expect(result.current.activeSessionId).toBe('s1'));
+
+    let nextId: string | null | undefined;
+    await act(async () => {
+      nextId = await result.current.deleteSession('s1');
+    });
+    expect(nextId).toBe('s2');
+    expect(result.current.activeSessionId).toBe('s2');
+    expect(result.current.sessions).toEqual([session('s2')]);
+    expect(result.current.chatMessages).toEqual([{ role: 'assistant', content: 'from s2' }]);
+    expect(result.current.sessionPending).toBe(false);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it('keeps the created session id when loading its transcript fails', async () => {
