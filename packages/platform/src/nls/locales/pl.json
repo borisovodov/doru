@@ -336,7 +336,6 @@
   "features.tree.place.newPlace": "Nowe miejsce",
   "features.tree.place.notFound": "Tego miejsca nie ma już w drzewie.",
   "features.tree.place.open": "Otwórz {0}",
-  "features.tree.place.section": "Szczegóły miejsca",
   "features.tree.place.unlink": "Odłącz miejsce",
   "features.tree.redoBlocked": "Nie można ponowić: nowsze zmiany zostałyby utracone.",
   "features.tree.repository.add": "Dodaj repozytorium",

@@ -332,20 +332,15 @@ function FamilyTabBody({
         onOpenFact={onOpenFact}
         onOpenPerson={onOpenPerson}
       />
-      <SourcesSection
+      <MediaSection
         targetType="family"
         targetId={record.id}
-        sources={sources}
-        citations={familyCitations}
-        refresh={refreshAttachments}
-        onAddSource={api.addSource}
-        onAttachSource={api.attachSource}
-        onDetachCitation={api.detachCitation}
-        onUpdateCitation={api.updateCitation}
-        onOpenSource={onOpenSource}
-        renderCitationAttachments={(citation) => (
-          <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={onOpenSource} />
+        media={media.filter((item) =>
+          item.links?.some((link) => link.targetType === 'family' && link.targetId === record.id),
         )}
+        api={mediaApi}
+        refresh={async () => undefined}
+        onOpenMedia={onOpenMedia}
       />
       <NotesSection
         notes={familyNotes}
@@ -362,15 +357,18 @@ function FamilyTabBody({
           await refreshAttachments();
         }}
       />
-      <MediaSection
+      <SourcesSection
         targetType="family"
         targetId={record.id}
-        media={media.filter((item) =>
-          item.links?.some((link) => link.targetType === 'family' && link.targetId === record.id),
-        )}
-        api={mediaApi}
-        refresh={async () => undefined}
-        onOpenMedia={onOpenMedia}
+        sources={sources}
+        citations={familyCitations}
+        refresh={refreshAttachments}
+        onAddSource={api.addSource}
+        onAttachSource={api.attachSource}
+        onDetachCitation={api.detachCitation}
+        onUpdateCitation={api.updateCitation}
+        onOpenSource={onOpenSource}
+        renderCitationAttachments={(citation) => <CitationAttachments citation={citation} api={api} />}
       />
       <TasksSection targetType="family" targetId={record.id} api={api} />
       <DangerZone>

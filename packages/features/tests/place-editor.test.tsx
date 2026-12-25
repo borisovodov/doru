@@ -13,7 +13,20 @@ const located: NewRecord<PlaceRecord> = {
   longitude: 37.6173,
 };
 
+function sectionNames(): string[] {
+  return screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? '');
+}
+
 describe('PlaceEditor', () => {
+  it('labels the first section Details and places coordinates after it', () => {
+    renderUi(
+      <PlaceEditor draft={placeToDraft(located)} onChange={vi.fn()} saved onSave={vi.fn()} coordinatesVisible />,
+    );
+
+    expect(sectionNames()).toEqual([nls.t('features.tree.details'), nls.t('features.tree.place.coordinates')]);
+    expect(screen.queryByRole('heading', { name: 'Place details' })).not.toBeInTheDocument();
+  });
+
   it('hides the coordinates while the map layer is pending', () => {
     renderUi(<PlaceEditor draft={placeToDraft(located)} onChange={vi.fn()} saved onSave={vi.fn()} />);
 

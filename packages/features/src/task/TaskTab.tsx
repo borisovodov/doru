@@ -7,7 +7,6 @@ import type {
   CitationRecord,
   FactRecord,
   FamilyRecord,
-  NewMediaRecord,
   NewRecord,
   PersonRecord,
   PlaceRecord,
@@ -17,11 +16,13 @@ import type {
   TaskTargetLink,
   TargetRef,
 } from '@doru/domain';
-import { AttachmentsPanel } from '../attachments';
+import { useAttachments } from '../attachments';
+import { MediaSection } from '../media/MediaSection';
 import { EntityTab } from '../sidebar';
 import type { TaskEditorApi } from '../person/types';
 import { normalizeMultilineText } from '@doru/domain';
 import {
+  NotesSection,
   TASK_TARGET_TYPES,
   TargetPicker,
   TaskEditorFields,
@@ -33,6 +34,7 @@ import {
   mergeTaskDraft,
   taskDraftToRecord,
   taskToDraft,
+  type MediaWithPath,
   type TaskDraft,
 } from '@doru/ui/domain';
 import { nls } from '../nls';
@@ -51,7 +53,6 @@ export function TaskTab({
   api,
   onClose,
   onOpenMedia,
-  onOpenSource,
   onCreated,
 }: {
   entityId: string;
@@ -63,11 +64,10 @@ export function TaskTab({
   repositories: NewRecord<RepositoryRecord>[];
   facts: FactRecord[];
   citations: NewRecord<CitationRecord>[];
-  media: NewMediaRecord[];
+  media: MediaWithPath[];
   api: TaskEditorApi;
   onClose: () => void;
   onOpenMedia: (mediaId: string) => void;
-  onOpenSource?: ((sourceId: string) => void) | undefined;
   onCreated: (realId: string) => void;
 }) {
   const taskId = entityId;
@@ -92,7 +92,6 @@ export function TaskTab({
       api={api}
       onClose={onClose}
       onOpenMedia={onOpenMedia}
-      onOpenSource={onOpenSource}
       onCreated={onCreated}
     />
   );
@@ -113,7 +112,6 @@ function TaskTabBody({
   api,
   onClose,
   onOpenMedia,
-  onOpenSource,
   onCreated,
 }: {
   record: NewRecord<TaskRecord> | undefined;
@@ -126,11 +124,10 @@ function TaskTabBody({
   repositories: NewRecord<RepositoryRecord>[];
   facts: FactRecord[];
   citations: NewRecord<CitationRecord>[];
-  media: NewMediaRecord[];
+  media: MediaWithPath[];
   api: TaskEditorApi;
   onClose: () => void;
   onOpenMedia: (mediaId: string) => void;
-  onOpenSource?: ((sourceId: string) => void) | undefined;
   onCreated: (realId: string) => void;
 }) {
   const base: NewRecord<TaskRecord> = record ?? { id: crypto.randomUUID(), text: '', targets: [] };
@@ -176,6 +173,7 @@ function TaskTabBody({
   const normalizedText = normalizeMultilineText(draft.text, 'text');
   const textMissing = normalizedText === undefined;
   const taskId = lastSaved?.id ?? record?.id;
+  const { notes: taskNotes, refresh: refreshAttachments } = useAttachments('task', taskId, api);
   const targets = isNew ? newTargets : ((lastSaved ?? record)?.targets ?? []);
   const displayTitle = normalizedText ?? (isNew ? nls.t('features.tasks.newTask') : entityUnnamedLabel('task'));
 
@@ -367,15 +365,33 @@ function TaskTabBody({
         <TaskEditorFields edit={draft} onChange={patch} autoFocusText={isNew} />
       </SectionCard>
       {taskId !== undefined && (
-        <AttachmentsPanel
-          targetType="task"
-          targetId={taskId}
-          api={api}
-          sources={sources}
-          sections={['notes', 'media']}
-          onOpenMedia={onOpenMedia}
-          onOpenSource={onOpenSource}
-        />
+        <>
+          <MediaSection
+            targetType="task"
+            targetId={taskId}
+            media={media.filter((item) =>
+              item.links?.some((link) => link.targetType === 'task' && link.targetId === taskId),
+            )}
+            api={api}
+            refresh={async () => undefined}
+            onOpenMedia={onOpenMedia}
+          />
+          <NotesSection
+            notes={taskNotes}
+            onAdd={async (text) => {
+              await api.addNote({ id: crypto.randomUUID(), text, targetType: 'task', targetId: taskId });
+              await refreshAttachments();
+            }}
+            onUpdate={async (before, after) => {
+              await api.updateNote(before, after);
+              await refreshAttachments();
+            }}
+            onDelete={async (note) => {
+              await api.deleteNote(note);
+              await refreshAttachments();
+            }}
+          />
+        </>
       )}
       <SectionCard title={nls.t('features.tasks.target')}>
         <TargetPicker

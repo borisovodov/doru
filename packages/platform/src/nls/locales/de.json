@@ -336,7 +336,6 @@
   "features.tree.place.newPlace": "Neuer Ort",
   "features.tree.place.notFound": "Dieser Ort ist nicht mehr im Stammbaum.",
   "features.tree.place.open": "Öffnen: {0}",
-  "features.tree.place.section": "Ortsangaben",
   "features.tree.place.unlink": "Ort trennen",
   "features.tree.redoBlocked": "Wiederholen nicht möglich: Neuere Änderungen würden verloren gehen.",
   "features.tree.repository.add": "Archiv hinzufügen",

@@ -302,20 +302,15 @@ function PlaceTabBody({
       />
       {(lastSaved !== undefined || record !== undefined) && targetId !== undefined && (
         <>
-          <SourcesSection
+          <MediaSection
             targetType="place"
             targetId={targetId}
-            sources={sources}
-            citations={placeCitations}
-            refresh={refreshAttachments}
-            onAddSource={api.addSource}
-            onAttachSource={api.attachSource}
-            onDetachCitation={api.detachCitation}
-            onUpdateCitation={api.updateCitation}
-            onOpenSource={onOpenSource}
-            renderCitationAttachments={(citation) => (
-              <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={onOpenSource} />
+            media={media.filter((item) =>
+              item.links?.some((link) => link.targetType === 'place' && link.targetId === targetId),
             )}
+            api={mediaApi}
+            refresh={async () => undefined}
+            onOpenMedia={onOpenMedia}
           />
           <NotesSection
             notes={placeNotes}
@@ -332,15 +327,18 @@ function PlaceTabBody({
               await refreshAttachments();
             }}
           />
-          <MediaSection
+          <SourcesSection
             targetType="place"
             targetId={targetId}
-            media={media.filter((item) =>
-              item.links?.some((link) => link.targetType === 'place' && link.targetId === targetId),
-            )}
-            api={mediaApi}
-            refresh={async () => undefined}
-            onOpenMedia={onOpenMedia}
+            sources={sources}
+            citations={placeCitations}
+            refresh={refreshAttachments}
+            onAddSource={api.addSource}
+            onAttachSource={api.attachSource}
+            onDetachCitation={api.detachCitation}
+            onUpdateCitation={api.updateCitation}
+            onOpenSource={onOpenSource}
+            renderCitationAttachments={(citation) => <CitationAttachments citation={citation} api={api} />}
           />
           <TasksSection targetType="place" targetId={targetId} api={api} />
           <SectionCard title={nls.t('features.tasks.target')}>

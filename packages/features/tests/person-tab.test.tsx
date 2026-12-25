@@ -79,7 +79,34 @@ function addName(label: string): void {
   fireEvent.click(screen.getByRole('menuitem', { name: label }));
 }
 
+function sectionNames(): string[] {
+  return screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? '');
+}
+
 describe('PersonTab', () => {
+  it('renders the saved person sections in canonical order', async () => {
+    const person: NewRecord<PersonRecord> = {
+      id: 'P1',
+      names: [{ id: 'N1', givenName: 'Ivan', surname: 'Ivanov' }],
+      sex: 'M',
+      facts: [],
+    };
+    renderTab({ entityId: 'P1', persons: [person] });
+
+    await screen.findByRole('region', { name: nls.t('features.tree.events.title') });
+    expect(sectionNames()).toEqual([
+      nls.t('features.personEditor.title'),
+      nls.t('features.tree.details'),
+      nls.t('features.tree.events.title'),
+      nls.t('features.tree.facts.title'),
+      nls.t('features.tree.contacts.title'),
+      nls.t('features.tree.media.title'),
+      nls.t('features.tree.notes.title'),
+      nls.t('features.tree.sources.citationsTitle'),
+      nls.t('features.tasks.title'),
+    ]);
+  });
+
   it('creates a new person only on Create, not on a field blur', async () => {
     const onCreated = vi.fn();
     const { addPerson } = renderTab({ onCreated });

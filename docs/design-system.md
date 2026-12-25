@@ -59,6 +59,19 @@ neighbour. The entity header card, notices and footer span both columns. A lone
 section keeps the full width. Settings uses the same width threshold, with the
 AI section on the left and the remaining settings stacked on the right.
 
+## Entity cards
+
+Each entity tab composes its sections explicitly in JSX in a fixed order: there
+is no shared attachment-panel component or ordering registry. Entity-specific
+sections keep the places defined by their tab, while the shared attachment
+sections always follow the same relative order: `Contacts → Media → Notes →
+Sources → Tasks`. A section the entity cannot carry — because it has no such
+section or the attachment target policy forbids it — is simply omitted from the
+JSX; the relative order of the remaining sections does not change. Citation
+attachments are the exception: an expanded citation renders only its notes.
+`EntityViewCard` stays full-width at the top, and `DangerZone` closes the page
+as the last full-width block.
+
 ## Using a component
 
 ```tsx

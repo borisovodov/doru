@@ -2,8 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AutoSaveTabProvider, flushAutoSaves } from '@doru/ui';
 import { MediaTab } from '@doru/features/media';
-import type { MediaAdminApi } from '@doru/features/person';
-import type { AttachmentsPanelApi } from '../src/attachments';
+import type { AttachmentsApi, MediaAdminApi } from '../src/person/types';
 import type { MediaRecord, NewRecord } from '@doru/domain';
 import { TargetDirectoryProvider, type MediaWithPath } from '@doru/ui/domain';
 import { nls } from '../src/nls';
@@ -30,8 +29,8 @@ const targetData = {
   tasks: [],
 };
 
-function attachmentsStub(overrides: Partial<AttachmentsPanelApi> = {}): AttachmentsPanelApi {
-  return stubApi<AttachmentsPanelApi>({
+function attachmentsStub(overrides: Partial<AttachmentsApi> = {}): AttachmentsApi {
+  return stubApi<AttachmentsApi>({
     getNotes: async () => [],
     getCitations: async () => [],
     getContacts: async () => [],
@@ -51,8 +50,12 @@ const record: MediaWithPath = {
   links: [{ id: 'L1', mediaId: 'M1', targetType: 'person', targetId: 'P1' }],
 };
 
+function sectionNames(): string[] {
+  return screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? '');
+}
+
 describe('MediaTab', () => {
-  it('renders Related to after every attachment section', () => {
+  it('renders details, notes, sources, tasks and Related to in order', () => {
     const api = stubApi<MediaAdminApi>({
       getMediaFor: async () => [],
       getAllMedia: async () => [],
@@ -69,8 +72,15 @@ describe('MediaTab', () => {
       />,
     );
 
-    const regions = screen.getAllByRole('region');
-    expect(regions[regions.length - 1]).toHaveAccessibleName(nls.t('features.tasks.target'));
+    expect(sectionNames()).toEqual([
+      nls.t('features.tree.media.details'),
+      nls.t('features.tree.notes.title'),
+      nls.t('features.tree.sources.citationsTitle'),
+      nls.t('features.tasks.title'),
+      nls.t('features.tasks.target'),
+    ]);
+    expect(screen.queryByRole('region', { name: nls.t('features.tree.contacts.title') })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: nls.t('features.tree.media.title') })).not.toBeInTheDocument();
   });
 
   it('shows the untitled placeholder in the card when the media has no title', () => {

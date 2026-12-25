@@ -297,21 +297,6 @@ function RepositoryTabBody({
       </SectionCard>
       {targetId !== undefined && (
         <>
-          <NotesSection
-            notes={repositoryNotes}
-            onAdd={async (text) => {
-              await api.addNote({ id: crypto.randomUUID(), text, targetType: 'repository', targetId });
-              await refreshAttachments();
-            }}
-            onUpdate={async (before, after) => {
-              await api.updateNote(before, after);
-              await refreshAttachments();
-            }}
-            onDelete={async (note) => {
-              await api.deleteNote(note);
-              await refreshAttachments();
-            }}
-          />
           <ContactsSection
             targetType="repository"
             targetId={targetId}
@@ -326,6 +311,21 @@ function RepositoryTabBody({
             }}
             onDelete={async (contact) => {
               await api.deleteContact(contact);
+              await refreshAttachments();
+            }}
+          />
+          <NotesSection
+            notes={repositoryNotes}
+            onAdd={async (text) => {
+              await api.addNote({ id: crypto.randomUUID(), text, targetType: 'repository', targetId });
+              await refreshAttachments();
+            }}
+            onUpdate={async (before, after) => {
+              await api.updateNote(before, after);
+              await refreshAttachments();
+            }}
+            onDelete={async (note) => {
+              await api.deleteNote(note);
               await refreshAttachments();
             }}
           />

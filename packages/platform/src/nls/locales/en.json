@@ -336,7 +336,6 @@
   "features.tree.place.newPlace": "New place",
   "features.tree.place.notFound": "This place is no longer in the tree.",
   "features.tree.place.open": "Open {0}",
-  "features.tree.place.section": "Place details",
   "features.tree.place.unlink": "Unlink place",
   "features.tree.redoBlocked": "Redo is unavailable because newer changes would be lost.",
   "features.tree.repository.add": "Add repository",

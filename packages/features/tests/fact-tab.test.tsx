@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { AddressRecord, FactRecord, PersonRecord, NewRecord } from '@doru/domain';
 import { AutoSaveTabProvider } from '@doru/ui';
-import { factTypeLabel } from '@doru/ui/domain';
+import { factTypeLabel, type MediaWithPath } from '@doru/ui/domain';
 import { FactTab } from '@doru/features/fact';
 import type { PersonEditorApi } from '@doru/features/person';
 import { nls } from '../src/nls';
@@ -30,9 +30,14 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+function sectionNames(): string[] {
+  return screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? '');
+}
+
 function renderTab({
   facts = [fact],
   addresses = [],
+  media = [],
   updateFact = async (_before: FactRecord, _after: FactRecord) => undefined,
   deleteFact = async (_fact: FactRecord) => undefined,
   onClose = vi.fn(),
@@ -46,6 +51,7 @@ function renderTab({
 }: {
   facts?: FactRecord[];
   addresses?: NewRecord<AddressRecord>[];
+  media?: MediaWithPath[];
   updateFact?: (before: FactRecord, after: FactRecord) => Promise<void>;
   deleteFact?: (fact: FactRecord) => Promise<void>;
   onClose?: () => void;
@@ -90,6 +96,7 @@ function renderTab({
         places={[]}
         addresses={nextAddresses}
         sources={[]}
+        media={media}
         api={api}
         onClose={onClose}
       />
@@ -131,6 +138,43 @@ describe('FactTab', () => {
     ]) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     }
+  });
+
+  it('orders sections as details, contacts, media, notes, sources, tasks', () => {
+    renderTab();
+
+    expect(sectionNames()).toEqual([
+      factTypeLabel('BIRT'),
+      nls.t('features.tree.details'),
+      nls.t('features.tree.contacts.title'),
+      nls.t('features.tree.media.title'),
+      nls.t('features.tree.notes.title'),
+      nls.t('features.tree.sources.citationsTitle'),
+      nls.t('features.tasks.title'),
+    ]);
+  });
+
+  it('shows only media linked to the fact', () => {
+    const media: MediaWithPath[] = [
+      {
+        id: 'M1',
+        title: 'Fact photo',
+        path: 'https://example.com/fact.jpg',
+        absolutePath: '',
+        links: [{ id: 'L1', mediaId: 'M1', targetType: 'fact', targetId: 'F1' }],
+      },
+      {
+        id: 'M2',
+        title: 'Person photo',
+        path: 'https://example.com/person.jpg',
+        absolutePath: '',
+        links: [{ id: 'L2', mediaId: 'M2', targetType: 'person', targetId: 'P1' }],
+      },
+    ];
+    renderTab({ media });
+
+    expect(screen.getByText('Fact photo')).toBeInTheDocument();
+    expect(screen.queryByText('Person photo')).not.toBeInTheDocument();
   });
 
   it('autosaves the fact fields on blur', async () => {

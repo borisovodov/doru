@@ -12,7 +12,11 @@ import type {
 import { factOwnerLabel, factTypeLabel, formatDate } from '@doru/ui/domain';
 import {
   AddressSection,
+  ContactsSection,
   FactFields,
+  NotesSection,
+  SourcesSection,
+  TasksSection,
   addressDraftEmpty,
   addressDraftMatches,
   factDraftMatches,
@@ -23,16 +27,17 @@ import {
   type FactDraft,
 } from '@doru/ui/domain';
 import { Button, DangerZone, EntityViewCard, InlineError, SectionCard, useAutoSaveOnBlur } from '@doru/ui';
-import { AttachmentsPanel, CitationAttachments } from '../attachments';
+import { CitationAttachments, useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
-import type { PersonEditorApi } from '../person/types';
+import { MediaSection } from '../media/MediaSection';
 import { EntityTab } from '../sidebar';
+import type { MediaWithPath, PersonEditorApi } from '../person/types';
 import { useRegistryAddress } from '../registries/useRegistryAddress';
 import { nls } from '../nls';
 
 /**
- * The full fact tab: every fact field plus the universal attachment sections.
+ * The full fact tab: every fact field plus the attachment sections.
  * Fields autosave on blur; attachments save themselves.
  */
 export function FactTab({
@@ -43,6 +48,7 @@ export function FactTab({
   places,
   addresses,
   sources,
+  media,
   api,
   onOpenPlace,
   onOpenSource,
@@ -56,6 +62,7 @@ export function FactTab({
   places: NewRecord<PlaceRecord>[];
   addresses: NewRecord<AddressRecord>[];
   sources: NewRecord<SourceRecord>[];
+  media: MediaWithPath[];
   api: PersonEditorApi;
   onOpenPlace?: ((placeId: string) => void) | undefined;
   onOpenSource?: ((sourceId: string) => void) | undefined;
@@ -74,6 +81,7 @@ export function FactTab({
       places={places}
       addresses={addresses}
       sources={sources}
+      media={media}
       api={api}
       onOpenPlace={onOpenPlace}
       onOpenSource={onOpenSource}
@@ -90,6 +98,7 @@ function FactTabBody({
   places,
   addresses,
   sources,
+  media,
   api,
   onOpenPlace,
   onOpenSource,
@@ -102,6 +111,7 @@ function FactTabBody({
   places: NewRecord<PlaceRecord>[];
   addresses: NewRecord<AddressRecord>[];
   sources: NewRecord<SourceRecord>[];
+  media: MediaWithPath[];
   api: PersonEditorApi;
   onOpenPlace?: ((placeId: string) => void) | undefined;
   onOpenSource?: ((sourceId: string) => void) | undefined;
@@ -132,6 +142,13 @@ function FactTabBody({
       ? undefined
       : JSON.stringify(addresses.find((entry) => entry.id === fact.addressId) ?? null),
   );
+
+  const {
+    notes: factNotes,
+    citations: factCitations,
+    contacts: factContacts,
+    refresh: refreshAttachments,
+  } = useAttachments('fact', fact.id, api);
 
   const setDraft = useCallback((next: FactDraft | ((current: FactDraft) => FactDraft)) => {
     setDraftState((current) => {
@@ -230,6 +247,9 @@ function FactTabBody({
     .filter((value) => value !== '')
     .join(' · ');
   const openSource = onOpenSource ?? (() => undefined);
+  const factMedia = media.filter((item) =>
+    item.links?.some((link) => link.targetType === 'fact' && link.targetId === fact.id),
+  );
 
   return (
     <EntityTab label={factTypeLabel(fact.type)} onBlur={autoSave.onBlur}>
@@ -269,18 +289,60 @@ function FactTabBody({
         )}
       </SectionCard>
 
-      <AttachmentsPanel
+      <ContactsSection
         targetType="fact"
         targetId={fact.id}
-        api={api}
-        sources={sources}
-        onOpenSource={onOpenSource}
-        onOpenMedia={onOpenMedia}
-        sections={['notes', 'sources', 'media', 'contacts', 'tasks']}
-        renderCitationAttachments={(citation) => (
-          <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={openSource} />
-        )}
+        contacts={factContacts}
+        onAdd={async (contact) => {
+          await api.addContact(contact);
+          await refreshAttachments();
+        }}
+        onUpdate={async (before, after) => {
+          await api.updateContact(before, after);
+          await refreshAttachments();
+        }}
+        onDelete={async (contact) => {
+          await api.deleteContact(contact);
+          await refreshAttachments();
+        }}
       />
+      <MediaSection
+        targetType="fact"
+        targetId={fact.id}
+        media={factMedia}
+        api={api}
+        refresh={async () => undefined}
+        onOpenMedia={onOpenMedia}
+      />
+      <NotesSection
+        notes={factNotes}
+        onAdd={async (text) => {
+          await api.addNote({ id: crypto.randomUUID(), text, targetType: 'fact', targetId: fact.id });
+          await refreshAttachments();
+        }}
+        onUpdate={async (before, after) => {
+          await api.updateNote(before, after);
+          await refreshAttachments();
+        }}
+        onDelete={async (note) => {
+          await api.deleteNote(note);
+          await refreshAttachments();
+        }}
+      />
+      <SourcesSection
+        targetType="fact"
+        targetId={fact.id}
+        sources={sources}
+        citations={factCitations}
+        refresh={refreshAttachments}
+        onAddSource={api.addSource}
+        onAttachSource={api.attachSource}
+        onDetachCitation={api.detachCitation}
+        onUpdateCitation={api.updateCitation}
+        onOpenSource={openSource}
+        renderCitationAttachments={(citation) => <CitationAttachments citation={citation} api={api} />}
+      />
+      <TasksSection targetType="fact" targetId={fact.id} api={api} />
 
       <DangerZone>
         <Button

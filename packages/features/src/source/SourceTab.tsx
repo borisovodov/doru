@@ -380,6 +380,16 @@ function SourceTabBody({
         <>
           {targetId !== undefined && (
             <>
+              <MediaSection
+                targetType="source"
+                targetId={targetId}
+                media={media.filter((item) =>
+                  item.links?.some((link) => link.targetType === 'source' && link.targetId === targetId),
+                )}
+                api={mediaApi}
+                refresh={async () => undefined}
+                onOpenMedia={onOpenMedia}
+              />
               <NotesSection
                 notes={sourceNotes}
                 onAdd={async (text) => {
@@ -394,16 +404,6 @@ function SourceTabBody({
                   await api.deleteNote(note);
                   await refreshAttachments();
                 }}
-              />
-              <MediaSection
-                targetType="source"
-                targetId={targetId}
-                media={media.filter((item) =>
-                  item.links?.some((link) => link.targetType === 'source' && link.targetId === targetId),
-                )}
-                api={mediaApi}
-                refresh={async () => undefined}
-                onOpenMedia={onOpenMedia}
               />
               <TasksSection targetType="source" targetId={targetId} api={api} />
             </>

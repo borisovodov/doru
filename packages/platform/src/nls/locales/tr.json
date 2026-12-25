@@ -336,7 +336,6 @@
   "features.tree.place.newPlace": "Yeni yer",
   "features.tree.place.notFound": "Bu yer artık ağaçta yok.",
   "features.tree.place.open": "{0} adlı yeri aç",
-  "features.tree.place.section": "Yer ayrıntıları",
   "features.tree.place.unlink": "Yeri ayır",
   "features.tree.redoBlocked": "Yineleme kullanılamıyor: daha yeni değişiklikler kaybolur.",
   "features.tree.repository.add": "Depo ekle",

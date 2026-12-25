@@ -83,7 +83,29 @@ function savedEditor(options: { photo?: string; facts?: FactRecord[]; families?:
   return { person, element };
 }
 
+function sectionNames(): string[] {
+  return screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? '');
+}
+
 describe('PersonEditor', () => {
+  it('orders sections with contacts, media, notes, sources and tasks in canonical order', async () => {
+    const { person, element } = savedEditor();
+    renderUi(element([person]));
+
+    await screen.findByRole('region', { name: nls.t('features.tree.events.title') });
+    expect(sectionNames()).toEqual([
+      nls.t('features.personEditor.title'),
+      nls.t('features.tree.details'),
+      nls.t('features.tree.events.title'),
+      nls.t('features.tree.facts.title'),
+      nls.t('features.tree.contacts.title'),
+      nls.t('features.tree.media.title'),
+      nls.t('features.tree.notes.title'),
+      nls.t('features.tree.sources.citationsTitle'),
+      nls.t('features.tasks.title'),
+    ]);
+  });
+
   it('renders a new person and wires the header actions', () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();
