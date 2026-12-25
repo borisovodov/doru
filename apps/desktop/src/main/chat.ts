@@ -23,10 +23,12 @@ import { userErrorMessage, userMessageFor } from './ai-errors';
 import { chatSessions } from './chat-sessions';
 import { ensureDoruServer } from './doru-server';
 import { doruModelInstalled } from './local-model';
-import { log, logFilePath, loggerFor } from './log';
+import { logFilePath, loggerFor } from './log';
 import { nls } from './nls';
 import { ensureRuntime, runtimeFilePath } from './runtime';
 import { acpClients, acpSessionOwner, projectWindows } from './state';
+
+const chatLog = loggerFor('chat');
 
 /**
  * The agent chat. Dóru owns every conversation as a persisted transcript
@@ -94,7 +96,7 @@ function projectEvents(projectPath: string, sessionId: string): AgentEvents {
 const chatAborts = new Map<string, AbortController>();
 
 export function cancelChat(projectPath: string, sessionId: string): void {
-  log.debug('chat: cancel requested', { projectPath, sessionId });
+  chatLog.debug('chat: cancel requested', { projectPath, sessionId });
   chatAborts.get(sessionId)?.abort();
 }
 
@@ -103,13 +105,13 @@ export function cancelChat(projectPath: string, sessionId: string): void {
  * arguments or results — chat may carry family data that must never land in
  * doru.log.
  */
-interface ChatRunContext {
+type ChatRunContext = {
   projectPath: string;
   sessionId: string;
   provider: string;
   model: string;
   messages: number;
-}
+};
 
 function logRunError(message: string, context: ChatRunContext, error: unknown): void {
   let text = error instanceof Error ? error.message : String(error);
@@ -124,7 +126,7 @@ function logRunError(message: string, context: ChatRunContext, error: unknown): 
     }
     stack = undefined;
   }
-  log.error(message, { ...context, error: text, stack });
+  chatLog.error(message, { ...context, error: text, stack });
 }
 
 /**
@@ -174,7 +176,7 @@ export async function sendChat(options: {
     messages: 1,
   };
   if (!settings.configured) {
-    log.warn('chat: provider is not configured', runContext);
+    chatLog.warn('chat: provider is not configured', runContext);
     return {
       steps: [],
       finalText: '',
@@ -194,7 +196,7 @@ export async function sendChat(options: {
     return { steps: [], finalText: '', error: userErrorMessage(error) };
   };
 
-  log.debug('chat: run started', runContext);
+  chatLog.debug('chat: run started', runContext);
   const startedAt = Date.now();
 
   let result: ChatSendResult;
@@ -242,7 +244,7 @@ export async function sendChat(options: {
           void activeClient.close();
         }
         if (abort.signal.aborted) {
-          log.debug('chat: run cancelled', runContext);
+          chatLog.debug('chat: run cancelled', runContext);
           result = cancelled([]);
         } else {
           result = fail(error);
@@ -257,7 +259,7 @@ export async function sendChat(options: {
       });
       const isDoru = settings.provider.id === 'doru';
       if (isDoru && !doruModelInstalled()) {
-        log.warn('chat: Dóru AI model is not downloaded', runContext);
+        chatLog.warn('chat: Dóru AI model is not downloaded', runContext);
         result = { steps: [], finalText: '', error: nls.t('chat.errors.doruNotInstalled') };
       } else {
         let baseUrl = settings.baseUrl;
@@ -290,7 +292,7 @@ export async function sendChat(options: {
           });
           if (agentResult.error !== undefined) {
             // Raw stream error for the log; a localized message for the UI.
-            log.warn('chat: run error', { ...runContext, error: agentResult.error });
+            chatLog.warn('chat: run error', { ...runContext, error: agentResult.error });
           }
           result = {
             steps: agentResult.steps,
@@ -299,7 +301,7 @@ export async function sendChat(options: {
           };
         } catch (error) {
           if (abort.signal.aborted) {
-            log.debug('chat: run cancelled', runContext);
+            chatLog.debug('chat: run cancelled', runContext);
             result = cancelled([]);
           } else {
             result = fail(error);
@@ -311,7 +313,7 @@ export async function sendChat(options: {
     // ensureRuntime and anything else outside the inner handlers: convert
     // to an error result so the renderer shows it.
     if (abort.signal.aborted) {
-      log.debug('chat: run cancelled', runContext);
+      chatLog.debug('chat: run cancelled', runContext);
       result = cancelled([]);
     } else {
       result = fail(error);
@@ -334,17 +336,17 @@ export async function sendChat(options: {
         },
       });
     } catch (error) {
-      log.error('chat: could not persist the exchange', { ...runContext, error: String(error) });
+      chatLog.error('chat: could not persist the exchange', { ...runContext, error: String(error) });
     }
   }
 
   if (!result.cancelled && result.finalText === '' && result.steps.length === 0) {
-    log.warn('chat: run produced no text and no tool steps', { ...runContext, error: result.error });
+    chatLog.warn('chat: run produced no text and no tool steps', { ...runContext, error: result.error });
   }
   if (result.error) {
-    log.warn('chat: run finished with an error', { ...runContext, error: result.error });
+    chatLog.warn('chat: run finished with an error', { ...runContext, error: result.error });
   }
-  log.debug('chat: run finished', {
+  chatLog.debug('chat: run finished', {
     ...runContext,
     durationMs: Date.now() - startedAt,
     steps: result.steps.length,

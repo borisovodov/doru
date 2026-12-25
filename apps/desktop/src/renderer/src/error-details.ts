@@ -6,12 +6,16 @@ export type ErrorDetails = {
 
 /** Normalizes any thrown value into a small, log-safe object. */
 export function errorDetails(error: unknown): ErrorDetails {
-  if (error instanceof Error) {
-    return {
-      name: error.name,
-      message: error.message,
-      ...(error.stack !== undefined ? { stack: error.stack } : {}),
-    };
+  try {
+    if (error instanceof Error) {
+      return {
+        name: error.name,
+        message: error.message,
+        ...(error.stack !== undefined ? { stack: error.stack } : {}),
+      };
+    }
+    return { name: 'Error', message: String(error) };
+  } catch {
+    return { name: 'Error', message: '[unprintable error]' };
   }
-  return { name: 'Error', message: String(error) };
 }

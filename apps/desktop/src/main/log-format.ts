@@ -22,7 +22,7 @@ const AUTHORIZATION_QUOTED_RE = /(\bauthorization["']?\s*[:=]\s*)(["'])([^"']*)\
 const AUTHORIZATION_HEADER_RE = /\b(authorization\s*[:=]\s*)(?:(?:Bearer|Basic|Digest|Token)\s+)?[^\s"',;]+/gi;
 const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const SECRET_KEY_QUOTED_RE =
-  /(^|[^A-Za-z0-9_])(["']?(?:api[ _-]?key|apikey|access[_-]?token|refresh[_-]?token|auth[_-]?token|token|secret|password|passwd)["']?\s*[:=]\s*)(["'])((?:\\.|(?!\3)[^\\])*)\3/gim;
+  /(^|[^A-Za-z0-9_])(["']?(?:api[ _-]?key|apikey|access[_-]?token|refresh[_-]?token|auth[_-]?token|token|secret|password|passwd)["']?\s*[:=]\s*)(["'])((?:\\.|(?!\3)[^\\])*)(?:\3|$)/gim;
 const SECRET_KEY_UNQUOTED_RE =
   /(^|[^A-Za-z0-9_])(["']?(?:api[ _-]?key|apikey|access[_-]?token|refresh[_-]?token|auth[_-]?token|token|secret|password|passwd)["']?\s*[:=]\s*)([^\s"'&,;]+)/gim;
 
@@ -56,8 +56,21 @@ function sanitizeLogText(text: string): string {
 function redactLogText(text: string, secrets?: Iterable<string>): string {
   let result = text;
   if (secrets !== undefined) {
-    const known = [...secrets].filter((secret) => secret !== '').sort((a, b) => b.length - a.length);
-    for (const secret of known) {
+    const known = new Set<string>();
+    for (const secret of secrets) {
+      if (secret === '') {
+        continue;
+      }
+      known.add(secret);
+      // A renderer bounding an oversized context may embed JSON-escaped text
+      // in a string value; match both the original and escaped forms.
+      const escaped = JSON.stringify(secret).slice(1, -1);
+      if (escaped !== '' && escaped !== secret) {
+        known.add(escaped);
+      }
+    }
+    const ordered = [...known].sort((a, b) => b.length - a.length);
+    for (const secret of ordered) {
       result = result.split(secret).join(REDACTED);
     }
   }
@@ -186,8 +199,7 @@ export function isBoundedLogContext(value: unknown): boolean {
       return !exceeds();
     }
     if (typeof item === 'bigint') {
-      chars += item.toString().length + 2;
-      return !exceeds();
+      return false;
     }
     if (typeof item !== 'object') {
       return false;

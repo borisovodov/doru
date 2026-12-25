@@ -42,5 +42,7 @@ describe('renderer log port', () => {
     expect(errorDetails(null)).toEqual({ name: 'Error', message: 'null' });
     expect(errorDetails('boom')).toEqual({ name: 'Error', message: 'boom' });
     expect(errorDetails(new TypeError('bad'))).toMatchObject({ name: 'TypeError', message: 'bad' });
+    expect(errorDetails(Object.create(null))).toEqual({ name: 'Error', message: '[unprintable error]' });
+    expect(errorDetails({ toString: 'bad' })).toEqual({ name: 'Error', message: '[unprintable error]' });
   });
 });

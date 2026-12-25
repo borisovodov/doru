@@ -409,9 +409,12 @@ decisions about what we deliberately do **not** build, see
   `electron-log` (appended across runs, rotated at 5 MB). The default
   verbosity is `warn` — quiet on user machines; `npm run dev` raises it to
   `debug` (`import.meta.env.DEV`). `DORU_LOG_LEVEL`
-  (trace|debug|info|warn|error) always wins. Main also logs uncaught
-  exceptions, unhandled rejections, renderer crashes (`render-process-gone`)
-  and child-process exits (`child-process-gone`). Renderer JS errors and
+  (trace|debug|info|warn|error) always wins. Main logs uncaught exceptions
+  through `uncaughtExceptionMonitor`, so Electron's own handler (dialog and
+  process survival) is not replaced by a hard exit; unhandled rejections are
+  logged without terminating, and renderer crashes (`render-process-gone`)
+  and child-process exits (`child-process-gone`) are recorded. Chat failure
+  records also go through `loggerFor('chat')` for redaction. Renderer JS errors and
   renderer log calls reach main through `window.doru.log` →
   `logs:renderer`, where main validates the record, rate-limits it per
   webContents and writes it under the `renderer` scope; a React error

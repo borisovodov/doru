@@ -11,6 +11,12 @@ describe('formatLogMessage redaction', () => {
     expect(formatLogMessage('done', { password: 'my secret' })).toBe('done {"password":"[REDACTED]"}');
   });
 
+  it('redacts quoted credentials truncated before the closing quote', () => {
+    expect(formatLogMessage('password="my secret')).toBe('password="[REDACTED]"');
+    expect(formatLogMessage('{"password":"my secret')).toContain('[REDACTED]');
+    expect(formatLogMessage("token='abc,def")).not.toContain('abc,def');
+  });
+
   it('redacts registered secrets with backslashes and quotes before JSON escaping', () => {
     const secrets = ['opaque\\credential', 'quoted"secret'];
     const error = new Error('failure opaque\\credential');
@@ -19,6 +25,12 @@ describe('formatLogMessage redaction', () => {
     expect(output).not.toContain('opaque');
     expect(output).not.toContain('quoted');
     expect(output).not.toContain('credential');
+
+    const escapedDetail = JSON.stringify({ error: 'failure opaque\\credential' });
+    const bounded = formatLogMessage('failed', { detail: escapedDetail }, secrets);
+    expect(bounded).toContain('[REDACTED]');
+    expect(bounded).not.toContain('opaque');
+    expect(bounded).not.toContain('credential');
   });
 });
 
@@ -31,6 +43,7 @@ describe('isBoundedLogContext', () => {
   it('rejects shared references, cycles and excessive size', () => {
     const shared = { value: 1 };
     expect(isBoundedLogContext({ a: shared, b: shared })).toBe(false);
+    expect(isBoundedLogContext({ value: 1n })).toBe(false);
     const cyclic: Record<string, unknown> = {};
     cyclic['self'] = cyclic;
     expect(isBoundedLogContext(cyclic)).toBe(false);

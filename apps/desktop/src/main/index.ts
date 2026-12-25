@@ -46,12 +46,12 @@ import {
 } from './themes';
 import { createWindow, iconPath, installMenu } from './windows';
 
-// electron-log's file transport is synchronous, so the fatal record reaches
-// doru.log before the process exits with the standard failure status.
+// Observe uncaught exceptions without replacing Electron's own handler:
+// monitor listeners run before uncaughtException and do not change the
+// process survival or dialog behavior.
 const mainLog = loggerFor('main');
-process.on('uncaughtException', (error) => {
-  mainLog.error('main: uncaught exception', { error });
-  process.exit(1);
+process.on('uncaughtExceptionMonitor', (error, origin) => {
+  mainLog.error('main: uncaught exception', { error, origin });
 });
 process.on('unhandledRejection', (reason) => {
   mainLog.error('main: unhandled rejection', { error: reason });
