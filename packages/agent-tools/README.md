@@ -24,9 +24,11 @@ from the same list, so schemas, descriptions and names cannot drift apart.
 - `AgentToolBackend.invoke(name, args)` — the eleven `query_persons`,
   `get_person`, `get_stats`, `add_person`, `update_person`, `add_relative`,
   `get_family`, `update_family`, `add_fact`, `update_fact` and `delete_fact`
-  tools: tree queries (including fact/date filters), person edits and name
-  removal, relative linking, family reads and edits, and facts shaped for a
-  model;
+  tools: tree queries (including fact/date filters), person edits with
+  structured names and ids (`update_person` edits existing names in `names`
+  and adds separate typed names in `addNames`), relative linking, family
+  reads and edits, and facts shaped for a model; schemas are strict so
+  unknown fields are rejected instead of silently dropped;
 - `DoruMcpServer` — the same tools registered on an MCP server for stdio
   clients and ACP agents;
 - `SYSTEM_PROMPT` — shared instructions for the in-app agent, ACP agents and

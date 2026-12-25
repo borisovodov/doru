@@ -9,7 +9,7 @@ import type {
   PersonRecord,
   Sex,
 } from '@doru/domain';
-import { factYear, formatDateValueText, personDisplayName } from '@doru/domain';
+import { factYear, formatDateValueText, personDisplayName, sortNames } from '@doru/domain';
 
 /** Localized names used in agent tool replies. */
 export interface AgentPersonLabels {
@@ -37,6 +37,11 @@ export interface PersonSummary {
   sex: Sex;
   birthYear?: number;
   deathYear?: number;
+}
+
+/** A person mutation result: summary plus structured names with their ids. */
+export interface PersonStateView extends PersonSummary {
+  names: PersonName[];
 }
 
 export interface PartnerSummary extends PersonSummary {
@@ -126,6 +131,22 @@ export function personSummary(
   };
 }
 
+/**
+ * State returned by person mutations: the display summary plus every stored
+ * name in canonical order, so the model can verify what was stored and reuse
+ * exact name ids for follow-up edits.
+ */
+export function personStateView(
+  person: NewRecord<PersonRecord> | undefined,
+  fallbackId: string,
+  labels: AgentToolLabels = DEFAULT_AGENT_TOOL_LABELS,
+): PersonStateView {
+  return {
+    ...personSummary(person, fallbackId, labels),
+    names: person === undefined ? [] : sortNames(person.names),
+  };
+}
+
 export function factView(fact: FactRecord): FactView {
   const date = formatDateValueText(fact.date);
   return {
@@ -188,7 +209,7 @@ export function personDetailView(person: PersonRecord): PersonDetailView {
   return {
     id: person.id,
     sex: person.sex,
-    names: person.names,
+    names: sortNames(person.names),
     facts: person.facts.map((fact) => factView(fact)),
   };
 }

@@ -32,6 +32,7 @@ interface NameSearchRow {
   name_prefix: string | null;
   given_name: string | null;
   middle_name: string | null;
+  patronymic: string | null;
   surname_prefix: string | null;
   surname: string | null;
   name_suffix: string | null;
@@ -185,7 +186,8 @@ export class PersonRepo {
         ...(this.db
           .prepare(
             `SELECT pn.person_id AS person_id, pn.name_prefix AS name_prefix, pn.given_name AS given_name,
-               pn.middle_name AS middle_name, pn.surname_prefix AS surname_prefix, pn.surname AS surname,
+               pn.middle_name AS middle_name, pn.patronymic AS patronymic,
+               pn.surname_prefix AS surname_prefix, pn.surname AS surname,
                pn.name_suffix AS name_suffix, pn.nickname AS nickname
                FROM person_name pn
               WHERE pn.person_id IN (${placeholders})
@@ -205,7 +207,8 @@ export class PersonRepo {
     const rows = this.db
       .prepare(
         `SELECT pn.person_id AS person_id, pn.name_prefix AS name_prefix, pn.given_name AS given_name,
-           pn.middle_name AS middle_name, pn.surname_prefix AS surname_prefix, pn.surname AS surname,
+           pn.middle_name AS middle_name, pn.patronymic AS patronymic,
+           pn.surname_prefix AS surname_prefix, pn.surname AS surname,
            pn.name_suffix AS name_suffix, pn.nickname AS nickname
            FROM person_name pn
            JOIN person p ON p.id = pn.person_id
@@ -238,6 +241,7 @@ function nameHaystacks(rows: readonly NameSearchRow[]): Map<string, string> {
         row.name_prefix,
         row.given_name,
         row.middle_name,
+        row.patronymic,
         row.surname_prefix,
         row.surname,
         row.name_suffix,

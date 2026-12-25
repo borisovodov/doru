@@ -356,9 +356,11 @@ is chosen when it is added; existing name types are not edited in place. The
 editor always shows an untyped default name: the draft adds an empty untyped
 row when the person has none, and that row cannot be removed. Empty rows are
 never stored. The agent tool payloads (`add_person`, `update_person` and
-`add_relative`) take the same flat fields; this replaces the former
-GEDCOM `pieces` payload as a deliberate pre-1.0 API break, with no
-compatibility shim.
+`add_relative`) take the same flat fields; `update_person` edits existing
+names by id in `names` and adds separate typed names in `addNames`, so
+small models cannot add an untyped duplicate to "fix" a name. This replaces
+the former GEDCOM `pieces` payload as a deliberate pre-1.0 API break, with
+no compatibility shim.
 
 Name import ignores the vendor `_PRIM Y` mark: it is parsed by
 `@doru/gedcom` but is neither stored nor written on export. Untyped names stay

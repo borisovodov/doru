@@ -21,7 +21,8 @@ describe('doruTools', () => {
     ]);
     for (const definition of doruTools) {
       expect(definition.description.length).toBeGreaterThan(20);
-      expect(() => z.toJSONSchema(definition.schema)).not.toThrow();
+      const schema = z.toJSONSchema(definition.schema) as Record<string, unknown>;
+      expect(schema['additionalProperties']).toBe(false);
     }
     const oldPrefix =
       /\b(?:tree_\w+|person_(?:add|update)|family_(?:get|update)|fact_(?:add|update|delete)|tree_query|tree_get|tree_stats|tree_add_relative)\b/;

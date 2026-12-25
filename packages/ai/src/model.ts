@@ -19,18 +19,21 @@ export interface ModelConfig {
  * Request-body extras for the Dóru AI preset. Qwen3.5 thinks by default; the
  * eval gate (scripts/eval-ai) showed thinking wins no scenario on the agent
  * toolset while costing ~2.5x latency, so the shipped preset pins
- * non-thinking mode. Sampling follows the Qwen3.5 model card's non-thinking
- * preset: llama-server's defaults made the 9B model intermittently put the
- * new given name into nameSuffix/nickname or pass a display name as anchorId.
- * The key "doru" is the openai-compatible provider name from
- * `createOpenAICompatible` — unknown fields merge into the request body.
+ * non-thinking mode. Sampling starts from the Qwen3.5 model card's
+ * non-thinking preset: min_p 0 matters because llama-server defaults to 0.05,
+ * and temperature 0.3 (lower than the card's 0.7) keeps tool dispatch
+ * reliable — at 0.7 the 9B model intermittently skipped a required tool call,
+ * duplicated a person, or put a patronymic into nameSuffix/nickname. The key
+ * "doru" is the openai-compatible provider name from `createOpenAICompatible`
+ * — unknown fields merge into the request body.
  */
 export const DORU_CHAT_PROVIDER_OPTIONS = {
   doru: {
     chat_template_kwargs: { enable_thinking: false },
-    temperature: 0.7,
+    temperature: 0.3,
     top_p: 0.8,
     top_k: 20,
+    min_p: 0,
     presence_penalty: 1.5,
   },
 };

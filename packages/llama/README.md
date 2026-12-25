@@ -10,7 +10,9 @@ and product decisions stay in `@doru/ai` and the desktop app.
 ## Input
 
 - a `llama-server` binary path and a GGUF model path, plus optional context
-  size, GPU layers, fixed port, health timeout, log sink and `ProcessSpawner`;
+  size (default 32768), GPU layers, fixed port, health timeout, log sink and
+  `ProcessSpawner`; the server is always started with `--jinja` for model
+  chat templates and tool calling;
 - a model URL, destination path, expected size and SHA-256, plus optional
   progress callback and abort signal.
 

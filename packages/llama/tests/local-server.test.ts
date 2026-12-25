@@ -112,6 +112,9 @@ describe('LlamaServer', () => {
     expect(records[0]!.args).toContain('/fake/model.gguf');
     expect(records[0]!.args).toContain('--host');
     expect(records[0]!.args).toContain('127.0.0.1');
+    expect(records[0]!.args).toContain('--jinja');
+    const ctxIndex = records[0]!.args.indexOf('--ctx-size');
+    expect(records[0]!.args[ctxIndex + 1]).toBe('32768');
 
     // A second start while running is a no-op.
     await server.start();

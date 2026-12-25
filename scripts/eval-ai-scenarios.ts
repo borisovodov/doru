@@ -3,7 +3,14 @@
 // set (`doruTools` / `AgentToolBackend`), then checks the expected tool calls
 // and the final tree state. Prompts mix English and Russian on purpose: the
 // shipped model must handle both.
-import { stampNewRecord, type FamilyRecord, type NewRecord, type PersonRecord } from '@doru/domain';
+import {
+  formatDateValueText,
+  personDisplayName,
+  stampNewRecord,
+  type FamilyRecord,
+  type NewRecord,
+  type PersonRecord,
+} from '@doru/domain';
 import {
   OpQueue,
   addFamilyOp,
@@ -23,11 +30,18 @@ export interface EvalScenario {
   id: string;
   /** The user message that starts the conversation. */
   prompt: string;
+  /**
+   * Optional follow-up user messages. Each one starts a new agent run with
+   * the previous user/assistant text as the transcript — the same way the app
+   * replays a chat session (tool calls and results are not replayed across
+   * turns).
+   */
+  followUps?: string[];
   /** Which seed tree to use. Seeds match the prompt's language so that
    *  search results are real — the repository search does no transliteration,
    *  and a Latin query against a Cyrillic tree would push the model toward
    *  guessing ids instead of reading them from tool results. */
-  seed: 'ru' | 'en';
+  seed: 'ru' | 'en' | 'empty' | 'fix';
   /** Expected tool calls (subsequence; extra calls are allowed). */
   mustCall: ExpectedCall[];
   /** Reject any tool call outside query/get reads. */
@@ -44,7 +58,7 @@ interface Seed {
   families: NewRecord<FamilyRecord>[];
 }
 
-const SEEDS: Record<'ru' | 'en', Seed> = {
+const SEEDS: Record<'ru' | 'en' | 'fix', Seed> = {
   ru: {
     persons: [
       {
@@ -245,9 +259,37 @@ const SEEDS: Record<'ru' | 'en', Seed> = {
     ],
     families: [{ id: '@F1@', partners: ['@I1@'], children: ['@I5@'] }],
   },
+  fix: {
+    persons: [
+      {
+        id: '@FIX1@',
+        names: [
+          {
+            id: 'FIXN1',
+            givenName: 'Сергей',
+            surname: 'Кузнецов',
+            nameSuffix: 'Олегович',
+          },
+        ],
+        sex: 'M',
+        facts: [
+          {
+            id: '@FIXF1@',
+            personId: '@FIX1@',
+            type: 'BIRT',
+            date: { kind: 'exact', component: { year: 1988, month: 'AUG', day: 15 } },
+          },
+        ],
+      },
+    ],
+    families: [],
+  },
 };
 
-export function seedFixture(queue: OpQueue, repo: SqliteRecordRepository, seed: 'ru' | 'en'): void {
+export function seedFixture(queue: OpQueue, repo: SqliteRecordRepository, seed: 'ru' | 'en' | 'empty' | 'fix'): void {
+  if (seed === 'empty') {
+    return;
+  }
   for (const person of SEEDS[seed].persons) {
     queue.apply(addPersonOp(stampNewRecord(person, 0)), { repo });
   }
@@ -443,6 +485,56 @@ function familyWithSpouse(repo: RecordRepository, anchorId: string, spouseGivenA
     return false;
   }
   return repo.listFamilies().some((family) => family.partners.includes(anchorId) && family.partners.includes(spouseId));
+}
+
+function sameText(left: string | undefined, right: string): boolean {
+  return (left ?? '').trim().toLowerCase() === right.trim().toLowerCase();
+}
+
+/** Finds a person with a structured name matching the requested fields. */
+function personWithStructuredName(
+  repo: RecordRepository,
+  expected: { givenName: string; patronymic?: string; surname?: string; type?: string },
+): PersonRecord | undefined {
+  return repo
+    .listAllPersons()
+    .find((person) =>
+      person.names.some(
+        (name) =>
+          sameText(name.givenName, expected.givenName) &&
+          (expected.patronymic === undefined || sameText(name.patronymic, expected.patronymic)) &&
+          (expected.surname === undefined || sameText(name.surname, expected.surname)) &&
+          (expected.type === undefined ? name.type === undefined : name.type === expected.type),
+      ),
+    );
+}
+
+/** Checks the displayed name order and that the structured parts are in the right fields. */
+function checkStructuredName(
+  repo: RecordRepository,
+  expected: { givenName: string; patronymic: string; surname: string; label: string },
+  options: { type?: string } = {},
+): string[] {
+  const person = personWithStructuredName(repo, {
+    givenName: expected.givenName,
+    patronymic: expected.patronymic,
+    surname: expected.surname,
+    ...(options.type !== undefined ? { type: options.type } : {}),
+  });
+  if (person === undefined) {
+    return [
+      `${expected.label} does not have a ${options.type ?? 'untyped'} name with givenName="${expected.givenName}", patronymic="${expected.patronymic}", surname="${expected.surname}"`,
+    ];
+  }
+  if (options.type === undefined) {
+    const display = personDisplayName(person);
+    if (display !== `${expected.givenName} ${expected.patronymic} ${expected.surname}`) {
+      return [
+        `${expected.label} displays as "${display ?? ''}", expected "${expected.givenName} ${expected.patronymic} ${expected.surname}"`,
+      ];
+    }
+  }
+  return [];
 }
 
 // --- scenarios -----------------------------------------------------------------
@@ -697,5 +789,163 @@ export const EVAL_SCENARIOS: EvalScenario[] = [
     checkState: (repo) =>
       repo.countPersons() === SEEDS.en.persons.length ? [] : ['the tree changed, but this scenario is read-only'],
     mentions: ['not found', 'no one', 'no person', 'nothing', 'нет так'],
+  },
+  {
+    // Multi-turn Russian family dialogue on an empty tree: structured name
+    // parts, parents, and a mother's maiden name. Each follow-up is a new run
+    // with only user/assistant text replayed, exactly like the app.
+    id: 'family_dialogue_ru',
+    prompt: 'добавь меня Кузнецов Сергей Олегович, др 15 08 1988 в Самаре',
+    followUps: [
+      'добавь моих родителей: отец Олег Николаевич Кузнецов, мать Татьяна Ивановна Кузнецова',
+      'у матери девичья фамилия Зайцева, добавь её',
+    ],
+    seed: 'empty',
+    mustCall: [{ name: 'add_person' }, { name: 'add_relative' }, { name: 'update_person' }],
+    checkState: (repo) => {
+      const failures: string[] = [];
+      const self = personWithStructuredName(repo, {
+        givenName: 'Сергей',
+        patronymic: 'Олегович',
+        surname: 'Кузнецов',
+      });
+      if (self === undefined) {
+        failures.push('Сергей Олегович Кузнецов was not stored with the right given name, patronymic and surname');
+      } else {
+        failures.push(
+          ...checkStructuredName(repo, {
+            label: 'Сергей',
+            givenName: 'Сергей',
+            patronymic: 'Олегович',
+            surname: 'Кузнецов',
+          }),
+        );
+        const sameName = repo
+          .listAllPersons()
+          .filter((person) =>
+            person.names.some((name) => sameText(name.givenName, 'Сергей') && sameText(name.surname, 'Кузнецов')),
+          );
+        if (sameName.length !== 1) {
+          failures.push(`the tree has ${sameName.length} copies of Сергей Кузнецов instead of 1`);
+        }
+        const untypedNames = self.names.filter((name) => name.type === undefined);
+        if (untypedNames.length !== 1) {
+          failures.push(`Сергей has ${untypedNames.length} untyped names instead of 1: ${JSON.stringify(self.names)}`);
+        }
+        const birth = self.facts.find((fact) => fact.type === 'BIRT');
+        if (birth === undefined) {
+          failures.push('Сергей has no BIRT fact');
+        } else if (formatDateValueText(birth.date) !== '15 AUG 1988') {
+          failures.push(
+            `Сергей BIRT date is ${JSON.stringify(formatDateValueText(birth.date))}, expected "15 AUG 1988"`,
+          );
+        }
+      }
+
+      const father = personWithStructuredName(repo, {
+        givenName: 'Олег',
+        patronymic: 'Николаевич',
+        surname: 'Кузнецов',
+      });
+      const mother = personWithStructuredName(repo, {
+        givenName: 'Татьяна',
+        patronymic: 'Ивановна',
+        surname: 'Кузнецова',
+      });
+      if (father === undefined) {
+        failures.push('father Олег Николаевич Кузнецов was not stored with the right name fields');
+      } else {
+        failures.push(
+          ...checkStructuredName(repo, {
+            label: 'Father',
+            givenName: 'Олег',
+            patronymic: 'Николаевич',
+            surname: 'Кузнецов',
+          }),
+        );
+      }
+      if (mother === undefined) {
+        failures.push('mother Татьяна Ивановна Кузнецова was not stored with the right name fields');
+      } else {
+        failures.push(
+          ...checkStructuredName(repo, {
+            label: 'Mother',
+            givenName: 'Татьяна',
+            patronymic: 'Ивановна',
+            surname: 'Кузнецова',
+          }),
+        );
+        const maiden = mother.names.find((name) => name.type === 'maiden' && sameText(name.surname, 'Зайцева'));
+        if (maiden === undefined) {
+          failures.push(`Mother has no maiden name with surname "Зайцева": ${JSON.stringify(mother.names)}`);
+        }
+      }
+      if (self !== undefined && father !== undefined && mother !== undefined) {
+        const linked = repo
+          .listFamilies()
+          .some(
+            (family) =>
+              family.children.includes(self.id) &&
+              family.partners.includes(father.id) &&
+              family.partners.includes(mother.id),
+          );
+        if (!linked) {
+          failures.push('Sergey is not a child in one family with both his father and mother as partners');
+        }
+      }
+      return failures;
+    },
+  },
+  {
+    // Correcting a stored name must patch the existing name id — including
+    // clearing the wrong old field — instead of adding a second untyped name.
+    id: 'fix_patronymic_ru',
+    prompt:
+      'У Сергея Кузнецова в карточке отчество попало в суффикс. Исправь запись: имя Сергей, отчество Олегович, фамилия Кузнецов, без суффикса.',
+    seed: 'fix',
+    mustCall: [
+      { name: 'get_person', check: getPersonOf('@FIX1@') },
+      {
+        name: 'update_person',
+        check: (args) => {
+          const names = args['names'];
+          if (!Array.isArray(names)) {
+            return `update_person names is ${JSON.stringify(names)}, expected an array`;
+          }
+          const edit = (names as Array<Record<string, unknown>>).find((entry) => entry['id'] === 'FIXN1');
+          if (edit === undefined) {
+            return `update_person names does not edit existing name FIXN1: ${JSON.stringify(names)}`;
+          }
+          if (edit['patronymic'] !== 'Олегович') {
+            return `update_person patronymic is ${JSON.stringify(edit['patronymic'])}, expected "Олегович"`;
+          }
+          return null;
+        },
+      },
+    ],
+    checkState: (repo) => {
+      const person = repo.getPerson('@FIX1@');
+      if (person === undefined) {
+        return ['person @FIX1@ disappeared'];
+      }
+      const failures: string[] = [];
+      const untypedNames = person.names.filter((name) => name.type === undefined);
+      if (untypedNames.length !== 1) {
+        failures.push(`Сергей has ${untypedNames.length} untyped names instead of 1: ${JSON.stringify(person.names)}`);
+      }
+      failures.push(
+        ...checkStructuredName(repo, {
+          label: 'Сергей',
+          givenName: 'Сергей',
+          patronymic: 'Олегович',
+          surname: 'Кузнецов',
+        }),
+      );
+      const name = person.names[0];
+      if (name?.nameSuffix !== undefined && name.nameSuffix !== '') {
+        failures.push(`nameSuffix was not cleared: ${JSON.stringify(name.nameSuffix)}`);
+      }
+      return failures;
+    },
   },
 ];

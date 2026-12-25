@@ -24,7 +24,7 @@ export interface LlamaServerOptions {
   binary: string;
   /** GGUF model file to load. */
   modelPath: string;
-  /** Context window in tokens (default 16384). */
+  /** Context window in tokens (default 32768). */
   ctxSize?: number;
   /** Layers offloaded to the GPU; 99 means all, CPU builds fall back (default 99). */
   gpuLayers?: number;
@@ -89,7 +89,7 @@ export class LlamaServer {
   constructor(options: LlamaServerOptions) {
     this.binary = options.binary;
     this.modelPath = options.modelPath;
-    this.ctxSize = options.ctxSize ?? 16384;
+    this.ctxSize = options.ctxSize ?? 32768;
     this.gpuLayers = options.gpuLayers ?? 99;
     this.fixedPort = options.port;
     this.healthTimeoutMs = options.healthTimeoutMs ?? 180_000;
@@ -192,6 +192,9 @@ export class LlamaServer {
       String(this.gpuLayers),
       '--parallel',
       '1',
+      // Tool calling needs the model's own chat template; keep it explicit
+      // even though current llama.cpp builds enable Jinja by default.
+      '--jinja',
     ];
   }
 }

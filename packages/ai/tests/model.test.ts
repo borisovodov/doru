@@ -5,9 +5,10 @@ describe('DORU_CHAT_PROVIDER_OPTIONS', () => {
   it('pins the Dóru AI non-thinking preset and model-card sampling parameters', () => {
     expect(DORU_CHAT_PROVIDER_OPTIONS.doru).toEqual({
       chat_template_kwargs: { enable_thinking: false },
-      temperature: 0.7,
+      temperature: 0.3,
       top_p: 0.8,
       top_k: 20,
+      min_p: 0,
       presence_penalty: 1.5,
     });
   });
