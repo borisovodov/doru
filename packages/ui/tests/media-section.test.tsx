@@ -500,15 +500,23 @@ describe('MediaSection', () => {
 
     await act(async () => {
       secondCatalog.resolve([detachedFirst, detachedSecond]);
-      secondRefresh.resolve();
-      await Promise.all([secondCatalog.promise, secondRefresh.promise]);
+      await secondCatalog.promise;
     });
     expect(await screen.findByRole('option', { name: 'Photo Two' })).toBeInTheDocument();
+    await act(async () => {
+      secondRefresh.resolve();
+      await secondRefresh.promise;
+    });
+    expect(screen.getByRole('option', { name: 'Photo Two' })).toBeInTheDocument();
 
     await act(async () => {
       firstCatalog.resolve([first, second]);
+      await firstCatalog.promise;
+    });
+    expect(screen.getByRole('option', { name: 'Photo Two' })).toBeInTheDocument();
+    await act(async () => {
       firstRefresh.resolve();
-      await Promise.all([firstCatalog.promise, firstRefresh.promise]);
+      await firstRefresh.promise;
     });
     expect(screen.getByRole('option', { name: 'Photo Two' })).toBeInTheDocument();
   });

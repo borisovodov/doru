@@ -215,6 +215,7 @@ describe('useTreeSnapshot', () => {
     });
     expect(result.current.persons).toEqual([]);
     expect(result.current.ready).toBe(false);
+    expect(result.current.loadFailed).toBe(true);
   });
 
   it('keeps a patched place link when an older reload resolves', async () => {
