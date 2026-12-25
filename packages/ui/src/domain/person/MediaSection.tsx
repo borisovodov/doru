@@ -7,7 +7,7 @@ import {
   type NewRecord,
 } from '@doru/domain';
 import { FileImage } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { nls } from '../../nls';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { InlineError } from '../../atoms/feedback/InlineError';
@@ -52,11 +52,13 @@ export function MediaSection({
 }) {
   const [allMedia, setAllMedia] = useState<MediaWithPath[]>([]);
   const [mediaError, setMediaError] = useState(false);
+  const catalogRequestRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
+    const request = ++catalogRequestRef.current;
     void api.getAllMedia().then((loaded) => {
-      if (!cancelled) {
+      if (!cancelled && request === catalogRequestRef.current) {
         setAllMedia(mediaList(loaded));
       }
     });
@@ -66,15 +68,24 @@ export function MediaSection({
   }, [api]);
 
   // The target list and the picker catalog are independent reads: one failing
-  // must not prevent the other from updating after a committed write.
+  // must not prevent the other from updating after a committed write, and only
+  // the newest catalog read may replace the picker options.
   const refreshAfterWrite = async () => {
-    const [targetResult, catalogResult] = await Promise.allSettled([refresh(), api.getAllMedia()]);
-    if (catalogResult.status === 'fulfilled') {
-      setAllMedia(mediaList(catalogResult.value));
-    }
-    if (targetResult.status === 'rejected' || catalogResult.status === 'rejected') {
+    const catalogRequest = ++catalogRequestRef.current;
+    const targetRefresh = refresh().catch(() => {
       setMediaError(true);
-    }
+    });
+    const catalogRefresh = api.getAllMedia().then(
+      (loaded) => {
+        if (catalogRequest === catalogRequestRef.current) {
+          setAllMedia(mediaList(loaded));
+        }
+      },
+      () => {
+        setMediaError(true);
+      },
+    );
+    await Promise.all([targetRefresh, catalogRefresh]);
   };
 
   const add = async () => {

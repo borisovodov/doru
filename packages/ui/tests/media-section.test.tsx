@@ -1,10 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MediaSection } from '../src/domain/person/MediaSection';
 import type { MediaWithPath } from '../src/domain/person/types';
 import type { MediaLinkRecord, NewRecord } from '@doru/domain';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+function deferredVoid() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = () => done();
+  });
+  return { promise, resolve };
+}
 
 describe('MediaSection', () => {
   it('adds new media only to the current target', async () => {
@@ -423,6 +439,78 @@ describe('MediaSection', () => {
     await waitFor(() => expect(detachMedia).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByText(nls.t('features.tree.autosaveFailed'))).toBeInTheDocument());
     expect(await screen.findByRole('option', { name: 'Portrait of Anna' })).toBeInTheDocument();
+  });
+
+  it('keeps the newest catalog when overlapping writes settle out of order', async () => {
+    const first: MediaWithPath = {
+      id: 'M1',
+      title: 'Photo One',
+      path: 'media/one.jpg',
+      absolutePath: '/demo/one.jpg',
+      links: [{ id: 'ML1', mediaId: 'M1', targetType: 'person', targetId: 'P1' }],
+    };
+    const second: MediaWithPath = {
+      id: 'M2',
+      title: 'Photo Two',
+      path: 'media/two.jpg',
+      absolutePath: '/demo/two.jpg',
+      links: [{ id: 'ML2', mediaId: 'M2', targetType: 'person', targetId: 'P1' }],
+    };
+    const detachedFirst: MediaWithPath = { ...first, links: [] };
+    const detachedSecond: MediaWithPath = { ...second, links: [] };
+    const firstCatalog = deferred<MediaWithPath[]>();
+    const secondCatalog = deferred<MediaWithPath[]>();
+    const firstRefresh = deferredVoid();
+    const secondRefresh = deferredVoid();
+    const detachMedia = vi.fn(async () => undefined);
+    const getAllMedia = vi
+      .fn<() => Promise<MediaWithPath[]>>()
+      .mockResolvedValueOnce([first, second])
+      .mockReturnValueOnce(firstCatalog.promise)
+      .mockReturnValueOnce(secondCatalog.promise);
+    const refresh = vi
+      .fn<() => Promise<void>>()
+      .mockReturnValueOnce(firstRefresh.promise)
+      .mockReturnValueOnce(secondRefresh.promise);
+    renderUi(
+      <MediaSection
+        targetType="person"
+        targetId="P1"
+        media={[first, second]}
+        api={{
+          getMediaFor: async () => [first, second],
+          getAllMedia,
+          addMediaToTarget: async () => undefined,
+          addMediaUrlToTarget: async () => undefined,
+          attachMedia: async () => undefined,
+          updateMediaLink: async () => undefined,
+          detachMedia,
+          deleteMedia: async () => undefined,
+        }}
+        refresh={refresh}
+      />,
+    );
+    await waitFor(() => expect(getAllMedia).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getAllByRole('button', { name: nls.t('features.tree.media.detach') })[0]!);
+    await waitFor(() => expect(getAllMedia).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getAllByRole('button', { name: nls.t('features.tree.media.detach') })[1]!);
+    await waitFor(() => expect(getAllMedia).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(detachMedia).toHaveBeenCalledTimes(2));
+
+    await act(async () => {
+      secondCatalog.resolve([detachedFirst, detachedSecond]);
+      secondRefresh.resolve();
+      await Promise.all([secondCatalog.promise, secondRefresh.promise]);
+    });
+    expect(await screen.findByRole('option', { name: 'Photo Two' })).toBeInTheDocument();
+
+    await act(async () => {
+      firstCatalog.resolve([first, second]);
+      firstRefresh.resolve();
+      await Promise.all([firstCatalog.promise, firstRefresh.promise]);
+    });
+    expect(screen.getByRole('option', { name: 'Photo Two' })).toBeInTheDocument();
   });
 
   it('labels media without a title by the untitled placeholder, never by path', async () => {

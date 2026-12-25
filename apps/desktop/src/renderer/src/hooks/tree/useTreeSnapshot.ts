@@ -31,7 +31,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   const [loadedPath, setLoadedPath] = useState<string | null>(null);
   const [failedPath, setFailedPath] = useState<string | null>(null);
   const requestRef = useRef(0);
-  const publishedRef = useRef(0);
   const activeProjectPathRef = useRef(projectPath);
   useEffect(() => {
     activeProjectPathRef.current = projectPath;
@@ -65,10 +64,9 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
         window.doru.listAddresses(path),
         window.doru.getTasks(path),
       ]);
-      if (path !== activeProjectPathRef.current || request < publishedRef.current) {
+      if (path !== activeProjectPathRef.current || request !== requestRef.current) {
         return false;
       }
-      publishedRef.current = request;
       setLoadedPath(path);
       setFailedPath(null);
       setPersons(data.persons);
@@ -95,7 +93,6 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
   useEffect(() => {
     if (!projectPath) {
       requestRef.current += 1;
-      publishedRef.current = requestRef.current;
       setLoadedPath(null);
       setFailedPath(null);
       setPersons([]);
@@ -137,12 +134,11 @@ export function useTreeSnapshot(projectPath: string | null | undefined) {
 
   /**
    * A reload that started before a link write may still read the old row and
-   * publish it over the local patch. Bump both counters so it is treated as
-   * stale; the caller follows up with a fresh reload.
+   * publish it over the local patch. Bump the request counter so it is treated
+   * as stale; the caller follows up with a fresh reload.
    */
   const invalidateReload = useCallback((): void => {
-    const request = ++requestRef.current;
-    publishedRef.current = request;
+    requestRef.current += 1;
   }, []);
 
   const patchFactPlace = useCallback(
