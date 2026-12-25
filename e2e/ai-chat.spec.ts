@@ -96,7 +96,10 @@ test('AI chat works end-to-end against a real HTTP provider', async () => {
     await expect(chat.input).toBeFocused();
     await expect(chat.log.getByRole('article')).toHaveCount(0);
     await expect(chat.sessionSelect.locator('option')).toHaveCount(2);
+    // Keyboard selection keeps focus on the picker while the transcript loads.
+    await chat.sessionSelect.focus();
     await chat.sessionSelect.selectOption({ label: 'Find Ivan' });
+    await expect(chat.sessionSelect).toBeFocused();
     await expect(chat.userMessages.getByText('Find Ivan')).toBeVisible();
     await expect(chat.assistantMessages.getByText('Done.')).toBeVisible();
 
