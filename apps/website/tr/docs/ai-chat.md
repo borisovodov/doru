@@ -1,5 +1,5 @@
 ---
-source-hash: f2260b91f10c
+source-hash: 936ca61bd37b
 ---
 
 # YZ sohbeti
@@ -71,8 +71,8 @@ Sohbet ve harici MCP istemcileri tek bir araç kümesini paylaşır:
 - `add_fact`, `update_fact` ve `delete_fact` bir kişi veya ailedeki olayları
   ve bilgileri ekler, düzenler ve siler.
 
-Araçlar yalnızca kişileri, adları, aileleri ve bilgileri kapsar. Kaynakları,
-notları, atıfları, medyayı, yerleri, adresleri, depoları veya görevleri
+Araçlar yalnızca kişileri, adları, aileleri, bilgileri ve bilgilere bağlı yerleri kapsar. Kaynakları,
+notları, atıfları, medyayı, adresleri, depoları veya görevleri
 düzenleyemezler. Ajan açık sekmenizi veya odaklanılan kişiyi otomatik olarak
 görmez; her şeyi araçlarıyla arar. Araç bağımsız değişkenleri çalıştırılmadan
 önce denetlenir, ancak onay veya izin istemleri yoktur — düzenlemeler hemen

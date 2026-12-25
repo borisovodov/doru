@@ -44,6 +44,41 @@ describe('place ops', () => {
     }
   });
 
+  it('adds a fact with a new place and patches its place in one undo step', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addFactWithPlace({ id: 'F1', personId: 'P1', type: 'BIRT' }, { id: 'PL1', place: 'Samara' });
+      expect(repo.getFact('F1')?.placeId).toBe('PL1');
+      expect(repo.getPlace('PL1')?.place).toBe('Samara');
+
+      service.undo();
+      expect(repo.getFact('F1')).toBeUndefined();
+      expect(repo.getPlace('PL1')).toBeUndefined();
+
+      service.redo();
+      expect(repo.getFact('F1')?.placeId).toBe('PL1');
+      expect(repo.getPlace('PL1')?.place).toBe('Samara');
+
+      service.patchFactWithPlace('F1', { value: 'keep' }, { id: 'PL2', place: 'Tula' });
+      expect(repo.getFact('F1')).toMatchObject({ value: 'keep', placeId: 'PL2' });
+      expect(repo.getPlace('PL2')?.place).toBe('Tula');
+
+      service.undo();
+      expect(repo.getFact('F1')).toMatchObject({ placeId: 'PL1' });
+      expect(repo.getFact('F1')?.value).toBeUndefined();
+      expect(repo.getPlace('PL2')).toBeUndefined();
+
+      service.patchFact('F1', { placeId: null });
+      expect(repo.getFact('F1')?.placeId).toBeUndefined();
+      service.undo();
+      expect(repo.getFact('F1')?.placeId).toBe('PL1');
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('adds, updates and removes a place with direct ops', () => {
     const fixture = makeRepo();
     try {

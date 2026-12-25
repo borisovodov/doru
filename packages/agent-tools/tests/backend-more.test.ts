@@ -3,6 +3,81 @@ import { AgentToolBackend } from '../src';
 import { cleanupAiFixture, makeAiFixture } from './helpers';
 
 describe('AgentToolBackend facts', () => {
+  it('add_fact and update_fact manage places as reusable place records', async () => {
+    const fixture = makeAiFixture();
+    try {
+      const { repo, service } = fixture;
+      repo.insertPerson({ id: 'P1', names: [{ id: 'N1', givenName: 'Ivan' }], sex: 'M', facts: [] });
+      const backend = new AgentToolBackend(service);
+
+      const first = (await backend.invoke('add_fact', {
+        ownerType: 'person',
+        ownerId: 'P1',
+        type: 'BIRT',
+        date: '15 AUG 1988',
+        place: 'Самара',
+      })) as { fact: { id: string; date?: string; place?: string; value?: string } };
+      expect(first.fact).toMatchObject({ date: '15 AUG 1988', place: 'Самара' });
+      expect(first.fact.value).toBeUndefined();
+      const places = service.listPlaces();
+      expect(places).toHaveLength(1);
+      expect(places[0]).toMatchObject({ place: 'Самара' });
+      const samaraId = places[0]!.id;
+      expect(repo.getFact(first.fact.id)?.placeId).toBe(samaraId);
+      expect(first.fact).not.toHaveProperty('placeId');
+
+      // The same place text (case-insensitive) reuses the existing place.
+      const second = (await backend.invoke('add_fact', {
+        ownerType: 'person',
+        ownerId: 'P1',
+        type: 'RESI',
+        place: 'самара',
+      })) as { fact: { id: string; place?: string } };
+      expect(second.fact.place).toBe('Самара');
+      expect(service.listPlaces()).toHaveLength(1);
+      expect(repo.getFact(second.fact.id)?.placeId).toBe(samaraId);
+
+      // Changing to a new place creates one new place; clearing keeps it.
+      const updated = (await backend.invoke('update_fact', {
+        factId: first.fact.id,
+        place: 'Тольятти',
+        value: 'city',
+      })) as { fact: { place?: string; value?: string } };
+      expect(updated.fact).toMatchObject({ place: 'Тольятти', value: 'city' });
+      expect(service.listPlaces()).toHaveLength(2);
+      expect(repo.getFact(first.fact.id)?.placeId).not.toBe(samaraId);
+      const tolyattiId = repo.getFact(first.fact.id)?.placeId;
+
+      const cleared = (await backend.invoke('update_fact', {
+        factId: first.fact.id,
+        place: null,
+      })) as { fact: { value?: string } };
+      expect(cleared.fact).not.toHaveProperty('place');
+      expect(repo.getFact(first.fact.id)?.placeId).toBeUndefined();
+      expect(repo.getFact(first.fact.id)?.value).toBe('city');
+      expect(service.getPlace(tolyattiId!)).toBeDefined();
+
+      const person = (await backend.invoke('get_person', { personId: 'P1' })) as {
+        person: { facts: Array<{ id: string; place?: string }> };
+      };
+      expect(person.person.facts.find((fact) => fact.id === second.fact.id)?.place).toBe('Самара');
+
+      // Adding a fact with a new place is one undo step.
+      const added = (await backend.invoke('add_fact', {
+        ownerType: 'person',
+        ownerId: 'P1',
+        type: 'OCCU',
+        place: 'Москва',
+      })) as { fact: { id: string } };
+      expect(service.listPlaces()).toHaveLength(3);
+      service.undo();
+      expect(repo.getFact(added.fact.id)).toBeUndefined();
+      expect(service.listPlaces()).toHaveLength(2);
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
   it('add_fact captures dates, values and metadata for persons and families', async () => {
     const fixture = makeAiFixture();
     try {

@@ -1,5 +1,5 @@
 ---
-source-hash: b5d0d77a0f74
+source-hash: ff90133e8c74
 ---
 
 # Servidor MCP e agentes externos
@@ -90,8 +90,8 @@ O servidor expõe as mesmas ferramentas do chat integrado:
 Os nomes das ferramentas permanecem em inglês independentemente do idioma da
 interface. Os argumentos das ferramentas são validados antes da execução; muitas
 ferramentas exigem ids exatos de um resultado anterior de `query_persons`,
-`get_person` ou `get_family`. A cobertura é limitada a pessoas, nomes, famílias e
-fatos: notas, fontes, citações, mídia, lugares, endereços, repositórios e tarefas
+`get_person` ou `get_family`. A cobertura é limitada a pessoas, nomes, famílias,
+fatos e lugares vinculados aos fatos: notas, fontes, citações, mídia, endereços, repositórios e tarefas
 não são editáveis pelas ferramentas MCP.
 
 ## Concorrência, recarga ao vivo e desfazer

@@ -693,7 +693,9 @@ fields in the text while refreshed hidden fields survive.
 
 A place is a separate `PlaceSection` link, not part of the date value. A fact
 has at most one place, and every place mention is a link to a `place` row.
-The section can create a place by name or attach an existing one. A fact draft
+The section can create a place by name or attach an existing one. Agent tools
+take the same place text on `add_fact`/`update_fact`, reuse an existing place
+with that text or create it with the fact in one undo step. A fact draft
 stages a new place and creates it together with the fact in one undo step;
 deleting a place clears its fact links without a confirmation; undo restores
 them.

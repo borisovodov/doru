@@ -239,8 +239,12 @@ const factAddSchema = z.strictObject({
   value: z
     .string()
     .optional()
+    .describe('Attribute value or short description (for example an occupation). Never a place name — use place.'),
+  place: z
+    .string()
+    .optional()
     .describe(
-      'Attribute value or short description (for example an occupation). Never a place name: places are not editable with these tools.',
+      'Place where the event happened, e.g. "Samara" for a birth. An existing place with the same text is reused; otherwise a new place record is created.',
     ),
   negation: z.boolean().optional().describe('True for a negated event claim (NO DEAT, NO MARR)'),
   agency: z.string().optional().describe('Responsible agency or office'),
@@ -280,7 +284,14 @@ const factUpdateSchema = z.strictObject({
     .string()
     .nullable()
     .optional()
-    .describe('Replacement attribute value or description; null or empty clears it. Never a place name.'),
+    .describe('Replacement attribute value or description; null or empty clears it. Never a place name — use place.'),
+  place: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      'Replacement place text; null or an empty string clears the place; omit to keep the current place. An existing place with the same text is reused; otherwise a new place record is created.',
+    ),
   negation: z.boolean().optional().describe('Replacement negation flag (false clears it)'),
   agency: z.string().nullable().optional().describe('Replacement agency; null or empty clears it'),
   religiousAffiliation: z
@@ -345,7 +356,7 @@ export const doruTools: readonly ToolDefinition[] = [
   {
     name: 'query_persons',
     description:
-      'Find persons by name, sex, fact filters or dates and return compact summaries with exact person ids: items with id, name, sex, birthYear/deathYear and matchedFacts when fact filters are used, plus offset, limit and hasMore for paging. Use the returned ids for get_person, add_relative, update_person and add_fact; never pass a display name as an id. factType/factValue/dateBefore/dateAfter filter by a person fact. Use get_person to read structured names with name ids, facts and relatives.',
+      'Find persons by name, sex, fact filters or dates and return compact summaries with exact person ids: items with id, name, sex, birthYear/deathYear and matchedFacts when fact filters are used, plus offset, limit and hasMore for paging. Use the returned ids for get_person, add_relative, update_person and add_fact; never pass a display name as an id. factType/factValue/dateBefore/dateAfter filter by a person fact. If a full-name query finds nobody, retry with just the surname or another shorter part before assuming the person is absent. Use get_person to read structured names with name ids, facts and relatives.',
     schema: treeQuerySchema,
   },
   {
@@ -362,7 +373,7 @@ export const doruTools: readonly ToolDefinition[] = [
   {
     name: 'add_person',
     description:
-      "Create a NEW standalone person with no family links and return ok, the new person id, and person (display name, sex, and structured names with their name ids). First search query_persons and edit an existing match instead of creating a duplicate. Use add_relative instead to add a relative of an existing person. Add birth dates and other facts with add_fact in a separate call. Name fields: givenName = first name, patronymic = father's-name middle name, surname = family name; never put a patronymic in nameSuffix or nickname.",
+      "Create a NEW standalone person with no family links and return ok, the new person id, and person (display name, sex, and structured names with their name ids). First search query_persons and edit an existing match instead of creating a duplicate. Omit names or leave names empty for an unknown person — that is valid. Use add_relative instead to add a relative of an existing person. Add birth dates and other facts with add_fact in a separate call. Copy names exactly as written. Name fields: givenName = first name, patronymic = father's-name middle name, surname = family name; never put a patronymic in nameSuffix or nickname.",
     schema: personAddSchema,
   },
   {
@@ -386,19 +397,19 @@ export const doruTools: readonly ToolDefinition[] = [
   {
     name: 'update_family',
     description:
-      'Edit one family: remove partners or children by pairing an exact person id with the exact membership linkId from get_family, or change/clear a child relation type (birth, adopted, foster, step) by child and parent ids. Read the family with get_family first for exact ids; family facts (e.g. MARR) belong to the family and its partners, not to each child.',
+      "Edit one family: remove partners or children by pairing an exact person id with the exact membership linkId from get_family, or change/clear an existing child's relation type (birth, adopted, foster, step) by child and parent ids. Use this — not add_relative — to change a child's relation type; never create a duplicate person for an existing child. Read the family with get_family first for exact ids; family facts (e.g. MARR) belong to the family and its partners, not to each child.",
     schema: familyUpdateSchema,
   },
   {
     name: 'add_fact',
     description:
-      'Add one life event or attribute to a person or family and return ok and the stored fact with its id, type, date and value. ownerType and ownerId must use an exact person/family id from a tool result (never a name). type is a GEDCOM tag: BIRT (birth), DEAT (death), MARR (marriage; family fact), OCCU (occupation), RESI (residence), etc. date accepts friendly date text. value is an attribute value or short description (for example an occupation); never put a place name in value — places are not editable with these tools. Person ADOP, BIRT and CHR facts may set eventFamilyId; person ADOP also accepts adoptedByPersonIds and adoptionPhrase.',
+      'Add one life event or attribute to a person or family and return ok and the stored fact with its id, type, date, value and place. ownerType and ownerId must use an exact person/family id from a tool result (never a name). type is a GEDCOM tag: BIRT (birth), DEAT (death), MARR (marriage; family fact), OCCU (occupation), RESI (residence), etc. date accepts friendly date text. Use place for where the event happened (e.g. a birth city); value is an attribute value or short description (for example an occupation), never a place name. Person ADOP, BIRT and CHR facts may set eventFamilyId; person ADOP also accepts adoptedByPersonIds and adoptionPhrase.',
     schema: factAddSchema,
   },
   {
     name: 'update_fact',
     description:
-      'Edit an existing fact using an exact factId from get_person, get_family or add_fact. Omitted fields keep their current values; null or an empty string clears an optional field. value is not a place; places are not editable with these tools. Adoption/event-family fields follow the person ADOP/BIRT/CHR rule of add_fact; adoptedByPersonIds must name current partners of the event family.',
+      'Edit an existing fact using an exact factId from get_person, get_family or add_fact. Omitted fields keep their current values; null or an empty string clears an optional field. Use place to change or clear the place (null or "" clears it); value is not a place. Adoption/event-family fields follow the person ADOP/BIRT/CHR rule of add_fact; adoptedByPersonIds must name current partners of the event family.',
     schema: factUpdateSchema,
   },
   {

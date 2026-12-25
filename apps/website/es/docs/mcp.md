@@ -1,5 +1,5 @@
 ---
-source-hash: b5d0d77a0f74
+source-hash: ff90133e8c74
 ---
 
 # Servidor MCP y agentes externos
@@ -91,7 +91,7 @@ Los nombres de las herramientas permanecen en inglés independientemente del
 idioma de la interfaz. Los argumentos de las herramientas se validan antes de
 ejecutarse; muchas herramientas exigen ids exactos de un resultado anterior de
 `query_persons`, `get_person` o `get_family`. La cobertura se limita a personas,
-nombres, familias y hechos: las notas, fuentes, citas, multimedia, lugares,
+nombres, familias, hechos y lugares vinculados a hechos: las notas, fuentes, citas, multimedia,
 direcciones, repositorios y tareas no se pueden editar mediante herramientas
 MCP.
 

@@ -354,7 +354,7 @@ describe('AgentToolBackend', () => {
         value: 'village',
         agency: 'Parish',
       });
-      expect(result.person.facts[0]).not.toHaveProperty('place');
+      expect(result.person.facts[0]).toMatchObject({ place: 'Tula' });
       expect(result.person.facts[0]).not.toHaveProperty('placeId');
       expect(result.parents).toEqual([]);
       expect(result.siblings).toEqual([]);
@@ -631,62 +631,6 @@ describe('AgentToolBackend', () => {
         facts: [{ id: 'F1', type: 'BIRT' }],
       });
       expect(fixture.service.undo().canUndo).toBe(true);
-    } finally {
-      cleanupAiFixture(fixture);
-    }
-  });
-
-  it('moves a patronymic mis-filed into nameSuffix when creating a person', async () => {
-    const fixture = makeAiFixture();
-    try {
-      const backend = new AgentToolBackend(fixture.service);
-      const created = (await backend.invoke('add_person', {
-        names: [{ givenName: 'Олег', surname: 'Кузнецов', nameSuffix: 'Николаевич' }],
-        sex: 'M',
-      })) as { id: string };
-      expect(fixture.repo.getPerson(created.id)?.names).toEqual([
-        {
-          id: expect.any(String),
-          givenName: 'Олег',
-          patronymic: 'Николаевич',
-          surname: 'Кузнецов',
-        },
-      ]);
-    } finally {
-      cleanupAiFixture(fixture);
-    }
-  });
-
-  it('update_person clears a mis-filed duplicate field when the correct field is set', async () => {
-    const fixture = makeAiFixture();
-    try {
-      fixture.repo.insertPerson({
-        id: 'P1',
-        names: [
-          {
-            id: 'N1',
-            givenName: 'Сергей',
-            surname: 'Кузнецов',
-            nameSuffix: 'Олегович',
-            nickname: 'Олегович',
-          },
-        ],
-        sex: 'M',
-        facts: [],
-      });
-      const backend = new AgentToolBackend(fixture.service);
-      await backend.invoke('update_person', {
-        personId: 'P1',
-        names: [{ id: 'N1', patronymic: 'Олегович' }],
-      });
-      expect(fixture.repo.getPerson('P1')?.names).toEqual([
-        {
-          id: 'N1',
-          givenName: 'Сергей',
-          patronymic: 'Олегович',
-          surname: 'Кузнецов',
-        },
-      ]);
     } finally {
       cleanupAiFixture(fixture);
     }

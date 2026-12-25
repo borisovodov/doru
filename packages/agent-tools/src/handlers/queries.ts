@@ -1,6 +1,6 @@
 import type { FactType } from '@doru/domain';
 import { GenealogyError, normalizeText, parseDateValueText } from '@doru/domain';
-import { factView, familyView, personDetailView, personRelationsView, personSummary } from '../present';
+import { factPlaceText, factView, familyView, personDetailView, personRelationsView, personSummary } from '../present';
 import type { Handler } from './types';
 
 function normalizeSearch(query: string | undefined): string | undefined {
@@ -52,7 +52,7 @@ export const queryPersons: Handler<'query_persons'> = (service, args, labels) =>
   return {
     items: result.matches.map(({ person, facts }) => ({
       ...personSummary(person, person.id, labels),
-      ...(hasFactFilters ? { matchedFacts: facts.map((fact) => factView(fact)) } : {}),
+      ...(hasFactFilters ? { matchedFacts: facts.map((fact) => factView(fact, factPlaceText(service, fact))) } : {}),
     })),
     offset,
     limit,
@@ -69,7 +69,7 @@ export const getPerson: Handler<'get_person'> = (service, args, labels) => {
     );
   }
   return {
-    person: personDetailView(person),
+    person: personDetailView(service, person),
     ...personRelationsView(service, person, labels),
   };
 };

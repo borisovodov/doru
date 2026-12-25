@@ -169,6 +169,25 @@ export function addFact(ctx: ServiceContext, factInput: FactRecord, adoption?: F
   });
 }
 
+/** Saves a new fact together with its new place in one undo step. */
+export function addFactWithPlace(
+  ctx: ServiceContext,
+  factInput: FactRecord,
+  placeInput: NewRecord<PlaceRecord>,
+  adoption?: FactAdoptionBinding,
+) {
+  return applyAfterCommit(ctx, () => {
+    const place = normalizePlaceInput(placeInput);
+    let fact = normalizeFactInput({ ...factInput, placeId: place.id });
+    if (adoption !== undefined) {
+      fact = withBoundAdopters(ctx, fact, adoption);
+    }
+    fact = assertFactReferences(ctx, fact, { newPlaceId: place.id });
+    const now = Date.now();
+    return composeOps([addPlaceOp(stampNewRecord(place, now)), addFactOp(fact, factOwnerStamps(ctx, [fact], now))]);
+  });
+}
+
 export function updateFact(
   ctx: ServiceContext,
   beforeInput: FactRecord,
@@ -240,6 +259,7 @@ export interface FactUpdatePatch {
   type?: string | undefined;
   date?: DateValue | null | undefined;
   value?: string | null | undefined;
+  placeId?: string | null | undefined;
   negation?: boolean | undefined;
   agency?: string | null | undefined;
   religiousAffiliation?: string | null | undefined;
@@ -249,8 +269,11 @@ export interface FactUpdatePatch {
   adoptionPhrase?: string | null | undefined;
 }
 
-/** Applies an agent/tool-shaped fact patch; all validation stays in the facade. */
-export function patchFact(ctx: ServiceContext, factIdInput: string, patch: FactUpdatePatch) {
+function buildFactPatch(
+  ctx: ServiceContext,
+  factIdInput: string,
+  patch: FactUpdatePatch,
+): { current: FactRecord; next: FactRecord; binding: FactAdoptionBinding | undefined } {
   const factId = normalizeText(factIdInput, 'factId');
   if (factId === undefined) {
     throw invalidError('factId', 'A fact id is required.');
@@ -302,6 +325,18 @@ export function patchFact(ctx: ServiceContext, factIdInput: string, patch: FactU
       next[key] = value;
     }
   }
+  if (patch.placeId !== undefined) {
+    if (patch.placeId === null) {
+      delete next.placeId;
+    } else {
+      const value = normalizeText(patch.placeId, 'placeId');
+      if (value === undefined) {
+        delete next.placeId;
+      } else {
+        next.placeId = value;
+      }
+    }
+  }
   if (patch.negation !== undefined) {
     if (patch.negation) {
       next.negation = true;
@@ -337,7 +372,24 @@ export function patchFact(ctx: ServiceContext, factIdInput: string, patch: FactU
           adopterIds: patch.adoptedByPersonIds,
         }
       : undefined;
+  return { current, next, binding };
+}
+
+/** Applies an agent/tool-shaped fact patch; all validation stays in the facade. */
+export function patchFact(ctx: ServiceContext, factIdInput: string, patch: FactUpdatePatch) {
+  const { current, next, binding } = buildFactPatch(ctx, factIdInput, patch);
   return updateFact(ctx, current, next, binding);
+}
+
+/** Applies a fact patch and creates its new place link in one undo step. */
+export function patchFactWithPlace(
+  ctx: ServiceContext,
+  factIdInput: string,
+  patch: FactUpdatePatch,
+  placeInput: NewRecord<PlaceRecord>,
+) {
+  const { current, next, binding } = buildFactPatch(ctx, factIdInput, patch);
+  return updateFactWithPlace(ctx, current, next, placeInput, binding);
 }
 
 export function deleteFact(ctx: ServiceContext, fact: FactRecord) {

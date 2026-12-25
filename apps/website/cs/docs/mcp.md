@@ -1,5 +1,5 @@
 ---
-source-hash: b5d0d77a0f74
+source-hash: ff90133e8c74
 ---
 
 # Server MCP a externí agenti
@@ -87,7 +87,7 @@ Server poskytuje stejné nástroje jako chat v aplikaci:
 | `update_fact`      | Upraví existující fakt; vynechaná pole si ponechají hodnoty                                                |
 | `delete_fact`      | Smaže fakt z jeho osoby nebo rodiny                                                                        |
 
-Názvy nástrojů zůstávají v angličtině bez ohledu na jazyk rozhraní. Argumenty nástrojů se před spuštěním validují; mnoho nástrojů vyžaduje přesná id z předchozího výsledku `query_persons`, `get_person` nebo `get_family`. Pokrytí je omezeno na osoby, jména, rodiny a fakta: poznámky, prameny, citace, média, místa, adresy, archivy a úkoly nelze prostřednictvím nástrojů MCP upravovat.
+Názvy nástrojů zůstávají v angličtině bez ohledu na jazyk rozhraní. Argumenty nástrojů se před spuštěním validují; mnoho nástrojů vyžaduje přesná id z předchozího výsledku `query_persons`, `get_person` nebo `get_family`. Pokrytí je omezeno na osoby, jména, rodiny, fakta a místa připojená k faktům: poznámky, prameny, citace, média, adresy, archivy a úkoly nelze prostřednictvím nástrojů MCP upravovat.
 
 ## Souběžnost, živé načítání a zpět
 

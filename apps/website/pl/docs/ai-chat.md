@@ -1,5 +1,5 @@
 ---
-source-hash: f2260b91f10c
+source-hash: 936ca61bd37b
 ---
 
 # Czat AI
@@ -69,8 +69,8 @@ Czat i zewnętrzni klienci MCP dzielą jeden zestaw narzędzi:
 - `add_fact`, `update_fact` i `delete_fact` dodają, edytują i usuwają fakty
   oraz wydarzenia na osobie lub rodzinie.
 
-Narzędzia obejmują wyłącznie osoby, imiona, rodziny i fakty. Nie mogą
-edytować źródeł, notatek, cytowań, multimediów, miejsc, adresów,
+Narzędzia obejmują wyłącznie osoby, imiona, rodziny, fakty i miejsca powiązane z faktami. Nie mogą
+edytować źródeł, notatek, cytowań, multimediów, adresów,
 repozytoriów ani zadań. Agent nie widzi automatycznie otwartej karty ani
 wyśrodkowanej osoby; wyszukuje informacje za pomocą swoich narzędzi.
 Argumenty narzędzi są sprawdzane przed wykonaniem, ale nie ma podpowiedzi

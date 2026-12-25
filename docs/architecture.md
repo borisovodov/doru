@@ -365,9 +365,10 @@ decisions about what we deliberately do **not** build, see
   reliable tool dispatch (including `min_p: 0`, since llama-server defaults
   to 0.05), both via `providerOptions` body extras
   (`DORU_CHAT_PROVIDER_OPTIONS`). Tool schemas are strict (unknown fields are
-  rejected), mutation replies return structured names with their ids, and
+  rejected), mutation replies return structured names with their ids,
   `query_persons` searches every structured name field including the
-  patronymic.
+  patronymic, and fact tools accept a place text that reuses an existing
+  place or creates one together with the fact in a single undo step.
 - **API keys** are entered only in the Settings UI and stored in
   `secrets.json` (mode 0600) in the data directory, keyed by provider id and
   separate from `settings.json` so sharing settings never leaks keys. No OS

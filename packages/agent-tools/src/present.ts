@@ -9,7 +9,7 @@ import type {
   PersonRecord,
   Sex,
 } from '@doru/domain';
-import { factYear, formatDateValueText, personDisplayName, sortNames } from '@doru/domain';
+import { factYear, formatDateValueText, personDisplayName, placeDisplayName, sortNames } from '@doru/domain';
 
 /** Localized names used in agent tool replies. */
 export interface AgentPersonLabels {
@@ -64,6 +64,7 @@ export interface FactView {
   value?: string;
   negation?: boolean;
   date?: string;
+  place?: string;
   agency?: string;
   religiousAffiliation?: string;
   cause?: string;
@@ -147,7 +148,12 @@ export function personStateView(
   };
 }
 
-export function factView(fact: FactRecord): FactView {
+/** The display text of a fact's linked place, when the place still exists. */
+export function factPlaceText(service: GenealogyService, fact: FactRecord): string | undefined {
+  return fact.placeId === undefined ? undefined : placeDisplayName(service.getPlace(fact.placeId));
+}
+
+export function factView(fact: FactRecord, place?: string): FactView {
   const date = formatDateValueText(fact.date);
   return {
     id: fact.id,
@@ -155,6 +161,7 @@ export function factView(fact: FactRecord): FactView {
     ...(fact.value !== undefined ? { value: fact.value } : {}),
     ...(fact.negation === true ? { negation: true } : {}),
     ...(date !== undefined ? { date } : {}),
+    ...(place !== undefined ? { place } : {}),
     ...(fact.agency !== undefined ? { agency: fact.agency } : {}),
     ...(fact.religiousAffiliation !== undefined ? { religiousAffiliation: fact.religiousAffiliation } : {}),
     ...(fact.cause !== undefined ? { cause: fact.cause } : {}),
@@ -201,16 +208,16 @@ export function familyView(
     children: family.children.map((childId) =>
       childSummary(service.getPerson(childId), childLinks.get(childId), childId, family.partners, labels),
     ),
-    facts: service.listFactsFor(undefined, family.id).map((fact) => factView(fact)),
+    facts: service.listFactsFor(undefined, family.id).map((fact) => factView(fact, factPlaceText(service, fact))),
   };
 }
 
-export function personDetailView(person: PersonRecord): PersonDetailView {
+export function personDetailView(service: GenealogyService, person: PersonRecord): PersonDetailView {
   return {
     id: person.id,
     sex: person.sex,
     names: sortNames(person.names),
-    facts: person.facts.map((fact) => factView(fact)),
+    facts: person.facts.map((fact) => factView(fact, factPlaceText(service, fact))),
   };
 }
 

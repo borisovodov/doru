@@ -66,8 +66,9 @@ The chat and external MCP clients share one tool set:
 - `add_fact`, `update_fact`, and `delete_fact` add, edit, and delete facts and
   events on a person or family.
 
-Tools cover persons, names, families, and facts only. They cannot edit
-sources, notes, citations, media, places, addresses, repositories, or tasks.
+Tools cover persons, names, families, facts, and the places attached to facts
+only. They cannot edit standalone places, sources, notes, citations, media,
+addresses, repositories, or tasks.
 The agent does not automatically see your open tab or the focused person; it
 looks things up with its tools. Tool arguments are checked before they run,
 but there are no confirmation or permission prompts — edits happen

@@ -1,5 +1,5 @@
 ---
-source-hash: f2260b91f10c
+source-hash: 936ca61bd37b
 ---
 
 # Chat de IA
@@ -69,8 +69,8 @@ O chat e os clientes MCP externos compartilham um único conjunto de ferramentas
 - `add_fact`, `update_fact` e `delete_fact` adicionam, editam e excluem fatos e
   eventos em uma pessoa ou família.
 
-As ferramentas cobrem apenas pessoas, nomes, famílias e fatos. Elas não podem
-editar fontes, notas, citações, mídia, lugares, endereços, repositórios ou
+As ferramentas cobrem apenas pessoas, nomes, famílias, fatos e os lugares vinculados aos fatos. Elas não podem
+editar fontes, notas, citações, mídia, endereços, repositórios ou
 tarefas. O agente não vê automaticamente sua aba aberta ou a pessoa em foco; ele
 procura as coisas com suas ferramentas. Os argumentos das ferramentas são
 verificados antes de executar, mas não há confirmações ou pedidos de permissão —

@@ -27,8 +27,10 @@ from the same list, so schemas, descriptions and names cannot drift apart.
   tools: tree queries (including fact/date filters), person edits with
   structured names and ids (`update_person` edits existing names in `names`
   and adds separate typed names in `addNames`), relative linking, family
-  reads and edits, and facts shaped for a model; schemas are strict so
-  unknown fields are rejected instead of silently dropped;
+  reads and edits, and facts shaped for a model (including a fact's place
+  text; `add_fact`/`update_fact` reuse or create the linked place record in
+  one undo step); schemas are strict so unknown fields are rejected instead
+  of silently dropped;
 - `DoruMcpServer` — the same tools registered on an MCP server for stdio
   clients and ACP agents;
 - `SYSTEM_PROMPT` — shared instructions for the in-app agent, ACP agents and

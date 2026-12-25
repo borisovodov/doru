@@ -1,5 +1,5 @@
 ---
-source-hash: b5d0d77a0f74
+source-hash: ff90133e8c74
 ---
 
 # MCP-Server und externe Agenten
@@ -90,8 +90,8 @@ Der Server stellt dieselben Werkzeuge bereit wie der Chat in der App:
 Werkzeugnamen bleiben unabhängig von der Oberflächensprache auf Englisch.
 Werkzeugargumente werden vor der Ausführung validiert; viele Werkzeuge benötigen
 exakte IDs aus einem vorherigen `query_persons`-, `get_person`- oder `get_family`-Ergebnis.
-Der Umfang beschränkt sich auf Personen, Namen, Familien und Fakten: Notizen,
-Quellen, Zitate, Medien, Orte, Adressen, Archive und Aufgaben sind über
+Der Umfang beschränkt sich auf Personen, Namen, Familien, Fakten und an Fakten angehängte Orte: Notizen,
+Quellen, Zitate, Medien, Adressen, Archive und Aufgaben sind über
 MCP-Werkzeuge nicht bearbeitbar.
 
 ## Paralleler Zugriff, Live-Neuladen und Rückgängig

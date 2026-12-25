@@ -1,5 +1,5 @@
 ---
-source-hash: f2260b91f10c
+source-hash: 936ca61bd37b
 ---
 
 # Chat s AI
@@ -39,7 +39,7 @@ Chat a externí klienti MCP sdílejí jednu sadu nástrojů:
 - `get_family` a `update_family` čtou rodinu a odebírají partnery nebo děti nebo mění typy vztahů dětí.
 - `add_fact`, `update_fact` a `delete_fact` přidávají, upravují a mažou fakta a události osoby nebo rodiny.
 
-Nástroje pokrývají pouze osoby, jména, rodiny a fakta. Nemohou upravovat prameny, poznámky, citace, média, místa, adresy, archivy ani úkoly. Agent automaticky nevidí vaši otevřenou kartu ani osobu ve fokusu; informace si vyhledá svými nástroji. Argumenty nástrojů se před spuštěním zkontrolují, ale neexistují výzvy k potvrzení ani oprávnění — úpravy se provedou okamžitě.
+Nástroje pokrývají pouze osoby, jména, rodiny, fakta a místa připojená k faktům. Nemohou upravovat prameny, poznámky, citace, média, adresy, archivy ani úkoly. Agent automaticky nevidí vaši otevřenou kartu ani osobu ve fokusu; informace si vyhledá svými nástroji. Argumenty nástrojů se před spuštěním zkontrolují, ale neexistují výzvy k potvrzení ani oprávnění — úpravy se provedou okamžitě.
 
 ## Zpět a historie
 

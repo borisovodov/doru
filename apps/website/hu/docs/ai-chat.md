@@ -1,5 +1,5 @@
 ---
-source-hash: f2260b91f10c
+source-hash: 936ca61bd37b
 ---
 
 # MI-csevegés
@@ -72,8 +72,8 @@ A csevegés és a külső MCP-kliensek egy eszközkészletet használnak:
 - A `add_fact`, `update_fact` és `delete_fact` tényeket és eseményeket ad hozzá,
   szerkeszt és töröl egy személyen vagy családon.
 
-Az eszközök csak személyeket, neveket, családokat és tényeket fednek le. Nem
-tudnak forrásokat, jegyzeteket, hivatkozásokat, médiát, helyeket, címeket,
+Az eszközök csak személyeket, neveket, családokat, tényeket és a tényekhez kapcsolt helyeket fednek le. Nem
+tudnak forrásokat, jegyzeteket, hivatkozásokat, médiát, címeket,
 levéltárakat vagy feladatokat szerkeszteni. Az ügynök nem látja automatikusan az
 Ön nyitott lapját vagy a fókuszált személyt; az eszközeivel keresi ki az
 adatokat. Az eszközargumentumok futtatás előtt ellenőrzésre kerülnek, de nincs

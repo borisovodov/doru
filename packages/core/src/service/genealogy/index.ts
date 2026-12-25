@@ -60,9 +60,11 @@ import {
 } from './families';
 import {
   addFact,
+  addFactWithPlace,
   deleteFact,
   deleteFactById,
   patchFact,
+  patchFactWithPlace,
   setFactPlace,
   updateFact,
   updateFactWithPlace,
@@ -471,6 +473,10 @@ export class GenealogyService {
     return addFact(this.ctx, fact, adoption);
   }
 
+  addFactWithPlace(fact: FactRecord, place: NewRecord<PlaceRecord>, adoption?: FactAdoptionBinding): UndoRedoState {
+    return addFactWithPlace(this.ctx, fact, place, adoption);
+  }
+
   updateFact(before: FactRecord, after: FactRecord, adoption?: FactAdoptionBinding): UndoRedoState {
     return updateFact(this.ctx, before, after, adoption);
   }
@@ -494,6 +500,10 @@ export class GenealogyService {
 
   patchFact(factId: string, patch: FactUpdatePatch): UndoRedoState {
     return patchFact(this.ctx, factId, patch);
+  }
+
+  patchFactWithPlace(factId: string, patch: FactUpdatePatch, place: NewRecord<PlaceRecord>): UndoRedoState {
+    return patchFactWithPlace(this.ctx, factId, patch, place);
   }
 
   addNote(note: NewRecord<NoteRecord>): UndoRedoState {

@@ -1,5 +1,5 @@
 ---
-source-hash: f2260b91f10c
+source-hash: 936ca61bd37b
 ---
 
 # KI-Chat
@@ -70,8 +70,8 @@ Der Chat und externe MCP-Clients teilen sich einen Werkzeugsatz:
 - `add_fact`, `update_fact` und `delete_fact` fügen Fakten und Ereignisse an einer
   Person oder Familie hinzu, bearbeiten und löschen sie.
 
-Die Werkzeuge decken nur Personen, Namen, Familien und Fakten ab. Sie können keine
-Quellen, Notizen, Zitate, Medien, Orte, Adressen, Archive oder Aufgaben bearbeiten.
+Die Werkzeuge decken nur Personen, Namen, Familien, Fakten und die an Fakten angehängten Orte ab. Sie können keine
+Quellen, Notizen, Zitate, Medien, Adressen, Archive oder Aufgaben bearbeiten.
 Der Agent sieht Ihren geöffneten Tab oder die fokussierte Person nicht
 automatisch; er schlägt Dinge mit seinen Werkzeugen nach. Werkzeugargumente werden
 vor der Ausführung geprüft, aber es gibt keine Bestätigungs- oder

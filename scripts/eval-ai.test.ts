@@ -465,9 +465,12 @@ async function runScenario(
       ...readOnlyFailures,
       ...scenario.checkState(fixture.repo),
     ];
+    const loweredFinalText = finalText.toLowerCase();
     const mentionsOk =
-      scenario.mentions === undefined ||
-      scenario.mentions.some((mention) => finalText.toLowerCase().includes(mention.toLowerCase()));
+      (scenario.mentions === undefined ||
+        scenario.mentions.some((mention) => loweredFinalText.includes(mention.toLowerCase()))) &&
+      (scenario.mentionsAll === undefined ||
+        scenario.mentionsAll.every((mention) => loweredFinalText.includes(mention.toLowerCase())));
     return {
       scenario: scenario.id,
       // A recovered tool error is tracked by the clean-tool-calls metric;
