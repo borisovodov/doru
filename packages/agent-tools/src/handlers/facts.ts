@@ -1,15 +1,8 @@
-import type { FactRecord, NewRecord, PlaceRecord } from '@doru/domain';
-import { foldCase, GenealogyError, normalizeText, parseDateValueText, placeName } from '@doru/domain';
+import type { FactRecord } from '@doru/domain';
+import { GenealogyError, normalizeText, parseDateValueText } from '@doru/domain';
 import type { FactUpdatePatch } from '@doru/core';
 import { factPlaceText, factView } from '../present';
 import type { Handler } from './types';
-
-function findPlaceByText(service: Parameters<Handler<'add_fact'>>[0], text: string) {
-  const needle = foldCase(text);
-  return service
-    .listPlaces()
-    .find((place) => foldCase(place.place) === needle || foldCase(placeName(place)) === needle);
-}
 
 function placeResult(service: Parameters<Handler<'add_fact'>>[0], fact: FactRecord) {
   return factView(fact, factPlaceText(service, fact));
@@ -38,15 +31,12 @@ function parseToolDate(value: string | null | undefined): ReturnType<typeof pars
 
 export const addFact: Handler<'add_fact'> = (service, args) => {
   const date = parseToolDate(args.date);
-  const placeText = args.place === undefined ? undefined : normalizeText(args.place, 'place');
-  const existingPlace = placeText === undefined ? undefined : findPlaceByText(service, placeText);
   const fact: FactRecord = {
     id: crypto.randomUUID(),
     ...(args.ownerType === 'person' ? { personId: args.ownerId } : { familyId: args.ownerId }),
     type: args.type as FactRecord['type'],
     ...(date !== undefined && date !== null ? { date } : {}),
     ...(args.value !== undefined ? { value: args.value } : {}),
-    ...(existingPlace !== undefined ? { placeId: existingPlace.id } : {}),
     ...(args.negation === true ? { negation: true } : {}),
     ...(args.agency !== undefined ? { agency: args.agency } : {}),
     ...(args.religiousAffiliation !== undefined ? { religiousAffiliation: args.religiousAffiliation } : {}),
@@ -58,13 +48,7 @@ export const addFact: Handler<'add_fact'> = (service, args) => {
     args.adoptedByPersonIds !== undefined
       ? { eventFamilyId: args.eventFamilyId, adopterIds: args.adoptedByPersonIds }
       : undefined;
-  const newPlace: NewRecord<PlaceRecord> | undefined =
-    placeText !== undefined && existingPlace === undefined ? { id: crypto.randomUUID(), place: placeText } : undefined;
-  if (newPlace !== undefined) {
-    service.addFactWithPlace(fact, newPlace, binding);
-  } else {
-    service.addFact(fact, binding);
-  }
+  service.addFactWithPlaceText(fact, args.place, binding);
   const stored = service.getFact(fact.id) ?? fact;
   return { ok: true, fact: placeResult(service, stored) };
 };
@@ -101,29 +85,7 @@ export const updateFact: Handler<'update_fact'> = (service, args) => {
   if (args.adoptionPhrase !== undefined) {
     patch.adoptionPhrase = args.adoptionPhrase;
   }
-  let newPlace: NewRecord<PlaceRecord> | undefined;
-  if (args.place !== undefined) {
-    if (args.place === null) {
-      patch.placeId = null;
-    } else {
-      const placeText = normalizeText(args.place, 'place');
-      if (placeText === undefined) {
-        patch.placeId = null;
-      } else {
-        const existingPlace = findPlaceByText(service, placeText);
-        if (existingPlace !== undefined) {
-          patch.placeId = existingPlace.id;
-        } else {
-          newPlace = { id: crypto.randomUUID(), place: placeText };
-        }
-      }
-    }
-  }
-  if (newPlace !== undefined) {
-    service.patchFactWithPlace(args.factId, patch, newPlace);
-  } else {
-    service.patchFact(args.factId, patch);
-  }
+  service.patchFactWithPlaceText(args.factId, patch, args.place);
   const stored = service.getFact(args.factId);
   return { ok: true, fact: placeResult(service, stored ?? ({ id: args.factId } as FactRecord)) };
 };

@@ -419,6 +419,10 @@ export function listPlaces(ctx: ServiceContext): PlaceRecord[] {
   return ctx.repo.listPlaces();
 }
 
+export function listPlacesByIds(ctx: ServiceContext, ids: readonly string[]): PlaceRecord[] {
+  return ctx.repo.listPlacesByIds(ids);
+}
+
 export function listFactsForPlace(ctx: ServiceContext, placeId: string): FactRecord[] {
   return ctx.repo.listFactsForPlace(placeId);
 }

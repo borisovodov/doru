@@ -57,6 +57,24 @@ export class PlaceRepo {
     return rows.map(hydrate);
   }
 
+  listPlacesByIds(ids: readonly string[]): PlaceRecord[] {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) {
+      return [];
+    }
+    const rows: PlaceRow[] = [];
+    for (let index = 0; index < unique.length; index += 500) {
+      const chunk = unique.slice(index, index + 500);
+      const placeholders = chunk.map(() => '?').join(', ');
+      rows.push(
+        ...(this.db
+          .prepare(`SELECT ${PLACE_COLUMNS} FROM place WHERE id IN (${placeholders}) ORDER BY id`)
+          .all(...chunk) as unknown as PlaceRow[]),
+      );
+    }
+    return rows.map(hydrate);
+  }
+
   deletePlace(id: string): boolean {
     // fact.place_id is ON DELETE SET NULL — facts detach automatically. The
     // op that deletes a place restores the link on undo.

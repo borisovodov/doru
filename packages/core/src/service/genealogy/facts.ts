@@ -26,6 +26,7 @@ import {
   factOwnerStamps,
   type ServiceContext,
 } from './context';
+import { findPlaceByText } from './places';
 
 /** Person ids an agent selected as adopting partner(s) for an ADOP fact. */
 export interface FactAdoptionBinding {
@@ -186,6 +187,27 @@ export function addFactWithPlace(
     const now = Date.now();
     return composeOps([addPlaceOp(stampNewRecord(place, now)), addFactOp(fact, factOwnerStamps(ctx, [fact], now))]);
   });
+}
+
+/**
+ * Agent-facing fact creation with place text: reuse an existing matching
+ * place or create the place together with the fact in one undo step.
+ */
+export function addFactWithPlaceText(
+  ctx: ServiceContext,
+  factInput: FactRecord,
+  placeTextInput?: string,
+  adoption?: FactAdoptionBinding,
+) {
+  const placeText = placeTextInput === undefined ? undefined : normalizeText(placeTextInput, 'place');
+  if (placeText === undefined) {
+    return addFact(ctx, factInput, adoption);
+  }
+  const existing = findPlaceByText(ctx, placeText);
+  if (existing !== undefined) {
+    return addFact(ctx, { ...factInput, placeId: existing.id }, adoption);
+  }
+  return addFactWithPlace(ctx, factInput, { id: crypto.randomUUID(), place: placeText }, adoption);
 }
 
 export function updateFact(
@@ -390,6 +412,34 @@ export function patchFactWithPlace(
 ) {
   const { current, next, binding } = buildFactPatch(ctx, factIdInput, patch);
   return updateFactWithPlace(ctx, current, next, placeInput, binding);
+}
+
+/**
+ * Agent-facing fact patch with place text: undefined keeps the current place,
+ * null or empty clears it, and text reuses an existing matching place or
+ * creates a new one together with the patch in one undo step.
+ */
+export function patchFactWithPlaceText(
+  ctx: ServiceContext,
+  factIdInput: string,
+  patch: FactUpdatePatch,
+  placeInput: string | null | undefined,
+) {
+  if (placeInput === undefined) {
+    return patchFact(ctx, factIdInput, patch);
+  }
+  if (placeInput === null) {
+    return patchFact(ctx, factIdInput, { ...patch, placeId: null });
+  }
+  const placeText = normalizeText(placeInput, 'place');
+  if (placeText === undefined) {
+    return patchFact(ctx, factIdInput, { ...patch, placeId: null });
+  }
+  const existing = findPlaceByText(ctx, placeText);
+  if (existing !== undefined) {
+    return patchFact(ctx, factIdInput, { ...patch, placeId: existing.id });
+  }
+  return patchFactWithPlace(ctx, factIdInput, patch, { id: crypto.randomUUID(), place: placeText });
 }
 
 export function deleteFact(ctx: ServiceContext, fact: FactRecord) {

@@ -117,6 +117,7 @@ export interface RecordRepository {
   getPlace(id: string): PlaceRecord | undefined;
   deletePlace(id: string): boolean;
   listPlaces(): PlaceRecord[];
+  listPlacesByIds(ids: readonly string[]): PlaceRecord[];
   insertSource(source: NewRecord<SourceRecord>): void;
   updateSource(source: NewRecord<SourceRecord>): void;
   getSource(id: string): SourceRecord | undefined;
@@ -565,6 +566,10 @@ export class SqliteRecordRepository implements RecordRepository {
 
   listPlaces(): PlaceRecord[] {
     return this.places.listPlaces();
+  }
+
+  listPlacesByIds(ids: readonly string[]): PlaceRecord[] {
+    return this.places.listPlacesByIds(ids);
   }
 
   insertSource(source: NewRecord<SourceRecord>): void {

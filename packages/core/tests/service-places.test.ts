@@ -79,6 +79,43 @@ describe('place ops', () => {
     }
   });
 
+  it('resolves place text by reuse or creation for facts and patches', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace(moscow);
+
+      service.addFactWithPlaceText({ id: 'F1', personId: 'P1', type: 'BIRT' }, 'moscow');
+      expect(repo.getFact('F1')?.placeId).toBe('PL1');
+      expect(service.listPlaces()).toHaveLength(1);
+
+      service.addFactWithPlaceText({ id: 'F2', personId: 'P1', type: 'RESI' }, 'Tula');
+      const tula = service.listPlaces().find((place) => place.place === 'Tula');
+      expect(tula).toBeDefined();
+      expect(repo.getFact('F2')?.placeId).toBe(tula?.id);
+      expect(service.listPlaces()).toHaveLength(2);
+
+      service.patchFactWithPlaceText('F1', { value: 'changed' }, 'Tula');
+      expect(repo.getFact('F1')).toMatchObject({ value: 'changed', placeId: tula?.id });
+      expect(service.listPlaces()).toHaveLength(2);
+
+      service.patchFactWithPlaceText('F1', {}, null);
+      expect(repo.getFact('F1')?.placeId).toBeUndefined();
+      service.undo();
+      expect(repo.getFact('F1')).toMatchObject({ value: 'changed', placeId: tula?.id });
+
+      expect(
+        service
+          .getPlaces(['PL1', tula?.id ?? '', 'missing'])
+          .map((place) => place.id)
+          .sort(),
+      ).toEqual(['PL1', tula?.id].sort());
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('adds, updates and removes a place with direct ops', () => {
     const fixture = makeRepo();
     try {

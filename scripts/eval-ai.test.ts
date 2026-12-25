@@ -28,7 +28,8 @@ import { z } from 'zod';
 import { SYSTEM_PROMPT, AgentToolBackend, doruTools } from '@doru/agent-tools';
 import { LlamaServer } from '@doru/llama';
 import { cleanupAiFixture, makeAiFixture } from '../packages/agent-tools/tests/helpers';
-import { EVAL_SCENARIOS, seedFixture, type EvalScenario } from './eval-ai-scenarios';
+import { EVAL_SCENARIOS, type EvalScenario } from './eval-ai-scenarios';
+import { seedFixture } from './eval-ai-seeds';
 
 type EvalMode = 'thinking' | 'plain';
 
