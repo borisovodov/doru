@@ -356,11 +356,19 @@ decisions about what we deliberately do **not** build, see
   lazily starts the engine on a free 127.0.0.1 port, waits for `/health`, and
   stops on quit; the chat resolves the endpoint at run time. The engine binary
   ships in the installers via `extraResources` (pinned release, sha256-verified
-  by `scripts/fetch-llama.ts`, which the package scripts run first). Thinking
-  mode is pinned off for the preset — Qwen3.5 thinks by default and the eval
-  gate showed no scenario win at ~2.5x latency — and sampling follows the
-  model card's non-thinking preset, both via `providerOptions` body extras
-  (`DORU_CHAT_PROVIDER_OPTIONS`).
+  by `scripts/fetch-llama.ts`, which the package scripts run first). The
+  sidecar runs with the model's Jinja template enabled (`--jinja`), one
+  parallel slot and a 32768-token context. Thinking mode is pinned off for
+  the preset at the request level — Qwen3.5 thinks by default and the eval
+  gate showed no scenario win at ~2.5x latency — and sampling starts from the
+  model card's non-thinking preset with temperature lowered to 0.3 for
+  reliable tool dispatch (including `min_p: 0`, since llama-server defaults
+  to 0.05), both via `providerOptions` body extras
+  (`DORU_CHAT_PROVIDER_OPTIONS`). Tool schemas are strict (unknown fields are
+  rejected), mutation replies return structured names with their ids,
+  `query_persons` searches every structured name field including the
+  patronymic, and fact tools accept a place text that reuses an existing
+  place or creates one together with the fact in a single undo step.
 - **API keys** are entered only in the Settings UI and stored in
   `secrets.json` (mode 0600) in the data directory, keyed by provider id and
   separate from `settings.json` so sharing settings never leaks keys. No OS

@@ -364,7 +364,7 @@ export function normalizePlaceInput(input: unknown): NewRecord<PlaceRecord> {
   const county = optionalText(object, 'county', 'county');
   const state = optionalText(object, 'state', 'state');
   const country = optionalText(object, 'country', 'country');
-  if (placeLines({ id, place, municipality, county, state, country }).length === 0) {
+  if (placeLines({ place, municipality, county, state, country }).length === 0) {
     throw requiredError('place', 'A place needs at least one name field.');
   }
   const rawLatitude = object['latitude'];

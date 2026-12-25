@@ -1,5 +1,5 @@
 ---
-source-hash: b5d0d77a0f74
+source-hash: ff90133e8c74
 ---
 
 # MCP sunucusu ve harici ajanlar
@@ -90,8 +90,8 @@ Sunucu, uygulama içi sohbetle aynı araçları sunar:
 Araç adları arayüz dilinden bağımsız olarak İngilizce kalır. Araç bağımsız
 değişkenleri çalıştırılmadan önce doğrulanır; birçok araç önceki bir
 `query_persons`, `get_person` veya `get_family` sonucundan tam kimlikler ister. Kapsam
-kişiler, adlar, aileler ve bilgilerle sınırlıdır: notlar, kaynaklar, atıflar,
-medya, yerler, adresler, depolar ve görevler MCP araçlarıyla düzenlenemez.
+kişiler, adlar, aileler, bilgiler ve bilgilere bağlı yerlerle sınırlıdır: notlar, kaynaklar, atıflar,
+medya, adresler, depolar ve görevler MCP araçlarıyla düzenlenemez.
 
 ## Eşzamanlılık, canlı yeniden yükleme ve geri alma
 

@@ -1,6 +1,6 @@
 import type { FamilyTarget, NewRecord, PersonName, PersonRecord } from '@doru/domain';
 import { NAME_FIELDS } from '@doru/domain';
-import { personSummary } from '../present';
+import { personStateView } from '../present';
 import type { Handler } from './types';
 
 type NameInput = {
@@ -49,14 +49,15 @@ export const addPerson: Handler<'add_person'> = (service, args, labels) => {
   return {
     ok: true,
     id: person.id,
-    person: personSummary(service.getPerson(person.id) ?? person, person.id, labels),
+    person: personStateView(service.getPerson(person.id) ?? person, person.id, labels),
   };
 };
 
 export const updatePerson: Handler<'update_person'> = (service, args, labels) => {
+  const names = [...(args.names ?? []), ...(args.addNames ?? [])];
   const patch = {
     ...(args.sex !== undefined ? { sex: args.sex } : {}),
-    ...(args.names !== undefined ? { names: args.names } : {}),
+    ...(args.names !== undefined || args.addNames !== undefined ? { names } : {}),
     ...(args.removeNameIds !== undefined ? { removeNameIds: args.removeNameIds } : {}),
   };
   service.patchPerson(args.personId, patch);
@@ -64,7 +65,7 @@ export const updatePerson: Handler<'update_person'> = (service, args, labels) =>
   return {
     ok: true,
     id: args.personId,
-    person: personSummary(person, args.personId, labels),
+    person: personStateView(person, args.personId, labels),
   };
 };
 
@@ -88,7 +89,7 @@ export const addRelative: Handler<'add_relative'> = (service, args, labels) => {
       relation: args.relation,
       personId: person.id,
       ...(family !== undefined ? { familyId: family.id } : {}),
-      person: personSummary(service.getPerson(person.id) ?? person, person.id, labels),
+      person: personStateView(service.getPerson(person.id) ?? person, person.id, labels),
     };
   }
 
@@ -100,6 +101,6 @@ export const addRelative: Handler<'add_relative'> = (service, args, labels) => {
     relation: args.relation,
     relativeId,
     familyId: result.familyId,
-    person: personSummary(service.getPerson(relativeId), relativeId, labels),
+    person: personStateView(service.getPerson(relativeId), relativeId, labels),
   };
 };

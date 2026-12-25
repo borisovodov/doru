@@ -354,7 +354,7 @@ describe('AgentToolBackend', () => {
         value: 'village',
         agency: 'Parish',
       });
-      expect(result.person.facts[0]).not.toHaveProperty('place');
+      expect(result.person.facts[0]).toMatchObject({ place: 'Tula' });
       expect(result.person.facts[0]).not.toHaveProperty('placeId');
       expect(result.parents).toEqual([]);
       expect(result.siblings).toEqual([]);
@@ -458,15 +458,25 @@ describe('AgentToolBackend', () => {
     const fixture = makeAiFixture();
     try {
       const backend = new AgentToolBackend(fixture.service);
+      await expect(
+        backend.invoke('add_person', {
+          id: '@HACK@',
+          names: [{ givenName: 'Elena', surname: 'Smirnova' }],
+          sex: 'F',
+        }),
+      ).rejects.toThrow('Invalid arguments for add_person');
+      expect(fixture.repo.getPerson('@HACK@')).toBeUndefined();
       const result = (await backend.invoke('add_person', {
-        id: '@HACK@',
-        names: [{ givenName: 'Elena', surname: 'Smirnova' }],
+        names: [{ givenName: 'Elena', patronymic: 'Ivanovna', surname: 'Smirnova' }],
         sex: 'F',
-      })) as { ok: boolean; id: string; person: { id: string; name: string } };
+      })) as { ok: boolean; id: string; person: { id: string; name: string; names: Array<{ id: string }> } };
       expect(result.ok).toBe(true);
       expect(result.id).not.toBe('@HACK@');
-      expect(result.person).toMatchObject({ id: result.id, name: 'Elena Smirnova' });
-      expect(fixture.repo.getPerson('@HACK@')).toBeUndefined();
+      expect(result.person).toMatchObject({ id: result.id, name: 'Elena Ivanovna Smirnova' });
+      expect(result.person.names).toEqual([
+        expect.objectContaining({ givenName: 'Elena', patronymic: 'Ivanovna', surname: 'Smirnova' }),
+      ]);
+      expect(typeof result.person.names[0]?.id).toBe('string');
       const stored = fixture.repo.getPerson(result.id);
       expect(stored?.sex).toBe('F');
       expect(stored?.names[0]?.givenName).toBe('Elena');
@@ -518,7 +528,7 @@ describe('AgentToolBackend', () => {
 
       await backend.invoke('update_person', {
         personId: 'P1',
-        names: [{ type: 'aka', givenName: 'Vanya' }],
+        addNames: [{ type: 'aka', givenName: 'Vanya' }],
       });
       let withAlias = fixture.repo.getPerson('P1')!;
       expect(withAlias.names).toHaveLength(2);
@@ -542,7 +552,7 @@ describe('AgentToolBackend', () => {
 
       const added = (await backend.invoke('update_person', {
         personId: 'P1',
-        names: [{ givenName: 'Ivan', surname: 'New' }],
+        addNames: [{ type: 'birth', givenName: 'Ivan', surname: 'New' }],
       })) as { person: { name: string } };
       expect(added.person.name).toBe('Ivan New');
       withAlias = fixture.repo.getPerson('P1')!;
@@ -568,7 +578,7 @@ describe('AgentToolBackend', () => {
       // Replacing a name in one call is allowed.
       await backend.invoke('update_person', {
         personId: 'P1',
-        names: [{ givenName: 'Ivan', surname: 'New' }],
+        addNames: [{ type: 'birth', givenName: 'Ivan', surname: 'New' }],
         removeNameIds: [newNameId],
       });
       withAlias = fixture.repo.getPerson('P1')!;
@@ -584,6 +594,18 @@ describe('AgentToolBackend', () => {
       await expect(
         backend.invoke('update_person', { personId: 'P1', names: [{ id: 'missing', givenName: 'X' }] }),
       ).rejects.toThrow('Unknown name id "missing"');
+      await expect(
+        backend.invoke('update_person', { personId: 'P1', names: [{ givenName: 'Missing' }] }),
+      ).rejects.toThrow('Invalid arguments for update_person (names.0.id)');
+      await expect(
+        backend.invoke('update_person', { personId: 'P1', names: [{ id: '   ', givenName: 'Missing' }] }),
+      ).rejects.toThrow('Invalid arguments for update_person (names.0.id)');
+      await expect(backend.invoke('update_person', { personId: 'P1', removeNameIds: ['   '] })).rejects.toThrow(
+        'Invalid arguments for update_person (removeNameIds.0)',
+      );
+      await expect(
+        backend.invoke('update_person', { personId: 'P1', addNames: [{ surname: 'Untyped' }] }),
+      ).rejects.toThrow('Invalid arguments for update_person (addNames.0.type)');
       await expect(backend.invoke('update_person', { personId: 'P1' })).rejects.toThrow(
         'requires "sex", "names" or "removeNameIds"',
       );
@@ -601,17 +623,62 @@ describe('AgentToolBackend', () => {
       expect(sexOnly.person.sex).toBe('F');
       expect(fixture.repo.getPerson('P2')).toMatchObject({ sex: 'F', names: [] });
 
-      // Raw facts are not accepted on this tool; stored facts stay intact.
-      await backend.invoke('update_person', {
-        personId: 'P1',
-        sex: 'F',
-        facts: [{ id: 'F1', personId: 'P1', type: 'NOT_A_TYPE' }],
-      });
+      // Unknown fields (such as raw facts) are rejected instead of silently
+      // dropped; the stored fact stays intact.
+      await expect(
+        backend.invoke('update_person', {
+          personId: 'P1',
+          sex: 'F',
+          facts: [{ id: 'F1', personId: 'P1', type: 'NOT_A_TYPE' }],
+        }),
+      ).rejects.toThrow('Invalid arguments for update_person');
       expect(fixture.repo.getPerson('P1')).toMatchObject({
-        sex: 'F',
+        sex: 'M',
         facts: [{ id: 'F1', type: 'BIRT' }],
       });
       expect(fixture.service.undo().canUndo).toBe(true);
+    } finally {
+      cleanupAiFixture(fixture);
+    }
+  });
+
+  it('update_person returns each name with its id and type, including an added maiden name', async () => {
+    const fixture = makeAiFixture();
+    try {
+      fixture.repo.insertPerson({
+        id: 'P1',
+        names: [{ id: 'N1', givenName: 'Мария', patronymic: 'Андреевна', surname: 'Орлова' }],
+        sex: 'F',
+        facts: [],
+      });
+      const backend = new AgentToolBackend(fixture.service);
+      const updated = (await backend.invoke('update_person', {
+        personId: 'P1',
+        addNames: [{ type: 'maiden', givenName: 'Мария', patronymic: 'Андреевна', surname: 'Белова' }],
+      })) as {
+        ok: boolean;
+        person: {
+          name: string;
+          names: Array<{ id: string; type?: string; givenName?: string; surname?: string; patronymic?: string }>;
+        };
+      };
+      expect(updated.ok).toBe(true);
+      expect(updated.person.name).toBe('Мария Андреевна Орлова');
+      expect(updated.person.names).toHaveLength(2);
+      expect(updated.person.names[0]).toMatchObject({
+        id: 'N1',
+        givenName: 'Мария',
+        patronymic: 'Андреевна',
+        surname: 'Орлова',
+      });
+      expect(updated.person.names[0]?.type).toBeUndefined();
+      expect(updated.person.names[1]).toMatchObject({
+        type: 'maiden',
+        givenName: 'Мария',
+        patronymic: 'Андреевна',
+        surname: 'Белова',
+      });
+      expect(updated.person.names[1]?.id).toBeTypeOf('string');
     } finally {
       cleanupAiFixture(fixture);
     }

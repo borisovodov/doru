@@ -105,7 +105,7 @@ The server exposes the same tools as the in-app chat:
 Tool names stay in English regardless of the UI language. Tool arguments are
 validated before execution; many tools require exact ids from a previous
 `query_persons`, `get_person`, or `get_family` result. Coverage is limited to
-persons, names, families, and facts: notes, sources, citations, media, places,
+persons, names, families, facts, and the places attached to facts: notes, sources, citations, media,
 addresses, repositories, and tasks are not editable through MCP tools.
 
 ## Concurrency, live reload, and undo

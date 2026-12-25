@@ -60,9 +60,13 @@ import {
 } from './families';
 import {
   addFact,
+  addFactWithPlace,
+  addFactWithPlaceText,
   deleteFact,
   deleteFactById,
   patchFact,
+  patchFactWithPlace,
+  patchFactWithPlaceText,
   setFactPlace,
   updateFact,
   updateFactWithPlace,
@@ -109,6 +113,7 @@ import {
   listNotesFor,
   listPersons,
   listPlaces,
+  listPlacesByIds,
   listRepositories,
   listSources,
   listTasks,
@@ -279,6 +284,10 @@ export class GenealogyService {
 
   listPlaces(): PlaceRecord[] {
     return listPlaces(this.ctx);
+  }
+
+  getPlaces(ids: readonly string[]): PlaceRecord[] {
+    return listPlacesByIds(this.ctx, ids);
   }
 
   listFactsForPlace(placeId: string): FactRecord[] {
@@ -471,6 +480,14 @@ export class GenealogyService {
     return addFact(this.ctx, fact, adoption);
   }
 
+  addFactWithPlace(fact: FactRecord, place: NewRecord<PlaceRecord>, adoption?: FactAdoptionBinding): UndoRedoState {
+    return addFactWithPlace(this.ctx, fact, place, adoption);
+  }
+
+  addFactWithPlaceText(fact: FactRecord, placeText?: string, adoption?: FactAdoptionBinding): UndoRedoState {
+    return addFactWithPlaceText(this.ctx, fact, placeText, adoption);
+  }
+
   updateFact(before: FactRecord, after: FactRecord, adoption?: FactAdoptionBinding): UndoRedoState {
     return updateFact(this.ctx, before, after, adoption);
   }
@@ -494,6 +511,14 @@ export class GenealogyService {
 
   patchFact(factId: string, patch: FactUpdatePatch): UndoRedoState {
     return patchFact(this.ctx, factId, patch);
+  }
+
+  patchFactWithPlace(factId: string, patch: FactUpdatePatch, place: NewRecord<PlaceRecord>): UndoRedoState {
+    return patchFactWithPlace(this.ctx, factId, patch, place);
+  }
+
+  patchFactWithPlaceText(factId: string, patch: FactUpdatePatch, placeText: string | null | undefined): UndoRedoState {
+    return patchFactWithPlaceText(this.ctx, factId, patch, placeText);
   }
 
   addNote(note: NewRecord<NoteRecord>): UndoRedoState {

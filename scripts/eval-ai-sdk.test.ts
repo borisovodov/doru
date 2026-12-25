@@ -15,7 +15,7 @@ import { SYSTEM_PROMPT, AgentToolBackend } from '@doru/agent-tools';
 import { DORU_AI_MODEL, DORU_CHAT_PROVIDER_OPTIONS, buildLanguageModel, doruToolSet, runAgent } from '@doru/ai';
 import { LlamaServer } from '@doru/llama';
 import { cleanupAiFixture, makeAiFixture } from '../packages/agent-tools/tests/helpers';
-import { seedFixture } from './eval-ai-scenarios';
+import { seedFixture } from './eval-ai-seeds';
 
 const dir = process.env['DORU_EVAL_DIR'] ?? join(homedir(), 'Library/Caches/doru-ai-eval');
 const binary = process.env['DORU_EVAL_BINARY'] ?? join(dir, 'bin/llama-b13368/llama-server');

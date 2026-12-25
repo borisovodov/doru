@@ -1,5 +1,5 @@
 ---
-source-hash: b5d0d77a0f74
+source-hash: ff90133e8c74
 ---
 
 # Serwer MCP i zewnętrzni agenci
@@ -90,8 +90,8 @@ Serwer udostępnia te same narzędzia co czat w aplikacji:
 Nazwy narzędzi pozostają po angielsku niezależnie od języka interfejsu.
 Argumenty narzędzi są walidowane przed wykonaniem; wiele narzędzi wymaga
 dokładnych identyfikatorów z poprzedniego wyniku `query_persons`, `get_person` lub
-`get_family`. Zakres ogranicza się do osób, imion, rodzin i faktów: notatki,
-źródła, cytowania, multimedia, miejsca, adresy, repozytoria i zadania nie są
+`get_family`. Zakres ogranicza się do osób, imion, rodzin, faktów i miejsc powiązanych z faktami: notatki,
+źródła, cytowania, multimedia, adresy, repozytoria i zadania nie są
 edytowalne przez narzędzia MCP.
 
 ## Współbieżność, przeładowanie na żywo i cofanie

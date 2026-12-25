@@ -369,6 +369,23 @@ describe('SqliteRecordRepository', () => {
       repo.insertPerson(greek);
       expect(repo.listPersons({ search: 'ΚΟΣ' }).map((p) => p.id)).toEqual(['P4']);
 
+      const patronymicPerson: NewRecord<PersonRecord> = {
+        id: 'P5',
+        names: [
+          {
+            id: 'N6',
+            givenName: 'Сергей',
+            patronymic: 'Олегович',
+            surname: 'Кузнецов',
+          },
+        ],
+        sex: 'M',
+        facts: [],
+      };
+      repo.insertPerson(patronymicPerson);
+      expect(repo.listPersons({ search: 'олегович' }).map((p) => p.id)).toEqual(['P5']);
+      expect(repo.listPersons({ search: 'кузнецов сергей олегович' }).map((p) => p.id)).toEqual(['P5']);
+
       expect(repo.listPersons({ search: 'борис' }).map((p) => p.id)).toEqual(['P3']);
       expect(repo.listPersons({ search: 'БОРИС' }).map((p) => p.id)).toEqual(['P3']);
       expect(repo.listPersons({ search: 'ёлк' }).map((p) => p.id)).toEqual(['P3']);

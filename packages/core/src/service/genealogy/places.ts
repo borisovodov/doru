@@ -1,7 +1,25 @@
 import type { NewRecord, PlaceRecord } from '@doru/domain';
-import { normalizePlaceInput, stampRecordEdit } from '@doru/domain';
+import { foldCase, normalizePlaceInput, normalizeText, stampRecordEdit } from '@doru/domain';
 import { addPlaceOp, deletePlaceOp, updatePlaceOp } from '@doru/store/internal';
 import { apply, applyAfterCommit, sameRecordContent, type ServiceContext } from './context';
+
+/**
+ * Finds an existing place by its display text (or raw full-place field),
+ * case-insensitively. This is the agent-facing text resolution policy for
+ * places; the UI attaches an existing place explicitly or creates a new one.
+ */
+export function findPlaceByText(ctx: ServiceContext, textInput: string): PlaceRecord | undefined {
+  const text = normalizeText(textInput, 'place');
+  if (text === undefined) {
+    return undefined;
+  }
+  const needle = foldCase(text);
+  const entries = ctx.repo.listPlaceTextEntries();
+  const match =
+    entries.find((entry) => foldCase(entry.display) === needle) ??
+    entries.find((entry) => foldCase(entry.place) === needle);
+  return match === undefined ? undefined : ctx.repo.getPlace(match.id);
+}
 
 export function addPlace(ctx: ServiceContext, placeInput: NewRecord<PlaceRecord>) {
   const place = normalizePlaceInput(placeInput);

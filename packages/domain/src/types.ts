@@ -627,8 +627,21 @@ export interface PlaceRecord extends RecordTimestamps {
   longitude?: number | undefined;
 }
 
+/** The text fields of a place; enough to build its display text. */
+export type PlaceNameParts = Pick<PlaceRecord, 'place'> & {
+  id?: string | undefined;
+  municipality?: string | undefined;
+  county?: string | undefined;
+  state?: string | undefined;
+  country?: string | undefined;
+  latitude?: number | undefined;
+  longitude?: number | undefined;
+  createdAt?: number | undefined;
+  updatedAt?: number | undefined;
+};
+
 /** The non-empty place fields in export order. */
-export function placeLines(place: NewRecord<PlaceRecord>): string[] {
+export function placeLines(place: PlaceNameParts): string[] {
   return [place.place, place.municipality, place.county, place.state, place.country]
     .map((value) => value?.trim() ?? '')
     .filter((value) => value !== '');
@@ -657,7 +670,7 @@ export function foldCase(value: string): string {
 }
 
 /** The joined display form of a place: non-empty fields smallest first. */
-export function placeName(place: NewRecord<PlaceRecord> | undefined): string {
+export function placeName(place: PlaceNameParts | undefined): string {
   return place ? placeLines(place).join(', ') : '';
 }
 
@@ -665,7 +678,7 @@ export function placeName(place: NewRecord<PlaceRecord> | undefined): string {
  * The stored display form of a place, or undefined when the record is
  * missing or every place field is empty.
  */
-export function placeDisplayName(place: NewRecord<PlaceRecord> | undefined): string | undefined {
+export function placeDisplayName(place: PlaceNameParts | undefined): string | undefined {
   const name = placeName(place);
   return name === '' ? undefined : name;
 }

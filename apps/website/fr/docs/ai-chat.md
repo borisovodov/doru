@@ -1,5 +1,5 @@
 ---
-source-hash: f2260b91f10c
+source-hash: 936ca61bd37b
 ---
 
 # Chat IA
@@ -77,9 +77,9 @@ Le chat et les clients MCP externes partagent un même ensemble d'outils :
 - `add_fact`, `update_fact` et `delete_fact` ajoutent, modifient et suppriment
   des faits et des événements sur une personne ou une famille.
 
-Les outils couvrent uniquement les personnes, les noms, les familles et les
-faits. Ils ne peuvent pas modifier les sources, les notes, les citations, les
-médias, les lieux, les adresses, les dépôts ni les tâches. L'agent ne voit pas
+Les outils couvrent uniquement les personnes, les noms, les familles, les
+faits et les lieux rattachés aux faits. Ils ne peuvent pas modifier les sources, les notes, les citations, les
+médias, les adresses, les dépôts ni les tâches. L'agent ne voit pas
 automatiquement votre onglet ouvert ni la personne ciblée ; il recherche les
 informations avec ses outils. Les arguments des outils sont vérifiés avant leur
 exécution, mais il n'y a aucune invite de confirmation ou d'autorisation — les

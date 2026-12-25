@@ -1,5 +1,5 @@
 ---
-source-hash: b5d0d77a0f74
+source-hash: ff90133e8c74
 ---
 
 # MCP-kiszolgáló és külső ügynökök
@@ -91,8 +91,8 @@ A kiszolgáló ugyanazokat az eszközöket teszi elérhetővé, mint az alkalmaz
 Az eszköznevek az UI nyelvétől függetlenül angolul maradnak. Az
 eszközargumentumok futtatás előtt ellenőrzésre kerülnek; sok eszköz pontos
 azonosítókat igényel egy korábbi `query_persons`, `get_person` vagy `get_family`
-eredményéből. A lefedettség személyekre, nevekre, családokra és tényekre
-korlátozódik: jegyzetek, források, hivatkozások, média, helyek, címek, levéltárak
+eredményéből. A lefedettség személyekre, nevekre, családokra, tényekre és a tényekhez kapcsolt helyekre
+korlátozódik: jegyzetek, források, hivatkozások, média, címek, levéltárak
 és feladatok nem szerkeszthetők MCP-eszközökkel.
 
 ## Egyidejűség, élő újratöltés és visszavonás

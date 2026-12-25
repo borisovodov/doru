@@ -1,6 +1,14 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { stampStoredRecord, type NewRecord, type PlaceRecord } from '@doru/domain';
+import { placeName, stampStoredRecord, type NewRecord, type PlaceRecord } from '@doru/domain';
 import type { TransactionScope } from './transaction';
+
+export interface PlaceTextEntry {
+  id: string;
+  /** The raw full-place field. */
+  place: string;
+  /** The joined display form of all non-empty place fields. */
+  display: string;
+}
 
 interface PlaceRow {
   id: string;
@@ -55,6 +63,56 @@ export class PlaceRepo {
   listPlaces(): PlaceRecord[] {
     const rows = this.db.prepare(`SELECT ${PLACE_COLUMNS} FROM place ORDER BY id`).all() as unknown as PlaceRow[];
     return rows.map(hydrate);
+  }
+
+  listPlacesByIds(ids: readonly string[]): PlaceRecord[] {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) {
+      return [];
+    }
+    const rows: PlaceRow[] = [];
+    for (let index = 0; index < unique.length; index += 500) {
+      const chunk = unique.slice(index, index + 500);
+      const placeholders = chunk.map(() => '?').join(', ');
+      rows.push(
+        ...(this.db
+          .prepare(`SELECT ${PLACE_COLUMNS} FROM place WHERE id IN (${placeholders}) ORDER BY id`)
+          .all(...chunk) as unknown as PlaceRow[]),
+      );
+    }
+    return rows.map(hydrate);
+  }
+
+  /**
+   * Lightweight text projection for place-name lookup without hydrating full
+   * place records (coordinates and timestamps are not needed for matching).
+   */
+  listPlaceTextEntries(): PlaceTextEntry[] {
+    const rows = this.db
+      .prepare(
+        `SELECT id, place, municipality, county, state, country
+           FROM place
+          ORDER BY id`,
+      )
+      .all() as unknown as Array<{
+      id: string;
+      place: string;
+      municipality: string | null;
+      county: string | null;
+      state: string | null;
+      country: string | null;
+    }>;
+    return rows.map((row) => ({
+      id: row.id,
+      place: row.place,
+      display: placeName({
+        place: row.place,
+        ...(row.municipality !== null ? { municipality: row.municipality } : {}),
+        ...(row.county !== null ? { county: row.county } : {}),
+        ...(row.state !== null ? { state: row.state } : {}),
+        ...(row.country !== null ? { country: row.country } : {}),
+      }),
+    }));
   }
 
   deletePlace(id: string): boolean {

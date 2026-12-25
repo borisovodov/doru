@@ -9,7 +9,7 @@ import type {
   PersonRecord,
   Sex,
 } from '@doru/domain';
-import { factYear, formatDateValueText, personDisplayName } from '@doru/domain';
+import { factYear, formatDateValueText, personDisplayName, placeDisplayName, sortNames } from '@doru/domain';
 
 /** Localized names used in agent tool replies. */
 export interface AgentPersonLabels {
@@ -39,6 +39,11 @@ export interface PersonSummary {
   deathYear?: number;
 }
 
+/** A person mutation result: summary plus structured names with their ids. */
+export interface PersonStateView extends PersonSummary {
+  names: PersonName[];
+}
+
 export interface PartnerSummary extends PersonSummary {
   linkId?: string;
 }
@@ -59,6 +64,7 @@ export interface FactView {
   value?: string;
   negation?: boolean;
   date?: string;
+  place?: string;
   agency?: string;
   religiousAffiliation?: string;
   cause?: string;
@@ -126,7 +132,52 @@ export function personSummary(
   };
 }
 
-export function factView(fact: FactRecord): FactView {
+/**
+ * State returned by person mutations: the display summary plus every stored
+ * name in canonical order, so the model can verify what was stored and reuse
+ * exact name ids for follow-up edits.
+ */
+export function personStateView(
+  person: NewRecord<PersonRecord> | undefined,
+  fallbackId: string,
+  labels: AgentToolLabels = DEFAULT_AGENT_TOOL_LABELS,
+): PersonStateView {
+  return {
+    ...personSummary(person, fallbackId, labels),
+    names: person === undefined ? [] : sortNames(person.names),
+  };
+}
+
+/**
+ * Loads the display text for every linked place in one batch and returns a
+ * resolver for the given facts, avoiding a place lookup per fact.
+ */
+export function placeTextLookup(
+  service: GenealogyService,
+  facts: readonly FactRecord[],
+): (fact: FactRecord) => string | undefined {
+  const placeIds: string[] = [];
+  for (const fact of facts) {
+    if (fact.placeId !== undefined) {
+      placeIds.push(fact.placeId);
+    }
+  }
+  const names = new Map<string, string>();
+  for (const place of service.getPlaces(placeIds)) {
+    const name = placeDisplayName(place);
+    if (name !== undefined) {
+      names.set(place.id, name);
+    }
+  }
+  return (fact) => (fact.placeId === undefined ? undefined : names.get(fact.placeId));
+}
+
+/** The display text of one fact's linked place, when the place still exists. */
+export function factPlaceText(service: GenealogyService, fact: FactRecord): string | undefined {
+  return fact.placeId === undefined ? undefined : placeDisplayName(service.getPlace(fact.placeId));
+}
+
+export function factView(fact: FactRecord, place?: string): FactView {
   const date = formatDateValueText(fact.date);
   return {
     id: fact.id,
@@ -134,6 +185,7 @@ export function factView(fact: FactRecord): FactView {
     ...(fact.value !== undefined ? { value: fact.value } : {}),
     ...(fact.negation === true ? { negation: true } : {}),
     ...(date !== undefined ? { date } : {}),
+    ...(place !== undefined ? { place } : {}),
     ...(fact.agency !== undefined ? { agency: fact.agency } : {}),
     ...(fact.religiousAffiliation !== undefined ? { religiousAffiliation: fact.religiousAffiliation } : {}),
     ...(fact.cause !== undefined ? { cause: fact.cause } : {}),
@@ -170,6 +222,8 @@ export function familyView(
 ): FamilyView {
   const partnerLinks = new Map((family.partnerLinks ?? []).map((link) => [link.personId, link]));
   const childLinks = new Map((family.childLinks ?? []).map((link) => [link.childId, link]));
+  const facts = service.listFactsFor(undefined, family.id);
+  const placeTextFor = placeTextLookup(service, facts);
   return {
     id: family.id,
     partners: family.partners.map((id) => {
@@ -180,16 +234,17 @@ export function familyView(
     children: family.children.map((childId) =>
       childSummary(service.getPerson(childId), childLinks.get(childId), childId, family.partners, labels),
     ),
-    facts: service.listFactsFor(undefined, family.id).map((fact) => factView(fact)),
+    facts: facts.map((fact) => factView(fact, placeTextFor(fact))),
   };
 }
 
-export function personDetailView(person: PersonRecord): PersonDetailView {
+export function personDetailView(service: GenealogyService, person: PersonRecord): PersonDetailView {
+  const placeTextFor = placeTextLookup(service, person.facts);
   return {
     id: person.id,
     sex: person.sex,
-    names: person.names,
-    facts: person.facts.map((fact) => factView(fact)),
+    names: sortNames(person.names),
+    facts: person.facts.map((fact) => factView(fact, placeTextFor(fact))),
   };
 }
 

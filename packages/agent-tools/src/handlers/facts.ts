@@ -1,8 +1,12 @@
 import type { FactRecord } from '@doru/domain';
 import { GenealogyError, normalizeText, parseDateValueText } from '@doru/domain';
 import type { FactUpdatePatch } from '@doru/core';
-import { factView } from '../present';
+import { factPlaceText, factView } from '../present';
 import type { Handler } from './types';
+
+function placeResult(service: Parameters<Handler<'add_fact'>>[0], fact: FactRecord) {
+  return factView(fact, factPlaceText(service, fact));
+}
 
 function parseToolDate(value: string | null | undefined): ReturnType<typeof parseDateValueText> | null | undefined {
   if (value === undefined) {
@@ -44,9 +48,9 @@ export const addFact: Handler<'add_fact'> = (service, args) => {
     args.adoptedByPersonIds !== undefined
       ? { eventFamilyId: args.eventFamilyId, adopterIds: args.adoptedByPersonIds }
       : undefined;
-  service.addFact(fact, binding);
+  service.addFactWithPlaceText(fact, args.place, binding);
   const stored = service.getFact(fact.id) ?? fact;
-  return { ok: true, fact: factView(stored) };
+  return { ok: true, fact: placeResult(service, stored) };
 };
 
 export const updateFact: Handler<'update_fact'> = (service, args) => {
@@ -81,9 +85,9 @@ export const updateFact: Handler<'update_fact'> = (service, args) => {
   if (args.adoptionPhrase !== undefined) {
     patch.adoptionPhrase = args.adoptionPhrase;
   }
-  service.patchFact(args.factId, patch);
+  service.patchFactWithPlaceText(args.factId, patch, args.place);
   const stored = service.getFact(args.factId);
-  return { ok: true, fact: factView(stored ?? ({ id: args.factId } as FactRecord)) };
+  return { ok: true, fact: placeResult(service, stored ?? ({ id: args.factId } as FactRecord)) };
 };
 
 export const deleteFact: Handler<'delete_fact'> = (service, args) => {

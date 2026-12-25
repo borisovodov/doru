@@ -356,9 +356,11 @@ is chosen when it is added; existing name types are not edited in place. The
 editor always shows an untyped default name: the draft adds an empty untyped
 row when the person has none, and that row cannot be removed. Empty rows are
 never stored. The agent tool payloads (`add_person`, `update_person` and
-`add_relative`) take the same flat fields; this replaces the former
-GEDCOM `pieces` payload as a deliberate pre-1.0 API break, with no
-compatibility shim.
+`add_relative`) take the same flat fields; `update_person` edits existing
+names by id in `names` and adds separate typed names in `addNames`, so
+small models cannot add an untyped duplicate to "fix" a name. This replaces
+the former GEDCOM `pieces` payload as a deliberate pre-1.0 API break, with
+no compatibility shim.
 
 Name import ignores the vendor `_PRIM Y` mark: it is parsed by
 `@doru/gedcom` but is neither stored nor written on export. Untyped names stay
@@ -691,7 +693,9 @@ fields in the text while refreshed hidden fields survive.
 
 A place is a separate `PlaceSection` link, not part of the date value. A fact
 has at most one place, and every place mention is a link to a `place` row.
-The section can create a place by name or attach an existing one. A fact draft
+The section can create a place by name or attach an existing one. Agent tools
+take the same place text on `add_fact`/`update_fact`, reuse an existing place
+with that text or create it with the fact in one undo step. A fact draft
 stages a new place and creates it together with the fact in one undo step;
 deleting a place clears its fact links without a confirmation; undo restores
 them.

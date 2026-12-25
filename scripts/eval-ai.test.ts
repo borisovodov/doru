@@ -28,7 +28,8 @@ import { z } from 'zod';
 import { SYSTEM_PROMPT, AgentToolBackend, doruTools } from '@doru/agent-tools';
 import { LlamaServer } from '@doru/llama';
 import { cleanupAiFixture, makeAiFixture } from '../packages/agent-tools/tests/helpers';
-import { EVAL_SCENARIOS, seedFixture, type EvalScenario } from './eval-ai-scenarios';
+import { EVAL_SCENARIOS, type EvalScenario } from './eval-ai-scenarios';
+import { seedFixture } from './eval-ai-seeds';
 
 type EvalMode = 'thinking' | 'plain';
 
@@ -75,7 +76,7 @@ function loadConfig(): EvalConfig {
     binary: process.env['DORU_EVAL_BINARY'] ?? join(dir, 'bin/llama-b13368/llama-server'),
     models,
     modes,
-    ctxSize: 16384,
+    ctxSize: 32768,
     gpuLayers: 99,
     maxTokens: 4096,
     maxSteps: 8,
@@ -107,7 +108,7 @@ type WireMessage =
   | {
       role: 'assistant';
       content: string | null;
-      tool_calls: Array<{ id: string; type: 'function'; function: { name: string; arguments: string } }>;
+      tool_calls?: Array<{ id: string; type: 'function'; function: { name: string; arguments: string } }>;
     }
   | { role: 'tool'; tool_call_id: string; content: string };
 
@@ -137,9 +138,10 @@ interface ChatOptions {
 }
 
 /**
- * One streaming chat-completions call. Sampling follows the Qwen3.5 model
- * card: temperature 1.0/top_p 0.95 in thinking mode, 0.7/0.8 in
- * non-thinking mode; both share top_k 20 and presence_penalty 1.5.
+ * One streaming chat-completions call. Sampling matches the shipped Dóru AI
+ * preset in non-thinking mode: temperature 0.3, top_p 0.8, top_k 20, min_p 0
+ * and presence_penalty 1.5; thinking mode stays at the Qwen3.5 card values
+ * (temperature 1.0, top_p 0.95).
  */
 async function chatTurn(baseUrl: string, options: ChatOptions): Promise<ChatTurnResult> {
   const body: Record<string, unknown> = {
@@ -148,9 +150,10 @@ async function chatTurn(baseUrl: string, options: ChatOptions): Promise<ChatTurn
     tools: options.tools,
     stream: true,
     max_tokens: options.maxTokens,
-    temperature: options.mode === 'thinking' ? 1.0 : 0.7,
+    temperature: options.mode === 'thinking' ? 1.0 : 0.3,
     top_p: options.mode === 'thinking' ? 0.95 : 0.8,
     top_k: 20,
+    min_p: 0,
     presence_penalty: 1.5,
   };
   if (options.mode === 'plain') {
@@ -351,13 +354,10 @@ async function runScenario(
     }
     seedFixture(fixture.queue, fixture.repo, scenario.seed);
     const backend = new AgentToolBackend(fixture.service);
-    const messages: WireMessage[] = [
-      { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: scenario.prompt },
-    ];
     const tools = wireTools();
     const calls: ScenarioCallRecord[] = [];
     const toolErrors: string[] = [];
+    const transcript: Array<{ role: 'user' | 'assistant'; content: string }> = [];
     let finalText = '';
     let ttftMs = 0;
     let firstTextMs = 0;
@@ -365,72 +365,94 @@ async function runScenario(
     let reasoningChars = 0;
     let steps = 0;
     let aborted: string | undefined;
-    const deadline = Date.now() + config.scenarioTimeoutMs;
-    for (let step = 0; step < config.maxSteps; step += 1) {
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) {
-        aborted = `scenario timed out after ${config.scenarioTimeoutMs}ms`;
+    const userTurns = [scenario.prompt, ...(scenario.followUps ?? [])];
+    for (const userText of userTurns) {
+      if (aborted !== undefined) {
         break;
       }
-      steps = step + 1;
-      let turn: ChatTurnResult;
-      try {
-        turn = await chatTurn(baseUrl, {
-          mode,
-          maxTokens: config.maxTokens,
-          messages,
-          tools,
-          timeoutMs: Math.max(1_000, remaining),
-        });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        aborted = `scenario timed out after ${config.scenarioTimeoutMs}ms: ${message}`;
-        break;
-      }
-      ttftMs = turn.ttftMs;
-      firstTextMs = turn.firstTextMs;
-      durationMs += turn.durationMs;
-      reasoningChars += turn.reasoning.length;
-      if (turn.content !== '') {
-        // Strip a leading literal "null": the Qwen tool-calling convention
-        // can leave it at the start of a plain-text answer too.
-        finalText = turn.content.replace(/^null/i, '');
-      }
-      if (turn.toolCalls.length === 0) {
-        break;
-      }
-      // Qwen models emit a literal "null" as the text content of a
-      // tool-calling assistant message (OpenAI uses content: null there).
-      // Echo it back as null — a literal string would leak into the next turn.
-      const echoContent = turn.content.trim() === 'null' ? null : turn.content === '' ? null : turn.content;
-      messages.push({
-        role: 'assistant',
-        content: echoContent,
-        tool_calls: turn.toolCalls.map((call) => ({
-          id: call.id,
-          type: 'function',
-          function: { name: call.name, arguments: JSON.stringify(call.arguments) },
-        })),
-      });
-      for (const call of turn.toolCalls) {
-        let ok = true;
-        let resultText: string;
-        try {
-          const result: unknown = await backend.invoke(call.name, call.arguments);
-          const serialized: string | undefined = JSON.stringify(result);
-          // JSON.stringify(undefined) returns undefined at runtime even though
-          // the lib type says string.
-          // oxlint-disable-next-line typescript/no-unnecessary-condition
-          resultText = serialized ?? String(result);
-        } catch (error) {
-          ok = false;
-          const message = error instanceof Error ? error.message : String(error);
-          toolErrors.push(`${call.name}: ${message}`);
-          resultText = JSON.stringify({ error: message });
+      const history = transcript.map((message): WireMessage =>
+        message.role === 'user'
+          ? { role: 'user', content: message.content }
+          : { role: 'assistant', content: message.content },
+      );
+      const messages: WireMessage[] = [
+        { role: 'system', content: SYSTEM_PROMPT },
+        ...history,
+        { role: 'user', content: userText },
+      ];
+      let turnFinalText = '';
+      const deadline = Date.now() + config.scenarioTimeoutMs;
+      for (let step = 0; step < config.maxSteps; step += 1) {
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) {
+          aborted = `scenario timed out after ${config.scenarioTimeoutMs}ms`;
+          break;
         }
-        calls.push({ name: call.name, args: call.arguments, ok });
-        messages.push({ role: 'tool', tool_call_id: call.id, content: resultText });
+        steps += 1;
+        let turn: ChatTurnResult;
+        try {
+          turn = await chatTurn(baseUrl, {
+            mode,
+            maxTokens: config.maxTokens,
+            messages,
+            tools,
+            timeoutMs: Math.max(1_000, remaining),
+          });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          aborted = `scenario timed out after ${config.scenarioTimeoutMs}ms: ${message}`;
+          break;
+        }
+        ttftMs = turn.ttftMs;
+        firstTextMs = turn.firstTextMs;
+        durationMs += turn.durationMs;
+        reasoningChars += turn.reasoning.length;
+        if (turn.content !== '') {
+          // Strip a leading literal "null": the Qwen tool-calling convention
+          // can leave it at the start of a plain-text answer too.
+          turnFinalText = turn.content.replace(/^null/i, '');
+        }
+        if (turn.toolCalls.length === 0) {
+          break;
+        }
+        // Qwen models emit a literal "null" as the text content of a
+        // tool-calling assistant message (OpenAI uses content: null there).
+        // Echo it back as null — a literal string would leak into the next turn.
+        const echoContent = turn.content.trim() === 'null' ? null : turn.content === '' ? null : turn.content;
+        messages.push({
+          role: 'assistant',
+          content: echoContent,
+          tool_calls: turn.toolCalls.map((call) => ({
+            id: call.id,
+            type: 'function',
+            function: { name: call.name, arguments: JSON.stringify(call.arguments) },
+          })),
+        });
+        for (const call of turn.toolCalls) {
+          let ok = true;
+          let resultText: string;
+          try {
+            const result: unknown = await backend.invoke(call.name, call.arguments);
+            const serialized: string | undefined = JSON.stringify(result);
+            // JSON.stringify(undefined) returns undefined at runtime even though
+            // the lib type says string.
+            // oxlint-disable-next-line typescript/no-unnecessary-condition
+            resultText = serialized ?? String(result);
+          } catch (error) {
+            ok = false;
+            const message = error instanceof Error ? error.message : String(error);
+            toolErrors.push(`${call.name}: ${message}`);
+            resultText = JSON.stringify({ error: message });
+          }
+          calls.push({ name: call.name, args: call.arguments, ok });
+          messages.push({ role: 'tool', tool_call_id: call.id, content: resultText });
+        }
       }
+      transcript.push({ role: 'user', content: userText });
+      if (turnFinalText !== '') {
+        transcript.push({ role: 'assistant', content: turnFinalText });
+      }
+      finalText = turnFinalText;
     }
     const readOnlyFailures =
       scenario.readOnly === true
@@ -444,9 +466,12 @@ async function runScenario(
       ...readOnlyFailures,
       ...scenario.checkState(fixture.repo),
     ];
+    const loweredFinalText = finalText.toLowerCase();
     const mentionsOk =
-      scenario.mentions === undefined ||
-      scenario.mentions.some((mention) => finalText.toLowerCase().includes(mention.toLowerCase()));
+      (scenario.mentions === undefined ||
+        scenario.mentions.some((mention) => loweredFinalText.includes(mention.toLowerCase()))) &&
+      (scenario.mentionsAll === undefined ||
+        scenario.mentionsAll.every((mention) => loweredFinalText.includes(mention.toLowerCase())));
     return {
       scenario: scenario.id,
       // A recovered tool error is tracked by the clean-tool-calls metric;
@@ -602,7 +627,7 @@ describe('Dóru AI local model eval', () => {
                 throw new Error(`failed in ${repeatFailures.length}/${repeats} repeats:\n${repeatFailures.join('\n')}`);
               }
             },
-            repeats * (config.scenarioTimeoutMs + 60_000),
+            repeats * (1 + (scenario.followUps?.length ?? 0)) * (config.scenarioTimeoutMs + 60_000),
           );
         }
       });

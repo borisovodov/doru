@@ -1,5 +1,5 @@
 ---
-source-hash: b5d0d77a0f74
+source-hash: ff90133e8c74
 ---
 
 # MCP 服务器与外部智能体
@@ -87,7 +87,7 @@ ELECTRON_RUN_AS_NODE=1 "/Applications/Doru.app/Contents/MacOS/Doru" \
 | `update_fact`      | 编辑现有事实；省略的字段保留其值                                                    |
 | `delete_fact`      | 从人物或家庭中删除事实                                                                    |
 
-工具名称无论界面语言如何都保持英文。工具参数在执行前会经过验证；许多工具需要来自之前 `query_persons`、`get_person` 或 `get_family` 结果的精确 id。覆盖范围仅限于人物、姓名、家庭和事实：笔记、来源、引用、媒体、地点、地址、存储库和任务无法通过 MCP 工具编辑。
+工具名称无论界面语言如何都保持英文。工具参数在执行前会经过验证；许多工具需要来自之前 `query_persons`、`get_person` 或 `get_family` 结果的精确 id。覆盖范围仅限于人物、姓名、家庭、事实以及附加到事实的地点：笔记、来源、引用、媒体、地址、存储库和任务无法通过 MCP 工具编辑。
 
 ## 并发、实时重载与撤消
 

@@ -1,5 +1,5 @@
 ---
-source-hash: b5d0d77a0f74
+source-hash: ff90133e8c74
 ---
 
 # Server MCP e agenti esterni
@@ -91,7 +91,7 @@ I nomi degli strumenti restano in inglese indipendentemente dalla lingua
 dell'interfaccia. Gli argomenti degli strumenti vengono validati prima
 dell'esecuzione; molti strumenti richiedono id esatti da un precedente
 risultato di `query_persons`, `get_person` o `get_family`. La copertura è limitata a
-persone, nomi, famiglie e fatti: note, fonti, citazioni, media, luoghi,
+persone, nomi, famiglie, fatti e luoghi collegati ai fatti: note, fonti, citazioni, media,
 indirizzi, archivi e attività non sono modificabili tramite gli strumenti MCP.
 
 ## Concorrenza, ricaricamento in tempo reale e annullamento
