@@ -336,7 +336,6 @@
   "features.tree.place.newPlace": "新地點",
   "features.tree.place.notFound": "此地點已不在樹中。",
   "features.tree.place.open": "開啟 {0}",
-  "features.tree.place.section": "地點詳細",
   "features.tree.place.unlink": "取消關聯地點",
   "features.tree.redoBlocked": "無法重做：較新的變更將遺失。",
   "features.tree.repository.add": "新增存放庫",

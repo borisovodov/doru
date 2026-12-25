@@ -5,8 +5,9 @@
  * without reconstructing it from a shared list.
  *
  * A target type that is absent from a family's set must not receive that
- * family's attachment rows. Both the service guards and the UI section
- * visibility read these sets; there is no second allowed-target list.
+ * family's attachment rows. The service guards, import and operations enforce
+ * these sets; entity tabs list their own sections explicitly, so the policy
+ * stays the single authority on what the data layer accepts.
  */
 
 /** Targets a note may point at. */

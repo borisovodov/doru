@@ -336,7 +336,6 @@
   "features.tree.place.newPlace": "Новое место",
   "features.tree.place.notFound": "Этого места больше нет в древе.",
   "features.tree.place.open": "Открыть {0}",
-  "features.tree.place.section": "Сведения о месте",
   "features.tree.place.unlink": "Отвязать место",
   "features.tree.redoBlocked": "Повтор невозможен: новые изменения будут потеряны.",
   "features.tree.repository.add": "Добавить репозиторий",

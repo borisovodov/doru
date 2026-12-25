@@ -35,7 +35,41 @@ function apiStub(overrides: Partial<RegistriesEditorApi> = {}): RegistriesEditor
   });
 }
 
+function sectionNames(): string[] {
+  return screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? '');
+}
+
 describe('RepositoryTab', () => {
+  it('orders contacts before notes, then Related to', () => {
+    renderUi(
+      <TargetDirectoryProvider data={targetData}>
+        <RepositoryTab
+          entityId="R1"
+          repositories={[{ id: 'R1', name: 'State Archive' }]}
+          addresses={[]}
+          api={apiStub()}
+          sources={[]}
+          onClose={vi.fn()}
+          onCreated={vi.fn()}
+        />
+      </TargetDirectoryProvider>,
+    );
+
+    expect(sectionNames()).toEqual([
+      nls.t('features.tree.details'),
+      nls.t('features.tree.contacts.title'),
+      nls.t('features.tree.notes.title'),
+      nls.t('features.tasks.target'),
+    ]);
+    for (const key of [
+      'features.tree.media.title',
+      'features.tree.sources.citationsTitle',
+      'features.tasks.title',
+    ] as const) {
+      expect(screen.queryByRole('region', { name: nls.t(key) })).not.toBeInTheDocument();
+    }
+  });
+
   it('offers no source citations and skips the citation read', async () => {
     const getNotes = vi.fn(async () => []);
     const getCitations = vi.fn(async () => []);

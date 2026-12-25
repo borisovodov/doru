@@ -6,6 +6,7 @@ import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { Button, DangerZone, InlineError, SectionCard, useAutoSaveOnBlur } from '@doru/ui';
 import { MediaSection } from '../media/MediaSection';
+import { useTargetMedia } from '../media/useTargetMedia';
 import { EntityTab } from '../sidebar';
 import type { MediaTargetApi, SourceEditorApi } from '../person/types';
 import { SourceEditor } from './SourceEditor';
@@ -146,6 +147,7 @@ function SourceTabBody({
   const relatedTargets =
     committedTargets !== null && committedTargets.citations === citations ? committedTargets.targets : citationTargets;
   const { notes: sourceNotes, refresh: refreshAttachments } = useAttachments('source', targetId, api);
+  const { media: sourceMedia, refresh: refreshSourceMedia } = useTargetMedia('source', targetId, media, mediaApi);
 
   // Reset the draft only when it still equals the previous stored source —
   // i.e. the user has no unsaved edits. Unrelated tree reloads must not
@@ -380,6 +382,14 @@ function SourceTabBody({
         <>
           {targetId !== undefined && (
             <>
+              <MediaSection
+                targetType="source"
+                targetId={targetId}
+                media={sourceMedia}
+                api={mediaApi}
+                refresh={refreshSourceMedia}
+                onOpenMedia={onOpenMedia}
+              />
               <NotesSection
                 notes={sourceNotes}
                 onAdd={async (text) => {
@@ -394,16 +404,6 @@ function SourceTabBody({
                   await api.deleteNote(note);
                   await refreshAttachments();
                 }}
-              />
-              <MediaSection
-                targetType="source"
-                targetId={targetId}
-                media={media.filter((item) =>
-                  item.links?.some((link) => link.targetType === 'source' && link.targetId === targetId),
-                )}
-                api={mediaApi}
-                refresh={async () => undefined}
-                onOpenMedia={onOpenMedia}
               />
               <TasksSection targetType="source" targetId={targetId} api={api} />
             </>

@@ -336,7 +336,6 @@
   "features.tree.place.newPlace": "Νέος τόπος",
   "features.tree.place.notFound": "Αυτός ο τόπος δεν υπάρχει πλέον στο δέντρο.",
   "features.tree.place.open": "Άνοιγμα {0}",
-  "features.tree.place.section": "Στοιχεία τόπου",
   "features.tree.place.unlink": "Αποσύνδεση τόπου",
   "features.tree.redoBlocked": "Δεν είναι δυνατή η επανάληψη: οι νεότερες αλλαγές θα χαθούν.",
   "features.tree.repository.add": "Προσθήκη αποθετηρίου",

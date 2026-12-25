@@ -196,6 +196,28 @@ describe('useTreeSnapshot', () => {
     expect(result.current.persons).toEqual([grace]);
   });
 
+  it('discards an older reload when the newer reload fails', async () => {
+    const pending = deferred<TreeData>();
+    let call = 0;
+    const doru = installDoru(() => {
+      call += 1;
+      return call === 1 ? pending.promise : Promise.reject(new Error('refresh failed'));
+    });
+    const { result } = renderHook(() => useTreeSnapshot('tree.doru'));
+
+    await waitFor(() => expect(doru.loadCount()).toBe(1));
+    await act(async () => {
+      await expect(result.current.refreshTree()).rejects.toThrow('refresh failed');
+    });
+    pending.resolve({ persons: [ada], families: [] });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(result.current.persons).toEqual([]);
+    expect(result.current.ready).toBe(false);
+    expect(result.current.loadFailed).toBe(true);
+  });
+
   it('keeps a patched place link when an older reload resolves', async () => {
     const fact: FactRecord = { id: 'f1', personId: 'p1', type: 'BIRT', placeId: 'PL1' };
     const person: NewRecord<PersonRecord> = { ...ada, facts: [fact] };

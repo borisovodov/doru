@@ -26,6 +26,7 @@ export const factTab: TabDescriptor = {
       places={context.tree.places}
       addresses={context.tree.addresses}
       sources={context.tree.sources}
+      media={context.tree.media}
       api={{ ...context.tree.api, openTask: context.tabs.open.task }}
       onOpenPlace={context.tabs.open.place}
       onOpenSource={context.tabs.open.source}

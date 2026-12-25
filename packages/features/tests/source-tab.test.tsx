@@ -47,8 +47,12 @@ function renderTab(overrides: { entityId?: string; onCreated?: (realId: string) 
   return { addSource };
 }
 
+function sectionNames(): string[] {
+  return screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? '');
+}
+
 describe('SourceTab', () => {
-  it('renders Related to after every attachment section', () => {
+  it('orders media before notes, tasks, then Related to', () => {
     const api = stubApi<SourceEditorApi>({
       getRepositories: async () => [],
       attachSourceToTargets: async () => undefined,
@@ -68,8 +72,20 @@ describe('SourceTab', () => {
       />,
     );
 
-    const regions = screen.getAllByRole('region');
-    expect(regions[regions.length - 1]).toHaveAccessibleName(nls.t('features.tasks.target'));
+    expect(sectionNames()).toEqual([
+      nls.t('features.tree.sources.title'),
+      nls.t('features.tree.source.details'),
+      nls.t('features.tree.source.text'),
+      nls.t('features.tree.source.repository'),
+      nls.t('features.tree.media.title'),
+      nls.t('features.tree.notes.title'),
+      nls.t('features.tasks.title'),
+      nls.t('features.tasks.target'),
+    ]);
+    expect(screen.queryByRole('region', { name: nls.t('features.tree.contacts.title') })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: nls.t('features.tree.sources.citationsTitle') }),
+    ).not.toBeInTheDocument();
   });
 
   it('clears a repository id that disappeared from the repository list', async () => {

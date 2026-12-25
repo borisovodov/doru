@@ -336,7 +336,6 @@
   "features.tree.place.newPlace": "Új hely",
   "features.tree.place.notFound": "Ez a hely már nincs a fában.",
   "features.tree.place.open": "Megnyitás: {0}",
-  "features.tree.place.section": "A hely adatai",
   "features.tree.place.unlink": "Hely leválasztása",
   "features.tree.redoBlocked": "Nem hajtható végre újra: az újabb módosítások elvesznének.",
   "features.tree.repository.add": "Levéltár hozzáadása",

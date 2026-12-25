@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { TaskRecord, NewRecord } from '@doru/domain';
 import { TaskTab } from '@doru/features/task';
+import type { MediaWithPath } from '@doru/ui/domain';
 import type { TaskEditorApi } from '../src/person';
 import { nls } from '../src/nls';
 import { renderUi, stubApi } from '../../../test/ui/harness';
@@ -31,12 +32,22 @@ const emptyTargetData = {
   media: [],
 };
 
-function taskElement(entityId: string, tasks: NewRecord<TaskRecord>[], api: TaskEditorApi) {
+function sectionNames(): string[] {
+  return screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? '');
+}
+
+function taskElement(
+  entityId: string,
+  tasks: NewRecord<TaskRecord>[],
+  api: TaskEditorApi,
+  media: MediaWithPath[] = [],
+) {
   return (
     <TaskTab
       entityId={entityId}
       tasks={tasks}
       {...emptyTargetData}
+      media={media}
       api={api}
       onClose={vi.fn()}
       onOpenMedia={vi.fn()}
@@ -54,6 +65,75 @@ describe('TaskTab', () => {
     expect(screen.queryByText(nls.t('features.tree.contacts.title'))).not.toBeInTheDocument();
     expect(screen.queryByText(nls.t('features.tasks.title'))).not.toBeInTheDocument();
     expect(screen.getByText(nls.t('features.tree.notes.title'))).toBeInTheDocument();
+    expect(screen.getByText(nls.t('features.tree.media.title'))).toBeInTheDocument();
+  });
+
+  it('orders media before notes, then Related to', () => {
+    const task: NewRecord<TaskRecord> = { id: 'T1', text: 'Find the record', targets: [] };
+    renderUi(taskElement(task.id, [task], apiStub()));
+
+    expect(sectionNames()).toEqual([
+      nls.t('features.tree.details'),
+      nls.t('features.tree.media.title'),
+      nls.t('features.tree.notes.title'),
+      nls.t('features.tasks.target'),
+    ]);
+  });
+
+  it('omits media and notes until a new task has been saved', () => {
+    renderUi(taskElement('new:1', [], apiStub()));
+
+    expect(sectionNames()).toEqual([nls.t('features.tree.details'), nls.t('features.tasks.target')]);
+  });
+
+  it('shows only media linked to the task', async () => {
+    const task: NewRecord<TaskRecord> = { id: 'T1', text: 'Find the record', targets: [] };
+    const media: MediaWithPath[] = [
+      {
+        id: 'M1',
+        title: 'Task photo',
+        path: 'https://example.com/task.jpg',
+        absolutePath: '',
+        links: [{ id: 'L1', mediaId: 'M1', targetType: 'task', targetId: 'T1' }],
+      },
+      {
+        id: 'M2',
+        title: 'Person photo',
+        path: 'https://example.com/person.jpg',
+        absolutePath: '',
+        links: [{ id: 'L2', mediaId: 'M2', targetType: 'person', targetId: 'P1' }],
+      },
+    ];
+    renderUi(taskElement(task.id, [task], apiStub({ getMediaFor: async () => [media[0]!] }), media));
+
+    expect(await screen.findByText('Task photo')).toBeInTheDocument();
+    expect(screen.queryByText('Person photo')).not.toBeInTheDocument();
+  });
+
+  it('refreshes task media tiles after detach even when the tree snapshot is unchanged', async () => {
+    const task: NewRecord<TaskRecord> = { id: 'T1', text: 'Find the record', targets: [] };
+    const linked: MediaWithPath = {
+      id: 'M1',
+      title: 'Task photo',
+      path: 'https://example.com/task.jpg',
+      absolutePath: '',
+      links: [{ id: 'L1', mediaId: 'M1', targetType: 'task', targetId: 'T1' }],
+    };
+    const media = [linked];
+    const detachMedia = vi.fn(async () => undefined);
+    const getMediaFor = vi
+      .fn<() => Promise<MediaWithPath[]>>()
+      .mockResolvedValueOnce([linked])
+      .mockResolvedValueOnce([]);
+    renderUi(taskElement(task.id, [task], apiStub({ detachMedia, getMediaFor }), media));
+
+    expect(await screen.findByText('Task photo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.media.detach') }));
+
+    await waitFor(() => expect(detachMedia).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText('Task photo')).not.toBeInTheDocument());
+    expect(getMediaFor).toHaveBeenCalledWith('task', 'T1');
+    expect(screen.getByText(nls.t('features.tree.media.empty'))).toBeInTheDocument();
   });
 
   it('renders Related to after every attachment section', () => {

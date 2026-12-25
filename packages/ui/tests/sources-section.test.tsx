@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
-import type { CitationRecord, NewRecord, SourceRecord } from '@doru/domain';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { CitationDetails, CitationRecord, NewRecord, SourceRecord } from '@doru/domain';
 import { SourcesSection } from '../src/domain/sources/SourcesSection';
 import { nls } from '../src/nls';
 import { renderUi } from '../../../test/ui/harness';
@@ -81,5 +81,168 @@ describe('SourcesSection', () => {
       .getAllByRole('option')
       .map((option) => option.textContent);
     expect(options).toEqual([nls.t('features.tree.sources.add'), 'Alpha', 'Untitled source', 'Zeta']);
+  });
+});
+
+function interactiveSection({
+  sources = [],
+  citations = [],
+  onAddSource = vi.fn(async () => undefined),
+  onAttachSource = vi.fn(async () => undefined),
+}: {
+  sources?: NewRecord<SourceRecord>[];
+  citations?: NewRecord<CitationRecord>[];
+  onAddSource?: (
+    source: NewRecord<SourceRecord>,
+    targetType: string,
+    targetId: string,
+    citation?: CitationDetails,
+  ) => Promise<void>;
+  onAttachSource?: (
+    sourceId: string,
+    targetType: string,
+    targetId: string,
+    citation?: CitationDetails,
+  ) => Promise<void>;
+} = {}) {
+  return (
+    <SourcesSection
+      targetType="person"
+      targetId="P1"
+      sources={sources}
+      citations={citations}
+      refresh={noop}
+      onAddSource={onAddSource}
+      onAttachSource={onAttachSource}
+      onDetachCitation={noop}
+      onUpdateCitation={noop}
+      onOpenSource={vi.fn()}
+    />
+  );
+}
+
+describe('SourcesSection citation form', () => {
+  it('keeps the citation form collapsed until Add citation is pressed', () => {
+    renderUi(interactiveSection());
+
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    expect(within(sources).queryByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeNull();
+    expect(within(sources).queryByLabelText(nls.t('features.tree.citation.page'))).toBeNull();
+
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    expect(within(sources).getByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeInTheDocument();
+    expect(within(sources).getByLabelText(nls.t('features.tree.citation.page'))).toBeInTheDocument();
+
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.fact.cancel') }));
+    expect(within(sources).queryByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeNull();
+    expect(
+      within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }),
+    ).toBeInTheDocument();
+  });
+
+  it('adds new sources only to the current target', async () => {
+    const onAddSource = vi.fn(async () => undefined);
+    renderUi(interactiveSection({ onAddSource }));
+
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.sources.newTitleField')), {
+      target: { value: 'Book' },
+    });
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.citation.page')), {
+      target: { value: 'p. 12' },
+    });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    await waitFor(() =>
+      expect(onAddSource).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Book' }),
+        'person',
+        'P1',
+        expect.objectContaining({ page: 'p. 12' }),
+      ),
+    );
+    expect(within(sources).queryByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeNull();
+  });
+
+  it('locks the citation form while the source request is pending', async () => {
+    let resolveAdd!: () => void;
+    const onAddSource = vi.fn(
+      async () =>
+        new Promise<void>((resolve) => {
+          resolveAdd = resolve;
+        }),
+    );
+    renderUi(interactiveSection({ onAddSource }));
+
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.sources.newTitleField')), {
+      target: { value: 'Book' },
+    });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+
+    expect(within(sources).getByRole('button', { name: nls.t('features.tree.fact.cancel') })).toBeDisabled();
+    expect(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') })).toBeDisabled();
+    expect(within(sources).getByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeDisabled();
+
+    await act(async () => {
+      resolveAdd();
+    });
+    await waitFor(() =>
+      expect(within(sources).queryByLabelText(nls.t('features.tree.sources.newTitleField'))).toBeNull(),
+    );
+    expect(onAddSource).toHaveBeenCalledTimes(1);
+  });
+
+  it('attaches an existing source with citation fields', async () => {
+    const onAttachSource = vi.fn(async () => undefined);
+    renderUi(interactiveSection({ sources: [source('S1', 'Book')], onAttachSource }));
+
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.sources.sourceField')), {
+      target: { value: 'S1' },
+    });
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.citation.quality')), {
+      target: { value: '3' },
+    });
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.citation.text')), {
+      target: { value: 'entry 14' },
+    });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    await waitFor(() =>
+      expect(onAttachSource).toHaveBeenCalledWith(
+        'S1',
+        'person',
+        'P1',
+        expect.objectContaining({ text: 'entry 14', quality: 3 }),
+      ),
+    );
+  });
+
+  it('allows citing an already cited source again with new citation fields', async () => {
+    const onAttachSource = vi.fn(async () => undefined);
+    renderUi(
+      interactiveSection({
+        sources: [source('S1', 'Book')],
+        citations: [{ id: 'C1', sourceId: 'S1', targetType: 'person', targetId: 'P1', page: 'p. 1' }],
+        onAttachSource,
+      }),
+    );
+
+    const sources = screen.getByRole('region', { name: nls.t('features.tree.sources.citationsTitle') });
+    await screen.findByRole('button', { name: nls.t('features.tree.citation.edit') });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    expect(within(sources).getByRole('option', { name: 'Book' })).toBeInTheDocument();
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.sources.sourceField')), {
+      target: { value: 'S1' },
+    });
+    fireEvent.change(within(sources).getByLabelText(nls.t('features.tree.citation.page')), {
+      target: { value: 'p. 2' },
+    });
+    fireEvent.click(within(sources).getByRole('button', { name: nls.t('features.tree.sources.addCitation') }));
+    await waitFor(() =>
+      expect(onAttachSource).toHaveBeenCalledWith('S1', 'person', 'P1', expect.objectContaining({ page: 'p. 2' })),
+    );
   });
 });

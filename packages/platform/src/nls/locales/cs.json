@@ -336,7 +336,6 @@
   "features.tree.place.newPlace": "Nové místo",
   "features.tree.place.notFound": "Toto místo již není ve stromu.",
   "features.tree.place.open": "Otevřít {0}",
-  "features.tree.place.section": "Podrobnosti místa",
   "features.tree.place.unlink": "Odpojit místo",
   "features.tree.redoBlocked": "Vrátit nelze: novější změny by se ztratily.",
   "features.tree.repository.add": "Přidat archiv",

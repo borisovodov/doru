@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FactRecord, NewRecord, PlaceRecord, SourceRecord, TargetRef } from '@doru/domain';
 import { CitationAttachments, useAttachments } from '../attachments';
 import { MediaSection } from '../media/MediaSection';
+import { useTargetMedia } from '../media/useTargetMedia';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { EntityTab } from '../sidebar';
@@ -129,6 +130,7 @@ function PlaceTabBody({
     citations: placeCitations,
     refresh: refreshAttachments,
   } = useAttachments('place', targetId, api);
+  const { media: placeMedia, refresh: refreshPlaceMedia } = useTargetMedia('place', targetId, media, mediaApi);
 
   // Reset the draft only when it still equals the previous stored place —
   // i.e. the user has no unsaved edits. Unrelated tree reloads must not
@@ -302,20 +304,13 @@ function PlaceTabBody({
       />
       {(lastSaved !== undefined || record !== undefined) && targetId !== undefined && (
         <>
-          <SourcesSection
+          <MediaSection
             targetType="place"
             targetId={targetId}
-            sources={sources}
-            citations={placeCitations}
-            refresh={refreshAttachments}
-            onAddSource={api.addSource}
-            onAttachSource={api.attachSource}
-            onDetachCitation={api.detachCitation}
-            onUpdateCitation={api.updateCitation}
-            onOpenSource={onOpenSource}
-            renderCitationAttachments={(citation) => (
-              <CitationAttachments citation={citation} api={api} sources={sources} onOpenSource={onOpenSource} />
-            )}
+            media={placeMedia}
+            api={mediaApi}
+            refresh={refreshPlaceMedia}
+            onOpenMedia={onOpenMedia}
           />
           <NotesSection
             notes={placeNotes}
@@ -332,15 +327,18 @@ function PlaceTabBody({
               await refreshAttachments();
             }}
           />
-          <MediaSection
+          <SourcesSection
             targetType="place"
             targetId={targetId}
-            media={media.filter((item) =>
-              item.links?.some((link) => link.targetType === 'place' && link.targetId === targetId),
-            )}
-            api={mediaApi}
-            refresh={async () => undefined}
-            onOpenMedia={onOpenMedia}
+            sources={sources}
+            citations={placeCitations}
+            refresh={refreshAttachments}
+            onAddSource={api.addSource}
+            onAttachSource={api.attachSource}
+            onDetachCitation={api.detachCitation}
+            onUpdateCitation={api.updateCitation}
+            onOpenSource={onOpenSource}
+            renderCitationAttachments={(citation) => <CitationAttachments citation={citation} api={api} />}
           />
           <TasksSection targetType="place" targetId={targetId} api={api} />
           <SectionCard title={nls.t('features.tasks.target')}>

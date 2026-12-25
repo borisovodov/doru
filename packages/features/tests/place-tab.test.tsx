@@ -85,7 +85,27 @@ function relatedPicker(): HTMLElement {
   return within(related).getByRole('combobox', { name: nls.t('features.tasks.target') });
 }
 
+function sectionNames(): string[] {
+  return screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? '');
+}
+
 describe('PlaceTab', () => {
+  it('orders sections with Details and omits forbidden contacts', () => {
+    renderPlace();
+
+    expect(sectionNames()).toEqual([
+      nls.t('workbench.activityBar.places'),
+      nls.t('features.tree.details'),
+      nls.t('features.tree.media.title'),
+      nls.t('features.tree.notes.title'),
+      nls.t('features.tree.sources.citationsTitle'),
+      nls.t('features.tasks.title'),
+      nls.t('features.tasks.target'),
+    ]);
+    expect(screen.queryByRole('heading', { name: 'Place details' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: nls.t('features.tree.contacts.title') })).not.toBeInTheDocument();
+  });
+
   it('edits the five flat place fields', () => {
     renderPlace();
 

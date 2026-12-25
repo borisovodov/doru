@@ -39,6 +39,44 @@ const child: NewRecord<PersonRecord> = {
   facts: [],
 };
 
+function sectionNames(): string[] {
+  return screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? '');
+}
+
+describe('FamilyTab sections', () => {
+  it('orders events, facts, media, notes, sources and tasks', () => {
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [] });
+    renderUi(
+      <FamilyTab
+        entityId="F1"
+        families={[base]}
+        api={apiStub()}
+        persons={[]}
+        factCounts={new Map()}
+        sources={[]}
+        media={[]}
+        mediaApi={mediaApi}
+        onOpenMedia={vi.fn()}
+        onOpenSource={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(sectionNames()).toEqual([
+      nls.t('features.tree.families.title'),
+      nls.t('features.tree.families.partners'),
+      nls.t('features.tree.families.children'),
+      nls.t('features.tree.events.title'),
+      nls.t('features.tree.facts.title'),
+      nls.t('features.tree.media.title'),
+      nls.t('features.tree.notes.title'),
+      nls.t('features.tree.sources.citationsTitle'),
+      nls.t('features.tasks.title'),
+    ]);
+    expect(screen.queryByRole('region', { name: nls.t('features.tree.contacts.title') })).not.toBeInTheDocument();
+  });
+});
+
 describe('FamilyTab reconciliation', () => {
   it('merges child links row by row', () => {
     const baseDraft = emptyFamilyDraft();
@@ -130,7 +168,7 @@ describe('FamilyTab reconciliation', () => {
   it('saves a child removal without waiting for a blur', async () => {
     const updateFamily = vi.fn(async (_before: NewRecord<FamilyRecord>, _after: NewRecord<FamilyRecord>) => undefined);
     const api = apiStub({ updateFamily });
-    const mediaApi = stubApi<MediaTargetApi>({});
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [] });
     const record: NewRecord<FamilyRecord> = {
       ...base,
       children: ['P1'],
@@ -160,7 +198,7 @@ describe('FamilyTab reconciliation', () => {
 
   it('opens the person tab from a family member row', () => {
     const onOpenPerson = vi.fn();
-    const mediaApi = stubApi<MediaTargetApi>({});
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [] });
     const record: NewRecord<FamilyRecord> = {
       ...base,
       children: ['P1'],

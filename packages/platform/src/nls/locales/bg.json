@@ -336,7 +336,6 @@
   "features.tree.place.newPlace": "Ново място",
   "features.tree.place.notFound": "Това място вече не е в дървото.",
   "features.tree.place.open": "Отваряне на {0}",
-  "features.tree.place.section": "Подробности за мястото",
   "features.tree.place.unlink": "Откачване на място",
   "features.tree.redoBlocked": "Повторението е невъзможно: по-нови промени ще бъдат загубени.",
   "features.tree.repository.add": "Добавяне на хранилище",

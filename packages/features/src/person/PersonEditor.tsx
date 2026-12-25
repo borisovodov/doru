@@ -67,7 +67,8 @@ export interface PersonEditorProps {
 
 /**
  * The person tab: a person card (avatar, name, life span, badges) above the
- * identity form and the family/events/facts/sources/media/notes sections.
+ * identity form and the family/events/facts/contacts/media/notes/sources/tasks
+ * sections.
  */
 export function PersonEditor({
   draft,
@@ -305,29 +306,22 @@ export function PersonEditor({
           )}
           <EventsSection {...factSectionProps} facts={events} />
           <FactsSection {...factSectionProps} facts={attributes} />
-          <SourcesSection
+          <ContactsSection
             targetType="person"
             targetId={draft.id}
-            sources={sources}
-            citations={citations}
-            refresh={refreshCitations}
-            onAddSource={async (source, _targetType, targetId, citation) => {
-              await api.addSource(source, 'person', targetId, citation);
+            contacts={contacts}
+            onAdd={async (contact) => {
+              await api.addContact(contact);
+              await refreshContacts();
             }}
-            onAttachSource={async (sourceId, _targetType, targetId, citation) => {
-              await api.attachSource(sourceId, 'person', targetId, citation);
+            onUpdate={async (before, after) => {
+              await api.updateContact(before, after);
+              await refreshContacts();
             }}
-            onDetachCitation={api.detachCitation}
-            onUpdateCitation={api.updateCitation}
-            onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-            renderCitationAttachments={(citation) => (
-              <CitationAttachments
-                citation={citation}
-                api={api}
-                sources={sources}
-                onOpenSource={(sourceId) => api.openSource?.(sourceId)}
-              />
-            )}
+            onDelete={async (contact) => {
+              await api.deleteContact(contact);
+              await refreshContacts();
+            }}
           />
           <MediaSection
             targetType="person"
@@ -357,22 +351,22 @@ export function PersonEditor({
               await refreshNotes();
             }}
           />
-          <ContactsSection
+          <SourcesSection
             targetType="person"
             targetId={draft.id}
-            contacts={contacts}
-            onAdd={async (contact) => {
-              await api.addContact(contact);
-              await refreshContacts();
+            sources={sources}
+            citations={citations}
+            refresh={refreshCitations}
+            onAddSource={async (source, _targetType, targetId, citation) => {
+              await api.addSource(source, 'person', targetId, citation);
             }}
-            onUpdate={async (before, after) => {
-              await api.updateContact(before, after);
-              await refreshContacts();
+            onAttachSource={async (sourceId, _targetType, targetId, citation) => {
+              await api.attachSource(sourceId, 'person', targetId, citation);
             }}
-            onDelete={async (contact) => {
-              await api.deleteContact(contact);
-              await refreshContacts();
-            }}
+            onDetachCitation={api.detachCitation}
+            onUpdateCitation={api.updateCitation}
+            onOpenSource={(sourceId) => api.openSource?.(sourceId)}
+            renderCitationAttachments={(citation) => <CitationAttachments citation={citation} api={api} />}
           />
           <TasksSection targetType="person" targetId={draft.id} api={api} />
         </>

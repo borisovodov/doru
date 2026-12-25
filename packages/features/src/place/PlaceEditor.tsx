@@ -80,7 +80,7 @@ export function PlaceEditor({
       />
       {notice}
 
-      <SectionCard title={nls.t('features.tree.place.section')}>
+      <SectionCard title={nls.t('features.tree.details')}>
         <Field
           label={nls.t('features.tree.field.place')}
           {...(contentError !== undefined ? { error: contentError } : {})}

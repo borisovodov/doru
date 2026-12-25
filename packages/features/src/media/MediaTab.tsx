@@ -19,13 +19,22 @@ import {
   SectionCard,
   useAutoSaveOnBlur,
 } from '@doru/ui';
-import { DateEditor, TargetPicker, dateDraftsEqual, fromDateDraft, mediaLabel, toDateDraft } from '@doru/ui/domain';
-import { AttachmentsPanel } from '../attachments';
+import {
+  DateEditor,
+  NotesSection,
+  SourcesSection,
+  TargetPicker,
+  TasksSection,
+  dateDraftsEqual,
+  fromDateDraft,
+  mediaLabel,
+  toDateDraft,
+} from '@doru/ui/domain';
+import { CitationAttachments, useAttachments } from '../attachments';
 import { AutoSaveError } from '../autoSaveFeedback';
 import { useEntityDelete } from '../entityDelete';
 import { EntityTab } from '../sidebar';
-import type { AttachmentsPanelApi } from '../attachments';
-import type { MediaAdminApi } from '../person/types';
+import type { AttachmentsApi, MediaAdminApi } from '../person/types';
 import { nls } from '../nls';
 import { type MediaWithPath } from '@doru/ui/domain';
 import './MediaTab.css';
@@ -55,7 +64,7 @@ export function MediaTab({
   entityId: string;
   media: MediaWithPath[];
   api: MediaAdminApi;
-  attachmentsApi: AttachmentsPanelApi;
+  attachmentsApi: AttachmentsApi;
   sources: NewRecord<SourceRecord>[];
   onClose: () => void;
 }) {
@@ -85,10 +94,15 @@ function MediaTabBody({
 }: {
   record: MediaWithPath;
   api: MediaAdminApi;
-  attachmentsApi: AttachmentsPanelApi;
+  attachmentsApi: AttachmentsApi;
   sources: NewRecord<SourceRecord>[];
   onClose: () => void;
 }) {
+  const {
+    notes: mediaNotes,
+    citations: mediaCitations,
+    refresh: refreshAttachments,
+  } = useAttachments('media', record.id, attachmentsApi);
   const [title, setTitle] = useState(record.title ?? '');
   const [date, setDate] = useState(() => toDateDraft(record.date));
   const [linkError, setLinkError] = useState(false);
@@ -393,13 +407,35 @@ function MediaTabBody({
         <DateEditor label={nls.t('features.tree.media.date')} value={date} onChange={setDate} />
       </SectionCard>
 
-      <AttachmentsPanel
+      <NotesSection
+        notes={mediaNotes}
+        onAdd={async (text) => {
+          await attachmentsApi.addNote({ id: crypto.randomUUID(), text, targetType: 'media', targetId: record.id });
+          await refreshAttachments();
+        }}
+        onUpdate={async (before, after) => {
+          await attachmentsApi.updateNote(before, after);
+          await refreshAttachments();
+        }}
+        onDelete={async (note) => {
+          await attachmentsApi.deleteNote(note);
+          await refreshAttachments();
+        }}
+      />
+      <SourcesSection
         targetType="media"
         targetId={record.id}
-        api={attachmentsApi}
         sources={sources}
+        citations={mediaCitations}
+        refresh={refreshAttachments}
+        onAddSource={attachmentsApi.addSource}
+        onAttachSource={attachmentsApi.attachSource}
+        onDetachCitation={attachmentsApi.detachCitation}
+        onUpdateCitation={attachmentsApi.updateCitation}
         onOpenSource={(sourceId) => api.openSource?.(sourceId)}
+        renderCitationAttachments={(citation) => <CitationAttachments citation={citation} api={attachmentsApi} />}
       />
+      <TasksSection targetType="media" targetId={record.id} api={attachmentsApi} />
       <SectionCard title={nls.t('features.tasks.target')}>
         <TargetPicker
           allowedTypes={MEDIA_LINK_TARGET_TYPES}

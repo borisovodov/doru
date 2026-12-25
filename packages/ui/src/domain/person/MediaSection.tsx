@@ -7,7 +7,7 @@ import {
   type NewRecord,
 } from '@doru/domain';
 import { FileImage } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { nls } from '../../nls';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { InlineError } from '../../atoms/feedback/InlineError';
@@ -52,11 +52,13 @@ export function MediaSection({
 }) {
   const [allMedia, setAllMedia] = useState<MediaWithPath[]>([]);
   const [mediaError, setMediaError] = useState(false);
+  const catalogRequestRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
+    const request = ++catalogRequestRef.current;
     void api.getAllMedia().then((loaded) => {
-      if (!cancelled) {
+      if (!cancelled && request === catalogRequestRef.current) {
         setAllMedia(mediaList(loaded));
       }
     });
@@ -65,12 +67,32 @@ export function MediaSection({
     };
   }, [api]);
 
+  // The target list and the picker catalog are independent reads: one failing
+  // must not prevent the other from updating after a committed write, and only
+  // the newest catalog read may replace the picker options.
+  const refreshAfterWrite = async () => {
+    const catalogRequest = ++catalogRequestRef.current;
+    const targetRefresh = refresh().catch(() => {
+      setMediaError(true);
+    });
+    const catalogRefresh = api.getAllMedia().then(
+      (loaded) => {
+        if (catalogRequest === catalogRequestRef.current) {
+          setAllMedia(mediaList(loaded));
+        }
+      },
+      () => {
+        setMediaError(true);
+      },
+    );
+    await Promise.all([targetRefresh, catalogRefresh]);
+  };
+
   const add = async () => {
     setMediaError(false);
     try {
       await api.addMediaToTarget(targetType, targetId);
-      await refresh();
-      setAllMedia(mediaList(await api.getAllMedia()));
+      await refreshAfterWrite();
     } catch {
       setMediaError(true);
     }
@@ -79,25 +101,19 @@ export function MediaSection({
   const addUrl = async (url: string) => {
     setMediaError(false);
     await api.addMediaUrlToTarget(targetType, targetId, url);
-    try {
-      await refresh();
-      setAllMedia(mediaList(await api.getAllMedia()));
-    } catch {
-      // The record is committed; a stale list must not prompt a duplicate add.
-      setMediaError(true);
-    }
+    // The record is committed; a stale list must not prompt a duplicate add.
+    await refreshAfterWrite();
   };
 
   const attach = async (mediaId: string) => {
     setMediaError(false);
     try {
       await api.attachMedia({ id: crypto.randomUUID(), mediaId, targetType, targetId });
-      await refresh();
-      setAllMedia(mediaList(await api.getAllMedia()));
     } catch (error) {
       setMediaError(true);
       throw error;
     }
+    await refreshAfterWrite();
   };
 
   const remove = async (item: MediaWithPath) => {
@@ -107,8 +123,7 @@ export function MediaSection({
     setMediaError(false);
     try {
       await api.deleteMedia(item);
-      await refresh();
-      setAllMedia(mediaList(await api.getAllMedia()));
+      await refreshAfterWrite();
     } catch {
       setMediaError(true);
     }
@@ -122,8 +137,7 @@ export function MediaSection({
     setMediaError(false);
     try {
       await api.detachMedia(link);
-      await refresh();
-      setAllMedia(mediaList(await api.getAllMedia()));
+      await refreshAfterWrite();
     } catch {
       setMediaError(true);
     }
