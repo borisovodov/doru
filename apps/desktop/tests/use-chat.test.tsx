@@ -331,6 +331,135 @@ describe('useChat session operations', () => {
     expect(result.current.chatBusy).toBe(false);
   });
 
+  it('ignores a transcript read that started before a send in the same session', async () => {
+    const initialTranscript = deferred<ChatTranscriptMessage[]>();
+    const sendChat = deferred<ChatSendResult>();
+    const getChatTranscript = vi.fn(() => initialTranscript.promise);
+    const send = vi.fn(() => sendChat.promise);
+    installDoru({
+      listChatSessions: vi.fn(async () => [session('s1')]),
+      getChatTranscript,
+      sendChat: send,
+    });
+
+    const { result } = renderHook(() => useChat('/a.doru', refreshTree));
+    await waitFor(() => expect(result.current.activeSessionId).toBe('s1'));
+    await waitFor(() => expect(getChatTranscript).toHaveBeenCalledWith('/a.doru', 's1'));
+
+    let sending: Promise<void> | undefined;
+    act(() => {
+      sending = result.current.sendChatMessage('hello');
+    });
+    await act(async () => {
+      sendChat.resolve({ finalText: 'done', steps: [] } satisfies ChatSendResult);
+      await sending;
+    });
+    expect(result.current.chatMessages).toEqual([
+      { role: 'user', content: 'hello' },
+      { role: 'assistant', content: 'done', steps: [], error: undefined },
+    ]);
+
+    await act(async () => {
+      initialTranscript.resolve([{ role: 'assistant', content: 'stale' }]);
+      await initialTranscript.promise;
+      await Promise.resolve();
+    });
+    expect(result.current.chatMessages).toEqual([
+      { role: 'user', content: 'hello' },
+      { role: 'assistant', content: 'done', steps: [], error: undefined },
+    ]);
+  });
+
+  it('keeps the previous active session when listing fails after creating a session', async () => {
+    const created = vi.fn(async () => session('s2'));
+    const listChatSessions = vi
+      .fn()
+      .mockResolvedValueOnce([session('s1')])
+      .mockRejectedValueOnce(new Error('list failed'));
+    installDoru({ listChatSessions, createChatSession: created });
+
+    const { result } = renderHook(() => useChat('/a.doru', refreshTree));
+    await waitFor(() => expect(result.current.activeSessionId).toBe('s1'));
+
+    await act(async () => {
+      await expect(result.current.newSession()).rejects.toThrow('list failed');
+    });
+    expect(result.current.activeSessionId).toBe('s1');
+    expect(result.current.sessionPending).toBe(false);
+
+    // The active ref still matches the state, so switching to the created id works.
+    await act(async () => {
+      await result.current.switchSession('s2');
+    });
+    expect(result.current.activeSessionId).toBe('s2');
+  });
+
+  it('keeps the created session id when loading its transcript fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let list = [session('s1')];
+    const createChatSession = vi.fn(async () => {
+      const created = session('s2');
+      list = [...list, created];
+      return created;
+    });
+    const getChatTranscript = vi.fn(async (_path: string, id: string) => {
+      if (id === 's2') {
+        throw new Error('read failed');
+      }
+      return [] as ChatTranscriptMessage[];
+    });
+    installDoru({
+      listChatSessions: vi.fn(async () => [...list]),
+      createChatSession,
+      getChatTranscript,
+    });
+
+    const { result } = renderHook(() => useChat('/a.doru', refreshTree));
+    await waitFor(() => expect(result.current.activeSessionId).toBe('s1'));
+
+    let createdId: string | null | undefined;
+    await act(async () => {
+      createdId = await result.current.newSession();
+    });
+    expect(createdId).toBe('s2');
+    expect(result.current.activeSessionId).toBe('s2');
+    expect(result.current.sessionPending).toBe(false);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('keeps the next session id when loading its transcript fails after delete', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let list = [session('s1'), session('s2')];
+    const deleteChatSession = vi.fn(async (_path: string, id: string) => {
+      list = list.filter((item) => item.id !== id);
+    });
+    const getChatTranscript = vi.fn(async (_path: string, id: string) => {
+      if (id === 's2') {
+        throw new Error('read failed');
+      }
+      return [] as ChatTranscriptMessage[];
+    });
+    installDoru({
+      listChatSessions: vi.fn(async () => [...list]),
+      deleteChatSession,
+      getChatTranscript,
+    });
+
+    const { result } = renderHook(() => useChat('/a.doru', refreshTree));
+    await waitFor(() => expect(result.current.activeSessionId).toBe('s1'));
+
+    let nextId: string | null | undefined;
+    await act(async () => {
+      nextId = await result.current.deleteSession('s1');
+    });
+    expect(nextId).toBe('s2');
+    expect(result.current.activeSessionId).toBe('s2');
+    expect(result.current.sessionPending).toBe(false);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it('returns the next active session id from deleteSession', async () => {
     let list = [session('s1'), session('s2')];
     const deleteChatSession = vi.fn(async (_path: string, id: string) => {

@@ -19,6 +19,20 @@ function withoutKey(drafts: Record<string, string>, key: string): Record<string,
   return Object.fromEntries(Object.entries(drafts).filter(([entryKey]) => entryKey !== key));
 }
 
+function scopedKey(projectKey: string, key: string): string {
+  return `${projectKey}\u0000${key}`;
+}
+
+function mergeDrafts(existing: string, incoming: string): string {
+  if (existing === '') {
+    return incoming;
+  }
+  if (incoming === '') {
+    return existing;
+  }
+  return `${existing}\n${incoming}`;
+}
+
 function toPromise<T>(action: () => Promise<T>): Promise<T> {
   try {
     return Promise.resolve(action());
@@ -28,6 +42,8 @@ function toPromise<T>(action: () => Promise<T>): Promise<T> {
 }
 
 export interface ChatPanelProps {
+  /** Identity of the project that owns the sessions and drafts shown here. */
+  projectKey: string;
   messages: ChatTranscriptMessage[];
   busy: boolean;
   sessionPending: boolean;
@@ -48,6 +64,7 @@ export interface ChatPanelProps {
 }
 
 export function ChatPanel({
+  projectKey,
   messages,
   busy,
   sessionPending,
@@ -70,10 +87,15 @@ export function ChatPanel({
   const panelRef = useRef<HTMLDivElement>(null);
   const pendingTokenRef = useRef(0);
   const restoreFocusRef = useRef(false);
-  const previousActiveIdRef = useRef<string | null>(activeSessionId);
+  const previousProjectRef = useRef(projectKey);
+  const visibleDraftRef = useRef('');
+  const previousActiveRef = useRef<{ project: string; id: string | null }>({
+    project: projectKey,
+    id: activeSessionId,
+  });
 
   const draftKey = pendingKey ?? activeSessionId ?? '';
-  const draft = drafts[draftKey] ?? '';
+  const draft = drafts[scopedKey(projectKey, draftKey)] ?? '';
   const controlsDisabled = busy || sessionPending;
 
   const focusInput = useCallback((moveCaretToEnd = false) => {
@@ -105,23 +127,67 @@ export function ChatPanel({
     element.style.height = `${element.scrollHeight}px`;
   }, [draft]);
 
+  // A project rebind (for example Save As on an untitled project) keeps the
+  // panel mounted: invalidate the old project's pending operation and carry
+  // the visible draft into the new project's session-less slot. Drafts that
+  // belonged to the old project stay stored under its scope.
+  useEffect(() => {
+    const previousProject = previousProjectRef.current;
+    if (previousProject === projectKey) {
+      return;
+    }
+    previousProjectRef.current = projectKey;
+    pendingTokenRef.current += 1;
+    const oldPendingKey = pendingKey;
+    const carried = visibleDraftRef.current;
+    setDrafts((previous) => {
+      let next = previous;
+      if (oldPendingKey !== null) {
+        next = withoutKey(next, scopedKey(previousProject, oldPendingKey));
+      }
+      if (carried !== '') {
+        const target = scopedKey(projectKey, '');
+        next = { ...next, [target]: mergeDrafts(next[target] ?? '', carried) };
+      }
+      return next;
+    });
+    setPendingKey(null);
+  }, [projectKey, pendingKey]);
+
+  useEffect(() => {
+    visibleDraftRef.current = draft;
+  }, [projectKey, draft]);
+
   // A session can be assigned after the user already started typing (initial
   // project load or the first send creating its session): carry that draft
   // over from the session-less key to the session that just became active.
   useEffect(() => {
-    const previous = previousActiveIdRef.current;
-    previousActiveIdRef.current = activeSessionId;
-    if (pendingKey !== null || previous !== null || activeSessionId === null) {
+    if (pendingKey !== null) {
+      return;
+    }
+    const previous = previousActiveRef.current;
+    previousActiveRef.current = { project: projectKey, id: activeSessionId };
+    if (activeSessionId === null) {
+      return;
+    }
+    const previousId = previous.project === projectKey ? previous.id : null;
+    if (previousId !== null) {
       return;
     }
     setDrafts((previousDrafts) => {
-      const unsent = previousDrafts[''];
+      const sourceKey = scopedKey(projectKey, '');
+      const unsent = previousDrafts[sourceKey];
       if (unsent === undefined || unsent === '') {
         return previousDrafts;
       }
-      return { ...withoutKey(previousDrafts, ''), [activeSessionId]: unsent };
+      const targetKey = scopedKey(projectKey, activeSessionId);
+      const existing = previousDrafts[targetKey] ?? '';
+      return {
+        ...withoutKey(previousDrafts, sourceKey),
+        [targetKey]: mergeDrafts(existing, unsent),
+      };
     });
-  }, [activeSessionId, pendingKey]);
+  }, [activeSessionId, pendingKey, projectKey]);
 
   // Returning from a stopped run restores focus to the input, unless the user
   // has moved focus outside the chat panel in the meantime.
@@ -145,7 +211,7 @@ export function ChatPanel({
   }, [busy, focusInput]);
 
   const updateDraft = (value: string) => {
-    setDrafts((previous) => ({ ...previous, [draftKey]: value }));
+    setDrafts((previous) => ({ ...previous, [scopedKey(projectKey, draftKey)]: value }));
   };
 
   const submit = () => {
@@ -161,7 +227,7 @@ export function ChatPanel({
     const restored = onStop();
     restoreFocusRef.current = true;
     if (restored !== '') {
-      setDrafts((previous) => ({ ...previous, [draftKey]: restored }));
+      setDrafts((previous) => ({ ...previous, [scopedKey(projectKey, draftKey)]: restored }));
     }
   };
 
@@ -169,12 +235,13 @@ export function ChatPanel({
     if (controlsDisabled || pendingKey !== null) {
       return;
     }
-    const fallbackKey = activeSessionId ?? '';
-    const key = PENDING_DRAFT_KEY;
+    const actionProject = projectKey;
+    const fallbackKey = scopedKey(actionProject, activeSessionId ?? '');
+    const key = scopedKey(actionProject, PENDING_DRAFT_KEY);
     const token = pendingTokenRef.current + 1;
     pendingTokenRef.current = token;
     setDrafts((previous) => ({ ...previous, [key]: '' }));
-    setPendingKey(key);
+    setPendingKey(PENDING_DRAFT_KEY);
     const operation = toPromise(onNewSession);
     focusInput();
     const settle = (createdId: string | null) => {
@@ -186,10 +253,11 @@ export function ChatPanel({
         let next = withoutKey(previous, key);
         if (createdId !== null) {
           if (pendingDraft !== '') {
-            next = { ...next, [createdId]: pendingDraft };
+            const targetKey = scopedKey(actionProject, createdId);
+            next = { ...next, [targetKey]: mergeDrafts(next[targetKey] ?? '', pendingDraft) };
           }
         } else if (pendingDraft !== '') {
-          next = { ...next, [fallbackKey]: pendingDraft };
+          next = { ...next, [fallbackKey]: mergeDrafts(next[fallbackKey] ?? '', pendingDraft) };
         }
         return next;
       });
@@ -218,12 +286,13 @@ export function ChatPanel({
     if (controlsDisabled || pendingKey !== null) {
       return;
     }
-    const fallbackKey = activeSessionId ?? '';
-    const key = PENDING_DRAFT_KEY;
+    const actionProject = projectKey;
+    const fallbackKey = scopedKey(actionProject, activeSessionId ?? '');
+    const key = scopedKey(actionProject, PENDING_DRAFT_KEY);
     const token = pendingTokenRef.current + 1;
     pendingTokenRef.current = token;
     setDrafts((previous) => ({ ...previous, [key]: '' }));
-    setPendingKey(key);
+    setPendingKey(PENDING_DRAFT_KEY);
     const operation = toPromise(() => onDeleteSession(id));
     focusInput();
     const settle = (nextActiveId: string | null | undefined) => {
@@ -236,14 +305,14 @@ export function ChatPanel({
         if (nextActiveId === undefined || nextActiveId === id) {
           // Nothing was deleted: keep the current session's draft and typed text.
           if (pendingDraft !== '') {
-            next = { ...next, [fallbackKey]: pendingDraft };
+            next = { ...next, [fallbackKey]: mergeDrafts(next[fallbackKey] ?? '', pendingDraft) };
           }
           return next;
         }
-        next = withoutKey(next, id);
-        const targetKey = nextActiveId ?? '';
+        next = withoutKey(next, scopedKey(actionProject, id));
+        const targetKey = scopedKey(actionProject, nextActiveId ?? '');
         if (pendingDraft !== '') {
-          next = { ...next, [targetKey]: pendingDraft };
+          next = { ...next, [targetKey]: mergeDrafts(next[targetKey] ?? '', pendingDraft) };
         }
         return next;
       });

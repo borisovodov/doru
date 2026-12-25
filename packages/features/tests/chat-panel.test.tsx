@@ -31,6 +31,7 @@ interface SetupOptions {
 
 function setup(overrides: Partial<ChatPanelProps> = {}, options: SetupOptions = {}) {
   const props: ChatPanelProps = {
+    projectKey: 'project-a',
     messages: [],
     busy: false,
     sessionPending: false,
@@ -149,7 +150,7 @@ describe('ChatPanel focus and drafts', () => {
       failed.reject(new Error('boom'));
       await failed.promise.catch(() => undefined);
     });
-    expect(input()).toHaveValue('typed while creating');
+    expect(input()).toHaveValue('old draft\ntyped while creating');
     expect(input()).toHaveFocus();
     expect(error).toHaveBeenCalled();
     error.mockRestore();
@@ -270,10 +271,95 @@ describe('ChatPanel focus and drafts', () => {
       failed.reject(new Error('boom'));
       await failed.promise.catch(() => undefined);
     });
-    expect(input()).toHaveValue('typed while deleting');
+    expect(input()).toHaveValue('keep delete\ntyped while deleting');
     expect(input()).toHaveFocus();
     expect(error).toHaveBeenCalled();
     error.mockRestore();
+  });
+
+  it('preserves the replacement session draft when typing during deletion', async () => {
+    const deleted = deferred<string | null>();
+    const { rerenderPanel } = setup({
+      sessions: [session('s1', 'First'), session('s2', 'Second')],
+      activeSessionId: 's1',
+      onDeleteSession: vi.fn(() => deleted.promise),
+    });
+
+    fireEvent.pointerDown(sessionSelect());
+    fireEvent.change(sessionSelect(), { target: { value: 's2' } });
+    rerenderPanel({ activeSessionId: 's2' });
+    fireEvent.change(input(), { target: { value: 'saved in two' } });
+    fireEvent.pointerDown(sessionSelect());
+    fireEvent.change(sessionSelect(), { target: { value: 's1' } });
+    rerenderPanel({ activeSessionId: 's1' });
+
+    fireEvent.click(screen.getByRole('button', { name: deleteLabel }));
+    fireEvent.change(input(), { target: { value: 'typed while deleting' } });
+    await act(async () => {
+      deleted.resolve('s2');
+      await deleted.promise;
+    });
+    rerenderPanel({
+      sessions: [session('s2', 'Second')],
+      activeSessionId: 's2',
+    });
+    expect(input()).toHaveValue('saved in two\ntyped while deleting');
+  });
+
+  it('invalidates pending session operations when the project changes', async () => {
+    const created = deferred<string | null>();
+    const nextNewSession = vi.fn(async () => 'b2');
+    const { rerenderPanel } = setup({
+      sessions: [session('s1', 'First')],
+      activeSessionId: 's1',
+      onNewSession: vi.fn(() => created.promise),
+    });
+
+    fireEvent.change(input(), { target: { value: 'draft in A' } });
+    fireEvent.click(screen.getByRole('button', { name: newLabel }));
+    fireEvent.change(input(), { target: { value: 'pending in A' } });
+
+    rerenderPanel({
+      projectKey: 'project-b',
+      sessionPending: false,
+      sessions: [session('b1', 'B chat')],
+      activeSessionId: 'b1',
+      onNewSession: nextNewSession,
+    });
+    // The visible draft moves with the panel, but into project B's own scope.
+    expect(input()).toHaveValue('pending in A');
+    fireEvent.change(input(), { target: { value: 'typing in B' } });
+    expect(input()).toHaveValue('typing in B');
+
+    // The old project's reply must not claim or move the new project's draft.
+    await act(async () => {
+      created.resolve('a2');
+      await created.promise;
+    });
+    expect(input()).toHaveValue('typing in B');
+
+    // Session actions work again in the new project immediately.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: newLabel }));
+      await Promise.resolve();
+    });
+    expect(nextNewSession).toHaveBeenCalledOnce();
+  });
+
+  it('carries the visible draft through a project rebind such as Save As', () => {
+    const { rerenderPanel } = setup({
+      projectKey: 'untitled:temp',
+      sessions: [session('s1', 'First')],
+      activeSessionId: 's1',
+    });
+
+    fireEvent.change(input(), { target: { value: 'unsaved draft' } });
+    rerenderPanel({
+      projectKey: '/saved/family.doru',
+      sessions: [],
+      activeSessionId: null,
+    });
+    expect(input()).toHaveValue('unsaved draft');
   });
 
   it('carries the draft over when a session becomes active during initial load or first send', () => {

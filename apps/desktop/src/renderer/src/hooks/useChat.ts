@@ -27,6 +27,9 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
   // operation starts.
   const listRequestRef = useRef(0);
   const sessionOpSeqRef = useRef(0);
+  // Orders transcript reads against each other and against sends in the same
+  // session, since IPC replies can arrive in any order.
+  const transcriptSeqRef = useRef(0);
 
   // Bumping the generation during render makes stale async results from the
   // previous project unable to mutate the next project's state.
@@ -36,12 +39,19 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
   }
 
   const loadTranscript = useCallback(async (path: string, id: string, epoch: number) => {
-    const transcript = await window.doru.getChatTranscript(path, id);
-    if (epochRef.current !== epoch || activeIdRef.current !== id) {
-      return;
+    const request = ++transcriptSeqRef.current;
+    try {
+      const transcript = await window.doru.getChatTranscript(path, id);
+      if (epochRef.current !== epoch || activeIdRef.current !== id || transcriptSeqRef.current !== request) {
+        return;
+      }
+      runFinalized.current = true;
+      setChatMessages(transcript);
+    } catch (error) {
+      // A transcript read failure must not masquerade as a failed session
+      // mutation: the session change has already been committed.
+      console.error('chat: load transcript failed', error);
     }
-    runFinalized.current = true;
-    setChatMessages(transcript);
   }, []);
 
   const refreshSessions = useCallback(async (path: string, epoch: number): Promise<ChatSessionMeta[]> => {
@@ -159,12 +169,12 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
       if (epochRef.current !== epoch) {
         return null;
       }
-      activeIdRef.current = created.id;
       await refreshSessions(path, epoch);
       if (epochRef.current !== epoch) {
         return null;
       }
       setActiveSessionId(created.id);
+      activeIdRef.current = created.id;
       await loadTranscript(path, created.id, epoch);
       return epochRef.current === epoch ? created.id : null;
     });
@@ -226,6 +236,7 @@ export function useChat(projectPath: string | null | undefined, refreshTree: Ref
         }
         sessionId = createdId;
       }
+      transcriptSeqRef.current += 1;
       runFinalized.current = false;
       setChatMessages((previous) => [
         ...previous,

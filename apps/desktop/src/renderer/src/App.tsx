@@ -376,6 +376,7 @@ export function App() {
         agentChat={
           ai.settings === null ? null : ai.settings.configured ? (
             <ChatPanel
+              projectKey={projectPath ?? ''}
               messages={chat.chatMessages}
               busy={chat.chatBusy}
               sessionPending={chat.sessionPending}
