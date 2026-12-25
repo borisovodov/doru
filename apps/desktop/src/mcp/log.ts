@@ -13,7 +13,8 @@ import { formatLogMessage, formatLogTimestamp, type LogLevelName } from '../main
  * write error the file sink is disabled for this process and reported once
  * to stderr. This adapter also has no access to main's known-secret
  * registry, so only token-pattern redaction applies; raw debug details may
- * echo an argument value. These are accepted, documented limitations (see
+ * echo an argument value. The file sink is also synchronous and runs before
+ * a tool handler returns. These are accepted, documented limitations (see
  * docs/architecture.md).
  */
 

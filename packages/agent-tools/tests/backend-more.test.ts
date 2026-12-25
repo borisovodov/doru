@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import type { GenealogyService } from '@doru/core';
 import { AgentToolBackend } from '../src';
 import { cleanupAiFixture, makeAiFixture } from './helpers';
+
+describe('AgentToolBackend update_family race', () => {
+  it('throws a structured not-found domain error if the family disappears after the edit', async () => {
+    const service = {
+      updateFamilyMembers: () => undefined,
+      getFamily: () => undefined,
+    } as unknown as GenealogyService;
+    const backend = new AgentToolBackend(service);
+    const error: unknown = await backend
+      .invoke('update_family', { familyId: 'SECRET_FAMILY_ID' })
+      .catch((err: unknown) => err);
+    expect(error).toMatchObject({ name: 'GenealogyError', code: 'not-found', field: 'familyId' });
+    expect((error as Error).message).toContain('SECRET_FAMILY_ID');
+  });
+});
 
 describe('AgentToolBackend facts', () => {
   it('add_fact captures dates, values and metadata for persons and families', async () => {

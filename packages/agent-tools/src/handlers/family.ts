@@ -1,3 +1,4 @@
+import { notFoundError } from '@doru/domain';
 import { familyView } from '../present';
 import type { Handler } from './types';
 
@@ -9,7 +10,7 @@ export const updateFamily: Handler<'update_family'> = (service, args, labels) =>
   });
   const stored = service.getFamily(args.familyId);
   if (stored === undefined) {
-    throw new Error(`Family not found: ${args.familyId}`);
+    throw notFoundError('familyId', `Family not found: ${args.familyId}`, { familyId: args.familyId });
   }
   return { ok: true, family: familyView(service, stored, labels) };
 };

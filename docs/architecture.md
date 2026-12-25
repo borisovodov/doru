@@ -469,6 +469,13 @@ decisions about what we deliberately do **not** build, see
     a recognizable credential label, into helper stderr and `doru.log`; this
     debug-only residual risk is accepted. At the default `warn` level domain
     failures log only the structured code and field.
+  - The helper's file sink is synchronous and runs before a tool handler
+    returns or rethrows, so a stalled destination can delay the tool reply
+    after backend work has completed (successful calls hit the file only when
+    `DORU_LOG_LEVEL=debug`). This is accepted: writes target the local
+    `userData` profile and the helper is a separate process; making the sink
+    asynchronous would require queueing and a shutdown flush to avoid losing
+    final records.
 
 ## Canvas
 
