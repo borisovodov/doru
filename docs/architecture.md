@@ -397,17 +397,86 @@ decisions about what we deliberately do **not** build, see
 
 ## Logging
 
-- Logs go to the console (stderr — stdout carries the MCP protocol in server
-  mode) and to `<userData>/doru.log` via `electron-log` (appended across
-  runs, rotated at 5 MB). In MCP server mode `<userData>` is the helper's
-  private throwaway profile, so its `doru.log` lives there: available after a
-  crash, removed with the profile on clean exit — use the stderr transport
-  for live MCP diagnostics. The default verbosity is `warn` — quiet on user
-  machines; `npm run dev` raises it to `debug` (`import.meta.env.DEV`).
-  `DORU_LOG_LEVEL` (trace|debug|info|warn|error) always wins; the main
-  process wires it up in `apps/desktop/src/main/log.ts`. Runtime diagnostics
-  (e.g. a `settings.json` or theme file that fails schema validation) end up
-  in the log.
+- **Port and adapters.** Packages and UI code never import `electron-log` and
+  never write to the host's stderr. Consumers declare a minimal structural
+  `Logger` port (`debug`/`info`/`warn`/`error(message, context?)`): `@doru/ai`
+  exports the port types (`packages/ai/src/log.ts`), `@doru/agent-tools`
+  declares its own for the MCP surface, and the renderer implements it over
+  preload IPC. Each process's composition root owns the adapter and policy:
+  main uses `apps/desktop/src/main/log.ts` (`loggerFor`), the headless MCP
+  process uses `apps/desktop/src/mcp/log.ts`.
+- **One file, owned by main.** Main logs to the console (stderr — stdout
+  carries the MCP protocol in server mode) and to `<userData>/doru.log` via
+  `electron-log` (appended across runs, rotated at 5 MB). The default
+  verbosity is `warn` — quiet on user machines; `npm run dev` raises it to
+  `debug` (`import.meta.env.DEV`). `DORU_LOG_LEVEL`
+  (trace|debug|info|warn|error) always wins. Main logs uncaught exceptions
+  through `uncaughtExceptionMonitor`, so Electron's own handler (dialog and
+  process survival) is not replaced by a hard exit; unhandled rejections are
+  logged without terminating, and renderer crashes (`render-process-gone`)
+  and child-process exits (`child-process-gone`) are recorded. Chat failure
+  records also go through `loggerFor('chat')` for redaction. Renderer JS errors and
+  renderer log calls reach main through `window.doru.log` →
+  `logs:renderer`, where main validates the record, rate-limits it per
+  webContents and writes it under the `renderer` scope; a React error
+  boundary catches render failures.
+- **Redaction and limits.** Main and MCP adapters share pure formatting
+  helpers (`apps/desktop/src/main/log-format.ts`): ANSI/control characters
+  are stripped, messages and contexts are bounded (4 KB / 16 KB one-line
+  records), and known API keys (registered from `secrets.ts`) plus
+  token-like patterns (`Bearer …`, `Authorization`, `api_key=`, `token=`)
+  are redacted. Renderer context carries only operation ids and error
+  name/message/stack, never family data.
+- **ACP agents.** `AcpAgentClient` takes a `Logger` and captures the child's
+  stderr in a bounded line ring buffer (100 lines / 16 KB, 2 KB per line):
+  complete lines stream at `debug` (visible only with
+  `DORU_LOG_LEVEL=debug`), while failures (spawn error, unexpected exit,
+  handshake failure, prompt error) log structured records with the bounded
+  stderr tail and pre-handshake stdout diagnostics. Stdout is captured only
+  until the initial handshake completes; after that it carries protocol and
+  family data and is never captured or logged (session resets clear the tail
+  and keep capture off). An intentional `close()` (Stop or closing a project)
+  does not log a crash or a prompt failure. Failure records at the default
+  `warn` level can still contain arbitrary diagnostic text written by an
+  external agent, including family data or credentials unknown to Dóru:
+  limits and redaction reduce exposure but do not classify third-party
+  output, so the user documentation tells users to review the log before
+  sharing it.
+- **MCP helper.** The MCP server writes its own structured lines
+  (`[date] [level] [mcp] message context`) to stderr — never stdout — at
+  `warn` unless `DORU_LOG_LEVEL` is set. Domain tool failures log only the
+  tool name, error code, field and duration — the raw message (which may echo
+  an invalid argument value) is logged separately at `debug`; unexpected
+  non-domain error messages are logged at `error`. Arguments and results are
+  never logged. When the app starts the helper through ACP it passes
+  `DORU_LOG_FILE` (the current `<userData>/doru.log`): the helper then also
+  appends each line with one `appendFileSync` call per record and never
+  rotates or truncates the file. External MCP clients pass no such env and
+  read the helper's captured stderr. Accepted limitations:
+  - After the first append failure the helper reports the error once to
+    stderr and disables its file sink for the rest of the process lifetime,
+    while continuing to serve tools; recovery is restarting the helper.
+    This avoids error loops and keeps logging from breaking MCP calls; the
+    notice goes to helper stderr, not to `doru.log`.
+  - `electron-log` caches the file size from its own start and counts only
+    bytes written through its `File` object, so records appended by the
+    helper do not advance main's 5 MB rotation threshold; rotation remains
+    main-owned and the helper never rotates. Normal volume is low because
+    the helper emits only `warn`/`error` records by default.
+  - The helper has no access to main's known-secret registry (API keys from
+    `secrets.json`), so it applies token-pattern redaction only. At an
+    explicit `DORU_LOG_LEVEL=debug` the raw `mcp: tool failed detail` message
+    can echo an invalid argument value, including a saved credential without
+    a recognizable credential label, into helper stderr and `doru.log`; this
+    debug-only residual risk is accepted. At the default `warn` level domain
+    failures log only the structured code and field.
+  - The helper's file sink is synchronous and runs before a tool handler
+    returns or rethrows, so a stalled destination can delay the tool reply
+    after backend work has completed (successful calls hit the file only when
+    `DORU_LOG_LEVEL=debug`). This is accepted: writes target the local
+    `userData` profile and the helper is a separate process; making the sink
+    asynchronous would require queueing and a shutdown flush to avoid losing
+    final records.
 
 ## Canvas
 

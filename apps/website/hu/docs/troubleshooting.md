@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # Hibaelhárítás
@@ -86,12 +86,9 @@ source-hash: 8a404aaf8494
 
 ## Naplók és hiba bejelentése
 
-Nyissa meg a naplót a **Beállítások → Diagnosztika → Naplófájl megnyitása** úton.
-A napló a `doru.log` fájlban él az alkalmazás adatkönyvtárában, 5 MB-nál
-`doru.old.log` fájlra váltódik, és alapértelmezés szerint `warn` részletességet
-használ; állítsa be a `DORU_LOG_LEVEL=trace|debug|info|warn|error` értéket a
-részletesebb adatokért. Az MCP-kiszolgáló segédprogramjai az élő diagnosztikát a
-standard hibakimenetre írják.
+Nyissa meg a naplót a **Beállítások → Diagnosztika → Naplófájl megnyitása** úton. A napló a `doru.log` fájlban él az alkalmazás adatkönyvtárában, 5 MB-nál `doru.old.log` fájlra váltódik, és alapértelmezés szerint `warn` részletességet használ; állítsa be a `DORU_LOG_LEVEL=trace|debug|info|warn|error` értéket a részletesebb adatokért.
+
+Ha egy külső eszköz meghibásodik (például egy ACP-ügynök, amely nem indul el vagy nem válaszol), a napló alapértelmezett szinten is tartalmazza a diagnosztikai kimenet korlátozott végződését; a `DORU_LOG_LEVEL=debug` a teljes stderr-folyamot rögzíti. Az MCP-kiszolgáló diagnosztikája külső klienseknek a standard hibakimenetre kerül, a csevegésből indított segédprogram pedig a figyelmeztetéseket és hibákat is a `doru.log` fájlhoz fűzi. A naplók fájlútvonalakat és eszközkimenetet tartalmazhatnak, ezért megosztás előtt nézze át őket.
 
 Ha a probléma továbbra is fennáll, jelentse a reprodukálás lépéseivel, az
 alkalmazás verziójával a **Beállítások → Névjegy** helyről, és a vonatkozó

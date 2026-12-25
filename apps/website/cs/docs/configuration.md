@@ -1,5 +1,5 @@
 ---
-source-hash: f2fd840c5ca1
+source-hash: 58829220a2c5
 ---
 
 # Konfigurační soubory
@@ -69,4 +69,4 @@ Soubor je prostý JSON a není šifrovaný ani uložený v keychain OS. Klíče 
 
 Aplikace připisuje diagnostiku do `doru.log` v datovém adresáři. Soubor se otáčí při 5 MB; předchozí soubor zůstává jako `doru.old.log`. Výchozí podrobnost je `warn` (vývojové buildy logují na `debug`); přepište ji nastavením `DORU_LOG_LEVEL=trace|debug|info|warn|error`. Varování z validace schématu pro nastavení a motivy se zaznamenávají sem. **Otevřít soubor protokolu** v Nastavení vytvoří soubor na vyžádání, pokud se ještě nic nezaznamenalo.
 
-Server MCP běží jako samostatný proces Node a svou diagnostiku zapisuje na standardní chybový výstup; nepoužívá soubor protokolu aplikace.
+Při výchozí úrovni obsahují chyby externích nástrojů (například ACP agenta, který se nespustí nebo neodpoví) v protokolu omezené konce diagnostického výstupu. `DORU_LOG_LEVEL=debug` navíc zaznamenává celý řádek po řádku proud stderr ACP agentů. Server MCP běží jako samostatný proces Node: klienti, kteří ho spouštějí, čtou jeho diagnostiku ze standardního chybového výstupu, zatímco pomocník spuštěný z chatu přes ACP agenta také připisuje svá varování a chyby do `doru.log` (přes `DORU_LOG_FILE`). Protokol může obsahovat cesty k souborům a výstup nástrojů; před sdílením ho zkontrolujte.

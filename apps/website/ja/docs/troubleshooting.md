@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # トラブルシューティング
@@ -35,6 +35,8 @@ source-hash: 8a404aaf8494
 
 ## ログと問題の報告
 
-**設定 → 診断 → ログファイルを開く** でログを開きます。ログはアプリのデータディレクトリの `doru.log` にあり、5 MB で `doru.old.log` にローテーションし、デフォルトの詳細度は `warn` です。より詳しい情報を得るには `DORU_LOG_LEVEL=trace|debug|info|warn|error` を設定します。MCP サーバーヘルパーはライブの診断情報を標準エラーに出力します。
+**設定 → 診断 → ログファイルを開く** でログを開きます。ログはアプリのデータディレクトリの `doru.log` にあり、5 MB で `doru.old.log` にローテーションし、デフォルトの詳細度は `warn` です。より詳しい情報を得るには `DORU_LOG_LEVEL=trace|debug|info|warn|error` を設定します。
+
+外部ツール（起動しない、または応答しない ACP エージェントなど）が失敗すると、デフォルトの詳細度でも診断出力の末尾が上限付きでログに含まれます。`DORU_LOG_LEVEL=debug` を設定すると stderr の全ストリームが記録されます。MCP サーバーの診断は外部クライアント向けに標準エラーへ出力され、チャットから起動されたヘルパーは警告とエラーを `doru.log` にも追記します。ログにはファイルパスやツールの出力が含まれることがあるため、共有する前に確認してください。
 
 問題が続く場合は、再現手順、**設定 → このアプリについて** のアプリバージョン、関連するログ行を添えて [github.com/borisovodov/doru/issues](https://github.com/borisovodov/doru/issues) で報告してください。

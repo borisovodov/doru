@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import electronLog from 'electron-log/main';
 import type { LogLevel } from 'electron-log';
+import type { LogContext, Logger } from '@doru/ai';
+import { formatLogMessage } from './log-format';
 
 /**
  * The app-wide log: the console plus `<userData>/doru.log` (rotated at 5 MB
@@ -65,3 +67,41 @@ electronLog.transports.console.level = envLevel();
 electronLog.transports.file.level = envLevel();
 
 export const log = electronLog;
+
+/**
+ * Known secrets registered by `secrets.ts` (API keys saved or loaded, and
+ * keys being cleared). Kept in a small registry here so `secrets.ts` can
+ * register values without `log.ts` importing `secrets.ts`.
+ */
+const knownSecrets = new Set<string>();
+
+export function registerLogSecret(value: string): void {
+  if (value !== '') {
+    knownSecrets.add(value);
+  }
+}
+
+function secretSnapshot(): string[] {
+  return [...knownSecrets].sort((a, b) => b.length - a.length);
+}
+
+/**
+ * A scoped logger implementing the structural `Logger` port. It applies the
+ * adapter policy for records arriving from external sources (ACP, renderer,
+ * child processes): context formatting, length limits and secret/token
+ * redaction. File rotation stays exclusively with electron-log.
+ */
+export function loggerFor(scope: string): Logger {
+  const scoped = electronLog.scope(scope);
+  const emit =
+    (write: (message: string) => void) =>
+    (message: string, context?: LogContext): void => {
+      write(formatLogMessage(message, context, secretSnapshot()));
+    };
+  return {
+    debug: emit((message) => scoped.debug(message)),
+    info: emit((message) => scoped.info(message)),
+    warn: emit((message) => scoped.warn(message)),
+    error: emit((message) => scoped.error(message)),
+  };
+}

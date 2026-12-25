@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,9 +25,16 @@ interface McpProcess {
   waitForExit: (timeoutMs?: number) => Promise<{ code: number | null; signal: NodeJS.Signals | null }>;
 }
 
-function startMcp(projectPath: string): McpProcess {
+function startMcp(projectPath: string, extraEnv: Record<string, string> = {}): McpProcess {
+  const env: NodeJS.ProcessEnv = { ...process.env, ELECTRON_RUN_AS_NODE: '1', ...extraEnv };
+  if (!('DORU_LOG_FILE' in extraEnv)) {
+    delete env['DORU_LOG_FILE'];
+  }
+  if (!('DORU_LOG_LEVEL' in extraEnv)) {
+    delete env['DORU_LOG_LEVEL'];
+  }
   const child = spawn(electronPath, [mcpEntry, projectPath], {
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    env,
     stdio: ['pipe', 'pipe', 'pipe'],
   });
 
@@ -178,6 +185,111 @@ test('MCP server serves stdio from a plain Node process', async () => {
     const exit = await mcp.waitForExit();
     expect(exit.code).toBe(0);
     expect(mcp.protocolErrors()).toEqual([]);
+  } finally {
+    if (mcp && mcp.child.exitCode === null) {
+      mcp.child.kill();
+      await mcp.waitForExit(5_000);
+    }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+async function initializeMcp(mcp: McpProcess): Promise<void> {
+  mcp.child.stdin.write(
+    `${JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: {
+        protocolVersion: '2025-06-18',
+        capabilities: {},
+        clientInfo: { name: 'doru-e2e', version: '1.0.0' },
+      },
+    })}\n`,
+  );
+  const initialize = await mcp.waitForResponse(1);
+  expect(initialize.error).toBeUndefined();
+  mcp.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
+}
+
+test('MCP server appends tool failures to DORU_LOG_FILE while stdout stays JSON-RPC', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doru-mcp-e2e-file-'));
+  const projectPath = join(dir, 'Family Tree.doru');
+  const logFile = join(dir, 'doru.log');
+  let mcp: McpProcess | null = null;
+  try {
+    mcp = startMcp(projectPath, { DORU_LOG_FILE: logFile });
+    await initializeMcp(mcp);
+
+    mcp.child.stdin.write(
+      `${JSON.stringify({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/call',
+        params: {
+          name: 'query_persons',
+          arguments: { query: 'SECRET_ARGUMENT_MARKER', dateBefore: 'SECRET_DATE_MARKER' },
+        },
+      })}\n`,
+    );
+    const failed = await mcp.waitForResponse(2);
+    expect(failed.error).toBeUndefined();
+    expect((failed.result ?? {})['isError']).toBe(true);
+    expect(mcp.protocolErrors()).toEqual([]);
+
+    await expect.poll(() => (existsSync(logFile) ? readFileSync(logFile, 'utf8') : '')).toContain('[mcp]');
+    const content = readFileSync(logFile, 'utf8');
+    expect(content).toContain('[error] [mcp] mcp: tool failed');
+    expect(content).toContain('"tool":"query_persons"');
+    expect(content).toContain('"code":"invalid-date"');
+    expect(content).toContain('"field":"dateBefore"');
+    expect(content).not.toContain('SECRET_ARGUMENT_MARKER');
+    expect(content).not.toContain('SECRET_DATE_MARKER');
+    expect(mcp.protocolErrors()).toEqual([]);
+
+    mcp.child.stdin.end();
+    const exit = await mcp.waitForExit();
+    expect(exit.code).toBe(0);
+  } finally {
+    if (mcp && mcp.child.exitCode === null) {
+      mcp.child.kill();
+      await mcp.waitForExit(5_000);
+    }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('MCP server without DORU_LOG_FILE writes diagnostics only to stderr', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doru-mcp-e2e-stderr-'));
+  const projectPath = join(dir, 'Family Tree.doru');
+  let mcp: McpProcess | null = null;
+  try {
+    mcp = startMcp(projectPath);
+    await initializeMcp(mcp);
+
+    mcp.child.stdin.write(
+      `${JSON.stringify({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/call',
+        params: {
+          name: 'query_persons',
+          arguments: { query: 'SECRET_ARGUMENT_MARKER', dateBefore: 'SECRET_DATE_MARKER' },
+        },
+      })}\n`,
+    );
+    const failed = await mcp.waitForResponse(2);
+    expect((failed.result ?? {})['isError']).toBe(true);
+    await expect.poll(() => mcp?.stderr() ?? '').toContain('[mcp]');
+    expect(mcp.stderr()).toContain('[error] [mcp] mcp: tool failed');
+    expect(mcp.stderr()).not.toContain('SECRET_ARGUMENT_MARKER');
+    expect(mcp.stderr()).not.toContain('SECRET_DATE_MARKER');
+    expect(readdirSync(dir)).not.toContain('doru.log');
+    expect(mcp.protocolErrors()).toEqual([]);
+
+    mcp.child.stdin.end();
+    const exit = await mcp.waitForExit();
+    expect(exit.code).toBe(0);
   } finally {
     if (mcp && mcp.child.exitCode === null) {
       mcp.child.kill();

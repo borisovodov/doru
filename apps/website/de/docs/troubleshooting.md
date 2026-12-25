@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # Fehlerbehebung
@@ -90,11 +90,9 @@ source-hash: 8a404aaf8494
 
 ## Protokolle und ein Problem melden
 
-Öffnen Sie das Protokoll über **Einstellungen → Diagnose → Protokolldatei öffnen**.
-Das Protokoll liegt unter `doru.log` im Datenverzeichnis der App, rotiert bei 5 MB
-zu `doru.old.log` und verwendet standardmäßig die Ausführlichkeit `warn`; setzen
-Sie `DORU_LOG_LEVEL=trace|debug|info|warn|error`, um mehr Details zu erhalten.
-MCP-Server-Helfer schreiben Live-Diagnose stattdessen auf Standardfehler.
+Öffnen Sie das Protokoll über **Einstellungen → Diagnose → Protokolldatei öffnen**. Das Protokoll liegt unter `doru.log` im Datenverzeichnis der App, rotiert bei 5 MB zu `doru.old.log` und verwendet standardmäßig die Ausführlichkeit `warn`; setzen Sie `DORU_LOG_LEVEL=trace|debug|info|warn|error`, um mehr Details zu erhalten.
+
+Wenn ein externes Werkzeug fehlschlägt (zum Beispiel ein ACP-Agent, der nicht startet oder nicht antwortet), enthält das Protokoll auch bei der Standardstufe ein begrenztes Endstück seiner Diagnoseausgabe; `DORU_LOG_LEVEL=debug` zeichnet den vollständigen stderr-Strom auf. MCP-Server-Diagnose geht für externe Clients auf den Standardfehler, und ein aus dem Chat gestarteter Helfer hängt Warnungen und Fehler ebenfalls an `doru.log` an. Protokolle können Dateipfade und Werkzeugausgaben enthalten; prüfen Sie sie vor dem Teilen.
 
 Wenn das Problem fortbesteht, melden Sie es mit den Schritten zur Reproduktion, der
 App-Version aus **Einstellungen → Über** und den relevanten Protokollzeilen unter

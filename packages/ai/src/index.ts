@@ -34,6 +34,7 @@ export {
   REASONING_LEVELS,
   type ReasoningLevel,
 } from './reasoning';
+export { SILENT_LOGGER, type LogContext, type Logger } from './log';
 export { AcpAgentClient, type AcpConnectorOptions, type AcpMcpServerEntry, type AcpPromptBlock } from './acp';
 export { AcpError, classifyError, type AcpErrorCode, type AiErrorCode } from './errors';
 export { doruToolSet } from './toolset';

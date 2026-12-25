@@ -1,5 +1,5 @@
 ---
-source-hash: f2fd840c5ca1
+source-hash: 58829220a2c5
 ---
 
 # Yapılandırma dosyaları
@@ -93,4 +93,4 @@ temalar için şema doğrulama uyarıları buraya kaydedilir. Ayarlar'daki **Gü
 dosyasını aç** düğmesi, henüz hiçbir şey günlüğe yazılmadıysa dosyayı
 gerektiğinde oluşturur.
 
-MCP sunucusu ayrı bir Node süreci olarak çalışır ve tanılama çıktısını standart hataya yazar; uygulamanın günlük dosyasını kullanmaz.
+Varsayılan düzeyde, harici araçların hataları (örneğin başlamayan veya yanıt vermeyen bir ACP aracısı) günlüğe sınırlı tanılama çıktısı kuyrukları ekler. `DORU_LOG_LEVEL=debug`, ACP aracılarının tam stderr akışını satır satır ayrıca kaydeder. MCP sunucusu ayrı bir Node süreci olarak çalışır: onu başlatan istemciler tanılamasını standart hatadan okur, sohbetten bir ACP aracısı aracılığıyla başlatılan yardımcı ise uyarı ve hatalarını `doru.log` dosyasına da ekler (`DORU_LOG_FILE` ile). Günlük dosya yolları ve araç çıktıları içerebilir; paylaşmadan önce inceleyin.

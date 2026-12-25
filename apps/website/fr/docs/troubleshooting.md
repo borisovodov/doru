@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # Dépannage
@@ -91,12 +91,9 @@ source-hash: 8a404aaf8494
 
 ## Journaux et signalement d'un problème
 
-Ouvrez le journal avec **Paramètres → Diagnostics → Ouvrir le fichier journal**.
-Le journal vit à `doru.log` dans le répertoire de données de l'application, est
-renouvelé sous `doru.old.log` à 5 Mo et utilise la verbosité `warn` par défaut ;
-définissez `DORU_LOG_LEVEL=trace|debug|info|warn|error` pour plus de détails. Les
-assistants du serveur MCP écrivent les diagnostics en direct sur la sortie
-d'erreur standard à la place.
+Ouvrez le journal avec **Paramètres → Diagnostics → Ouvrir le fichier journal**. Le journal vit à `doru.log` dans le répertoire de données de l'application, est renouvelé sous `doru.old.log` à 5 Mo et utilise la verbosité `warn` par défaut ; définissez `DORU_LOG_LEVEL=trace|debug|info|warn|error` pour plus de détails.
+
+Lorsqu'un outil externe échoue (par exemple un agent ACP qui ne démarre pas ou ne répond pas), le journal inclut un extrait borné de sa sortie de diagnostic même au niveau par défaut ; `DORU_LOG_LEVEL=debug` enregistre le flux stderr complet. Les diagnostics du serveur MCP vont sur la sortie d'erreur standard pour les clients externes, et l'assistant lancé depuis le chat ajoute aussi ses avertissements et erreurs à `doru.log`. Les journaux peuvent contenir des chemins de fichiers et la sortie d'outils ; relisez-les avant de les partager.
 
 Si le problème persiste, signalez-le avec les étapes de reproduction, la version
 de l'application depuis **Paramètres → À propos** et les lignes de journal

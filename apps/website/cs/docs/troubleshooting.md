@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # Řešení problémů
@@ -35,6 +35,8 @@ source-hash: 8a404aaf8494
 
 ## Protokoly a hlášení problému
 
-Protokol otevřete pomocí **Nastavení → Diagnostika → Otevřít soubor protokolu**. Protokol žije v `doru.log` ve složce s daty aplikace, při 5 MB se otáčí na `doru.old.log` a ve výchozím nastavení používá podrobnost `warn`; nastavte `DORU_LOG_LEVEL=trace|debug|info|warn|error`, chcete-li více podrobností. Pomocníci serveru MCP zapisují diagnostiku na živě na standardní chybový výstup.
+Protokol otevřete pomocí **Nastavení → Diagnostika → Otevřít soubor protokolu**. Protokol žije v `doru.log` ve složce s daty aplikace, při 5 MB se otáčí na `doru.old.log` a ve výchozím nastavení používá podrobnost `warn`; nastavte `DORU_LOG_LEVEL=trace|debug|info|warn|error`, chcete-li více podrobností.
+
+Když externí nástroj selže (například ACP agent, který se nespustí nebo neodpoví), protokol obsahuje omezený konec jeho diagnostického výstupu i při výchozí úrovni; `DORU_LOG_LEVEL=debug` zaznamenává celý proud stderr. Diagnostika serveru MCP jde pro externí klienty na standardní chybový výstup a pomocník spuštěný z chatu také připisuje varování a chyby do `doru.log`. Protokoly mohou obsahovat cesty k souborům a výstup nástrojů, proto je před sdílením zkontrolujte.
 
 Pokud problém přetrvává, nahlaste ho s kroky k reprodukci, verzí aplikace z **Nastavení → O aplikaci** a příslušnými řádky protokolu na [github.com/borisovodov/doru/issues](https://github.com/borisovodov/doru/issues).

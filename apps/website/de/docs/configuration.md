@@ -1,5 +1,5 @@
 ---
-source-hash: f2fd840c5ca1
+source-hash: 58829220a2c5
 ---
 
 # Konfigurationsdateien
@@ -96,4 +96,4 @@ Standardausführlichkeit ist `warn` (Entwicklungsbuilds protokollieren auf
 hier protokolliert. **Protokolldatei öffnen** in den Einstellungen legt die Datei
 bei Bedarf an, wenn noch nichts protokolliert wurde.
 
-Der MCP-Server läuft als eigener Node-Prozess und schreibt seine Diagnose auf Standardfehler; er verwendet nicht die Protokolldatei der App.
+Bei der Standardstufe enthalten Fehler externer Werkzeuge (etwa eines ACP-Agenten, der nicht startet oder nicht antwortet) begrenzte Endstücke ihrer Diagnoseausgabe im Protokoll. `DORU_LOG_LEVEL=debug` zeichnet zusätzlich den vollständigen zeilenweisen stderr-Strom von ACP-Agenten auf. Der MCP-Server läuft als eigener Node-Prozess: Clients, die ihn starten, lesen seine Diagnose vom Standardfehler, während der aus dem Chat über einen ACP-Agenten gestartete Helfer seine Warnungen und Fehler ebenfalls an `doru.log` anhängt (über `DORU_LOG_FILE`). Das Protokoll kann Dateipfade und Werkzeugausgaben enthalten; prüfen Sie es vor dem Teilen.

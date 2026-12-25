@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # 疑難排解
@@ -35,6 +35,8 @@ source-hash: 8a404aaf8494
 
 ## 記錄檔與回報問題
 
-使用 **設定 → 診斷 → 開啟記錄檔** 開啟記錄檔。記錄檔位於應用程式資料目錄中的 `doru.log`，在 5 MB 時輪替為 `doru.old.log`，預設使用 `warn` 詳細程度；設定 `DORU_LOG_LEVEL=trace|debug|info|warn|error` 可取得更多細節。MCP 伺服器輔助程式會將即時診斷資訊寫入標準錯誤。
+使用 **設定 → 診斷 → 開啟記錄檔** 開啟記錄檔。記錄檔位於應用程式資料目錄中的 `doru.log`，在 5 MB 時輪替為 `doru.old.log`，預設使用 `warn` 詳細程度；設定 `DORU_LOG_LEVEL=trace|debug|info|warn|error` 可取得更多細節。
+
+當外部工具失敗（例如無法啟動或回應的 ACP 代理）時，即使處於預設層級，記錄檔也會包含其診斷輸出的有限尾端；設定 `DORU_LOG_LEVEL=debug` 會記錄完整的 stderr 串流。MCP 伺服器的診斷資訊對外部用戶端寫入標準錯誤，而從聊天啟動的輔助程式還會將警告和錯誤附加到 `doru.log`。記錄檔可能包含檔案路徑和工具輸出，分享前請檢查。
 
 如果問題仍然存在，請在 [github.com/borisovodov/doru/issues](https://github.com/borisovodov/doru/issues) 回報，並附上重現步驟、**設定 → 關於** 中的應用程式版本以及相關記錄檔行。

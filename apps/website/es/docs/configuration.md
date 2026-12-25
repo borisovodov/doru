@@ -1,5 +1,5 @@
 ---
-source-hash: f2fd840c5ca1
+source-hash: 58829220a2c5
 ---
 
 # Archivos de configuración
@@ -94,4 +94,4 @@ advertencias de validación del esquema para los ajustes y los temas se registra
 aquí. **Abrir archivo de registro** en Ajustes crea el archivo cuando hace falta
 si aún no se ha registrado nada.
 
-El servidor MCP se ejecuta como un proceso Node independiente y escribe sus diagnósticos en la salida de error estándar; no usa el archivo de registro de la aplicación.
+En el nivel predeterminado, los errores de herramientas externas (como un agente ACP que no arranca o no responde) incluyen en el registro fragmentos acotados de su salida de diagnóstico. `DORU_LOG_LEVEL=debug` registra además el flujo completo de stderr de los agentes ACP línea por línea. El servidor MCP se ejecuta como un proceso Node independiente: los clientes que lo lanzan leen su diagnóstico de la salida de error estándar, mientras que el asistente iniciado desde el chat mediante un agente ACP también añade sus advertencias y errores a `doru.log` (mediante `DORU_LOG_FILE`). El registro puede contener rutas de archivos y salida de herramientas; revísalo antes de compartirlo.

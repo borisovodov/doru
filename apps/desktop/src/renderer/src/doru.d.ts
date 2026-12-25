@@ -86,6 +86,7 @@ declare global {
       getAbout(): Promise<{ version: string; systemLocale: string }>;
       copyText(text: string): Promise<void>;
       openLogs(): Promise<string>;
+      log(level: 'debug' | 'info' | 'warn' | 'error', message: string, context?: Record<string, unknown>): void;
       getThemeCss(name: string, mode: 'dark' | 'light'): Promise<string>;
       onThemeSystemChanged(callback: (info: { systemDark: boolean }) => void): () => void;
       onThemeSettingsChanged(

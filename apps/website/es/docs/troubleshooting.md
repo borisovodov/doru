@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # Solución de problemas
@@ -86,12 +86,9 @@ source-hash: 8a404aaf8494
 
 ## Registros y cómo informar de un problema
 
-Abre el registro con **Ajustes → Diagnóstico → Abrir archivo de registro**. El
-registro vive en `doru.log` dentro del directorio de datos de la app, rota a
-`doru.old.log` a los 5 MB y usa la verbosidad `warn` por defecto; define
-`DORU_LOG_LEVEL=trace|debug|info|warn|error` para obtener más detalle. Los
-asistentes del servidor MCP escriben los diagnósticos en vivo en la salida de
-error estándar en su lugar.
+Abre el registro con **Ajustes → Diagnóstico → Abrir archivo de registro**. El registro vive en `doru.log` dentro del directorio de datos de la app, rota a `doru.old.log` a los 5 MB y usa la verbosidad `warn` por defecto; define `DORU_LOG_LEVEL=trace|debug|info|warn|error` para obtener más detalle.
+
+Cuando una herramienta externa falla (por ejemplo, un agente ACP que no arranca o no responde), el registro incluye un fragmento acotado de su salida de diagnóstico incluso en el nivel predeterminado; `DORU_LOG_LEVEL=debug` registra el flujo completo de stderr. El diagnóstico del servidor MCP va a la salida de error estándar para los clientes externos, y el asistente iniciado desde el chat también añade advertencias y errores a `doru.log`. Los registros pueden contener rutas de archivos y salida de herramientas, así que revísalos antes de compartirlos.
 
 Si el problema persiste, infórmalo con los pasos para reproducirlo, la versión
 de la app desde **Ajustes → Acerca de** y las líneas relevantes del registro en

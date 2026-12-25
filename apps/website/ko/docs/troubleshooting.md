@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # 문제 해결
@@ -35,6 +35,8 @@ source-hash: 8a404aaf8494
 
 ## 로그와 문제 보고
 
-**설정 → 진단 → 로그 파일 열기**로 로그를 엽니다. 로그는 앱 데이터 디렉터리의 `doru.log`에 있고 5MB에서 `doru.old.log`로 순환하며 기본 상세 수준은 `warn`입니다. 더 자세한 내용을 보려면 `DORU_LOG_LEVEL=trace|debug|info|warn|error`를 설정하세요. MCP 서버 도우미는 라이브 진단 정보를 표준 오류로 출력합니다.
+**설정 → 진단 → 로그 파일 열기**로 로그를 엽니다. 로그는 앱 데이터 디렉터리의 `doru.log`에 있고 5MB에서 `doru.old.log`로 순환하며 기본 상세 수준은 `warn`입니다. 더 자세한 내용을 보려면 `DORU_LOG_LEVEL=trace|debug|info|warn|error`를 설정하세요.
+
+외부 도구(예: 시작하거나 응답하지 않는 ACP 에이전트)가 실패하면 기본 수준에서도 진단 출력의 제한된 끝부분이 로그에 포함됩니다. `DORU_LOG_LEVEL=debug`를 설정하면 전체 stderr 스트림이 기록됩니다. MCP 서버 진단은 외부 클라이언트용으로 표준 오류에 출력되고, 채팅에서 시작된 도우미는 경고와 오류를 `doru.log`에도 추가합니다. 로그에는 파일 경로와 도구 출력이 포함될 수 있으므로 공유하기 전에 검토하세요.
 
 문제가 계속되면 재현 단계, **설정 → 정보**의 앱 버전, 관련 로그 줄을 첨부해 [github.com/borisovodov/doru/issues](https://github.com/borisovodov/doru/issues)에 보고하세요.

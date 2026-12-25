@@ -78,6 +78,9 @@ const api = {
   getAbout: (): Promise<unknown> => ipcRenderer.invoke('app:about'),
   copyText: (text: string): Promise<void> => ipcRenderer.invoke('clipboard:writeText', text),
   openLogs: (): Promise<unknown> => ipcRenderer.invoke('logs:open'),
+  log: (level: 'debug' | 'info' | 'warn' | 'error', message: string, context?: Record<string, unknown>): void => {
+    ipcRenderer.send('logs:renderer', { level, message, context });
+  },
   getThemeCss: (name: string, mode: 'dark' | 'light'): Promise<unknown> =>
     ipcRenderer.invoke('theme:css', { name, mode }),
   onThemeSystemChanged: (callback: (info: { systemDark: boolean }) => void): (() => void) => {

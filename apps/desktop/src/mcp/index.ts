@@ -1,10 +1,29 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { DoruMcpServer, AgentToolBackend } from '@doru/agent-tools';
+import { DoruMcpServer, AgentToolBackend, type Logger } from '@doru/agent-tools';
 import { createGenealogyService } from '@doru/core';
 import { LocalizationService } from '@doru/platform';
-import { GenealogyStore, ProjectOpener } from '@doru/store';
+import { GenealogyStore, ProjectOpener, type ProjectLogger } from '@doru/store';
 import desktopPackage from '../../package.json';
 import { NodeFileSystem } from '../main/filesystem';
+import { createMcpLogger } from './log';
+
+const log = createMcpLogger();
+
+function projectLogger(logger: Logger): ProjectLogger {
+  return {
+    info(message: string, ...args: unknown[]): void {
+      if (args.length === 0) {
+        logger.info(message);
+        return;
+      }
+      if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null && !Array.isArray(args[0])) {
+        logger.info(message, args[0] as Record<string, unknown>);
+        return;
+      }
+      logger.info(message, { args });
+    },
+  };
+}
 
 /**
  * Headless MCP server entry point.
@@ -17,11 +36,15 @@ import { NodeFileSystem } from '../main/filesystem';
 async function main(): Promise<void> {
   const projectPath = process.argv[2];
   if (!projectPath) {
-    console.error('Usage: <doru> <path/to/out/main/mcp.js> <project.doru>');
+    log.error('Usage: <doru> <path/to/out/main/mcp.js> <project.doru>');
     process.exit(1);
   }
 
-  const opener = new ProjectOpener(new NodeFileSystem(), { open: (path) => GenealogyStore.open(path) });
+  const opener = new ProjectOpener(
+    new NodeFileSystem(),
+    { open: (path) => GenealogyStore.open(path) },
+    projectLogger(log),
+  );
   const { store } = await opener.open(projectPath);
   try {
     const service = createGenealogyService(store);
@@ -32,7 +55,7 @@ async function main(): Promise<void> {
         missing: nls.t('features.entity.person.missing'),
       },
     });
-    const server = new DoruMcpServer(backend, desktopPackage.version);
+    const server = new DoruMcpServer(backend, desktopPackage.version, log);
 
     let closing = false;
     const shutdown = (): void => {
@@ -64,6 +87,6 @@ async function main(): Promise<void> {
 }
 
 void main().catch((error: unknown) => {
-  console.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+  log.error('mcp: fatal error', { error });
   process.exit(1);
 });

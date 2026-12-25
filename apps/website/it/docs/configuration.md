@@ -1,5 +1,5 @@
 ---
-source-hash: f2fd840c5ca1
+source-hash: 58829220a2c5
 ---
 
 # File di configurazione
@@ -94,4 +94,4 @@ validazione dello schema per impostazioni e temi vengono registrati qui. **Apri
 il file di log** nelle Impostazioni crea il file su richiesta se non è ancora
 stato registrato nulla.
 
-Il server MCP gira come processo Node separato e scrive la diagnostica su stderr; non usa il file di log dell'app.
+Al livello predefinito, gli errori di strumenti esterni (come un agente ACP che non si avvia o non risponde) includono nel log code limitate dell'output di diagnostica. `DORU_LOG_LEVEL=debug` registra inoltre l'intero flusso stderr degli agenti ACP riga per riga. Il server MCP gira come processo Node separato: i client che lo avviano ne leggono la diagnostica dall'errore standard, mentre l'helper avviato dalla chat tramite un agente ACP aggiunge anche i propri avvisi ed errori a `doru.log` (tramite `DORU_LOG_FILE`). Il log può contenere percorsi di file e output degli strumenti; controllalo prima di condividerlo.

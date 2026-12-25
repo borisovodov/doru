@@ -1,5 +1,5 @@
 ---
-source-hash: f2fd840c5ca1
+source-hash: 58829220a2c5
 ---
 
 # Pliki konfiguracyjne
@@ -94,4 +94,4 @@ Ostrzeżenia walidacji schematu dla ustawień i motywów są tu zapisywane.
 **Otwórz plik dziennika** w Ustawieniach tworzy plik na żądanie, jeśli nic
 jeszcze nie zostało zapisane.
 
-Serwer MCP działa jako osobny proces Node i zapisuje diagnostykę na standardowe błędy; nie korzysta z pliku dziennika aplikacji.
+Przy domyślnym poziomie błędy narzędzi zewnętrznych (na przykład agenta ACP, który nie startuje lub nie odpowiada) zawierają w dzienniku ograniczone końcówki ich wyjścia diagnostycznego. `DORU_LOG_LEVEL=debug` dodatkowo zapisuje pełny strumień stderr agentów ACP linia po linii. Serwer MCP działa jako osobny proces Node: klienci, którzy go uruchamiają, czytają jego diagnostykę ze standardowego wyjścia błędów, a pomocnik uruchomiony z czatu przez agenta ACP dopisuje ostrzeżenia i błędy również do `doru.log` (przez `DORU_LOG_FILE`). Dziennik może zawierać ścieżki plików i wyjście narzędzi; przejrzyj go przed udostępnieniem.

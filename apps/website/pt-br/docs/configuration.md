@@ -1,5 +1,5 @@
 ---
-source-hash: f2fd840c5ca1
+source-hash: 58829220a2c5
 ---
 
 # Arquivos de configuração
@@ -94,4 +94,4 @@ validação de esquema para configurações e temas são registrados aqui. **Abr
 arquivo de log** em Configurações cria o arquivo sob demanda se nada tiver sido
 registrado ainda.
 
-O servidor MCP roda como um processo Node separado e grava seus diagnósticos na saída de erro padrão; não usa o arquivo de log do aplicativo.
+No nível padrão, erros de ferramentas externas (como um agente ACP que não inicia ou não responde) incluem no log trechos limitados da saída de diagnóstico. `DORU_LOG_LEVEL=debug` registra ainda o fluxo completo de stderr dos agentes ACP linha por linha. O servidor MCP roda como um processo Node separado: os clientes que o iniciam leem seus diagnósticos da saída de erro padrão, enquanto o auxiliar iniciado pelo chat por meio de um agente ACP também acrescenta seus avisos e erros a `doru.log` (via `DORU_LOG_FILE`). O log pode conter caminhos de arquivos e saída de ferramentas; revise-o antes de compartilhar.

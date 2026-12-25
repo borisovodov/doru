@@ -10,7 +10,7 @@
       "entry": ["scripts/og-main.mjs"]
     },
     "packages/ai": {
-      "entry": ["tests/fixtures/dummy-acp-agent.mjs"]
+      "entry": ["tests/fixtures/dummy-acp-agent.mjs", "tests/fixtures/logging-acp-agent.mjs"]
     }
   }
 }

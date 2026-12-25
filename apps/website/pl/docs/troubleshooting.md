@@ -1,5 +1,5 @@
 ---
-source-hash: 8a404aaf8494
+source-hash: b0a5b0c0cfbd
 ---
 
 # Rozwiązywanie problemów
@@ -84,11 +84,9 @@ source-hash: 8a404aaf8494
 
 ## Dzienniki i zgłaszanie problemu
 
-Otwórz dziennik przez **Ustawienia → Diagnostyka → Otwórz plik dziennika**.
-Dziennik żyje w `doru.log` w katalogu danych aplikacji, rotuje do
-`doru.old.log` przy 5 MB i domyślnie używa szczegółowości `warn`; ustaw
-`DORU_LOG_LEVEL=trace|debug|info|warn|error`, aby uzyskać więcej szczegółów.
-Pomocnicy serwera MCP zapisują diagnostykę na żywo na standardowe wyjście błędów.
+Otwórz dziennik przez **Ustawienia → Diagnostyka → Otwórz plik dziennika**. Dziennik żyje w `doru.log` w katalogu danych aplikacji, rotuje do `doru.old.log` przy 5 MB i domyślnie używa szczegółowości `warn`; ustaw `DORU_LOG_LEVEL=trace|debug|info|warn|error`, aby uzyskać więcej szczegółów.
+
+Gdy narzędzie zewnętrzne zawiedzie (na przykład agent ACP, który nie startuje lub nie odpowiada), dziennik zawiera ograniczoną końcówkę jego wyjścia diagnostycznego nawet przy domyślnym poziomie; `DORU_LOG_LEVEL=debug` zapisuje pełny strumień stderr. Diagnostyka serwera MCP trafia na standardowe wyjście błędów dla klientów zewnętrznych, a pomocnik uruchomiony z czatu dopisuje ostrzeżenia i błędy również do `doru.log`. Dzienniki mogą zawierać ścieżki plików i wyjście narzędzi, więc przejrzyj je przed udostępnieniem.
 
 Jeśli problem nadal występuje, zgłoś go z krokami reprodukcji, wersją aplikacji z
 **Ustawienia → Informacje** i odpowiednimi wierszami dziennika na

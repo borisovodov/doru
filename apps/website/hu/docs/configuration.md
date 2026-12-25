@@ -1,5 +1,5 @@
 ---
-source-hash: f2fd840c5ca1
+source-hash: 58829220a2c5
 ---
 
 # Konfigurációs fájlok
@@ -95,4 +95,4 @@ sémaérvényesítési figyelmeztetései ide kerülnek. A Beállítások **Napl�
 megnyitása** gombja igény szerint létrehozza a fájlt, ha még semmit nem
 naplóztak.
 
-Az MCP-kiszolgáló külön Node-folyamatként fut, és diagnosztikáját a standard hibakimenetre írja; nem használja az alkalmazás naplófájlját.
+Az alapértelmezett szinten a külső eszközök hibái (például egy ACP-ügynök, amely nem indul el vagy nem válaszol) a naplóban a diagnosztikai kimenetük korlátozott végződését tartalmazzák. A `DORU_LOG_LEVEL=debug` emellett az ACP-ügynökök teljes stderr-folyamát soronként rögzíti. Az MCP-kiszolgáló külön Node-folyamatként fut: az őt indító kliensek a standard hibakimenetről olvassák a diagnosztikáját, míg a csevegésből ACP-ügynökön keresztül indított segédprogram a figyelmeztetéseit és hibáit is a `doru.log` fájlhoz fűzi (a `DORU_LOG_FILE` használatával). A napló fájlútvonalakat és eszközkimenetet tartalmazhat; megosztás előtt nézze át.
