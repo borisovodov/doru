@@ -93,6 +93,7 @@ test('AI chat works end-to-end against a real HTTP provider', async () => {
 
     // A new chat starts empty; switching back restores the transcript.
     await page.getByRole('button', { name: 'New chat' }).click();
+    await expect(chat.input).toBeFocused();
     await expect(chat.log.getByRole('article')).toHaveCount(0);
     await expect(chat.sessionSelect.locator('option')).toHaveCount(2);
     await chat.sessionSelect.selectOption({ label: 'Find Ivan' });
@@ -102,6 +103,7 @@ test('AI chat works end-to-end against a real HTTP provider', async () => {
     // The second chat can be deleted; the first one survives.
     await chat.sessionSelect.selectOption({ label: 'Untitled chat' });
     await page.getByRole('button', { name: 'Delete chat' }).click();
+    await expect(chat.input).toBeFocused();
     await expect(chat.sessionSelect.locator('option')).toHaveCount(1);
   } finally {
     await app.close();
@@ -189,6 +191,7 @@ test('the Stop button cancels the run and returns the message to the input', asy
     // Stop reclaims the send: the message leaves the transcript, its text
     // returns to the input for editing, and no error card appears.
     await expect(chat.input).toHaveValue('Hello', { timeout: 15_000 });
+    await expect(chat.input).toBeFocused();
     await expect(chat.userMessages).toHaveCount(0);
     await expect(chat.assistantMessages).toHaveCount(0);
     await expect(chat.log.getByRole('alert')).toHaveCount(0);

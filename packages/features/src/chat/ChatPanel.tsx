@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, Plus, Send, Square, Trash2 } from 'lucide-react';
 import type { AgentStep, ChatSessionMeta, ChatTranscriptMessage } from '@doru/ai';
 import { IconButton } from '@doru/ui';
@@ -9,17 +9,38 @@ import './ChatPanel.css';
 
 /* oxlint-disable react/no-array-index-key -- lists without stable ids use their position as identity */
 
+/** Temporary draft key while a session is being created or deleted. */
+const PENDING_DRAFT_KEY = '\u0000pending-session';
+
+function withoutKey(drafts: Record<string, string>, key: string): Record<string, string> {
+  if (!(key in drafts)) {
+    return drafts;
+  }
+  return Object.fromEntries(Object.entries(drafts).filter(([entryKey]) => entryKey !== key));
+}
+
+function toPromise<T>(action: () => Promise<T>): Promise<T> {
+  try {
+    return Promise.resolve(action());
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+  }
+}
+
 export interface ChatPanelProps {
   messages: ChatTranscriptMessage[];
   busy: boolean;
+  sessionPending: boolean;
   sessions: ChatSessionMeta[];
   activeSessionId: string | null;
   onSend: (text: string) => void;
   /** Stops the run and returns the sent message text ('' when none) so the input can restore it. */
   onStop: () => string;
   onSelectSession: (id: string) => void;
-  onNewSession: () => void;
-  onDeleteSession: (id: string) => void;
+  /** Creates a session and returns its id, or null when nothing was created. */
+  onNewSession: () => Promise<string | null>;
+  /** Deletes a session and resolves with the active session id, or undefined when nothing was deleted. */
+  onDeleteSession: (id: string) => Promise<string | null | undefined>;
   /** Copies text to the system clipboard (the desktop layer owns the access). */
   onCopy?: (text: string) => void;
   /** Opens a link from a markdown reply; without it, link clicks do nothing. */
@@ -29,6 +50,7 @@ export interface ChatPanelProps {
 export function ChatPanel({
   messages,
   busy,
+  sessionPending,
   sessions,
   activeSessionId,
   onSend,
@@ -39,11 +61,32 @@ export function ChatPanel({
   onCopy,
   onOpenLink,
 }: ChatPanelProps) {
-  const [draft, setDraft] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const pendingTokenRef = useRef(0);
+  const restoreFocusRef = useRef(false);
+  const previousActiveIdRef = useRef<string | null>(activeSessionId);
+
+  const draftKey = pendingKey ?? activeSessionId ?? '';
+  const draft = drafts[draftKey] ?? '';
+  const controlsDisabled = busy || sessionPending;
+
+  const focusInput = useCallback((moveCaretToEnd = false) => {
+    const element = inputRef.current;
+    if (!element || element.disabled) {
+      return;
+    }
+    element.focus();
+    if (moveCaretToEnd) {
+      const end = element.value.length;
+      element.setSelectionRange(end, end);
+    }
+  }, []);
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -62,20 +105,157 @@ export function ChatPanel({
     element.style.height = `${element.scrollHeight}px`;
   }, [draft]);
 
-  const submit = () => {
-    const text = draft.trim();
-    if (!text || busy) {
+  // A session can be assigned after the user already started typing (initial
+  // project load or the first send creating its session): carry that draft
+  // over from the session-less key to the session that just became active.
+  useEffect(() => {
+    const previous = previousActiveIdRef.current;
+    previousActiveIdRef.current = activeSessionId;
+    if (pendingKey !== null || previous !== null || activeSessionId === null) {
       return;
     }
-    setDraft('');
+    setDrafts((previousDrafts) => {
+      const unsent = previousDrafts[''];
+      if (unsent === undefined || unsent === '') {
+        return previousDrafts;
+      }
+      return { ...withoutKey(previousDrafts, ''), [activeSessionId]: unsent };
+    });
+  }, [activeSessionId, pendingKey]);
+
+  // Returning from a stopped run restores focus to the input, unless the user
+  // has moved focus outside the chat panel in the meantime.
+  useEffect(() => {
+    if (busy || !restoreFocusRef.current) {
+      return;
+    }
+    restoreFocusRef.current = false;
+    const active = document.activeElement;
+    const panel = panelRef.current;
+    const focusIsInPanel = panel !== null && active instanceof Node && panel.contains(active);
+    const focusIsSafe =
+      active === null ||
+      active === document.body ||
+      active === document.documentElement ||
+      focusIsInPanel ||
+      (active instanceof HTMLElement && !active.isConnected);
+    if (focusIsSafe) {
+      focusInput(true);
+    }
+  }, [busy, focusInput]);
+
+  const updateDraft = (value: string) => {
+    setDrafts((previous) => ({ ...previous, [draftKey]: value }));
+  };
+
+  const submit = () => {
+    const text = draft.trim();
+    if (!text || busy || sessionPending) {
+      return;
+    }
+    updateDraft('');
     onSend(text);
   };
 
   const stop = () => {
     const restored = onStop();
+    restoreFocusRef.current = true;
     if (restored !== '') {
-      setDraft(restored);
+      setDrafts((previous) => ({ ...previous, [draftKey]: restored }));
     }
+  };
+
+  const startNewSession = () => {
+    if (controlsDisabled || pendingKey !== null) {
+      return;
+    }
+    const fallbackKey = activeSessionId ?? '';
+    const key = PENDING_DRAFT_KEY;
+    const token = pendingTokenRef.current + 1;
+    pendingTokenRef.current = token;
+    setDrafts((previous) => ({ ...previous, [key]: '' }));
+    setPendingKey(key);
+    const operation = toPromise(onNewSession);
+    focusInput();
+    const settle = (createdId: string | null) => {
+      if (pendingTokenRef.current !== token) {
+        return;
+      }
+      setDrafts((previous) => {
+        const pendingDraft = previous[key] ?? '';
+        let next = withoutKey(previous, key);
+        if (createdId !== null) {
+          if (pendingDraft !== '') {
+            next = { ...next, [createdId]: pendingDraft };
+          }
+        } else if (pendingDraft !== '') {
+          next = { ...next, [fallbackKey]: pendingDraft };
+        }
+        return next;
+      });
+      setPendingKey(null);
+    };
+    void operation.then(
+      (createdId) => settle(createdId),
+      (error: unknown) => {
+        settle(null);
+        console.error('chat: newSession failed', error);
+      },
+    );
+  };
+
+  const selectSession = (id: string, viaPointer: boolean) => {
+    if (controlsDisabled || pendingKey !== null) {
+      return;
+    }
+    onSelectSession(id);
+    if (viaPointer) {
+      focusInput();
+    }
+  };
+
+  const deleteSession = (id: string) => {
+    if (controlsDisabled || pendingKey !== null) {
+      return;
+    }
+    const fallbackKey = activeSessionId ?? '';
+    const key = PENDING_DRAFT_KEY;
+    const token = pendingTokenRef.current + 1;
+    pendingTokenRef.current = token;
+    setDrafts((previous) => ({ ...previous, [key]: '' }));
+    setPendingKey(key);
+    const operation = toPromise(() => onDeleteSession(id));
+    focusInput();
+    const settle = (nextActiveId: string | null | undefined) => {
+      if (pendingTokenRef.current !== token) {
+        return;
+      }
+      setDrafts((previous) => {
+        const pendingDraft = previous[key] ?? '';
+        let next = withoutKey(previous, key);
+        if (nextActiveId === undefined || nextActiveId === id) {
+          // Nothing was deleted: keep the current session's draft and typed text.
+          if (pendingDraft !== '') {
+            next = { ...next, [fallbackKey]: pendingDraft };
+          }
+          return next;
+        }
+        next = withoutKey(next, id);
+        const targetKey = nextActiveId ?? '';
+        if (pendingDraft !== '') {
+          next = { ...next, [targetKey]: pendingDraft };
+        }
+        return next;
+      });
+      setPendingKey(null);
+    };
+    void operation.then(
+      (nextActiveId) => settle(nextActiveId),
+      (error: unknown) => {
+        settle(undefined);
+        console.error('chat: deleteSession failed', error);
+      },
+    );
   };
 
   /** Copies the reply's raw markdown to the system clipboard. */
@@ -93,14 +273,15 @@ export function ChatPanel({
   };
 
   return (
-    <div className="chat-panel">
+    <div className="chat-panel" ref={panelRef}>
       <SessionsHeader
         sessions={sessions}
         activeSessionId={activeSessionId}
         busy={busy}
-        onSelectSession={onSelectSession}
-        onNewSession={onNewSession}
-        onDeleteSession={onDeleteSession}
+        sessionPending={sessionPending}
+        onSelectSession={selectSession}
+        onNewSession={startNewSession}
+        onDeleteSession={deleteSession}
       />
       <div className="chat-messages" ref={scrollRef} role="log" aria-label={nls.t('chat.title')}>
         {messages.map((message, index) => {
@@ -167,7 +348,7 @@ export function ChatPanel({
           aria-label={nls.t('chat.inputLabel')}
           rows={1}
           disabled={busy}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => updateDraft(event.target.value)}
           onKeyDown={(event) => {
             // Enter sends, Shift+Enter inserts a newline; IME composition
             // confirms with Enter too, so those keydowns must stay untouched.
@@ -180,7 +361,7 @@ export function ChatPanel({
         <IconButton
           size="lg"
           variant="primary"
-          disabled={busy}
+          disabled={busy || sessionPending}
           label={nls.t('chat.send')}
           icon={<Send size={16} aria-hidden="true" />}
           onClick={submit}
@@ -203,7 +384,8 @@ interface SessionsHeaderProps {
   sessions: ChatSessionMeta[];
   activeSessionId: string | null;
   busy: boolean;
-  onSelectSession: (id: string) => void;
+  sessionPending: boolean;
+  onSelectSession: (id: string, viaPointer: boolean) => void;
   onNewSession: () => void;
   onDeleteSession: (id: string) => void;
 }
@@ -213,18 +395,31 @@ function SessionsHeader({
   sessions,
   activeSessionId,
   busy,
+  sessionPending,
   onSelectSession,
   onNewSession,
   onDeleteSession,
 }: SessionsHeaderProps) {
+  const pointerSelectRef = useRef(false);
+
   return (
     <div className="chat-sessions">
       <Select
         className="chat-session-select"
         value={activeSessionId ?? ''}
-        disabled={busy || sessions.length === 0}
+        disabled={busy || sessionPending || sessions.length === 0}
         aria-label={nls.t('chat.sessions.title')}
-        onChange={(event) => onSelectSession(event.target.value)}
+        onPointerDown={() => {
+          pointerSelectRef.current = true;
+        }}
+        onKeyDown={() => {
+          pointerSelectRef.current = false;
+        }}
+        onChange={(event) => {
+          const viaPointer = pointerSelectRef.current;
+          pointerSelectRef.current = false;
+          onSelectSession(event.target.value, viaPointer);
+        }}
       >
         {sessions.map((session) => (
           <option key={session.id} value={session.id}>
@@ -234,14 +429,14 @@ function SessionsHeader({
       </Select>
       <IconButton
         variant="secondary"
-        disabled={busy}
+        disabled={busy || sessionPending}
         label={nls.t('chat.sessions.new')}
         icon={<Plus size={16} aria-hidden="true" />}
         onClick={onNewSession}
       />
       <IconButton
         variant="secondary"
-        disabled={busy || !activeSessionId}
+        disabled={busy || sessionPending || !activeSessionId}
         label={nls.t('chat.sessions.delete')}
         icon={<Trash2 size={14} aria-hidden="true" />}
         onClick={() => {
