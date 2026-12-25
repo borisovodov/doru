@@ -598,6 +598,12 @@ describe('AgentToolBackend', () => {
         backend.invoke('update_person', { personId: 'P1', names: [{ givenName: 'Missing' }] }),
       ).rejects.toThrow('Invalid arguments for update_person (names.0.id)');
       await expect(
+        backend.invoke('update_person', { personId: 'P1', names: [{ id: '   ', givenName: 'Missing' }] }),
+      ).rejects.toThrow('Invalid arguments for update_person (names.0.id)');
+      await expect(backend.invoke('update_person', { personId: 'P1', removeNameIds: ['   '] })).rejects.toThrow(
+        'Invalid arguments for update_person (removeNameIds.0)',
+      );
+      await expect(
         backend.invoke('update_person', { personId: 'P1', addNames: [{ surname: 'Untyped' }] }),
       ).rejects.toThrow('Invalid arguments for update_person (addNames.0.type)');
       await expect(backend.invoke('update_person', { personId: 'P1' })).rejects.toThrow(

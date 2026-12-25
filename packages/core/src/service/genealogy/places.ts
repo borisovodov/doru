@@ -14,9 +14,10 @@ export function findPlaceByText(ctx: ServiceContext, textInput: string): PlaceRe
     return undefined;
   }
   const needle = foldCase(text);
-  const match = ctx.repo
-    .listPlaceTextEntries()
-    .find((entry) => foldCase(entry.place) === needle || foldCase(entry.display) === needle);
+  const entries = ctx.repo.listPlaceTextEntries();
+  const match =
+    entries.find((entry) => foldCase(entry.display) === needle) ??
+    entries.find((entry) => foldCase(entry.place) === needle);
   return match === undefined ? undefined : ctx.repo.getPlace(match.id);
 }
 

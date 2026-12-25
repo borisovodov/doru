@@ -23,13 +23,13 @@ const nameFieldShape = {
     .string()
     .optional()
     .describe(
-      'Additional GIVEN names only, joined into one string (never a surname or patronymic). Omit when there is no second given name.',
+      'Additional GIVEN names only, joined into one string, e.g. "Paul" in John Paul Smith (never a surname or patronymic). Omit when there is no second given name.',
     ),
   patronymic: z
     .string()
     .optional()
     .describe(
-      'Patronymic (father\'s-name middle name in Russian/Eastern Slavic names; GEDCOM _PATN/_PATR), e.g. "Ivanovich" or "Ivanovna". Never put a patronymic in nameSuffix, nickname, middleName or surname.',
+      'Patronymic (a father\'s-name-derived part such as Russian "Ivanovich"/"Ivanovna"; GEDCOM _PATN/_PATR). Use for patronymics only, not for an ordinary middle given name. Never put a patronymic in nameSuffix, nickname, middleName or surname.',
     ),
   surnamePrefix: z.string().optional().describe('Non-indexing surname prefix (SPFX: von, de, van). Usually omit.'),
   surname: z.string().optional().describe('Family name (GEDCOM SURN), e.g. "Petrov". Put only the family name here.'),
@@ -62,6 +62,8 @@ const addedNameSchema = z.strictObject({
 const nameEditSchema = z.strictObject({
   id: z
     .string()
+    .trim()
+    .min(1)
     .describe(
       'Existing name id from get_person (or from add_person/add_relative results); required to edit that name in place. Omitted fields keep their values; an empty string clears a wrong old field.',
     ),
@@ -69,7 +71,7 @@ const nameEditSchema = z.strictObject({
 });
 
 const newPersonNamesDescription =
-  'Names of the new person. Usually one object with givenName, patronymic (if the person has one) and surname. Include only the parts the user gave; add extra typed names (for example type "maiden") as separate entries. Omit or leave empty for an unknown person.';
+  'Names of the new person. Usually one object with givenName, optional patronymic for a father\'s-name patronymic (Sergey Olegovich Kuznetsov = givenName "Sergey", patronymic "Olegovich", surname "Kuznetsov"), optional middleName for ordinary extra given names (John Paul Smith = givenName "John", middleName "Paul", surname "Smith"), and surname. Include only the parts the user gave; add extra typed names (for example type "maiden") as separate entries. Omit or leave empty for an unknown person.';
 
 const newPersonSchema = z.strictObject({
   names: z.array(newPersonNameSchema).optional().describe(newPersonNamesDescription),
@@ -134,7 +136,7 @@ const personUpdateSchema = z.strictObject({
       'Separate NEW names to add, each WITHOUT an id and with a required type, for example {type: "maiden", givenName: "Anna", patronymic: "Ivanovna", surname: "Orlova"} for a mother\'s maiden name. Existing names stay unchanged. Do not use for fixing an existing name.',
     ),
   removeNameIds: z
-    .array(z.string().min(1))
+    .array(z.string().trim().min(1))
     .min(1)
     .optional()
     .describe('Exact existing name ids from get_person to delete; a person without names is a valid unknown person.'),

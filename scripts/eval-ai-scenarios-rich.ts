@@ -181,30 +181,36 @@ export const RICH_SCENARIOS: EvalScenario[] = [
         check: (args) => {
           const names = args['names'] as Array<Record<string, unknown>> | undefined;
           const hasName = names?.some((name) => {
-            const given = textField(name['givenName']).toLowerCase();
+            const given = `${textField(name['givenName'])} ${textField(name['middleName'])}`.toLowerCase();
             const surname = textField(name['surname']).toLowerCase();
-            return given.includes('john') && surname.includes('smith');
+            return given.includes('john') && given.includes('paul') && surname.includes('smith');
           });
           if (!hasName) {
-            return `add_person names do not include John Smith: ${JSON.stringify(names)}`;
+            return `add_person names do not include John Paul Smith: ${JSON.stringify(names)}`;
           }
           return args['sex'] === 'M' ? null : `add_person sex is ${JSON.stringify(args['sex'])}, expected "M"`;
         },
       },
     ],
     checkState: (repo) => {
-      const person = personNamed(repo, ['john'], ['smith']);
+      const person = repo.listAllPersons().find((candidate) =>
+        candidate.names.some((name) => {
+          const given = `${name.givenName ?? ''} ${name.middleName ?? ''}`.toLowerCase();
+          const surname = (name.surname ?? '').toLowerCase();
+          return given.includes('john') && given.includes('paul') && surname.includes('smith');
+        }),
+      );
       if (person === undefined) {
-        return ['a person named John Smith was not added'];
+        return ['a person named John Paul Smith was not added'];
       }
       const failures: string[] = [];
       if (person.sex !== 'M') {
-        failures.push(`John Smith sex is ${JSON.stringify(person.sex)}, expected "M"`);
+        failures.push(`John Paul Smith sex is ${JSON.stringify(person.sex)}, expected "M"`);
       }
       const birth = repo.listFactsForPerson(person.id).find((fact) => fact.type === 'BIRT');
       if (birth === undefined || formatDateValueText(birth.date) !== '2 FEB 1990') {
         failures.push(
-          `John Smith BIRT date is ${JSON.stringify(formatDateValueText(birth?.date))}, expected "2 FEB 1990"`,
+          `John Paul Smith BIRT date is ${JSON.stringify(formatDateValueText(birth?.date))}, expected "2 FEB 1990"`,
         );
       }
       return failures;
@@ -736,8 +742,11 @@ export const RICH_SCENARIOS: EvalScenario[] = [
     ],
     checkState: (repo) => {
       const birth = repo.getFact('@RF2B@');
+      if (birth === undefined) {
+        return ['the birth fact @RF2B@ disappeared'];
+      }
       const failures: string[] = [];
-      if (birth?.placeId !== undefined) {
+      if (birth.placeId !== undefined) {
         failures.push(`BIRT still has place ${JSON.stringify(birth.placeId)}`);
       }
       if (repo.listPlaces().length !== RICH_PLACES_EN.length) {

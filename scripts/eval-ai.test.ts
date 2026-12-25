@@ -451,8 +451,8 @@ async function runScenario(
       transcript.push({ role: 'user', content: userText });
       if (turnFinalText !== '') {
         transcript.push({ role: 'assistant', content: turnFinalText });
-        finalText = turnFinalText;
       }
+      finalText = turnFinalText;
     }
     const readOnlyFailures =
       scenario.readOnly === true

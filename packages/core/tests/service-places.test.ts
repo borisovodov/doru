@@ -121,6 +121,21 @@ describe('place ops', () => {
     }
   });
 
+  it('prefers a complete display match before a raw place-field match', () => {
+    const { fixture, service } = makeService();
+    const { repo } = fixture;
+    try {
+      service.addPerson({ id: 'P1', names: [], sex: 'U', facts: [] });
+      service.addPlace({ id: 'PLA', place: 'Tula', country: 'Russia' });
+      service.addPlace({ id: 'PLB', place: 'Tula' });
+      service.addFactWithPlaceText({ id: 'F1', personId: 'P1', type: 'BIRT' }, 'Tula');
+      expect(repo.getFact('F1')?.placeId).toBe('PLB');
+      expect(service.listPlaces()).toHaveLength(2);
+    } finally {
+      cleanupRepo(fixture);
+    }
+  });
+
   it('adds, updates and removes a place with direct ops', () => {
     const fixture = makeRepo();
     try {
