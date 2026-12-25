@@ -45,7 +45,7 @@ function sectionNames(): string[] {
 
 describe('FamilyTab sections', () => {
   it('orders events, facts, media, notes, sources and tasks', () => {
-    const mediaApi = stubApi<MediaTargetApi>({});
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [] });
     renderUi(
       <FamilyTab
         entityId="F1"
@@ -168,7 +168,7 @@ describe('FamilyTab reconciliation', () => {
   it('saves a child removal without waiting for a blur', async () => {
     const updateFamily = vi.fn(async (_before: NewRecord<FamilyRecord>, _after: NewRecord<FamilyRecord>) => undefined);
     const api = apiStub({ updateFamily });
-    const mediaApi = stubApi<MediaTargetApi>({});
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [] });
     const record: NewRecord<FamilyRecord> = {
       ...base,
       children: ['P1'],
@@ -198,7 +198,7 @@ describe('FamilyTab reconciliation', () => {
 
   it('opens the person tab from a family member row', () => {
     const onOpenPerson = vi.fn();
-    const mediaApi = stubApi<MediaTargetApi>({});
+    const mediaApi = stubApi<MediaTargetApi>({ getMediaFor: async () => [] });
     const record: NewRecord<FamilyRecord> = {
       ...base,
       children: ['P1'],

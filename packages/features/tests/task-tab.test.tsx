@@ -86,7 +86,7 @@ describe('TaskTab', () => {
     expect(sectionNames()).toEqual([nls.t('features.tree.details'), nls.t('features.tasks.target')]);
   });
 
-  it('shows only media linked to the task', () => {
+  it('shows only media linked to the task', async () => {
     const task: NewRecord<TaskRecord> = { id: 'T1', text: 'Find the record', targets: [] };
     const media: MediaWithPath[] = [
       {
@@ -104,9 +104,9 @@ describe('TaskTab', () => {
         links: [{ id: 'L2', mediaId: 'M2', targetType: 'person', targetId: 'P1' }],
       },
     ];
-    renderUi(taskElement(task.id, [task], apiStub(), media));
+    renderUi(taskElement(task.id, [task], apiStub({ getMediaFor: async () => [media[0]!] }), media));
 
-    expect(screen.getByText('Task photo')).toBeInTheDocument();
+    expect(await screen.findByText('Task photo')).toBeInTheDocument();
     expect(screen.queryByText('Person photo')).not.toBeInTheDocument();
   });
 
@@ -121,10 +121,13 @@ describe('TaskTab', () => {
     };
     const media = [linked];
     const detachMedia = vi.fn(async () => undefined);
-    const getMediaFor = vi.fn(async () => [] as MediaWithPath[]);
+    const getMediaFor = vi
+      .fn<() => Promise<MediaWithPath[]>>()
+      .mockResolvedValueOnce([linked])
+      .mockResolvedValueOnce([]);
     renderUi(taskElement(task.id, [task], apiStub({ detachMedia, getMediaFor }), media));
 
-    expect(screen.getByText('Task photo')).toBeInTheDocument();
+    expect(await screen.findByText('Task photo')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.media.detach') }));
 
     await waitFor(() => expect(detachMedia).toHaveBeenCalled());

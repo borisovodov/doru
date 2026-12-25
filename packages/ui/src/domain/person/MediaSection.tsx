@@ -65,12 +65,23 @@ export function MediaSection({
     };
   }, [api]);
 
+  // The target list and the picker catalog are independent reads: one failing
+  // must not prevent the other from updating after a committed write.
+  const refreshAfterWrite = async () => {
+    const [targetResult, catalogResult] = await Promise.allSettled([refresh(), api.getAllMedia()]);
+    if (catalogResult.status === 'fulfilled') {
+      setAllMedia(mediaList(catalogResult.value));
+    }
+    if (targetResult.status === 'rejected' || catalogResult.status === 'rejected') {
+      setMediaError(true);
+    }
+  };
+
   const add = async () => {
     setMediaError(false);
     try {
       await api.addMediaToTarget(targetType, targetId);
-      await refresh();
-      setAllMedia(mediaList(await api.getAllMedia()));
+      await refreshAfterWrite();
     } catch {
       setMediaError(true);
     }
@@ -79,25 +90,19 @@ export function MediaSection({
   const addUrl = async (url: string) => {
     setMediaError(false);
     await api.addMediaUrlToTarget(targetType, targetId, url);
-    try {
-      await refresh();
-      setAllMedia(mediaList(await api.getAllMedia()));
-    } catch {
-      // The record is committed; a stale list must not prompt a duplicate add.
-      setMediaError(true);
-    }
+    // The record is committed; a stale list must not prompt a duplicate add.
+    await refreshAfterWrite();
   };
 
   const attach = async (mediaId: string) => {
     setMediaError(false);
     try {
       await api.attachMedia({ id: crypto.randomUUID(), mediaId, targetType, targetId });
-      await refresh();
-      setAllMedia(mediaList(await api.getAllMedia()));
     } catch (error) {
       setMediaError(true);
       throw error;
     }
+    await refreshAfterWrite();
   };
 
   const remove = async (item: MediaWithPath) => {
@@ -107,8 +112,7 @@ export function MediaSection({
     setMediaError(false);
     try {
       await api.deleteMedia(item);
-      await refresh();
-      setAllMedia(mediaList(await api.getAllMedia()));
+      await refreshAfterWrite();
     } catch {
       setMediaError(true);
     }
@@ -122,8 +126,7 @@ export function MediaSection({
     setMediaError(false);
     try {
       await api.detachMedia(link);
-      await refresh();
-      setAllMedia(mediaList(await api.getAllMedia()));
+      await refreshAfterWrite();
     } catch {
       setMediaError(true);
     }

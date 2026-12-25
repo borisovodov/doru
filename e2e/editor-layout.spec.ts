@@ -9,10 +9,10 @@ const personSectionNames = [
   'Details',
   'Events',
   'Facts',
-  'Source Citations',
+  'Contacts',
   'Media',
   'Notes',
-  'Contacts',
+  'Source Citations',
   'Tasks',
 ] as const;
 

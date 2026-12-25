@@ -382,6 +382,49 @@ describe('MediaSection', () => {
     expect(document.querySelector('img')).toBeNull();
   });
 
+  it('refreshes the attach picker when the target refresh fails after detach', async () => {
+    const linked: MediaWithPath = {
+      id: 'M1',
+      title: 'Portrait of Anna',
+      path: 'media/anna.jpg',
+      absolutePath: '/demo/anna.jpg',
+      links: [{ id: 'ML1', mediaId: 'M1', targetType: 'person', targetId: 'P1' }],
+    };
+    const detached: MediaWithPath = { ...linked, links: [] };
+    let written = false;
+    const detachMedia = vi.fn(async () => {
+      written = true;
+    });
+    const getAllMedia = vi.fn(async () => [written ? detached : linked]);
+    renderUi(
+      <MediaSection
+        targetType="person"
+        targetId="P1"
+        media={[linked]}
+        api={{
+          getMediaFor: async () => [],
+          getAllMedia,
+          addMediaToTarget: async () => undefined,
+          addMediaUrlToTarget: async () => undefined,
+          attachMedia: async () => undefined,
+          updateMediaLink: async () => undefined,
+          detachMedia,
+          deleteMedia: async () => undefined,
+        }}
+        refresh={async () => {
+          throw new Error('target refresh failed');
+        }}
+      />,
+    );
+    await waitFor(() => expect(getAllMedia).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: nls.t('features.tree.media.detach') }));
+
+    await waitFor(() => expect(detachMedia).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByText(nls.t('features.tree.autosaveFailed'))).toBeInTheDocument());
+    expect(await screen.findByRole('option', { name: 'Portrait of Anna' })).toBeInTheDocument();
+  });
+
   it('labels media without a title by the untitled placeholder, never by path', async () => {
     const external: MediaWithPath = {
       id: 'M1',

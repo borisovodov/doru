@@ -48,6 +48,7 @@ function renderTab({
     after: NewRecord<AddressRecord>,
   ): Promise<NewRecord<AddressRecord>> => after,
   deleteAddress = async (_address: NewRecord<AddressRecord>) => undefined,
+  getMediaFor = async () => [],
 }: {
   facts?: FactRecord[];
   addresses?: NewRecord<AddressRecord>[];
@@ -62,6 +63,7 @@ function renderTab({
     after: NewRecord<AddressRecord>,
   ) => Promise<NewRecord<AddressRecord>>;
   deleteAddress?: (address: NewRecord<AddressRecord>) => Promise<void>;
+  getMediaFor?: (targetType: string, targetId: string) => Promise<MediaWithPath[]>;
 } = {}) {
   const updateFactMock = vi.fn(updateFact);
   const deleteFactMock = vi.fn(deleteFact);
@@ -80,7 +82,7 @@ function renderTab({
     getNotes: async () => [],
     getCitations: async () => [],
     getContacts: async () => [],
-    getMediaFor: async () => [],
+    getMediaFor,
     getAllMedia: async () => [],
     getTasksFor: async () => [],
     getAllTasks: async () => [],
@@ -154,26 +156,24 @@ describe('FactTab', () => {
     ]);
   });
 
-  it('shows only media linked to the fact', () => {
-    const media: MediaWithPath[] = [
-      {
-        id: 'M1',
-        title: 'Fact photo',
-        path: 'https://example.com/fact.jpg',
-        absolutePath: '',
-        links: [{ id: 'L1', mediaId: 'M1', targetType: 'fact', targetId: 'F1' }],
-      },
-      {
-        id: 'M2',
-        title: 'Person photo',
-        path: 'https://example.com/person.jpg',
-        absolutePath: '',
-        links: [{ id: 'L2', mediaId: 'M2', targetType: 'person', targetId: 'P1' }],
-      },
-    ];
-    renderTab({ media });
+  it('shows only media linked to the fact', async () => {
+    const factPhoto: MediaWithPath = {
+      id: 'M1',
+      title: 'Fact photo',
+      path: 'https://example.com/fact.jpg',
+      absolutePath: '',
+      links: [{ id: 'L1', mediaId: 'M1', targetType: 'fact', targetId: 'F1' }],
+    };
+    const personPhoto: MediaWithPath = {
+      id: 'M2',
+      title: 'Person photo',
+      path: 'https://example.com/person.jpg',
+      absolutePath: '',
+      links: [{ id: 'L2', mediaId: 'M2', targetType: 'person', targetId: 'P1' }],
+    };
+    renderTab({ media: [factPhoto, personPhoto], getMediaFor: async () => [factPhoto] });
 
-    expect(screen.getByText('Fact photo')).toBeInTheDocument();
+    expect(await screen.findByText('Fact photo')).toBeInTheDocument();
     expect(screen.queryByText('Person photo')).not.toBeInTheDocument();
   });
 
