@@ -17,6 +17,7 @@ import {
   sameRecord,
   setFactPlaceOp,
   updateFactOp,
+  type Op,
 } from '@doru/store/internal';
 import {
   addressDeletionOps,
@@ -158,16 +159,34 @@ function assertFactReferences(
   return result;
 }
 
+function buildAddFactOp(ctx: ServiceContext, factInput: FactRecord, adoption?: FactAdoptionBinding): Op | undefined {
+  let fact = normalizeFactInput(factInput);
+  if (adoption !== undefined) {
+    fact = withBoundAdopters(ctx, fact, adoption);
+  }
+  fact = assertFactReferences(ctx, fact);
+  const now = Date.now();
+  return addFactOp(fact, factOwnerStamps(ctx, [fact], now));
+}
+
+function buildAddFactWithPlaceOp(
+  ctx: ServiceContext,
+  factInput: FactRecord,
+  placeInput: NewRecord<PlaceRecord>,
+  adoption?: FactAdoptionBinding,
+): Op | undefined {
+  const place = normalizePlaceInput(placeInput);
+  let fact = normalizeFactInput({ ...factInput, placeId: place.id });
+  if (adoption !== undefined) {
+    fact = withBoundAdopters(ctx, fact, adoption);
+  }
+  fact = assertFactReferences(ctx, fact, { newPlaceId: place.id });
+  const now = Date.now();
+  return composeOps([addPlaceOp(stampNewRecord(place, now)), addFactOp(fact, factOwnerStamps(ctx, [fact], now))]);
+}
+
 export function addFact(ctx: ServiceContext, factInput: FactRecord, adoption?: FactAdoptionBinding) {
-  return applyAfterCommit(ctx, () => {
-    let fact = normalizeFactInput(factInput);
-    if (adoption !== undefined) {
-      fact = withBoundAdopters(ctx, fact, adoption);
-    }
-    fact = assertFactReferences(ctx, fact);
-    const now = Date.now();
-    return addFactOp(fact, factOwnerStamps(ctx, [fact], now));
-  });
+  return applyAfterCommit(ctx, () => buildAddFactOp(ctx, factInput, adoption));
 }
 
 /** Saves a new fact together with its new place in one undo step. */
@@ -177,21 +196,13 @@ export function addFactWithPlace(
   placeInput: NewRecord<PlaceRecord>,
   adoption?: FactAdoptionBinding,
 ) {
-  return applyAfterCommit(ctx, () => {
-    const place = normalizePlaceInput(placeInput);
-    let fact = normalizeFactInput({ ...factInput, placeId: place.id });
-    if (adoption !== undefined) {
-      fact = withBoundAdopters(ctx, fact, adoption);
-    }
-    fact = assertFactReferences(ctx, fact, { newPlaceId: place.id });
-    const now = Date.now();
-    return composeOps([addPlaceOp(stampNewRecord(place, now)), addFactOp(fact, factOwnerStamps(ctx, [fact], now))]);
-  });
+  return applyAfterCommit(ctx, () => buildAddFactWithPlaceOp(ctx, factInput, placeInput, adoption));
 }
 
 /**
- * Agent-facing fact creation with place text: reuse an existing matching
- * place or create the place together with the fact in one undo step.
+ * Agent-facing fact creation with place text: resolve an existing matching
+ * place or create the place together with the fact inside one write
+ * transaction, so concurrent clients cannot both create the same text.
  */
 export function addFactWithPlaceText(
   ctx: ServiceContext,
@@ -203,11 +214,39 @@ export function addFactWithPlaceText(
   if (placeText === undefined) {
     return addFact(ctx, factInput, adoption);
   }
-  const existing = findPlaceByText(ctx, placeText);
-  if (existing !== undefined) {
-    return addFact(ctx, { ...factInput, placeId: existing.id }, adoption);
+  return applyAfterCommit(ctx, () => {
+    const existing = findPlaceByText(ctx, placeText);
+    if (existing !== undefined) {
+      return buildAddFactOp(ctx, { ...factInput, placeId: existing.id }, adoption);
+    }
+    return buildAddFactWithPlaceOp(ctx, factInput, { id: crypto.randomUUID(), place: placeText }, adoption);
+  });
+}
+
+function buildUpdateFactOp(
+  ctx: ServiceContext,
+  beforeInput: FactRecord,
+  afterInput: FactRecord,
+  adoption?: FactAdoptionBinding,
+): Op | undefined {
+  const stored = ctx.repo.getFact(beforeInput.id) ?? beforeInput;
+  const before = normalizeFactInput(beforeInput, { previous: stored });
+  const after = normalizeFactInput(afterInput, { previous: stored });
+  const current = withExistingEventFamily(ctx, stored);
+  let merged = mergeFactEdit(before, after, stored);
+  if (adoption !== undefined) {
+    merged = withBoundAdopters(ctx, merged, adoption);
   }
-  return addFactWithPlace(ctx, factInput, { id: crypto.randomUUID(), place: placeText }, adoption);
+  let nextFact = normalizeFactInput(merged, { previous: stored });
+  nextFact = assertFactReferences(ctx, nextFact, { allowStaleEventFamily: true });
+  if (sameRecord(current, nextFact)) {
+    return undefined;
+  }
+  const now = Date.now();
+  return composeOps([
+    updateFactOp(current, nextFact, factOwnerStamps(ctx, [current, nextFact], now)),
+    ...addressDeletionOps(ctx, current.addressId === nextFact.addressId ? [] : [current.addressId]),
+  ]);
 }
 
 export function updateFact(
@@ -216,26 +255,39 @@ export function updateFact(
   afterInput: FactRecord,
   adoption?: FactAdoptionBinding,
 ) {
-  return applyAfterCommit(ctx, () => {
-    const stored = ctx.repo.getFact(beforeInput.id) ?? beforeInput;
-    const before = normalizeFactInput(beforeInput, { previous: stored });
-    const after = normalizeFactInput(afterInput, { previous: stored });
-    const current = withExistingEventFamily(ctx, stored);
-    let merged = mergeFactEdit(before, after, stored);
-    if (adoption !== undefined) {
-      merged = withBoundAdopters(ctx, merged, adoption);
-    }
-    let nextFact = normalizeFactInput(merged, { previous: stored });
-    nextFact = assertFactReferences(ctx, nextFact, { allowStaleEventFamily: true });
-    if (sameRecord(current, nextFact)) {
-      return undefined;
-    }
-    const now = Date.now();
-    return composeOps([
-      updateFactOp(current, nextFact, factOwnerStamps(ctx, [current, nextFact], now)),
-      ...addressDeletionOps(ctx, current.addressId === nextFact.addressId ? [] : [current.addressId]),
-    ]);
-  });
+  return applyAfterCommit(ctx, () => buildUpdateFactOp(ctx, beforeInput, afterInput, adoption));
+}
+
+function buildUpdateFactWithPlaceOp(
+  ctx: ServiceContext,
+  beforeInput: FactRecord,
+  afterInput: FactRecord,
+  placeInput: NewRecord<PlaceRecord>,
+  adoption?: FactAdoptionBinding,
+): Op | undefined {
+  const place = normalizePlaceInput(placeInput);
+  const stored = ctx.repo.getFact(beforeInput.id) ?? beforeInput;
+  const before = normalizeFactInput(beforeInput, { previous: stored });
+  const after = normalizeFactInput({ ...afterInput, placeId: place.id }, { previous: stored });
+  const current = withExistingEventFamily(ctx, stored);
+  let merged = mergeFactEdit(before, after, stored);
+  if (adoption !== undefined) {
+    merged = withBoundAdopters(ctx, merged, adoption);
+  }
+  let nextFact = normalizeFactInput(merged, { previous: stored });
+  if (nextFact.placeId !== place.id) {
+    nextFact = { ...nextFact, placeId: place.id };
+  }
+  nextFact = assertFactReferences(ctx, nextFact, { allowStaleEventFamily: true, newPlaceId: place.id });
+  if (sameRecord(current, nextFact)) {
+    return undefined;
+  }
+  const now = Date.now();
+  return composeOps([
+    addPlaceOp(stampNewRecord(place, now)),
+    updateFactOp(current, nextFact, factOwnerStamps(ctx, [current, nextFact], now)),
+    ...addressDeletionOps(ctx, current.addressId === nextFact.addressId ? [] : [current.addressId]),
+  ]);
 }
 
 /**
@@ -250,31 +302,7 @@ export function updateFactWithPlace(
   placeInput: NewRecord<PlaceRecord>,
   adoption?: FactAdoptionBinding,
 ) {
-  return applyAfterCommit(ctx, () => {
-    const place = normalizePlaceInput(placeInput);
-    const stored = ctx.repo.getFact(beforeInput.id) ?? beforeInput;
-    const before = normalizeFactInput(beforeInput, { previous: stored });
-    const after = normalizeFactInput({ ...afterInput, placeId: place.id }, { previous: stored });
-    const current = withExistingEventFamily(ctx, stored);
-    let merged = mergeFactEdit(before, after, stored);
-    if (adoption !== undefined) {
-      merged = withBoundAdopters(ctx, merged, adoption);
-    }
-    let nextFact = normalizeFactInput(merged, { previous: stored });
-    if (nextFact.placeId !== place.id) {
-      nextFact = { ...nextFact, placeId: place.id };
-    }
-    nextFact = assertFactReferences(ctx, nextFact, { allowStaleEventFamily: true, newPlaceId: place.id });
-    if (sameRecord(current, nextFact)) {
-      return undefined;
-    }
-    const now = Date.now();
-    return composeOps([
-      addPlaceOp(stampNewRecord(place, now)),
-      updateFactOp(current, nextFact, factOwnerStamps(ctx, [current, nextFact], now)),
-      ...addressDeletionOps(ctx, current.addressId === nextFact.addressId ? [] : [current.addressId]),
-    ]);
-  });
+  return applyAfterCommit(ctx, () => buildUpdateFactWithPlaceOp(ctx, beforeInput, afterInput, placeInput, adoption));
 }
 
 export interface FactUpdatePatch {
@@ -435,11 +463,15 @@ export function patchFactWithPlaceText(
   if (placeText === undefined) {
     return patchFact(ctx, factIdInput, { ...patch, placeId: null });
   }
-  const existing = findPlaceByText(ctx, placeText);
-  if (existing !== undefined) {
-    return patchFact(ctx, factIdInput, { ...patch, placeId: existing.id });
-  }
-  return patchFactWithPlace(ctx, factIdInput, patch, { id: crypto.randomUUID(), place: placeText });
+  return applyAfterCommit(ctx, () => {
+    const existing = findPlaceByText(ctx, placeText);
+    if (existing !== undefined) {
+      const { current, next, binding } = buildFactPatch(ctx, factIdInput, { ...patch, placeId: existing.id });
+      return buildUpdateFactOp(ctx, current, next, binding);
+    }
+    const { current, next, binding } = buildFactPatch(ctx, factIdInput, patch);
+    return buildUpdateFactWithPlaceOp(ctx, current, next, { id: crypto.randomUUID(), place: placeText }, binding);
+  });
 }
 
 export function deleteFact(ctx: ServiceContext, fact: FactRecord) {

@@ -31,7 +31,7 @@ import { MediaRepo } from './mediaRepo';
 import { NameRepo } from './nameRepo';
 import { NoteRepo } from './noteRepo';
 import { PersonRepo, type PersonQuery, type PersonRow } from './personRepo';
-import { PlaceRepo } from './placeRepo';
+import { PlaceRepo, type PlaceTextEntry } from './placeRepo';
 import { RepositoryRepo } from './repositoryRepo';
 import { ResearchRepo } from './researchRepo';
 import { SourceRepo } from './sourceRepo';
@@ -118,6 +118,7 @@ export interface RecordRepository {
   deletePlace(id: string): boolean;
   listPlaces(): PlaceRecord[];
   listPlacesByIds(ids: readonly string[]): PlaceRecord[];
+  listPlaceTextEntries(): PlaceTextEntry[];
   insertSource(source: NewRecord<SourceRecord>): void;
   updateSource(source: NewRecord<SourceRecord>): void;
   getSource(id: string): SourceRecord | undefined;
@@ -570,6 +571,10 @@ export class SqliteRecordRepository implements RecordRepository {
 
   listPlacesByIds(ids: readonly string[]): PlaceRecord[] {
     return this.places.listPlacesByIds(ids);
+  }
+
+  listPlaceTextEntries(): PlaceTextEntry[] {
+    return this.places.listPlaceTextEntries();
   }
 
   insertSource(source: NewRecord<SourceRecord>): void {

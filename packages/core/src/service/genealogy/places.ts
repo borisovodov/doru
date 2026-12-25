@@ -1,5 +1,5 @@
 import type { NewRecord, PlaceRecord } from '@doru/domain';
-import { foldCase, normalizePlaceInput, normalizeText, placeName, stampRecordEdit } from '@doru/domain';
+import { foldCase, normalizePlaceInput, normalizeText, stampRecordEdit } from '@doru/domain';
 import { addPlaceOp, deletePlaceOp, updatePlaceOp } from '@doru/store/internal';
 import { apply, applyAfterCommit, sameRecordContent, type ServiceContext } from './context';
 
@@ -14,9 +14,10 @@ export function findPlaceByText(ctx: ServiceContext, textInput: string): PlaceRe
     return undefined;
   }
   const needle = foldCase(text);
-  return ctx.repo
-    .listPlaces()
-    .find((place) => foldCase(place.place) === needle || foldCase(placeName(place)) === needle);
+  const match = ctx.repo
+    .listPlaceTextEntries()
+    .find((entry) => foldCase(entry.place) === needle || foldCase(entry.display) === needle);
+  return match === undefined ? undefined : ctx.repo.getPlace(match.id);
 }
 
 export function addPlace(ctx: ServiceContext, placeInput: NewRecord<PlaceRecord>) {

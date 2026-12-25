@@ -105,6 +105,11 @@ describe('place ops', () => {
       service.undo();
       expect(repo.getFact('F1')).toMatchObject({ value: 'changed', placeId: tula?.id });
 
+      expect(() => service.addFactWithPlaceText({ id: 'F3', personId: 'missing', type: 'BIRT' }, 'New City')).toThrow(
+        /Person not found/,
+      );
+      expect(service.listPlaces().some((place) => place.place === 'New City')).toBe(false);
+
       expect(
         service
           .getPlaces(['PL1', tula?.id ?? '', 'missing'])
