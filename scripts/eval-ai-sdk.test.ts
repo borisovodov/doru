@@ -18,7 +18,7 @@ import { cleanupAiFixture, makeAiFixture } from '../packages/agent-tools/tests/h
 import { seedFixture } from './eval-ai-scenarios';
 
 const dir = process.env['DORU_EVAL_DIR'] ?? join(homedir(), 'Library/Caches/doru-ai-eval');
-const binary = process.env['DORU_EVAL_BINARY'] ?? join(dir, 'bin/llama-b11960/llama-server');
+const binary = process.env['DORU_EVAL_BINARY'] ?? join(dir, 'bin/llama-b13368/llama-server');
 const modelPath = process.env['DORU_EVAL_MODEL_9B'] ?? join(dir, 'models/Qwen_Qwen3.5-9B-Q4_K_M.gguf');
 
 describe('Dóru AI production path smoke (9B, non-thinking)', () => {

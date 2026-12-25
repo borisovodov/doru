@@ -64,7 +64,7 @@ export const DORU_AI_MODEL: DoruAiModelEntry = {
   license: 'Apache-2.0',
   licenseUrl: 'https://huggingface.co/Qwen/Qwen3.5-9B',
   minRamGb: 16,
-  engineBuild: 'b11960',
+  engineBuild: 'b13368',
 };
 
 /** The Hugging Face download URL for the pinned file. */

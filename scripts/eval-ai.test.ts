@@ -12,7 +12,7 @@
 //   npx vitest run --config scripts/eval-ai.vitest.config.ts
 //
 // Artifacts live in the cache dir (default ~/Library/Caches/doru-ai-eval):
-//   bin/llama-b11960/llama-server          (llama.cpp macOS arm64 build)
+//   bin/llama-b13368/llama-server          (llama.cpp macOS arm64 build)
 //   models/Qwen_Qwen3.5-{4B,9B}-Q4_K_M.gguf
 //   results/eval-<model>-<mode>-<stamp>.json
 // Overrides: DORU_EVAL_DIR, DORU_EVAL_BINARY, DORU_EVAL_MODEL_4B,
@@ -72,7 +72,7 @@ function loadConfig(): EvalConfig {
   const modes = modeFilter === undefined ? allModes : allModes.filter((mode) => modeFilter.includes(mode));
   return {
     dir,
-    binary: process.env['DORU_EVAL_BINARY'] ?? join(dir, 'bin/llama-b11960/llama-server'),
+    binary: process.env['DORU_EVAL_BINARY'] ?? join(dir, 'bin/llama-b13368/llama-server'),
     models,
     modes,
     ctxSize: 16384,

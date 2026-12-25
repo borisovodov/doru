@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { buildLanguageModel } from '../src/model';
+import { buildLanguageModel, DORU_CHAT_PROVIDER_OPTIONS } from '../src/model';
+
+describe('DORU_CHAT_PROVIDER_OPTIONS', () => {
+  it('pins the Dóru AI non-thinking preset and model-card sampling parameters', () => {
+    expect(DORU_CHAT_PROVIDER_OPTIONS.doru).toEqual({
+      chat_template_kwargs: { enable_thinking: false },
+      temperature: 0.7,
+      top_p: 0.8,
+      top_k: 20,
+      presence_penalty: 1.5,
+    });
+  });
+});
 
 describe('buildLanguageModel', () => {
   it('builds an OpenAI-compatible model for the local presets', () => {
