@@ -256,9 +256,11 @@ function TreeCanvasInner({
   const cardKeySet = useMemo(() => new Set(view?.cards.map((entry) => entry.card.key) ?? []), [view]);
   const failedDraft = drafts.find((draft) => draft.error !== undefined);
   // A newer save can finish while an older draft is still being submitted.
-  // Keep its reveal until the remaining draft closes, then apply it only if
-  // the user has not changed the selection or opened a menu in the meantime.
-  if (deferredDraftReveal !== null && drafts.length === 0) {
+  // Keep its reveal until the remaining active draft closes, then apply it
+  // only if the user has not changed the selection or opened a menu. An idle
+  // first-person placeholder is hidden once the tree has a person; ignore it.
+  const hasActiveDraft = drafts.some((entry) => entry.relation !== 'new' || isEmpty);
+  if (deferredDraftReveal !== null && !hasActiveDraft) {
     const deferred = deferredDraftReveal;
     setDeferredDraftReveal(null);
     if (selectedKey === deferred.selectedKey && selectedUnionKey === deferred.selectedUnionKey && !menuOpen) {
@@ -444,7 +446,9 @@ function TreeCanvasInner({
         setViewStale(refreshFailed);
       }
       const currentSelection = selectionRef.current;
-      const hasRemainingDraft = draftsRef.current.some((entry) => entry.id !== draft.id);
+      const hasRemainingDraft = draftsRef.current.some(
+        (entry) => entry.id !== draft.id && (entry.relation !== 'new' || isEmpty),
+      );
       const canReveal =
         savedFrom.selectedUnionKey === null &&
         !savedFrom.menuOpen &&
@@ -473,7 +477,7 @@ function TreeCanvasInner({
         }
       }
     },
-    [addPerson, addRelative],
+    [addPerson, addRelative, isEmpty],
   );
 
   const handleRetryView = useCallback(async () => {

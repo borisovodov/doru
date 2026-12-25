@@ -215,6 +215,79 @@ describe('TreeCanvas overlapping draft saves', () => {
   });
 });
 
+describe('TreeCanvas hidden first-person placeholder', () => {
+  it('does not let a canceled placeholder block a relative reveal', async () => {
+    let resolveSave: ((result: { refreshFailed: boolean; isLatestWrite: boolean }) => void) | undefined;
+    const addRelative = vi.fn(
+      (_intent: RelativeIntent, _person: NewRecord<PersonRecord>) =>
+        new Promise<{ refreshFailed: boolean; isLatestWrite: boolean }>((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+    const api = stubApi<TreeCanvasApi>({
+      addRelative,
+      refreshTree: vi.fn(async () => true),
+      getPersonCounts: vi.fn(async () => ({})),
+      openEditor: vi.fn(),
+      openFamily: vi.fn(),
+    });
+    const onFocusPerson = vi.fn();
+    const renderTree = (persons: NewRecord<PersonRecord>[], families: NewRecord<FamilyRecord>[]) => (
+      <TreeCanvas
+        persons={persons}
+        families={families}
+        api={api}
+        focusPersonId={persons[0]?.id ?? null}
+        onFocusPerson={onFocusPerson}
+      />
+    );
+    const view = renderUi(renderTree([], []));
+
+    // Enter and cancel the empty-tree placeholder, leaving an idle draft entry.
+    const placeholder = screen.getByRole('group', { name: nls.t('tree.canvas.addFirstPerson') });
+    fireEvent.keyDown(placeholder, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.cancel') }));
+    expect(screen.queryByRole('form', { name: nls.t('tree.canvas.addFirstPerson') })).not.toBeInTheDocument();
+
+    // The first person is created via the People sidebar while the tree stays mounted.
+    act(() => {
+      view.rerender(renderTree([pat], []));
+    });
+    fireEvent.click(screen.getByRole('group', { name: PAT_NAME }));
+    fireEvent.click(screen.getByRole('button', { name: nls.t('tree.canvas.addRelative') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.child') }));
+    fireEvent.click(screen.getByRole('menuitem', { name: nls.t('tree.canvas.relative.createNew') }));
+    const childForm = screen.getByRole('form', { name: nls.t('tree.canvas.addChild') });
+    fireEvent.change(within(childForm).getByLabelText(nls.t('features.tree.field.given')), {
+      target: { value: 'Amy' },
+    });
+    fireEvent.change(within(childForm).getByLabelText(nls.t('features.tree.field.surname')), {
+      target: { value: 'Child' },
+    });
+    fireEvent.submit(childForm);
+    await waitFor(() => expect(addRelative).toHaveBeenCalledTimes(1));
+    const savedPerson = addRelative.mock.calls[0]?.[1];
+    expect(savedPerson).toBeDefined();
+    if (savedPerson === undefined) {
+      return;
+    }
+
+    await act(async () => {
+      view.rerender(
+        renderTree([pat, savedPerson], [{ id: 'family-child', partners: [pat.id], children: [savedPerson.id] }]),
+      );
+      resolveSave?.({ refreshFailed: false, isLatestWrite: true });
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('form', { name: nls.t('tree.canvas.addChild') })).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Amy Child' })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: nls.t('tree.canvas.focusPerson') })).toBeInTheDocument(),
+    );
+  });
+});
+
 describe('TreeCanvas pending reveal', () => {
   it('does not move an open menu to a person revealed by a stale-view retry', async () => {
     renderUi(<Harness />);
