@@ -1,5 +1,6 @@
 import { Button } from '../../atoms/button/Button';
 import { Chip } from '../../atoms/display/Chip';
+import { ClampedText } from '../../atoms/display/ClampedText';
 import { EmptyText } from '../../atoms/feedback/EmptyText';
 import { useEffect, useState } from 'react';
 import { Trash2, Unlink } from 'lucide-react';
@@ -186,7 +187,7 @@ function FamilyCard({
           .filter((id) => id !== personId)
           .map((partnerId) => (
             <Chip key={partnerId} variant="raised" wrap className="family-chip">
-              {personLabel(persons.find((person) => person.id === partnerId))}
+              <ClampedText>{personLabel(persons.find((person) => person.id === partnerId))}</ClampedText>
               <IconButton
                 size="sm"
                 label={nls.t('features.tree.family.removeMember')}
@@ -197,7 +198,7 @@ function FamilyCard({
           ))}
         {family.children.map((childId) => (
           <Chip key={childId} variant="accent" wrap className="family-chip">
-            {personLabel(persons.find((person) => person.id === childId))}
+            <ClampedText>{personLabel(persons.find((person) => person.id === childId))}</ClampedText>
             <IconButton
               size="sm"
               label={nls.t('features.tree.family.removeMember')}
@@ -225,8 +226,10 @@ function FamilyCard({
         <span className="family-events-label">{nls.t('features.tree.families.marriage')}</span>
         {familyFacts.map((fact) => (
           <Chip key={fact.id} variant="raised" wrap className="family-chip">
-            {fact.date ? formatDate(fact.date) : ''}
-            {placeSuffix(fact.placeId)}
+            <ClampedText>
+              {fact.date ? formatDate(fact.date) : ''}
+              {placeSuffix(fact.placeId)}
+            </ClampedText>
             <IconButton
               size="sm"
               label={nls.t('features.tree.events.remove')}

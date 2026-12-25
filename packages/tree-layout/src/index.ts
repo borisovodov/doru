@@ -67,7 +67,7 @@ export interface ResolvedTreeLayoutOptions {
 
 export const DEFAULT_TREE_LAYOUT_OPTIONS: ResolvedTreeLayoutOptions = {
   cardWidth: 180,
-  cardHeight: 64,
+  cardHeight: 80,
   rowGap: 64,
   coupleGap: 24,
   columnGap: 32,

@@ -41,6 +41,32 @@ const bareDeath: NewRecord<PersonRecord> = {
   facts: [{ id: 'F3', personId: 'P2', type: 'DEAT' }],
 };
 
+const longName: NewRecord<PersonRecord> = {
+  id: 'P3',
+  names: [
+    {
+      id: 'N3',
+      givenName: 'Aleksandra Vladimirovna',
+      surname: 'Romanova-Konstantinopolskaya',
+    },
+  ],
+  sex: 'F',
+  facts: [
+    {
+      id: 'F4',
+      personId: 'P3',
+      type: 'BIRT',
+      date: { kind: 'exact', component: { year: 1898 } },
+    },
+    {
+      id: 'F5',
+      personId: 'P3',
+      type: 'DEAT',
+      date: { kind: 'exact', component: { year: 1974 } },
+    },
+  ],
+};
+
 const meta = {
   title: 'Domain/PersonCardView',
   component: PersonCardView,
@@ -64,4 +90,8 @@ export const Deceased: DemoCase = {
 
 export const DeceasedWithoutDates: DemoCase = {
   args: { person: bareDeath, isFocus: false, selected: false },
+};
+
+export const LongName: DemoCase = {
+  args: { person: longName, isFocus: false, selected: false },
 };

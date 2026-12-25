@@ -1,4 +1,4 @@
-import { InlineError, useAutoFocusSelect } from '@doru/ui';
+import { ClampedLink, ClampedText, InlineError, useAutoFocusSelect } from '@doru/ui';
 import { useState, type ReactNode } from 'react';
 import { Input } from '@doru/ui';
 import { Textarea } from '@doru/ui';
@@ -135,17 +135,14 @@ export function SourceEditor({
             <AttachmentRow
               value={
                 onOpenRepository === undefined ? (
-                  selectedRepositoryLabel
+                  <ClampedText>{selectedRepositoryLabel}</ClampedText>
                 ) : (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="source-repository-link"
-                    aria-label={nls.t('features.tree.source.repository.open', selectedRepositoryLabel)}
+                  <ClampedLink
+                    ariaLabel={nls.t('features.tree.source.repository.open', selectedRepositoryLabel)}
                     onClick={() => onOpenRepository(selectedRepository.id)}
                   >
                     {selectedRepositoryLabel}
-                  </Button>
+                  </ClampedLink>
                 )
               }
               actions={

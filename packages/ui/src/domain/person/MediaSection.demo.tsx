@@ -48,6 +48,21 @@ const document: MediaWithPath = {
   ],
 };
 
+const longName: MediaWithPath = {
+  id: 'M4',
+  title: 'Ivanov family group portrait outside their house in Ivanovka, Tula Oblast',
+  path: 'media/ivanov-family-group-portrait-1908.pdf',
+  absolutePath: '/demo/ivanov-family-group-portrait-1908.pdf',
+  links: [
+    {
+      id: 'ML4',
+      mediaId: 'M4',
+      targetType: 'person',
+      targetId: 'P1',
+    },
+  ],
+};
+
 const api = {
   getMediaFor: async () => [],
   getAllMedia: async () => [scan],
@@ -91,5 +106,12 @@ export const PrimaryAndExcluded: DemoCase = {
   args: {
     media: [portrait, document],
     api: { ...api, getAllMedia: async () => [portrait, document] },
+  },
+};
+
+export const LongName: DemoCase = {
+  args: {
+    media: [longName],
+    api: { ...api, getAllMedia: async () => [longName] },
   },
 };

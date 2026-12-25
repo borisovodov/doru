@@ -131,3 +131,15 @@
   color: var(--doru-fg-muted);
   font-size: var(--doru-font-size-xs);
 }
+
+.clampedText {
+  min-width: 0;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

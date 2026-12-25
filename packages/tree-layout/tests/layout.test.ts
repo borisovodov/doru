@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_TREE_LAYOUT_OPTIONS,
   layoutFamilyTree,
   type PlacedCard,
   type TreeLayoutNode,
@@ -9,7 +10,7 @@ import {
 } from '../src';
 
 const CARD_WIDTH = 180;
-const CARD_HEIGHT = 64;
+const CARD_HEIGHT = 80;
 
 function node(
   overrides: Partial<TreeLayoutNode> & Pick<TreeLayoutNode, 'key' | 'personId' | 'role' | 'generation'>,
@@ -544,6 +545,12 @@ function expectEdgesClearOfForeignCards(layout: TreeLayoutResult): void {
     }
   }
 }
+
+describe('DEFAULT_TREE_LAYOUT_OPTIONS', () => {
+  it('uses the two-line card height by default', () => {
+    expect(DEFAULT_TREE_LAYOUT_OPTIONS.cardHeight).toBe(CARD_HEIGHT);
+  });
+});
 
 describe('layoutFamilyTree', () => {
   it('places a focus card and its parents above it', () => {

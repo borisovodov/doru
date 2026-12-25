@@ -3,6 +3,7 @@ import { BookOpenText, StickyNote } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { Chip } from './Chip';
+import { ClampedText } from './ClampedText';
 import { Divider } from './Divider';
 import { Kbd } from './Kbd';
 import { MetadataText } from './MetadataText';
@@ -63,6 +64,14 @@ export const Keys: DemoCase = {
 
 export const Metadata: DemoCase = {
   render: () => <MetadataText>JPEG · 2.4 MB · 1920 × 1080</MetadataText>,
+};
+
+export const ClampedTexts: DemoCase = {
+  render: () => (
+    <div style={{ maxWidth: 180 }}>
+      <ClampedText>Aleksandra Vladimirovna Romanova-Konstantinopolskaya</ClampedText>
+    </div>
+  ),
 };
 
 export const Dividers: DemoCase = {

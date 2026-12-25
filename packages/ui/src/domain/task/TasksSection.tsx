@@ -172,7 +172,9 @@ export function TasksSection({
                     aria-label={nls.t('features.tasks.open')}
                     onClick={() => api.openTask?.(task.id)}
                   >
-                    {taskLabel(task)}
+                    <span className={cx(styles['taskName'], task.status === 'closed' && styles['closed'])}>
+                      {taskLabel(task)}
+                    </span>
                   </Button>
                 )}
                 <span className={styles['meta']}>

@@ -39,3 +39,16 @@ export const Entity: DemoCase = {
     actions: undefined,
   },
 };
+
+export const LongLabels: DemoCase = {
+  render: () => (
+    <div style={{ width: 360 }}>
+      <EntityViewCard
+        media={<Avatar initials="AR" tone="female" size="lg" />}
+        title="Aleksandra Vladimirovna Romanova-Konstantinopolskaya"
+        subtitle="Born 1898 in Ivanovka, Tula Oblast · Died 1974 in Tula, Tula Oblast"
+        badges={<Badge>4</Badge>}
+      />
+    </div>
+  ),
+};
