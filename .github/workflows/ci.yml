@@ -48,10 +48,6 @@ jobs:
           # COVERALLS_REPO_TOKEN, so the GitHub token verifies the repository
           # at Coveralls.
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: npm run typecheck
-      - run: npm run check:nls
-      - run: npm run check:schemas
-      - run: npm run check:notices
       - run: npm run build
       - name: E2E smoke test (Linux)
         if: runner.os == 'Linux'
@@ -61,7 +57,7 @@ jobs:
         run: npx playwright test e2e/mcp-server.spec.ts
 
   lint:
-    timeout-minutes: 15
+    timeout-minutes: 25
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -76,7 +72,11 @@ jobs:
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - name: Lint workflows
         run: '"$(go env GOPATH)/bin/actionlint" -color'
+      - run: npm run typecheck
       - run: npm run lint
+      - run: npm run check:nls
+      - run: npm run check:schemas
+      - run: npm run check:notices
       - run: npm run check:unused
       - run: npm run format:check
       - run: npm run lint:css
